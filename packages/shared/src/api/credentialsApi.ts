@@ -90,11 +90,17 @@ export type CertificationEvidence = Record<(typeof certificationEvidenceFields)[
 
 export async function fetchCertificationStanding(): Promise<FetchResult<CertificationEvidence>> {
   const result = requireDocument(
-    await platformFetchStatus<CertificationEvidence>('/api/certifications/standing', { cache: 'no-store' }),
+    await platformFetchStatus<CertificationEvidence>('/api/certifications/standing', {
+      cache: 'no-store',
+    }),
     certificationEvidenceFields,
   );
   if (!result.ok) return result;
-  if (!certificationEvidenceFields.every((key) => Number.isSafeInteger(result.data[key]) && result.data[key] >= 0)) {
+  if (
+    !certificationEvidenceFields.every(
+      (key) => Number.isSafeInteger(result.data[key]) && result.data[key] >= 0,
+    )
+  ) {
     return { ok: false, status: result.status, error: EMPTY_RESPONSE_ERROR_MESSAGE };
   }
   return result;

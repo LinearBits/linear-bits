@@ -9,7 +9,13 @@ import type { ItemKind } from '@/content/types';
  * the same variant, so a page fills in place instead of swapping layouts.
  */
 export type RouteFallbackVariant =
-  'library' | 'studio' | 'lesson' | 'checkpoint' | 'dashboard' | 'plans' | 'page';
+  | 'library'
+  | 'studio'
+  | 'lesson'
+  | 'checkpoint'
+  | 'dashboard'
+  | 'plans'
+  | 'page';
 
 const VARIANT_LABELS: Record<RouteFallbackVariant, string> = {
   library: 'Preparing the Library',

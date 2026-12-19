@@ -1,0 +1,227 @@
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  Clock,
+  Code2,
+  Compass,
+  Flame,
+  Layers,
+  Lock,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import { pagePath } from '@/lib/navigation/appRoute';
+import type { CompanyInterviewRound, CompanyRoundKind } from '@/platform/api/companyLoopsApi';
+
+const ROUND_KIND_LABEL: Record<CompanyRoundKind, string> = {
+  coding: 'Coding & Algorithms',
+  fullstack_debug: 'Full-Stack & Debugging',
+  system_design: 'System Design',
+  architecture: 'Architecture Deep Dive',
+  behavioral: 'Behavioral & Leadership',
+};
+
+const COURSE_LABELS: Record<string, string> = {
+  algorithms: 'Algorithms Course Map',
+  design: 'System Design Course Map',
+  database: 'SQL & Databases Map',
+  'golang-tiny': 'Go (Micro) Map',
+  'python-micro-coding': 'Python (Micro) Map',
+  'java-micro-coding': 'Java (Micro) Map',
+};
+
+const SKILL_ACRONYMS: Readonly<Record<string, string>> = {
+  api: 'API',
+  aws: 'AWS',
+  cdn: 'CDN',
+  ci: 'CI',
+  cd: 'CD',
+  css: 'CSS',
+  db: 'DB',
+  dns: 'DNS',
+  dom: 'DOM',
+  gcp: 'GCP',
+  grpc: 'gRPC',
+  http: 'HTTP',
+  https: 'HTTPS',
+  jwt: 'JWT',
+  ml: 'ML',
+  oauth: 'OAuth',
+  orm: 'ORM',
+  rest: 'REST',
+  rpc: 'RPC',
+  sql: 'SQL',
+  tls: 'TLS',
+  ui: 'UI',
+  ux: 'UX',
+};
+
+function formatSkillLabel(skillId: string): string {
+  return skillId
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((part) => {
+      const lower = part.toLowerCase();
+      return SKILL_ACRONYMS[lower] ?? part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join(' ');
+}
+
+function RoundKindIcon({ kind }: { kind: CompanyRoundKind }) {
+  switch (kind) {
+    case 'coding':
+      return <Code2 className="h-3.5 w-3.5" aria-hidden />;
+    case 'fullstack_debug':
+      return <Flame className="h-3.5 w-3.5" aria-hidden />;
+    case 'system_design':
+    case 'architecture':
+      return <Layers className="h-3.5 w-3.5" aria-hidden />;
+    case 'behavioral':
+      return <Users className="h-3.5 w-3.5" aria-hidden />;
+  }
+}
+
+export function CompanyLoopRoundCard({
+  round,
+  stepNumber,
+  completed,
+  onNavigateUrl,
+  onToggleComplete,
+}: {
+  round: CompanyInterviewRound;
+  stepNumber: number;
+  completed: boolean;
+  onNavigateUrl: (url: string) => void;
+  onToggleComplete: () => void;
+}) {
+  return (
+    <li
+      className={`company-round-card ${completed ? 'is-completed' : ''} ${round.locked ? 'is-locked' : ''}`}
+    >
+      <div className="company-round-card__head">
+        <div className="flex items-start gap-2.5">
+          <span className="company-round-card__step" aria-hidden>
+            {stepNumber}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="company-round-kind-pill">
+                <RoundKindIcon kind={round.roundKind} />
+                {ROUND_KIND_LABEL[round.roundKind]}
+              </span>
+              <span className="company-round-duration">
+                <Clock className="h-3 w-3" aria-hidden />
+                {round.durationMinutes} min
+              </span>
+              {round.highCut ? (
+                <span className="company-round-cut-pill">
+                  <AlertTriangle className="h-3 w-3" aria-hidden />
+                  High-cut round
+                </span>
+              ) : null}
+            </div>
+            <h3 className="company-round-card__title">{round.title}</h3>
+          </div>
+        </div>
+
+        {!round.locked ? (
+          <button
+            type="button"
+            className={`company-round-check ${completed ? 'is-checked' : ''}`}
+            aria-pressed={completed}
+            onClick={onToggleComplete}
+          >
+            {completed ? (
+              <CheckCircle2 className="h-4 w-4" aria-hidden />
+            ) : (
+              <Circle className="h-4 w-4" aria-hidden />
+            )}
+            <span>{completed ? 'Prepared' : 'Mark prepared'}</span>
+          </button>
+        ) : (
+          <span className="company-round-locked-pill">
+            <Lock className="h-3 w-3" aria-hidden />
+            Pro rubric
+          </span>
+        )}
+      </div>
+
+      <p className="company-round-card__summary">{round.summary}</p>
+
+      {!round.locked ? (
+        <>
+          {round.highCut && round.highCutReason ? (
+            <div className="company-round-warning">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
+              <p>
+                <strong>Why candidates miss here: </strong>
+                {round.highCutReason}
+              </p>
+            </div>
+          ) : null}
+
+          {round.whatItTests.length > 0 ? (
+            <div className="company-round-rubric">
+              <p className="company-round-subhead">
+                <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden />
+                What this round evaluates
+              </p>
+              <ul>
+                {round.whatItTests.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {round.candidateTips.length > 0 ? (
+            <details className="company-round-tips">
+              <summary>Tips from candidates ({round.candidateTips.length})</summary>
+              <ul>
+                {round.candidateTips.map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+
+          {round.skillIds.length > 0 || round.courseSlugs.length > 0 ? (
+            <div className="company-round-bridges">
+              {round.courseSlugs.map((slug) => (
+                <button
+                  key={slug}
+                  type="button"
+                  className="company-round-bridge-chip company-round-bridge-chip--course"
+                  onClick={() => onNavigateUrl(`/learn/map/${encodeURIComponent(slug)}`)}
+                >
+                  <Compass className="h-3 w-3" aria-hidden />
+                  {COURSE_LABELS[slug] ?? slug}
+                </button>
+              ))}
+              {round.skillIds.map((skillId) => (
+                <button
+                  key={skillId}
+                  type="button"
+                  className="company-round-bridge-chip"
+                  onClick={() =>
+                    onNavigateUrl(`${pagePath('tech')}/${encodeURIComponent(skillId)}`)
+                  }
+                >
+                  <BookOpen className="h-3 w-3" aria-hidden />
+                  {formatSkillLabel(skillId)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <p className="mt-2 text-xs text-ink3">
+          Upgrade to Pro to unlock this round&apos;s evaluation rubric, high-cut breakdown,
+          candidate tips, and linked Tech Hub &amp; Course drills.
+        </p>
+      )}
+    </li>
+  );
+}

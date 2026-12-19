@@ -45,6 +45,119 @@ const (
 	subdocPresenceKind = "cursor"
 )
 
+var (
+	canvasTagBytes     = []byte(canvasTag)
+	subdocTagBytes     = []byte(subdocTag)
+	canvasSummonBytes  = []byte(canvasSummonKind)
+	unicodeEscapeBytes = []byte(`\u`)
+)
+
+// relayTags holds the result of a single pass over a relay payload's board tags
+// so presence admission, summon gating, and view-only mutation checks do not
+// re-unmarshal the same 256 KiB payload multiple times (or inside r.mu.Lock()).
+type relayTags struct {
+	isPresence bool
+	isMutation bool
+	isSummon   bool
+}
+
+// inspectRelayTags parses __canvas and __subdoc tags at most once. When a
+// payload carries neither tag nor a JSON unicode escape, it skips decoding.
+func inspectRelayTags(d json.RawMessage) relayTags {
+	// Only a \u escape inside a top-level object key can disguise __canvas or
+	// __subdoc; escapes inside string values (chat, emoji, game payloads) skip
+	// full map decoding.
+	hasCanvas := bytes.Contains(d, canvasTagBytes)
+	hasSubdoc := bytes.Contains(d, subdocTagBytes)
+	if !hasCanvas && !hasSubdoc && !topLevelKeyHasUnicodeEscape(d) {
+		return relayTags{}
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(d, &fields) != nil {
+		return relayTags{}
+	}
+	canvasKind, canvas := stringField(fields, canvasTag)
+	subdocKind, subdoc := stringField(fields, subdocTag)
+	var tags relayTags
+	if canvas && canvasKind == canvasSummonKind {
+		tags.isSummon = true
+	}
+	if canvas {
+		if _, presence := canvasPresenceKinds[canvasKind]; !presence {
+			tags.isMutation = true
+		}
+	}
+	if subdoc && subdocKind != subdocPresenceKind {
+		tags.isMutation = true
+	}
+	if (canvas || subdoc) && !tags.isMutation {
+		tags.isPresence = true
+	}
+	return tags
+}
+
+// topLevelKeyHasUnicodeEscape reports whether a JSON object carries a \u
+// escape in any top-level key name, scanning in O(n) with zero allocations.
+func topLevelKeyHasUnicodeEscape(d []byte) bool {
+	i := 0
+	for i < len(d) && (d[i] == ' ' || d[i] == '\t' || d[i] == '\r' || d[i] == '\n') {
+		i++
+	}
+	if i >= len(d) || d[i] != '{' {
+		return false
+	}
+	depth := 0
+	inString := false
+	escaped := false
+	expectKey := true
+	inTopKey := false
+	for ; i < len(d); i++ {
+		c := d[i]
+		if inString {
+			if escaped {
+				if inTopKey && c == 'u' {
+					return true
+				}
+				escaped = false
+				continue
+			}
+			if c == '\\' {
+				escaped = true
+				continue
+			}
+			if c == '"' {
+				inString = false
+				inTopKey = false
+			}
+			continue
+		}
+		switch c {
+		case '"':
+			inString = true
+			inTopKey = depth == 1 && expectKey
+		case '{', '[':
+			depth++
+			if depth == 1 && c == '{' {
+				expectKey = true
+			}
+		case '}', ']':
+			depth--
+			if depth == 0 {
+				return false
+			}
+		case ':':
+			if depth == 1 {
+				expectKey = false
+			}
+		case ',':
+			if depth == 1 {
+				expectKey = true
+			}
+		}
+	}
+	return false
+}
+
 // boardMutation reports whether a relay payload changes a collaboration
 // board. Keys are matched exactly and a repeated key counts by its last
 // value, as JSON.parse reads them on the receiving client, so neither a
@@ -92,17 +205,17 @@ func relayPresence(d json.RawMessage) bool {
 }
 
 // stringField reads fields[key] when it is a JSON string; the clients ignore a
-// tag of any other type.
+// tag of any other type (including null).
 func stringField(fields map[string]json.RawMessage, key string) (string, bool) {
 	raw, ok := fields[key]
 	if !ok {
 		return "", false
 	}
-	var s string
-	if json.Unmarshal(raw, &s) != nil {
+	var s *string
+	if json.Unmarshal(raw, &s) != nil || s == nil {
 		return "", false
 	}
-	return s, true
+	return *s, true
 }
 
 // envelopeLocked reports whether a host's published room envelope
@@ -162,7 +275,9 @@ func envelopeSession(state json.RawMessage) (map[string]json.RawMessage, bool) {
 }
 
 // envelopeSessionRaw returns the undecoded session value of a v1 room
-// envelope.
+// envelope. Every top-level key is scanned so duplicate "v" or "session" keys
+// follow JSON.parse's last-key-wins semantics rather than disagreeing between
+// hub, Hocuspocus, and clients.
 func envelopeSessionRaw(state json.RawMessage) (json.RawMessage, bool) {
 	if len(state) == 0 {
 		return nil, false
@@ -172,7 +287,7 @@ func envelopeSessionRaw(state json.RawMessage) (json.RawMessage, bool) {
 		return nil, false
 	}
 	var version, session json.RawMessage
-	for dec.More() && (version == nil || session == nil) {
+	for dec.More() {
 		tok, err := dec.Token()
 		if err != nil {
 			return nil, false
@@ -188,11 +303,62 @@ func envelopeSessionRaw(state json.RawMessage) (json.RawMessage, bool) {
 			session = value
 		}
 	}
-	var v float64
+	var v int64
 	if json.Unmarshal(version, &v) != nil || v != 1 || len(session) == 0 {
 		return nil, false
 	}
 	return session, true
+}
+
+type policyInterview struct {
+	GuestCanMoveNodes bool `json:"guestCanMoveNodes"`
+}
+
+type policyRuntime struct {
+	Locked bool `json:"locked"`
+}
+
+type policySession struct {
+	Kind             string           `json:"kind,omitempty"`
+	Interview        *policyInterview `json:"interview,omitempty"`
+	InterviewRuntime *policyRuntime   `json:"interviewRuntime,omitempty"`
+}
+
+type policyEnvelope struct {
+	V       int           `json:"v"`
+	Session policySession `json:"session"`
+}
+
+// BuildPolicyEnvelope returns the minimal canonical v1 session envelope
+// carrying only the fields that decide guest access (kind, locked,
+// guestCanMoveNodes). It keeps cached room state tiny and gives the collab
+// token minter exact-case JSON matching hub and JS JSON.parse semantics.
+func BuildPolicyEnvelope(meta map[string]json.RawMessage) (envelope json.RawMessage, locked, guestsMove bool) {
+	kind, _ := stringField(meta, "kind")
+	locked = envelopeLockedFromSession(meta)
+	guestsMove = envelopeGuestsMoveFromSession(meta)
+	session := policySession{Kind: kind}
+	if guestsMove {
+		session.Interview = &policyInterview{GuestCanMoveNodes: true}
+	}
+	if locked {
+		session.InterviewRuntime = &policyRuntime{Locked: true}
+	}
+	return mustJSON(policyEnvelope{V: 1, Session: session}), locked, guestsMove
+}
+
+// ParseRoomStatePolicy decodes a v1 room envelope with exact-case,
+// last-key-wins semantics matching JS JSON.parse.
+func ParseRoomStatePolicy(state json.RawMessage) (isEnvelope, isSolo, locked, guestsMove bool) {
+	meta, ok := envelopeSession(state)
+	if !ok {
+		return false, false, false, false
+	}
+	kind, _ := stringField(meta, "kind")
+	isSolo = kind == "solo"
+	locked = !isSolo && envelopeLockedFromSession(meta)
+	guestsMove = envelopeGuestsMoveFromSession(meta)
+	return true, isSolo, locked, guestsMove
 }
 
 // boardLockedLocked reports whether the retained state locks the board,
@@ -229,10 +395,20 @@ func (r *room) refusesRelayLocked(c Sender, d json.RawMessage) bool {
 	}
 	// JSON.parse reads "summ\u006fn" as a summon too, so a payload with any
 	// escape is decoded rather than passed on the plain-text prefilter.
-	if (bytes.Contains(d, []byte(canvasSummonKind)) || bytes.Contains(d, []byte(`\u`))) && summons(d) {
+	if (bytes.Contains(d, canvasSummonBytes) || bytes.Contains(d, unicodeEscapeBytes)) && summons(d) {
 		return true
 	}
 	return r.viewOnlyLocked(c) && boardMutation(d)
+}
+
+func (r *room) refusesRelayWithTagsLocked(c Sender, tags relayTags) bool {
+	if r.isHostLocked(c) {
+		return false
+	}
+	if tags.isSummon {
+		return true
+	}
+	return tags.isMutation && r.viewOnlyLocked(c)
 }
 
 // summons reports whether a relay payload is a canvas summon, read the way

@@ -8,27 +8,10 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  ChevronRight,
-  Compass,
-  Contrast,
-  GraduationCap,
-  HelpCircle,
-  Link2,
-  LogIn,
-  LogOut,
-  Moon,
-  Palette,
-  Shield,
-  Sun,
-  Trophy,
-  User,
-  type LucideIcon,
-} from 'lucide-react';
+import { Contrast, Link2, LogIn, LogOut, Moon, Palette, Shield, Sun, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
@@ -43,6 +26,13 @@ import { ProfileCharacterAvatar } from '@/shell/ProfileCharacterAvatar';
 import { PROFILE_CHARACTER_PICKER_ATTR } from '@/shell/profileCharacter';
 import { useWorkspaceAppearance, useWorkspaceNavigation } from '@/store/workspace';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import {
+  productModeForPathname,
+  profilePathForMode,
+  rememberProfileOriginMode,
+} from '@/lib/navigation/productMode';
+import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
 import { useTokens } from '@/hooks/useTokens';
 import { useNavRegistry } from '@/shell/navRegistryContext';
 import { useSidebarCarriesMap } from '@/shell/sidebarViewer';
@@ -56,128 +46,16 @@ import {
 import { formatAuthError } from './formatAuthError';
 import { authStrings as s } from './strings';
 import { useAuth } from '@/platform/session/authContext';
+import { buildAccountMenuSections, type AccountMenuSection } from './accountMenuSections';
 import {
-  buildAccountMenuSections,
-  type AccountMenuSection,
-  type AccountSectionId,
-  type NavItem,
-} from './accountMenuSections';
+  ACCOUNT_SECTION_ICON,
+  AccountMenuRow,
+  AccountMenuSubmenu,
+} from './components/AccountMenuRows';
 import { ConnectAccounts } from './components/ConnectAccounts';
 import { computeAnchoredStyle, useIsMobile } from './usePopoverAnchor';
 import { VIEWPORT_MARGIN } from './authValidation';
 import './auth-user-menu.css';
-import {
-  PRO_LOCK_HOST,
-  PRO_LOCK_SR_SUFFIX,
-  ProLockBadge,
-} from '@linearbits/design/components/ProLockBadge';
-
-const SECTION_ICON: Record<AccountSectionId, LucideIcon> = {
-  study: GraduationCap,
-  explore: Compass,
-  account: User,
-  support: HelpCircle,
-};
-
-/** One destination row. Anchors for href destinations, buttons for in-app navigation. */
-function MenuRow({ item, onNavigate }: { item: NavItem; onNavigate: () => void }) {
-  const Icon = item.icon;
-  const shared = {
-    className: cn('account-menu__row', item.active && 'account-menu__row--active'),
-    'data-account-menu-item': '',
-    onPointerEnter: item.onWarm,
-    onFocus: item.onWarm,
-    'aria-current': item.active ? ('page' as const) : undefined,
-  };
-  const body = (
-    <>
-      <span className={cn('account-menu__row-icon', item.planLocked && PRO_LOCK_HOST)} aria-hidden>
-        <Icon className="h-4 w-4" />
-        {item.planLocked ? <ProLockBadge /> : null}
-      </span>
-      <span className="account-menu__row-text">
-        <span className="account-menu__row-label">
-          {item.label}
-          {item.planLocked ? <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span> : null}
-        </span>
-      </span>
-    </>
-  );
-
-  if (item.href) {
-    return (
-      <a href={item.href} onClick={onNavigate} {...shared}>
-        {body}
-      </a>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        // Close first: a destination that remounts the shell should not paint
-        // one frame with the menu still floating over it.
-        onNavigate();
-        item.onSelect();
-      }}
-      {...shared}
-    >
-      {body}
-    </button>
-  );
-}
-
-function Submenu({
-  id,
-  label,
-  icon: Icon,
-  open,
-  onToggle,
-  current,
-  children,
-}: {
-  id: string;
-  label: string;
-  icon: LucideIcon;
-  open: boolean;
-  onToggle: () => void;
-  /** A nested destination is the open page — keep the head marked while closed. */
-  current?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="account-menu__submenu" role="group" aria-label={label}>
-      <button
-        type="button"
-        id={`${id}-head`}
-        className={cn(
-          'account-menu__row account-menu__submenu-head',
-          current && !open && 'account-menu__submenu-head--current',
-        )}
-        data-account-menu-item=""
-        data-account-submenu-head=""
-        aria-expanded={open}
-        aria-controls={open ? `${id}-body` : undefined}
-        onClick={onToggle}
-      >
-        <span className="account-menu__row-icon" aria-hidden>
-          <Icon className="h-4 w-4" />
-        </span>
-        <span className="account-menu__row-label">{label}</span>
-        <ChevronRight
-          className={cn('account-menu__caret h-3.5 w-3.5', open && 'account-menu__caret--open')}
-          aria-hidden
-        />
-      </button>
-      {open ? (
-        <div id={`${id}-body`} className="account-menu__submenu-body" data-account-submenu-body="">
-          {children}
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
 /**
  * Account details and destinations that do not already appear in the header.
@@ -203,6 +81,9 @@ export function AuthUserMenu({
   const { enterPricing } = useWorkspaceNavigation();
   const billingEnabled = useFeatureFlag('billing');
   const tokens = useTokens();
+  const pathname = useAppPathname();
+  const search = useAppSearch();
+  const productMode = productModeForPathname(pathname, search);
   const staff = useStaffAccess();
   const entitlements = useOptionalEntitlements();
   const planUnconfirmed = entitlements?.meError === true;
@@ -230,6 +111,7 @@ export function AuthUserMenu({
   const offerPro =
     signedIn &&
     billingEnabled &&
+    productMode === 'learn' &&
     tokens.available &&
     !tokens.unlimited &&
     !staff &&
@@ -273,17 +155,21 @@ export function AuthUserMenu({
       }
     }
 
+    const isLearn = productMode === 'learn';
     const built = buildAccountMenuSections({
-      primary: headerNavHidden
-        ? nav.primary
-        : compactHeader
-          ? nav.primary.filter((item) => !COMPACT_HEADER_PRIMARY_IDS.has(item.id))
-          : [],
-      sidebar: nav.sidebar,
+      primary: isLearn
+        ? headerNavHidden
+          ? nav.primary
+          : compactHeader
+            ? nav.primary.filter((item) => !COMPACT_HEADER_PRIMARY_IDS.has(item.id))
+            : []
+        : [],
+      sidebar: isLearn ? nav.sidebar : [],
       groups: nav.groups,
       excludeIds,
       signedIn,
       sidebarCarriesMap,
+      mode: productMode,
     });
     return built
       .map((section) => {
@@ -293,7 +179,21 @@ export function AuthUserMenu({
         let items = offerPro
           ? section.items.filter((item) => item.id !== 'pricing')
           : section.items;
+        if (!isLearn) {
+          items = items.map((item) =>
+            item.id === 'profile'
+              ? {
+                  ...item,
+                  onSelect: () => {
+                    rememberProfileOriginMode(productMode);
+                    navigateToAppUrl(profilePathForMode(productMode));
+                  },
+                }
+              : item,
+          );
+        }
         if (
+          isLearn &&
           onOpenProfile &&
           !items.some((item) => item.id === 'profile' || item.id === 'profile-stats')
         ) {
@@ -311,7 +211,16 @@ export function AuthUserMenu({
         return items === section.items ? section : { ...section, items };
       })
       .filter((section) => section.items.length > 0);
-  }, [nav, signedIn, onOpenProfile, offerPro, compactHeader, headerNavHidden, sidebarCarriesMap]);
+  }, [
+    nav,
+    signedIn,
+    onOpenProfile,
+    offerPro,
+    compactHeader,
+    headerNavHidden,
+    sidebarCarriesMap,
+    productMode,
+  ]);
   const sectionsRef = useRef(sections);
   sectionsRef.current = sections;
   const sectionItemCount = sections.reduce((total, section) => total + section.items.length, 0);
@@ -472,7 +381,7 @@ export function AuthUserMenu({
 
   const renderSection = (section: AccountMenuSection) => {
     const rows = section.items.map((item) => (
-      <MenuRow key={item.id} item={item} onNavigate={onClose} />
+      <AccountMenuRow key={item.id} item={item} onNavigate={onClose} />
     ));
     // Keep the study and discovery groups visible even when only one feature
     // is enabled; account and support can collapse to a direct row.
@@ -492,17 +401,17 @@ export function AuthUserMenu({
       );
     }
     return (
-      <Submenu
+      <AccountMenuSubmenu
         key={section.id}
         id={`${menuId}-${section.id}`}
         label={section.label}
-        icon={SECTION_ICON[section.id]}
+        icon={ACCOUNT_SECTION_ICON[section.id]}
         open={isOpen(section.id)}
         onToggle={() => toggle(section.id)}
         current={section.items.some((item) => item.active)}
       >
         {rows}
-      </Submenu>
+      </AccountMenuSubmenu>
     );
   };
 
@@ -623,7 +532,7 @@ export function AuthUserMenu({
             .filter((section) => section.id === 'account' || section.id === 'support')
             .map(renderSection)}
 
-          <Submenu
+          <AccountMenuSubmenu
             id={`${menuId}-appearance`}
             label="Appearance"
             icon={Palette}
@@ -676,10 +585,10 @@ export function AuthUserMenu({
                 aria-hidden
               />
             </button>
-          </Submenu>
+          </AccountMenuSubmenu>
 
           {canConnect ? (
-            <Submenu
+            <AccountMenuSubmenu
               id={`${menuId}-connect`}
               label="Sign-in methods"
               icon={Link2}
@@ -687,7 +596,7 @@ export function AuthUserMenu({
               onToggle={() => toggle('connect')}
             >
               <ConnectAccounts hideHeading onError={setConnectError} onDone={onClose} />
-            </Submenu>
+            </AccountMenuSubmenu>
           ) : null}
         </div>
       </div>

@@ -114,19 +114,65 @@ func (r *Repository) UpsertJoinRequest(
 	}
 	// Runes, not bytes: the gate caps the name at 40 characters.
 	name := clipRunes(strings.TrimSpace(displayName), 40)
-	row, err := r.db.Q.UpsertInterviewJoinRequest(ctx, postgres.UpsertInterviewJoinRequestParams{
-		SessionID:   sid,
-		ProfileID:   pid,
-		DisplayName: name,
-		MaxPending:  MaxPendingJoinRequests,
-	})
+	tx, err := r.db.Pool().Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx,
+		`select pg_advisory_xact_lock(hashtextextended('interview_waiting_room:' || $1::text, 0))`,
+		sessionID,
+	); err != nil {
+		return nil, err
+	}
+	var (
+		p                    InterviewParticipant
+		firstJoined, lastAt  pgtype.Timestamptz
+		outProfileID         string
+	)
+	err = tx.QueryRow(ctx, `
+insert into public.interview_participants (
+  session_id, profile_id, role, admission_status, display_name
+)
+select $1::uuid, $2::uuid, 'guest', 'pending', $3
+where exists (
+    select 1 from public.interview_participants existing
+    where existing.session_id = $1::uuid and existing.profile_id = $2::uuid
+  )
+  or (
+    select count(*) from public.interview_participants waiting
+    where waiting.session_id = $1::uuid and waiting.admission_status = 'pending'
+  ) < $4::int
+on conflict (session_id, profile_id) do update set
+  -- Kicked guests cannot overwrite their display name or keep an idle session alive.
+  display_name = case
+    when public.interview_participants.admission_status = 'kicked' then public.interview_participants.display_name
+    else excluded.display_name
+  end,
+  last_seen_at = case
+    when public.interview_participants.admission_status = 'kicked' then public.interview_participants.last_seen_at
+    else now()
+  end,
+  admission_status = case
+    when public.interview_participants.admission_status = 'kicked' then 'kicked'
+    when public.interview_participants.admission_status = 'approved' then 'approved'
+    else 'pending'
+  end
+returning profile_id::text, role, admission_status, display_name, first_joined_at, last_seen_at`,
+		sid, pid, name, MaxPendingJoinRequests,
+	).Scan(&outProfileID, &p.Role, &p.AdmissionStatus, &p.DisplayName, &firstJoined, &lastAt)
 	if database.IsNoRows(err) {
 		return nil, ErrWaitingRoomFull
 	}
 	if err != nil {
 		return nil, err
 	}
-	p := participantFromUpsert(row)
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	p.ProfileID = outProfileID
+	p.FirstJoinedAt = firstJoined.Time
+	p.LastSeenAt = lastAt.Time
 	return &p, nil
 }
 

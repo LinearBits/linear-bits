@@ -90,7 +90,7 @@ function record({ tree }: BtInOrderInput): Frame<BtInOrderState>[] {
   emit(
     'INIT',
     'build iterator',
-    'Push the left spine. next pops the top, then pushes the right child\'s left spine.',
+    "Push the left spine. next pops the top, then pushes the right child's left spine.",
     { active: exists(0) ? 0 : null },
   );
 
@@ -179,14 +179,6 @@ function Inspector({ frame }: InspectorProps<BtInOrderState>) {
 export const manifestId = 'prep-streams-io-binary-tree-in-order-iterator';
 export const title = 'Binary tree in-order iterator';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -203,7 +195,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: 'The constructor finished. The stack is [1, 2, 4] with 4 on top. What does the first next do?',
+    prompt:
+      'The constructor finished. The stack is [1, 2, 4] with 4 on top. What does the first next do?',
     choices: [
       { label: 'Pop 4 and return it. The stack left is [1, 2]', correct: true },
       { label: 'Pop 1 first' },
@@ -227,26 +220,30 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The tree is [5, 2, 8, null, 3, 6]. After popping 5, the code pushes 8 and stops. What is the next value?',
+    prompt:
+      'The tree is [5, 2, 8, null, 3, 6]. After popping 5, the code pushes 8 and stops. What is the next value?',
     choices: [
       { label: '8, and 6 comes out later, out of order', correct: true },
       { label: '6. The left child is visited automatically' },
       { label: '3. The previous right child is next' },
       { label: '5 again. The root is pushed back' },
     ],
-    explain: '8\'s left child is 6. Skipping that spine yields 8 before 6. The inorder is [2, 3, 5, 6, 8].',
+    explain:
+      "8's left child is 6. Skipping that spine yields 8 before 6. The inorder is [2, 3, 5, 6, 8].",
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each node is pushed and popped once. The stack holds one root-to-leaf spine. What is the cost?',
+    prompt:
+      'Each node is pushed and popped once. The stack holds one root-to-leaf spine. What is the cost?',
     choices: [
       { label: 'O(1) amortized time and O(h) space', correct: true },
       { label: 'O(n) time per next — the walk restarts at the root' },
       { label: 'O(1) time and O(n) space — every node stays on the stack' },
       { label: 'O(h) time and O(1) space — the stack stores only the top' },
     ],
-    explain: 'n next calls push each node once, so one call is O(1) amortized. The stack is one spine, O(h).',
+    explain:
+      'n next calls push each node once, so one call is O(1) amortized. The stack is one spine, O(h).',
   },
 ];
 export const simulator: ProblemSimulator = {

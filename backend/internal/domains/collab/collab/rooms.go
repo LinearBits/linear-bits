@@ -1,11 +1,8 @@
 package collab
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -100,25 +97,33 @@ func (h *Handler) roomRecord(ctx context.Context, doc, profileID string) (*Room,
 // record), or the hub refusal for a member the owner removed or a closed
 // room. claim records a brand-new board as profileID's (see RoomStore).
 func (h *Handler) RoomAdmission(ctx context.Context, code, profileID string, claim bool) (owner, refusal string, err error) {
+	owner, refusal, _, _, err = h.RoomAdmissionInfo(ctx, code, profileID, claim)
+	return owner, refusal, err
+}
+
+// RoomAdmissionInfo returns the same admission verdict as RoomAdmission plus
+// whether the code belongs to a claimed board (membersOnly) and its stored lock
+// state so a reopened hub room enforces both before a host publishes.
+func (h *Handler) RoomAdmissionInfo(ctx context.Context, code, profileID string, claim bool) (owner, refusal string, membersOnly, locked bool, err error) {
 	if h == nil || h.store == nil || code == "" {
-		return "", "", nil
+		return "", "", false, false, nil
 	}
 	// A code too short to be a freeform document (validDocumentName) never
 	// syncs a board, so it is never recorded as one.
 	claim = claim && profileID != "" && validDocumentName(code)
 	room, banned, err := h.store.Admission(ctx, code, profileID, claim)
 	if err != nil || room == nil {
-		return "", "", err
+		return "", "", false, false, err
 	}
 	if room.Owner != profileID {
 		if banned {
-			return room.Owner, RefusalRemoved, nil
+			return room.Owner, RefusalRemoved, true, room.Locked, nil
 		}
 		if room.Closed {
-			return room.Owner, RefusalClosed, nil
+			return room.Owner, RefusalClosed, true, room.Locked, nil
 		}
 	}
-	return room.Owner, "", nil
+	return room.Owner, "", true, room.Locked, nil
 }
 
 // roomEventTimeout bounds a hub event's write: they run off the hub's
@@ -135,7 +140,12 @@ func (h *Handler) RoomKicked(code, pid string) {
 	if _, err := uuid.Parse(pid); err != nil {
 		return // a guest's reconnect token: no account to keep out
 	}
-	safe.GoFunc("collab.room_kicked", func() {
+	h.closeMu.Lock()
+	if h.closed {
+		h.closeMu.Unlock()
+		return
+	}
+	safe.GoWG(context.Background(), &h.revokeWG, "collab.room_kicked", func(context.Context) {
 		ctx, cancel := context.WithTimeout(context.Background(), roomEventTimeout)
 		defer cancel()
 		if err := h.store.Ban(ctx, code, pid); err != nil {
@@ -144,6 +154,7 @@ func (h *Handler) RoomKicked(code, pid string) {
 		}
 		h.RevokeDocument(code)
 	})
+	h.closeMu.Unlock()
 }
 
 // RoomPolicyChanged records the lock code's host published, when the host is
@@ -165,7 +176,12 @@ func (h *Handler) RoomPolicyChanged(code, host string, locked bool) {
 	if !h.lockWrites.want(code, roomLock{host: host, locked: locked}) {
 		return
 	}
-	safe.GoFunc("collab.room_policy_changed", func() {
+	h.closeMu.Lock()
+	if h.closed {
+		h.closeMu.Unlock()
+		return
+	}
+	safe.GoWG(context.Background(), &h.revokeWG, "collab.room_policy_changed", func(context.Context) {
 		for {
 			change := h.lockWrites.take(code)
 			ctx, cancel := context.WithTimeout(context.Background(), roomEventTimeout)
@@ -179,6 +195,7 @@ func (h *Handler) RoomPolicyChanged(code, host string, locked bool) {
 			}
 		}
 	})
+	h.closeMu.Unlock()
 }
 
 // roomLock is a lock a room's host published.
@@ -363,116 +380,6 @@ func (h *Handler) httpClient() *http.Client {
 	return defaultRevokeClient
 }
 
-var defaultRevokeClient = &http.Client{Timeout: relayRevokeTimeout}
-
-// RevokeDocument asks the relay to re-check every live connection to doc now.
-// Its sweep runs once a minute, so an ended interview, a kick, a lock or a
-// closed board otherwise reached a connected peer up to a minute late, and a
-// modified client kept writing meanwhile. Best-effort and asynchronous: the
-// sweep still catches anything this misses.
-//
-// Requests for one document coalesce: while one runs, and for revokeSpacing
-// after it, further requests fold into a single trailing one, which reads the
-// state as it is then. Each re-check is an authz call per live connection on
-// the loopback budget every room shares, and the relay closes a connection
-// whose re-check is refused, so one host toggling a lock in a loop must not
-// spend it for everyone.
-func (h *Handler) RevokeDocument(doc string) {
-	if h == nil || strings.TrimSpace(doc) == "" {
-		return
-	}
-	if Secret() == "" || h.relayRevokeURL() == "" {
-		return
-	}
-	h.closeMu.Lock()
-	if h.closed {
-		h.closeMu.Unlock()
-		return
-	}
-	if !h.revokes.want(doc, struct{}{}) {
-		h.closeMu.Unlock()
-		return
-	}
-	spacing := revokeSpacing
-	safe.GoWG(context.Background(), &h.revokeWG, "collab.revoke_document", func(context.Context) {
-		for {
-			h.revokes.take(doc)
-			h.sendRevoke(doc)
-			timer := time.NewTimer(spacing)
-			select {
-			case <-timer.C:
-			case <-h.stopCh():
-				timer.Stop()
-				_ = h.revokes.done(doc)
-				return
-			}
-			if h.revokes.done(doc) {
-				return
-			}
-		}
-	})
-	h.closeMu.Unlock()
-}
-
-// revokeSpacing is the least time between two relay re-checks of one
-// document. A variable so a test can shrink it.
-var revokeSpacing = 2 * time.Second
-
-// EvictDocument asks the Hocuspocus relay to disconnect live peers, discard
-// pending debounced writes, and evict doc from memory after its backing record
-// was deleted (so a pending flush cannot resurrect the deleted Yjs row).
-func (h *Handler) EvictDocument(doc string) {
-	if h == nil || strings.TrimSpace(doc) == "" {
-		return
-	}
-	if Secret() == "" || h.relayRevokeURL() == "" {
-		return
-	}
-	h.closeMu.Lock()
-	if h.closed {
-		h.closeMu.Unlock()
-		return
-	}
-	safe.GoWG(context.Background(), &h.revokeWG, "collab.evict_document", func(context.Context) {
-		h.sendRevokePayload(map[string]any{"document": doc, "evict": true})
-	})
-	h.closeMu.Unlock()
-}
-
-func (h *Handler) sendRevoke(doc string) {
-	h.sendRevokePayload(map[string]any{"document": doc})
-}
-
-func (h *Handler) sendRevokePayload(payload map[string]any) {
-	secret, url := Secret(), h.relayRevokeURL()
-	if secret == "" || url == "" {
-		return
-	}
-	body, _ := json.Marshal(payload)
-	ctx, cancel := context.WithTimeout(context.Background(), relayRevokeTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Collab-Secret", secret)
-	res, err := h.httpClient().Do(req)
-	if err != nil {
-		slog.Warn("collab: relay revoke failed", "error", err)
-		return
-	}
-	defer res.Body.Close()
-	// Drained so the connection is reused: a lock toggled in a loop otherwise
-	// opened a fresh one per re-check.
-	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4<<10))
-	// A relay that refuses (a rotated secret, a wrong URL) left every
-	// revocation to its minute-long sweep without a word in the log.
-	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		slog.Warn("collab: relay refused revoke", "status", res.StatusCode)
-	}
-}
-
 // --- Postgres ----------------------------------------------------------------
 
 // PgRoomStore stores rooms in the collaboration board catalog.
@@ -507,9 +414,13 @@ with claimed as (
     and not exists (select 1 from public.yjs_documents where name = $1)
     and not exists (
       select 1 from crm_ops.collab_boards cb
-      where cb.room_code = $1 and cb.archived_at is null
+      where cb.room_code = $1
         and cb.owner_profile_id is not null
         and cb.owner_profile_id <> nullif($2, '')::uuid
+    )
+    and not exists (
+      select 1 from public.interview_sessions s
+      where s.room_code = $1
     )
     and not exists (
       select 1 from public.profiles p
@@ -519,15 +430,18 @@ with claimed as (
   on conflict (room_code) where room_code is not null and board_kind = 'room' do nothing
   returning owner_profile_id, locked, closed
 ), room as (
-  select owner_profile_id, locked, closed from claimed
+  select owner_profile_id, locked, closed, 0 as prio from claimed
   union all
-  select owner_profile_id, locked, closed from crm_ops.collab_boards
-  where room_code = $1 and board_kind = 'room' and owner_profile_id is not null
+  select owner_profile_id, locked, closed, case when board_kind = 'canvas' then 1 else 2 end as prio
+  from crm_ops.collab_boards
+  where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id is not null
 )
 select room.owner_profile_id::text, room.locked, room.closed,
        exists (select 1 from crm_ops.collab_room_bans b
                where b.code = $1 and b.profile_id = nullif($2, '')::uuid)
-from room limit 1`, code, uuidOrEmpty(profileID), claim).Scan(&owner, &locked, &closed, &banned)
+from room
+order by room.prio asc
+limit 1`, code, uuidOrEmpty(profileID), claim).Scan(&owner, &locked, &closed, &banned)
 	if errors.Is(err, pgx.ErrNoRows) && claim && profileID != "" {
 		// Under READ COMMITTED, a concurrent claimer's COMMIT after our CTE statement
 		// began is invisible to the plain SELECT branch; re-read on a fresh snapshot.
@@ -536,7 +450,8 @@ select b.owner_profile_id::text, b.locked, b.closed,
        exists (select 1 from crm_ops.collab_room_bans ban
                where ban.code = $1 and ban.profile_id = nullif($2, '')::uuid)
 from crm_ops.collab_boards b
-where b.room_code = $1 and b.board_kind = 'room' and b.owner_profile_id is not null
+where b.room_code = $1 and b.board_kind in ('room', 'canvas') and b.owner_profile_id is not null
+order by case when b.board_kind = 'canvas' then 1 else 2 end asc
 limit 1`, code, uuidOrEmpty(profileID)).Scan(&owner, &locked, &closed, &banned)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -552,7 +467,9 @@ func (s *PgRoomStore) Ban(ctx context.Context, code, profileID string) error {
 	_, err := s.db.Pool().Exec(ctx, `
 insert into crm_ops.collab_room_bans (tenant_id, code, profile_id)
 select tenant_id, room_code, $2::uuid from crm_ops.collab_boards
-where room_code = $1 and board_kind = 'room' and owner_profile_id <> $2::uuid
+where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id <> $2::uuid
+order by case when board_kind = 'canvas' then 1 else 2 end asc
+limit 1
 on conflict do nothing`, code, profileID)
 	return err
 }
@@ -560,14 +477,14 @@ on conflict do nothing`, code, profileID)
 func (s *PgRoomStore) SetLocked(ctx context.Context, code, owner string, locked bool) error {
 	_, err := s.db.Pool().Exec(ctx, `
 update crm_ops.collab_boards set locked = $3, updated_at = now()
-where room_code = $1 and board_kind = 'room' and owner_profile_id = $2::uuid and locked <> $3`, code, owner, locked)
+where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id = $2::uuid and locked <> $3`, code, owner, locked)
 	return err
 }
 
 func (s *PgRoomStore) SetClosed(ctx context.Context, code, owner string, closed bool) (bool, error) {
 	tag, err := s.db.Pool().Exec(ctx, `
 update crm_ops.collab_boards set closed = $3, updated_at = now()
-where room_code = $1 and board_kind = 'room' and owner_profile_id = $2::uuid`, code, owner, closed)
+where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id = $2::uuid`, code, owner, closed)
 	if err != nil {
 		return false, err
 	}

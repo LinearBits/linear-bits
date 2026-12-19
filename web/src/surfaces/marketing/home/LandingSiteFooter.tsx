@@ -284,22 +284,28 @@ export function LandingSiteFooter({
             </li>
           ) : null}
           <li>
-            <FooterGuideLink href={pagePath('blindspot-test')} onNavigate={onNavigate}>
+            <FooterGuideLink href={`${pagePath('dojo')}/quiz`} onNavigate={onNavigate}>
               Algorithm Recall Quiz
             </FooterGuideLink>
           </li>
           <li>
-            <FooterGuideLink href={pagePath('company-prep')} onNavigate={onNavigate}>
+            <FooterGuideLink
+              href={`${pagePath('plans')}?practiceView=companies`}
+              onNavigate={onNavigate}
+            >
               Company Prep
             </FooterGuideLink>
           </li>
           <li>
-            <FooterGuideLink href={pagePath('code-to-pattern')} onNavigate={onNavigate}>
+            <FooterGuideLink
+              href={`${pagePath('learn-memory')}/code-to-pattern`}
+              onNavigate={onNavigate}
+            >
               Code to Pattern
             </FooterGuideLink>
           </li>
           <li>
-            <FooterGuideLink href={pagePath('dojo-duel')} onNavigate={onNavigate}>
+            <FooterGuideLink href={`${pagePath('dojo')}/duel`} onNavigate={onNavigate}>
               Dojo Duel
             </FooterGuideLink>
           </li>

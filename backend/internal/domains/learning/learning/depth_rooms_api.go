@@ -60,11 +60,12 @@ func loadDepthRoomBook() (*depthRoomBook, error) {
 }
 
 // The depth rooms are the Pro half of Memory House. The client opens them only
-// for a viewer who walks every room (problem_scenes and premium_content), and
-// this read asks the server's version of that question. Like the room read
-// (registerMemoryRoomChoiceRoutes) it rides the `memory_rooms` release flag
-// alone, and it declares Free because the route guard enforces only
-// personalization: the billing check is depthRoomDenial, in the handler.
+// for a viewer who holds `depth_rooms`, and this read asks the server's version
+// of that question. Regular Memory Rooms stay open under `problem_scenes`
+// (registerMemoryRoomChoiceRoutes). Like the room read, this route rides the
+// `memory_rooms` release flag alone, and it declares Free because the route
+// guard enforces only personalization: the billing check is depthRoomDenial,
+// in the handler.
 func (h *Handler) registerDepthRoomRoutes(free httproute.Router) {
 	free.HandleFunc("GET /api/learn/depth-rooms/{itemId}", h.learnGated(h.handleGetDepthRooms))
 }
@@ -90,11 +91,11 @@ func (h *Handler) handleGetDepthRooms(w http.ResponseWriter, r *http.Request) {
 	}
 	viewer := h.optionalViewer(r)
 	if code, msg := depthRoomDenial(r.Context(), h.engine, viewer); code != 0 {
-		if !h.memoryRoomItemFree(r.Context(), viewer, requestedID, itemID, rawID) {
-			httputil.WriteErr(w, code, msg)
-			return
-		}
+		httputil.WriteErr(w, code, msg)
+		return
 	}
+	// Keep requestedID in scope cleanly via canonical lookup above.
+	_ = requestedID
 	entry, ok := book.Items[itemID]
 	if !ok {
 		httputil.WriteErr(w, http.StatusNotFound, "unknown depth room")
@@ -104,8 +105,8 @@ func (h *Handler) handleGetDepthRooms(w http.ResponseWriter, r *http.Request) {
 }
 
 // depthRoomDenial is the billing verdict for the depth rooms, as (code, msg)
-// with 0 meaning open: the viewer must hold problem_scenes and premium_content.
-// Content managers read them to review, as they read every room.
+// with 0 meaning open: guests receive 401, and signed-in viewers must hold
+// `depth_rooms`. Content managers read them to review, as they read every room.
 func depthRoomDenial(ctx context.Context, engine *entitlement.Engine, viewer *identitykit.Profile) (int, string) {
 	if viewer != nil && viewer.CanEditContent() {
 		return 0, ""
@@ -117,5 +118,5 @@ func depthRoomDenial(ctx context.Context, engine *entitlement.Engine, viewer *id
 		ProfileID: viewer.ID, PlanID: viewer.PlanID,
 		SubscriptionStatus: viewer.SubscriptionStatus, CurrentPeriodEnd: viewer.CurrentPeriodEnd,
 		IsAdmin: viewer.HasStaffEntitlements(),
-	}, entitlementkit.FlagPremiumContent)
+	}, entitlementkit.FlagDepthRooms)
 }

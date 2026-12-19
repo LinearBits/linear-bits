@@ -8,6 +8,32 @@ export * from './lessons';
 export { SESSION_COOKIE_NAME, getSessionCookieName, isSignedInHint } from './auth/sessionCookie';
 export { relativeTime } from './ui/relativeTime';
 export { randomId } from './randomId';
+export { EMPTY_ARR, EMPTY_OBJ } from './void';
+export {
+  SCOPED_ACCESS_TOKEN_SCOPES,
+  TOKEN_SCOPE_MODE_LABEL,
+  type ScopedTokenId,
+  type TokenScopeCategoryKey,
+  type TokenScopeDefinition,
+  type TokenScopeRisk,
+} from './scopeCatalog';
+export {
+  createGuardedCaller,
+  issueRouteGrant,
+  unguarded,
+  type RouteGrant,
+  type RouteRequirement,
+  type Unguarded,
+} from './api/guardedFetch';
+export {
+  createSafeStorage,
+  safeLocal,
+  safeLocalStorage,
+  safeSession,
+  safeSessionStorage,
+  type SafeStorage,
+  type StorageKind,
+} from './safeStorage';
 export { sanitizeSvg } from './ui/sanitizeSvg';
 export { setPageSeo, type PageSeoInput } from './ui/pageSeo';
 export {

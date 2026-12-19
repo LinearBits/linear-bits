@@ -7,6 +7,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) ListStudyLists(ctx context.Context, ownerID string) ([]StudyListDTO, error) {
@@ -157,13 +158,8 @@ returning id::text`, uid, title, description, color).Scan(&listID); err != nil {
 	if err != nil {
 		return StudyListDTO{}, err
 	}
-	for pos, itemID := range itemIDs {
-		if _, err := tx.Exec(ctx, `
-insert into public.learner_study_list_items (list_id, item_id, "position")
-values ($1, $2, $3)
-on conflict (list_id, item_id) do nothing`, listUID, itemID, pos); err != nil {
-			return StudyListDTO{}, err
-		}
+	if err := insertStudyListItemsTx(ctx, tx, listUID, itemIDs); err != nil {
+		return StudyListDTO{}, err
 	}
 	created, err := readStudyListTx(ctx, tx, uid, listUID)
 	if err != nil {
@@ -225,13 +221,8 @@ where id = $4 and profile_id = $5`, nextTitle, nextDesc, nextColor, listUID, uid
 		if _, err := tx.Exec(ctx, `delete from public.learner_study_list_items where list_id = $1`, listUID); err != nil {
 			return StudyListDTO{}, err
 		}
-		for pos, itemID := range itemIDs {
-			if _, err := tx.Exec(ctx, `
-insert into public.learner_study_list_items (list_id, item_id, "position")
-values ($1, $2, $3)
-on conflict (list_id, item_id) do nothing`, listUID, itemID, pos); err != nil {
-				return StudyListDTO{}, err
-			}
+		if err := insertStudyListItemsTx(ctx, tx, listUID, itemIDs); err != nil {
+			return StudyListDTO{}, err
 		}
 	}
 	updated, err := readStudyListTx(ctx, tx, uid, listUID)
@@ -242,6 +233,18 @@ on conflict (list_id, item_id) do nothing`, listUID, itemID, pos); err != nil {
 		return StudyListDTO{}, err
 	}
 	return updated, nil
+}
+
+func insertStudyListItemsTx(ctx context.Context, tx pgx.Tx, listUID pgtype.UUID, itemIDs []string) error {
+	if len(itemIDs) == 0 {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `
+insert into public.learner_study_list_items (list_id, item_id, "position")
+select $1, item_id, (ord - 1)::int
+from unnest($2::text[]) with ordinality as items(item_id, ord)
+on conflict (list_id, item_id) do nothing`, listUID, itemIDs)
+	return err
 }
 
 func (r *Repository) DeleteStudyList(ctx context.Context, ownerID, listID string) (bool, error) {

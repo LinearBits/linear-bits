@@ -7,11 +7,7 @@ import {
 } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import type { DualHeapMedianState } from '@linear-anim/runtime';
 import { recordDualHeapMedian } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
@@ -50,7 +46,12 @@ function View({ frame, previousFrame }: PluginViewProps<MedianState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('push to low (max-heap)', 'move low.top → high', 'rebalance if |high| > |low|', 'read median O(1)')}
+      steps={dkSteps(
+        'push to low (max-heap)',
+        'move low.top → high',
+        'rebalance if |high| > |low|',
+        'read median O(1)',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -71,7 +72,11 @@ function View({ frame, previousFrame }: PluginViewProps<MedianState>) {
           }
           tone={s.done || s.median !== null ? 'good' : 'now'}
           pills={[
-            { label: 'balance', value: `|low|=${s.low.length} vs |high|=${s.high.length}`, tone: 'look' },
+            {
+              label: 'balance',
+              value: `|low|=${s.low.length} vs |high|=${s.high.length}`,
+              tone: 'look',
+            },
             ...(s.median !== null
               ? [
                   {
@@ -137,14 +142,6 @@ function Inspector({ frame }: InspectorProps<MedianState>) {
 
 export const manifestId = 'prep-design-find-median-from-data-stream';
 export const title = 'Find Median From Data Stream';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('find-median-from-data-stream');
 export const simulator: ProblemSimulator = {

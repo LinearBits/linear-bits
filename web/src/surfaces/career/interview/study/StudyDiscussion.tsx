@@ -291,6 +291,7 @@ function StudyDiscussionView({
             maxLength={4000}
             placeholder={replyTarget ? 'Add to this thread…' : 'Share a thought or ask your group…'}
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
               if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
                 sendPost();

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -23,6 +25,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 type collabCareerBundle struct {
@@ -52,7 +55,17 @@ func openCollabAndCareer(
 	profileHandler *profile.Handler,
 ) (*collabCareerBundle, error) {
 	interviewRepo := interview.NewRepository(db)
-	calendlyRepo := calendly.NewRepository(db)
+	var interviewHandler *interview.Handler
+	calendlyRepo := calendly.NewRepository(db, calendly.WithInterviewEndedHook(func(ctx context.Context, sessionID, roomCode string) {
+		if interviewHandler == nil {
+			return
+		}
+		safe.GoFunc("calendly.interview_revoke", func() {
+			revokeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			interviewHandler.RevokeAndEjectSession(revokeCtx, sessionID, roomCode, true)
+		})
+	}))
 	calendlyRepo.SetBoardProvisioner(func(ctx context.Context, tx pgx.Tx, bookingID, ownerID, title string, limit int) (string, error) {
 		id, err := interview.ProvisionBookingBoard(ctx, tx, bookingID, ownerID, title, limit)
 		if errors.Is(err, interview.ErrBoardLimitReached) {
@@ -64,7 +77,7 @@ func openCollabAndCareer(
 	calendlyHandler.SetInterviewCreator(calendlyInterviewAdapter{repo: interviewRepo})
 	calendlyHandler.SetEntitlementEngine(entEngine)
 
-	interviewHandler := interview.NewHandler(interviewRepo, authSvc)
+	interviewHandler = interview.NewHandler(interviewRepo, authSvc)
 	interviewHandler.SetEntitlementEngine(entEngine)
 
 	var collabOpts []collab.HandlerOption
@@ -154,13 +167,33 @@ func (s *Service) BindRoomHub(ejector interview.RoomEjector) {
 		s.collab.SetRoomCloser(closer)
 	}
 	if events, ok := ejector.(roomEvents); ok && s.collab != nil {
-		events.OnKick(s.collab.RoomKicked)
+		events.OnKick(func(code, pid string) {
+			s.roomKicked(code, pid)
+		})
 		events.OnBoardPolicy(s.collab.RoomPolicyChanged)
 	}
 	if s.interview == nil {
 		return
 	}
 	s.interview.SetRoomEjector(ejector)
+}
+
+func (s *Service) roomKicked(code, pid string) {
+	if s.interview != nil {
+		safe.GoFunc("app.room_kicked", func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if handled, err := s.interview.KickParticipantByRoomCode(ctx, code, pid); err != nil {
+				slog.Warn("app: persisting interview hub kick failed", "error", err)
+				return
+			} else if handled {
+				return
+			}
+			s.collab.RoomKicked(code, pid)
+		})
+		return
+	}
+	s.collab.RoomKicked(code, pid)
 }
 
 // roomEvents is the realtime hub's hook surface for the room records.
@@ -178,6 +211,17 @@ func (s *Service) CollabRoomAdmission(
 		return "", "", nil
 	}
 	return s.collab.RoomAdmission(ctx, roomCode, profileID, claim)
+}
+
+// CollabRoomAdmissionInfo extends CollabRoomAdmission with members-only and
+// stored lock state so reopened board rooms keep server-side enforcement.
+func (s *Service) CollabRoomAdmissionInfo(
+	ctx context.Context, roomCode, profileID string, claim bool,
+) (owner, refusal string, membersOnly, locked bool, err error) {
+	if s == nil || s.collab == nil {
+		return "", "", false, false, nil
+	}
+	return s.collab.RoomAdmissionInfo(ctx, roomCode, profileID, claim)
 }
 
 // SetCollabRelayRevokeURL tells the collab handler where the embedded relay

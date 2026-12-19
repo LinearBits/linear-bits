@@ -27,6 +27,8 @@ const SHOWCASE_FEATURES = [
   'code_execution',
   'ai_coach',
   'post_solve_tools',
+  'company_loops',
+  'depth_rooms',
   'auto_apply',
   'priority_support',
   'premium_content',
@@ -70,14 +72,53 @@ function buildPillars(plans: Parameters<typeof resolvePlanAllowance>[0], paidId:
   const ai = allow(paidId, 'ai_requests');
   const freeBoards = boardLine(allow('free', 'interview_boards'), allow('free', 'board_guests'));
   const paidBoards = boardLine(allow(paidId, 'interview_boards'), allow(paidId, 'board_guests'));
+  const freeBookingLinks = allow('free', 'booking_links');
+  const paidBookingLinks = allow(paidId, 'booking_links');
+  const freeFreezes = allow('free', 'streak_freezes');
+  const paidFreezes = allow(paidId, 'streak_freezes');
   const freeSearches = allow('free', 'saved_searches');
+  const paidSearches = allow(paidId, 'saved_searches');
+  const paidCerts = allow(paidId, 'certificate_claims');
+  const hostedDrafts = allow(paidId, 'hosted_resume_drafts');
+  const freeFreezeNote =
+    freeFreezes && freeFreezes.limit >= 0
+      ? ` ${countLabel(freeFreezes.limit, 'streak freeze')} a month.`
+      : '';
+  const paidFreezeNote =
+    paidFreezes && paidFreezes.limit > 0
+      ? ` Includes ${countLabel(paidFreezes.limit, 'streak freeze')} a month.`
+      : '';
+  const freeBookingNote =
+    freeBookingLinks && freeBookingLinks.limit > 0
+      ? ` ${countLabel(freeBookingLinks.limit, 'booking link')}.`
+      : '';
+  const paidBookingNote =
+    paidBookingLinks && paidBookingLinks.limit > 0
+      ? ` Up to ${countLabel(paidBookingLinks.limit, 'booking link')}`
+      : '';
+  const proCareerParts = [
+    'Mid & Senior company interview loops, Depth Rooms',
+    'Managed AI Apply',
+    ...(paidSearches && paidSearches.limit > 0
+      ? [`up to ${countLabel(paidSearches.limit, 'saved search', 'saved searches')}`]
+      : []),
+    ...(hostedDrafts && hostedDrafts.limit !== 0 ? ['hosted résumé drafts (pilot)'] : []),
+    ...(paidCerts && (paidCerts.limit === -1 || paidCerts.limit > 0)
+      ? [
+          paidCerts.limit === -1
+            ? 'unlimited verified certificate claims'
+            : `${countLabel(paidCerts.limit, 'verified certificate claim')} a month`,
+        ]
+      : []),
+    'priority support',
+  ];
   return [
     {
       id: 'sync',
       label: 'Saved to your account',
       icon: Cloud,
-      free: 'Progress, notes, drafts, plans, and review history save in this browser. A free account keeps your bookmarks and tags.',
-      pro: 'All of it saves to your account and syncs every device, or stays on one device if you prefer.',
+      free: `Progress, notes, drafts, plans, and review history save in this browser. A free account keeps your bookmarks and tags.${freeFreezeNote}`,
+      pro: `All of it saves to your account and syncs every device (or stays on one device if you prefer), plus Mistake Journal, mastery calibration, and ML insights.${paidFreezeNote}`,
     },
     {
       id: 'runner',
@@ -93,32 +134,32 @@ function buildPillars(plans: Parameters<typeof resolvePlanAllowance>[0], paidId:
       id: 'coach',
       label: 'AI Coach & Go further',
       icon: Wand2,
-      free: 'Every authored hint, lesson, and reference solution, plus the post-solve review checklist.',
+      free: 'Every authored hint, lesson, and reference solution, the post-solve review checklist, local fallback coaching, and bring-your-own AI key (BYOK).',
       pro: `${sentence(
         ai && ai.limit !== 0
           ? describeAllowance(ai, ['AI Coach request', 'AI Coach requests'])
-          : 'AI Coach help',
+          : 'AI Coach help (when enabled)',
       )}, AI solution review, interviewer follow-ups with Check my twist, and Performance Lab.`,
     },
     {
       id: 'canvas',
       label: 'Live Canvas',
       icon: History,
-      free: freeBoards
-        ? `${sentence(freeBoards)}.`
-        : 'A live Canvas board to practice with others.',
-      pro: `${sentence(paidBoards ?? 'more live boards and guests')}, plus Study Canvas version checkpoints.`,
+      free: `${
+        freeBoards ? `${sentence(freeBoards)}.` : 'A live Canvas board to practice with others.'
+      }${freeBookingNote}`,
+      pro: `${sentence(paidBoards ?? 'more live boards and guests')}.${paidBookingNote ? `${paidBookingNote}.` : ''} Study Canvas cloud checkpoints roll out as a pilot where enabled.`,
     },
     {
       id: 'career',
-      label: 'Jobs & credentials',
+      label: 'Mastery, Jobs & credentials',
       icon: Briefcase,
-      free: `Job search${
+      free: `Junior company loops, basic company counts, regular Memory Rooms, job search${
         freeSearches && freeSearches.limit > 0
           ? `, ${countLabel(freeSearches.limit, 'saved search', 'saved searches')}`
           : ''
       }, the manual Apply Kit, and application tracking.`,
-      pro: 'Managed AI Apply, hosted résumé drafts, priority job alerts, more streak freezes, verified credentials, and priority support.',
+      pro: `${proCareerParts.join(', ')}.`,
     },
   ];
 }
@@ -162,7 +203,7 @@ export function ProPerksShowcase({
       : planId === 'free'
         ? row.freeIncluded
         : can(row.key as FeatureKey);
-  const rows = compact ? items.slice(0, 6) : items;
+  const rows = compact ? items.slice(0, 8) : items;
   const currentPillar = pillars.find((p) => p.id === activePillar) ?? pillars[0]!;
 
   return (

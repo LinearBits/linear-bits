@@ -109,8 +109,8 @@ function record({ values, k }: KGroupInput): Frame<KGroupState>[] {
         values.length === 0
           ? `The list is empty: dummy.next is nil, so there is no group to reverse. Return dummy.next (nil).`
           : remaining === 0
-          ? `No nodes remain after the anchor, so every node sat in a complete group of ${k}. Return dummy.next — the list is fully processed.`
-          : `Only ${remaining} node(s) remain after the anchor — fewer than ${k} — so this leftover tail keeps its original order. Return dummy.next — the list is fully processed.`,
+            ? `No nodes remain after the anchor, so every node sat in a complete group of ${k}. Return dummy.next — the list is fully processed.`
+            : `Only ${remaining} node(s) remain after the anchor — fewer than ${k} — so this leftover tail keeps its original order. Return dummy.next — the list is fully processed.`,
         { groupPrev, done: true },
         'good',
       );
@@ -224,16 +224,9 @@ function Inspector({ frame }: InspectorProps<KGroupState>) {
 export const manifestId = 'prep-linked-lists-reverse-nodes-in-k-group';
 export const title = 'Reverse Nodes in k-Group';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-reverse-nodes-in-k-group');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-linked-lists-reverse-nodes-in-k-group',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

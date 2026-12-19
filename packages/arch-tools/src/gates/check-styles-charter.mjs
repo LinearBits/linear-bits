@@ -16,7 +16,9 @@ export function runStylesCharterGate({
 }) {
   const { SHELL_FEATURES, SURFACE_SLICE_DIRS, UNIVERSAL_LAYERS } = layersConfig;
   const SLICES_BY_DEPTH = [...SHELL_FEATURES].sort((a, b) => b.length - a.length);
-  const SURFACE_PREFIXES = Object.entries(SURFACE_SLICE_DIRS).sort(([a], [b]) => b.length - a.length);
+  const SURFACE_PREFIXES = Object.entries(SURFACE_SLICE_DIRS).sort(
+    ([a], [b]) => b.length - a.length,
+  );
   const relPath = (file) => relative(rootDir, file).replace(/\\/g, '/');
   const srcRelOf = (file) => relative(srcDir, file).replace(/\\/g, '/');
 

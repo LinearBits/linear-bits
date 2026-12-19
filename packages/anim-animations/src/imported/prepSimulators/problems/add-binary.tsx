@@ -169,14 +169,6 @@ function Inspector({ frame }: InspectorProps<AddBinaryState>) {
 export const manifestId = 'prep-math-add-binary';
 export const title = 'Add binary';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -188,7 +180,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '"110". Concatenate the strings' },
       { label: '"10". Drop the first column' },
     ],
-    explain: '1+1 writes 0 and carries 1. The next column is 1+0+1, which writes 0 and carries 1. That leftover carry is the leading 1.',
+    explain:
+      '1+1 writes 0 and carries 1. The next column is 1+0+1, which writes 0 and carries 1. That leftover carry is the leading 1.',
   },
   {
     id: 'easy-goal',
@@ -224,7 +217,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'It returns the 64 ones unchanged' },
       { label: 'It drops only the first bit' },
     ],
-    explain: 'The carry ripples through every column. The sum is one bit wider than a 64-bit integer.',
+    explain:
+      'The carry ripples through every column. The sum is one bit wider than a 64-bit integer.',
   },
   {
     id: 'hard-complexity',

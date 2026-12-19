@@ -236,6 +236,7 @@ func newProxy(upstream string) http.Handler {
 			// and the edge secret stay out of reach of its npm dependencies,
 			// as the API's own secrets do (relayEnvAllowed).
 			pr.Out.Header.Del("Cookie")
+			pr.Out.Header.Del("Authorization")
 			pr.Out.Header.Del("X-LinearBits-Edge-Secret")
 			if addr := relayClientAddress(pr.In); addr != "" {
 				pr.Out.Header.Set("X-Forwarded-For", addr)

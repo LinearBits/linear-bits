@@ -62,6 +62,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   billing: 'Billing',
   support: 'Support',
   notification: 'Notification',
+  growth: 'Growth & Engagement',
   jobs: 'Jobs',
   internal: 'Internal',
   learning: 'Learning',

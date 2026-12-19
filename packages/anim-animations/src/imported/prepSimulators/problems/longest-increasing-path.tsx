@@ -190,10 +190,7 @@ function Inspector({ frame }: InspectorProps<LipState>) {
       <VizStatRow k="mat[cell]" v={curVal ?? '—'} />
       <VizStatRow k="neighbor" v={s.neighbor ? `(${s.neighbor[0]!}, ${s.neighbor[1]!})` : '—'} />
       <VizStatRow k="memo[cell]" v={curMemo === 0 ? '·' : curMemo} />
-      <VizStatRow
-        k="best start"
-        v={s.bestCell ? `(${s.bestCell[0]!}, ${s.bestCell[1]!})` : '—'}
-      />
+      <VizStatRow k="best start" v={s.bestCell ? `(${s.bestCell[0]!}, ${s.bestCell[1]!})` : '—'} />
       <VizStatRow k="answer" v={s.bestLen === 0 ? '…' : s.bestLen} />
     </VizInspector>
   );
@@ -202,15 +199,9 @@ function Inspector({ frame }: InspectorProps<LipState>) {
 export const manifestId = 'prep-matrices-longest-increasing-path';
 export const title = 'Longest increasing path';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-longest-increasing-path');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-matrices-longest-increasing-path',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

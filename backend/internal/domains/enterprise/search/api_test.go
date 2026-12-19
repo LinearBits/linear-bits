@@ -51,7 +51,11 @@ func TestRegister(t *testing.T) {
 // after the Jobs cutover, so querying it here would turn every signed-in search
 // into a 500.
 func TestSearchSQLDoesNotQueryJobsSchema(t *testing.T) {
-	if strings.Contains(searchSQL, "linear_job.") {
+	sqlText, ok := buildSearchSQL("")
+	if !ok {
+		t.Fatal("buildSearchSQL returned no query for empty scope")
+	}
+	if strings.Contains(sqlText, "linear_job.") {
 		t.Fatal("searchSQL references linear_job.*, which this service no longer owns")
 	}
 }
@@ -279,4 +283,34 @@ func TestHandleSearchIncludesDynamicModuleSearchers(t *testing.T) {
 	if len(body.Hits) != 1 || body.Hits[0].Category != "study-journal" || body.Hits[0].ID != "two-sum" {
 		t.Fatalf("hits = %+v", body.Hits)
 	}
+}
+
+func TestFilterHitsStrictModeIsolation(t *testing.T) {
+	hits := []Hit{
+		{Kind: "erp_order", ID: "o1", Title: "Order 101"},
+		{Kind: "erp_document", ID: "d1", Title: "Docs handbook"},
+		{Kind: "erp_ticket", ID: "t1", Title: "ERP ticket"},
+		{Kind: "job_application", ID: "j1", Title: "Acme Engineer"},
+		{Kind: "resume", ID: "r1", Title: "Principal CV"},
+		{Kind: "plan", ID: "p1", Title: "DP Sprint"},
+		{Kind: "canvas", ID: "c1", Title: "Pairing board"},
+		{Kind: "journal_entry", Category: "study-journal", ID: "sj1", Title: "Two sum note"},
+	}
+
+	assertKinds := func(scope string, want ...string) {
+		t.Helper()
+		got := filterHits(hits, scope)
+		if len(got) != len(want) {
+			t.Fatalf("scope=%q got %d hits (%+v), want %v", scope, len(got), got, want)
+		}
+		for i, k := range want {
+			if got[i].Kind != k {
+				t.Fatalf("scope=%q hit[%d].Kind = %q, want %q", scope, i, got[i].Kind, k)
+			}
+		}
+	}
+
+	assertKinds("erp", "erp_order", "erp_document", "erp_ticket")
+	assertKinds("jobs", "job_application", "resume")
+	assertKinds("learn", "plan", "canvas", "journal_entry")
 }

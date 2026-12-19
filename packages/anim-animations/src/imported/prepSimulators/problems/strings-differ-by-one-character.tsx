@@ -186,16 +186,9 @@ function Inspector({ frame }: InspectorProps<DifferState>) {
 export const manifestId = 'prep-strings-strings-differ-by-one-character';
 export const title = 'Strings Differ by One Character';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-strings-differ-by-one-character');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-strings-differ-by-one-character',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

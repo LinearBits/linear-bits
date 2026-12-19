@@ -17,7 +17,13 @@ import {
  */
 
 type MailTemplateCategory =
-  'security' | 'account' | 'billing' | 'support' | 'notification' | 'jobs' | 'internal';
+  | 'security'
+  | 'account'
+  | 'billing'
+  | 'support'
+  | 'notification'
+  | 'jobs'
+  | 'internal';
 
 export type MailTemplateVariable = {
   name: string;

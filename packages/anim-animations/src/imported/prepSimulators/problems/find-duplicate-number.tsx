@@ -10,7 +10,13 @@ import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
-import { TrackMark, arcBetween, nextFrame, prefersReducedMotion, useRowMetrics } from './array-anchors';
+import {
+  TrackMark,
+  arcBetween,
+  nextFrame,
+  prefersReducedMotion,
+  useRowMetrics,
+} from './array-anchors';
 import './find-duplicate-number.css';
 
 export interface DupInput {
@@ -146,7 +152,16 @@ export function record({ nums }: DupInput): Frame<DupState>[] {
     'FOUND',
     `dup=${slow}`,
     `Phase 2 done — the pointers meet at index ${slow}. That index is the cycle entrance, so the duplicated number is ${slow}.`,
-    { slow, fast, phase: 'done', meetAt, result: slow, fromSlow: null, fromFast: null, viaFast: null },
+    {
+      slow,
+      fast,
+      phase: 'done',
+      meetAt,
+      result: slow,
+      fromSlow: null,
+      fromFast: null,
+      viaFast: null,
+    },
     'good',
   );
 
@@ -298,67 +313,71 @@ function View({ frame, selectedNode, onSelectNode }: PluginViewProps<DupState>) 
 
         <div className="floyd-stage">
           <div className="floyd-track" style={{ ['--n' as string]: n }}>
-          <svg
-            className="floyd-arcs"
-            viewBox={arcBox ? `0 0 ${arcBox} 112` : `0 0 ${n} 1`}
-            preserveAspectRatio="none"
-            style={arcBox ? { left: cells.metrics.left, width: arcBox } : undefined}
-            aria-hidden="true"
-          >
-            {state.nums.map((target, index) => {
-              const role = hopRole(state, index);
-              const centers = cells.metrics.centers;
-              const x0 = centers[index];
-              const x1 = centers[Math.min(target, n - 1)];
-              const d =
-                arcBox && x0 != null && x1 != null ? arcBetween(x0, x1, 112) : arcPath(index, target);
-              return (
-                <path
-                  key={`arc-${index}`}
-                  d={d}
-                  className={role ? `is-${role}` : undefined}
-                />
-              );
-            })}
-          </svg>
+            <svg
+              className="floyd-arcs"
+              viewBox={arcBox ? `0 0 ${arcBox} 112` : `0 0 ${n} 1`}
+              preserveAspectRatio="none"
+              style={arcBox ? { left: cells.metrics.left, width: arcBox } : undefined}
+              aria-hidden="true"
+            >
+              {state.nums.map((target, index) => {
+                const role = hopRole(state, index);
+                const centers = cells.metrics.centers;
+                const x0 = centers[index];
+                const x1 = centers[Math.min(target, n - 1)];
+                const d =
+                  arcBox && x0 != null && x1 != null
+                    ? arcBetween(x0, x1, 112)
+                    : arcPath(index, target);
+                return (
+                  <path key={`arc-${index}`} d={d} className={role ? `is-${role}` : undefined} />
+                );
+              })}
+            </svg>
 
-          <div className="floyd-cells" ref={cells.ref}>
-            {state.nums.map((value, index) => {
-              const isSlow = state.slow === index;
-              const isFast = state.fast === index;
-              const isDup = state.result === index;
-              const isVia = state.viaFast === index && !isSlow && !isFast;
-              const selected = selectedNode === index;
-              return (
-                <button
-                  key={index}
-                  type="button"
-                  className={[
-                    'floyd-cell',
-                    isSlow && isFast ? 'is-meet' : '',
-                    isSlow && !isFast ? 'is-slow' : '',
-                    isFast && !isSlow ? 'is-fast' : '',
-                    isVia ? 'is-via' : '',
-                    isDup ? 'is-dup' : '',
-                    cycle.has(index) ? 'is-cycle' : '',
-                    selected ? 'is-selected' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  aria-label={`Index ${index}, jumps to ${value}`}
-                  aria-pressed={selected}
-                  onClick={() => onSelectNode?.(index)}
-                >
-                  <span>{index}</span>
-                  <strong>{value}</strong>
-                  <i>→ {value}</i>
-                </button>
-              );
-            })}
-          </div>
+            <div className="floyd-cells" ref={cells.ref}>
+              {state.nums.map((value, index) => {
+                const isSlow = state.slow === index;
+                const isFast = state.fast === index;
+                const isDup = state.result === index;
+                const isVia = state.viaFast === index && !isSlow && !isFast;
+                const selected = selectedNode === index;
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    className={[
+                      'floyd-cell',
+                      isSlow && isFast ? 'is-meet' : '',
+                      isSlow && !isFast ? 'is-slow' : '',
+                      isFast && !isSlow ? 'is-fast' : '',
+                      isVia ? 'is-via' : '',
+                      isDup ? 'is-dup' : '',
+                      cycle.has(index) ? 'is-cycle' : '',
+                      selected ? 'is-selected' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    aria-label={`Index ${index}, jumps to ${value}`}
+                    aria-pressed={selected}
+                    onClick={() => onSelectNode?.(index)}
+                  >
+                    <span>{index}</span>
+                    <strong>{value}</strong>
+                    <i>→ {value}</i>
+                  </button>
+                );
+              })}
+            </div>
 
-          <Walker kind="slow" from={state.fromSlow} via={null} at={state.slow} share={meet} />
-          <Walker kind="fast" from={state.fromFast} via={state.viaFast} at={state.fast} share={meet} />
+            <Walker kind="slow" from={state.fromSlow} via={null} at={state.slow} share={meet} />
+            <Walker
+              kind="fast"
+              from={state.fromFast}
+              via={state.viaFast}
+              at={state.fast}
+              share={meet}
+            />
           </div>
         </div>
 
@@ -452,31 +471,40 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Keep the faster walker at two jumps' },
       { label: 'Start both walkers at index 4' },
     ],
-    explain: 'One walker restarts at 0 and the other stays at 4. Equal steps meet at the entrance, which is 2.',
+    explain:
+      'One walker restarts at 0 and the other stays at 4. Equal steps meet at the entrance, which is 2.',
   },
   {
     id: 'medium-core',
     difficulty: 'Medium',
     prompt: 'The walkers are racing through [1, 3, 4, 2, 2]. What stays true?',
     choices: [
-      { label: 'One jumps once and the other jumps twice. Their first meeting is index 4', correct: true },
+      {
+        label: 'One jumps once and the other jumps twice. Their first meeting is index 4',
+        correct: true,
+      },
       { label: 'Both jump once from the start. The race uses one speed' },
       { label: '2 is already returned. The entrance is known before the race ends' },
       { label: 'They meet at index 2. The first collision is the entrance' },
     ],
-    explain: 'The faster walker gains one hop each round. They collide at index 4, inside the loop.',
+    explain:
+      'The faster walker gains one hop each round. They collide at index 4, inside the loop.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
     prompt: 'The array is [3, 1, 3, 4, 2]. What is the duplicate?',
     choices: [
-      { label: '3. The first collision is index 2, and that index is not the duplicate', correct: true },
+      {
+        label: '3. The first collision is index 2, and that index is not the duplicate',
+        correct: true,
+      },
       { label: '2. The first collision index is the duplicate' },
       { label: '1. The second value is the duplicate' },
       { label: '4. The last new value before a repeat is the duplicate' },
     ],
-    explain: '3 is stored at index 0 and index 2. The race meets at index 2, and the entrance walk meets at 3.',
+    explain:
+      '3 is stored at index 0 and index 2. The race meets at index 2, and the entrance walk meets at 3.',
   },
   {
     id: 'hard-complexity',

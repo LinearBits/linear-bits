@@ -107,6 +107,9 @@ describe('Wave 2 CompanyLoopPlaybookView', () => {
 
     expect(screen.getByRole('heading', { name: 'Google Hiring Playbook' })).toBeTruthy();
     expect(screen.getByText('Technical Phone Screen')).toBeTruthy();
+    expect(screen.getByText('Topics to practice in order')).toBeTruthy();
+    expect(screen.getByText('Topological sorting')).toBeTruthy();
+    expect(screen.getByText(/Memory Rooms for Google/)).toBeTruthy();
     expect(screen.getByText(/Skipping edge-case dry runs/)).toBeTruthy();
     expect(screen.getByText('Explicit constraints')).toBeTruthy();
 
@@ -119,7 +122,7 @@ describe('Wave 2 CompanyLoopPlaybookView', () => {
     );
 
     // Bridge chips deep-link straight to Tech Encyclopedia & Course Map
-    fireEvent.click(screen.getByRole('button', { name: /Tech: big-o/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Big O/ }));
     expect(pushAppUrl).toHaveBeenCalledWith('/learn/tech/big-o');
 
     fireEvent.click(screen.getByRole('button', { name: /Algorithms Course Map/ }));
@@ -158,7 +161,7 @@ describe('Wave 2 CompanyLoopPlaybookView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Netflix' }));
     expect(onSelectCompany).toHaveBeenCalledWith('netflix');
 
-    fireEvent.click(screen.getByRole('button', { name: /Tech: big-o/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Big O/ }));
     expect(onNavigateUrl).toHaveBeenCalledWith('/learn/tech/big-o');
   });
 

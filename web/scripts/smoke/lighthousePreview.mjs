@@ -70,11 +70,18 @@ const app = await preview({
         const routeShells = JSON.parse(
           readFileSync(resolve(dist, 'seo-route-shells.json'), 'utf8'),
         );
+        const redirects = JSON.parse(readFileSync(resolve(dist, 'seo-redirects.json'), 'utf8'));
         const documents = new Map();
         server.middlewares.use((request, response, next) => {
           if (request.method !== 'GET' || !request.headers.accept?.includes('text/html'))
             return next();
           const { pathname } = new URL(request.url ?? '/', allowedOrigin);
+          const normalized = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+          const redirectTarget = redirects[normalized];
+          if (redirectTarget) {
+            response.writeHead(301, { Location: redirectTarget }).end();
+            return;
+          }
           const status = spaFallbackStatus(pathname);
           if (status !== 200) return next();
           if (!documents.has(pathname)) {

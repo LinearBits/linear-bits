@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpenCheck, Brain, ChevronRight, Clock3, PenSquare } from 'lucide-react';
+import { BookOpenCheck, Brain, Clock3, PenSquare } from 'lucide-react';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
   articleNeighbours,
@@ -32,7 +32,7 @@ import type { Article, ArticleSummary } from './types';
 // Modules cannot reach the shell's flag gate; the prompt hides itself unless the
 // flag-gated FeedbackHost is listening, which is the same `feedback` flag.
 import { FeedbackPrompt } from '@linearbits/shared/feedback/FeedbackPrompt';
-import { Emblem, categoryStyle, libraryHref, safeArticleAssetSrc, shelfHref } from './shared';
+import { Emblem, categoryStyle, safeArticleAssetSrc } from './shared';
 import { studioArticlesHref, useCanAuthorStudioContent } from '@/hooks/useStudioAuthoring';
 import { AddToBoardButton, OrbitDiscussion } from '@/components/shared/surfaceSlots';
 import { CollabSurfaceCapsule, useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
@@ -185,63 +185,6 @@ export function Reader({
 
       <article className="article-reader__article">
         <header className="article-reader__hero" ref={heroRef}>
-          <nav className="article-reader__crumbs" aria-label="Breadcrumb">
-            <a
-              href={shelfHref()}
-              onClick={(event) => {
-                if (
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey ||
-                  event.button !== 0
-                )
-                  return;
-                event.preventDefault();
-                navigateToAppUrl(shelfHref());
-              }}
-            >
-              Articles
-            </a>
-            <ChevronRight size={13} aria-hidden="true" />
-            {series ? (
-              <a
-                href={libraryHref({ series: series.id })}
-                onClick={(event) => {
-                  if (
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey ||
-                    event.button !== 0
-                  )
-                    return;
-                  event.preventDefault();
-                  navigateToAppUrl(libraryHref({ series: series.id }));
-                }}
-              >
-                {series.title}
-              </a>
-            ) : (
-              <a
-                href={shelfHref()}
-                onClick={(event) => {
-                  if (
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey ||
-                    event.button !== 0
-                  )
-                    return;
-                  event.preventDefault();
-                  navigateToAppUrl(shelfHref());
-                }}
-              >
-                Library
-              </a>
-            )}
-          </nav>
           <div className="article-reader__kicker">
             <span className="article-studio__cat">{summary.category}</span>
             {series ? (

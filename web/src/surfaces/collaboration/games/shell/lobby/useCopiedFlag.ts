@@ -1,22 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
+import { useTimedKey } from '@/lib/hooks/useTimedKey';
 
 /** A "Copied!" flag that clears itself after `ms`, and never fires after unmount. */
 export function useCopiedFlag(ms: number): [boolean, () => void] {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current != null) window.clearTimeout(timer.current);
-    },
-    [],
-  );
-  const markCopied = useCallback(() => {
-    setCopied(true);
-    if (timer.current != null) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      timer.current = null;
-      setCopied(false);
-    }, ms);
-  }, [ms]);
-  return [copied, markCopied];
+  const { key, mark } = useTimedKey<true>(ms);
+  const markCopied = useCallback(() => mark(true), [mark]);
+  return [key !== null, markCopied];
 }

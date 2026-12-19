@@ -1,3 +1,5 @@
+import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
+
 /**
  * Rooms whose document this device has synced. A host's boards stage edits on
  * the device copy only until a NEW room first syncs (the copy then seeds it).
@@ -49,3 +51,5 @@ export function resetJoinedRooms(): void {
     // Nothing saved.
   }
 }
+
+onAccountStateCleared(resetJoinedRooms);

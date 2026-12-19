@@ -127,7 +127,7 @@ export function readRelayConfig(env) {
   const allowedOrigins = trimmed(env.HOCUSPOCUS_ALLOWED_ORIGINS)
     .split(',')
     .map(normalizeOrigin)
-    .filter(Boolean);
+    .filter((origin) => Boolean(origin) && origin !== 'null');
   // Hosted deploys stay on the allowlist only; the same rule the pad API applies
   // to its own CORS and websocket checks (localLoopbackOrigin in transport/http).
   // The API forwards its own verdict as HOCUSPOCUS_HOSTED when it spawns the relay.

@@ -233,15 +233,6 @@ function compute(input: MinWindowInput): string {
   return minLen > s.length ? '' : s.slice(minStart, minStart + minLen);
 }
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -253,31 +244,36 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'BANC. The last complete window replaces the earlier one' },
       { label: 'ABC. The characters of t must appear in that order' },
     ],
-    explain: 'ADBEC is complete but longer. Shrinking reaches CBA, and BANC is longer, so CBA stays.',
+    explain:
+      'ADBEC is complete but longer. Shrinking reaches CBA, and BANC is longer, so CBA stays.',
   },
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: 'On ADBECBANC, the right edge reaches C at index 4 and need hits 0. The window is ADBEC. What happens next?',
+    prompt:
+      'On ADBECBANC, the right edge reaches C at index 4 and need hits 0. The window is ADBEC. What happens next?',
     choices: [
       { label: 'Stop. The first complete window is final' },
       { label: 'Record ADBEC, then drop the left A. need rises to 1', correct: true },
       { label: 'Drop C. The character that just completed the window leaves first' },
       { label: 'Restart both edges at index 5' },
     ],
-    explain: 'A complete window is recorded, then the left edge advances. Dropping A makes the window miss A.',
+    explain:
+      'A complete window is recorded, then the left edge advances. Dropping A makes the window miss A.',
   },
   {
     id: 'medium-core',
     difficulty: 'Medium',
-    prompt: 's is ACBDBA and t is ABBC, which needs two B\'s. ACBDB and CBDBA are both length 5. Which is returned?',
+    prompt:
+      "s is ACBDBA and t is ABBC, which needs two B's. ACBDB and CBDBA are both length 5. Which is returned?",
     choices: [
       { label: 'CBDBA. The later window replaces the earlier one of the same length' },
       { label: 'ACBDB. Equal length keeps the leftmost window', correct: true },
       { label: 'ABBC. The answer must equal t' },
       { label: '"". Two windows mean there is no unique answer' },
     ],
-    explain: 'Both windows cover A, B, B, and C. The same length does not replace the one already recorded.',
+    explain:
+      'Both windows cover A, B, B, and C. The same length does not replace the one already recorded.',
   },
   {
     id: 'medium-edge',

@@ -29,6 +29,21 @@ import { createSubDocStore } from './subDocStore';
 
 const EMPTY_CURSORS: SubDocCursorPeers = {};
 
+const MAX_SUBDOC_KEYS = 200;
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const isSafeKey = (k: string): boolean => k.length > 0 && k.length <= 128 && !UNSAFE_KEYS.has(k);
+const safeOpRev = (rev: unknown): number =>
+  typeof rev === 'number' && Number.isSafeInteger(rev) && rev >= 0 && rev < 1e12 ? rev : 0;
+
+function mergeSubDocSnapshot(
+  current: SubDocSnapshot | undefined,
+  incoming: SubDocSnapshot,
+): SubDocSnapshot {
+  if (!current) return incoming;
+  if (current.kind !== incoming.kind) return current;
+  return incoming.rev >= current.rev ? incoming : current;
+}
+
 type PayloadUpdater = (prev: SubDocPayload | null) => SubDocPayload;
 
 /** What an update took off a board: element and system-element ids, and whole strokes. */
@@ -188,6 +203,7 @@ export function useSubDocState({
       sender: { name: string; color: string; role: 'host' | 'guest' | 'spectator' },
     ) => {
       if (op[SUBDOC_TAG] === 'cursor') {
+        if (!isSafeKey(op.nodeId)) return;
         const pending = pendingCursorUpdatesRef.current;
         const currentNode = pending[op.nodeId] ?? subDocCursorsRef.current[op.nodeId] ?? {};
         pending[op.nodeId] = {
@@ -221,7 +237,7 @@ export function useSubDocState({
         // other guest then dropped the envelope as stale (useSubDocSync keeps
         // the remote only when its rev climbs). Each accepted op moves the
         // room's rev strictly past both.
-        const nextRev = (prevRev: number, opRev: number) => Math.max(prevRev, opRev) + 1;
+        const nextRev = (prevRev: number, opRev: number) => Math.max(prevRev, safeOpRev(opRev)) + 1;
         // A code panel the host locked takes nothing from guests: their client
         // learns of the lock only with the next debounced envelope, and kept
         // sending edits (or a snapshot that unlocked it) until then.
@@ -229,6 +245,8 @@ export function useSubDocState({
         const lockOf = (snap: SubDocSnapshot | undefined) =>
           !!(snap?.payload as EditorPayload | undefined)?.locked;
         if (op[SUBDOC_TAG] === 'snapshot') {
+          if (!isSafeKey(op.doc.nodeId)) return docs;
+          if (!(op.doc.nodeId in docs) && Object.keys(docs).length >= MAX_SUBDOC_KEYS) return docs;
           const held = docs[op.doc.nodeId];
           if (held && held.kind !== op.doc.kind) return docs;
           if (guest && lockOf(held)) return docs;
@@ -301,7 +319,20 @@ export function useSubDocState({
   const mergeRemoteSubDocs = useCallback(
     (remote: Record<string, SubDocSnapshot>) => {
       if (yjsSubdocsEnabled() || Object.keys(remote).length === 0) return;
-      setSubDocs((prev) => ({ ...prev, ...remote }));
+      setSubDocs((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (const [key, snap] of Object.entries(remote)) {
+          if (!isSafeKey(key) || !snap || snap.nodeId !== key) continue;
+          if (!(key in next) && Object.keys(next).length >= MAX_SUBDOC_KEYS) continue;
+          const merged = mergeSubDocSnapshot(next[key], snap);
+          if (merged !== next[key]) {
+            next[key] = merged;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
     },
     [setSubDocs],
   );

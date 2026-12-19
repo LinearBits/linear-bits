@@ -183,10 +183,7 @@ function Inspector({ frame }: InspectorProps<WordCountState>) {
       <VizStatRow k="target words" v={s.targetWords.length} />
       <VizStatRow k="ti (target idx)" v={s.ti ?? '—'} />
       <VizStatRow k="target" v={s.ti !== null ? `"${s.targetWords[s.ti]!}"` : '—'} />
-      <VizStatRow
-        k="drop char"
-        v={s.ci !== null && s.chars[s.ci]! ? `'${s.chars[s.ci]!}'` : '—'}
-      />
+      <VizStatRow k="drop char" v={s.ci !== null && s.chars[s.ci]! ? `'${s.chars[s.ci]!}'` : '—'} />
       <VizStatRow k="probe in set?" v={s.ci === null ? '—' : s.hit ? 'yes' : 'no'} />
       <VizStatRow k="count" v={s.count} />
     </VizInspector>
@@ -196,34 +193,32 @@ function Inspector({ frame }: InspectorProps<WordCountState>) {
 export const manifestId = 'prep-strings-count-words-obtained-after-adding-a-letter';
 export const title = 'Count Words Obtained After Adding a Letter';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
     prompt: 'Starts are ant, act, tack. Targets are tack, act, acti. How many targets count?',
     choices: [
-      { label: '2. tack drops k to act, and acti drops i to act. act matches nothing', correct: true },
+      {
+        label: '2. tack drops k to act, and acti drops i to act. act matches nothing',
+        correct: true,
+      },
       { label: '3. act counts because it is already a start word' },
       { label: '1. Only acti is longer than every start word' },
       { label: '0. Rearranging letters is not allowed' },
     ],
-    explain: 'A target must be one letter longer than some start word, in any order. act is the same length as act.',
+    explain:
+      'A target must be one letter longer than some start word, in any order. act is the same length as act.',
   },
   {
     id: 'easy-goal',
     difficulty: 'Easy',
     prompt: 'The starts are stored, and the targets are tack, act, acti. What is counted?',
     choices: [
-      { label: '"tack" (drop k) and "acti" (drop i) match; "act" fails, so return 2', correct: true },
+      {
+        label: '"tack" (drop k) and "acti" (drop i) match; "act" fails, so return 2',
+        correct: true,
+      },
       { label: 'tack by dropping t, leaving ack' },
       { label: 'act by dropping t, leaving ac' },
       { label: 'All three, because each shares letters with act' },
@@ -240,31 +235,36 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Only the shortest start word' },
       { label: 'Nothing. The start list is the answer' },
     ],
-    explain: 'The start words are stored before any target is checked. Sharing a word does not count it.',
+    explain:
+      'The start words are stored before any target is checked. Sharing a word does not count it.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'Starts are ab and bc, and the only target is cab. Both a drop of c and a drop of a hit. What is missed?',
+    prompt:
+      'Starts are ab and bc, and the only target is cab. Both a drop of c and a drop of a hit. What is missed?',
     choices: [
       { label: 'The target counts once. The scan stops at the first hit', correct: true },
       { label: 'Nothing. Both successful drops are counted, so the answer is 2' },
       { label: 'cab is not a rearrangement of one start word, so the answer is 0' },
       { label: 'Only a letter added at the end can count' },
     ],
-    explain: 'The first hit stops the scan of that target. A second way to add a letter does not add another count.',
+    explain:
+      'The first hit stops the scan of that target. A second way to add a letter does not add another count.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each target tries each of its letters once, and the start words are stored. What is the cost?',
+    prompt:
+      'Each target tries each of its letters once, and the start words are stored. What is the cost?',
     choices: [
       { label: 'O(n·26) time and O(n) space', correct: true },
       { label: 'O(n²) time and O(n) space — compare every start word with every target' },
       { label: 'O(n·26) time and O(n·26) space — every drop is stored' },
       { label: 'O(n) time and O(1) space — one drop decides every target' },
     ],
-    explain: 'A word has at most 26 distinct letters. The start set holds one entry per start word.',
+    explain:
+      'A word has at most 26 distinct letters. The start set holds one entry per start word.',
   },
 ];
 export const simulator: ProblemSimulator = {

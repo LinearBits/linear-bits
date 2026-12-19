@@ -303,10 +303,7 @@ function Inspector({ frame }: InspectorProps<TrieState>) {
     <VizInspector>
       <VizStatRow k="operation" v={s.op || '—'} />
       <VizStatRow k="nodes" v={s.labels.length} />
-      <VizStatRow
-        k="cursor node"
-        v={cur !== null ? (cur === 0 ? 'root' : s.labels[cur]!) : '—'}
-      />
+      <VizStatRow k="cursor node" v={cur !== null ? (cur === 0 ? 'root' : s.labels[cur]!) : '—'} />
       <VizStatRow k="isEnd(cursor)" v={cur !== null ? String(s.isEnd[cur]!) : '—'} />
       <VizStatRow k="path length" v={s.matched.length ? s.matched.length - 1 : 0} />
       <VizStatRow k="result" v={s.result !== null ? String(s.result) : '…'} />
@@ -317,26 +314,20 @@ function Inspector({ frame }: InspectorProps<TrieState>) {
 export const manifestId = 'prep-tries-implement-trie-methods';
 export const title = 'Implement trie methods';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'insert("cat") then startsWith("ca") is true and search("car") is false. Why is the prefix true?',
+    prompt:
+      'insert("cat") then startsWith("ca") is true and search("car") is false. Why is the prefix true?',
     choices: [
       { label: 'startsWith requires isEnd on the last node' },
       { label: 'The path c → a exists, even though no word ends there', correct: true },
       { label: 'search("car") created the missing r edge' },
       { label: '"ca" was inserted as its own word' },
     ],
-    explain: 'startsWith only checks that every letter has an edge. isEnd is what search uses to require a full word.',
+    explain:
+      'startsWith only checks that every letter has an edge. isEnd is what search uses to require a full word.',
   },
   {
     id: 'easy-goal',
@@ -353,14 +344,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'medium-core',
     difficulty: 'Medium',
-    prompt: 'After insert("apple"), search("app") is false. insert("app") then search("app") is true. What changed?',
+    prompt:
+      'After insert("apple"), search("app") is false. insert("app") then search("app") is true. What changed?',
     choices: [
       { label: 'A second copy of a → p → p was created' },
       { label: 'No new node. insert only set isEnd on the existing "app" node', correct: true },
       { label: 'search created the missing edges' },
       { label: 'The "apple" node was unmarked' },
     ],
-    explain: 'Insert walks existing edges and creates a child only when the letter is missing, then sets isEnd.',
+    explain:
+      'Insert walks existing edges and creates a child only when the letter is missing, then sets isEnd.',
   },
   {
     id: 'hard-pitfall',
@@ -379,7 +372,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Hard',
     prompt: 'A word has s letters. What do insert and search cost?',
     choices: [
-      { label: 'O(s) time for insert/search; O(s) space on insert, O(1) extra on search', correct: true },
+      {
+        label: 'O(s) time for insert/search; O(s) space on insert, O(1) extra on search',
+        correct: true,
+      },
       { label: 'O(1) for both, because the root answers immediately' },
       { label: 'O(26^s) time, because every missing letter is explored' },
       { label: 'O(n) space on search, because the trie is copied' },

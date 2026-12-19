@@ -122,16 +122,9 @@ limit $1`, maxAnalyticsAlertRules)
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to load analytics alert rules")
 			return
 		}
-		// Measured once the rule cursor is closed: each measurement is its own
-		// pool query, and running it inside the loop held a second connection
-		// per request for every rule's scan of the event tables.
-		for i := range out.AlertRules {
-			rule := &out.AlertRules[i]
-			if rule.Enabled {
-				rule.CurrentValue = h.measureAlertMetric(ctx, rule.MetricKey, rule.WindowHours)
-				rule.Triggered = evaluateAlertRule(rule.Comparator, rule.Threshold, rule.CurrentValue)
-			}
-		}
+		// Coalesce enabled rules into at most one query per source table instead
+		// of issuing up to maxAnalyticsAlertRules sequential full-window scans.
+		h.measureAlertRules(ctx, out.AlertRules)
 	}
 
 	_ = h.db.Pool().QueryRow(ctx, `
@@ -366,8 +359,9 @@ returning id::text, rule_key, title, metric_key, comparator, threshold::float8, 
 		return
 	}
 	if rule.Enabled {
-		rule.CurrentValue = h.measureAlertMetric(r.Context(), rule.MetricKey, rule.WindowHours)
-		rule.Triggered = evaluateAlertRule(rule.Comparator, rule.Threshold, rule.CurrentValue)
+		rules := []analyticsAlertRule{rule}
+		h.measureAlertRules(r.Context(), rules)
+		rule = rules[0]
 	}
 	afterJSON, _ := json.Marshal(rule)
 	h.recordAudit(r.Context(), actor, r, auditEntry{

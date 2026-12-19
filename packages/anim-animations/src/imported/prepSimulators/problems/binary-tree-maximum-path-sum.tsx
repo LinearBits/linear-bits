@@ -188,15 +188,6 @@ function Inspector({ frame }: InspectorProps<PathSumState>) {
 export const manifestId = 'prep-trees-binary-tree-maximum-path-sum';
 export const title = 'Binary Tree Maximum Path Sum';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -220,7 +211,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '7 is dropped from the best as well' },
       { label: 'The return is 15 + 7, and 20 is left out' },
     ],
-    explain: 'Both children count in the turn. Only the larger one, 15, continues upward: 20 + 15 = 35.',
+    explain:
+      'Both children count in the turn. Only the larger one, 15, continues upward: 20 + 15 = 35.',
   },
   {
     id: 'medium-core',
@@ -237,26 +229,30 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The tree is [10, 5, -20, 4, 3]. Node 5 sends both child gains upward. What answer appears?',
+    prompt:
+      'The tree is [10, 5, -20, 4, 3]. Node 5 sends both child gains upward. What answer appears?',
     choices: [
       { label: '22, but the real answer is 19. A path cannot fork on the way up', correct: true },
       { label: '19. Sending both branches is correct' },
       { label: '12. The fork at 5 is the whole answer' },
       { label: '0. The -20 branch cancels the tree' },
     ],
-    explain: 'The path through 5 is 12, and the gain sent up is 5 + 4 = 9. Then 4 → 5 → 10 is 19. Sending 12 makes the root 22.',
+    explain:
+      'The path through 5 is 12, and the gain sent up is 5 + 4 = 9. Then 4 → 5 → 10 is 19. Sending 12 makes the root 22.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Every node is visited once and the recursion holds one root-to-leaf chain. The tree [-3, -2, -5] is all negative. What is true?',
+    prompt:
+      'Every node is visited once and the recursion holds one root-to-leaf chain. The tree [-3, -2, -5] is all negative. What is true?',
     choices: [
       { label: 'O(n) time and O(h) space, and the answer is -2, not 0', correct: true },
       { label: 'O(n^2) time — every node is tried as a new root' },
       { label: 'O(n) time and O(1) space — the call stack is not stored' },
       { label: 'The answer is 0 because negative branches are floored' },
     ],
-    explain: 'Child gains floor at 0, but the node itself can be the path. The best single node is -2.',
+    explain:
+      'Child gains floor at 0, but the node itself can be the path. The best single node is -2.',
   },
 ];
 export const simulator: ProblemSimulator = {

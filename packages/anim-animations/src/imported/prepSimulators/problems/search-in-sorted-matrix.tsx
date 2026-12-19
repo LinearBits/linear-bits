@@ -128,7 +128,13 @@ function View({ frame }: PluginViewProps<MatrixState>) {
     <div className="board-area">
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <span className={cn(vizText.xs, 'uppercase tracking-[0.08em] text-ink3')}>key</span>
-        <span className={cn('rounded-md border border-edge px-1.5 py-0.5 font-mono', vizText.sm, 'text-ink')}>
+        <span
+          className={cn(
+            'rounded-md border border-edge px-1.5 py-0.5 font-mono',
+            vizText.sm,
+            'text-ink',
+          )}
+        >
           {s.key}
         </span>
         {s.cur !== null && !s.done && (
@@ -143,7 +149,8 @@ function View({ frame }: PluginViewProps<MatrixState>) {
                   : 'border-edge text-ink2',
             )}
           >
-            {s.cur} {s.cur === s.key ? 'found' : s.cur > s.key ? 'too big → left' : 'too small → down'}
+            {s.cur}{' '}
+            {s.cur === s.key ? 'found' : s.cur > s.key ? 'too big → left' : 'too small → down'}
           </span>
         )}
       </div>
@@ -186,14 +193,6 @@ function Inspector({ frame }: InspectorProps<MatrixState>) {
 export const manifestId = 'prep-matrices-search-in-sorted-matrix';
 export const title = 'Search in sorted matrix';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -217,19 +216,24 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Up, back to 22' },
       { label: 'Binary-search the whole row' },
     ],
-    explain: '30 is bigger than 29, so the rest of that column is bigger too. The walk steps left onto 29.',
+    explain:
+      '30 is bigger than 29, so the rest of that column is bigger too. The walk steps left onto 29.',
   },
   {
     id: 'medium-core',
     difficulty: 'Medium',
     prompt: 'Why does the walk start at the top-right instead of the top-left?',
     choices: [
-      { label: 'Top-left is the minimum: both right and down increase, so neither prunes', correct: true },
+      {
+        label: 'Top-left is the minimum: both right and down increase, so neither prunes',
+        correct: true,
+      },
       { label: 'The top-left is unsorted' },
       { label: 'The top-right is always the key' },
       { label: 'Rows are sorted descending' },
     ],
-    explain: 'From the top-right, left is smaller and down is larger. From the top-left, both directions grow.',
+    explain:
+      'From the top-right, left is smaller and down is larger. From the top-left, both directions grow.',
   },
   {
     id: 'hard-pitfall',

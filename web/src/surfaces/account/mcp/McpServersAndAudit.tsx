@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
+import { countLabel } from '@/lib/utils/plural';
 import {
   createMcpExternalServer,
   deleteMcpExternalServer,
@@ -205,8 +206,9 @@ export function McpExternalServersPanel({
                     {srv.lastStatus || 'pending'}
                   </span>
                   <span className="text-foreground-light">
-                    {(srv.tools ?? []).length} tools · {(srv.resources ?? []).length} resources ·{' '}
-                    {(srv.prompts ?? []).length} prompts
+                    {countLabel((srv.tools ?? []).length, 'tool')} ·{' '}
+                    {countLabel((srv.resources ?? []).length, 'resource')} ·{' '}
+                    {countLabel((srv.prompts ?? []).length, 'prompt')}
                   </span>
                 </div>
                 <code className="mt-1 block truncate rounded border border-border-muted bg-field px-2 py-0.5 font-mono text-[11px] text-foreground-light">

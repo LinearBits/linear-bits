@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiUrl } from '@linearbits/shared/api/request';
+import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import {
   Archive,
   ArchiveRestore,
@@ -247,6 +248,51 @@ export function ArticlesAdminPanel() {
             </tr>
           </thead>
           <tbody className="divide-y divide-edge">
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-2">
+                  <EmptyState
+                    icon={<Search aria-hidden="true" />}
+                    title={
+                      showArchived
+                        ? 'No archived articles match these filters'
+                        : 'No articles match these filters'
+                    }
+                    hint={
+                      query.trim() || seriesFilter !== 'all'
+                        ? 'Try a different search or clear your active filters.'
+                        : showArchived
+                          ? 'Archived articles appear here for reference without leaving the database.'
+                          : 'Create an article in Block Editor to get started.'
+                    }
+                    action={
+                      query.trim() || seriesFilter !== 'all' ? (
+                        <button
+                          type="button"
+                          tabIndex={0}
+                          className={btnCls}
+                          onClick={() => {
+                            setQuery('');
+                            setSeriesFilter('all');
+                          }}
+                        >
+                          Clear filters
+                        </button>
+                      ) : showArchived ? (
+                        <button
+                          type="button"
+                          tabIndex={0}
+                          className={btnCls}
+                          onClick={() => setShowArchived(false)}
+                        >
+                          Show active articles
+                        </button>
+                      ) : undefined
+                    }
+                  />
+                </td>
+              </tr>
+            ) : null}
             {filtered.map((article) => {
               const series = seriesFor(article.seriesId);
               const isCustom = customSlugs.has(article.slug);

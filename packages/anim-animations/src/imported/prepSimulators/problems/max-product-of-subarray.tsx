@@ -158,7 +158,11 @@ function View({ frame }: PluginViewProps<MaxProductState>) {
       meta={[
         { k: 'max', v: String(s.curMax) },
         { k: 'min', v: String(s.curMin) },
-        { k: 'best', v: String(s.best), ...(s.done || s.bestUpdated ? { tone: 'yes' as const } : {}) },
+        {
+          k: 'best',
+          v: String(s.best),
+          ...(s.done || s.bestUpdated ? { tone: 'yes' as const } : {}),
+        },
       ]}
     >
       <Track n={s.nums.length}>
@@ -207,15 +211,6 @@ function Inspector({ frame }: InspectorProps<MaxProductState>) {
 
 export const manifestId = 'prep-arrays-max-product-of-subarray';
 export const title = 'Max product of subarray';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-max-product-of-subarray');
 export const simulator: ProblemSimulator = {

@@ -21,7 +21,10 @@ import {
   type UnknownRecord,
 } from './scenePrimitives';
 
-export function conceptScene(meta: AlgorithmCanvasMeta, state: UnknownRecord): AlgorithmScene | null {
+export function conceptScene(
+  meta: AlgorithmCanvasMeta,
+  state: UnknownRecord,
+): AlgorithmScene | null {
   if (!isRecord(state.p)) return null;
   const p = state.p;
   const step = typeof state.step === 'number' ? Math.max(0, Math.min(2, state.step)) : 0;
@@ -100,7 +103,11 @@ export function adjacencyScene(state: UnknownRecord): AlgorithmScene | null {
   const activeTarget = typeof activeEdge?.[1] === 'number' ? activeEdge[1] : null;
   const visited = indexSet(state, ['visited', 'seen', 'settled', 'mst']);
   const frontier = indexSet(state, ['frontier', 'queue', 'stack']);
-  const positions = Array.isArray(state.pos) ? state.pos : Array.isArray(state.positions) ? state.positions : null;
+  const positions = Array.isArray(state.pos)
+    ? state.pos
+    : Array.isArray(state.positions)
+      ? state.positions
+      : null;
   const radiusX = 250;
   const radiusY = 128;
   const nodes = candidate.map((row, index) => {
@@ -117,7 +124,13 @@ export function adjacencyScene(state: UnknownRecord): AlgorithmScene | null {
         eyebrow: 'vertex',
         label: String(index),
         value: active ? 'current' : `${(row as unknown[]).length} edges`,
-        tone: active ? 'active' : visited.has(index) ? 'good' : frontier.has(index) ? 'warn' : 'idle',
+        tone: active
+          ? 'active'
+          : visited.has(index)
+            ? 'good'
+            : frontier.has(index)
+              ? 'warn'
+              : 'idle',
         pointers: active ? ['current'] : frontier.has(index) ? ['frontier'] : [],
         axis: 'LR',
         index,
@@ -134,7 +147,8 @@ export function adjacencyScene(state: UnknownRecord): AlgorithmScene | null {
           ? rawTarget
           : Array.isArray(rawTarget) && typeof rawTarget[0] === 'number'
             ? rawTarget[0]
-            : isRecord(rawTarget) && typeof (rawTarget.to ?? rawTarget.v ?? rawTarget.node) === 'number'
+            : isRecord(rawTarget) &&
+                typeof (rawTarget.to ?? rawTarget.v ?? rawTarget.node) === 'number'
               ? ((rawTarget.to ?? rawTarget.v ?? rawTarget.node) as number)
               : null;
       if (target === null || target < 0 || target >= candidate.length) return;
@@ -145,14 +159,7 @@ export function adjacencyScene(state: UnknownRecord): AlgorithmScene | null {
         (source === activeSource && target === activeTarget) ||
         (source === activeTarget && target === activeSource) ||
         (activeEdge === null && (source === activeIndex || target === activeIndex));
-      edges.push(
-        edge(
-          `graph-edge-${key}`,
-          `graph-${source}`,
-          `graph-${target}`,
-          active,
-        ),
-      );
+      edges.push(edge(`graph-edge-${key}`, `graph-${source}`, `graph-${target}`, active));
     });
   });
   return finish('graph', nodes, edges);
@@ -224,8 +231,9 @@ export function databaseTableScene(
   moveType: string,
 ): AlgorithmScene | null {
   if (meta.category !== 'database' || !isRecord(state.input)) return null;
-  const tables = Object.entries(state.input).filter((entry): entry is [string, UnknownRecord[]] =>
-    Array.isArray(entry[1]) && entry[1].every(isRecord),
+  const tables = Object.entries(state.input).filter(
+    (entry): entry is [string, UnknownRecord[]] =>
+      Array.isArray(entry[1]) && entry[1].every(isRecord),
   );
   if (tables.length === 0 || !Array.isArray(state.results)) return null;
 
@@ -264,8 +272,12 @@ export function databaseTableScene(
     {
       eyebrow: 'query result',
       label: 'Rows returned',
-      value: state.phase === 'result' ? `${results.length} row${results.length === 1 ? '' : 's'}` : 'pending',
-      details: state.phase === 'result' ? results.slice(0, 2).map((row) => formatValue(row, 46)) : [],
+      value:
+        state.phase === 'result'
+          ? `${results.length} row${results.length === 1 ? '' : 's'}`
+          : 'pending',
+      details:
+        state.phase === 'result' ? results.slice(0, 2).map((row) => formatValue(row, 46)) : [],
       tone: state.phase === 'result' ? 'good' : 'idle',
       axis: 'LR',
     },
@@ -307,12 +319,16 @@ function parsedGraphEdge(value: unknown): ParsedGraphEdge | null {
   };
 }
 
-export function edgeListGraphScene(meta: AlgorithmCanvasMeta, state: UnknownRecord): AlgorithmScene | null {
+export function edgeListGraphScene(
+  meta: AlgorithmCanvasMeta,
+  state: UnknownRecord,
+): AlgorithmScene | null {
   if (!semanticMatch(meta, ['graph', 'bfs', 'dfs', 'dijkstra', 'topological', 'course'])) {
     return null;
   }
-  const rawEdges = [state.edges, state.edgeList, state.sortedEdges]
-    .find((value) => Array.isArray(value) && value.length > 0);
+  const rawEdges = [state.edges, state.edgeList, state.sortedEdges].find(
+    (value) => Array.isArray(value) && value.length > 0,
+  );
   if (!Array.isArray(rawEdges)) return null;
   const graphEdges = rawEdges
     .map(parsedGraphEdge)
@@ -338,10 +354,12 @@ export function edgeListGraphScene(meta: AlgorithmCanvasMeta, state: UnknownReco
     : Array.isArray(state.positions)
       ? state.positions
       : [];
-  const activeVertex = [state.current, state.active, state.inspect, state.node, state.u]
-    .find((value): value is number => typeof value === 'number');
-  const rawActiveEdge = [state.currentEdge, state.edge, state.pathEdge, state.inspectEdge]
-    .find((value) => parsedGraphEdge(value) !== null);
+  const activeVertex = [state.current, state.active, state.inspect, state.node, state.u].find(
+    (value): value is number => typeof value === 'number',
+  );
+  const rawActiveEdge = [state.currentEdge, state.edge, state.pathEdge, state.inspectEdge].find(
+    (value) => parsedGraphEdge(value) !== null,
+  );
   const activeEdge = parsedGraphEdge(rawActiveEdge);
   const visited = indexSet(state, ['visited', 'seen', 'settled', 'colored']);
   const frontier = indexSet(state, ['frontier', 'queue', 'stack', 'indegreeZero']);
@@ -352,8 +370,8 @@ export function edgeListGraphScene(meta: AlgorithmCanvasMeta, state: UnknownReco
       activeVertex === index || activeEdge?.source === index || activeEdge?.target === index;
     const rawLabel = rawLabels[index];
     const label = isRecord(rawLabel)
-      ? rawLabel.label ?? rawLabel.name ?? rawLabel.id ?? index
-      : rawLabel ?? index;
+      ? (rawLabel.label ?? rawLabel.name ?? rawLabel.id ?? index)
+      : (rawLabel ?? index);
     return node(
       `edge-graph-${index}`,
       fixed
@@ -364,7 +382,13 @@ export function edgeListGraphScene(meta: AlgorithmCanvasMeta, state: UnknownReco
         label: formatValue(label, 18),
         value: active ? 'current' : frontier.has(index) ? 'frontier' : 'ready',
         pointers: active ? ['active'] : frontier.has(index) ? ['frontier'] : [],
-        tone: active ? 'active' : visited.has(index) ? 'good' : frontier.has(index) ? 'warn' : 'idle',
+        tone: active
+          ? 'active'
+          : visited.has(index)
+            ? 'good'
+            : frontier.has(index)
+              ? 'warn'
+              : 'idle',
         axis: 'LR',
         index,
       },
@@ -402,17 +426,16 @@ export function linkedStructureScene(
   if (!semanticMatch(meta, ['linked-list', 'linked list', 'random-pointer', 'list-cycle'])) {
     return null;
   }
-  const values = [state.nodeValues, state.values, state.list, state.vals, state.chain]
-    .find((value) => isPrimitiveArray(value));
-  const recordNodes = [state.nodes, state.list, state.cells]
-    .find((value) => Array.isArray(value) && value.length > 0 && value.every(isRecord)) as
-    | UnknownRecord[]
-    | undefined;
-  const nested = [state.lists, state.chains, state.levels]
-    .find(
-      (value) =>
-        Array.isArray(value) && value.length > 0 && value.every((item) => isPrimitiveArray(item)),
-    );
+  const values = [state.nodeValues, state.values, state.list, state.vals, state.chain].find(
+    (value) => isPrimitiveArray(value),
+  );
+  const recordNodes = [state.nodes, state.list, state.cells].find(
+    (value) => Array.isArray(value) && value.length > 0 && value.every(isRecord),
+  ) as UnknownRecord[] | undefined;
+  const nested = [state.lists, state.chains, state.levels].find(
+    (value) =>
+      Array.isArray(value) && value.length > 0 && value.every((item) => isPrimitiveArray(item)),
+  );
   const primitiveLanes = Object.entries(state)
     .filter(([key]) => !['next', 'random', 'visited', 'status'].includes(key))
     .filter((entry): entry is [string, Primitive[]] => isPrimitiveArray(entry[1]))
@@ -499,7 +522,8 @@ export function linkedStructureScene(
           label: formatValue(item.val ?? item.value ?? item.id ?? index, 16),
           value: `node ${formatValue(item.id ?? index, 12)}`,
           pointers: pointers.get(index) ?? [],
-          tone: resultId === index ? 'good' : pointers.has(index) ? 'active' : shared ? 'good' : 'idle',
+          tone:
+            resultId === index ? 'good' : pointers.has(index) ? 'active' : shared ? 'good' : 'idle',
           axis: 'LR',
           index,
         },
@@ -508,21 +532,30 @@ export function linkedStructureScene(
     });
     const edges: Edge[] = [];
     for (let index = 0; index < lenA - 1; index += 1) {
-      edges.push(edge(`intersection-a-${index}`, `linked-${index}`, `linked-${index + 1}`, pointers.has(index)));
+      edges.push(
+        edge(
+          `intersection-a-${index}`,
+          `linked-${index}`,
+          `linked-${index + 1}`,
+          pointers.has(index),
+        ),
+      );
     }
     for (let index = lenA; index < count; index += 1) {
       const target = index + 1 < count ? index + 1 : junction;
-      edges.push(edge(`intersection-b-${index}`, `linked-${index}`, `linked-${target}`, pointers.has(index)));
+      edges.push(
+        edge(`intersection-b-${index}`, `linked-${index}`, `linked-${target}`, pointers.has(index)),
+      );
     }
     return finish('list', nodes, edges);
   }
-  const count = Array.isArray(values) ? values.length : recordNodes?.length ?? 0;
+  const count = Array.isArray(values) ? values.length : (recordNodes?.length ?? 0);
   if (count === 0 || count > 28) return null;
   const labels = Array.from({ length: count }, (_, index) => {
     if (Array.isArray(values)) return values[index];
     const item = recordNodes?.[index];
     return item?.key === undefined
-      ? item?.value ?? item?.val ?? item?.label ?? index
+      ? (item?.value ?? item?.val ?? item?.label ?? index)
       : `${formatValue(item.key, 8)}:${formatValue(item.val ?? item.value, 8)}`;
   });
   const nextValues = Array.isArray(state.next)
@@ -710,7 +743,6 @@ export function linkedStructureScene(
   return finish('list', nodes, edges);
 }
 
-
 export function recursionScene(
   meta: AlgorithmCanvasMeta,
   state: UnknownRecord,
@@ -774,13 +806,7 @@ export function recursionScene(
       if (!ids.has(source)) return [];
       const status = typeof item.status === 'string' ? item.status : '';
       return [
-        edge(
-          `decision-edge-${index}`,
-          source,
-          target,
-          ['active', 'trying'].includes(status),
-          'TB',
-        ),
+        edge(`decision-edge-${index}`, source, target, ['active', 'trying'].includes(status), 'TB'),
       ];
     });
     return finish('recursion', nodes, edges);
@@ -798,17 +824,16 @@ export function recursionScene(
     state.buffer,
     state.expression,
     state.prefix,
-  ].find((value) =>
-    typeof value === 'string' ? value.length > 0 : isPrimitiveArray(value),
-  );
+  ].find((value) => (typeof value === 'string' ? value.length > 0 : isPrimitiveArray(value)));
   const branch =
     typeof branchValue === 'string'
       ? [...branchValue]
       : Array.isArray(branchValue)
         ? branchValue.slice(0, 12)
         : [];
-  const rawChoices = [state.choices, state.candidates, state.options, state.remaining]
-    .find((value) => isPrimitiveArray(value));
+  const rawChoices = [state.choices, state.candidates, state.options, state.remaining].find(
+    (value) => isPrimitiveArray(value),
+  );
   const choices = Array.isArray(rawChoices) ? rawChoices.slice(0, 8) : [];
   const activeChoice = state.choice ?? state.candidate ?? state.char ?? state.current;
   const nodes: AlgorithmNode[] = [
@@ -870,8 +895,9 @@ export function recursionScene(
     );
     edges.push(edge(`recursion-choice-edge-${index}`, parent, id, active, 'TB'));
   });
-  const results = [state.results, state.solutions, state.output]
-    .find((value) => Array.isArray(value));
+  const results = [state.results, state.solutions, state.output].find((value) =>
+    Array.isArray(value),
+  );
   nodes.push(
     node(
       'recursion-state',
@@ -882,9 +908,16 @@ export function recursionScene(
         value: `${branch.length} deep`,
         details: [
           `${Array.isArray(results) ? results.length : 0} results`,
-          activeChoice === undefined ? 'select a branch' : `choice ${formatValue(activeChoice, 14)}`,
+          activeChoice === undefined
+            ? 'select a branch'
+            : `choice ${formatValue(activeChoice, 14)}`,
         ],
-        tone: state.done === true ? 'good' : /reject|undo|backtrack|fail/i.test(moveType) ? 'warn' : 'active',
+        tone:
+          state.done === true
+            ? 'good'
+            : /reject|undo|backtrack|fail/i.test(moveType)
+              ? 'warn'
+              : 'active',
         axis: 'LR',
       },
       { width: 168, height: 98 },
@@ -910,7 +943,10 @@ function childIndices(value: UnknownRecord): number[] {
   return [...new Set(out)];
 }
 
-export function recordTreeScene(meta: AlgorithmCanvasMeta, state: UnknownRecord): AlgorithmScene | null {
+export function recordTreeScene(
+  meta: AlgorithmCanvasMeta,
+  state: UnknownRecord,
+): AlgorithmScene | null {
   if (!semanticMatch(meta, ['tree', 'trie', 'nary', 'n-ary', 'bst'])) return null;
   if (!Array.isArray(state.nodes) || state.nodes.length === 0 || !state.nodes.every(isRecord)) {
     return null;
@@ -949,8 +985,9 @@ export function recordTreeScene(meta: AlgorithmCanvasMeta, state: UnknownRecord)
     slots.set(index, level.length);
     level.push(index);
   });
-  const active = [state.active, state.current, state.node, state.highlight]
-    .find((value): value is number => typeof value === 'number');
+  const active = [state.active, state.current, state.node, state.highlight].find(
+    (value): value is number => typeof value === 'number',
+  );
   const visited = indexSet(state, ['visited', 'path', 'output', 'result']);
   const nodes = records.map((record, index) => {
     const depth = depths.get(index) ?? 0;
@@ -966,7 +1003,8 @@ export function recordTreeScene(meta: AlgorithmCanvasMeta, state: UnknownRecord)
         label: formatValue(label, 16),
         value: terminal ? 'terminal' : `${children[index]?.length ?? 0} children`,
         pointers: active === index ? ['active'] : [],
-        tone: active === index ? 'active' : visited.has(index) ? 'good' : terminal ? 'warn' : 'idle',
+        tone:
+          active === index ? 'active' : visited.has(index) ? 'good' : terminal ? 'warn' : 'idle',
         axis: 'TB',
         index,
       },
@@ -990,7 +1028,6 @@ export function recordTreeScene(meta: AlgorithmCanvasMeta, state: UnknownRecord)
   );
   return finish('tree', nodes, edges);
 }
-
 
 export function objectGraphScene(state: UnknownRecord, moveType: string): AlgorithmScene | null {
   const rootEntry = [

@@ -36,7 +36,8 @@ interface ShelfState {
 const INF = 1 << 30;
 
 const firstBooks = (count: number) => (count === 1 ? 'the first book' : `the first ${count} books`);
-const bookSpan = (from: number, to: number) => (from === to ? `book ${to} alone` : `books ${from}..${to}`);
+const bookSpan = (from: number, to: number) =>
+  from === to ? `book ${to} alone` : `books ${from}..${to}`;
 
 function record({ books, shelfWidth }: ShelfInput): Frame<ShelfState>[] {
   const n = books.length;
@@ -148,7 +149,16 @@ function View({ frame, previousFrame }: PluginViewProps<ShelfState>) {
                     : value === '∞'
                       ? 'is-dim'
                       : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.i} label="i" />

@@ -54,8 +54,9 @@ export function verifyCollabToken(secret, token, documentName) {
     throw new Error('invalid claims');
   }
   // A missing or non-numeric exp made the comparison NaN-false: a token that never expires.
-  const exp = Number(claims.exp);
-  if (!Number.isFinite(exp) || Math.floor(Date.now() / 1000) > exp) throw new Error('expired');
+  if (typeof claims.exp !== 'number' || !Number.isFinite(claims.exp) || Math.floor(Date.now() / 1000) > claims.exp) {
+    throw new Error('expired');
+  }
   // Compared with the name exactly as the client sent it: Hocuspocus opens (and
   // persists) the untrimmed name, so a token for `X` must not open ` X` or `X\n`,
   // each a separate row that the pad API's trimmed re-check also approves.

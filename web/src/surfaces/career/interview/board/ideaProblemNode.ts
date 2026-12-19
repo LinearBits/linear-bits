@@ -159,7 +159,15 @@ export function problemCompanies(
 // ---- the problem spread: the page's other panels as cards --------------------
 
 export type ProblemSpreadPart =
-  'animation' | 'code' | 'solution' | 'scratch' | 'similar' | 'doodle' | 'room' | 'scene' | 'game';
+  | 'animation'
+  | 'code'
+  | 'solution'
+  | 'scratch'
+  | 'similar'
+  | 'doodle'
+  | 'room'
+  | 'scene'
+  | 'game';
 /** The problem page's panels, and the rest of a study canvas, in the order the row shows them. */
 export const PROBLEM_SPREAD_PARTS: readonly ProblemSpreadPart[] = [
   'animation',

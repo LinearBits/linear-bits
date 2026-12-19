@@ -80,6 +80,11 @@ export { SwipeHint } from './ui/SwipeHint';
 export { BannerCard } from './ui/BannerCard';
 export { PageHeader, type PageHeaderProps } from './ui/PageHeader';
 export {
+  WorkspacePageHeader,
+  type WorkspaceHeaderTabItem,
+  type WorkspacePageHeaderProps,
+} from './ui/WorkspacePageHeader';
+export {
   PageBreadcrumbs,
   PageBreadcrumbsActions,
   PageBreadcrumbsItem,
@@ -236,6 +241,7 @@ export {
   type FeatureGroup,
   type FeatureSelectorPopoverProps,
 } from './ui/FeatureSelectorPopover';
+export { copyToClipboard, type CopyToClipboardOptions } from './ui/copyToClipboard';
 export * from './tokens';
 export * from './easing';
 export * from './nodeScale';

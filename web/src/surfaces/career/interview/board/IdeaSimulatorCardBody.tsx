@@ -6,6 +6,7 @@
  * `note.referenceId`, and links directly to its companion article.
  */
 import { BookOpen, Copy, FileText, HelpCircle, RotateCcw } from 'lucide-react';
+import { copyText } from '@/platform/clipboard';
 import { SimulatorUnitView } from '@/surfaces/learning/article-studio/SimulatorUnitView';
 import {
   DEFAULT_SIMULATOR_ID,
@@ -166,9 +167,8 @@ function simulatorActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActi
       group: 'share',
       run: () => {
         const text = `${spec.title} (${spec.formula}) — ${spec.takeaway}`;
-        void navigator.clipboard?.writeText(text).then(
-          () => env.notify('Copied simulator formula'),
-          () => env.notify('Could not access clipboard'),
+        void copyText(text).then((ok) =>
+          env.notify(ok ? 'Copied simulator formula' : 'Could not access clipboard'),
         );
       },
     },

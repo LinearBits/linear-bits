@@ -108,7 +108,8 @@ function record({ words }: ADInput): Frame<DfsState>[] {
   }
   edge = null;
 
-  const sorted = (list: number[]) => list.slice().sort((a, b) => labels[a]!.localeCompare(labels[b]!));
+  const sorted = (list: number[]) =>
+    list.slice().sort((a, b) => labels[a]!.localeCompare(labels[b]!));
 
   const visit = (u: number, from: number | null): boolean => {
     active = u;
@@ -199,7 +200,12 @@ function View({ frame }: PluginViewProps<DfsState>) {
   const s = frame.state;
   const rail = (
     <>
-      <RailStack label="dfs path" topLabel="top" highlightEnd="bottom" items={s.path.map((v) => s.labels[v] ?? '')} />
+      <RailStack
+        label="dfs path"
+        topLabel="top"
+        highlightEnd="bottom"
+        items={s.path.map((v) => s.labels[v] ?? '')}
+      />
       <RailStack label="post-order" items={s.order.map((v) => s.labels[v] ?? '')} />
       <RailGroup label="active">
         <RailStat k="cur" v={s.active !== null ? s.labels[s.active] : '—'} tone="accent" />

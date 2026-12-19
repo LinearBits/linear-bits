@@ -172,15 +172,6 @@ function Inspector({ frame }: InspectorProps<SymmetricState>) {
 export const manifestId = 'prep-trees-is-symmetric';
 export const title = 'Is symmetric';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-is-symmetric');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

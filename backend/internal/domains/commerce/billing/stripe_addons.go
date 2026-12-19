@@ -382,6 +382,11 @@ func (h *Handler) fulfillAddonCheckoutSession(r *http.Request, profileID string,
 	if offerID == "" {
 		return ErrInvalidPlan
 	}
+	if checkoutPaymentReversed(sess) {
+		slog.Warn("billing: add-on checkout payment already refunded or disputed; not fulfilled",
+			"session", sess.ID, "profile", profileID)
+		return nil
+	}
 	if sess.Subscription == nil || sess.Subscription.ID == "" {
 		// Defer fulfillment until Stripe identifies the subscription; the sync
 		// below also requires an active item's current period end.
@@ -480,6 +485,13 @@ func (h *Handler) syncSubscriptionAddons(r *http.Request, profileID string, sub 
 			return fmt.Errorf("sync addon %q for profile %s: %w", offerID, profileID, err)
 		}
 		keep = append(keep, offerID)
+	}
+	// Guard against Stripe's default 10-item page truncation: when HasMore is true
+	// we cannot prove omitted items were removed, so skip local cancellation sweep.
+	if sub.Items.HasMore {
+		slog.Warn("billing: subscription has more items than one page; skipping addon cancel sweep",
+			"profile", profileID, "subscription", sub.ID)
+		return nil
 	}
 	// Cancel local rows scoped to this Stripe subscription that are no longer
 	// present, without touching addons that belong to a different subscription.

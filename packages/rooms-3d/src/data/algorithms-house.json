@@ -6,10 +6,7 @@
   "description": "A three-storey house where every room holds one algorithmic pattern. Walk the route once for recognition, then return and rebuild each cue from memory.",
   "atmosphere": {
     "background": "#101916",
-    "fog": [
-      3.4,
-      7.5
-    ],
+    "fog": [3.4, 7.5],
     "daylight": "afternoon"
   },
   "floors": [
@@ -254,11 +251,7 @@
       "archetype": "hall",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -7.5,
-        0,
-        2.75
-      ]
+      "position": [-7.5, 0, 2.75]
     },
     {
       "id": "sliding-window",
@@ -306,11 +299,7 @@
       "archetype": "lounge",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -2.5,
-        0,
-        2.75
-      ]
+      "position": [-2.5, 0, 2.75]
     },
     {
       "id": "prefix-sum",
@@ -357,11 +346,7 @@
       "archetype": "kitchen",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        2.5,
-        0,
-        2.75
-      ]
+      "position": [2.5, 0, 2.75]
     },
     {
       "id": "hash-map",
@@ -403,11 +388,7 @@
       "archetype": "gallery",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        7.5,
-        0,
-        2.75
-      ]
+      "position": [7.5, 0, 2.75]
     },
     {
       "id": "sort-then-solve",
@@ -455,11 +436,7 @@
       "archetype": "utility",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        7.5,
-        0,
-        -2.75
-      ]
+      "position": [7.5, 0, -2.75]
     },
     {
       "id": "binary-search",
@@ -503,11 +480,7 @@
       "archetype": "library",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        2.5,
-        0,
-        -2.75
-      ]
+      "position": [2.5, 0, -2.75]
     },
     {
       "id": "monotonic-stack",
@@ -551,11 +524,7 @@
       "archetype": "store",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -2.5,
-        0,
-        -2.75
-      ]
+      "position": [-2.5, 0, -2.75]
     },
     {
       "id": "merge-intervals",
@@ -605,11 +574,7 @@
       "archetype": "dining",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -7.5,
-        0,
-        -2.75
-      ]
+      "position": [-7.5, 0, -2.75]
     },
     {
       "id": "top-k",
@@ -651,11 +616,7 @@
       "archetype": "store",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        -7.5,
-        2.85,
-        2.75
-      ]
+      "position": [-7.5, 2.85, 2.75]
     },
     {
       "id": "fast-slow-pointers",
@@ -698,11 +659,7 @@
       "archetype": "study",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        -2.5,
-        2.85,
-        2.75
-      ]
+      "position": [-2.5, 2.85, 2.75]
     },
     {
       "id": "reverse-linked-list",
@@ -745,11 +702,7 @@
       "archetype": "sleeping",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        2.5,
-        2.85,
-        2.75
-      ]
+      "position": [2.5, 2.85, 2.75]
     },
     {
       "id": "trie",
@@ -792,11 +745,7 @@
       "archetype": "conservatory",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        7.5,
-        2.85,
-        2.75
-      ]
+      "position": [7.5, 2.85, 2.75]
     },
     {
       "id": "bit-manipulation",
@@ -838,11 +787,7 @@
       "archetype": "utility",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        7.5,
-        2.85,
-        -2.75
-      ]
+      "position": [7.5, 2.85, -2.75]
     },
     {
       "id": "breadth-first-search",
@@ -885,11 +830,7 @@
       "archetype": "gallery",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        2.5,
-        2.85,
-        -2.75
-      ]
+      "position": [2.5, 2.85, -2.75]
     },
     {
       "id": "depth-first-search",
@@ -931,11 +872,7 @@
       "archetype": "hall",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        -2.5,
-        2.85,
-        -2.75
-      ]
+      "position": [-2.5, 2.85, -2.75]
     },
     {
       "id": "graph-coloring",
@@ -978,11 +915,7 @@
       "archetype": "lounge",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        -7.5,
-        2.85,
-        -2.75
-      ]
+      "position": [-7.5, 2.85, -2.75]
     },
     {
       "id": "topological-sort",
@@ -1030,11 +963,7 @@
       "archetype": "workshop",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        -7.5,
-        -2.85,
-        2.75
-      ]
+      "position": [-7.5, -2.85, 2.75]
     },
     {
       "id": "union-find",
@@ -1082,11 +1011,7 @@
       "archetype": "store",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        -2.5,
-        -2.85,
-        2.75
-      ]
+      "position": [-2.5, -2.85, 2.75]
     },
     {
       "id": "minimum-spanning-tree",
@@ -1136,11 +1061,7 @@
       "archetype": "conservatory",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        2.5,
-        -2.85,
-        2.75
-      ]
+      "position": [2.5, -2.85, 2.75]
     },
     {
       "id": "dijkstra",
@@ -1188,11 +1109,7 @@
       "archetype": "gallery",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        7.5,
-        -2.85,
-        2.75
-      ]
+      "position": [7.5, -2.85, 2.75]
     },
     {
       "id": "greedy-choice",
@@ -1235,11 +1152,7 @@
       "archetype": "kitchen",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        7.5,
-        -2.85,
-        -2.75
-      ]
+      "position": [7.5, -2.85, -2.75]
     },
     {
       "id": "backtracking",
@@ -1286,11 +1199,7 @@
       "archetype": "utility",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        2.5,
-        -2.85,
-        -2.75
-      ]
+      "position": [2.5, -2.85, -2.75]
     },
     {
       "id": "dynamic-programming",
@@ -1337,11 +1246,7 @@
       "archetype": "study",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        -2.5,
-        -2.85,
-        -2.75
-      ]
+      "position": [-2.5, -2.85, -2.75]
     },
     {
       "id": "divide-and-conquer",
@@ -1389,11 +1294,7 @@
       "archetype": "dining",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        -7.5,
-        -2.85,
-        -2.75
-      ]
+      "position": [-7.5, -2.85, -2.75]
     }
   ],
   "contentVersion": "algorithms-house-v1",
@@ -1415,10 +1316,7 @@
       "side": "south",
       "column": 0
     },
-    "cutawaySides": [
-      "south",
-      "east"
-    ],
+    "cutawaySides": ["south", "east"],
     "roof": {
       "style": "gable",
       "rise": 2.6,
@@ -1427,10 +1325,7 @@
         "column": 3,
         "row": 0
       },
-      "dormers": [
-        1,
-        2
-      ]
+      "dormers": [1, 2]
     },
     "terrain": {
       "lawn": {

@@ -9,6 +9,10 @@ import (
 )
 
 func originAllowed(origin string, allowed []string) bool {
+	return originAllowedFor(origin, allowed, config.IsProduction())
+}
+
+func originAllowedFor(origin string, allowed []string, isProd bool) bool {
 	if len(allowed) == 0 {
 		return true
 	}
@@ -20,7 +24,7 @@ func originAllowed(origin string, allowed []string) bool {
 			return true
 		}
 	}
-	return localLoopbackOrigin(origin)
+	return localLoopbackOriginFor(origin, isProd)
 }
 
 // localLoopbackOrigin lets Learn (:4321) and its local dev or preview servers
@@ -29,15 +33,12 @@ func originAllowed(origin string, allowed []string) bool {
 // while the process is up. Hosted deploys set RAILWAY_ENVIRONMENT_ID (or an
 // explicit production env) and stay on the allowlist only.
 func localLoopbackOrigin(origin string) bool {
-	if config.IsProduction() || origin == "" {
+	return localLoopbackOriginFor(origin, config.IsProduction())
+}
+
+func localLoopbackOriginFor(origin string, isProd bool) bool {
+	if isProd || origin == "" {
 		return false
-	}
-	// Fast path common loopback origins without url.Parse allocation
-	if strings.HasPrefix(origin, "http://localhost:") ||
-		strings.HasPrefix(origin, "http://127.0.0.1:") ||
-		strings.HasPrefix(origin, "http://[::1]:") ||
-		origin == "http://localhost" || origin == "http://127.0.0.1" || origin == "http://[::1]" {
-		return true
 	}
 	parsed, err := url.Parse(origin)
 	if err != nil || parsed.User != nil || parsed.Host == "" {
@@ -63,10 +64,14 @@ func localLoopbackOrigin(origin string) bool {
 // the collab relay applies (createOriginGuard allowLoopback), so a local Learn
 // tab that mints a token can also open its socket.
 func wsOriginAllowed(origin string, allowed []string) bool {
+	return wsOriginAllowedFor(origin, allowed, config.IsProduction())
+}
+
+func wsOriginAllowedFor(origin string, allowed []string, isProd bool) bool {
 	if len(allowed) == 0 {
-		return origin == "" || localLoopbackOrigin(origin)
+		return origin == "" || localLoopbackOriginFor(origin, isProd)
 	}
-	return originAllowed(origin, allowed)
+	return originAllowedFor(origin, allowed, isProd)
 }
 
 // MCP clients on a server or CLI omit Origin. Browser-based MCP clients (such
@@ -189,13 +194,21 @@ func safeMethod(method string) bool {
 // than becoming the widest CSRF surface in the system. Secret-authenticated
 // server posts bypass this check entirely (see skipsBrowserOrigin).
 func apiOriginAllowed(method, origin string, allowed []string) bool {
+	return apiOriginAllowedFor(method, origin, allowed, config.IsProduction())
+}
+
+func apiOriginAllowedFor(method, origin string, allowed []string, isProd bool) bool {
 	if origin == "" || len(allowed) == 0 {
 		return safeMethod(method)
 	}
-	return originAllowed(origin, allowed)
+	return originAllowedFor(origin, allowed, isProd)
 }
 
 func setCORS(w http.ResponseWriter, origin string, allowed []string) {
+	setCORSFor(w, origin, allowed, config.IsProduction())
+}
+
+func setCORSFor(w http.ResponseWriter, origin string, allowed []string, isProd bool) {
 	// Credentialed requests (SCS cookies) require a reflected origin — never "*".
 	// Without an explicit ALLOWED_ORIGINS allowlist we refuse to reflect any
 	// Origin or set Allow-Credentials (G007). Non-browser clients that send no
@@ -209,7 +222,7 @@ func setCORS(w http.ResponseWriter, origin string, allowed []string) {
 	// Caches must keep responses for different browser origins separate even
 	// when this particular origin is rejected and receives no allow header.
 	w.Header().Add("Vary", "Origin")
-	if originAllowed(origin, allowed) {
+	if originAllowedFor(origin, allowed, isProd) {
 		w.Header().Set("Access-Control-Allow-Origin", origin)
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
 		// Retry-After lets the SPA back off a 429/503; X-Request-ID is what a

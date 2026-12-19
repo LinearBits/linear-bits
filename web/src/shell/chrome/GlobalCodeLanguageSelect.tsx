@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { subscribeAccountSession } from '@/lib/session/accountSession';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
@@ -20,23 +21,41 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
  * problem and canvas, and an account whose summary names no language never
  * writes the preference, so each open used to re-request the summary.
  */
-const enrichmentLookups = new Map<string, Promise<JobsEnrichmentSummary | null>>();
+const MAX_ENRICHMENT_LOOKUPS = 8;
+const enrichmentCache = {
+  lookups: new Map<string, Promise<JobsEnrichmentSummary | null>>(),
+  subscribed: false,
+};
+
+function ensureSessionClearSubscription(): void {
+  if (enrichmentCache.subscribed) return;
+  enrichmentCache.subscribed = true;
+  subscribeAccountSession(() => {
+    enrichmentCache.lookups.clear();
+  });
+}
 
 function lookupEnrichmentSummary(accountKey: string): Promise<JobsEnrichmentSummary | null> {
-  let lookup = enrichmentLookups.get(accountKey);
+  ensureSessionClearSubscription();
+  const { lookups } = enrichmentCache;
+  let lookup = lookups.get(accountKey);
   if (!lookup) {
+    if (lookups.size >= MAX_ENRICHMENT_LOOKUPS) {
+      const oldestKey = lookups.keys().next().value;
+      if (oldestKey !== undefined) lookups.delete(oldestKey);
+    }
     lookup = getJobsEnrichmentSummary().catch((error: unknown) => {
-      enrichmentLookups.delete(accountKey);
+      lookups.delete(accountKey);
       throw error;
     });
-    enrichmentLookups.set(accountKey, lookup);
+    lookups.set(accountKey, lookup);
   }
   return lookup;
 }
 
 /** Test hook: forget every account's lookup. */
 export function resetEnrichmentLookupsForTests(): void {
-  enrichmentLookups.clear();
+  enrichmentCache.lookups.clear();
 }
 
 /** Compact chrome control that sets the global code-language preference. */

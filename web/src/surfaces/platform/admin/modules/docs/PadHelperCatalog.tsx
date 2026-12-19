@@ -1,5 +1,6 @@
 import { useSearchParams, Link } from 'react-router-dom';
 import { ArrowRight, Ban, Braces, Database, Layers3 } from 'lucide-react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { Dialog } from '@admin/shell/overlays';
 import { ML_MODULES } from '@admin/modules/ml/mlModules';
@@ -208,9 +209,13 @@ export function PadHelperCatalog() {
               <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-ink">
                 Example predict payload
               </summary>
-              <pre className="max-h-52 overflow-auto border-t border-edge p-3 font-mono text-[11px] leading-5 text-ink2">
-                {JSON.stringify(selected.sample(), null, 2)}
-              </pre>
+              <div className="border-t border-edge p-2">
+                <CodeBlock
+                  code={JSON.stringify(selected.sample(), null, 2)}
+                  language="json"
+                  preClassName="max-h-52 overflow-auto p-2.5 text-[11px] leading-5"
+                />
+              </div>
             </details>
             <div>
               <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-ink3">

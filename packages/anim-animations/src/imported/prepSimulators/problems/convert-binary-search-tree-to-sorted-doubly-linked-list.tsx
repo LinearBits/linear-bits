@@ -217,15 +217,6 @@ function Inspector({ frame }: InspectorProps<BstState>) {
 export const manifestId = 'prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list';
 export const title = 'Convert Binary Search Tree to Sorted Doubly Linked List';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -237,7 +228,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '5, the largest node' },
       { label: '1, and 1.Left stays empty' },
     ],
-    explain: 'In order the nodes are 1, 2, 3, 4, 5. The smallest is the head, and it points back to the largest.',
+    explain:
+      'In order the nodes are 1, 2, 3, 4, 5. The smallest is the head, and it points back to the largest.',
   },
   {
     id: 'easy-goal',
@@ -249,7 +241,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Visit 3, the right child of 2' },
       { label: 'Close the circle before visiting 2' },
     ],
-    explain: 'After the left child is placed, the node itself is linked. 2 comes immediately after 1.',
+    explain:
+      'After the left child is placed, the node itself is linked. 2 comes immediately after 1.',
   },
   {
     id: 'medium-core',
@@ -261,19 +254,24 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'First is 4, because the walk started at the root' },
       { label: 'The circle is closed, so 1.Left = 1' },
     ],
-    explain: '1 has no in-order predecessor. It becomes the head, and the next visit writes the first link.',
+    explain:
+      '1 has no in-order predecessor. It becomes the head, and the next visit writes the first link.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
     prompt: 'First has just been set to 1, and the circle is closed immediately. What is missed?',
     choices: [
-      { label: 'The circle must wait until last is 5, then 1.Left = 5 and 5.Right = 1', correct: true },
+      {
+        label: 'The circle must wait until last is 5, then 1.Left = 5 and 5.Right = 1',
+        correct: true,
+      },
       { label: 'Nothing. 1.Left = 1 is correct once the head is known' },
       { label: '1.Left should be 4, the root' },
       { label: 'The list must stay linear, so the circle is never closed' },
     ],
-    explain: 'The last node is not known until the walk finishes. An empty tree returns null and never closes a ring.',
+    explain:
+      'The last node is not known until the walk finishes. An empty tree returns null and never closes a ring.',
   },
   {
     id: 'hard-complexity',

@@ -50,8 +50,6 @@ vi.mock('./shell/chrome/AppHeader', async () => {
   };
 });
 
-vi.mock('./shell/chrome/tabs/AppTabStrip', () => ({ AppTabStrip: () => null }));
-
 vi.mock('./shell/routing/routes', async () => {
   const { useState } = await import('react');
   const entry = (label: string) => ({ label });

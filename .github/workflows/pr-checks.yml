@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 2
@@ -33,7 +33,7 @@ jobs:
           if [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] && git diff --quiet "$BASE" HEAD -- . ':!docs/' ':!README.md'; then
             echo "docs-only=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -45,6 +45,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run check:docs
+          npm run check:case-hazards
+          npm run check:workspace-deps
           node scripts/check-oss-proof.mjs
           node --test scripts/check-docs.test.mjs scripts/check-oss-proof.test.mjs scripts/prepare-source-export.test.mjs scripts/source-export-push.test.mjs scripts/contributor-preflight.test.mjs scripts/check-migrations.test.mjs web/scripts/gates/check-extension-isolation.test.mjs
           bash scripts/check-migrations.sh
@@ -58,11 +60,11 @@ jobs:
       run:
         working-directory: linear-bits
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: linear-bits
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
           cache: npm
@@ -96,6 +98,12 @@ jobs:
           npm run test:realtime
           npm run test:sdk
           node scripts/gates/run.mjs --only sdk-lint
+          node scripts/gates/run.mjs --only shared-lint
+          node scripts/gates/run.mjs --only realtime-lint
+          npm run format:check
+          npm run lint:ratchet
+          npm run lint:ratchet:erp
+          npm run lint:ratchet:jobs
           npm run test:animations
 
   learn-extensibility-gates:
@@ -107,11 +115,11 @@ jobs:
       run:
         working-directory: linear-bits
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: linear-bits
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
           cache: npm
@@ -139,6 +147,8 @@ jobs:
           npm --prefix web run check:boundaries
           npm --prefix web run check:extensions
           npm --prefix web run check-orphans
+          npm --prefix web run check:circular
+          npm --prefix web run check:design
           # Compiles a scaffolded pack with the installed TypeScript, so it runs
           # here, after npm ci, rather than in the install-free docs job.
           npm ci --prefix ../linear-courses --ignore-scripts --no-audit --no-fund
@@ -180,11 +190,11 @@ jobs:
       run:
         working-directory: linear-bits
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: linear-bits
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
           cache: npm
@@ -241,11 +251,11 @@ jobs:
       run:
         working-directory: linear-bits
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: linear-bits
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
           cache: npm
@@ -263,7 +273,7 @@ jobs:
           browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
           memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
       - name: Cache the Memory Room preview objects
-        uses: actions/cache@v4
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: linear-memory-language/.git/lfs/objects
           key: memory-room-previews-${{ hashFiles('linear-memory-language/assets/memory-scene-previews/**') }}
@@ -291,11 +301,11 @@ jobs:
       run:
         working-directory: linear-bits
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: linear-bits
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
           cache: npm
@@ -336,14 +346,14 @@ jobs:
     env:
       LINEARBITS_PROFILE: oss
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
       - name: Build, vet and test the open-source API
@@ -362,7 +372,7 @@ jobs:
       run:
         working-directory: linear-bits
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: linear-bits
           persist-credentials: false
@@ -378,14 +388,14 @@ jobs:
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
           browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
           memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: linear-bits/backend/go.mod
           cache-dependency-path: |
             linear-bits/backend/go.sum
             linear-erp/backend/go.sum
             linear-job/backend/go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
           cache: npm
@@ -401,6 +411,13 @@ jobs:
       # scripts/goTestSkipAllowlist.mjs does not document.
       - name: Vet every backend module
         run: make backend-vet
+      - name: golangci-lint (new issues only on PRs)
+        if: github.event_name == 'pull_request'
+        uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7
+        with:
+          working-directory: linear-bits/backend
+          only-new-issues: true
+          args: --config .golangci.yml
       - name: Run every backend module's hermetic Go tests
         run: make backend-test
       # No sqlc binary is installed: the script falls back to the Go module pinned
@@ -413,7 +430,7 @@ jobs:
           make jobs-arch
       - name: Check generated API types against the Go wire structs
         run: |
-          GOWORK=off go -C backend run ./cmd/gen-api-types --check
+          npm run check:openapi
           GOWORK=off go -C backend test -tags erp_embedded ./cmd/gen-api-types -count=1
 
   # Database, tagged Yjs, route, and race checks on a disposable Postgres 18
@@ -427,7 +444,7 @@ jobs:
       run:
         working-directory: linear-bits
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: linear-bits
           persist-credentials: false
@@ -443,14 +460,14 @@ jobs:
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
           browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
           memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: linear-bits/backend/go.mod
           cache-dependency-path: |
             linear-bits/backend/go.sum
             linear-erp/backend/go.sum
             linear-job/backend/go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
       - name: Run the backend integration lane

@@ -118,9 +118,7 @@ function record({ adj, pos }: CCInput): Frame<RemovalState>[] {
         stack.push(neighbor.node);
         pushed.push(neighbor.node);
       }
-      const pushText = pushed.length
-        ? `push ${pushed.join(', ')}`
-        : 'no new neighbour to push';
+      const pushText = pushed.length ? `push ${pushed.join(', ')}` : 'no new neighbour to push';
       emit(
         'POP',
         `pop ${current}`,
@@ -195,7 +193,13 @@ function View({ frame }: PluginViewProps<RemovalState>) {
           adj={s.adj}
           pos={s.pos}
           nodeClass={(node) =>
-            s.excluded === null ? 'team-0' : node === s.node ? 'team-1' : s.visited[node] ? 'team-2' : 'team-0'
+            s.excluded === null
+              ? 'team-0'
+              : node === s.node
+                ? 'team-1'
+                : s.visited[node]
+                  ? 'team-2'
+                  : 'team-0'
           }
           nodeBadge={(node) => {
             if (!cut) return null;

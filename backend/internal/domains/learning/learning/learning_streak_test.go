@@ -11,7 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 // zonedActivityDays is memoryActivityDays plus the learner-zone memory the
@@ -264,5 +267,36 @@ func TestPutReadsAnnouncesOnlyInsertedReadsWithTheirCourse(t *testing.T) {
 		if !strings.HasSuffix(k, "|lesson_read") || n != 1 {
 			t.Fatalf("activity = %v, the re-push counted again", days.rows)
 		}
+	}
+}
+
+func TestStreakFreezeAllowanceReadsBillingMeter(t *testing.T) {
+	freeCap, proCap := 2, 6
+	defs := map[string]entitlement.EntitlementDef{
+		entitlementkit.MeterStreakFreezes: {Key: entitlementkit.MeterStreakFreezes, Kind: "meter", ResetPeriod: "month", Active: true},
+	}
+	engine := entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.MeterStreakFreezes, Amount: &freeCap},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.MeterStreakFreezes, Amount: &proCap},
+	}, defs)
+	h := NewHandler(nil, nil)
+	h.SetEntitlementEngine(engine)
+
+	gotFree, freeSrc, err := h.streakFreezeAllowance(t.Context(), &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111", PlanID: "free"})
+	if err != nil || gotFree != 2 || freeSrc != "pro_monthly" {
+		t.Fatalf("free meter override = (%d, %q, %v), want (2, pro_monthly, nil)", gotFree, freeSrc, err)
+	}
+	gotPro, proSrc, err := h.streakFreezeAllowance(t.Context(), &identitykit.Profile{ID: "22222222-2222-4222-8222-222222222222", PlanID: "pro", SubscriptionStatus: "active"})
+	if err != nil || gotPro != 6 || proSrc != "pro_monthly" {
+		t.Fatalf("pro meter override = (%d, %q, %v), want (6, pro_monthly, nil)", gotPro, proSrc, err)
+	}
+
+	unlimitedEngine := entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.MeterStreakFreezes},
+	}, defs)
+	h.SetEntitlementEngine(unlimitedEngine)
+	gotUnlim, unlimSrc, err := h.streakFreezeAllowance(t.Context(), &identitykit.Profile{ID: "22222222-2222-4222-8222-222222222222", PlanID: "pro", SubscriptionStatus: "active"})
+	if err != nil || gotUnlim != 31 || unlimSrc != "pro_monthly" {
+		t.Fatalf("unlimited meter = (%d, %q, %v), want (31, pro_monthly, nil)", gotUnlim, unlimSrc, err)
 	}
 }

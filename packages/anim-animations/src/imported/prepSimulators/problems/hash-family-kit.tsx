@@ -120,7 +120,15 @@ export function MapShelf({
             key={`probe:${probe.state}:${keyOf(probe.k) ?? ''}`}
             className={cls('hk-probe', probe.state)}
           >
-            <b>{probe.state === 'ask' ? '?' : probe.state === 'hit' ? '✓' : probe.state === 'miss' ? '✗' : '!'}</b>
+            <b>
+              {probe.state === 'ask'
+                ? '?'
+                : probe.state === 'hit'
+                  ? '✓'
+                  : probe.state === 'miss'
+                    ? '✗'
+                    : '!'}
+            </b>
             <strong>{probe.k}</strong>
             {probe.note ? <small>{probe.note}</small> : null}
           </i>
@@ -142,7 +150,10 @@ export function MapShelf({
             {tile.pips ? (
               <span className="hk-pips" aria-hidden="true">
                 {Array.from({ length: Math.min(tile.pips, 8) }, (_, n) => (
-                  <i key={n} className={tile.tone === 'bump' && n === tile.pips! - 1 ? 'is-new' : undefined} />
+                  <i
+                    key={n}
+                    className={tile.tone === 'bump' && n === tile.pips! - 1 ? 'is-new' : undefined}
+                  />
                 ))}
               </span>
             ) : null}
@@ -225,7 +236,15 @@ export function HashRow({
   /** A lane name to the left of the row, for boards that stack two arrays. */
   label?: string;
 }) {
-  const row = <HashTrack cells={cells} pointers={pointers} spans={spans} links={links} linkGutter={linkGutter} />;
+  const row = (
+    <HashTrack
+      cells={cells}
+      pointers={pointers}
+      spans={spans}
+      links={links}
+      linkGutter={linkGutter}
+    />
+  );
   if (!label) return row;
   return (
     <div className="hk-lane">
@@ -425,7 +444,14 @@ export function HashTree({
           // only draws in on the frame it first lights up.
           const base = tone === 'good' && before !== 'idle' && before !== 'good' ? before : tone;
           if (hot(tone)) {
-            return <line key={`hot:${c}`} className={`hk-edge-hot is-${base}`} pathLength={1} {...line(c)} />;
+            return (
+              <line
+                key={`hot:${c}`}
+                className={`hk-edge-hot is-${base}`}
+                pathLength={1}
+                {...line(c)}
+              />
+            );
           }
           if (hot(before)) {
             return (
@@ -444,11 +470,18 @@ export function HashTree({
           const tone = looks.edge(c);
           const before = previous?.edge(c) ?? 'idle';
           if (tone === 'good' && before !== 'idle' && before !== 'good') {
-            return <line key={`good:${c}`} className="hk-edge-hot is-good" pathLength={1} {...line(c)} />;
+            return (
+              <line key={`good:${c}`} className="hk-edge-hot is-good" pathLength={1} {...line(c)} />
+            );
           }
           if (tone !== 'good' && before === 'good' && hot(tone)) {
             return (
-              <line key={`good-leave:${c}`} className="hk-edge-hot is-good is-leaving" pathLength={1} {...line(c, true)} />
+              <line
+                key={`good-leave:${c}`}
+                className="hk-edge-hot is-good is-leaving"
+                pathLength={1}
+                {...line(c, true)}
+              />
             );
           }
           return null;
@@ -468,8 +501,16 @@ export function HashTree({
               <circle className="hk-halo" r={R + 8} />
               <circle className="hk-disc" r={R} />
               <circle className="hk-gloss" r={R - 1} fill={`url(#${uid}-gloss)`} />
-              {look.ring ? <circle key={`ring:${look.ring}`} className={`hk-ring is-${look.ring}`} r={R + 4.5} /> : null}
-              {look.ring === 'answer' ? <circle className="hk-ring is-answer is-outer" r={R + 9} /> : null}
+              {look.ring ? (
+                <circle
+                  key={`ring:${look.ring}`}
+                  className={`hk-ring is-${look.ring}`}
+                  r={R + 4.5}
+                />
+              ) : null}
+              {look.ring === 'answer' ? (
+                <circle className="hk-ring is-answer is-outer" r={R + 9} />
+              ) : null}
               <text className="hk-val" y={4.6}>
                 {tree[i]}
               </text>
@@ -507,7 +548,13 @@ export function HashTree({
             } as CSSProperties
           }
         >
-          <rect x={-(bubble.label.length * 7 + 16) / 2} y={-9.5} width={bubble.label.length * 7 + 16} height={19} rx={9.5} />
+          <rect
+            x={-(bubble.label.length * 7 + 16) / 2}
+            y={-9.5}
+            width={bubble.label.length * 7 + 16}
+            height={19}
+            rx={9.5}
+          />
           <text y={4}>{bubble.label}</text>
         </g>
       ) : null}

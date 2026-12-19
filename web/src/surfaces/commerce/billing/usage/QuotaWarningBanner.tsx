@@ -1,24 +1,29 @@
 import { useState } from 'react';
 import { AlertTriangle, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { useAllAllowances } from './useAllAllowances';
 
 const DISMISS_PREFIX = 'linear-pad:quota-warn-dismissed:';
 
-function isDismissed(key: string): boolean {
+function scopedKey(identity: string, key: string): string {
+  return `${DISMISS_PREFIX}${identity}:${key}`;
+}
+
+function isDismissed(identity: string, key: string): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return window.sessionStorage.getItem(`${DISMISS_PREFIX}${key}`) === '1';
+    return window.sessionStorage.getItem(scopedKey(identity, key)) === '1';
   } catch {
     return false;
   }
 }
 
-function dismissKey(key: string): void {
+function dismissKey(identity: string, key: string): void {
   if (typeof window === 'undefined') return;
   try {
-    window.sessionStorage.setItem(`${DISMISS_PREFIX}${key}`, '1');
+    window.sessionStorage.setItem(scopedKey(identity, key), '1');
   } catch {
     /* ignore disabled storage */
   }
@@ -29,11 +34,12 @@ function dismissKey(key: string): void {
  * giving the learner reset timing and a soft upgrade path.
  */
 export function QuotaWarningBanner({ className }: { className?: string }) {
+  const identity = useAccountIdentity();
   const { isPro, nearCapMeters } = useAllAllowances();
   const upgrade = useOptionalPremiumUpgrade();
   const [, setDismissTick] = useState(0);
 
-  const active = nearCapMeters.filter((m) => !isDismissed(m.key));
+  const active = nearCapMeters.filter((m) => !isDismissed(identity, m.key));
   const visible = active[0];
   if (!visible) return null;
 
@@ -78,7 +84,7 @@ export function QuotaWarningBanner({ className }: { className?: string }) {
           type="button"
           aria-label={`Dismiss ${visible.label} warning`}
           onClick={() => {
-            for (const meter of active) dismissKey(meter.key);
+            for (const meter of active) dismissKey(identity, meter.key);
             setDismissTick((t) => t + 1);
           }}
           className="grid size-8 place-items-center rounded-md p-1 text-ink3 pointer-coarse:size-11 hover:bg-panel hover:text-ink"

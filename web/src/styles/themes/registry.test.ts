@@ -75,7 +75,7 @@ describe('theme catalog invariants', () => {
 
   it('keeps semantic state and team colors coherent in every mode', () => {
     const expected = {
-      light: { good: '#18794e', warn: '#946800', bad: '#b42318' },
+      light: { good: '#18794e', warn: '#875d00', bad: '#b42318' },
       dark: { good: '#6ce9a6', warn: '#fec84b', bad: '#f97066' },
     } as const;
 

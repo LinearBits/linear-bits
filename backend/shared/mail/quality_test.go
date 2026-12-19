@@ -120,6 +120,12 @@ func TestEmailArtFilesExist(t *testing.T) {
 			t.Errorf("hero %q has no alt text", key)
 		}
 	}
+	for _, key := range SceneKeys() {
+		want = append(want, "scene-"+key+".jpg")
+		if sceneAlt[key] == "" {
+			t.Errorf("scene %q has no alt text", key)
+		}
+	}
 	for _, key := range CapabilityKeys() {
 		want = append(want, capabilities[key].Icon+".png")
 	}
@@ -137,8 +143,8 @@ func TestEmailArtFilesExist(t *testing.T) {
 			}
 		}
 	}
-	if len(heroAlt) != len(HeroKeys()) || len(capabilities) != len(CapabilityKeys()) || len(guides) != len(GuideKeys()) {
-		t.Error("HeroKeys/CapabilityKeys/GuideKeys must list every hero, capability and guide")
+	if len(heroAlt) != len(HeroKeys()) || len(sceneAlt) != len(SceneKeys()) || len(capabilities) != len(CapabilityKeys()) || len(guides) != len(GuideKeys()) {
+		t.Error("HeroKeys/SceneKeys/CapabilityKeys/GuideKeys must list every hero, scene, capability and guide")
 	}
 }
 

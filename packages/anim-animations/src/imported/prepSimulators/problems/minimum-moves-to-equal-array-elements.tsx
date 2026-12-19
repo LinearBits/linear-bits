@@ -187,15 +187,9 @@ function Inspector({ frame }: InspectorProps<MinMovesState>) {
 export const manifestId = 'prep-math-minimum-moves-to-equal-array-elements';
 export const title = 'Minimum Moves to Equal Array Elements';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-minimum-moves-to-equal-array-elements');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-math-minimum-moves-to-equal-array-elements',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

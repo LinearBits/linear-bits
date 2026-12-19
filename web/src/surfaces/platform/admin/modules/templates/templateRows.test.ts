@@ -285,6 +285,7 @@ describe('filter option lists', () => {
   });
 
   it('falls back to the raw key for a category it has no label for', () => {
+    expect(categoryLabel('growth')).toBe('Growth & Engagement');
     expect(categoryLabel('brand-new')).toBe('brand-new');
   });
 });

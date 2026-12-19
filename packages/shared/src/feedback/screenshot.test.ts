@@ -92,7 +92,8 @@ function installBrowser(options: {
     }),
   );
 
-  const encode = options.encode ?? (({ type }) => new Blob([new Uint8Array([1, 2, 3, 4])], { type }));
+  const encode =
+    options.encode ?? (({ type }) => new Blob([new Uint8Array([1, 2, 3, 4])], { type }));
   vi.stubGlobal(
     'OffscreenCanvas',
     class {
@@ -357,7 +358,8 @@ describe('captureViewportScreenshot', () => {
 
   it('falls back to PNG only when webp and jpeg are both missing', async () => {
     const harness = installBrowser({
-      encode: ({ type }) => (type === 'image/png' ? new Blob([new Uint8Array([9])], { type }) : null),
+      encode: ({ type }) =>
+        type === 'image/png' ? new Blob([new Uint8Array([9])], { type }) : null,
     });
     const shot = await captureViewportScreenshot();
     expect(shot.mime).toBe('image/png');
@@ -365,11 +367,15 @@ describe('captureViewportScreenshot', () => {
   });
 
   it('honours an already-aborted signal without opening the picker', async () => {
-    const picker = vi.fn(async () => new FakeStream([new FakeTrack({ displaySurface: 'browser' })]));
+    const picker = vi.fn(
+      async () => new FakeStream([new FakeTrack({ displaySurface: 'browser' })]),
+    );
     const harness = installBrowser({ getDisplayMedia: picker });
     const controller = new AbortController();
     controller.abort();
-    const { reason } = await captureFailure(captureViewportScreenshot({ signal: controller.signal }));
+    const { reason } = await captureFailure(
+      captureViewportScreenshot({ signal: controller.signal }),
+    );
     expect(reason).toBe('failed');
     // The claim in the name is about the picker, so assert on the picker.
     expect(picker).not.toHaveBeenCalled();

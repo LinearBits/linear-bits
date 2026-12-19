@@ -191,7 +191,13 @@ function View({ frame }: PluginViewProps<ParensState>) {
                 const i = s.stack.length - 1 - rev;
                 const at = s.openAt[i] ?? i;
                 const top = i === s.stack.length - 1;
-                const kind = !top ? 'idle' : move === 'FAIL' ? 'fail' : move === 'PUSH' ? 'push' : 'top';
+                const kind = !top
+                  ? 'idle'
+                  : move === 'FAIL'
+                    ? 'fail'
+                    : move === 'PUSH'
+                      ? 'push'
+                      : 'top';
                 return (
                   <div
                     key={at}
@@ -244,26 +250,26 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'On "([)]" the next character is \')\'. The stack is [\'(\', \'[\']. What happens?',
+    prompt: "On \"([)]\" the next character is ')'. The stack is ['(', '[']. What happens?",
     choices: [
-      { label: 'Pop \'[\'. Any closer closes the newest open' },
-      { label: '\')\' wants \'(\'. The top is \'[\'. That mismatch is invalid', correct: true },
-      { label: 'Push \')\' and keep scanning' },
-      { label: 'Valid so far. The counts of \'(\' and \')\' still match' },
+      { label: "Pop '['. Any closer closes the newest open" },
+      { label: "')' wants '('. The top is '['. That mismatch is invalid", correct: true },
+      { label: "Push ')' and keep scanning" },
+      { label: "Valid so far. The counts of '(' and ')' still match" },
     ],
-    explain: 'A closer must match the top. \'[\' is not \'(\', so "([)]" is invalid.',
+    explain: "A closer must match the top. '[' is not '(', so \"([)]\" is invalid.",
   },
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: 'On "([{}])" the next character is \'}\'. The top is \'{\'. What is next?',
+    prompt: "On \"([{}])\" the next character is '}'. The top is '{'. What is next?",
     choices: [
-      { label: 'Pop \'(\'. The first open has to close first' },
-      { label: 'Pop \'{\'. \'}\' closes the newest open', correct: true },
+      { label: "Pop '('. The first open has to close first" },
+      { label: "Pop '{'. '}' closes the newest open", correct: true },
       { label: 'Return false. A brace cannot sit inside brackets' },
-      { label: 'Leave \'{\' and push \'}\'' },
+      { label: "Leave '{' and push '}'" },
     ],
-    explain: 'The top matches, so that pair is done. \'[\' and \'(\' are still open.',
+    explain: "The top matches, so that pair is done. '[' and '(' are still open.",
   },
   {
     id: 'medium-core',
@@ -271,21 +277,25 @@ const practiceQuiz: QuizQuestion[] = [
     prompt: 'The scan of "{[()]" ends with \'{\' still on the stack. What is the verdict?',
     choices: [
       { label: 'Valid. Every closer matched the top' },
-      { label: 'Invalid. An open that was never closed fails the empty-stack check', correct: true },
-      { label: 'Valid. The leftover \'{\' can close itself' },
+      {
+        label: 'Invalid. An open that was never closed fails the empty-stack check',
+        correct: true,
+      },
+      { label: "Valid. The leftover '{' can close itself" },
       { label: 'Invalid only on a mismatch. Leftover opens are fine' },
     ],
-    explain: 'Every closer matched, but \'{\' was never closed. The string is invalid.',
+    explain: "Every closer matched, but '{' was never closed. The string is invalid.",
   },
   {
     id: 'medium-edge',
     difficulty: 'Medium',
-    prompt: 'On "()}{" the pair "()" has emptied the stack, and \'}\' arrives. What must you check?',
+    prompt:
+      'On "()}{" the pair "()" has emptied the stack, and \'}\' arrives. What must you check?',
     choices: [
-      { label: 'Equal counts of \'{\' and \'}\' make the string valid' },
+      { label: "Equal counts of '{' and '}' make the string valid" },
       { label: 'The stack is empty, so return false before reading a top', correct: true },
-      { label: 'Push \'}\' and finish the scan' },
-      { label: 'Pop the \'(\' from the pair already closed' },
+      { label: "Push '}' and finish the scan" },
+      { label: "Pop the '(' from the pair already closed" },
     ],
     explain: 'An empty stack cannot supply an open. "()}{" fails at the \'}\'.',
   },
@@ -305,7 +315,7 @@ export const simulator: ProblemSimulator = {
       id: 'vp4',
       label: '"()}{"',
       value: { str: '()}{' },
-      hint: "Expected false: \"()\" empties the stack, so '}' arrives with nothing to close — test for an empty stack before reading the top. Equal opener and closer counts do not make a string valid.",
+      hint: 'Expected false: "()" empties the stack, so \'}\' arrives with nothing to close — test for an empty stack before reading the top. Equal opener and closer counts do not make a string valid.',
     },
   ] satisfies SampleInput<ParensInput>[],
   record,

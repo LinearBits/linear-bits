@@ -3,7 +3,6 @@ import { CircleCheckBig, type LucideIcon } from 'lucide-react';
 import type { ItemKind } from '@/content/types';
 import { completionPercent } from '@/lib/utils/completionPercent';
 import { cn } from '@/lib/utils/cn';
-import { trackAccent } from '@/surfaces/learning/browse/trackColors';
 import { LessonMark, ProblemMark } from '@/surfaces/learning/learn/marks/LessonMark';
 import type { CourseState, MaterialKind, MaterialTally } from './coursesDashboardModel';
 
@@ -41,12 +40,6 @@ export const STATE_META: Record<CourseState, { label: string; className: string 
   completed: { label: 'Completed', className: 'courses-state--done' },
 };
 
-/** Track gradient as CSS vars; unknown tracks (packs, More courses) follow the theme accent. */
-export function trackAccentStyle(trackId: string | undefined): CSSProperties {
-  const accent = trackId ? trackAccent(trackId) : undefined;
-  return accent ? ({ '--track-c1': accent.c1, '--track-c2': accent.c2 } as CSSProperties) : {};
-}
-
 export function StatePill({ state, className }: { state: CourseState; className?: string }) {
   const meta = STATE_META[state];
   return <span className={cn('courses-state', meta.className, className)}>{meta.label}</span>;
@@ -61,7 +54,7 @@ export function ProgressRing({
   size?: number;
   label?: string;
 }) {
-  const stroke = 4;
+  const stroke = 3.5;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const pct = completionPercent(value, 1);
@@ -144,7 +137,7 @@ export interface PathSegment {
 
 /**
  * A course as its run of topics: one segment per topic, filled by progress.
- * Read-only on cards; with `onSelect`, each segment opens its topic.
+ * With `onSelect`, each segment opens its topic.
  */
 export function SegmentedProgress({
   segments,

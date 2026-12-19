@@ -239,16 +239,9 @@ function Inspector({ frame }: InspectorProps<LongestPathState>) {
 export const manifestId = 'prep-trees-longest-path-with-different-adjacent-characters';
 export const title = 'Longest Path With Different Adjacent Characters';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-longest-path-with-different-adjacent-characters');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-longest-path-with-different-adjacent-characters',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

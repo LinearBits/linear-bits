@@ -200,7 +200,13 @@ function record({ grid }: AStarInput): Frame<AStarState>[] {
     for (const [dr, dc] of DIRECTIONS) {
       const nextRow = current.row + dr;
       const nextCol = current.col + dc;
-      if (nextRow < 0 || nextRow >= n || nextCol < 0 || nextCol >= n || grid[nextRow]![nextCol] !== 0) {
+      if (
+        nextRow < 0 ||
+        nextRow >= n ||
+        nextCol < 0 ||
+        nextCol >= n ||
+        grid[nextRow]![nextCol] !== 0
+      ) {
         continue;
       }
       open += 1;
@@ -272,9 +278,7 @@ function View({ frame }: PluginViewProps<AStarState>) {
       </RailGroup>
       <RailStack
         label="heap"
-        items={ordered
-          .map((node) => `(${node.row},${node.col}) f${node.f}`)
-          .reverse()}
+        items={ordered.map((node) => `(${node.row},${node.col}) f${node.f}`).reverse()}
         topLabel="min f"
       />
       <RailGroup label="work">

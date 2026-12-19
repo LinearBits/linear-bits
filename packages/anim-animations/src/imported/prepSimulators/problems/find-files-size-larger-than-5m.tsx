@@ -172,21 +172,17 @@ function Inspector({ frame }: InspectorProps<FindLargeState>) {
 export const manifestId = 'prep-streams-io-find-files-size-larger-than-5m';
 export const title = 'Find files size larger than 5M';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'root is a directory, small.txt is 1 KiB, big.bin is 6 MiB, medium.dat is 3 MiB, and huge.zip is 10 MiB. Which paths are kept?',
+    prompt:
+      'root is a directory, small.txt is 1 KiB, big.bin is 6 MiB, medium.dat is 3 MiB, and huge.zip is 10 MiB. Which paths are kept?',
     choices: [
-      { label: 'root/big.bin, root/huge.zip; directories and files <= 5 MiB are omitted', correct: true },
+      {
+        label: 'root/big.bin, root/huge.zip; directories and files <= 5 MiB are omitted',
+        correct: true,
+      },
       { label: 'root as well. A directory is a match when the walk enters it' },
       { label: 'root/medium.dat as well. 3 MiB is over the limit' },
       { label: 'Only root/huge.zip. Only the largest file is kept' },
@@ -203,7 +199,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Put huge.zip first. The largest file sorts to the front' },
       { label: 'Stop after big.bin. One match is enough' },
     ],
-    explain: 'medium.dat is under the limit. huge.zip is over it, and big.bin already sorts before huge.zip.',
+    explain:
+      'medium.dat is under the limit. huge.zip is over it, and big.bin already sorts before huge.zip.',
   },
   {
     id: 'medium-core',
@@ -220,14 +217,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'exact.bin is 5,242,880 bytes, logs is a directory, app.log is 5,242,881 bytes, old.log is 5,200,000 bytes, and video.mp4 is 7 MiB. What is returned?',
+    prompt:
+      'exact.bin is 5,242,880 bytes, logs is a directory, app.log is 5,242,881 bytes, old.log is 5,200,000 bytes, and video.mp4 is 7 MiB. What is returned?',
     choices: [
       { label: 'root/logs/app.log, root/video.mp4. exact.bin and old.log stay out', correct: true },
       { label: 'root/exact.bin as well. A file equal to 5 MiB qualifies' },
       { label: 'Only root/video.mp4. A directory named logs is not descended into' },
       { label: 'root/logs/old.log as well. 5,200,000 bytes is over 5 MiB' },
     ],
-    explain: 'The test is strictly greater than 5,242,880. app.log is one byte over, and the walk still enters logs.',
+    explain:
+      'The test is strictly greater than 5,242,880. app.log is one byte over, and the walk still enters logs.',
   },
   {
     id: 'hard-complexity',

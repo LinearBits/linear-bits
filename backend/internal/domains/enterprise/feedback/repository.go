@@ -42,6 +42,23 @@ const selectColumns = `
   f.csat, f.csat_comment, f.csat_at,
   f.last_reply_at`
 
+// selectColumnsList omits the per-row correlated duplicate-count subquery; List
+// fills DuplicateCount for the whole page in a single grouped query.
+const selectColumnsList = `
+  f.id::text, coalesce(f.reference, ''), f.reporter_profile_id::text, coalesce(p.email, ''), coalesce(p.display_name, ''),
+  f.kind, f.severity, f.rating, coalesce(f.subject, ''), coalesce(f.description, ''), f.contact_email, f.allow_contact,
+  f.status, coalesce(f.priority, 'normal'), f.app, f.route, f.path, f.page_title, f.app_version,
+  f.context, f.user_agent, f.client_ip, f.assignee_profile_id::text,
+  f.admin_note, coalesce(f.resolution, ''), f.resolved_at, f.created_at, f.updated_at,
+  f.reply_count, coalesce(f.last_reply_role, ''),
+  coalesce(p.plan_id, ''), coalesce(p.subscription_status, ''),
+  (s.feedback_id is not null), f.is_internal,
+  f.target_type, f.target_id, f.target_label, f.tags, f.duplicate_of::text,
+  coalesce((select d.reference from crm_ops.tickets d where d.id = f.duplicate_of), ''),
+  0,
+  f.csat, f.csat_comment, f.csat_at,
+  f.last_reply_at`
+
 // OverdueAfter is the support SLA: a report waiting on staff for this long is
 // overdue. Waiting on staff is the awaiting filter's rule (the last word is the
 // reporter's, or nobody has replied yet); the clock runs from the reporter's
@@ -328,8 +345,13 @@ func buildWhere(f ListFilter) (string, []any) {
 		add("f.priority = $%d", f.Priority)
 	}
 	if f.Assignee != "" {
-		// Compared as text so a malformed id yields an empty page, not a cast error.
-		add("f.assignee_profile_id::text = $%d", f.Assignee)
+		// Parse upfront so valid IDs hit the uuid btree index instead of casting
+		// the column to text; malformed IDs still yield an empty page.
+		if uid, err := database.ParseUUID(f.Assignee); err != nil {
+			where = append(where, "false")
+		} else {
+			add("f.assignee_profile_id = $%d::uuid", database.PgUUIDString(uid))
+		}
 	}
 	if f.Tag != "" {
 		add("$%d = any(f.tags)", f.Tag)
@@ -396,12 +418,14 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) ([]Item, int, 
 	f := filter
 	whereSQL, args := buildWhere(f)
 
-	// The count shares fromClause with the page query, not a bare table scan:
-	// the search predicate reaches into p.email, and p.id is the profiles
-	// primary key, so the left join adds no rows to count.
+	// Skip profiles/screenshots joins on count(*) unless search touches p.email.
+	countFrom := ` from crm_ops.tickets f`
+	if f.Search != "" {
+		countFrom = fromClause
+	}
 	var total int
 	if err := r.db.Pool().QueryRow(ctx,
-		`select count(*)`+fromClause+` where `+whereSQL, args...,
+		`select count(*)`+countFrom+` where `+whereSQL, args...,
 	).Scan(&total); err != nil {
 		return nil, 0, err
 	}
@@ -412,7 +436,7 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) ([]Item, int, 
 	}
 	pageArgs := append(append([]any{}, args...), f.Offset, limit)
 	rows, err := r.db.Pool().Query(ctx, fmt.Sprintf(`
-select`+selectColumns+fromClause+`
+select`+selectColumnsList+fromClause+`
 where %s
 order by %s
 offset $%d limit $%d`, whereSQL, listOrder(f.Sort), len(args)+1, len(args)+2), pageArgs...)
@@ -424,7 +448,42 @@ offset $%d limit $%d`, whereSQL, listOrder(f.Sort), len(args)+1, len(args)+2), p
 	if err != nil {
 		return nil, 0, err
 	}
+	if err := r.attachDuplicateCounts(ctx, items); err != nil {
+		return nil, 0, err
+	}
 	return items, total, nil
+}
+
+func (r *Repository) attachDuplicateCounts(ctx context.Context, items []Item) error {
+	if len(items) == 0 {
+		return nil
+	}
+	ids := make([]string, len(items))
+	idxByID := make(map[string]int, len(items))
+	for i, it := range items {
+		ids[i] = it.ID
+		idxByID[it.ID] = i
+	}
+	rows, err := r.db.Pool().Query(ctx, `
+select duplicate_of::text, count(*)::int
+from crm_ops.tickets
+where duplicate_of = any($1::uuid[])
+group by duplicate_of`, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var cnt int
+		if err := rows.Scan(&id, &cnt); err != nil {
+			return err
+		}
+		if idx, ok := idxByID[id]; ok {
+			items[idx].DuplicateCount = cnt
+		}
+	}
+	return rows.Err()
 }
 
 // Get returns one submission by id, or (nil, nil) when it does not exist.

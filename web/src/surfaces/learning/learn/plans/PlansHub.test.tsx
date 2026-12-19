@@ -673,4 +673,58 @@ describe('PlansHub', () => {
     selectView('Sessions');
     expect(screen.queryByTestId('plans-filter-archived')).toBeNull();
   });
+
+  it('filters companies in the rail and resets cleanly on empty matches', () => {
+    extraCompanies.ids = [
+      'meta',
+      'amazon',
+      'apple',
+      'microsoft',
+      'uber',
+      'adobe',
+      'bloomberg',
+      'airbnb',
+      'linkedin',
+      'salesforce',
+      'oracle',
+      'nvidia',
+    ];
+    const props = renderHub();
+    const search = screen.getByRole('searchbox', { name: 'Filter companies' });
+    fireEvent.change(search, { target: { value: 'app' } });
+    const group = within(screen.getByRole('group', { name: 'Choose a company' }));
+    expect(group.getByRole('button', { name: 'Apple' })).toBeTruthy();
+    expect(group.queryByRole('button', { name: 'Google' })).toBeNull();
+    expect(screen.getByText('1/14')).toBeTruthy();
+
+    fireEvent.change(search, { target: { value: 'net' } });
+    expect(screen.getByText('1/14')).toBeTruthy();
+    fireEvent.click(group.getByRole('button', { name: 'Explore Netflix interview loop playbook' }));
+    expect(props.onOpenCompanyLoop).toHaveBeenCalledWith('netflix');
+
+    fireEvent.change(search, { target: { value: 'zzzz' } });
+    expect(screen.getByText('0/14')).toBeTruthy();
+    expect(screen.getByText(/No companies match/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all companies' }));
+    expect(group.getByRole('button', { name: 'Google' })).toBeTruthy();
+  });
+
+  it('assigns an id and name to the compact company picker', () => {
+    extraCompanies.ids = ['meta'];
+    renderHub();
+    const picker = screen.getByRole('combobox', { name: 'Choose a company' });
+    expect(picker.getAttribute('id')).toBeTruthy();
+    expect(picker.getAttribute('name')).toBe('company-practice-select');
+  });
+
+  it('shows the company tagline and study-order playbook bridge', () => {
+    const props = renderHub();
+    const shelf = within(screen.getByRole('region', { name: 'Practice by company' }));
+    expect(
+      shelf.getByText('Reported interview problems, from warm-ups to deeper challenges.'),
+    ).toBeTruthy();
+    expect(shelf.getByText('Suggested study order for Google')).toBeTruthy();
+    fireEvent.click(shelf.getByRole('button', { name: 'View Google loop rounds' }));
+    expect(props.onOpenCompanyLoop).toHaveBeenCalledWith('google');
+  });
 });

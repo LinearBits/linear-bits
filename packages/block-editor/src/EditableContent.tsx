@@ -63,7 +63,11 @@ function caretTextOffset(root: HTMLElement): number | null {
 
   let offset = 0;
   if (endContainer.nodeType === Node.TEXT_NODE) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, caretFilterAccept);
+    const walker = document.createTreeWalker(
+      root,
+      NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+      caretFilterAccept,
+    );
     let node = walker.nextNode();
     while (node) {
       if (node === endContainer) return offset + endOffset;
@@ -85,7 +89,11 @@ function caretTextOffset(root: HTMLElement): number | null {
     targetBefore = probe.nextSibling;
   }
 
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, caretFilterAccept);
+  const walker = document.createTreeWalker(
+    root,
+    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+    caretFilterAccept,
+  );
   let node = walker.nextNode();
   while (node) {
     if (targetBefore && (node === targetBefore || targetBefore.contains(node))) break;
@@ -105,7 +113,11 @@ export function placeCaretAtTextOffset(root: HTMLElement, offset: number): void 
   const selection = window.getSelection();
   if (!selection) return;
   const range = document.createRange();
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, caretFilterAccept);
+  const walker = document.createTreeWalker(
+    root,
+    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+    caretFilterAccept,
+  );
   let remaining = Math.max(0, offset);
   let placed = false;
   let node = walker.nextNode();

@@ -150,7 +150,9 @@ function View({ frame }: PluginViewProps<LayerState>) {
   const touched = new Map(s.tries.filter((t) => t.outcome !== 'full').map((t) => [t.nextState, t]));
   const best = s.answer;
   const curPointers: ArrayPointer[] =
-    s.expanding !== null ? [{ i: s.expanding, label: 'state', tone: 'accent', place: 'above' }] : [];
+    s.expanding !== null
+      ? [{ i: s.expanding, label: 'state', tone: 'accent', place: 'above' }]
+      : [];
   const curTone = (i: number) => {
     if (s.expanding === i) return 'found';
     if (best !== null && s.current[i]!.score === best) return 'found';
@@ -193,11 +195,7 @@ function View({ frame }: PluginViewProps<LayerState>) {
             <RailStat k="layers" v="2" />
             <RailStat k="peak" v={`${s.peak} states`} />
           </RailGroup>
-          <RailResult
-            label="answer"
-            value={best ?? '…'}
-            tone={best !== null ? 'good' : 'accent'}
-          />
+          <RailResult label="answer" value={best ?? '…'} tone={best !== null ? 'good' : 'accent'} />
         </>
       }
     >
@@ -236,7 +234,10 @@ function Inspector({ frame }: InspectorProps<LayerState>) {
     <VizInspector>
       <VizStatRow k="nums" v={`[${s.nums.join(', ')}]`} />
       <VizStatRow k="slots" v={s.numSlots} />
-      <VizStatRow k="placing" v={s.index !== null ? `nums[${s.index}] = ${s.nums[s.index]}` : '—'} />
+      <VizStatRow
+        k="placing"
+        v={s.index !== null ? `nums[${s.index}] = ${s.nums[s.index]}` : '—'}
+      />
       <VizStatRow k="current" v={fmt(s.current)} />
       <VizStatRow k="next" v={fmt(s.next)} />
       <VizStatRow k="answer" v={s.answer ?? '…filling'} />

@@ -37,7 +37,6 @@ var oversizeFileRatchet = map[string]int{
 	"internal/domains/admin/youtubestudio/youtube_studio_db_scripts_store.go":     646,
 	"internal/domains/admin/youtubestudio/youtube_studio_db_seed_articles.go":     610,
 	"internal/domains/admin/youtubestudio/youtube_studio_db_seed_scripts.go":      654,
-	"internal/domains/career/calendly/outbox.go":                                  612,
 	"internal/domains/commerce/billing/regional_readiness.go":                     678,
 	"internal/domains/commerce/billing/support_ops.go":                            681,
 	"internal/domains/enterprise/feedback/ml.go":                                  684,

@@ -227,16 +227,9 @@ function Inspector({ frame }: InspectorProps<MatchState>) {
 export const manifestId = 'prep-strings-number-of-matching-subsequences';
 export const title = 'Number of Matching Subsequences';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-number-of-matching-subsequences');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-number-of-matching-subsequences',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

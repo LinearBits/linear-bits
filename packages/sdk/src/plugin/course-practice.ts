@@ -82,7 +82,9 @@ export function withCoursePractice(
           label: 'Code',
           title: 'Read the reference solution',
           tone: 'green',
-          body: [`The reference program reads the sample input and prints ${exercise.sample.stdout.trim()}.`],
+          body: [
+            `The reference program reads the sample input and prints ${exercise.sample.stdout.trim()}.`,
+          ],
           scene: {
             kind: 'code',
             code: reference.code,
@@ -99,9 +101,13 @@ export function withCoursePractice(
         } satisfies PackProblem;
       });
       const lessons = readings.map((lesson) => {
-        const matches = practices.filter((exercise) => !exercise.lessonId || exercise.lessonId === lesson.id);
+        const matches = practices.filter(
+          (exercise) => !exercise.lessonId || exercise.lessonId === lesson.id,
+        );
         if (!matches.length && !notebooks) return lesson;
-        const similar = [...new Set([...matches.map(({ meta }) => meta.id), ...(lesson.book?.similar ?? [])])];
+        const similar = [
+          ...new Set([...matches.map(({ meta }) => meta.id), ...(lesson.book?.similar ?? [])]),
+        ];
         return {
           ...lesson,
           book: {
@@ -147,7 +153,9 @@ export function withCourseLessonStudy(
   }));
   const strays = Object.keys(study).filter((id) => !used.has(id));
   if (strays.length) {
-    throw new Error(`Lesson study for unknown lessons in ${curriculum.packId}: ${strays.join(', ')}`);
+    throw new Error(
+      `Lesson study for unknown lessons in ${curriculum.packId}: ${strays.join(', ')}`,
+    );
   }
   return { ...curriculum, courses };
 }

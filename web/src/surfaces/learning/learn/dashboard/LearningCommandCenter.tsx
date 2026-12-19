@@ -1,14 +1,9 @@
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { BrainCircuit, FileText, Sparkles, Users } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { copyText } from '@/platform/clipboard';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
-import {
-  seedInterviewPrepFromResume,
-  useResumeStudioState,
-} from '@/surfaces/career/resume/lib/resumeStore';
-import { useLatestJobsResume } from '@/surfaces/career/resume/lib/useLatestJobsResume';
+
 import { useAccountCoachHighlightItems } from '@/store/user-prefs/coachHighlights';
 import {
   type AssessmentData,
@@ -25,7 +20,6 @@ import { useActiveReview } from '@/store/study/reviewSession';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useLockHold } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { useAuthOptional } from '@/platform/session/authContext';
-import { useJobsAccess } from '@/hooks/useJobsAccess';
 import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 import { ROUTE_FLAG_GATES } from '@/lib/navigation/routeDefs';
 import {
@@ -34,16 +28,14 @@ import {
   useLearnProfile,
 } from '@/store/persistence/learnProfile';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
-import { DailyChallengeStrip } from '@/surfaces/learning/learn/marks/DailyChallengeStrip';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanAccess';
-import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
+import { DashboardStudyToolsCard } from './DashboardStudyToolsCard';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { cityBadgeForItem } from './city/learnCityDistricts';
 import type { CompanionSignals } from './city/learnCompanion';
 import { CommandCenterDrawers } from './CommandCenterDrawers';
 
-// Its own chunk: learners Jobs is closed to never load the Jobs reads.
-const DashboardJobsCard = lazy(() => import('./DashboardJobsCard'));
+import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
 import { DashboardAlerts } from './DashboardAlerts';
 import { DashboardReviewsWidget } from './DashboardReviewsWidget';
 import { DashboardWeakSpotsWidget } from './DashboardWeakSpotsWidget';
@@ -137,37 +129,17 @@ export function LearningCommandCenter({
   const entitlements = useOptionalEntitlements();
   const lockHold = useLockHold();
   const featureGate = useFeatureGate();
-  const jobsAccess = useJobsAccess();
-  // Each studio link only while its route is on: a dark flag lands on "unavailable".
-  // The résumé studio is a page of Jobs; the ATS badge and the mock come from
-  // the interview-room résumé analysis (`resume_studio`).
-  const resumeLinkOn = jobsAccess && featureGate(ROUTE_FLAG_GATES.jobs.keys);
-  const resumeAnalysisOn = featureGate(['resume_studio']);
-  const mockLinkOn = resumeAnalysisOn && featureGate(ROUTE_FLAG_GATES.interview.keys);
+  // Each studio link renders only while its Learn route is open.
+  const plansLinkOn = featureGate(ROUTE_FLAG_GATES.plans.keys);
+  const memoryLinkOn = featureGate(ROUTE_FLAG_GATES['learn-memory'].keys);
+  const certificationsLinkOn = featureGate(ROUTE_FLAG_GATES.certifications.keys);
   const collabLinkOn = featureGate(ROUTE_FLAG_GATES.interviews.keys);
   // Mock interviews and live boards sit behind the canvas plan wall.
   const canvasLocked = useFeaturePlanAccess('canvas').locked;
   const analyticsLinkOn = featureGate(ROUTE_FLAG_GATES.analytics.keys);
-  const studioLinksOn = resumeLinkOn || mockLinkOn || collabLinkOn || analyticsLinkOn;
+  const studioLinksOn =
+    plansLinkOn || memoryLinkOn || certificationsLinkOn || collabLinkOn || analyticsLinkOn;
   const ownerId = auth?.userId ?? '';
-  const resumeScope = ownerId && !auth?.isAnonymous ? ownerId : 'guest';
-  const [resumeStudioState] = useResumeStudioState(resumeScope);
-  // One résumé record: with Jobs open, the badge is the Jobs résumé's strength
-  // (the score the résumé studio shows); otherwise the interview room's own.
-  const jobsResume = useLatestJobsResume(
-    resumeLinkOn && ownerId && !auth?.isAnonymous ? ownerId : null,
-  );
-  const resumeBadge = jobsResume
-    ? {
-        score: jobsResume.score.overallScore,
-        title: `Strength of “${jobsResume.title}”, your latest résumé`,
-      }
-    : resumeAnalysisOn && resumeStudioState.atsScore
-      ? {
-          score: resumeStudioState.atsScore.overallScore,
-          title: 'Strength of your interview-room résumé',
-        }
-      : null;
   const savedCoachItems = useAccountCoachHighlightItems(ownerId || null);
   const catalog = useLiveCatalog();
   const storedProfile = useLearnProfile();
@@ -431,6 +403,22 @@ export function LearningCommandCenter({
     streak,
   };
 
+  const startReviewsNow = () => {
+    const reviewMission = missions.find((m) => m.id === 'review');
+    if (reviewMission) {
+      void startMission(reviewMission);
+    } else if (dueCount > 0) {
+      void startMission({
+        id: 'review',
+        eyebrow: 'Reviews',
+        title: 'Due reviews',
+        detail: '',
+        itemId: null,
+        minutes: 10,
+      });
+    }
+  };
+
   return (
     <section
       className="learning-command flex flex-col gap-5 w-full max-w-7xl mx-auto pb-10"
@@ -450,7 +438,6 @@ export function LearningCommandCenter({
       />
 
       <QuotaWarningBanner />
-      <ProAllowanceHud compact />
 
       {/* Prominent Hero: Learner Card with Next Action, Daily Challenge & Streak */}
       <section
@@ -493,17 +480,10 @@ export function LearningCommandCenter({
           <section className="learn-workbench" aria-labelledby="learn-workbench-title">
             <header className="learn-workbench__header mb-3">
               <div className="learn-workbench__title">
-                <span>Daily Practice</span>
                 <h2 id="learn-workbench-title">Today’s Focus Queue</h2>
               </div>
-              <p>Curated missions, algorithm drills, and today’s personalized study queue.</p>
+              <p>Curated missions, daily challenge, and today’s personalized study queue.</p>
             </header>
-
-            <DailyChallengeStrip
-              onOpenProblem={(id) => onOpenProblem(id)}
-              isPracticeBlocked={isPracticeBlocked}
-              className="mb-3"
-            />
 
             <LearnWidget
               id="today"
@@ -530,16 +510,26 @@ export function LearningCommandCenter({
             </LearnWidget>
           </section>
 
+          {/* Optional cold-start placement check (auto-hides after skip or 5 attempts) */}
+          <PlacementDiagnosticPanel onOpenProblem={(id) => onOpenProblem(id)} />
+
           {/* Spaced Repetition Reviews Deck */}
           <DashboardReviewsWidget
             due={aggregates.due}
             dueCount={dueCount}
             memorization={aggregates.memorization}
+            onStartReview={startReviewsNow}
           />
 
-          {/* Recent Mistakes Analysis */}
+          {/* Mistakes & Spaced Journal */}
           <DashboardMistakesPanel onOpenProblem={onOpenProblem} />
-          <Suspense fallback={null}>
+          <Suspense
+            fallback={
+              <p className="text-xs text-ink3" role="status">
+                Loading spaced mistake journal…
+              </p>
+            }
+          >
             <SpacedMistakeJournalSection onOpenProblem={onOpenProblem} />
           </Suspense>
         </div>
@@ -577,108 +567,18 @@ export function LearningCommandCenter({
           {/* Consistency & Streak Heatmap */}
           <DashboardActivityTrend activityDays={activityDays} />
 
-          {/* Credit & Runs cards (for signed-in accounts) */}
-          {welcomeOpen ? null : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
-              <DashboardRunsCard />
-              <DashboardWalletCard />
-            </div>
-          )}
-
-          {/* Career, Collaboration & AI Studio Hub */}
+          {/* Study Tools & Career Bridge */}
           {welcomeOpen || !studioLinksOn ? null : (
-            <section
-              aria-labelledby="learn-career-tools-title"
-              className="rounded-lg border border-edge bg-panel p-4"
-              data-testid="career-collab-ai-card"
-            >
-              <header className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="size-4 shrink-0 text-accent" aria-hidden />
-                  <h3
-                    id="learn-career-tools-title"
-                    className="text-sm font-semibold leading-snug text-ink"
-                  >
-                    Career, Collaboration & AI Studio
-                  </h3>
-                </div>
-                {resumeBadge ? (
-                  <span
-                    className="rounded-full bg-accent/15 px-2 py-0.5 text-2xs font-bold tabular-nums text-accent"
-                    title={resumeBadge.title}
-                  >
-                    Strength {resumeBadge.score}/100
-                  </span>
-                ) : null}
-              </header>
-
-              {resumeLinkOn && ownerId && !auth?.isAnonymous ? (
-                <Suspense fallback={null}>
-                  <DashboardJobsCard accountId={ownerId} />
-                </Suspense>
-              ) : null}
-
-              <div className="learn-career-tools">
-                {resumeLinkOn ? (
-                  <button
-                    type="button"
-                    onClick={() => openStudioTool('/jobs/resumes')}
-                    className="learn-career-tools__item"
-                  >
-                    <FileText className="size-4 shrink-0 text-accent" aria-hidden />
-                    <span>Résumé Studio</span>
-                  </button>
-                ) : null}
-
-                {mockLinkOn ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      seedInterviewPrepFromResume(resumeScope);
-                      openStudioTool('/interview?view=prep');
-                    }}
-                    className="learn-career-tools__item"
-                  >
-                    <ProLockGlyph locked={canvasLocked}>
-                      <Sparkles className="size-4 shrink-0 text-accent" aria-hidden />
-                    </ProLockGlyph>
-                    <span>
-                      Mock from Resume
-                      {canvasLocked ? <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span> : null}
-                    </span>
-                  </button>
-                ) : null}
-
-                {collabLinkOn ? (
-                  <button
-                    type="button"
-                    onClick={() => openStudioTool('/interviews')}
-                    className="learn-career-tools__item"
-                  >
-                    <ProLockGlyph locked={canvasLocked}>
-                      <Users className="size-4 shrink-0 text-accent" aria-hidden />
-                    </ProLockGlyph>
-                    <span>
-                      Collab & Boards
-                      {canvasLocked ? <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span> : null}
-                    </span>
-                  </button>
-                ) : null}
-
-                {analyticsLinkOn ? (
-                  <button
-                    type="button"
-                    onClick={() => openStudioTool('/learn/analytics')}
-                    className="learn-career-tools__item"
-                  >
-                    <BrainCircuit className="size-4 shrink-0 text-accent" aria-hidden />
-                    <span>
-                      ML & Coach{savedCoachItems.length > 0 ? ` (${savedCoachItems.length})` : ''}
-                    </span>
-                  </button>
-                ) : null}
-              </div>
-            </section>
+            <DashboardStudyToolsCard
+              plansLinkOn={plansLinkOn}
+              memoryLinkOn={memoryLinkOn}
+              certificationsLinkOn={certificationsLinkOn}
+              collabLinkOn={collabLinkOn}
+              analyticsLinkOn={analyticsLinkOn}
+              canvasLocked={canvasLocked}
+              savedCoachCount={savedCoachItems.length}
+              onOpenTool={openStudioTool}
+            />
           )}
 
           {/* Expandable Topic Journeys & Decks */}
@@ -691,6 +591,22 @@ export function LearningCommandCenter({
             onEnterMap={onEnterMap}
             onOpenProblem={onOpenProblem}
           />
+
+          {/* Account usage tucked away from primary study focus */}
+          {welcomeOpen ? null : (
+            <details className="group rounded-lg border border-edge bg-panel">
+              <summary className="cursor-pointer list-none px-4 py-2.5 text-xs font-medium text-ink2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                Usage &amp; allowance
+              </summary>
+              <div className="flex flex-col gap-3 border-t border-edge p-3.5">
+                <ProAllowanceHud compact />
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-1">
+                  <DashboardRunsCard />
+                  <DashboardWalletCard />
+                </div>
+              </div>
+            </details>
+          )}
         </div>
       </div>
     </section>

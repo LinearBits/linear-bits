@@ -258,15 +258,6 @@ function Inspector({ frame }: InspectorProps<ListToBstState>) {
 export const manifestId = 'prep-trees-convert-sorted-linked-list-to-bst';
 export const title = 'Convert sorted linked list to BST';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -278,7 +269,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[7,6,5,4,3,2,1]. The tail is the root' },
       { label: '[1,2,3,4,5,6,7]. List order is already the level order' },
     ],
-    explain: 'The range middle is index 3. Building the left half first places 1, 2, and 3, so the cursor is on 4.',
+    explain:
+      'The range middle is index 3. Building the left half first places 1, 2, and 3, so the cursor is on 4.',
   },
   {
     id: 'easy-goal',
@@ -290,7 +282,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '4, before any left node' },
       { label: '1, 2, and 3 as three children of 4' },
     ],
-    explain: 'The left range is indices 0 through 2. Its own left half is the single node 1, then 2, then 3.',
+    explain:
+      'The left range is indices 0 through 2. Its own left half is the single node 1, then 2, then 3.',
   },
   {
     id: 'medium-core',
@@ -302,19 +295,24 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Placed 5, 6, and 7' },
       { label: 'Finished. 4 was never a node' },
     ],
-    explain: 'The left half of a 7-node list is three nodes. They are taken before the middle value.',
+    explain:
+      'The left half of a 7-node list is three nodes. They are taken before the middle value.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
     prompt: 'The head of 1→7 is taken as the root immediately. What is missed?',
     choices: [
-      { label: 'Build the left subtree first so the list head is consumed in-order', correct: true },
+      {
+        label: 'Build the left subtree first so the list head is consumed in-order',
+        correct: true,
+      },
       { label: 'Nothing. A list has no middle index, so the head must be the root' },
       { label: 'The right half should be built first so 7 becomes the root' },
       { label: 'A non-empty list should return null' },
     ],
-    explain: 'The cursor only reaches 4 after 1, 2, and 3 have been placed. An empty list is the case that returns null.',
+    explain:
+      'The cursor only reaches 4 after 1, 2, and 3 have been placed. An empty list is the case that returns null.',
   },
   {
     id: 'hard-complexity',
@@ -361,6 +359,11 @@ export const simulator: ProblemSimulator = {
     if (s.list.length === 0) return { ok: s.done, label: 'null' };
     // The BST is correct iff its in-order traversal equals the original sorted list.
     const ok = s.built.length === s.list.length && s.built.every((v, i) => v === s.list[i]!);
-    return { ok, label: `[${levelOrder(s.tree).map((v) => (v == null ? 'null' : v)).join(',')}]` };
+    return {
+      ok,
+      label: `[${levelOrder(s.tree)
+        .map((v) => (v == null ? 'null' : v))
+        .join(',')}]`,
+    };
   },
 };

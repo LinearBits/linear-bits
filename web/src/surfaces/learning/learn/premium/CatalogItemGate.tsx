@@ -24,7 +24,7 @@ import {
   TOKEN_TARGET_PROBLEM,
 } from '@/surfaces/learning/learn/tokens/tokenActions';
 import { useProblemTokenAccess } from '@/surfaces/learning/learn/tokens/useProblemTokenAccess';
-import { useTokens } from '@/hooks/useTokens';
+import { useTokens, useTokensUnlimited } from '@/hooks/useTokens';
 import { useStaffAccess } from '@/store/billing/staffAccess';
 import {
   paidRunLimitsPhrase,
@@ -189,7 +189,7 @@ export function useCatalogItemAccess(itemId: string): CatalogItemAccessState {
   const viewer = useCatalogLockViewer();
   const freeSet = useFreeSetConfig();
   const tokenAccess = useProblemTokenAccess();
-  const walletUnlimited = useTokens().unlimited;
+  const walletUnlimited = useTokensUnlimited();
   const staff = useStaffAccess();
   const { trusted: sessionTrusted, sessionExpired } = useSessionIntegrity();
   // The wallet's `unlimited` flag is cleared only on an identity change
@@ -248,7 +248,7 @@ export function useCatalogItemVerdict(): (itemId: string) => CatalogAccessVerdic
   const { plan, isAnonymous } = viewer;
   const freeSet = useFreeSetConfig();
   const tokenAccess = useProblemTokenAccess();
-  const walletUnlimited = useTokens().unlimited;
+  const walletUnlimited = useTokensUnlimited();
   const staff = useStaffAccess();
   const { trusted: sessionTrusted, sessionExpired } = useSessionIntegrity();
   // Same fail-closed pair as useCatalogItemAccess: a dead session can still

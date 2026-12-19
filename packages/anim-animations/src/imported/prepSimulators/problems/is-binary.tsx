@@ -208,24 +208,13 @@ function Inspector({ frame }: InspectorProps<IsBinaryState>) {
       <VizStatRow k="n (bin)" v={bin(s.nBits)} />
       <VizStatRow k="n−1 (bin)" v={bin(s.mBits)} />
       <VizStatRow k="n & (n−1)" v={andVal} />
-      <VizStatRow
-        k="result"
-        v={s.result === null ? (s.done ? 'false' : '…') : String(s.result)}
-      />
+      <VizStatRow k="result" v={s.result === null ? (s.done ? 'false' : '…') : String(s.result)} />
     </VizInspector>
   );
 }
 
 export const manifestId = 'prep-math-is-binary';
 export const title = 'Is power of two';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-is-binary');
 export const simulator: ProblemSimulator = {

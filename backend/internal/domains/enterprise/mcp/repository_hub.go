@@ -249,6 +249,28 @@ func (r *Repository) InsertAuditLog(ctx context.Context, profileID string, entry
 	return err
 }
 
+// CountRecentAuditLogs counts up to limit recent MCP audit entries without
+// transferring or decoding full audit log payloads.
+func (r *Repository) CountRecentAuditLogs(ctx context.Context, profileID string, limit int) (int, error) {
+	pid, err := database.ParseUUID(profileID)
+	if err != nil {
+		return 0, err
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	var count int
+	err = r.db.Pool().QueryRow(ctx, `
+		SELECT count(*)::int
+		FROM (
+			SELECT 1
+			FROM public.mcp_audit_logs
+			WHERE profile_id = $1
+			LIMIT $2
+		) recent`, pid, limit).Scan(&count)
+	return count, err
+}
+
 // ListAuditLogs lists recent MCP audit events for profileID.
 func (r *Repository) ListAuditLogs(ctx context.Context, profileID string, limit int) ([]AuditEntry, error) {
 	pid, err := database.ParseUUID(profileID)

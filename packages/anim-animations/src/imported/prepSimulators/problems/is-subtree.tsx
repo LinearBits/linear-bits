@@ -221,15 +221,6 @@ function Inspector({ frame }: InspectorProps<SubtreeState>) {
 export const manifestId = 'prep-trees-is-subtree';
 export const title = 'Is subtree';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-is-subtree');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

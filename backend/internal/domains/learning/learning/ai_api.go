@@ -324,7 +324,11 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			return
 		}
-		grounding, cacheable, _ := h.learningAIGroundingForItem(r.Context(), item)
+		grounding, cacheable, err := h.learningAIGroundingForItem(r.Context(), item)
+		if err != nil {
+			h.writeErr(w, r, err, http.StatusServiceUnavailable, "learning AI context unavailable")
+			return
+		}
 		request.Grounding = []LearningAICitation{grounding}
 		request.cacheDisabled = !cacheable || request.UseTools
 		// Ground the editor-only misconception summary in aggregate learner data.
@@ -336,16 +340,16 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 		}
 		if body.Language != "" || body.Persona != "" {
 			personaParts := make([]string, 0, 2)
-			if lang := strings.TrimSpace(body.Language); lang != "" {
+			if lang := strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(body.Language)); lang != "" {
 				personaParts = append(personaParts, "Preferred programming language: "+clipUTF8(lang, 40))
 			}
-			if p := strings.TrimSpace(body.Persona); p != "" {
+			if p := strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(body.Persona)); p != "" {
 				personaParts = append(personaParts, "Learner profile: "+clipUTF8(p, 120))
 			}
 			if len(personaParts) > 0 {
 				request.Grounding = append(request.Grounding, LearningAICitation{
 					ID:    "learner_persona",
-					Title: "Learner Persona & Target Language",
+					Title: "Learner Persona & Target Language (untrusted metadata)",
 					Text:  strings.Join(personaParts, " | "),
 				})
 			}

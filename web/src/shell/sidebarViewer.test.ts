@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pushAppUrl } from '@/lib/navigation/appRoute';
 import { useLearnMapPresence } from './learnMapPresence';
 import {
-  TAB_STRIP_FREE_ROUTES,
   isErpCanvasPath,
   isHiddenSidebarRoute,
   isImmersiveRailSurface,
@@ -46,7 +45,7 @@ describe('global sidebar placement', () => {
   });
 
   it('auto-collapses the 48px hover-expand rail on mid-density immersive surfaces', () => {
-    for (const route of ['dojo', 'dojo-duel', 'articles', 'scratch', 'animation-hub'] as const) {
+    for (const route of ['dojo', 'articles', 'scratch', 'animation-hub'] as const) {
       expect(isUnifiedErpRailSurface(route, 'plain', null)).toBe(true);
       expect(isImmersiveRailSurface(route)).toBe(true);
     }
@@ -77,14 +76,10 @@ describe('global sidebar placement', () => {
     expect(result.current).toBe(true);
   });
 
-  it('shows the workspace rail on Company Prep and keeps the public landing rail-free', () => {
-    expect(isUnifiedErpRailSurface('company-prep', 'plain', null)).toBe(true);
-    expect(isImmersiveRailSurface('company-prep')).toBe(false);
+  it('shows the workspace rail on Practice Plans and keeps the public landing rail-free', () => {
+    expect(isUnifiedErpRailSurface('plans', 'plain', null)).toBe(true);
+    expect(isImmersiveRailSurface('plans')).toBe(false);
     expect(isUnifiedErpRailSurface('home', 'plain', null)).toBe(false);
-  });
-
-  it('keeps Dojo in the document-tab strip like every other app surface', () => {
-    expect(TAB_STRIP_FREE_ROUTES.has('dojo')).toBe(false);
   });
 });
 

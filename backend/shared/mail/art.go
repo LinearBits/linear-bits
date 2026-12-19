@@ -16,7 +16,7 @@ import (
 // The directory is immutable once shipped. A redraw bumps EmailArtVersion here
 // and VERSION in the generator together, so mail already delivered keeps the
 // art it was sent with. TestEmailArtFilesExist pins every key to a file.
-const EmailArtVersion = "v3"
+const EmailArtVersion = "v5"
 
 const defaultAssetBaseURL = "https://linearbits.com"
 
@@ -24,6 +24,8 @@ const defaultAssetBaseURL = "https://linearbits.com"
 const (
 	heroWidth   = 600
 	heroHeight  = 200
+	sceneWidth  = 520
+	sceneHeight = 292
 	bandHeight  = 64
 	avatarSize  = 56
 	navIconSize = 20
@@ -113,9 +115,30 @@ const (
 	HeroSupport  = "support"
 	HeroCalendar = "calendar"
 	HeroLearn    = "learn"
-	HeroProgress = "progress"
-	HeroUpdate   = "update"
-	HeroReport   = "report"
+	HeroProgress   = "progress"
+	HeroUpdate     = "update"
+	HeroReport     = "report"
+	HeroWhiteboard = "whiteboard"
+	HeroChallenge  = "challenge"
+	HeroMemory     = "memory"
+	HeroDojo       = "dojo"
+	HeroMilestone  = "milestone"
+	HeroSimilarity = "similarity"
+	HeroCharacters = "characters"
+	HeroAnimation  = "animation"
+	HeroRoom       = "room"
+)
+
+// Inline handcrafted diorama and Memory Language illustration plates (16:9).
+const (
+	SceneTwoSumRoom      = "two-sum-room"
+	SceneLinkedListCycle = "linked-list-cycle"
+	SceneTrapRainWater   = "trap-rain-water"
+	SceneLCATree         = "lca-tree"
+	SceneSlidingWindow   = "sliding-window"
+	SceneMorrisInorder   = "morris-inorder"
+	SceneComplexityLogN  = "complexity-logn"
+	SceneBFSGigabyte     = "bfs-gigabyte"
 )
 
 // heroAlt is what a recipient with images off reads in the banner's place. It
@@ -130,6 +153,22 @@ var heroAlt = map[string]string{
 	HeroSupport: "Support for your next step", HeroCalendar: "Your upcoming conversation",
 	HeroLearn: "Practice, explain, and solve", HeroProgress: "Your learning progress",
 	HeroUpdate: "LinearBits update", HeroReport: "Your platform report",
+	HeroWhiteboard: "Live system design and interview canvas", HeroChallenge: "Interactive coding interview challenge",
+	HeroMemory: "Spatial memory rooms for algorithm patterns", HeroDojo: "Rapid pattern drills and blindspot quiz",
+	HeroMilestone: "Celebrating your learning milestone",
+	HeroSimilarity: "Dex visualizing pattern similarity connections", HeroCharacters: "Leo, Ness, and Bruno Uno from Big O City",
+	HeroAnimation: "Leo guiding frame-by-frame algorithm animations", HeroRoom: "Handcrafted Two Sum II Memory Room miniature diorama",
+}
+
+var sceneAlt = map[string]string{
+	SceneTwoSumRoom:      "Handcrafted miniature diorama of the Two Sum II sorted array room with brass clamps targeting 9",
+	SceneLinkedListCycle: "Leo, Ness, and Bruno Uno inside the Linked List Cycle workshop with clockwork hare and tortoise pointers",
+	SceneTrapRainWater:   "LinearBits Memory Room for Trapping Rain Water showing Leo and Ness measuring water between wooden blocks",
+	SceneLCATree:         "Bruno Uno tying blue and pink yarn threads at node 5 on a wooden binary tree for Lowest Common Ancestor",
+	SceneSlidingWindow:   "Leo and Buffer inspecting a wooden sliding window over A, B, C, A letter tiles",
+	SceneMorrisInorder:   "Handcrafted wooden pegs and teal yarn on corkboard illustrating Morris Inorder Traversal in constant space",
+	SceneComplexityLogN:  "Professor Quest leaping exponentially spaced stone platforms to illustrate O(log n) binary search",
+	SceneBFSGigabyte:     "Gigabyte expanding glowing breadth-first search rings across Big O City",
 }
 
 // HeroKeys lists every hero banner, for tests and the preview gallery.
@@ -137,9 +176,29 @@ func HeroKeys() []string {
 	return []string{
 		HeroSecurity, HeroCode, HeroWelcome, HeroGift, HeroBilling, HeroAlert,
 		HeroJobs, HeroDigest, HeroSupport, HeroCalendar, HeroLearn, HeroProgress,
-		HeroUpdate, HeroReport,
+		HeroUpdate, HeroReport, HeroWhiteboard, HeroChallenge, HeroMemory, HeroDojo, HeroMilestone,
+		HeroSimilarity, HeroCharacters, HeroAnimation, HeroRoom,
 	}
 }
+
+// SceneKeys lists every inline handcrafted illustration plate, for tests and previews.
+func SceneKeys() []string {
+	return []string{
+		SceneTwoSumRoom, SceneLinkedListCycle, SceneTrapRainWater, SceneLCATree,
+		SceneSlidingWindow, SceneMorrisInorder, SceneComplexityLogN, SceneBFSGigabyte,
+	}
+}
+
+// validScene returns key when it names an illustration plate, otherwise "".
+func validScene(key string) string {
+	key = strings.TrimSpace(key)
+	if _, ok := sceneAlt[key]; ok {
+		return key
+	}
+	return ""
+}
+
+func sceneURL(key string) string { return artURL("scene-" + key + ".jpg") }
 
 // validHero returns key when it names a banner, otherwise "".
 func validHero(key string) string {

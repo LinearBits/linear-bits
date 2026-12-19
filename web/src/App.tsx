@@ -3,6 +3,7 @@ import {
   Suspense,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -41,7 +42,6 @@ const loadToolkitHub = () => import('./surfaces/career/interview/toolkit/CollabT
 import { UnifiedRailPlaceholder } from './shell/chrome/WorkspaceNavigation';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
 import {
-  TAB_STRIP_FREE_ROUTES,
   isImmersiveRailSurface,
   isSidebarFreeSurface,
   isUnifiedErpRailSurface,
@@ -49,8 +49,8 @@ import {
   useHiddenSidebarSurface,
   useJobsPublicPage,
   useSidebarViewer,
-  useTabStripViewer,
 } from '@/shell/sidebarViewer';
+import { productModeForPathname } from '@/lib/navigation/productMode';
 import { setHeaderNavHidden, setUnifiedRailVisible } from './lib/chrome/unifiedRail';
 import {
   ErpSidebarHost,
@@ -85,7 +85,7 @@ import {
 import { welcomeDockWanted } from '@/surfaces/account/onboarding/dock/welcomeDockState';
 import { subscribeWelcomeDockRequest } from '@/surfaces/account/onboarding/freeRoom';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
-import { useAppPathname } from '@/lib/navigation/useAppLocation';
+import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
 import { useDojoDialogOpen } from '@/store/dojo/dojoDialogStore';
 import { useDojoDialogUrlSync } from '@/store/dojo/useDojoDialogUrlSync';
 import { markLearnRouteShellReady } from './lib/performance/learnLoadTiming';
@@ -159,11 +159,7 @@ const AppSidebarLearnSections = lazy(() =>
 const RecordingTools = lazy(() =>
   import('@linearbits/recording-tools').then((m) => ({ default: m.RecordingTools })),
 );
-// Lazy like AppSidebar: the strip drags @dnd-kit (~15 KiB gz) into whatever
-// chunk imports it statically, and it renders nothing on the marketing routes.
-const AppTabStrip = lazy(() =>
-  import('./shell/chrome/tabs/AppTabStrip').then((m) => ({ default: m.AppTabStrip })),
-);
+// Lazy like AppSidebar: WorkspaceFallbackNavigation only mounts if needed.
 const ProblemSourceUnavailableDialog = lazy(() =>
   import('./surfaces/learning/learn/studio/ProblemSourceUnavailableDialog').then((m) => ({
     default: m.ProblemSourceUnavailableDialog,
@@ -199,18 +195,6 @@ function ProblemSourceUnavailableDialogGate() {
         <ProblemSourceUnavailableDialog />
       </Suspense>
     </ErrorBoundary>
-  );
-}
-
-function TabStripPlaceholder() {
-  const mobile = useIsMobile();
-  if (mobile) return null;
-  return (
-    <div
-      aria-hidden
-      className="w-full shrink-0 bg-panel"
-      style={{ minHeight: 'var(--studio-tabs-h)' }}
-    />
   );
 }
 
@@ -365,6 +349,8 @@ export function AppFrame() {
   const replaySafe = isReplaySafeSurface(analyticsSurface);
   const entry: RouteEntry | undefined = ROUTES[route];
   const pathname = useAppPathname();
+  const search = useAppSearch();
+  const productMode = productModeForPathname(pathname, search);
   // Was the literal 'Published page' — the CMS row's status, announced to every
   // screen-reader user as the name of the main region on every legal page.
   const isArticlesAdminRoute =
@@ -411,9 +397,11 @@ export function AppFrame() {
   const showHeader = cmsSlug ? true : entry?.chrome !== 'none' && !ownChrome;
   const mobile = useIsMobile();
   const { menuOpen, setMenuOpen } = useWorkspaceChrome();
+  const menuOpenRef = useRef(menuOpen);
+  menuOpenRef.current = menuOpen;
   const sidebarViewer = useSidebarViewer();
-  const fallbackSidebarProps = { fallbackBehavior: useAppSidebarBehavior() };
-  const tabStripViewer = useTabStripViewer();
+  const fallbackBehavior = useAppSidebarBehavior();
+  const fallbackSidebarProps = useMemo(() => ({ fallbackBehavior }), [fallbackBehavior]);
   // Route eligibility × viewer: marketing/standalone routes never carry the
   // rail; on the routes that do, every visitor gets it.
   const sidebarRoute =
@@ -479,11 +467,11 @@ export function AppFrame() {
         }
       }
       event.preventDefault();
-      setMenuOpen(!menuOpen);
+      setMenuOpen(!menuOpenRef.current);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen, mobile, setMenuOpen, sidebarHidden]);
+  }, [mobile, setMenuOpen, sidebarHidden]);
   // Layout effects: Jobs and the account menu read these on their first paint.
   useLayoutEffect(() => setUnifiedRailVisible(unifiedRailVisible), [unifiedRailVisible]);
   useLayoutEffect(() => setHeaderNavHidden(headerNavHidden), [headerNavHidden]);
@@ -494,19 +482,8 @@ export function AppFrame() {
     },
     [],
   );
-  // The document-tab strip is workspace chrome like the rail: a guest reading
-  // /pricing must not meet a lone "Pricing ×" tab above a marketing page, and
-  // a guest's studio session still has the header pills to move around.
-  // Rail-free immersive routes still open as tabs.
-  // On mobile screens, hide the tab strip to eliminate touch/drag conflicts and reclaim vertical space.
-  const showTabs =
-    !mobile &&
-    !cmsSlug &&
-    entry != null &&
-    entry.chrome !== 'none' &&
-    tabStripViewer &&
-    !ownChrome &&
-    !TAB_STRIP_FREE_ROUTES.has(route);
+  // The global tab strip was retired in favor of the persistent left rail and
+  // each page's own static compact header.
   useEffect(() => {
     markLearnRouteShellReady(route);
   }, [route]);
@@ -552,7 +529,15 @@ export function AppFrame() {
                 unifiedRail={showUnifiedErpRail ? (showLearnRailSection ? 'learn' : 'apps') : null}
                 sidebarHidden={sidebarHidden}
                 workspaceLabel={
-                  showUnifiedErpRail || isAdminRoute ? routeLabel.split(' — ', 1)[0] : undefined
+                  isAdminRoute
+                    ? 'Admin console'
+                    : showUnifiedErpRail
+                      ? productMode === 'jobs'
+                        ? 'Linear Jobs'
+                        : productMode === 'erp'
+                          ? 'Linear ERP'
+                          : 'Tech Prep'
+                      : undefined
                 }
                 appLauncher={
                   showUnifiedErpRail ||
@@ -630,17 +615,8 @@ export function AppFrame() {
               </ErrorBoundary>
             </Suspense>
           ) : null}
-          {/* The recent-pages strip is navigation, so it sits above <main>:
-              main starts with the page itself, and the route keeps the
-              full-height flex column every page lays itself out against. */}
+          {/* The route keeps the full-height flex column every page lays itself out against. */}
           <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-            {showTabs ? (
-              <ErrorBoundary label="tabs" resetKey={route}>
-                <Suspense fallback={<TabStripPlaceholder />}>
-                  <AppTabStrip />
-                </Suspense>
-              </ErrorBoundary>
-            ) : null}
             <main
               id="main-content"
               tabIndex={-1}

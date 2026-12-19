@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Share2, Type } from 'lucide-react';
+import { copyText } from '@/platform/clipboard';
 import { PrefSwitch } from './PrefSwitch';
 import { DEFAULT_READER_PREFS, type ReaderPrefs, type TextSize } from './readerHooks';
 import { useFlash } from './viewerHooks';
@@ -149,25 +150,23 @@ export function TextSettings({
 
 export function ShareButton({ title, text }: { title: string; text: string }) {
   const [copied, flashCopied] = useFlash(1800);
-  const share = async () => {
+  const share = () => {
     const url = `${window.location.origin}${window.location.pathname}`;
     if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title, text, url });
-        return;
-      } catch (error) {
-        if ((error as { name?: string })?.name === 'AbortError') return;
-      }
+      navigator.share({ title, text, url }).catch((error: { name?: string }) => {
+        if (error?.name === 'AbortError') return;
+        void copyText(url).then((ok) => {
+          if (ok) flashCopied();
+        });
+      });
+      return;
     }
-    try {
-      await navigator.clipboard?.writeText(url);
-      flashCopied();
-    } catch {
-      // No clipboard: nothing more to try.
-    }
+    void copyText(url).then((ok) => {
+      if (ok) flashCopied();
+    });
   };
   return (
-    <button type="button" className="article-reader__tool" onClick={() => void share()}>
+    <button type="button" className="article-reader__tool" onClick={share}>
       {copied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
       <span>{copied ? 'Link copied' : 'Share'}</span>
     </button>

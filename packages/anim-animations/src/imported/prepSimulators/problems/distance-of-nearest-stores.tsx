@@ -196,14 +196,6 @@ function Inspector({ frame }: InspectorProps<NearestState>) {
 export const manifestId = 'prep-intervals-distance-of-nearest-stores';
 export const title = 'Distance of nearest stores';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -215,14 +207,18 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[2, 2]. The first customer’s best is reused' },
       { label: '[1.41, 2.24]. Each squared distance is replaced by its square root' },
     ],
-    explain: 'Squared distance is dx² + dy². The first nearer store is 2. The second nearer store is 5.',
+    explain:
+      'Squared distance is dx² + dy². The first nearer store is 2. The second nearer store is 5.',
   },
   {
     id: 'easy-goal',
     difficulty: 'Easy',
     prompt: 'Customer (1,1) has measured 2 against (0,0). What happens next?',
     choices: [
-      { label: 'Store (4,0) gives 10 (best stays 2); customer (3,2) updates 13 down to 5', correct: true },
+      {
+        label: 'Store (4,0) gives 10 (best stays 2); customer (3,2) updates 13 down to 5',
+        correct: true,
+      },
       { label: 'Replace 2 with 10. The later store always wins' },
       { label: 'Stop after store (0,0). Customer (3,2) records 13' },
       { label: 'Add the two distances, so customer (1,1) records 12' },
@@ -246,17 +242,22 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Hard',
     prompt: 'The best of 2 is still set when customer (3,2) starts. What goes wrong?',
     choices: [
-      { label: '13 and 5 both lose to 2, so the result is [2, 2] instead of [2, 5]', correct: true },
+      {
+        label: '13 and 5 both lose to 2, so the result is [2, 2] instead of [2, 5]',
+        correct: true,
+      },
       { label: 'Nothing. A smaller best from an earlier customer is still valid' },
       { label: 'Taking square roots would make 5 beat 2, so the carry is harmless' },
       { label: 'Sorting the stores by x would still pick store (4,0) for both customers' },
     ],
-    explain: 'The best is per customer. 5 is larger than 2, so a carried best hides the real nearest store.',
+    explain:
+      'The best is per customer. 5 is larger than 2, so a carried best hides the real nearest store.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Every customer checks every store once, and only the current best is stored. What is the cost?',
+    prompt:
+      'Every customer checks every store once, and only the current best is stored. What is the cost?',
     choices: [
       { label: 'O(s * c) time and O(1) space', correct: true },
       { label: 'O(c log s) time and O(1) space — the stores are binary-searched' },

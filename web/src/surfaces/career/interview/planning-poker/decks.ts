@@ -8,7 +8,12 @@
  */
 
 export type PokerDeckId =
-  'fibonacci' | 'modified-fibonacci' | 'tshirt' | 'powers-of-two' | 'sequential' | 'custom';
+  | 'fibonacci'
+  | 'modified-fibonacci'
+  | 'tshirt'
+  | 'powers-of-two'
+  | 'sequential'
+  | 'custom';
 
 /** Non-numeric utility cards appended to most decks. */
 export const SPECIAL_CARDS = {

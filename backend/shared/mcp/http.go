@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -82,11 +83,12 @@ func write(w http.ResponseWriter, status int, body response) {
 }
 
 func validID(id json.RawMessage) bool {
-	if len(id) == 0 || id[0] == '"' {
+	trimmed := bytes.TrimSpace(id)
+	if len(trimmed) == 0 || trimmed[0] == '"' {
 		return true
 	}
 	var n int64
-	return !bytes.Equal(id, []byte("null")) && json.Unmarshal(id, &n) == nil
+	return !bytes.Equal(trimmed, []byte("null")) && json.Unmarshal(trimmed, &n) == nil
 }
 
 func nameMatches(header, name string) bool {
@@ -171,6 +173,7 @@ type sseProgressSink struct {
 	progressToken any
 	started       bool
 	forceSSE      bool
+	done          bool
 }
 
 func (s *sseProgressSink) ensureStarted() {
@@ -203,6 +206,9 @@ func (s *sseProgressSink) ReportProgress(progress, total float64, message string
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.done {
+		return
+	}
 	s.ensureStarted()
 	params := map[string]any{
 		"progressToken": s.progressToken,
@@ -224,7 +230,7 @@ func (s *sseProgressSink) ReportProgress(progress, total float64, message string
 func (s *sseProgressSink) Log(level, logger string, data any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.forceSSE && !s.started {
+	if s.done || (!s.forceSSE && !s.started) {
 		return
 	}
 	s.ensureStarted()
@@ -266,18 +272,28 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusRequestEntityTooLarge, -32600, "Request exceeds 256 KiB")
 		return
 	}
-	if err != nil || !utf8.Valid(raw) || !json.Valid(raw) {
+	if err != nil || !utf8.Valid(raw) {
 		fail(http.StatusBadRequest, -32700, "Send one UTF-8 JSON-RPC request")
 		return
 	}
 	var req request
-	if json.Unmarshal(raw, &req) != nil || req.JSONRPC != "2.0" || req.Method == "" || !validID(req.ID) {
+	if err := json.Unmarshal(raw, &req); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			fail(http.StatusBadRequest, -32700, "Send one UTF-8 JSON-RPC request")
+			return
+		}
+		fail(http.StatusBadRequest, -32600, "Invalid JSON-RPC request")
+		return
+	}
+	if req.JSONRPC != "2.0" || req.Method == "" || !validID(req.ID) {
 		fail(http.StatusBadRequest, -32600, "Invalid JSON-RPC request")
 		return
 	}
 	resp.ID = req.ID
 	var p parameters
-	if len(req.Params) > 0 && (req.Params[0] != '{' || json.Unmarshal(req.Params, &p) != nil) {
+	trimmedParams := bytes.TrimSpace(req.Params)
+	if len(trimmedParams) > 0 && (trimmedParams[0] != '{' || json.Unmarshal(trimmedParams, &p) != nil) {
 		fail(http.StatusBadRequest, -32602, "Expected a params object")
 		return
 	}
@@ -286,7 +302,7 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		write(w, http.StatusBadRequest, resp)
 		return
 	}
-	if len(req.ID) == 0 {
+	if len(bytes.TrimSpace(req.ID)) == 0 {
 		w.WriteHeader(http.StatusAccepted)
 		return
 	}
@@ -310,6 +326,11 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			progressToken: p.Meta.ProgressToken,
 			forceSSE:      onlySSE,
 		}
+		defer func() {
+			sink.mu.Lock()
+			sink.done = true
+			sink.mu.Unlock()
+		}()
 		ctx = WithProgressNotifier(ctx, sink)
 	}
 
@@ -343,6 +364,7 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			sink.ensureStarted()
 			sink.writeEvent(resp)
 		}
+		sink.done = true
 		sink.mu.Unlock()
 		if streamed {
 			return

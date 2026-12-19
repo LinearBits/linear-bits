@@ -117,7 +117,16 @@ export function record({ nums }: MajorityInput): Frame<MajorityState>[] {
     'DONE',
     `majority=${cand}`,
     `The sweep is over and ${cand} is the last one standing — it is the majority element. Time O(n), Space O(1).`,
-    { i: nums.length - 1, fromI, cand, count, picked: false, matched: null, done: true, result: cand },
+    {
+      i: nums.length - 1,
+      fromI,
+      cand,
+      count,
+      picked: false,
+      matched: null,
+      done: true,
+      result: cand,
+    },
     'good',
   );
   return frames;
@@ -180,7 +189,13 @@ function View({ frame }: PluginViewProps<MajorityState>) {
                 return (
                   <div
                     key={index}
-                    className={['maj-cell', now ? 'is-now' : '', tone, majority ? 'is-maj' : '', seen ? 'is-seen' : '']
+                    className={[
+                      'maj-cell',
+                      now ? 'is-now' : '',
+                      tone,
+                      majority ? 'is-maj' : '',
+                      seen ? 'is-seen' : '',
+                    ]
                       .filter(Boolean)
                       .join(' ')}
                   >
@@ -213,7 +228,10 @@ function View({ frame }: PluginViewProps<MajorityState>) {
             <span>votes</span>
             <div className="maj-pips" aria-label={`${state.count} votes`}>
               {Array.from({ length: state.count }, (_, index) => (
-                <i key={index} className={arriving && index === state.count - 1 ? 'is-in' : undefined} />
+                <i
+                  key={index}
+                  className={arriving && index === state.count - 1 ? 'is-in' : undefined}
+                />
               ))}
               {leaving ? <i key={`out-${state.i}-${state.count}`} className="is-out" /> : null}
             </div>
@@ -234,7 +252,10 @@ function Inspector({ frame }: InspectorProps<MajorityState>) {
       <VizStatRow k="nums[i]" v={s.i !== null ? s.nums[s.i]! : '—'} />
       <VizStatRow k="candidate" v={s.cand ?? '—'} />
       <VizStatRow k="count" v={s.count} />
-      <VizStatRow k="this step" v={s.i === null ? '—' : s.matched === false ? '−1 rival' : '+1 support'} />
+      <VizStatRow
+        k="this step"
+        v={s.i === null ? '—' : s.matched === false ? '−1 rival' : '+1 support'}
+      />
       <VizStatRow k="result" v={s.result ?? (s.done ? 'none' : '…')} />
     </VizInspector>
   );
@@ -249,7 +270,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Easy',
     prompt: 'The array is [2, 2, 1, 1, 1, 2, 2]. What is the majority?',
     choices: [
-      { label: '2: candidate switches to 1 at count 0, then the final 2 replaces it', correct: true },
+      {
+        label: '2: candidate switches to 1 at count 0, then the final 2 replaces it',
+        correct: true,
+      },
       { label: '1. The value in the middle occurs three times in a row' },
       { label: '2 from the first pair, assuming later cancellations never change it' },
       { label: 'Nothing. The count hits 0, so there is no majority' },
@@ -285,7 +309,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Hard',
     prompt: 'The array is [1, 1, 5, 5, 2, 5, 5, 5, 3]. What is the majority?',
     choices: [
-      { label: '5: candidate updates 1 -> 2 -> 5, and the final 3 only decrements count', correct: true },
+      {
+        label: '5: candidate updates 1 -> 2 -> 5, and the final 3 only decrements count',
+        correct: true,
+      },
       { label: '1. The first value is the majority' },
       { label: '3. The last value replaces the candidate' },
       { label: '2. The middle value is the one that survives' },
@@ -295,7 +322,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'One candidate and one count are stored, and each value updates them once. What is the cost?',
+    prompt:
+      'One candidate and one count are stored, and each value updates them once. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n) time and O(n) space — a count is stored for every distinct value' },

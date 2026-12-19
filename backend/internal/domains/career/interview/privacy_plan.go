@@ -16,7 +16,8 @@ func PrivacyPlan() privacy.Plan {
 		ExportQueries: []privacy.ExportQuery{
 			{
 				Key: "interview_sessions", Table: "public.interview_sessions",
-				SQL: `select title, status, questions, notes, recommendation, created_at, ended_at
+				SQL: `select title, purpose, status, room_code, brief, canvas, questions, notes, rubric,
+		                       recommendation, timeline, settings, created_at, archived_at, ended_at
 		                from public.interview_sessions where owner_profile_id = $1
 		                order by created_at desc`,
 			},

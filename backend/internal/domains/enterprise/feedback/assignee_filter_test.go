@@ -33,13 +33,21 @@ func TestAssigneeFilterResolvesMe(t *testing.T) {
 	}
 }
 
-func TestAssigneeClauseComparesAsText(t *testing.T) {
-	where, args := buildWhere(ListFilter{Status: "new", Assignee: "abc"})
-	if !strings.Contains(where, "f.assignee_profile_id::text = $2") {
-		t.Fatalf("assignee clause missing or miscounted: %q", where)
+func TestAssigneeClauseUsesUUIDAndRejectsMalformed(t *testing.T) {
+	whereBad, argsBad := buildWhere(ListFilter{Status: "new", Assignee: "abc"})
+	if !strings.Contains(whereBad, " and false") {
+		t.Fatalf("malformed assignee should match no rows, got: %q", whereBad)
 	}
-	if len(args) != 2 || args[1] != "abc" {
-		t.Fatalf("args = %v, want [new abc]", args)
+	if len(argsBad) != 1 || argsBad[0] != "new" {
+		t.Fatalf("argsBad = %v, want [new]", argsBad)
+	}
+	const validUUID = "33333333-3333-4333-8333-333333333333"
+	whereGood, argsGood := buildWhere(ListFilter{Status: "new", Assignee: validUUID})
+	if !strings.Contains(whereGood, "f.assignee_profile_id = $2::uuid") {
+		t.Fatalf("valid assignee clause should use uuid equality: %q", whereGood)
+	}
+	if len(argsGood) != 2 || argsGood[1] != validUUID {
+		t.Fatalf("argsGood = %v, want [new %s]", argsGood, validUUID)
 	}
 	none, _ := buildWhere(ListFilter{})
 	if strings.Contains(none, "assignee_profile_id") {

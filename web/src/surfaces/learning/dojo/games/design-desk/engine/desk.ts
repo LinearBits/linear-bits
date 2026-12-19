@@ -7,7 +7,9 @@
  */
 
 export type DeskOp =
-  { kind: 'arrive'; guest: string } | { kind: 'leave'; guest: string } | { kind: 'vacancy' };
+  | { kind: 'arrive'; guest: string }
+  | { kind: 'leave'; guest: string }
+  | { kind: 'vacancy' };
 
 export interface DeskLevel {
   id: string;
@@ -30,7 +32,10 @@ export interface DeskState {
 }
 
 export type DeskMove =
-  { kind: 'left' } | { kind: 'right' } | { kind: 'claim' } | { kind: 'reject' };
+  | { kind: 'left' }
+  | { kind: 'right' }
+  | { kind: 'claim' }
+  | { kind: 'reject' };
 
 type DeskSettle = 'checkedIn' | 'turnedAway' | 'checkedOut' | 'vacancyOpen' | 'vacancyFull';
 

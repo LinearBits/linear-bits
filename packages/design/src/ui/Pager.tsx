@@ -98,7 +98,14 @@ export function Pager({
         preserveAspectRatio="none"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] w-full"
       >
-        <rect x="0" y="0" width="100" height="2" fill="var(--edge, currentColor)" fillOpacity="0.25" />
+        <rect
+          x="0"
+          y="0"
+          width="100"
+          height="2"
+          fill="var(--edge, currentColor)"
+          fillOpacity="0.25"
+        />
         <rect
           x="0"
           y="0"

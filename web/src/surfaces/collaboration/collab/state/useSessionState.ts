@@ -8,7 +8,6 @@ import {
   type InterviewRuntime,
   type InterviewSettings,
   type SessionMeta,
-  type TimerState,
 } from '@/lib/session';
 import type { InterviewLaunchConfig } from '@/lib/interview/interviewLaunch';
 import type { InterviewSummary } from '@/platform/api/interviewApi';
@@ -101,75 +100,15 @@ interface SessionOptions {
   serverClockOffset?: () => number | null;
 }
 
-/**
- * A shared timer's end on the room server's clock, published beside the host's
- * own `endsAt`.
- *
- * Every device counted down to the host's `endsAt` on its own clock, so two
- * devices whose clocks disagreed by a minute showed timers a minute apart. The
- * host now also publishes that instant in server time (its `endsAt` plus its
- * offset from the server), and each guest reads it back with its own offset
- * (localizeSharedTimer). `endsAt` keeps its meaning — this device's clock — for
- * every reader, so a client or a server that predates the field keeps the old
- * behaviour. null when the host's offset was unknown.
- */
-type ServerTimedTimer = TimerState & { serverEndsAt?: number | null };
+import {
+  localizeSharedTimer,
+  runningTimer,
+  samePlayback,
+  type PlaybackState,
+  type ServerTimedTimer,
+} from './sessionTimerHelpers';
 
-/** How far a re-read end may move before a guest's countdown is replaced: the spread between clock samples. */
-const TIMER_CLOCK_JITTER_MS = 250;
-
-/** `base` running for `ms` from now, with its end on both clocks. */
-function runningTimer(base: TimerState, ms: number, serverOffset: number | null): TimerState {
-  const now = Date.now();
-  const timer: ServerTimedTimer = {
-    ...base,
-    running: true,
-    endsAt: now + ms,
-    serverEndsAt: serverOffset == null ? null : Math.round(now + serverOffset + ms),
-  };
-  return timer;
-}
-
-/**
- * The host's session as this guest shows it: a running timer's end moved onto
- * this device's clock from the server-time instant the host published. Without
- * that instant (an older host) or this device's offset (an older server, or no
- * stamped frame yet) the host's `endsAt` stands. When `shown` already counts
- * down to the same instant within jitter, its end is kept, so a republished
- * envelope does not restart every clock face.
- */
-export function localizeSharedTimer(
-  session: SessionMeta,
-  serverOffset: number | null,
-  shown?: SessionMeta,
-): SessionMeta {
-  const runtime = session.interviewRuntime;
-  const timer = runtime?.timer as ServerTimedTimer | undefined;
-  if (!runtime || !timer?.running || serverOffset == null) return session;
-  const serverEndsAt = timer.serverEndsAt;
-  if (typeof serverEndsAt !== 'number' || !Number.isFinite(serverEndsAt)) return session;
-  let endsAt = Math.round(serverEndsAt - serverOffset);
-  const current = shown?.interviewRuntime?.timer as ServerTimedTimer | undefined;
-  if (
-    current?.running &&
-    current.serverEndsAt === serverEndsAt &&
-    typeof current.endsAt === 'number' &&
-    Math.abs(current.endsAt - endsAt) < TIMER_CLOCK_JITTER_MS
-  ) {
-    endsAt = current.endsAt;
-  }
-  if (endsAt === timer.endsAt) return session;
-  return { ...session, interviewRuntime: { ...runtime, timer: { ...timer, endsAt } } };
-}
-
-type PlaybackState = NonNullable<InterviewRuntime['playback']>;
-
-function samePlayback(a: PlaybackState | undefined, b: PlaybackState | undefined): boolean {
-  return (
-    a === b ||
-    (!!a && !!b && a.nodeId === b.nodeId && a.index === b.index && a.playing === b.playing)
-  );
-}
+export { localizeSharedTimer };
 
 /** The host's playback position, read by the frame-follow hook alone. */
 function createPlaybackStore() {
@@ -415,6 +354,9 @@ export function useSessionState({
       const { sessionMeta: hosted, backendDegraded: degraded } = bootstrapped;
       clearGuestInviteToken();
       clearGuestSessionContext();
+      setGuestLocalLocked(false);
+      prevRemoteLockedRef.current = null;
+      setBannerDismissed(false);
       setBackendDegraded(degraded);
       setSessionMeta(hosted);
       connect(code, name?.trim() || selfName, { capacity: BOARD_ROOM_CAPACITY });
@@ -437,6 +379,10 @@ export function useSessionState({
       if (!row.roomCode) return;
       clearGuestInviteToken();
       clearGuestSessionContext();
+      setGuestLocalLocked(false);
+      prevRemoteLockedRef.current = null;
+      setBackendDegraded(false);
+      setBannerDismissed(false);
       setSessionMeta(buildResumeInterviewSession(row));
       setHostRejoin('bare');
       persistInterviewHostRoom(row.roomCode);
@@ -487,6 +433,10 @@ export function useSessionState({
         setHostRejoin('bare');
         collabRoom = true;
       }
+      setGuestLocalLocked(false);
+      prevRemoteLockedRef.current = null;
+      setBackendDegraded(false);
+      setBannerDismissed(false);
       connect(
         norm,
         name?.trim() || selfName,

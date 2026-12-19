@@ -51,7 +51,8 @@ export interface ClientErrorReport {
 }
 
 export type ClientErrorsResult =
-  { ok: true; rows: ClientErrorGroup[]; total: number } | { ok: false; error: string };
+  | { ok: true; rows: ClientErrorGroup[]; total: number }
+  | { ok: false; error: string };
 
 export async function fetchClientErrors(
   window: ClientErrorWindow,
@@ -76,7 +77,8 @@ export async function fetchClientErrors(
 }
 
 export type ClientErrorDetailResult =
-  { ok: true; rows: ClientErrorReport[] } | { ok: false; error: string };
+  | { ok: true; rows: ClientErrorReport[] }
+  | { ok: false; error: string };
 
 export async function fetchClientErrorDetail(
   fingerprint: string,
@@ -95,7 +97,8 @@ export async function fetchClientErrorDetail(
 
 export type ClientErrorTriage = { status: ClientErrorStatus; note?: string };
 export type ClientErrorTriageResult =
-  { ok: true; status: ClientErrorStatus; note: string } | { ok: false; error: string };
+  | { ok: true; status: ClientErrorStatus; note: string }
+  | { ok: false; error: string };
 
 /** Resolve, mute or reopen one fingerprint, with an optional operator note. */
 export async function triageClientError(

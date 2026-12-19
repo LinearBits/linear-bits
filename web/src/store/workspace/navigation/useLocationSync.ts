@@ -140,8 +140,8 @@ export function useLocationSync({
         setProblemFocused(false);
         setHubPage('gallery');
         if (!requestPlanUpgrade(nextItemId, 'locked-problem-history')) {
-          setRoute('store');
-          writeAppUrl('store', '', { replace: true });
+          setRoute('pricing');
+          writeAppUrl('pricing', '', { replace: true });
           return;
         }
         setRoute('workspace');

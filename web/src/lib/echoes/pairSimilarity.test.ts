@@ -290,4 +290,18 @@ int search(int[] nums, int target) {`;
     );
     expect(performance.now() - started).toBeLessThan(1500);
   });
+
+  it('returns identical results for repeat comparisons and differentiates changed inputs', () => {
+    const first = compareCode(
+      { text: BINARY_SEARCH, lang: 'go' },
+      { text: INSERT_POSITION, lang: 'go' },
+    );
+    const second = compareCode(
+      { text: BINARY_SEARCH, lang: 'go' },
+      { text: INSERT_POSITION, lang: 'go' },
+    );
+    expect(second).toStrictEqual(first);
+    const third = compareCode({ text: BINARY_SEARCH, lang: 'go' }, { text: TWO_SUM, lang: 'go' });
+    expect(third.score).not.toBe(first.score);
+  });
 });

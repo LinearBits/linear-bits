@@ -7,6 +7,10 @@
  * not on every report: it changes when someone edits it, not as you triage.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { z } from 'zod';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
+import { useZodForm } from '@/lib/forms/useZodForm';
+import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import { BookmarkPlus, MessageSquareQuote, Pencil, Trash2 } from 'lucide-react';
 import {
   deleteFeedbackSavedReply,
@@ -185,6 +189,11 @@ export function SavedReplyPicker({
   );
 }
 
+const savedReplySchema = z.object({
+  title: z.string().trim().min(1, 'A title and a body are both required.').max(80),
+  body: z.string().trim().min(1, 'A title and a body are both required.').max(4000),
+});
+
 function SavedRepliesManager({
   rows,
   error,
@@ -202,36 +211,32 @@ function SavedRepliesManager({
 }) {
   const { toast } = useToast();
   const [editing, setEditing] = useState<FeedbackSavedReply | null>(null);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [serverError, setServerError] = useState('');
   // Inline confirm: a second modal stacked on this one would fight its focus trap.
   const [deleting, setDeleting] = useState<string | null>(null);
-  const dirty = title !== (editing?.title ?? '') || body !== (editing?.body ?? '');
+  const form = useZodForm(savedReplySchema, {
+    defaultValues: { title: '', body: '' },
+  });
+  const dirty = form.formState.isDirty;
+  const saving = form.formState.isSubmitting;
+  const formError =
+    form.formState.errors.title?.message ?? form.formState.errors.body?.message ?? serverError;
 
   const edit = (reply: FeedbackSavedReply | null) => {
     setEditing(reply);
-    setTitle(reply?.title ?? '');
-    setBody(reply?.body ?? '');
-    setFormError('');
+    form.reset({ title: reply?.title ?? '', body: reply?.body ?? '' });
+    setServerError('');
   };
 
-  const save = async () => {
-    if (!title.trim() || !body.trim()) {
-      setFormError('A title and a body are both required.');
-      return;
-    }
-    setSaving(true);
-    setFormError('');
+  const save = form.handleSubmit(async (values) => {
+    setServerError('');
     const res = await saveFeedbackSavedReply({
       ...(editing ? { id: editing.id } : {}),
-      title: title.trim(),
-      body: body.trim(),
+      title: values.title,
+      body: values.body,
     });
-    setSaving(false);
     if (!res.ok) {
-      setFormError(res.error);
+      setServerError(res.error);
       return;
     }
     onRowsChange((current) => {
@@ -242,7 +247,7 @@ function SavedRepliesManager({
     });
     toast(editing ? 'Saved reply updated' : 'Saved reply added', 'good');
     edit(null);
-  };
+  });
 
   const remove = async (reply: FeedbackSavedReply) => {
     setDeleting(null);
@@ -263,7 +268,15 @@ function SavedRepliesManager({
       title="Saved replies"
       description="Shared with every operator. {{name}} becomes the reporter's first name (or “there”), {{reference}} the ticket reference."
       width="max-w-xl"
-      confirmDismiss={() => !dirty || window.confirm('Discard the unsaved reply?')}
+      confirmDismiss={() =>
+        !dirty ||
+        requestConfirm({
+          title: 'Discard unsaved reply?',
+          body: 'Discard the unsaved reply?',
+          confirmLabel: 'Discard',
+          tone: 'danger',
+        })
+      }
     >
       <div className="space-y-3">
         {error ? (
@@ -271,7 +284,12 @@ function SavedRepliesManager({
         ) : rows === null ? (
           <LoadingLine as="p">Loading saved replies…</LoadingLine>
         ) : rows.length === 0 ? (
-          <p className="text-xs text-ink3">None yet — write the first one below.</p>
+          <EmptyState
+            layout="inline"
+            icon={<MessageSquareQuote aria-hidden="true" />}
+            title="No saved replies yet"
+            hint="Write the first one below."
+          />
         ) : (
           <ul className="space-y-1" aria-label="Saved replies">
             {rows.map((reply) => (
@@ -327,29 +345,20 @@ function SavedRepliesManager({
         <form
           className="space-y-2 border-t border-edge pt-3"
           aria-label={editing ? `Edit ${editing.title}` : 'New saved reply'}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
+          onSubmit={(e) => void save(e)}
         >
           <p className="text-[11px] font-semibold text-ink2">
             {editing ? `Editing “${editing.title}”` : 'New saved reply'}
           </p>
           <Field label="Title">
-            <input
-              className={inputCls}
-              value={title}
-              maxLength={80}
-              onChange={(e) => setTitle(e.target.value)}
-            />
+            <input className={inputCls} maxLength={80} {...form.register('title')} />
           </Field>
           <Field label="Body">
             <textarea
               className={cn(inputCls, 'min-h-24 resize-y')}
-              value={body}
               maxLength={4000}
               placeholder="Hi {{name}}, thanks for reporting {{reference}}…"
-              onChange={(e) => setBody(e.target.value)}
+              {...form.register('body')}
             />
           </Field>
           {formError ? (

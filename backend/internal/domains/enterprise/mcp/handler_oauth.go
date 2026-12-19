@@ -204,7 +204,7 @@ func matchesRegisteredRedirectURI(registered []string, requested string) bool {
 		if err != nil {
 			continue
 		}
-		if reg.Scheme == "http" && reg.Hostname() == host && reg.Path == req.Path && reg.RawQuery == req.RawQuery && reg.User == nil {
+		if reg.Scheme == "http" && strings.EqualFold(reg.Hostname(), host) && reg.Path == req.Path && reg.RawQuery == req.RawQuery && reg.User == nil {
 			return true
 		}
 	}
@@ -341,6 +341,10 @@ func (h *Handler) handleOAuthClientInfo(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteErr(w, http.StatusBadRequest, "client_id is required")
 		return
 	}
+	if isCIMDClientID(clientID) && !h.hubLimiter.allow("cimd|"+p.ID, 60, time.Hour, time.Now()) {
+		httputil.WriteErr(w, http.StatusTooManyRequests, "too many client metadata lookups; try later")
+		return
+	}
 	client, err := h.svc.resolveOAuthClient(r.Context(), clientID)
 	if err != nil {
 		if isCIMDClientID(clientID) {
@@ -414,6 +418,10 @@ func (h *Handler) handleOAuthAuthorize(w http.ResponseWriter, r *http.Request) {
 	}
 	if !decodeLimitedJSON(r, &body, 16*1024) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if isCIMDClientID(body.ClientID) && !h.hubLimiter.allow("cimd|"+p.ID, 60, time.Hour, time.Now()) {
+		httputil.WriteErr(w, http.StatusTooManyRequests, "too many client metadata lookups; try later")
 		return
 	}
 	client, err := h.svc.resolveOAuthClient(ctx, body.ClientID)

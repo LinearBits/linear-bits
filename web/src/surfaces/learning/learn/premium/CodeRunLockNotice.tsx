@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bug, Check, Copy, Eye, Lock, Sparkles, Terminal } from 'lucide-react';
 import { track } from '@/lib/analytics/track';
 import { cn } from '@/lib/utils/cn';
+import { copyText } from '@/platform/clipboard';
 import { periodPossessive } from '@/lib/run/runToken';
 import {
   describeAllowance,
@@ -102,12 +103,9 @@ export function CodeRunLockNotice({
   const handleCopyLocalCli = () => {
     const snippet =
       '# Run locally (Free & Open Source)\n# JS: node solution.js | Python: python3 solution.py | Go: go test ./...';
-    try {
-      void navigator.clipboard?.writeText(snippet);
-    } catch {
-      /* ignore clipboard restrictions */
-    }
-    setCopiedCli(true);
+    void copyText(snippet).then((ok) => {
+      if (ok) setCopiedCli(true);
+    });
   };
 
   return (

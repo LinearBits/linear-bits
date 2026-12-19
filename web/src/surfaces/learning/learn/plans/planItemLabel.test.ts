@@ -14,6 +14,13 @@ describe('planItemFallbackTitle', () => {
     expect(planItemFallbackTitle('imp-29-combination-sum-ii')).toBe('Combination sum II');
   });
 
+  it('strips trailing -core suffixes and uppercases technical acronyms', () => {
+    expect(planItemFallbackTitle('subarray-sum-k-core')).toBe('Subarray sum k');
+    expect(planItemFallbackTitle('lru-cache-core')).toBe('LRU cache');
+    expect(planItemFallbackTitle('minimum-window-substring-core')).toBe('Minimum window substring');
+    expect(planItemFallbackTitle('core')).toBe('Core');
+  });
+
   it('never returns an empty label', () => {
     expect(planItemFallbackTitle('two-sum')).toBe('Two sum');
     expect(planItemFallbackTitle('x')).toBe('X');

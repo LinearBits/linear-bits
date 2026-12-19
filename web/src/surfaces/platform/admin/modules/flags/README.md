@@ -24,7 +24,7 @@ the raw table browser" is expressible, so do not re-gate these on
   `unavailable` (a derived flag's capability is missing), `build_blocked`
   ("Not in this build"), and `store_unavailable` — a warn-coloured
   "Storage outage — off" chip with a matching filter, because the stored value
-  is still *on* and returns by itself once the override store is readable.
+  is still _on_ and returns by itself once the override store is readable.
   `rowState` mirrors `featureFlagDecision`'s branch order
   (`src/surfaces/platform/admin/modules/flags/flagRows.ts:73-98`); before that state existed a
   fail-closed flag the API had already forced dark rendered a green "on" chip
@@ -36,7 +36,7 @@ the raw table browser" is expressible, so do not re-gate these on
 - **Fleet status** — counts, storage health, current ETag. The snapshot carries
   two storage bits and they mean different things: `storeAvailable` is the
   last-known value the resolver actually resolves against (and gates Publish),
-  while `storeDegraded` says the *newest* read of the override store failed, so
+  while `storeDegraded` says the _newest_ read of the override store failed, so
   these are stale values rather than fresh ones. Neither bit moves for a read
   that died with its own caller — a cancelled request or an expired deadline
   says nothing about the store, and `Snapshot` serves that one caller the last

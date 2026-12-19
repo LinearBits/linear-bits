@@ -246,14 +246,8 @@ function Inspector({ frame }: InspectorProps<SchedulerState>) {
     <VizInspector>
       <VizStatRow k="i (job)" v={s.i ?? '—'} />
       <VizStatRow k="job i" v={job ? `[${job.start},${job.end}] p=${job.profit}` : '—'} />
-      <VizStatRow
-        k="prev (non-overlap)"
-        v={s.prev === null || s.prev === NONE ? 'none' : s.prev}
-      />
-      <VizStatRow
-        k="search lo..hi"
-        v={s.lo !== null && s.hi !== null ? `${s.lo}..${s.hi}` : '—'}
-      />
+      <VizStatRow k="prev (non-overlap)" v={s.prev === null || s.prev === NONE ? 'none' : s.prev} />
+      <VizStatRow k="search lo..hi" v={s.lo !== null && s.hi !== null ? `${s.lo}..${s.hi}` : '—'} />
       <VizStatRow k="mid" v={s.mid ?? '—'} />
       <VizStatRow k="skip = dp[i−1]" v={s.skip ?? '—'} />
       <VizStatRow k="take = p + dp[prev]" v={s.take ?? '—'} />
@@ -266,15 +260,9 @@ function Inspector({ frame }: InspectorProps<SchedulerState>) {
 export const manifestId = 'prep-intervals-weighted-job-scheduler';
 export const title = 'Weighted job scheduler';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-intervals-weighted-job-scheduler');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-intervals-weighted-job-scheduler',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

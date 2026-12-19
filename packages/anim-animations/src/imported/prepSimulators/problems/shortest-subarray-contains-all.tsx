@@ -179,16 +179,9 @@ function Inspector({ frame }: InspectorProps<ShortestState>) {
 export const manifestId = 'prep-strings-shortest-subarray-contains-all';
 export const title = 'Shortest subarray contains all';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-shortest-subarray-contains-all');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-shortest-subarray-contains-all',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [
@@ -207,8 +200,6 @@ export const simulator: ProblemSimulator = {
   verdict: (frames) => {
     const s = frames[frames.length - 1]?.state as ShortestState | undefined;
     const answer = s ? s.best : 0;
-    return answer > 0
-      ? { ok: true, label: `${answer}` }
-      : { ok: false, label: '0 (no subarray)' };
+    return answer > 0 ? { ok: true, label: `${answer}` } : { ok: false, label: '0 (no subarray)' };
   },
 };

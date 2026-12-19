@@ -231,16 +231,9 @@ function Inspector({ frame }: InspectorProps<MaxWindowState>) {
 export const manifestId = 'prep-stacks-queues-find-max-in-sliding-window';
 export const title = 'Find max in sliding window';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-stacks-queues-find-max-in-sliding-window');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-stacks-queues-find-max-in-sliding-window',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

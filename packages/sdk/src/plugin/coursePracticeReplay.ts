@@ -18,7 +18,9 @@ function PracticeBoard({ frame }: PluginViewProps<PracticeFrame>) {
   );
 }
 
-export function coursePracticeReplay(exercise: CoursePractice): ProblemPlugin<PracticeExample, PracticeFrame> {
+export function coursePracticeReplay(
+  exercise: CoursePractice,
+): ProblemPlugin<PracticeExample, PracticeFrame> {
   return {
     meta: { ...exercise.meta, tags: [...exercise.meta.tags] },
     inputs: [{ id: 'example', label: 'Example', value: exercise.sample }],

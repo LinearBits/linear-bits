@@ -166,7 +166,11 @@ function View({ frame, previousFrame }: PluginViewProps<RepeatedSubsState>) {
   const spans: RowSpan[] = [];
   if (prior !== null) spans.push({ l: prior, r: prior + s.k - 1, tone: 'mem' });
   if (live) {
-    spans.push({ l: start, r: end, tone: move === 'REPEAT' ? 'good' : move === 'TALLY' ? 'mem' : 'look' });
+    spans.push({
+      l: start,
+      r: end,
+      tone: move === 'REPEAT' ? 'good' : move === 'TALLY' ? 'mem' : 'look',
+    });
   }
 
   const tiles: ShelfTile[] = s.seen.map(([sub, n]) => {
@@ -174,7 +178,13 @@ function View({ frame, previousFrame }: PluginViewProps<RepeatedSubsState>) {
     if (s.done) tone = s.out.includes(sub) ? 'pick' : 'dim';
     else if (live && sub === s.sub) {
       tone =
-        move === 'REPEAT' ? 'hit' : diff.added.has(sub) ? 'new' : diff.was.has(sub) ? 'bump' : 'look';
+        move === 'REPEAT'
+          ? 'hit'
+          : diff.added.has(sub)
+            ? 'new'
+            : diff.was.has(sub)
+              ? 'bump'
+              : 'look';
     }
     return {
       id: sub,
@@ -236,7 +246,14 @@ function View({ frame, previousFrame }: PluginViewProps<RepeatedSubsState>) {
         pointers={[{ at: live ? start : null, label: 'i' }]}
         links={
           prior !== null
-            ? [{ from: start, to: prior, tone: move === 'REPEAT' ? 'good' : 'mem', label: `×${s.count ?? 0}` }]
+            ? [
+                {
+                  from: start,
+                  to: prior,
+                  tone: move === 'REPEAT' ? 'good' : 'mem',
+                  label: `×${s.count ?? 0}`,
+                },
+              ]
             : []
         }
       />
@@ -272,16 +289,9 @@ function Inspector({ frame }: InspectorProps<RepeatedSubsState>) {
 export const manifestId = 'prep-strings-find-repeated-substrings-size-k';
 export const title = 'Find repeated substrings size K';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-find-repeated-substrings-size-k');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-find-repeated-substrings-size-k',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

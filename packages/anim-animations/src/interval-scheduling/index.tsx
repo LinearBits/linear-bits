@@ -170,8 +170,7 @@ function View({ frame }: PluginViewProps<SchedState>) {
   return (
     <VizStage rail={rail}>
       <div className={cn(vizText.sm, 'text-ink3')}>
-        sorted by end time · lastEnd ={' '}
-        <span className="font-mono text-ink">{s.lastEnd}</span>
+        sorted by end time · lastEnd = <span className="font-mono text-ink">{s.lastEnd}</span>
       </div>
       <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
         <div

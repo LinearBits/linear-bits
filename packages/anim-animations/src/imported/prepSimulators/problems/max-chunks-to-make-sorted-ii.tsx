@@ -128,13 +128,7 @@ function View({ frame, compact }: PluginViewProps<ChunksState>) {
         <>
           <RailStack label="chunk max" items={stackItems} topLabel="top" />
           {s.poppedTop !== null && <RailResult label="popped" value={s.poppedTop} tone="bad" />}
-          {s.done && (
-            <RailResult
-              label="chunks"
-              value={s.stack.length}
-              tone="good"
-            />
-          )}
+          {s.done && <RailResult label="chunks" value={s.stack.length} tone="good" />}
         </>
       }
     >
@@ -174,15 +168,9 @@ function Inspector({ frame }: InspectorProps<ChunksState>) {
 export const manifestId = 'prep-sorting-max-chunks-to-make-sorted-ii';
 export const title = 'Max Chunks To Make Sorted II';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-sorting-max-chunks-to-make-sorted-ii');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-sorting-max-chunks-to-make-sorted-ii',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

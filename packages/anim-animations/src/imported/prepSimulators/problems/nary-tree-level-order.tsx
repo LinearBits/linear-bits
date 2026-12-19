@@ -213,7 +213,9 @@ function Inspector({ frame }: InspectorProps<LevelState>) {
           <div className="flex flex-col gap-1">
             {s.res.map((row, ri) => (
               <div key={ri} className="flex flex-wrap items-center gap-1">
-                <span className={cn('w-10 shrink-0 font-mono', vizText.xs, 'text-ink3')}>L{ri}</span>
+                <span className={cn('w-10 shrink-0 font-mono', vizText.xs, 'text-ink3')}>
+                  L{ri}
+                </span>
                 {row.map((v, vi) => (
                   <span
                     key={`${ri}-${vi}`}
@@ -264,15 +266,6 @@ const SAMPLE_B: NaryInput = {
     { val: 6, children: [] },
   ],
 };
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-nary-tree-level-order');
 export const simulator: ProblemSimulator = {

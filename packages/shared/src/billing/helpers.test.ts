@@ -303,6 +303,8 @@ describe('safeExternalBillingUrl', () => {
     expect(safeExternalBillingUrl('/\t/evil.example/x')).toBeNull();
     expect(safeExternalBillingUrl('/\n/evil.example/x')).toBeNull();
     expect(safeExternalBillingUrl('/\r\\evil.example')).toBeNull();
-    expect(safeExternalBillingUrl('https://pay.example.com/r/1')).toBe('https://pay.example.com/r/1');
+    expect(safeExternalBillingUrl('https://pay.example.com/r/1')).toBe(
+      'https://pay.example.com/r/1',
+    );
   });
 });

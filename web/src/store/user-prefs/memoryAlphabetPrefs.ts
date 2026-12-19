@@ -6,6 +6,7 @@ import {
 } from '@/platform/api/userSettingsApi';
 import { getPlatformFetchAudienceKey } from '@/platform/api/platformClient';
 import { safeSessionStorage } from '@/lib/persistence/safeStorage';
+import { sameJsonValue } from '@/lib/utils/sameJsonValue';
 import { readStorageJson, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { createMemoryStore, createSyncStore } from '@/store/createSyncStore';
@@ -209,20 +210,15 @@ function consumeSignInDraft(): MemoryAlphabetDocument | null {
 }
 
 function sameDocument(a: MemoryAlphabetDocument, b: MemoryAlphabetDocument): boolean {
+  if (a === b) return true;
   return (
-    a === b ||
-    JSON.stringify([
-      a.choices,
-      a.hooks,
+    sameJsonValue(a.choices, b.choices) &&
+    sameJsonValue(a.hooks, b.hooks) &&
+    sameJsonValue(
       a.stories ?? EMPTY_MEMORY_ALPHABET_STORIES,
-      a.room ?? EMPTY_MEMORY_ALPHABET_ROOM,
-    ]) ===
-      JSON.stringify([
-        b.choices,
-        b.hooks,
-        b.stories ?? EMPTY_MEMORY_ALPHABET_STORIES,
-        b.room ?? EMPTY_MEMORY_ALPHABET_ROOM,
-      ])
+      b.stories ?? EMPTY_MEMORY_ALPHABET_STORIES,
+    ) &&
+    sameJsonValue(a.room ?? EMPTY_MEMORY_ALPHABET_ROOM, b.room ?? EMPTY_MEMORY_ALPHABET_ROOM)
   );
 }
 

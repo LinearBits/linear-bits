@@ -86,15 +86,9 @@ function Inspector({ frame }: InspectorProps<MedianStreamState>) {
 export const manifestId = 'prep-streams-io-find-median-in-stream';
 export const title = 'Find median in stream';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-streams-io-find-median-in-stream');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-streams-io-find-median-in-stream',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

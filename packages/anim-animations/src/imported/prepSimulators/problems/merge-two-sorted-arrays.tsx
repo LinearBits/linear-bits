@@ -139,7 +139,11 @@ function View({ frame, previousFrame }: PluginViewProps<MergeState>) {
       meta={[
         { k: 'i', v: s.i == null ? '—' : String(s.i) },
         { k: 'j', v: s.j == null ? '—' : String(s.j) },
-        { k: 'write', v: s.k == null ? '—' : String(s.k), ...(s.done ? { tone: 'yes' as const } : {}) },
+        {
+          k: 'write',
+          v: s.k == null ? '—' : String(s.k),
+          ...(s.done ? { tone: 'yes' as const } : {}),
+        },
       ]}
     >
       <Lane label="a">
@@ -152,19 +156,41 @@ function View({ frame, previousFrame }: PluginViewProps<MergeState>) {
                 value={value}
                 prev={replaced[index]}
                 indexOutside
-                tone={s.done ? 'is-good' : s.k === index ? 'is-now' : s.filled[index] ? 'is-good' : index < s.m && !s.filled[index] ? '' : 'is-dim'}
+                tone={
+                  s.done
+                    ? 'is-good'
+                    : s.k === index
+                      ? 'is-now'
+                      : s.filled[index]
+                        ? 'is-good'
+                        : index < s.m && !s.filled[index]
+                          ? ''
+                          : 'is-dim'
+                }
               />
             ))}
           </Cells>
           <Hopper at={!s.done && s.i !== null && s.i >= 0 ? s.i : null} label="i" side="left" />
-          <Hopper at={!s.done && s.k !== null && s.k >= 0 ? s.k : null} label="k" tone="bad" side="right" />
+          <Hopper
+            at={!s.done && s.k !== null && s.k >= 0 ? s.k : null}
+            label="k"
+            tone="bad"
+            side="right"
+          />
         </Track>
       </Lane>
       <Lane label="b">
         <Track n={s.b.length}>
           <Cells n={s.b.length}>
             {s.b.map((value, index) => (
-              <Cell key={index} i={index} value={value} tone={!s.done && s.j === index ? 'is-now' : s.j !== null && index > s.j ? 'is-dim' : ''} />
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={
+                  !s.done && s.j === index ? 'is-now' : s.j !== null && index > s.j ? 'is-dim' : ''
+                }
+              />
             ))}
           </Cells>
           <Hopper at={!s.done && s.j !== null && s.j >= 0 ? s.j : null} label="j" tone="good" />
@@ -194,15 +220,6 @@ function Inspector({ frame }: InspectorProps<MergeState>) {
 
 export const manifestId = 'prep-arrays-merge-two-sorted-arrays';
 export const title = 'Merge two sorted arrays';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-merge-two-sorted-arrays');
 export const simulator: ProblemSimulator = {

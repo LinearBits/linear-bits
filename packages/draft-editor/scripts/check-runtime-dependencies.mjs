@@ -27,7 +27,11 @@ for (const [parent, dependency, expected] of [
 const draftPath = require.resolve('draft-js');
 for (const name of dependencies) {
   const fromDependency = createRequire(require.resolve(name));
-  assert.equal(fromDependency.resolve('draft-js'), draftPath, `${name} resolves a separate Draft.js.`);
+  assert.equal(
+    fromDependency.resolve('draft-js'),
+    draftPath,
+    `${name} resolves a separate Draft.js.`,
+  );
   if (require(`${name}/package.json`).dependencies?.immutable) {
     assert.equal(
       fromDependency('immutable/package.json').version,

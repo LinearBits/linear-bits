@@ -203,7 +203,8 @@ function View({ frame, previousFrame }: PluginViewProps<BooksState>) {
     };
   });
   const tileTone = (cost: number): TileTone | undefined => {
-    if (s.phase === 'count') return diff.added.has(cost) ? 'new' : diff.was.has(cost) ? 'bump' : undefined;
+    if (s.phase === 'count')
+      return diff.added.has(cost) ? 'new' : diff.was.has(cost) ? 'bump' : undefined;
     if (s.phase === 'best') {
       if (cost === s.consideredCost) return beats ? 'hit' : 'miss';
       return cost === s.bestCost ? 'pick' : undefined;
@@ -234,7 +235,9 @@ function View({ frame, previousFrame }: PluginViewProps<BooksState>) {
           {
             at: s.phase === 'count' || (s.phase === 'collect' && !s.done) ? cur : null,
             label: 'i',
-            ...(move === 'COLLECT' && cur !== null ? { tone: hitAt(cur) ? ('good' as const) : ('bad' as const) } : {}),
+            ...(move === 'COLLECT' && cur !== null
+              ? { tone: hitAt(cur) ? ('good' as const) : ('bad' as const) }
+              : {}),
           },
         ]}
       />
@@ -292,15 +295,9 @@ function Inspector({ frame }: InspectorProps<BooksState>) {
 export const manifestId = 'prep-hash-maps-find-most-popular-cost-books';
 export const title = 'Find most popular cost books';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-hash-maps-find-most-popular-cost-books');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-hash-maps-find-most-popular-cost-books',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

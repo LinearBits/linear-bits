@@ -144,7 +144,8 @@ function View({ frame, previousFrame }: PluginViewProps<RansomState>) {
       // The first `spent` copies of a letter are the ones the note has used.
       const spent = (total.get(c) ?? 0) - (left.get(c) ?? 0);
       if (s.result === true) tone = nth <= spent ? 'good' : 'dim';
-      else if (nth <= spent) tone = move === 'SPEND' && c === s.cur && nth === spent ? 'now' : 'dim';
+      else if (nth <= spent)
+        tone = move === 'SPEND' && c === s.cur && nth === spent ? 'now' : 'dim';
       else tone = move === 'CHECK' && c === s.cur && nth === spent + 1 ? 'look' : 'mem';
     }
     return { value: c, tone };
@@ -164,7 +165,10 @@ function View({ frame, previousFrame }: PluginViewProps<RansomState>) {
         ? {}
         : move === 'SPEND'
           ? { sub: `→ ${s.available}`, subTone: 'now' as const }
-          : { sub: `has ${s.available}`, subTone: s.available > 0 ? ('look' as const) : ('bad' as const) };
+          : {
+              sub: `has ${s.available}`,
+              subTone: s.available > 0 ? ('look' as const) : ('bad' as const),
+            };
     return { value: c, tone, ...sub };
   });
 
@@ -236,9 +240,22 @@ function View({ frame, previousFrame }: PluginViewProps<RansomState>) {
       <HashRow
         label="note"
         cells={noteCells}
-        pointers={[{ at: s.result === true ? null : s.i, label: 'i', ...(failed ? { tone: 'bad' as const } : {}) }]}
+        pointers={[
+          {
+            at: s.result === true ? null : s.i,
+            label: 'i',
+            ...(failed ? { tone: 'bad' as const } : {}),
+          },
+        ]}
       />
-      <MapShelf label="pile" kv="char → left" probe={probe} tiles={tiles} limit={8} empty="nothing counted" />
+      <MapShelf
+        label="pile"
+        kv="char → left"
+        probe={probe}
+        tiles={tiles}
+        limit={8}
+        empty="nothing counted"
+      />
     </ArrayCanvas>
   );
 }
@@ -260,15 +277,6 @@ function Inspector({ frame }: InspectorProps<RansomState>) {
 
 export const manifestId = 'prep-strings-ransom-note';
 export const title = 'Ransom note';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-ransom-note');
 export const simulator: ProblemSimulator = {

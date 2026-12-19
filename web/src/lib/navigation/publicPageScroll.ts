@@ -8,11 +8,15 @@ let nextEntry = 0;
 type ScrollPosition = { href: string; top: number; left: number };
 const positions = new Map<string, ScrollPosition>();
 
-function persistedPositions(): Map<string, ScrollPosition> {
+function readPersistedPositions(
+  cache: { raw: string | null; map: Map<string, ScrollPosition> } | null,
+): { raw: string | null; map: Map<string, ScrollPosition> } | null {
   try {
-    return new Map(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '[]'));
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (cache && cache.raw === raw) return cache;
+    return { raw, map: new Map<string, ScrollPosition>(JSON.parse(raw ?? '[]')) };
   } catch {
-    return new Map();
+    return null;
   }
 }
 
@@ -27,10 +31,13 @@ function entryKey(): string {
   return key;
 }
 
-function savedPosition(key: string): ScrollPosition | undefined {
+function savedPosition(
+  key: string,
+  persistedMap: Map<string, ScrollPosition> | undefined,
+): ScrollPosition | undefined {
   const position =
     positions.get(key) ??
-    persistedPositions().get(key) ??
+    persistedMap?.get(key) ??
     (history.state?.[STATE_KEY] as ScrollPosition | undefined);
   return position?.href === currentAppHref() &&
     Number.isFinite(position.top) &&
@@ -53,6 +60,11 @@ export function installPublicPageScroll(
   root: HTMLElement,
   isPublicPage: () => boolean,
 ): () => void {
+  let persistedCache: { raw: string | null; map: Map<string, ScrollPosition> } | null = null;
+  const persistedPositions = (): Map<string, ScrollPosition> => {
+    persistedCache = readPersistedPositions(persistedCache);
+    return persistedCache?.map ?? new Map();
+  };
   let activeHref = currentAppHref();
   let activePath = location.pathname;
   let activeKey = isPublicPage() ? entryKey() : '';
@@ -82,7 +94,10 @@ export function installPublicPageScroll(
       const stored = persistedPositions();
       stored.delete(activeKey);
       stored.set(activeKey, position);
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...stored].slice(-200)));
+      const trimmed = [...stored].slice(-200);
+      const raw = JSON.stringify(trimmed);
+      sessionStorage.setItem(STORAGE_KEY, raw);
+      persistedCache = { raw, map: new Map(trimmed) };
     } catch {
       // History state still provides restoration when browser storage is unavailable.
     }
@@ -144,7 +159,7 @@ export function installPublicPageScroll(
     activePublic = isPublicPage();
     if (!activePublic) return;
     activeKey = entryKey();
-    pending = savedPosition(activeKey);
+    pending = savedPosition(activeKey, persistedPositions());
     if (!pending && changedPage && !location.hash) pending = { href, top: 0, left: 0 };
     requireNewScroller = changedPage;
     startRestoring();
@@ -162,11 +177,15 @@ export function installPublicPageScroll(
       pending ||
       !isPublicPage() ||
       currentAppHref() !== activeHref ||
-      !(target instanceof HTMLElement) ||
-      !root.contains(target) ||
-      !scrollsVertically(target)
+      !(target instanceof HTMLElement)
     )
       return;
+    // Fast path: skip DOM containment and ancestor getComputedStyle walks when the known scroller moves.
+    if (target === activeScroller) {
+      save(target);
+      return;
+    }
+    if (!root.contains(target) || !scrollsVertically(target)) return;
     for (
       let parent = target.parentElement;
       parent && parent !== root;
@@ -180,7 +199,7 @@ export function installPublicPageScroll(
   const onInteraction = (event: Event) => {
     if (event.isTrusted) stopRestoring();
   };
-  pending = isPublicPage() ? savedPosition(activeKey) : undefined;
+  pending = isPublicPage() ? savedPosition(activeKey, persistedPositions()) : undefined;
   startRestoring();
   const unsubscribe = subscribeAppUrl(navigate);
   window.addEventListener('popstate', navigate);

@@ -62,7 +62,16 @@ function record({ values, target }: BinInput): Frame<BinState>[] {
 
   function rec(lo: number, hi: number, depth: number): number {
     if (lo > hi) {
-      emit('MISS', 'absent', `Window [${lo}, ${hi}] is empty — ${target} is absent. Return -1.`, lo, hi, null, depth, 'bad');
+      emit(
+        'MISS',
+        'absent',
+        `Window [${lo}, ${hi}] is empty — ${target} is absent. Return -1.`,
+        lo,
+        hi,
+        null,
+        depth,
+        'bad',
+      );
       return -1;
     }
     const mid = (lo + hi) >> 1;
@@ -78,20 +87,53 @@ function record({ values, target }: BinInput): Frame<BinState>[] {
     );
     if (midVal === target) {
       found = mid;
-      emit('FOUND', `found @${mid}`, `values[${mid}] = ${target}. Found at index ${mid} — recursion unwinds.`, lo, hi, mid, depth, 'good');
+      emit(
+        'FOUND',
+        `found @${mid}`,
+        `values[${mid}] = ${target}. Found at index ${mid} — recursion unwinds.`,
+        lo,
+        hi,
+        mid,
+        depth,
+        'good',
+      );
       return mid;
     }
     if (midVal < target) {
       for (let i = lo; i <= mid; i++) dead[i] = true;
-      emit('RIGHT', `→ search(${mid + 1}, ${hi})`, `${midVal} < ${target}: recurse into the right half [${mid + 1}, ${hi}].`, lo, hi, mid, depth);
+      emit(
+        'RIGHT',
+        `→ search(${mid + 1}, ${hi})`,
+        `${midVal} < ${target}: recurse into the right half [${mid + 1}, ${hi}].`,
+        lo,
+        hi,
+        mid,
+        depth,
+      );
       return rec(mid + 1, hi, depth + 1);
     }
     for (let i = mid; i <= hi; i++) dead[i] = true;
-    emit('LEFT', `→ search(${lo}, ${mid - 1})`, `${midVal} > ${target}: recurse into the left half [${lo}, ${mid - 1}].`, lo, hi, mid, depth);
+    emit(
+      'LEFT',
+      `→ search(${lo}, ${mid - 1})`,
+      `${midVal} > ${target}: recurse into the left half [${lo}, ${mid - 1}].`,
+      lo,
+      hi,
+      mid,
+      depth,
+    );
     return rec(lo, mid - 1, depth + 1);
   }
 
-  emit('INIT', `search(0, ${values.length - 1})`, 'Each call checks the middle, then recurses into the surviving half. An empty window returns -1.', 0, values.length - 1, null, 0);
+  emit(
+    'INIT',
+    `search(0, ${values.length - 1})`,
+    'Each call checks the middle, then recurses into the surviving half. An empty window returns -1.',
+    0,
+    values.length - 1,
+    null,
+    0,
+  );
   rec(0, values.length - 1, 0);
   return frames;
 }
@@ -143,7 +185,10 @@ function Inspector({ frame }: InspectorProps<BinState>) {
       <VizStatRow k="low" v={s.lo} />
       <VizStatRow k="high" v={s.hi} />
       <VizStatRow k="mid" v={s.mid ?? '—'} />
-      <VizStatRow k="result" v={s.found !== null ? `index ${s.found}` : s.done ? '-1 (absent)' : '…searching'} />
+      <VizStatRow
+        k="result"
+        v={s.found !== null ? `index ${s.found}` : s.done ? '-1 (absent)' : '…searching'}
+      />
     </VizInspector>
   );
 }
@@ -169,9 +214,21 @@ const goSolution = `func search(nums []int, target int) int {
 `;
 
 const inputs: SampleInput<BinInput>[] = [
-  { id: 'hit', label: 'find 9 · present', value: { values: [1, 3, 4, 6, 8, 9, 11, 14, 17], target: 9 } },
-  { id: 'miss', label: 'find 7 · absent', value: { values: [1, 3, 4, 6, 8, 9, 11, 14, 17], target: 7 } },
-  { id: 'first', label: 'find 2 · edge', value: { values: [2, 5, 8, 12, 16, 23, 38, 56, 72, 91], target: 2 } },
+  {
+    id: 'hit',
+    label: 'find 9 · present',
+    value: { values: [1, 3, 4, 6, 8, 9, 11, 14, 17], target: 9 },
+  },
+  {
+    id: 'miss',
+    label: 'find 7 · absent',
+    value: { values: [1, 3, 4, 6, 8, 9, 11, 14, 17], target: 7 },
+  },
+  {
+    id: 'first',
+    label: 'find 2 · edge',
+    value: { values: [2, 5, 8, 12, 16, 23, 38, 56, 72, 91], target: 2 },
+  },
   {
     id: 'above',
     label: 'find 20 · above every value',

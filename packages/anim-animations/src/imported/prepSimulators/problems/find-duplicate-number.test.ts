@@ -24,7 +24,15 @@ describe('find duplicate number', () => {
     expect(init.state.viaFast).toBe(1);
 
     const race = ofType(frames, 'STEP1');
-    expect(race.map((frame) => [frame.state.fromSlow, frame.state.slow, frame.state.fromFast, frame.state.viaFast, frame.state.fast])).toEqual([
+    expect(
+      race.map((frame) => [
+        frame.state.fromSlow,
+        frame.state.slow,
+        frame.state.fromFast,
+        frame.state.viaFast,
+        frame.state.fast,
+      ]),
+    ).toEqual([
       [1, 3, 3, 2, 4],
       [3, 2, 4, 2, 4],
       [2, 4, 4, 2, 4],

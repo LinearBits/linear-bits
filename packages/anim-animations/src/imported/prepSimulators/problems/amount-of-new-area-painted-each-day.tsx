@@ -8,11 +8,7 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { OutputPill, type OutputItem, Pane } from './hash-family-kit';
@@ -114,10 +110,12 @@ function View({ frame, previousFrame }: PluginViewProps<PaintState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('start i at day.left',
+      steps={dkSteps(
+        'start i at day.left',
         'bare cell (jump[i]==0): paint & set jump[i]=i+1',
         'painted cell: hop to jump[i] & compress jump[i]=r',
-        'record new area',)}
+        'record new area',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -165,7 +163,9 @@ function View({ frame, previousFrame }: PluginViewProps<PaintState>) {
                     isFresh ? 'fresh' : isCompressed ? 'active' : isPainted ? 'painted' : 'idle'
                   }
                 >
-                  <span className="dk-unit-cell__range">[{i},{i + 1})</span>
+                  <span className="dk-unit-cell__range">
+                    [{i},{i + 1})
+                  </span>
                   <span className="dk-unit-cell__val">{isPainted ? `→${j}` : 'bare'}</span>
                   <span className="dk-unit-cell__sub">
                     {isFresh ? '+NEW' : isCompressed ? 'hop↗' : isPainted ? 'done' : '0'}

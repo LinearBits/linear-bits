@@ -12,7 +12,10 @@
  */
 
 type StruggleIntervention =
-  'none' | 'offer_hint' | 'suggest_prerequisite' | 'encourage_persistence';
+  | 'none'
+  | 'offer_hint'
+  | 'suggest_prerequisite'
+  | 'encourage_persistence';
 
 type StruggleSeverity = 'none' | 'low' | 'medium' | 'high';
 

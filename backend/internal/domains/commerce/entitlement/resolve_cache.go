@@ -40,12 +40,22 @@ func resolveCacheKey(opts entitlementkit.ResolveOptions) string {
 }
 
 func (e *Engine) cachedResolve(opts entitlementkit.ResolveOptions) (*entitlementkit.Resolved, uint64, bool) {
-	if e == nil || strings.TrimSpace(opts.ProfileID) == "" || entitlementkit.Bypass(opts) {
+	if e == nil || entitlementkit.Bypass(opts) {
 		return nil, 0, false
 	}
-	key := resolveCacheKey(opts)
+	normProfile := strings.ToLower(strings.TrimSpace(opts.ProfileID))
+	if normProfile == "" {
+		return nil, 0, false
+	}
+	return e.cachedResolveKeyed(normProfile, resolveCacheKey(opts), false)
+}
+
+func (e *Engine) cachedResolveKeyed(normProfile, key string, bypass bool) (*entitlementkit.Resolved, uint64, bool) {
+	if e == nil || normProfile == "" || bypass {
+		return nil, 0, false
+	}
 	e.resolveCacheMu.RLock()
-	epoch := e.profileResolveEpochLocked(opts.ProfileID)
+	epoch := max(e.resolveEpoch, e.profileEpochs[normProfile])
 	ent, ok := e.resolveCache[key]
 	now := time.Now()
 	e.resolveCacheMu.RUnlock()
@@ -54,7 +64,7 @@ func (e *Engine) cachedResolve(opts entitlementkit.ResolveOptions) (*entitlement
 	}
 	if ent.epoch != epoch || !now.Before(ent.expiresAt) {
 		e.resolveCacheMu.Lock()
-		curEpoch := e.profileResolveEpochLocked(opts.ProfileID)
+		curEpoch := max(e.resolveEpoch, e.profileEpochs[normProfile])
 		if cur, exists := e.resolveCache[key]; exists && (cur.epoch != curEpoch || !time.Now().Before(cur.expiresAt)) {
 			delete(e.resolveCache, key)
 		}
@@ -66,13 +76,23 @@ func (e *Engine) cachedResolve(opts entitlementkit.ResolveOptions) (*entitlement
 }
 
 func (e *Engine) storeResolve(opts entitlementkit.ResolveOptions, res *entitlementkit.Resolved, epoch uint64) (stored bool, epochMismatch bool) {
-	if e == nil || strings.TrimSpace(opts.ProfileID) == "" || res == nil || entitlementkit.Bypass(opts) {
+	if e == nil || res == nil || entitlementkit.Bypass(opts) {
 		return false, false
 	}
-	key := resolveCacheKey(opts)
+	normProfile := strings.ToLower(strings.TrimSpace(opts.ProfileID))
+	if normProfile == "" {
+		return false, false
+	}
+	return e.storeResolveKeyed(normProfile, resolveCacheKey(opts), opts, res, epoch, false)
+}
+
+func (e *Engine) storeResolveKeyed(normProfile, key string, opts entitlementkit.ResolveOptions, res *entitlementkit.Resolved, epoch uint64, bypass bool) (stored bool, epochMismatch bool) {
+	if e == nil || normProfile == "" || res == nil || bypass {
+		return false, false
+	}
 	e.resolveCacheMu.Lock()
 	defer e.resolveCacheMu.Unlock()
-	if e.profileResolveEpochLocked(opts.ProfileID) != epoch {
+	if max(e.resolveEpoch, e.profileEpochs[normProfile]) != epoch {
 		return false, true
 	}
 	if e.resolveCache == nil {

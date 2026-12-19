@@ -346,11 +346,7 @@ function View({ frame, selectedNode, onSelectNode }: PluginViewProps<HashSetStat
         <ol className="ts-steps">
           {STEPS.map(([num, label], idx) => {
             const state =
-              stepIdx > idx || done
-                ? ' is-complete'
-                : stepIdx === idx
-                  ? ' is-active'
-                  : '';
+              stepIdx > idx || done ? ' is-complete' : stepIdx === idx ? ' is-active' : '';
             return (
               <li key={num} className={state.trim()}>
                 <span>{num}</span>
@@ -378,10 +374,7 @@ function View({ frame, selectedNode, onSelectNode }: PluginViewProps<HashSetStat
                   />
                 ) : null}
                 {twinX0 != null && twinX1 != null ? (
-                  <path
-                    className="ts-arcs__twin is-twin"
-                    d={arcBetween(twinX0, twinX1, ARC_Y)}
-                  />
+                  <path className="ts-arcs__twin is-twin" d={arcBetween(twinX0, twinX1, ARC_Y)} />
                 ) : null}
               </svg>
             ) : null}
@@ -425,7 +418,8 @@ function View({ frame, selectedNode, onSelectNode }: PluginViewProps<HashSetStat
                 const classes = ['ts-cell'];
                 if (prevVal != null) classes.push('has-prev');
                 if (justFound && (isFirst || isSecondHit || isThird)) classes.push('is-good');
-                else if (isSkipped || (dupBlocked && (isSecondHit || isThird))) classes.push('is-skip');
+                else if (isSkipped || (dupBlocked && (isSecondHit || isThird)))
+                  classes.push('is-skip');
                 else if (isFirst) classes.push('is-anchor');
                 else if (isSecondHit) classes.push('is-left');
                 else if (isThird) classes.push('is-right');
@@ -605,16 +599,8 @@ function Inspector({ frame }: InspectorProps<HashSetState>) {
         ['first', s.first !== null ? `${s.first} (${at(s.first)})` : '—'],
         ['third', s.third !== null ? `${s.third} (${at(s.third)})` : '—'],
         ['need second', s.second ?? '—'],
-        [
-          'previous set',
-          s.previous.length ? `{${s.previous.map((e) => e.val).join(', ')}}` : '∅',
-        ],
-        [
-          'triplets',
-          s.results.length
-            ? s.results.map((t) => `[${t.join(', ')}]`).join(' ')
-            : '[]',
-        ],
+        ['previous set', s.previous.length ? `{${s.previous.map((e) => e.val).join(', ')}}` : '∅'],
+        ['triplets', s.results.length ? s.results.map((t) => `[${t.join(', ')}]`).join(' ') : '[]'],
       ]}
     />
   );

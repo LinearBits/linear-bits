@@ -2,27 +2,16 @@
   "name": "@linearbits/arch-tools",
   "version": "1.1.0",
   "description": "Zero-dependency architecture boundary gates, layer-order cycle detector, module-isolation validator, and open-source export proof toolkit.",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/arch-tools#readme",
+  "bugs": {
+    "url": "https://github.com/LinearBits/linear-bits/issues"
+  },
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/arch-tools#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/arch-tools"
-  },
-  "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits/issues"
-  },
-  "linearbits": {
-    "kind": "lib",
-    "pack": false
-  },
-  "type": "module",
-  "engines": {
-    "node": ">=20.0.0"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "files": [
     "LICENSE",
@@ -30,6 +19,7 @@
     "src",
     "!src/**/*.test.mjs"
   ],
+  "type": "module",
   "main": "./src/index.mjs",
   "exports": {
     ".": "./src/index.mjs",
@@ -45,12 +35,23 @@
     "./boot-imports": "./src/gates/check-boot-imports.mjs",
     "./styles-charter": "./src/gates/check-styles-charter.mjs",
     "./circular": "./src/gates/check-circular.mjs",
+    "./ratchet-rules": "./src/gates/ratchet-rules.mjs",
     "./suite-gate": "./src/gates/suite-gate.mjs",
     "./oss-proof": "./src/oss/check-oss-proof.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "typecheck": "node --check src/index.mjs src/lib/*.mjs src/gates/*.mjs src/oss/*.mjs",
     "lint": "npm run typecheck",
     "test": "node --test src/gates/*.test.mjs src/lib/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "linearbits": {
+    "kind": "lib",
+    "pack": false
   }
 }

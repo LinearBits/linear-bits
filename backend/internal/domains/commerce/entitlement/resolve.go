@@ -13,6 +13,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
+	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -62,21 +63,24 @@ func (e *Engine) resolveCached(
 	opts entitlementkit.ResolveOptions,
 	build func(context.Context) (*entitlementkit.Resolved, error),
 ) (*entitlementkit.Resolved, error) {
-	if strings.TrimSpace(opts.ProfileID) == "" {
+	profileID := strings.TrimSpace(opts.ProfileID)
+	if profileID == "" {
 		return build(ctx)
 	}
+	normProfile := strings.ToLower(profileID)
 	optsKey := resolveCacheKey(opts)
+	bypass := entitlementkit.Bypass(opts)
 	for attempt := 0; ; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		cached, epoch, ok := e.cachedResolve(opts)
+		cached, epoch, ok := e.cachedResolveKeyed(normProfile, optsKey, bypass)
 		if ok {
 			return cached, nil
 		}
 		key := strconv.FormatUint(epoch, 10) + "|" + optsKey
 		result := e.resolveLoads.DoChan(key, func() (any, error) {
-			cached, current, hit := e.cachedResolve(opts)
+			cached, current, hit := e.cachedResolveKeyed(normProfile, optsKey, bypass)
 			if current != epoch {
 				return nil, errResolveRetry
 			}
@@ -91,7 +95,7 @@ func (e *Engine) resolveCached(
 				}
 				return nil, err
 			}
-			if _, epochMismatch := e.storeResolve(opts, resolved, epoch); epochMismatch {
+			if _, epochMismatch := e.storeResolveKeyed(normProfile, optsKey, opts, resolved, epoch, bypass); epochMismatch {
 				return nil, errResolveRetry
 			}
 			return resolved, nil
@@ -131,17 +135,27 @@ func (e *Engine) resolveUncached(ctx context.Context, opts entitlementkit.Resolv
 		return nil, err
 	}
 	applySnapshotRules(snap, out, RuleSourcePlan, effective, 1)
-	addons, err := e.listActiveAddons(ctx, opts.ProfileID)
-	if err != nil {
+	var (
+		addons []SubscriptionItem
+		grants []Grant
+	)
+	g, gCtx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		addons, err = e.listActiveAddons(gCtx, opts.ProfileID)
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		grants, err = e.listActiveGrants(gCtx, opts.ProfileID)
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
 	for _, item := range addons {
 		noteResolvedExpiry(out, item.CurrentPeriodEnd)
 		applySnapshotRules(snap, out, RuleSourceOffer, item.OfferID, max(1, item.Quantity))
-	}
-	grants, err := e.listActiveGrants(ctx, opts.ProfileID)
-	if err != nil {
-		return nil, err
 	}
 	for _, g := range grants {
 		noteResolvedExpiry(out, g.ExpiresAt)

@@ -110,7 +110,12 @@ function record({ s }: LSInput): Frame<ShrinkState>[] {
       best = length;
       bestLeft = left;
       bestRight = right;
-      emit('BEST', `len ${best}`, `best = ${best}: the longest window so far is ${span}.`, snapshot(right, 'best'));
+      emit(
+        'BEST',
+        `len ${best}`,
+        `best = ${best}: the longest window so far is ${span}.`,
+        snapshot(right, 'best'),
+      );
     } else {
       emit(
         'ADD',
@@ -139,8 +144,11 @@ function View({ frame }: PluginViewProps<ShrinkState>) {
   // The set holds s[left..right-1] while shrinking, s[left..right] once right is added.
   const added = s.phase === 'add' || s.phase === 'best' || done;
   const setEnd = added ? s.right : s.right - 1;
-  const windowRange: [number, number] | null =
-    done ? null : setEnd >= s.left && setEnd >= 0 ? [s.left, setEnd] : null;
+  const windowRange: [number, number] | null = done
+    ? null
+    : setEnd >= s.left && setEnd >= 0
+      ? [s.left, setEnd]
+      : null;
   const pointers: ArrayPointer[] = [];
   if (!done && s.right >= 0 && s.left < s.chars.length) {
     pointers.push({ i: s.left, label: 'L', tone: 'accent', place: 'below' });

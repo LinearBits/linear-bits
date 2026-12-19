@@ -30,15 +30,16 @@ export function assembleCourseReviewClient() {
   ].join('\n');
 }
 
-const isMain =
-  process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
   const next = assembleCourseReviewClient();
   if (process.argv.includes('--check')) {
     const current = readFileSync(outFile, 'utf8');
     if (current !== next) {
-      console.error('course/course-review-client.js is out of sync with course/client/*.js. Run npm run build:client.');
+      console.error(
+        'course/course-review-client.js is out of sync with course/client/*.js. Run npm run build:client.',
+      );
       process.exit(1);
     }
     console.log('✓ course/course-review-client.js matches course/client/*.js');

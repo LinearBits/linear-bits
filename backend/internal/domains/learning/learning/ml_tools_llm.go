@@ -191,11 +191,35 @@ func clampMLUnit(v, fallback float64) float64 {
 
 func detectCodeLanguage(payload map[string]any) json.RawMessage {
 	var parts []string
-	if s, ok := payload["code"].(string); ok && strings.TrimSpace(s) != "" {
-		parts = append(parts, s)
+	if raw, ok := payload["code"]; ok {
+		switch v := raw.(type) {
+		case string:
+			if strings.TrimSpace(v) != "" {
+				parts = append(parts, v)
+			}
+		case json.RawMessage:
+			var s string
+			if json.Unmarshal(v, &s) == nil && strings.TrimSpace(s) != "" {
+				parts = append(parts, s)
+			}
+		}
 	}
-	if rawSnippets, ok := payload["snippets"].([]any); ok {
-		for _, item := range rawSnippets {
+	if raw, ok := payload["snippets"]; ok {
+		var items []any
+		switch v := raw.(type) {
+		case []any:
+			items = v
+		case json.RawMessage:
+			var stringsList []string
+			if json.Unmarshal(v, &stringsList) == nil {
+				for _, s := range stringsList {
+					if strings.TrimSpace(s) != "" {
+						parts = append(parts, s)
+					}
+				}
+			}
+		}
+		for _, item := range items {
 			if s, ok := item.(string); ok && strings.TrimSpace(s) != "" {
 				parts = append(parts, s)
 			}

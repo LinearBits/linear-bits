@@ -5,6 +5,7 @@ import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { formatDateTime } from '@admin/lib/format';
 import { hasAdminUnsavedChanges } from '@admin/shell/forms/adminFormUi';
 import { ProductUpdateComposer } from './ProductUpdateComposer';
+import { PRODUCT_UPDATE_STARTERS } from './productUpdateTemplates';
 
 vi.mock('@admin/shell/adminAuth', () => ({ useAuth: () => ({ profile: { id: 'owner' } }) }));
 vi.mock('@linearbits/shared/permissions', () => ({ isPlatformOwner: () => true }));
@@ -82,4 +83,28 @@ it('shows the Created column as a local date, like the detail view', async () =>
   const table = await screen.findByRole('region', { name: 'Recent campaigns' });
   expect(within(table).getByText(formatDateTime(createdAt, { dateStyle: 'medium' }))).toBeTruthy();
   expect(within(table).queryByText('2026-11-01')).toBeNull();
+});
+
+it('prefills subject and body when choosing a curated campaign starter template', async () => {
+  render(<ProductUpdateComposer />);
+  await screen.findByText('Eligible recipients');
+  fireEvent.click(screen.getByText('Write a product update'));
+  fireEvent.click(screen.getByRole('button', { name: /Interview Canvas/i }));
+  expect(screen.getByLabelText<HTMLInputElement>('Subject').value).toContain('system design');
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toContain('/interviews');
+  expect(hasAdminUnsavedChanges()).toBe(true);
+});
+
+it('prefills world starters and keeps all starter links on learner-accessible routes', async () => {
+  for (const starter of PRODUCT_UPDATE_STARTERS) {
+    expect(starter.body).not.toContain('/learn/animation-hub');
+  }
+  render(<ProductUpdateComposer />);
+  await screen.findByText('Eligible recipients');
+  fireEvent.click(screen.getByText('Write a product update'));
+  fireEvent.click(screen.getByRole('button', { name: /Pattern Similarity Map/i }));
+  expect(screen.getByLabelText<HTMLInputElement>('Subject').value).toContain('Two Sum II');
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toContain(
+    '/learn/memory/code-to-pattern',
+  );
 });

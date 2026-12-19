@@ -5,19 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { pushAppUrl } from '@/lib/navigation/appRoute';
 import { setLiveTechSkills } from '@/content/techSkillsLive';
-import {
-  AppHeaderProvider,
-  useAppHeaderActionHostRefs,
-  useAppHeaderState,
-} from '@/shell/AppHeaderContext';
 
 const pullTechSkills = vi.hoisted(() => vi.fn());
-const goHome = vi.hoisted(() => vi.fn());
 
 vi.mock('@/store/workspace', () => ({
-  useWorkspaceNavigation: () => ({
-    goHome,
-  }),
+  useWorkspaceNavigation: () => ({ goHome: vi.fn() }),
 }));
 vi.mock('@/platform/api/contentApi', () => ({
   pullTechSkills: (...args: unknown[]) => pullTechSkills(...args),
@@ -404,29 +396,12 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     push.mockRestore();
   });
 
-  it('hosts the responsive index controls in the app header', () => {
-    function HeaderWithPageBar() {
-      const { setPageBarHost } = useAppHeaderActionHostRefs();
-      const { title, onBack } = useAppHeaderState();
-      return (
-        <header aria-label="App header">
-          <span>{onBack ? 'Back' : title}</span>
-          <div ref={setPageBarHost} />
-        </header>
-      );
-    }
-
+  it('hosts the responsive index controls directly in the static page toolbar', () => {
     window.history.replaceState(null, '', '/learn/tech');
-    const { container } = render(
-      <AppHeaderProvider>
-        <HeaderWithPageBar />
-        <TechEncyclopediaPage />
-      </AppHeaderProvider>,
-    );
-    const header = within(screen.getByRole('banner', { name: 'App header' }));
-    expect(header.getByText('Full-Stack Hub')).toBeTruthy();
-    fireEvent.click(header.getByRole('button', { name: 'Back to home' }));
-    expect(goHome).toHaveBeenCalledOnce();
+    const { container } = render(<TechEncyclopediaPage />);
+    const header = within(screen.getByRole('banner', { name: 'Full-Stack Hub toolbar' }));
+    expect(header.getByRole('heading', { name: 'Full-Stack Hub' })).toBeTruthy();
+    expect(header.queryByRole('button', { name: 'Back to home' })).toBeNull();
     const panels = header.getByRole('group', { name: 'Encyclopedia panels' });
     expect(panels.querySelectorAll('button > svg[aria-hidden="true"]')).toHaveLength(2);
     expect(header.getByRole('button', { name: 'Wide view' }).getAttribute('aria-expanded')).toBe(
@@ -436,7 +411,8 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     expect(indexPane?.className).not.toContain('hidden');
 
     act(() => pushAppUrl('/learn/tech/alpha'));
-    expect(header.getByText('Alpha')).toBeTruthy();
+    expect(header.getByRole('heading', { name: 'Full-Stack Hub' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Alpha' })).toBeTruthy();
     expect(indexPane?.className).toContain('hidden');
     expect(indexPane?.className).toContain('lg:flex');
     fireEvent.click(header.getByRole('button', { name: 'Wide view' }));

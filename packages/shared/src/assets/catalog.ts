@@ -34,7 +34,9 @@ export type CatalogEntry = Readonly<{
 type RuntimeRow = readonly [hash: string, width: number, height: number];
 
 const RUNTIME_ASSETS = runtimeManifest.assets as unknown as Readonly<Record<string, RuntimeRow>>;
-const ROOM_OVERRIDES = roomOverrides.assets as Readonly<Record<string, { file: string; catalogHash: string }>>;
+const ROOM_OVERRIDES = roomOverrides.assets as Readonly<
+  Record<string, { file: string; catalogHash: string }>
+>;
 
 export const CATALOG_GENERATED_AT: string = runtimeManifest.generatedAt;
 
@@ -88,7 +90,10 @@ export function catalogLogicalPaths(): readonly string[] {
 export function localMemoryRoomOverrideUrl(logicalPath: string): string | null {
   if (!import.meta.env.DEV || !hasCatalogAsset(logicalPath)) return null;
   const row = ROOM_OVERRIDES[logicalPath];
-  return row && /^[a-f0-9]{64}\.(webp|png)$/.test(row.file) && /^[a-f0-9]{64}$/.test(row.catalogHash) && row.catalogHash.slice(0, 12) === RUNTIME_ASSETS[logicalPath]?.[0]
+  return row &&
+    /^[a-f0-9]{64}\.(webp|png)$/.test(row.file) &&
+    /^[a-f0-9]{64}$/.test(row.catalogHash) &&
+    row.catalogHash.slice(0, 12) === RUNTIME_ASSETS[logicalPath]?.[0]
     ? `/assets/memory-room-designer/${row.file}`
     : null;
 }

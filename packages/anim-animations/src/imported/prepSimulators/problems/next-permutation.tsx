@@ -198,7 +198,12 @@ function View({ frame, previousFrame }: PluginViewProps<NextPermState>) {
       <Track n={s.nums.length}>
         <Cells n={s.nums.length}>
           {s.nums.map((value, index) => {
-            const inTail = s.phase === 'reverse' && s.lo !== null && s.hi !== null && index >= s.lo && index <= s.hi;
+            const inTail =
+              s.phase === 'reverse' &&
+              s.lo !== null &&
+              s.hi !== null &&
+              index >= s.lo &&
+              index <= s.hi;
             const scanning = s.phase === 'find-dip' && s.i === null && s.cmp !== null;
             const tone = s.done
               ? 'is-good'
@@ -213,11 +218,25 @@ function View({ frame, previousFrame }: PluginViewProps<NextPermState>) {
                       : s.reversed.includes(index)
                         ? 'is-dim'
                         : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={scanAt} label={s.phase === 'reverse' ? 'l' : 'scan'} />
-        <Hopper at={s.phase === 'reverse' ? s.hi : s.j} label={s.phase === 'reverse' ? 'r' : 'j'} tone="good" side="right" />
+        <Hopper
+          at={s.phase === 'reverse' ? s.hi : s.j}
+          label={s.phase === 'reverse' ? 'r' : 'j'}
+          tone="good"
+          side="right"
+        />
       </Track>
     </ArrayCanvas>
   );
@@ -246,15 +265,6 @@ function Inspector({ frame }: InspectorProps<NextPermState>) {
 
 export const manifestId = 'prep-arrays-next-permutation';
 export const title = 'Next permutation';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-next-permutation');
 export const simulator: ProblemSimulator = {

@@ -205,10 +205,7 @@ function Inspector({ frame }: InspectorProps<MemoState>) {
     <VizInspector>
       <VizStatRow k="grid" v={`${s.m}×${s.n}`} />
       <VizStatRow k="call" v={s.cur ? `minimum(${s.cur[0]}, ${s.cur[1]})` : '—'} />
-      <VizStatRow
-        k="open calls"
-        v={s.stack.map(([r, c]) => `(${r},${c})`).join(' → ') || '—'}
-      />
+      <VizStatRow k="open calls" v={s.stack.map(([r, c]) => `(${r},${c})`).join(' → ') || '—'} />
       <VizStatRow k="calls made" v={s.calls} />
       <VizStatRow k="memo hits" v={s.hits} />
       <VizStatRow k="answer" v={s.answer !== null ? `min sum ${s.answer}` : '…'} />

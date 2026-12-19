@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, Eye, EyeOff, type LucideIcon } from 'lucide-react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { cn } from '@admin/lib/cn';
 import { Popover } from '@admin/shell/overlays';
 
@@ -185,5 +186,27 @@ export function AdminDisclosure({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Collapsed-by-default JSON payload disclosure backed by `@linearbits/design` `CodeBlock`. */
+export function AdminJsonDisclosure({
+  summary = 'Raw record (JSON)',
+  value,
+  maxHeightClass = 'max-h-72',
+}: {
+  summary?: ReactNode;
+  value: unknown;
+  maxHeightClass?: string;
+}) {
+  const code = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  return (
+    <AdminDisclosure summary={summary}>
+      <CodeBlock
+        code={code}
+        language="json"
+        preClassName={`${maxHeightClass} overflow-auto p-2 text-[10px] leading-4`}
+      />
+    </AdminDisclosure>
   );
 }

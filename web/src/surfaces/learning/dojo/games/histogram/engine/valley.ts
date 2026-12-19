@@ -72,7 +72,12 @@ export interface ValleyState {
 export type ValleyMove = { kind: 'push' } | { kind: 'pop' } | { kind: 'flush' };
 
 type ValleyMoveError =
-  'done' | 'allPushed' | 'mustPop' | 'stackEmpty' | 'topNotTaller' | 'notFlushing';
+  | 'done'
+  | 'allPushed'
+  | 'mustPop'
+  | 'stackEmpty'
+  | 'topNotTaller'
+  | 'notFlushing';
 
 export type ValleyMoveResult =
   | {

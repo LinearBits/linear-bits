@@ -161,9 +161,7 @@ export function replaceDraftBlockText(json: string, blockKey: string, text: stri
             inlineStyleRanges: item.inlineStyleRanges.filter(
               (range) => range.offset + range.length <= cpLen,
             ),
-            entityRanges: item.entityRanges.filter(
-              (range) => range.offset + range.length <= cpLen,
-            ),
+            entityRanges: item.entityRanges.filter((range) => range.offset + range.length <= cpLen),
           },
     ),
   });

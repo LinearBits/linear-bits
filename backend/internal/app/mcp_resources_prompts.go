@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/itemalias"
@@ -76,7 +77,14 @@ func (h platformMCP) resources(ctx context.Context, p *identitykit.Profile) []mc
 					if err != nil {
 						return nil, err
 					}
-					raw, _ := json.MarshalIndent(map[string]any{"credentials": rows}, "", "  ")
+					items := []earnedCredential{}
+					for _, c := range rows {
+						if c.Status != credential.StatusIssued || c.RevokedAt != nil || c.ProfileID != p.ID {
+							continue
+						}
+						items = append(items, earnedCredential{c.SubjectKind, c.SubjectID, c.IssuedAt, c.VerifyPath})
+					}
+					raw, _ := json.MarshalIndent(map[string]any{"credentials": items}, "", "  ")
 					return &mcp.ResourceContents{URI: uri, MIMEType: "application/json", Text: string(raw)}, nil
 				},
 			})
@@ -214,6 +222,23 @@ func (h platformMCP) resourceTemplates(ctx context.Context, p *identitykit.Profi
 				raw, _ := json.MarshalIndent(plan, "", "  ")
 				return &mcp.ResourceContents{URI: uri, MIMEType: "application/json", Text: string(raw)}, nil
 			},
+			Complete: func(rCtx context.Context, argName, val string) ([]string, error) {
+				if argName != "id" || !mcpSignedInProfile(p) {
+					return []string{}, nil
+				}
+				plans, err := h.prep.ListPrepPlans(rCtx, p.ID)
+				if err != nil {
+					return []string{}, nil
+				}
+				prefix := strings.ToLower(strings.TrimSpace(val))
+				ids := make([]string, 0, len(plans))
+				for _, pl := range plans {
+					if prefix == "" || strings.Contains(strings.ToLower(pl.ID), prefix) {
+						ids = append(ids, pl.ID)
+					}
+				}
+				return ids, nil
+			},
 		})
 	}
 
@@ -242,6 +267,24 @@ func (h platformMCP) resourceTemplates(ctx context.Context, p *identitykit.Profi
 					"id": c.ID, "title": c.Title, "doc": c.Doc, "updatedAt": c.UpdatedAt,
 				}, "", "  ")
 				return &mcp.ResourceContents{URI: uri, MIMEType: "application/json", Text: string(raw)}, nil
+			},
+			Complete: func(rCtx context.Context, argName, val string) ([]string, error) {
+				if argName != "id" || !mcpSignedInProfile(p) {
+					return []string{}, nil
+				}
+				rows, err := h.canvas.ListCanvases(rCtx, p.ID, nil)
+				if err != nil {
+					return []string{}, nil
+				}
+				prefix := strings.ToLower(strings.TrimSpace(val))
+				ids := make([]string, 0, len(rows))
+				for _, row := range rows {
+					id, _ := row["id"].(string)
+					if id != "" && (prefix == "" || strings.Contains(strings.ToLower(id), prefix)) {
+						ids = append(ids, id)
+					}
+				}
+				return ids, nil
 			},
 		})
 	}
@@ -287,6 +330,41 @@ func (h platformMCP) prompts(_ context.Context, _ *identitykit.Profile) []mcp.Pr
 					extra = " Focus on this symptom: " + sym + "."
 				}
 				return "Call get_problem for \"" + args["problemId"] + "\"." + extra + " Help me isolate the failing invariant and test two edge cases without writing a complete solution.", nil
+			},
+			Complete: func(rCtx context.Context, argName, val string) ([]string, error) {
+				if argName != "problemId" || h.content == nil {
+					return []string{}, nil
+				}
+				courses, err := h.content.ContentCatalog(rCtx)
+				if err != nil {
+					return []string{}, nil
+				}
+				prefix := strings.ToLower(strings.TrimSpace(val))
+				seen := map[string]struct{}{}
+				ids := []string{}
+				for _, c := range courses {
+					if c.Archived {
+						continue
+					}
+					for _, t := range c.Topics {
+						if t.Archived {
+							continue
+						}
+						for _, it := range t.Items {
+							if it.Archived || !it.Published || it.Kind != "problem" {
+								continue
+							}
+							if _, dup := seen[it.ID]; dup {
+								continue
+							}
+							if prefix == "" || strings.Contains(strings.ToLower(it.ID), prefix) {
+								seen[it.ID] = struct{}{}
+								ids = append(ids, it.ID)
+							}
+						}
+					}
+				}
+				return ids, nil
 			},
 		},
 		{

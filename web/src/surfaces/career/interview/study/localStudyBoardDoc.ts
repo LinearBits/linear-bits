@@ -33,12 +33,20 @@ export function studyBoardHasContent(board: StudyBoardSnapshot): boolean {
   );
 }
 
+export const LOCAL_STUDY_BOARD_SAVE_EVENT = 'linear-pad:local-study-board-save';
+
 function persistLocalDoc(doc: Y.Doc, key: string): void {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(key, uint8ArrayToBase64(Y.encodeStateAsUpdate(doc)));
+    window.dispatchEvent(new CustomEvent(LOCAL_STUDY_BOARD_SAVE_EVENT, { detail: null }));
   } catch (err) {
     console.error('Failed to persist the solo study board to localStorage:', err);
+    window.dispatchEvent(
+      new CustomEvent(LOCAL_STUDY_BOARD_SAVE_EVENT, {
+        detail: 'Study board is too large to save in this browser.',
+      }),
+    );
   }
 }
 

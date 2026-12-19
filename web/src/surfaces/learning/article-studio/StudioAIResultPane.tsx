@@ -1,4 +1,5 @@
 import { ArrowRightLeft, Copy, FileText, Film, Layers, Newspaper } from 'lucide-react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import type { StudioAIAction, YouTubeStudioAIGenerateResponse } from './articleStudioApi';
 
 export type ScriptVersionPayload = {
@@ -205,7 +206,7 @@ export function StudioAIResultPane({
                     </button>
                   ) : null}
                 </div>
-                <pre>{sh.script}</pre>
+                <CodeBlock code={sh.script} preClassName="whitespace-pre-wrap p-3 text-xs" />
               </div>
             ))}
           </div>
@@ -226,11 +227,19 @@ export function StudioAIResultPane({
             </>
           )}
         </h5>
-        <pre className="yt-ai-pre">
-          {selectedAction === 'script_to_article' || selectedAction === 'article_copilot'
-            ? result.articleBody
-            : result.transcript}
-        </pre>
+        <CodeBlock
+          code={
+            selectedAction === 'script_to_article' || selectedAction === 'article_copilot'
+              ? result.articleBody
+              : result.transcript
+          }
+          language={
+            selectedAction === 'script_to_article' || selectedAction === 'article_copilot'
+              ? 'markdown'
+              : undefined
+          }
+          preClassName="max-h-[28rem] overflow-auto whitespace-pre-wrap p-3 text-xs"
+        />
       </div>
 
       {/* Editorial / Publish Pack Notes */}

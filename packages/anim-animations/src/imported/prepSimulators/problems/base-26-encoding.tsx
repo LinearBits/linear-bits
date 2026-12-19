@@ -167,14 +167,6 @@ function encode(n: number): string {
 export const manifestId = 'prep-math-base-26-encoding';
 export const title = 'Base 26 encoding';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -217,7 +209,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Hard',
     prompt: 'n = 26 and the mod happens before the decrement. What title comes out?',
     choices: [
-      { label: '"BA". The zero remainder is treated as A, then the leftover 1 is B', correct: true },
+      {
+        label: '"BA". The zero remainder is treated as A, then the leftover 1 is B',
+        correct: true,
+      },
       { label: '"Z". The order of the decrement does not matter' },
       { label: '"". 26 divides evenly, so there is no letter' },
       { label: '"A". 26 is the first letter' },

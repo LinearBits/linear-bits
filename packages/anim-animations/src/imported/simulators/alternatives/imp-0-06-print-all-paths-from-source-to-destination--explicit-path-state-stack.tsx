@@ -78,7 +78,12 @@ function record({ adj, pos, src, dest }: PPInput): Frame<StackFrameState>[] {
   );
   stack.push({ vertex: src, path: [src], visited });
   pushes += 1;
-  emit('SEED', `stack [${src}]`, `Push the first state (${src}, [${src}]). paths starts empty.`, {});
+  emit(
+    'SEED',
+    `stack [${src}]`,
+    `Push the first state (${src}, [${src}]). paths starts empty.`,
+    {},
+  );
 
   while (stack.length > 0) {
     current = stack.pop()!;
@@ -189,7 +194,9 @@ function View({ frame }: PluginViewProps<StackFrameState>) {
         activeNode={at}
         highlightEdge={s.edge}
         highlightEdges={
-          path.length > 1 ? path.slice(0, -1).map((u, i) => [u, path[i + 1]!] as [number, number]) : []
+          path.length > 1
+            ? path.slice(0, -1).map((u, i) => [u, path[i + 1]!] as [number, number])
+            : []
         }
         edgeTone="active"
       />

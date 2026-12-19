@@ -40,6 +40,8 @@ type RuntimePort interface {
 	ListWorkspacesForEmail(ctx context.Context, email string) ([]erp.WorkspaceSummary, error)
 	ListWorkspacesForProfile(ctx context.Context, profileID, verifiedEmail string) ([]erp.WorkspaceSummary, error)
 	CanCreateWorkspaceForProfile(ctx context.Context, profileID, email string) (bool, error)
+	WorkspaceCreationQuotaForProfile(ctx context.Context, profileID, email string) (erp.WorkspaceCreationQuota, error)
+	ResolveWorkspaceHost(ctx context.Context, host string) (*erp.WorkspaceHostInfo, error)
 	ListAllTenants(ctx context.Context, limit int) ([]erp.TenantOverview, error)
 	ProvisionWorkspaceForPadUser(ctx context.Context, req erp.ProvisionWorkspaceRequest) (*erp.ProvisionWorkspaceResult, error)
 	ListInvitationsForEmail(ctx context.Context, email string) ([]erp.WorkspaceInvitation, error)
@@ -306,6 +308,7 @@ func (h *Handler) Register(mux httproute.Router) {
 		return
 	}
 	mux.HandleFunc("GET /api/erp/status", h.handleStatus)
+	mux.HandleFunc("GET /api/erp/host-context", h.handleHostContext)
 	mux.HandleFunc("GET /api/erp/workspaces", h.handleListWorkspaces)
 	mux.HandleFunc("POST /api/erp/workspaces", h.handleProvisionWorkspace)
 	mux.HandleFunc("POST /api/erp/invitations/accept", h.handleAcceptInvitation)

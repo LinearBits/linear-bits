@@ -396,14 +396,6 @@ function Inspector({ frame }: InspectorProps<RandomNumberState>) {
 export const manifestId = 'prep-math-random-number';
 export const title = 'Random number';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-random-number');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

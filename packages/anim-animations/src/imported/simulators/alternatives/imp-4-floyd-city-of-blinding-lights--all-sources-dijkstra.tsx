@@ -217,7 +217,10 @@ function Inspector({ frame }: InspectorProps<DijkstraState>) {
   return (
     <VizInspector>
       <VizStatRow k="source" v={s.source ?? '—'} />
-      <VizStatRow k="distances" v={s.source !== null ? `[${s.distances.map(fmt).join(', ')}]` : '—'} />
+      <VizStatRow
+        k="distances"
+        v={s.source !== null ? `[${s.distances.map(fmt).join(', ')}]` : '—'}
+      />
       <VizStatRow k="vertex" v={s.vertex ?? '—'} />
       <VizStatRow k="rows done" v={s.all.length} />
       <VizStatRow k="answer" v={s.result ?? '…'} />

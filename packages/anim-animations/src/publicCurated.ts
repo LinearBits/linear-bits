@@ -28,8 +28,8 @@ export function loadPublicCuratedAnimation(
   id: string,
 ): Promise<ProblemPlugin<any, any>> | undefined {
   const alternative = splitAlternativeAnimationId(id);
-    if (alternative && curatedPluginLoaders[alternative.problemId]) {
-      return loadAlternative(alternative.problemId, alternative.approachId, id);
-    }
-    return curatedPluginLoaders[id]?.();
+  if (alternative && curatedPluginLoaders[alternative.problemId]) {
+    return loadAlternative(alternative.problemId, alternative.approachId, id);
   }
+  return curatedPluginLoaders[id]?.();
+}

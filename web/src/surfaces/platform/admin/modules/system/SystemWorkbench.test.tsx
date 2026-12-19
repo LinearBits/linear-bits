@@ -195,10 +195,7 @@ describe('SystemWorkbench', () => {
 
   it('says recent alerts are loading while the jobs snapshot is already shown', async () => {
     let releaseAlerts: () => void = () => undefined;
-    vi.mocked(platformAuthRequest).mockImplementation(((
-      path: string,
-      init?: { method?: string },
-    ) =>
+    vi.mocked(platformAuthRequest).mockImplementation(((path: string, init?: { method?: string }) =>
       path.startsWith('/api/admin/system/alerts')
         ? new Promise<unknown>((resolve) => {
             releaseAlerts = () => resolve(respond(path, init));
@@ -295,10 +292,7 @@ describe('SystemWorkbench', () => {
 
   it('trends spend by day and opens a feature in the details sidebar', async () => {
     const total = { calls: 4, prompt_tokens: 30, completion_tokens: 10 };
-    vi.mocked(platformAuthRequest).mockImplementation(((
-      path: string,
-      init?: { method?: string },
-    ) =>
+    vi.mocked(platformAuthRequest).mockImplementation(((path: string, init?: { method?: string }) =>
       path.startsWith('/api/admin/system/ai-spend')
         ? Promise.resolve({
             ok: true as const,
@@ -397,10 +391,7 @@ describe('SystemWorkbench', () => {
   });
 
   it('exports the loaded AI spend rows after the audit row', async () => {
-    vi.mocked(platformAuthRequest).mockImplementation(((
-      path: string,
-      init?: { method?: string },
-    ) =>
+    vi.mocked(platformAuthRequest).mockImplementation(((path: string, init?: { method?: string }) =>
       path.startsWith('/api/admin/system/ai-spend')
         ? Promise.resolve({
             ok: true as const,

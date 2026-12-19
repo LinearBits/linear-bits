@@ -200,6 +200,7 @@ describe('ProfilePage section navigation', () => {
       is_admin: false,
     };
     siteConfig.config = { featureFlags: {} };
+    sessionStorage.clear();
     window.history.replaceState(null, '', '/profile');
     vi.clearAllMocks();
   });
@@ -300,17 +301,18 @@ describe('ProfilePage section navigation', () => {
     expect(screen.queryByRole('region', { name: 'Jobs notifications' })).toBeNull();
   });
 
-  it('adds the Jobs group to Notifications for viewers who can open Jobs', () => {
+  it('scopes Jobs Notifications to mode=jobs while excluding Learn groups', () => {
     siteConfig.config = { featureFlags: { jobs: true, jobs_customers: true } };
-    window.history.replaceState(null, '', '/profile#notifications');
+    window.history.replaceState(null, '', '/profile?mode=jobs#notifications');
     render(<ProfilePage />);
 
     const jobs = screen.getByRole('region', { name: 'Jobs notifications' });
     expect(within(jobs).getByText('Jobs notification preferences')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Learn notifications' })).toBeNull();
   });
 
-  it('links to MCP settings only when assistant connections are available to this member', () => {
-    window.history.replaceState(null, '', '/profile#integrations');
+  it('links to Jobs MCP settings in mode=jobs when assistant connections are available', () => {
+    window.history.replaceState(null, '', '/profile?mode=jobs#integrations');
     siteConfig.config = {
       featureFlags: { jobs: true, jobs_customers: true, jobs_connectors: true },
     };
@@ -501,7 +503,8 @@ describe('ProfilePage section navigation', () => {
     expect(within(alert).queryByRole('button', { name: 'Sign out anyway' })).toBeNull();
   });
 
-  it('switches to Scheduling and renders only that panel', () => {
+  it('switches to Scheduling in Jobs mode and renders only that panel', () => {
+    window.history.replaceState(null, '', '/profile?mode=jobs');
     render(<ProfilePage />);
 
     const tabs = screen.getByRole('tablist', { name: 'Profile sections' });
@@ -524,6 +527,7 @@ describe('ProfilePage section navigation', () => {
   });
 
   it('brings the new section heading into view when switching from a scrolled profile panel', () => {
+    window.history.replaceState(null, '', '/profile?mode=jobs');
     render(<ProfilePage />);
     const content = screen.getByRole('region', { name: 'Profile content' });
     content.scrollTop = 500;
@@ -533,10 +537,11 @@ describe('ProfilePage section navigation', () => {
   });
 
   it('syncs hash and browser-history navigation without remounting', () => {
+    window.history.replaceState(null, '', '/profile?mode=jobs');
     render(<ProfilePage />);
     const tabs = screen.getByRole('tablist', { name: 'Profile sections' });
 
-    window.history.replaceState(null, '', '/profile#scheduling');
+    window.history.replaceState(null, '', '/profile?mode=jobs#scheduling');
     fireEvent(window, new Event('hashchange'));
     expect(
       within(tabs)
@@ -545,7 +550,7 @@ describe('ProfilePage section navigation', () => {
     ).toBe('true');
     expect(documentTitle).toHaveBeenLastCalledWith('Scheduling · Profile · LinearBits');
 
-    window.history.replaceState(null, '', '/profile');
+    window.history.replaceState(null, '', '/profile?mode=jobs');
     fireEvent.popState(window);
     expect(
       within(tabs)
@@ -556,6 +561,7 @@ describe('ProfilePage section navigation', () => {
   });
 
   it('keeps a visited panel mounted so its draft survives tab changes', () => {
+    window.history.replaceState(null, '', '/profile?mode=jobs');
     render(<ProfilePage />);
 
     const tabs = screen.getByRole('tablist', { name: 'Profile sections' });
@@ -609,15 +615,15 @@ describe('ProfilePage section navigation', () => {
     ).toBe('true');
     expect(screen.getByText('Billing panel')).toBeTruthy();
 
-    fireEvent.click(within(tabs).getByRole('tab', { name: /^Scheduling\b/ }));
+    fireEvent.click(within(tabs).getByRole('tab', { name: /^Saved learning\b/ }));
     expect(window.location.search).toBe('');
-    expect(window.location.hash).toBe('#scheduling');
+    expect(window.location.hash).toBe('#data');
 
     firstRender.unmount();
     render(<ProfilePage />);
-    expect(screen.getByRole('tab', { name: /^Scheduling\b/ }).getAttribute('aria-selected')).toBe(
-      'true',
-    );
+    expect(
+      screen.getByRole('tab', { name: /^Saved learning\b/ }).getAttribute('aria-selected'),
+    ).toBe('true');
   });
 
   it('keeps billing usage selected after leaving a checkout return and refreshing', async () => {
@@ -815,5 +821,57 @@ describe('ProfilePage section navigation', () => {
 
     window.location.hash = '';
     siteConfig.config = { featureFlags: {} };
+  });
+
+  it('isolates /profile?mode=erp to account, billing, support, and integrations without Learn or Jobs sections', () => {
+    window.history.replaceState(null, '', '/profile?mode=erp');
+    siteConfig.config = {
+      featureFlags: { jobs: true, jobs_customers: true, jobs_connectors: true },
+    };
+    render(<ProfilePage />);
+
+    const tabs = screen.getByRole('tablist', { name: 'Profile sections' });
+    expect(within(tabs).getByRole('tab', { name: /^Account\b/ })).toBeTruthy();
+    expect(within(tabs).getByRole('tab', { name: /^Plans & billing\b/ })).toBeTruthy();
+    expect(within(tabs).getByRole('tab', { name: /^Support\b/ })).toBeTruthy();
+    expect(within(tabs).getByRole('tab', { name: /^Integrations\b/ })).toBeTruthy();
+
+    expect(within(tabs).queryByRole('tab', { name: /^Saved learning\b/ })).toBeNull();
+    expect(within(tabs).queryByRole('tab', { name: /^Notifications\b/ })).toBeNull();
+    expect(within(tabs).queryByRole('tab', { name: /^Interview toolkit\b/ })).toBeNull();
+    expect(within(tabs).queryByRole('tab', { name: /^Scheduling\b/ })).toBeNull();
+    expect(within(tabs).queryByRole('tab', { name: /^Assignments\b/ })).toBeNull();
+    expect(within(tabs).queryByRole('tab', { name: /^Evidence sharing\b/ })).toBeNull();
+    expect(within(tabs).queryByRole('tab', { name: /^Jobs\b/ })).toBeNull();
+    expect(screen.queryByText('Learning momentum')).toBeNull();
+    expect(screen.queryByText('Referral card')).toBeNull();
+
+    fireEvent.click(within(tabs).getByRole('tab', { name: /^Integrations\b/ }));
+    expect(window.location.search).toBe('?mode=erp');
+    expect(window.location.hash).toBe('#integrations');
+    expect(screen.queryByRole('link', { name: /LinearBits MCP/ })).toBeNull();
+  });
+
+  it('isolates /profile in default Learn mode from Jobs tabs', () => {
+    siteConfig.config = { featureFlags: { jobs: true, jobs_customers: true } };
+    window.history.replaceState(null, '', '/profile');
+    render(<ProfilePage />);
+
+    const tabs = screen.getByRole('tablist', { name: 'Profile sections' });
+    expect(within(tabs).getByRole('tab', { name: /^Saved learning\b/ })).toBeTruthy();
+    expect(within(tabs).getByRole('tab', { name: /^Notifications\b/ })).toBeTruthy();
+    expect(within(tabs).queryByRole('tab', { name: /^Scheduling\b/ })).toBeNull();
+    expect(within(tabs).queryByRole('tab', { name: /^Jobs\b/ })).toBeNull();
+    expect(screen.getByText('Learning momentum')).toBeTruthy();
+  });
+
+  it('renders ERP-specific guest gate when opening /profile?mode=erp signed out', () => {
+    auth.state.isAnonymous = true;
+    auth.state.profile = null;
+    window.history.replaceState(null, '', '/profile?mode=erp');
+    render(<ProfilePage />);
+
+    expect(screen.getByText('Sign in to manage your ERP account.')).toBeTruthy();
+    expect(screen.queryByText('Keep your learning with Pro')).toBeNull();
   });
 });

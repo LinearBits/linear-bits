@@ -69,7 +69,9 @@ var feedbackConcernRules = []feedbackTopicRule{
 var criticalFeedbackPattern = regexp.MustCompile(`(?i)\b(data loss|lost my (work|progress)|account takeover|security breach|payment charged twice|cannot sign in|can't sign in)\b`)
 
 func feedbackFeature(record feedbackRecord) string {
-	parts := append([]string{record.TargetType, record.TargetLabel, record.Subject, record.Message}, record.Tags...)
+	parts := make([]string, 0, 4+len(record.Tags))
+	parts = append(parts, record.TargetType, record.TargetLabel, record.Subject, record.Message)
+	parts = append(parts, record.Tags...)
 	text := strings.Join(parts, " ")
 	for _, rule := range feedbackFeatureRules {
 		if rule.Pattern.MatchString(text) {
@@ -89,15 +91,17 @@ func feedbackFeature(record feedbackRecord) string {
 	return "General"
 }
 
-func feedbackTopic(record feedbackRecord) string {
-	parts := append([]string{record.Subject, record.Message}, record.Tags...)
+func feedbackTopic(record feedbackRecord, feature string) string {
+	parts := make([]string, 0, 2+len(record.Tags))
+	parts = append(parts, record.Subject, record.Message)
+	parts = append(parts, record.Tags...)
 	text := strings.Join(parts, " ")
 	for _, rule := range feedbackConcernRules {
 		if rule.Pattern.MatchString(text) {
 			return rule.Topic
 		}
 	}
-	return feedbackFeature(record)
+	return feature
 }
 
 func feedbackSignalKind(kind string) string {
@@ -135,8 +139,8 @@ func feedbackTopics(records []feedbackRecord, from, to time.Time) ([]feedbackCou
 		if record.CreatedAt.Before(from.Add(-(to.Sub(from)))) || !record.CreatedAt.Before(to) {
 			continue
 		}
-		topic := feedbackTopic(record)
 		feature := feedbackFeature(record)
+		topic := feedbackTopic(record, feature)
 		kind := feedbackSignalKind(record.Kind)
 		key := kind + "\x00" + topic + "\x00" + feature
 		signal := signals[key]

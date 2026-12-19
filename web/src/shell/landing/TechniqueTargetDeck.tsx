@@ -14,6 +14,7 @@ import type { LandingViewerState } from './useLandingViewerState';
 
 interface TargetTierSpec {
   readonly tier: string;
+  readonly tintClass: string;
   readonly bar: string;
   readonly focus: string;
   readonly eliminates: string;
@@ -24,6 +25,7 @@ interface TargetTierSpec {
 const TARGET_SPECS: readonly TargetTierSpec[] = [
   {
     tier: 'SWE I / II',
+    tintClass: 'lb-tint-pill--emerald',
     bar: 'Coding & Language Speed',
     focus:
       'Recognize core array, tree, graph, and DP invariants in the first two minutes and translate cleanly into Python, Go, or Java.',
@@ -33,6 +35,7 @@ const TARGET_SPECS: readonly TargetTierSpec[] = [
   },
   {
     tier: 'Senior SWE',
+    tintClass: 'lb-tint-pill--sky',
     bar: 'Invariants, Architecture & Fluency',
     focus:
       'Defend time/space trade-offs, design distributed storage and rate limiters, and pass language-specific concurrency and SQL probes.',
@@ -42,6 +45,7 @@ const TARGET_SPECS: readonly TargetTierSpec[] = [
   },
   {
     tier: 'Staff / Principal',
+    tintClass: 'lb-tint-pill--violet',
     bar: 'Failure Modes & Incident Triage',
     focus:
       'Diagnose cascading production incidents, capacity bottlenecks, lock contention, and cross-service consistency under timed rubrics.',
@@ -69,13 +73,13 @@ export function TechniqueTargetDeck({ viewer }: { readonly viewer: LandingViewer
           <article className="lb-card flex flex-col justify-between gap-4 p-4 sm:p-5">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-accent">
-                  <Brain className="size-3.5" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-accent whitespace-nowrap">
+                  <Brain className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>Visual Paradox &amp; Room</span>
                 </span>
                 {districtCount > 0 && (
-                  <span className="font-mono text-xs text-foreground-lighter">
-                    BigO City · {countLabel(districtCount, 'district')}
+                  <span className="font-mono text-xs text-foreground-lighter whitespace-nowrap">
+                    {countLabel(districtCount, 'district')}
                   </span>
                 )}
               </div>
@@ -175,18 +179,18 @@ export function TechniqueTargetDeck({ viewer }: { readonly viewer: LandingViewer
                 schedule.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 border-t border-border-muted pt-3 text-xs">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border-muted pt-3 text-xs">
               <LandingLink
                 href="/learn/studio"
-                className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-accent whitespace-nowrap hover:underline"
               >
-                <span>Launch Code Studio</span>
+                <span>Code Studio</span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </LandingLink>
               {viewer.canOpenDojo && (
                 <LandingLink
                   href="/learn/dojo"
-                  className="inline-flex items-center gap-1 font-medium text-foreground-light hover:text-foreground"
+                  className="inline-flex items-center gap-1 font-medium text-foreground-light whitespace-nowrap hover:text-foreground"
                 >
                   <Gamepad2 className="size-3.5" aria-hidden="true" />
                   <span>Game Dojos →</span>
@@ -195,7 +199,7 @@ export function TechniqueTargetDeck({ viewer }: { readonly viewer: LandingViewer
               {viewer.canOpenPlans && (
                 <LandingLink
                   href="/learn/plans"
-                  className="font-medium text-foreground-light hover:text-foreground"
+                  className="font-medium text-foreground-light whitespace-nowrap hover:text-foreground"
                 >
                   Company Loops →
                 </LandingLink>
@@ -220,18 +224,22 @@ export function TechniqueTargetDeck({ viewer }: { readonly viewer: LandingViewer
 
           <div className="grid divide-y divide-border-muted md:grid-cols-3 md:divide-x md:divide-y-0">
             {TARGET_SPECS.map((spec) => (
-              <div key={spec.tier} className="flex flex-col justify-between gap-3 p-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-foreground">{spec.tier}</span>
-                    <span className="rounded border border-border-default bg-surface-75 px-2 py-0.5 text-xs font-medium text-foreground-light">
-                      {spec.bar}
-                    </span>
+              <div key={spec.tier} className="flex flex-col gap-3 p-4">
+                <div className="flex flex-1 flex-col justify-between gap-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-foreground whitespace-nowrap">
+                        {spec.tier}
+                      </span>
+                      <span className={`lb-tint-pill text-xs font-medium ${spec.tintClass}`}>
+                        {spec.bar}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-foreground-light">{spec.focus}</p>
                   </div>
-                  <p className="text-xs leading-relaxed text-foreground-light">{spec.focus}</p>
-                  <p className="flex items-start gap-1.5 rounded border border-border-muted bg-surface-75 p-2 text-xs text-foreground-light">
+                  <p className="flex items-start gap-1.5 rounded-md border border-border-muted bg-surface-75 p-2.5 text-xs text-foreground-light">
                     <ShieldAlert
-                      className="mt-0.5 size-3.5 shrink-0 text-accent"
+                      className="mt-0.5 size-3.5 shrink-0 text-[var(--tint-amber)]"
                       aria-hidden="true"
                     />
                     <span>

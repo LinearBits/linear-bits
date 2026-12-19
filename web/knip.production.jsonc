@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": [
+    "src/main.tsx!",
+    "src/App.tsx!",
+    "src/**/*.route.ts!",
+    "server/judge/judgeHarness.entry.ts!",
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}!",
+    "!src/**/*.test.{ts,tsx}!",
+    "!src/**/*.spec.{ts,tsx}!",
+    "!src/**/*.testSupport.{ts,tsx}!",
+    "!src/**/__templates__/**!",
+    "!src/**/_generated/**!",
+  ],
+  "ignore": [
+    "src/content/_generated/**",
+    "src/plugins/_generated/**",
+    "src/lib/_generated/**",
+    "src/**/*.generated.ts",
+    "src/**/__fixtures__/**",
+    "src/**/test/**",
+    "src/surfaces/learning/learn/dashboard/analytics/**",
+    "src/surfaces/learning/learn/studio/notebook/scribble/specs/**",
+    "src/platform/api/queries/__templates/**",
+  ],
+  "ignoreBinaries": ["go", "gofmt", "serve", "uv"],
+}

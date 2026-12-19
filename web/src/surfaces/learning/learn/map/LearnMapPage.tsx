@@ -14,7 +14,6 @@ import {
   subscribeAppUrl,
 } from '@/lib/navigation/appRoute';
 import { useBackendStatus } from '@/lib/network/useBackendStatus';
-import { useAuthOptional } from '@/platform/session/authContext';
 import { useLockHold } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -25,7 +24,12 @@ import { IssueTrackCredentialButton } from './IssueTrackCredentialButton';
 import { AddToBoardButton } from '@/components/shared/surfaceSlots';
 import { OrbitButton } from '@/surfaces/learning/learn/orbit/OrbitButton';
 import type { MapCardData, MapCardFlowNode, MapGraph } from '@/domain/learn/mapTypes';
-import { readMapChapterId, readMapCourseId } from '@/lib/navigation/learnMapRoute';
+import {
+  readMapChapterId,
+  readMapCourseId,
+  readMapRootView,
+  type MapRootView,
+} from '@/lib/navigation/learnMapRoute';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
 import { ensureLearnStudioCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
@@ -37,7 +41,6 @@ import type { Course, Item } from '@/content/types';
 import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { useLiveTaxonomy } from '@/content/taxonomyLive';
 import { useContentTracks } from '@/content/taxonomy';
-import { CoursesDashboard } from '@/surfaces/learning/learn/courses/CoursesDashboard';
 import { CourseSyllabus } from '@/surfaces/learning/learn/courses/CourseSyllabus';
 import { CourseTopicsPage } from '@/surfaces/learning/learn/courses/CourseTopicsPage';
 import { useLastActivity } from '@/surfaces/learning/learn/courses/useLastActivity';
@@ -49,11 +52,9 @@ import {
   summarizeTrack,
   topicsByTrack,
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
-import { ArrowLeft } from 'lucide-react';
-import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
-import { LearnMapViewSwitcher, readMapRootView, type MapRootView } from './LearnMapViewSwitcher';
-import { SkillRoadmapView } from './SkillRoadmapView';
-import { PatternFlowchartView } from './PatternFlowchartView';
+import { Compass } from 'lucide-react';
+import { WorkspacePageHeader } from '@linearbits/design';
+import { CourseAtlas } from './CourseAtlas';
 
 void ensureLearnStudioCssLoaded();
 
@@ -136,11 +137,8 @@ export function LearnMapPage() {
   const { catalog, source, loading, error, refresh } = useCatalog();
   const { health } = useBackendStatus();
   const inputs = useMapGraphInputs();
-  const auth = useAuthOptional();
-  const guest = Boolean(!auth?.profile || auth.isAnonymous);
   useCourseCompletionLatch(catalog.courses, inputs.isComplete, source === 'api');
-  const { enterLearn, enterBrowse, enterExperiments, openProblem, openProblemFromMap } =
-    useWorkspaceNavigation();
+  const { enterExperiments, openProblem, openProblemFromMap } = useWorkspaceNavigation();
   const lockHold = useLockHold();
   const priceSheet = useTokenPriceSheet();
   const atlasSubtitle =
@@ -228,6 +226,8 @@ export function LearnMapPage() {
       () =>
         missingCourse || unresolvedCourse
           ? {
+              // Keep the server-rendered course shell intact while the catalog loads.
+              enabled: !waitingForCourse,
               title: missingCourse ? 'Page not found · LinearBits' : 'Course map · LinearBits',
               robots: 'noindex,nofollow' as const,
             }
@@ -238,7 +238,16 @@ export function LearnMapPage() {
               course: course ?? (track ? trackAsCourse(track, trackTopics) : undefined),
               ...(seoParent ? { parent: seoParent } : {}),
             }),
-      [atlasCourses, course, track, trackTopics, seoParent, missingCourse, unresolvedCourse],
+      [
+        atlasCourses,
+        course,
+        track,
+        trackTopics,
+        seoParent,
+        missingCourse,
+        unresolvedCourse,
+        waitingForCourse,
+      ],
     ),
   );
   // Tab strip reads this — course name when drilled in, otherwise the map itself.
@@ -261,10 +270,12 @@ export function LearnMapPage() {
   }, []);
 
   const navigate = useCallback(
-    (next: string | null, parentCourse?: string) => {
+    (next: string | null, parentCourse?: string, targetChapter?: string) => {
       const root = pagePath('course');
       const params = new URLSearchParams(location.search);
       params.delete('chapter');
+      params.delete('view');
+      if (targetChapter) params.set('chapter', targetChapter);
       const search = params.size ? `?${params}` : '';
       const depth: unknown = history.state?.[ATLAS_DEPTH];
       const atlasDepth =
@@ -468,7 +479,6 @@ export function LearnMapPage() {
   if (track && trackSummary) {
     return (
       <div className="flex h-full w-full min-h-0 flex-col bg-studio">
-        <LearnClusterBar cluster="courses" activeTab="map" extraCrumbs={[{ label: track.title }]} />
         <div className="min-h-0 flex-1 overflow-y-auto">
           <CourseTopicsPage
             key={track.id}
@@ -487,43 +497,24 @@ export function LearnMapPage() {
   if (!course) {
     return (
       <div className="flex h-full w-full min-h-0 flex-col bg-studio">
-        <LearnClusterBar
-          cluster="courses"
-          activeTab="map"
-          actions={<LearnMapViewSwitcher value={rootView} onChange={selectRootView} />}
+        <WorkspacePageHeader
+          containerSize="full"
+          icon={<Compass className="h-4 w-4" aria-hidden />}
+          title="Courses"
+          subtitle={atlasSubtitle}
         />
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {rootView === 'roadmap' ? (
-            <SkillRoadmapView
-              onOpenProblem={(itemId) => openProblem(itemId, { returnToLibrary: false })}
-              onOpenCourse={(id) => navigate(id)}
-            />
-          ) : rootView === 'flowchart' ? (
-            <PatternFlowchartView
-              onOpenProblem={(itemId) => openProblem(itemId, { returnToLibrary: false })}
-              onJumpToRoadmapTopic={() => selectRootView('roadmap')}
-            />
-          ) : (
-            <CoursesDashboard
-              courses={catalog.courses}
-              inputs={inputs}
-              accessLine={atlasSubtitle}
-              labs={import.meta.env.DEV && isExperimentsEnabled() ? labs : NO_LABS}
-              onOpenCourse={(id) => navigate(id)}
-              onOpenItem={onOpenItem}
-              onOpenLab={enterExperiments}
-              leading={
-                <button
-                  type="button"
-                  className="courses-link"
-                  onClick={() => (guest ? enterBrowse() : enterLearn())}
-                >
-                  <ArrowLeft size={14} aria-hidden="true" />
-                  {guest ? 'Library' : 'My Learning'}
-                </button>
-              }
-            />
-          )}
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <CourseAtlas
+            courses={catalog.courses}
+            inputs={inputs}
+            initialView={rootView}
+            labs={import.meta.env.DEV && isExperimentsEnabled() ? labs : NO_LABS}
+            onViewChange={selectRootView}
+            onOpenCourse={(id, targetChapter) => navigate(id, undefined, targetChapter)}
+            onOpenItem={onOpenItem}
+            onOpenProblem={(itemId) => openProblem(itemId, { returnToLibrary: false })}
+            onOpenLab={enterExperiments}
+          />
         </div>
       </div>
     );
@@ -531,22 +522,6 @@ export function LearnMapPage() {
 
   return (
     <div className="flex h-full w-full min-h-0 flex-col bg-studio">
-      <LearnClusterBar
-        cluster="courses"
-        activeTab="map"
-        extraCrumbs={[
-          ...(parentCourse
-            ? [
-                {
-                  label: parentCourse.title,
-                  href: `${pagePath('course')}/${encodeURIComponent(parentCourse.id)}`,
-                  onClick: () => openParent(parentCourse.id),
-                },
-              ]
-            : []),
-          { label: course.title },
-        ]}
-      />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {courseSummary ? (
           <CourseSyllabus

@@ -26,10 +26,11 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = 'v3';
+const VERSION = 'v5';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const outDir = join(root, 'public', 'assets', 'email', VERSION);
-const castDir = join(root, 'public', 'assets', 'city-cast');
+const assetsDir = join(root, 'public', 'assets');
+const castDir = join(assetsDir, 'city-cast');
 
 // Brand palette — docs/brand/README.md, plus the og-image gold.
 const C = {
@@ -49,6 +50,9 @@ const C = {
 // backend/shared/mail/art.go), drawn at 2x.
 const HERO_W = 1200;
 const HERO_H = 400;
+// Inline miniature diorama & illustration plates render at 520x292 CSS (16:9), drawn at 2x.
+const SCENE_W = 1040;
+const SCENE_H = 585;
 // The skyline band closing every card: 600x64 CSS.
 const BAND_W = 1200;
 const BAND_H = 128;
@@ -59,7 +63,8 @@ const NAV = 40;
 const ICON = 96;
 // Image weight does not count toward Gmail's 102 KB clip, but every hero
 // downloads on open over mobile data.
-const MAX_HERO_BYTES = 150 * 1024;
+const MAX_HERO_BYTES = 160 * 1024;
+const MAX_SCENE_BYTES = 160 * 1024;
 
 /**
  * Portrait crops inside the 512px city-cast stills: a square above the baked
@@ -67,12 +72,14 @@ const MAX_HERO_BYTES = 150 * 1024;
  */
 const CAST = {
   buffer: { x: 96, y: 14, s: 320 },
+  bitty: { x: 96, y: 14, s: 320 },
   leo: { x: 96, y: 14, s: 320 },
   dex: { x: 76, y: 0, s: 360 },
   tya: { x: 96, y: 14, s: 320 },
   gigabyte: { x: 111, y: 100, s: 290 },
   bruno: { x: 96, y: 14, s: 320 },
   link: { x: 96, y: 14, s: 320 },
+  h: { x: 96, y: 14, s: 320 },
   quest: { x: 96, y: 14, s: 320 },
   ness: { x: 96, y: 14, s: 320 },
 };
@@ -328,6 +335,85 @@ const motifs = {
       <rect x="556" y="130" width="90" height="56" rx="10" fill="${C.green}" opacity="0.5"/>
       <rect x="656" y="130" width="90" height="56" rx="10" fill="${C.gold}" opacity="0.5"/>
       <path d="M456 280 L520 246 L580 262 L650 214 L744 226" fill="none" stroke="${C.green}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
+  // Interactive Interview Canvas / System Design whiteboard with connected architecture nodes and a live cursor.
+  whiteboard: `<rect x="396" y="88" width="408" height="228" rx="24" fill="${C.tile2}" stroke="${C.ink}" stroke-width="7"/>
+      <rect x="424" y="120" width="96" height="56" rx="12" fill="${C.deep}" stroke="${C.teal}" stroke-width="5"/>
+      <rect x="552" y="120" width="96" height="56" rx="12" fill="${C.deep}" stroke="${C.green}" stroke-width="5"/>
+      <rect x="680" y="120" width="96" height="56" rx="12" fill="${C.deep}" stroke="${C.gold}" stroke-width="5"/>
+      <rect x="488" y="226" width="108" height="56" rx="12" fill="${C.deep}" stroke="${C.ink}" stroke-opacity="0.7" stroke-width="5"/>
+      <rect x="636" y="226" width="108" height="56" rx="12" fill="${C.deep}" stroke="${C.teal}" stroke-width="5"/>
+      <path d="M520 148 H552 M648 148 H680 M600 176 V202 H542 V226 M600 202 H690 V226" fill="none" stroke="${C.ink}" stroke-opacity="0.75" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="472" cy="148" r="10" fill="${C.teal}"/>
+      <circle cx="600" cy="148" r="10" fill="${C.green}"/>
+      <circle cx="728" cy="148" r="10" fill="${C.gold}"/>
+      <path d="M744 246 L760 294 L772 274 L794 268 Z" fill="${C.green}" stroke="${C.tile}" stroke-width="4" stroke-linejoin="round"/>
+      ${bit(354, 114, 20, C.teal)}${bit(828, 108, 22, C.gold)}${bit(820, 270, 18, C.green)}`,
+  // Interactive Coding Challenge terminal window with syntax bars and complexity target pill.
+  challenge: `<rect x="404" y="92" width="392" height="222" rx="22" fill="${C.tile2}" stroke="${C.ink}" stroke-width="7"/>
+      <rect x="404" y="92" width="392" height="44" rx="22" fill="${C.deep}"/>
+      <rect x="404" y="116" width="392" height="20" fill="${C.deep}"/>
+      <circle cx="436" cy="114" r="7" fill="${C.coral}"/>
+      <circle cx="460" cy="114" r="7" fill="${C.gold}"/>
+      <circle cx="484" cy="114" r="7" fill="${C.green}"/>
+      <rect x="438" y="162" width="110" height="14" rx="7" fill="${C.teal}"/>
+      <rect x="562" y="162" width="76" height="14" rx="7" fill="${C.ink}" opacity="0.55"/>
+      <rect x="466" y="194" width="154" height="14" rx="7" fill="${C.green}"/>
+      <rect x="634" y="194" width="64" height="14" rx="7" fill="${C.gold}"/>
+      <rect x="466" y="226" width="120" height="14" rx="7" fill="${C.ink}" opacity="0.45"/>
+      <rect x="438" y="258" width="90" height="14" rx="7" fill="${C.teal}" opacity="0.7"/>
+      <circle cx="754" cy="272" r="46" fill="${C.green}" stroke="${C.tile}" stroke-width="8"/>
+      <path d="M740 254 L774 272 L740 290 Z" fill="${C.tile}"/>
+      ${bit(360, 260, 20, C.gold)}${bit(816, 118, 20, C.teal)}`,
+  // Memory Room glowing arched portal with stepping bits and spatial landmarks.
+  memory: `<circle cx="600" cy="204" r="146" fill="none" stroke="${C.gold}" stroke-opacity="0.22" stroke-width="3" stroke-dasharray="6 14"/>
+      <path d="M510 318 V164 C510 112 550 76 600 76 C650 76 690 112 690 164 V318 Z" fill="${C.tile2}" stroke="${C.ink}" stroke-width="8"/>
+      <path d="M538 318 V170 C538 134 566 106 600 106 C634 106 662 134 662 170 V318 Z" fill="${C.gold}" opacity="0.88"/>
+      <path d="M562 318 L592 214 H608 L638 318 Z" fill="${C.tile}" opacity="0.22"/>
+      <path d="M446 318 H754" stroke="${C.ink}" stroke-width="8" stroke-linecap="round"/>
+      ${bit(438, 250, 28, C.teal)}${bit(466, 198, 24, C.green)}${bit(724, 232, 26, C.teal)}
+      <path d="M742 126 l8 -18 l8 18 l18 8 l-18 8 l-8 18 l-8 -18 l-18 -8 Z" fill="${C.gold}"/>`,
+  // Problem Dojo concentric target rings with lightning bolt core.
+  dojo: `<circle cx="600" cy="200" r="126" fill="${C.tile2}" stroke="${C.ink}" stroke-width="8"/>
+      <circle cx="600" cy="200" r="88" fill="none" stroke="${C.teal}" stroke-width="7"/>
+      <circle cx="600" cy="200" r="50" fill="${C.deep}" stroke="${C.green}" stroke-width="7"/>
+      <path d="M610 144 L574 206 H602 L590 256 L628 192 H600 Z" fill="${C.gold}" stroke="${C.tile}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M600 54 V84 M600 316 V346 M454 200 H484 M716 200 H746" stroke="${C.ink}" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round"/>
+      ${bit(442, 102, 22, C.teal)}${bit(738, 276, 22, C.green)}`,
+  // Milestone Celebration trophy cup with rising constellation stars and gold burst.
+  milestone: `<circle cx="600" cy="196" r="138" fill="none" stroke="${C.gold}" stroke-opacity="0.26" stroke-width="3" stroke-dasharray="5 12"/>
+      <path d="M528 112 H672 V174 C672 222 640 252 600 252 C560 252 528 222 528 174 Z" fill="${C.gold}" stroke="${C.ink}" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M528 134 H488 C488 182 504 204 532 204" fill="none" stroke="${C.ink}" stroke-width="8" stroke-linecap="round"/>
+      <path d="M672 134 H712 C712 182 696 204 668 204" fill="none" stroke="${C.ink}" stroke-width="8" stroke-linecap="round"/>
+      <rect x="586" y="252" width="28" height="38" fill="${C.teal}" stroke="${C.ink}" stroke-width="6"/>
+      <rect x="544" y="290" width="112" height="24" rx="10" fill="${C.tile2}" stroke="${C.ink}" stroke-width="7"/>
+      <path d="M600 148 l10 20 l22 3 l-16 15 l4 22 l-20 -11 l-20 11 l4 -22 l-16 -15 l22 -3 Z" fill="${C.tile}"/>
+      ${bit(446, 102, 20, C.green)}${bit(738, 108, 22, C.teal)}${bit(754, 246, 18, C.gold)}`,
+  // Pattern Similarity kinship constellation: one anchor problem unlocking connected twin nodes.
+  similarity: `<circle cx="600" cy="200" r="144" fill="none" stroke="${C.teal}" stroke-opacity="0.24" stroke-width="3" stroke-dasharray="6 12"/>
+      <path d="M600 200 L470 128 M600 200 L740 124 M600 200 L734 274 M600 200 L468 272" stroke="${C.teal}" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="600" cy="200" r="46" fill="${C.gold}" stroke="${C.ink}" stroke-width="7"/>
+      <circle cx="600" cy="200" r="16" fill="${C.tile}"/>
+      <circle cx="470" cy="128" r="28" fill="${C.tile2}" stroke="${C.green}" stroke-width="6"/>
+      <circle cx="740" cy="124" r="28" fill="${C.tile2}" stroke="${C.teal}" stroke-width="6"/>
+      <circle cx="734" cy="274" r="28" fill="${C.tile2}" stroke="${C.green}" stroke-width="6"/>
+      <circle cx="468" cy="272" r="28" fill="${C.tile2}" stroke="${C.teal}" stroke-width="6"/>
+      <circle cx="470" cy="128" r="9" fill="${C.green}"/><circle cx="740" cy="124" r="9" fill="${C.teal}"/>
+      <circle cx="734" cy="274" r="9" fill="${C.green}"/><circle cx="468" cy="272" r="9" fill="${C.teal}"/>`,
+  // Three-frame step-by-step Visual Replay filmstrip with active highlight and play head.
+  animation: `<rect x="380" y="114" width="136" height="172" rx="18" fill="${C.tile2}" stroke="${C.ink}" stroke-opacity="0.45" stroke-width="5"/>
+      <rect x="532" y="96" width="144" height="208" rx="20" fill="${C.tile2}" stroke="${C.green}" stroke-width="7"/>
+      <rect x="692" y="114" width="136" height="172" rx="18" fill="${C.tile2}" stroke="${C.ink}" stroke-opacity="0.45" stroke-width="5"/>
+      <rect x="406" y="218" width="24" height="44" rx="5" fill="${C.teal}" opacity="0.5"/>
+      <rect x="438" y="188" width="24" height="74" rx="5" fill="${C.teal}" opacity="0.7"/>
+      <rect x="470" y="204" width="24" height="58" rx="5" fill="${C.teal}" opacity="0.5"/>
+      <rect x="558" y="220" width="26" height="56" rx="6" fill="${C.teal}"/>
+      <rect x="592" y="160" width="26" height="116" rx="6" fill="${C.gold}"/>
+      <rect x="626" y="186" width="26" height="90" rx="6" fill="${C.green}"/>
+      <rect x="718" y="228" width="24" height="34" rx="5" fill="${C.teal}" opacity="0.5"/>
+      <rect x="750" y="198" width="24" height="64" rx="5" fill="${C.green}" opacity="0.75"/>
+      <rect x="782" y="170" width="24" height="92" rx="5" fill="${C.gold}" opacity="0.8"/>
+      <circle cx="604" cy="128" r="18" fill="${C.green}"/>
+      <path d="M598 120 L614 128 L598 136 Z" fill="${C.tile}"/>`,
 };
 
 /**
@@ -342,7 +428,7 @@ const heroes = {
   billing: { accent: C.teal, motif: 'billing' },
   alert: { accent: C.gold, motif: 'alert' },
   report: { accent: C.cyan, motif: 'report' },
-  welcome: { accent: C.gold, motif: 'progress' },
+  welcome: { accent: C.gold, motif: 'doorway' },
   gift: { accent: C.gold, motif: 'gift' },
   jobs: { accent: C.green, motif: 'jobs' },
   digest: { accent: C.teal, motif: 'digest' },
@@ -350,7 +436,123 @@ const heroes = {
   calendar: { accent: C.green, motif: 'calendar' },
   learn: { accent: C.teal, motif: 'graph' },
   progress: { accent: C.green, motif: 'progress' },
+  whiteboard: { accent: C.green, motif: 'whiteboard' },
+  challenge: { accent: C.gold, motif: 'challenge' },
+  memory: { accent: C.gold, motif: 'memory' },
+  dojo: { accent: C.coral, motif: 'dojo' },
+  milestone: { accent: C.gold, motif: 'milestone' },
+  similarity: { accent: C.teal, motif: 'similarity', cast: 'dex' },
+  animation: { accent: C.green, motif: 'animation', cast: 'leo' },
 };
+
+async function drawCharactersHero(raster) {
+  const [leoHref, nessHref, brunoHref] = await Promise.all([
+    portraitHref('leo', raster),
+    portraitHref('ness', raster),
+    portraitHref('bruno', raster),
+  ]);
+  const medallion = (id, href, cx, cy, r, ringColor) => `
+    <circle cx="${cx}" cy="${cy}" r="${r + 16}" fill="${ringColor}" opacity="0.12"/>
+    <circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="${C.tile2}"/>
+    ${portrait(id, cx, cy, r, href, `cast-${id}`)}
+    <circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="none" stroke="${C.ink}" stroke-width="5"/>
+    <circle cx="${cx}" cy="${cy}" r="${r + 7}" fill="none" stroke="${ringColor}" stroke-width="3.5"/>`;
+  return heroFrame(
+    C.gold,
+    `${medallion('leo', leoHref, 360, 204, 92, C.teal)}
+     ${medallion('ness', nessHref, 600, 192, 112, C.gold)}
+     ${medallion('bruno', brunoHref, 840, 204, 92, C.green)}
+     ${bit(228, 110, 22, C.teal)}${bit(948, 266, 22, C.gold)}`,
+    { climb: 4 },
+  );
+}
+
+/**
+ * Framed hero banner cropped from an authentic handcrafted LinearBits miniature
+ * diorama still, blended cleanly into the dark brand frame.
+ */
+async function drawRoomDioramaHero(raster) {
+  const rel = 'landing/two-sum-sorted-room-1536.webp';
+  let href = `../../${rel}`;
+  if (raster) {
+    const buf = await sharp(join(assetsDir, rel))
+      .resize(HERO_W, HERO_H, { fit: 'cover', position: 'centre' })
+      .jpeg({ quality: 88, mozjpeg: true })
+      .toBuffer();
+    href = `data:image/jpeg;base64,${buf.toString('base64')}`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${HERO_W}" height="${HERO_H}" viewBox="0 0 ${HERO_W} ${HERO_H}">
+  <defs>
+    <linearGradient id="v" x1="0" y1="0" x2="0" y2="${HERO_H}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="${C.tile}" stop-opacity="0.22"/>
+      <stop offset="0.6" stop-color="${C.tile}" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="${C.tile}" stop-opacity="0.62"/>
+    </linearGradient>
+  </defs>
+  <rect width="${HERO_W}" height="${HERO_H}" fill="${C.tile}"/>
+  <image href="${href}" x="0" y="0" width="${HERO_W}" height="${HERO_H}" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="${HERO_W}" height="${HERO_H}" fill="url(#v)"/>
+</svg>`;
+}
+
+/**
+ * Inline 16:9 handcrafted illustration & diorama scene plates embedded inside
+ * Memory Room, Pattern Similarity, Character Guide, and Visual Animation emails.
+ */
+const scenes = {
+  'two-sum-room': { file: 'landing/two-sum-sorted-room-1536.webp', bg: C.tile, fit: 'cover' },
+  'linked-list-cycle': {
+    file: 'two-pointer-memory-class/linked-list-cycle.webp',
+    bg: C.tile,
+    fit: 'cover',
+  },
+  'trap-rain-water': {
+    file: 'two-pointer-memory-class/prep-arrays-trap-rain-water.webp',
+    bg: C.tile,
+    fit: 'cover',
+  },
+  'lca-tree': { file: 'scene-book/binary-lca-two-reports-meet.webp', bg: C.tile, fit: 'cover' },
+  'sliding-window': {
+    file: 'onboarding/goal-curious-sliding-window.webp',
+    bg: '#f7faf9',
+    fit: 'contain',
+  },
+  'morris-inorder': {
+    file: 'memory-language/guide/morris-inorder-v1.webp',
+    bg: C.tile,
+    fit: 'cover',
+  },
+  'complexity-logn': {
+    file: 'complexity-stairs/professor-quest-o-log-n-leaps.webp',
+    bg: '#f4f2ee',
+    fit: 'cover',
+  },
+  'bfs-gigabyte': { file: 'landing/hero-bfs-gigabyte.jpg', bg: C.tile, fit: 'cover' },
+};
+
+async function buildScenePlate(key, cfg) {
+  const srcPath = join(assetsDir, cfg.file);
+  const outJpg = join(outDir, `scene-${key}.jpg`);
+  const outSvg = join(outDir, `scene-${key}.svg`);
+  const img = sharp(srcPath).resize(SCENE_W, SCENE_H, {
+    fit: cfg.fit,
+    background: cfg.bg,
+    position: 'centre',
+  });
+  await img.flatten({ background: cfg.bg }).jpeg({ quality: 82, mozjpeg: true }).toFile(outJpg);
+  const { size } = statSync(outJpg);
+  if (size > MAX_SCENE_BYTES) {
+    throw new Error(
+      `scene-${key}.jpg is ${(size / 1024).toFixed(0)} KiB; limit is ${MAX_SCENE_BYTES / 1024} KiB`,
+    );
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SCENE_W}" height="${SCENE_H}" viewBox="0 0 ${SCENE_W} ${SCENE_H}">
+  <rect width="${SCENE_W}" height="${SCENE_H}" fill="${cfg.bg}"/>
+  <image href="../../${cfg.file}" width="${SCENE_W}" height="${SCENE_H}" preserveAspectRatio="${cfg.fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice'}"/>
+</svg>\n`;
+  writeFileSync(outSvg, svg);
+  return size;
+}
 
 async function drawHero(key, raster) {
   const h = heroes[key];
@@ -507,7 +709,38 @@ total += await rasterize('hero-update', update, update, HERO_W, HERO_H, {
   maxBytes: MAX_HERO_BYTES,
   jpeg: true,
 });
-const avatars = ['buffer', 'leo', 'link', 'tya', 'gigabyte', 'bruno', 'dex', 'quest', 'ness'];
+total += await rasterize(
+  'hero-characters',
+  await drawCharactersHero(false),
+  await drawCharactersHero(true),
+  HERO_W,
+  HERO_H,
+  { maxBytes: MAX_HERO_BYTES, jpeg: true },
+);
+total += await rasterize(
+  'hero-room',
+  await drawRoomDioramaHero(false),
+  await drawRoomDioramaHero(true),
+  HERO_W,
+  HERO_H,
+  { maxBytes: MAX_HERO_BYTES, jpeg: true },
+);
+for (const [key, cfg] of Object.entries(scenes)) {
+  total += await buildScenePlate(key, cfg);
+}
+const avatars = [
+  'buffer',
+  'bitty',
+  'leo',
+  'link',
+  'tya',
+  'gigabyte',
+  'bruno',
+  'dex',
+  'quest',
+  'ness',
+  'h',
+];
 for (const id of avatars) {
   total += await rasterize(
     `avatar-${id}`,
@@ -529,5 +762,5 @@ for (const [key, [accent, glyph]] of Object.entries(icons)) {
 }
 total += await rasterize('mark', mark(), mark(), 128, 128, { maxBytes: 16 * 1024 });
 console.log(
-  `email art ${VERSION}: ${Object.keys(heroes).length + 1} heroes, ${avatars.length + 1} avatars, band, ${Object.keys(icons).length} icons, mark (${(total / 1024).toFixed(0)} KiB)`,
+  `email art ${VERSION}: ${Object.keys(heroes).length + 3} heroes, ${Object.keys(scenes).length} scenes, ${avatars.length + 1} avatars, band, ${Object.keys(icons).length} icons, mark (${(total / 1024).toFixed(0)} KiB)`,
 );

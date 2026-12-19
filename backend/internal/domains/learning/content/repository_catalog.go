@@ -16,6 +16,13 @@ func (r *Repository) ContentCatalog(ctx context.Context) ([]ContentCourse, error
 	return r.buildCatalog(ctx, false)
 }
 
+// CachedPublicCatalog returns the public catalog through the handler's
+// singleflight TTL cache so internal callers (such as MCP) avoid rebuilding
+// the full course tree from Postgres on every request.
+func (h *Handler) CachedPublicCatalog(ctx context.Context) ([]ContentCourse, error) {
+	return h.loadPublicCatalog(ctx)
+}
+
 func (r *Repository) AdminContentCatalog(ctx context.Context) ([]ContentCourse, error) {
 	return r.buildCatalog(ctx, true)
 }

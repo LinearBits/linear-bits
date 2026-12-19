@@ -1,10 +1,14 @@
 // @vitest-environment happy-dom
 import { StrictMode } from 'react';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_ROOM_HREF, hasWelcomeDockRequest } from './freeRoom';
 
-const nav = { navigateToAppUrl: vi.fn() };
+const nav = {
+  navigateToAppUrl: vi.fn(),
+  enterCourseMap: vi.fn(),
+  enterPlans: vi.fn(),
+};
 vi.mock('@/store/workspace', () => ({
   useWorkspaceNavigation: () => nav,
   useOptionalWorkspaceNavigation: () => nav,
@@ -17,10 +21,12 @@ describe('OnboardingPage (/start)', () => {
     localStorage.clear();
     sessionStorage.clear();
     nav.navigateToAppUrl.mockReset();
+    nav.enterCourseMap.mockReset();
+    nav.enterPlans.mockReset();
   });
 
-  it.each(['/start', '/start#room', '/start#done', '/start?pattern=bfs#room', '/start?pace=month'])(
-    'forwards %s to the free room with the welcome dock asked for',
+  it.each(['/start#room', '/start#done', '/start?pattern=bfs#room'])(
+    'forwards deep link %s straight to the free room with the welcome dock asked for',
     (url) => {
       history.replaceState(null, '', url);
       render(<OnboardingPage />);
@@ -31,7 +37,7 @@ describe('OnboardingPage (/start)', () => {
     },
   );
 
-  it('forwards the same way under StrictMode', () => {
+  it('forwards deep links the same way under StrictMode', () => {
     history.replaceState(null, '', '/start#room');
     render(
       <StrictMode>
@@ -42,5 +48,28 @@ describe('OnboardingPage (/start)', () => {
     for (const call of nav.navigateToAppUrl.mock.calls) {
       expect(call).toEqual([FREE_ROOM_HREF, { replace: true }]);
     }
+  });
+
+  it('renders the goal picker on plain /start and routes students to Courses', () => {
+    history.replaceState(null, '', '/start');
+    render(<OnboardingPage />);
+    expect(screen.getByRole('heading', { name: 'What are you preparing for?' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: /CS fundamentals/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Courses' }));
+    expect(nav.enterCourseMap).toHaveBeenCalledOnce();
+  });
+
+  it('routes interview-prep learners to Practice and lets anyone skip straight to Two Sum', () => {
+    history.replaceState(null, '', '/start');
+    render(<OnboardingPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: /2 weeks/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Practice & Company Loops' }));
+    expect(nav.enterPlans).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip straight to Two Sum' }));
+    expect(hasWelcomeDockRequest()).toBe(true);
+    expect(nav.navigateToAppUrl).toHaveBeenCalledWith(FREE_ROOM_HREF, { replace: true });
   });
 });

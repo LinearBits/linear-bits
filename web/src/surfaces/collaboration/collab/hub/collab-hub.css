@@ -171,6 +171,12 @@
   color: var(--ink);
   font-size: 12px;
   max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.collab-stage-pill::-webkit-scrollbar {
+  display: none;
 }
 
 .collab-stage-pill__btn {

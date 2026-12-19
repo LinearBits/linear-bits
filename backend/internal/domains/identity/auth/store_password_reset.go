@@ -144,6 +144,24 @@ func (r *CredentialStore) ConsumePasswordReset(ctx context.Context, tokenHash, p
 	if err != nil {
 		return "", err
 	}
+	// Lock the profile row and confirm it is still active before altering
+	// identities or credentials (concurrent suspension/closure rolls back).
+	var accountStatus string
+	var isAnonymous bool
+	if err := tx.QueryRow(ctx, `
+		select account_status, is_anonymous
+		from public.profiles
+		where id = $1
+		for update
+	`, uid).Scan(&accountStatus, &isAnonymous); err != nil {
+		if database.IsNoRows(err) {
+			return "", nil
+		}
+		return "", fmt.Errorf("lock profile on reset: %w", err)
+	}
+	if accountStatus == "suspended" || isAnonymous {
+		return "", nil
+	}
 	// Completing a reset proves ownership of the address the link was mailed to.
 	// If the account had never confirmed it, any sign-in attached meanwhile was
 	// attached by someone who had not proved that either: drop every linked
@@ -167,7 +185,7 @@ func (r *CredentialStore) ConsumePasswordReset(ctx context.Context, tokenHash, p
 				when email is not null then coalesce(email_verified_at, now())
 				else email_verified_at end,
 			updated_at = now()
-		where id = $1
+		where id = $1 and account_status <> 'suspended' and not is_anonymous
 	`, uid, passwordHash)
 	if err != nil {
 		return "", fmt.Errorf("update reset password: %w", err)

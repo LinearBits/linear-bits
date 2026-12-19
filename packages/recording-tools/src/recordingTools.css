@@ -11,11 +11,7 @@
   inset: 0;
   z-index: var(--z-recording, 2147483647);
   pointer-events: none;
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--recording-ink);
 }
 
@@ -624,10 +620,7 @@
      stay fixed in every theme, readable through the dark glow below. */
   --recording-count-ink: #ffffff;
   --recording-count-go: #10b981;
-  font-family:
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: system-ui, -apple-system, sans-serif;
   font-size: 130px;
   font-weight: 900;
   color: var(--recording-count-ink);
@@ -1013,9 +1006,12 @@
   }
 }
 
-:root[data-linearbits-freeze-animations='true'] *:not(.recording-tools-root):not(.recording-tools-root *),
-:root[data-linearbits-freeze-animations='true'] *:not(.recording-tools-root):not(.recording-tools-root *)::before,
-:root[data-linearbits-freeze-animations='true'] *:not(.recording-tools-root):not(.recording-tools-root *)::after {
+:root[data-linearbits-freeze-animations='true']
+  *:not(.recording-tools-root):not(.recording-tools-root *),
+:root[data-linearbits-freeze-animations='true']
+  *:not(.recording-tools-root):not(.recording-tools-root *)::before,
+:root[data-linearbits-freeze-animations='true']
+  *:not(.recording-tools-root):not(.recording-tools-root *)::after {
   animation-play-state: paused !important;
   transition: none !important;
 }

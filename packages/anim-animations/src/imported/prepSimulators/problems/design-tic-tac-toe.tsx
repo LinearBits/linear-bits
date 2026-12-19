@@ -8,20 +8,10 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  OutputPill,
-  type OutputItem,
-  Pane,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, OutputPill, type OutputItem, Pane } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 interface Move {
@@ -171,10 +161,12 @@ function View({ frame, previousFrame }: PluginViewProps<TttState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('P1 adds +1, P2 adds -1',
+      steps={dkSteps(
+        'P1 adds +1, P2 adds -1',
         'update rows[r], cols[c], diag/antiDiag',
         'check if |tally| == n',
-        'return winner O(1)',)}
+        'return winner O(1)',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -190,8 +182,14 @@ function View({ frame, previousFrame }: PluginViewProps<TttState>) {
           tone={s.winner || s.done ? 'good' : 'now'}
           pills={[
             { label: 'target', value: `|sum| == ${s.n}`, tone: 'look' },
-            { label: 'diag / anti', value: `${fmtSigned(s.diag)} / ${fmtSigned(s.antiDiag)}`, tone: 'mem' },
-            ...(s.winner ? [{ label: 'winner', value: `Player ${s.winner}`, tone: 'good' as const }] : []),
+            {
+              label: 'diag / anti',
+              value: `${fmtSigned(s.diag)} / ${fmtSigned(s.antiDiag)}`,
+              tone: 'mem',
+            },
+            ...(s.winner
+              ? [{ label: 'winner', value: `Player ${s.winner}`, tone: 'good' as const }]
+              : []),
           ]}
         />
 

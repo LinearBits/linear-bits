@@ -248,7 +248,7 @@ export function LibraryToolbar({
               compact && 'studio-library-tools__btn--icon',
               grouped && 'border-accent/50 bg-accent/10 text-ink',
             )}
-            aria-label="Group problems by topic"
+            aria-label={grouped ? 'Switch to flat table view' : 'Group problems by topic'}
             aria-pressed={grouped}
             data-testid="library-view-mode-toggle"
             onClick={() => onViewModeChange(grouped ? 'flat' : 'grouped')}

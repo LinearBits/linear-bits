@@ -108,7 +108,12 @@ function StructurePage() {
 
 const TRACE_STEPS = [
   { index: '01', label: 'Receive interval', value: '[2, 5)', tone: 'quiet' },
-  { index: '02', label: 'Hop x = 2, then x = 3', value: 'jump[2], jump[3] → 5 · x = 4', tone: 'skip' },
+  {
+    index: '02',
+    label: 'Hop x = 2, then x = 3',
+    value: 'jump[2], jump[3] → 5 · x = 4',
+    tone: 'skip',
+  },
   { index: '03', label: 'Paint x = 4', value: 'jump[4] = 5 · +1', tone: 'fresh' },
   { index: '04', label: 'Stop at boundary', value: 'x = 5 · emit 1', tone: 'done' },
 ];
@@ -121,8 +126,8 @@ function OperationsPage() {
           <span className="paint-system__eyebrow">Request trace · day 2</span>
           <h3>Skip the overlap. Paint the frontier.</h3>
           <p>
-            Cells 2 and 3 are hopped over, never recounted, and both now point at 5, so a later
-            day crosses them in one hop.
+            Cells 2 and 3 are hopped over, never recounted, and both now point at 5, so a later day
+            crosses them in one hop.
           </p>
         </div>
         <div className="paint-system__trace-result">
@@ -168,7 +173,9 @@ function ComplexityPage() {
         <article className="paint-system__metric">
           <span>Skip work</span>
           <strong>O((n + C) log C) total</strong>
-          <p>Each hop repoints its cell to the day’s end, so later days cross that block in one hop.</p>
+          <p>
+            Each hop repoints its cell to the day’s end, so later days cross that block in one hop.
+          </p>
         </article>
         <article className="paint-system__metric">
           <span>Memory</span>

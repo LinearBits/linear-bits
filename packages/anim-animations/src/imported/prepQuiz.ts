@@ -344,8 +344,7 @@ export function defaultPrepQuiz(
 
   const tierRank = { Easy: 0, Medium: 1, Hard: 2 } as const;
   picked.sort(
-    (a, b) =>
-      (tierRank[a.difficulty ?? 'Medium'] ?? 1) - (tierRank[b.difficulty ?? 'Medium'] ?? 1),
+    (a, b) => (tierRank[a.difficulty ?? 'Medium'] ?? 1) - (tierRank[b.difficulty ?? 'Medium'] ?? 1),
   );
   return picked.slice(0, 5);
 }

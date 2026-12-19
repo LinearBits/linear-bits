@@ -460,10 +460,7 @@ export function SidebarControlMenu({
                   : 'text-ink2 hover:bg-panel2 hover:text-ink',
               )}
             >
-              <span
-                aria-hidden="true"
-                className="grid size-3.5 shrink-0 place-items-center"
-              >
+              <span aria-hidden="true" className="grid size-3.5 shrink-0 place-items-center">
                 {checked && <span className="size-1.5 rounded-full bg-accent" />}
               </span>
               <span className="min-w-0 flex-1">

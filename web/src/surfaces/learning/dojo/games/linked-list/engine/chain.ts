@@ -54,10 +54,23 @@ interface CycleState {
 export type ChainState = ReverseState | CycleState;
 
 export type ChainMove =
-  'save' | 'rewire' | 'movePrev' | 'moveCurr' | 'slow' | 'fast' | 'declareCycle' | 'declareNone';
+  | 'save'
+  | 'rewire'
+  | 'movePrev'
+  | 'moveCurr'
+  | 'slow'
+  | 'fast'
+  | 'declareCycle'
+  | 'declareNone';
 
 type ChainMoveError =
-  'decided' | 'wrongMode' | 'wrongPhase' | 'lostTail' | 'offList' | 'notMet' | 'stillRunning';
+  | 'decided'
+  | 'wrongMode'
+  | 'wrongPhase'
+  | 'lostTail'
+  | 'offList'
+  | 'notMet'
+  | 'stillRunning';
 
 export type ChainMoveResult =
   | { ok: true; state: ChainState; kind: ChainMove }

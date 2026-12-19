@@ -229,14 +229,6 @@ function Inspector({ frame }: InspectorProps<CrosswordState>) {
 export const manifestId = 'prep-matrices-check-if-word-can-be-placed-in-crossword';
 export const title = 'Check if Word Can Be Placed In Crossword';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -248,7 +240,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'No. The letter c blocks the slot' },
       { label: 'Yes, on row 0, because blanks match any letter' },
     ],
-    explain: 'A word must fill a whole slot. Row 0 is length 2. Row 1 is length 3, and the fixed c matches the last letter.',
+    explain:
+      'A word must fill a whole slot. Row 0 is length 2. Row 1 is length 3, and the fixed c matches the last letter.',
   },
   {
     id: 'easy-goal',
@@ -260,26 +253,33 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Column 0, before the remaining rows' },
       { label: 'Row 1 right to left, which rejects the c' },
     ],
-    explain: 'Rows are scanned before columns. The first exact-length slot that matches either direction returns true.',
+    explain:
+      'Rows are scanned before columns. The first exact-length slot that matches either direction returns true.',
   },
   {
     id: 'medium-core',
     difficulty: 'Medium',
-    prompt: 'The board is "#t#" / "# #" / "#c#" and the word is "cat". Column 1 reads t, blank, c. What fits?',
+    prompt:
+      'The board is "#t#" / "# #" / "#c#" and the word is "cat". Column 1 reads t, blank, c. What fits?',
     choices: [
       { label: 'The reverse "tac". Forward "cat" clashes, so the answer is true', correct: true },
       { label: 'Nothing. Every row slot has length 1, so the answer is false' },
       { label: 'Nothing. t does not start "cat"' },
       { label: '"cat" across the walls in row 0' },
     ],
-    explain: 'A slot is tried forward and backward. Down the column, "tac" matches t, the blank, and c.',
+    explain:
+      'A slot is tried forward and backward. Down the column, "tac" matches t, the blank, and c.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The only slot is "t a" and the word is "cat". Fixed letters are treated as blanks. What is missed?',
+    prompt:
+      'The only slot is "t a" and the word is "cat". Fixed letters are treated as blanks. What is missed?',
     choices: [
-      { label: 'Both directions clash: "cat" fails on t, and "tac" fails on the final a', correct: true },
+      {
+        label: 'Both directions clash: "cat" fails on t, and "tac" fails on the final a',
+        correct: true,
+      },
       { label: 'Nothing. The answer is true because the middle cell is blank' },
       { label: 'The reverse "tac" fits, so the answer is true' },
       { label: 'The slot is too short, so the answer is false for that reason' },
@@ -289,14 +289,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Every row and column is split at walls, and one line is kept at a time. What is the cost?',
+    prompt:
+      'Every row and column is split at walls, and one line is kept at a time. What is the cost?',
     choices: [
       { label: 'O(m·n) time and O(max(m,n)) space', correct: true },
       { label: 'Exponential time — every subset of cells is tried' },
       { label: 'O(m·n) time and O(m·n) extra space — the board is copied' },
       { label: 'O(m + n) time — only the borders are scanned' },
     ],
-    explain: 'Each cell is visited a constant number of times. The open segment is at most one row or one column long.',
+    explain:
+      'Each cell is visited a constant number of times. The open segment is at most one row or one column long.',
   },
 ];
 export const simulator: ProblemSimulator = {

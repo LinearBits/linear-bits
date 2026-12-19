@@ -239,27 +239,19 @@ function Inspector({ frame }: InspectorProps<CopyListState>) {
 export const manifestId = 'prep-linked-lists-copy-list-with-random-pointer';
 export const title = 'Copy List with Random Pointer';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
     prompt: 'Values are [1,2], and both randoms aim at the second node. What does the copy do?',
     choices: [
-      { label: "A copy [1, 2] whose randoms both aim at the copy of 2", correct: true },
+      { label: 'A copy [1, 2] whose randoms both aim at the copy of 2', correct: true },
       { label: '[1, 2] whose randoms still aim at the original 2' },
       { label: 'One node, because both values are copied into the same cell' },
       { label: '[2, 1], because the random targets become the new order' },
     ],
-    explain: "The weave is 1, 1', 2, 2'. Each clone random steps one past the original target, which is 2'.",
+    explain:
+      "The weave is 1, 1', 2, 2'. Each clone random steps one past the original target, which is 2'.",
   },
   {
     id: 'easy-goal',
@@ -271,7 +263,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: "1'.Random is 1', because a random points at its own clone" },
       { label: 'Both clone randoms stay null until the lists are unzipped' },
     ],
-    explain: "The copy of a random target is the cell immediately after that original. 2 sits just before 2'.",
+    explain:
+      "The copy of a random target is the cell immediately after that original. 2 sits just before 2'.",
   },
   {
     id: 'medium-core',
@@ -283,31 +276,39 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'The original chain is unchanged and the copies sit in a side table' },
       { label: "1, 2, 1', 2'. Both copies were appended at the end" },
     ],
-    explain: 'Pass 1 inserts each clone immediately after its original, before any random is copied.',
+    explain:
+      'Pass 1 inserts each clone immediately after its original, before any random is copied.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'Values are [4,4], and the randoms cross. A map keyed by value is used. What is missed?',
+    prompt:
+      'Values are [4,4], and the randoms cross. A map keyed by value is used. What is missed?',
     choices: [
-      { label: 'Two cloned nodes: copy 1’s random points to copy 2, and copy 2’s to 1', correct: true },
+      {
+        label: 'Two cloned nodes: copy 1’s random points to copy 2, and copy 2’s to 1',
+        correct: true,
+      },
       { label: 'Nothing. Equal values are the same node, so the two 4s merge' },
       { label: 'Each copy random should point at an original 4' },
       { label: 'The second 4 is a duplicate and should be dropped' },
     ],
-    explain: 'Identity is the node, not the value. Crossing randoms still refer to two different copies.',
+    explain:
+      'Identity is the node, not the value. Crossing randoms still refer to two different copies.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each node is visited a fixed number of times, and no side table is kept. What is the cost?',
+    prompt:
+      'Each node is visited a fixed number of times, and no side table is kept. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n²) time and O(1) space — each random target is searched from head' },
       { label: 'O(n) time and O(n) space — a side table stores every node' },
       { label: 'O(n log n) time and O(1) space — nodes are sorted by value first' },
     ],
-    explain: 'Three passes walk the list. The clones are the output, and the weave uses no extra table.',
+    explain:
+      'Three passes walk the list. The clones are the output, and the weave uses no extra table.',
   },
 ];
 export const simulator: ProblemSimulator = {

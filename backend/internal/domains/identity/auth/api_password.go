@@ -84,20 +84,20 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid email")
 		return
 	}
-	// The platform admin address is claimed by boot (BootstrapPlatformAdmin),
-	// which promotes whatever row already holds it. Registering it first would
-	// be promoted on the next boot that has PLATFORM_ADMIN_PASSWORD set.
-	if IsSeededTestEmail(email) || isPlatformAdminEmail(email) {
-		telemetry.Event(r.Context(), "auth.signup", "outcome", "conflict", "method", "password")
-		httputil.WriteErr(w, http.StatusConflict, "could not create account with those details")
-		return
-	}
 	if message := passwordPolicyMessage(password); message != "" {
 		httputil.WriteErr(w, http.StatusBadRequest, message)
 		return
 	}
 	if !s.ensurePasswordSignupLimiter().allow(clientIP(r)) {
 		httputil.WriteErr(w, http.StatusTooManyRequests, "rate limit exceeded")
+		return
+	}
+	// The platform admin address is claimed by boot (BootstrapPlatformAdmin),
+	// which promotes whatever row already holds it. Registering it first would
+	// be promoted on the next boot that has PLATFORM_ADMIN_PASSWORD set.
+	if IsSeededTestEmail(email) || isPlatformAdminEmail(email) {
+		telemetry.Event(r.Context(), "auth.signup", "outcome", "conflict", "method", "password")
+		httputil.WriteErr(w, http.StatusConflict, "could not create account with those details")
 		return
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)

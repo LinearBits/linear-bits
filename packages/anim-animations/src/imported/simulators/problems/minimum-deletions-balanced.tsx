@@ -70,7 +70,8 @@ function record({ s }: MDInput): Frame<MDState>[] {
       cur = deleteA ? prev + 1 : bCount;
       dp[i] = cur;
       const seen = bCount === 1 ? `one 'b'` : `${bCount} 'b's`;
-      const allB = bCount === 1 ? `that 'b'` : bCount === 2 ? 'both of them' : `all ${bCount} of them`;
+      const allB =
+        bCount === 1 ? `that 'b'` : bCount === 2 ? 'both of them' : `all ${bCount} of them`;
       emit(
         'SEE_A',
         `dp[${i}]=${cur}`,
@@ -136,8 +137,7 @@ function View({ frame, previousFrame }: PluginViewProps<MDState>) {
         <Track n={letters.length}>
           <Cells n={letters.length}>
             {letters.map((letter, index) => {
-              const tone =
-                s.i === index ? 'is-now' : s.dp[index]! >= 0 ? 'is-good' : 'is-dim';
+              const tone = s.i === index ? 'is-now' : s.dp[index]! >= 0 ? 'is-good' : 'is-dim';
               return <Cell key={index} i={index} value={letter} tone={tone} indexOutside />;
             })}
           </Cells>
@@ -156,7 +156,16 @@ function View({ frame, previousFrame }: PluginViewProps<MDState>) {
                     : value === '·'
                       ? 'is-dim'
                       : '';
-              return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+              return (
+                <Cell
+                  key={index}
+                  i={index}
+                  value={value}
+                  tone={tone}
+                  prev={replaced[index]}
+                  indexOutside
+                />
+              );
             })}
           </Cells>
         </Track>

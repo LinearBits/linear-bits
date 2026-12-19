@@ -188,12 +188,12 @@ func (h *Handler) viewerHasEntitlementFlag(ctx context.Context, viewer *identity
 	return status == 0
 }
 
-func (h *Handler) viewerHasPremiumContent(ctx context.Context, viewer *identitykit.Profile) bool {
-	return h.viewerHasEntitlementFlag(ctx, viewer, entitlementkit.FlagPremiumContent)
-}
-
 func (h *Handler) viewerHasPersonalization(ctx context.Context, viewer *identitykit.Profile) bool {
 	return h.viewerHasEntitlementFlag(ctx, viewer, entitlementkit.FlagPersonalization)
+}
+
+func (h *Handler) viewerHasCompanyLoops(ctx context.Context, viewer *identitykit.Profile) bool {
+	return h.viewerHasEntitlementFlag(ctx, viewer, entitlementkit.FlagCompanyLoops)
 }
 
 func (h *Handler) handleGetTechPrepState(w http.ResponseWriter, r *http.Request) {
@@ -384,7 +384,7 @@ func (h *Handler) handlePostTechPrepAttempt(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if (body.Mode == techPrepModeTimedDrill || body.Mode == techPrepModeIncident) &&
-		!h.viewerHasPremiumContent(r.Context(), viewer) {
+		!h.viewerHasCompanyLoops(r.Context(), viewer) {
 		httputil.WriteErr(w, http.StatusForbidden, "pro required for timed interview and incident drills")
 		return
 	}

@@ -19,6 +19,9 @@ type workspaceDirectoryDTO struct {
 	Workspaces             []workspaceDTO            `json:"workspaces"`
 	Invitations            []erp.WorkspaceInvitation `json:"invitations"`
 	CanCreateWorkspace     bool                      `json:"canCreateWorkspace"`
+	OwnedWorkspaceCount    int                       `json:"ownedWorkspaceCount,omitempty"`
+	MaxOwnedWorkspaces     int                       `json:"maxOwnedWorkspaces,omitempty"`
+	BaseDomain             string                    `json:"baseDomain,omitempty"`
 	CanLaunchPlatformAdmin bool                      `json:"canLaunchPlatformAdmin"`
 	CanManagePlatformAdmin bool                      `json:"canManagePlatformAdmin"`
 	ModuleCount            int                       `json:"moduleCount"`
@@ -85,22 +88,50 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	}
 
 	canCreate := false
+	var quota erp.WorkspaceCreationQuota
 	if isPlatformOwner(p) || h.selfServeFlagOn(r.Context()) {
-		canCreate, err = h.runtime.CanCreateWorkspaceForProfile(r.Context(), p.ID, p.Email)
+		quota, err = h.runtime.WorkspaceCreationQuotaForProfile(r.Context(), p.ID, p.Email)
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to check ERP workspace creation")
 			return
 		}
+		canCreate = quota.CanCreate
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	httputil.WriteJSON(w, http.StatusOK, workspaceDirectoryDTO{
 		Workspaces:             out,
 		Invitations:            invitations,
 		CanCreateWorkspace:     canCreate,
+		OwnedWorkspaceCount:    quota.Owned,
+		MaxOwnedWorkspaces:     quota.Limit,
+		BaseDomain:             quota.BaseDomain,
 		CanLaunchPlatformAdmin: !impersonating && canLaunchPlatformAdmin(p),
 		CanManagePlatformAdmin: !impersonating && canManagePlatformAdmin(p),
 		ModuleCount:            len(h.runtime.Modules()),
 	})
+}
+
+// handleHostContext resolves the request Host (wildcard subdomain
+// <slug>.<baseDomain> or <slug>.localhost) to public workspace identity so
+// unauthenticated pages (login, POS terminal) know which tenant they serve.
+func (h *Handler) handleHostContext(w http.ResponseWriter, r *http.Request) {
+	if !h.requireRuntime(w, r) {
+		return
+	}
+	host := strings.TrimSpace(r.URL.Query().Get("host"))
+	if host == "" {
+		host = r.Host
+	}
+	info, err := h.runtime.ResolveWorkspaceHost(r.Context(), host)
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to resolve workspace host")
+		return
+	}
+	if info == nil {
+		info = &erp.WorkspaceHostInfo{Matched: false}
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	httputil.WriteJSON(w, http.StatusOK, info)
 }
 
 type provisionWorkspaceInput struct {

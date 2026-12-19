@@ -16,6 +16,8 @@ import { chromeText } from '@linearbits/design/ui/chromeTypography';
 import { SpotIllustration } from '@linearbits/design/ui/feedback';
 import { Pager } from '@linearbits/design/ui/Pager';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
+import { productModeForPathname } from '@/lib/navigation/productMode';
+import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
 import { cn } from '@/lib/utils/cn';
 import {
   fetchNotifications,
@@ -25,7 +27,12 @@ import {
   type UnifiedNotification,
 } from '@/platform/api/notificationsApi';
 import { NotificationPreferences, useNotificationPreferences } from './NotificationPreferences';
-import { useNotificationSources } from './notificationSources';
+import {
+  isNotificationSourceAllowedInMode,
+  readNotificationPreviews,
+  useNotificationSources,
+  writeNotificationPreviews,
+} from './notificationSources';
 
 const ICON_BTN =
   'app-header__icon-btn relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent text-ink2 transition hover:border-edge hover:bg-panel2 hover:text-ink';
@@ -38,16 +45,6 @@ const EMPTY_INBOX: readonly UnifiedNotification[] = [];
 const RECOVERY_BUTTON =
   'mt-2 min-h-11 rounded-lg border border-edge px-3 text-xs font-semibold text-ink transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent';
 
-const NOTIF_PREVIEWS_KEY = 'lb:notif-previews';
-
-function readShowPreviews(): boolean {
-  try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(NOTIF_PREVIEWS_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 export function NotificationCenter({
   onNavigate,
   pollBadge = import.meta.env.MODE !== 'test',
@@ -56,6 +53,9 @@ export function NotificationCenter({
   pollBadge?: boolean;
 }) {
   const panelId = useId();
+  const pathname = useAppPathname();
+  const search = useAppSearch();
+  const productMode = productModeForPathname(pathname, search);
   const activityId = useId();
   const activityRef = useRef<HTMLDivElement>(null);
   const focusPage = useRef(false);
@@ -70,15 +70,11 @@ export function NotificationCenter({
   const [tab, setTab] = useState<'inbox' | 'preferences'>('inbox');
   const [moduleFilter, setModuleFilter] = useState<NotificationSourceModule | 'all'>('all');
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const [showPreviews, setShowPreviews] = useState<boolean>(readShowPreviews);
+  const [showPreviews, setShowPreviews] = useState<boolean>(readNotificationPreviews);
   const togglePreviews = () => {
     const next = !showPreviews;
     setShowPreviews(next);
-    try {
-      window.localStorage.setItem(NOTIF_PREVIEWS_KEY, next ? '1' : '0');
-    } catch {
-      // The preview control also works without storage.
-    }
+    writeNotificationPreviews(next);
   };
   const [page, setPage] = useState(0);
   const scope = `${moduleFilter}:${unreadOnly}:${page}`;
@@ -103,8 +99,13 @@ export function NotificationCenter({
   const [markingId, setMarkingId] = useState<string>();
   const [readError, setReadError] = useState<{ scope: string; message: string }>();
   const preferences = useNotificationPreferences(open && tab === 'preferences');
-  const { moduleFilters, preferenceEvents } = useNotificationSources(open);
+  const { moduleFilters, preferenceEvents } = useNotificationSources(open, productMode);
   const sourceLabel = moduleFilters.find((entry) => entry.key === moduleFilter)?.label;
+
+  useEffect(() => {
+    setModuleFilter('all');
+    setPage(0);
+  }, [productMode]);
 
   useLayoutEffect(() => {
     if (focusPage.current) {
@@ -183,6 +184,7 @@ export function NotificationCenter({
         const res = await fetchNotifications(
           {
             sourceModule: filter,
+            ...(productMode !== 'learn' ? { scope: productMode } : {}),
             unreadOnly: onlyUnread,
             limit: PAGE_SIZE,
             ...(index > 0 ? { offset: index * PAGE_SIZE } : {}),
@@ -195,6 +197,9 @@ export function NotificationCenter({
           return;
         }
         if (res.ok && res.data) {
+          const modeItems = res.data.notifications.filter((n) =>
+            isNotificationSourceAllowedInMode(n.sourceModule, productMode),
+          );
           const lastPage = Math.max(0, Math.ceil(res.data.total / PAGE_SIZE) - 1);
           if (index > lastPage) {
             focusPage.current = activityRef.current === document.activeElement;
@@ -207,7 +212,7 @@ export function NotificationCenter({
             total: res.data.total,
             unread: res.data.unreadCount,
             unreadOnly: onlyUnread,
-            items: res.data.notifications,
+            items: modeItems,
           });
           if (filter === 'all') {
             setUnreadCount(res.data.unreadCount);
@@ -221,7 +226,7 @@ export function NotificationCenter({
         if (!signal.aborted) setLoading(false);
       }
     },
-    [],
+    [productMode],
   );
 
   // Initial lightweight unread badge fetch on mount + window focus.
@@ -232,7 +237,10 @@ export function NotificationCenter({
     const refreshBadge = () => {
       const request = ++latestRequest;
       const requestVersion = readVersion.current;
-      void fetchNotifications({ limit: 1 }, controller.signal)
+      void fetchNotifications(
+        { limit: 1, ...(productMode !== 'learn' ? { scope: productMode } : {}) },
+        controller.signal,
+      )
         .then((res) => {
           if (
             !controller.signal.aborted &&
@@ -252,7 +260,7 @@ export function NotificationCenter({
       controller.abort();
       window.removeEventListener('focus', refreshBadge);
     };
-  }, [pollBadge]);
+  }, [pollBadge, productMode]);
 
   // Load full list whenever opened or filter changes.
   useEffect(() => {
@@ -335,7 +343,13 @@ export function NotificationCenter({
     if (busyAll || markingId) return;
     setBusyAll(true);
     setReadError(undefined);
-    const res = await markAllNotificationsRead(moduleFilter).catch(() => null);
+    const res = await markAllNotificationsRead(
+      moduleFilter === 'all' && productMode !== 'learn'
+        ? productMode === 'jobs'
+          ? 'jobs'
+          : 'erp'
+        : moduleFilter,
+    ).catch(() => null);
     if (res?.ok && res.data?.ok) {
       const remaining = res.data.unreadCount;
       readVersion.current += 1;

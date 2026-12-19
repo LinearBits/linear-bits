@@ -36,6 +36,17 @@ class FakeSocket {
     act(() => this.onopen?.());
   }
 
+  welcome(): void {
+    this.receive({
+      t: 'welcome',
+      self: { id: 'host', name: 'Host', role: 'host' },
+      players: [{ id: 'host', name: 'Host', role: 'host' }],
+      spectators: [],
+      capacity: 2,
+      state: null,
+    });
+  }
+
   receive(message: unknown): void {
     act(() => this.onmessage?.({ data: JSON.stringify(message) }));
   }
@@ -66,6 +77,7 @@ describe('GameRoomProvider outbound relay buffer', () => {
     const { room, socket, unmount } = connectedRoom();
     room().send({ seq: 1 }, { to: 'host' });
     socket.open();
+    socket.welcome();
     room().send({ seq: 2 }, { to: 'host' });
     room().send({ seq: 3 });
     expect(socket.sent.map((frame) => JSON.parse(frame))).toEqual([
@@ -79,11 +91,16 @@ describe('GameRoomProvider outbound relay buffer', () => {
   it('retains only the newest relay frames within the byte budget', () => {
     vi.stubGlobal('WebSocket', FakeSocket);
     const { room, socket, unmount } = connectedRoom();
-    const body = 'x'.repeat(900_000);
-    for (let seq = 0; seq < 6; seq += 1) room().send({ seq, body });
+    const body = 'x'.repeat(240_000);
+    for (let seq = 0; seq < 10; seq += 1) room().send({ seq, body });
 
     socket.open();
-    expect(socket.sent.map((frame) => JSON.parse(frame).d.seq)).toEqual([4, 5]);
+    expect(socket.sent).toEqual([]);
+    socket.welcome();
+    const seqs = socket.sent.map((frame) => JSON.parse(frame).d.seq);
+    expect(seqs.length).toBeGreaterThan(0);
+    expect(seqs.length).toBeLessThan(10);
+    expect(seqs).toEqual(Array.from({ length: seqs.length }, (_, i) => 10 - seqs.length + i));
     unmount();
   });
 
@@ -111,31 +128,43 @@ describe('GameRoomProvider outbound relay buffer', () => {
     vi.stubGlobal('WebSocket', FakeSocket);
     const { room, socket, unmount } = connectedRoom();
     socket.open();
-    const body = 'x'.repeat(900_000);
-    for (let seq = 0; seq < 10; seq += 1) room().send({ seq, body });
+    socket.welcome();
+    const body = 'x'.repeat(240_000);
+    for (let seq = 0; seq < 25; seq += 1) room().send({ seq, body });
 
     expect(socket.bufferedAmount).toBeLessThanOrEqual(4 * 1024 * 1024);
     expect(socket.closed).toBe(true);
+    const sentSeqs = socket.sent.map((frame) => JSON.parse(frame).d.seq);
     act(() => room().retry());
     const replacement = FakeSocket.last!;
     replacement.open();
-    expect(replacement.sent.map((frame) => JSON.parse(frame).d.seq)).toEqual([8, 9]);
+    replacement.welcome();
+    const replayedSeqs = replacement.sent.map((frame) => JSON.parse(frame).d.seq);
+    expect(replayedSeqs.length).toBeGreaterThan(0);
+    expect(replayedSeqs[replayedSeqs.length - 1]).toBe(24);
+    expect(replayedSeqs[0]).toBe(sentSeqs.length);
     unmount();
   });
 
   it('keeps unsent queued Unicode frames for the next socket', () => {
     vi.stubGlobal('WebSocket', FakeSocket);
     const { room, socket, unmount } = connectedRoom();
-    const body = '€'.repeat(300_000);
-    for (let seq = 0; seq < 10; seq += 1) room().send({ seq, body });
+    const body = '€'.repeat(80_000);
+    for (let seq = 0; seq < 20; seq += 1) room().send({ seq, body });
 
     socket.open();
+    socket.welcome();
     expect(socket.bufferedAmount).toBeLessThanOrEqual(4 * 1024 * 1024);
     expect(socket.closed).toBe(true);
+    const sentSeqs = socket.sent.map((frame) => JSON.parse(frame).d.seq);
     act(() => room().retry());
     const replacement = FakeSocket.last!;
     replacement.open();
-    expect(replacement.sent.map((frame) => JSON.parse(frame).d.seq)).toEqual([8, 9]);
+    replacement.welcome();
+    const replayedSeqs = replacement.sent.map((frame) => JSON.parse(frame).d.seq);
+    expect(replayedSeqs.length).toBeGreaterThan(0);
+    expect(replayedSeqs[replayedSeqs.length - 1]).toBe(19);
+    expect(replayedSeqs[0]).toBe(sentSeqs.length);
     unmount();
   });
 

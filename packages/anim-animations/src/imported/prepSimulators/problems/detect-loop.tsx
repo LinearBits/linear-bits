@@ -216,32 +216,26 @@ function Inspector({ frame }: InspectorProps<DetectLoopState>) {
 export const manifestId = 'prep-linked-lists-detect-loop';
 export const title = 'Detect loop';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'The list is [1,2,3,4,5], and the tail points back at index 1. Where does the loop start?',
+    prompt:
+      'The list is [1,2,3,4,5], and the tail points back at index 1. Where does the loop start?',
     choices: [
       { label: 'The node of value 2. The runners first meet at index 4, value 5', correct: true },
       { label: 'The node of value 5. The first meeting is the loop entry' },
       { label: 'Null. A list that revisits 2 has no loop' },
       { label: 'The node of value 1. The head is always the entry' },
     ],
-    explain: 'Slow and fast first collide on 5. One pointer returns to 1, and one lockstep step brings both to 2.',
+    explain:
+      'Slow and fast first collide on 5. One pointer returns to 1, and one lockstep step brings both to 2.',
   },
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: 'Slow is at value 1 and fast is at value 5, and the tail points at index 1. What is the next meeting?',
+    prompt:
+      'Slow is at value 1 and fast is at value 5, and the tail points at index 1. What is the next meeting?',
     choices: [
       { label: 'Both step once and meet on value 2', correct: true },
       { label: 'Fast steps twice and they meet on value 3' },
@@ -253,38 +247,47 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'medium-core',
     difficulty: 'Medium',
-    prompt: 'Just after slow and fast collide on [1,2,3,4,5] and slow is reset, where do they stand?',
+    prompt:
+      'Just after slow and fast collide on [1,2,3,4,5] and slow is reset, where do they stand?',
     choices: [
       { label: 'Slow is at value 1, and fast is still at index 4, value 5', correct: true },
       { label: 'Both are at value 2. The reset moves both of them' },
       { label: 'Fast is back at the head, and slow stays on the meeting point' },
       { label: 'The walk is already finished. The first meeting is the answer' },
     ],
-    explain: 'Only the pointer that will walk the stem returns to the head. The other stays where the collision happened.',
+    explain:
+      'Only the pointer that will walk the stem returns to the head. The other stays where the collision happened.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The list is [1,2,3], the tail points at the head, and the second phase steps before it compares. What is missed?',
+    prompt:
+      'The list is [1,2,3], the tail points at the head, and the second phase steps before it compares. What is missed?',
     choices: [
-      { label: 'Cycle entry is node 1; compare at the head once slow and fast meet', correct: true },
+      {
+        label: 'Cycle entry is node 1; compare at the head once slow and fast meet',
+        correct: true,
+      },
       { label: 'Nothing. Stepping once first correctly returns value 2' },
       { label: 'The answer is null. A loop that includes the head is not a loop' },
       { label: 'The entry is value 3, the tail' },
     ],
-    explain: 'The first collision is the head itself. Comparing before the lockstep walk reports value 1; stepping first reports value 2.',
+    explain:
+      'The first collision is the head itself. Comparing before the lockstep walk reports value 1; stepping first reports value 2.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Slow steps once, fast steps twice, then both step once until they meet. What is the cost?',
+    prompt:
+      'Slow steps once, fast steps twice, then both step once until they meet. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n) time and O(n) space — every visited node is stored' },
       { label: 'O(n²) time and O(1) space — every pair of nodes is checked' },
       { label: 'O(1) time and O(1) space — only the head is inspected' },
     ],
-    explain: 'Two pointers are enough. Each step moves forward, and fast falls off the end when there is no loop.',
+    explain:
+      'Two pointers are enough. Each step moves forward, and fast falls off the end when there is no loop.',
   },
 ];
 export const simulator: ProblemSimulator = {

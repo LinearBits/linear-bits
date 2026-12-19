@@ -12,7 +12,8 @@ import { ideaBoardMaps, readIdeaBoard, type IdeaBoardSnapshot } from '../board/i
 import { downloadBoardMarkdown } from '../board/ideaBoardExport';
 import { boardFileName } from '../board/ideaBoardImage';
 import { boardMarkdown, exportBoardJson } from '../board/ideaBoardShare';
-import { withoutInterviewCards } from '../board/ideaInterviewPanels';
+import { isInterviewerCard, withoutInterviewCards } from '../board/ideaInterviewPanels';
+import { withoutRoomHints } from '../board/ideaBoardViewer';
 import { getLocalIdeaBoardDoc } from '../board/localIdeaBoardDoc';
 import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { recordEvent } from './sessionTimeline';
@@ -40,12 +41,23 @@ function exportableNoteCount(doc: Y.Doc): number {
   return count;
 }
 
+function sanitizeCandidateBoard(board: IdeaBoardSnapshot, stripHints: boolean): IdeaBoardSnapshot {
+  const clean = withoutInterviewCards(board, isInterviewerCard);
+  if (!stripHints) return clean;
+  return { ...clean, notes: withoutRoomHints(clean.notes) };
+}
+
 /**
  * Only the card count is watched (cards added or removed, or their meta);
  * the board itself is read when an export runs, or once when the room closes.
  */
-function useSharedBoard(): { hasBoard: boolean; read: () => IdeaBoardSnapshot | null } {
+function useSharedBoard(opts?: { roomOnly?: boolean; hideHints?: boolean }): {
+  hasBoard: boolean;
+  read: () => IdeaBoardSnapshot | null;
+} {
   const { doc } = useYjsCollab();
+  const roomOnly = opts?.roomOnly ?? false;
+  const hideHints = opts?.hideHints ?? roomOnly;
   const sourceRef = useRef<Y.Doc | null>(null);
   const roomRef = useRef<Y.Doc | null>(null);
   const closedRef = useRef<IdeaBoardSnapshot | null>(null);
@@ -53,7 +65,7 @@ function useSharedBoard(): { hasBoard: boolean; read: () => IdeaBoardSnapshot | 
   useEffect(() => {
     if (!doc && roomRef.current) {
       // A room that closed keeps the last board read from it.
-      const kept = withoutInterviewCards(readIdeaBoard(roomRef.current));
+      const kept = sanitizeCandidateBoard(readIdeaBoard(roomRef.current), hideHints);
       closedRef.current = kept;
       sourceRef.current = null;
       roomRef.current = null;
@@ -61,6 +73,12 @@ function useSharedBoard(): { hasBoard: boolean; read: () => IdeaBoardSnapshot | 
       return;
     }
     if (!doc && closedRef.current) return;
+    if (!doc && roomOnly) {
+      sourceRef.current = null;
+      roomRef.current = null;
+      setCount(0);
+      return;
+    }
     const source = doc ?? getLocalIdeaBoardDoc();
     sourceRef.current = source;
     roomRef.current = doc;
@@ -75,19 +93,19 @@ function useSharedBoard(): { hasBoard: boolean; read: () => IdeaBoardSnapshot | 
     recount();
     notes.observeDeep(onChange);
     return () => notes.unobserveDeep(onChange);
-  }, [doc]);
+  }, [doc, roomOnly, hideHints]);
   const read = useCallback(
     () =>
       sourceRef.current
-        ? withoutInterviewCards(readIdeaBoard(sourceRef.current))
+        ? sanitizeCandidateBoard(readIdeaBoard(sourceRef.current), hideHints)
         : closedRef.current,
-    [],
+    [hideHints],
   );
   return { hasBoard: count > 0, read };
 }
 
-export function useBoardExport() {
-  const { hasBoard, read } = useSharedBoard();
+export function useBoardExport(opts?: { roomOnly?: boolean; hideHints?: boolean }) {
+  const { hasBoard, read } = useSharedBoard(opts);
   const [status, setStatus] = useState<string | null>(null);
 
   const doExport = useCallback(

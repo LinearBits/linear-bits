@@ -1,12 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -20,10 +12,6 @@ import {
   Upload,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
-import { useJobsAccess } from '@/hooks/useJobsAccess';
-import { pagePath } from '@/lib/navigation/appRoute';
-import type { ResumeSummary as JobsResumeSummary } from '@/platform/api/resumesApi';
-import { listJobsResumes, loadJobsResume } from '@/surfaces/career/resume/lib/jobsResumes';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
 import { cn } from '@/lib/utils/cn';
 import { canOpenResumeStudio } from '@/lib/adminAccess';
@@ -234,66 +222,6 @@ function InsightList({
 }
 
 /**
- * "Use a résumé from Jobs": the viewer's saved Jobs résumés, read through the
- * Learn seam and translated by the shared adapter, so the room analyses the
- * same record the résumé studio edits. Hidden when the list can't be read or
- * is empty; the file upload stays for everything else.
- */
-function JobsResumePicker({
-  disabled,
-  onPick,
-}: {
-  disabled: boolean;
-  onPick: (id: string) => void;
-}) {
-  const pickerId = useId();
-  const [resumes, setResumes] = useState<JobsResumeSummary[] | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void listJobsResumes().then((list) => {
-      if (alive) setResumes(list);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-  if (!resumes || resumes.length === 0) return null;
-  return (
-    <div className="flex items-center gap-1.5">
-      <label htmlFor={pickerId} className={cn('shrink-0 text-muted-foreground', chromeText.xs)}>
-        Use a résumé from Jobs
-      </label>
-      <select
-        id={pickerId}
-        value=""
-        disabled={disabled}
-        onChange={(e) => {
-          if (e.target.value) onPick(e.target.value);
-        }}
-        className={cn(
-          'min-w-0 flex-1 border border-edge bg-panel px-1.5 py-0.5 text-ink2',
-          RADIUS_CTRL,
-          chromeText.xs,
-        )}
-      >
-        <option value="">Load saved résumé…</option>
-        {resumes.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.title}
-          </option>
-        ))}
-      </select>
-      <a
-        href={`${pagePath('jobs')}/resumes`}
-        className={cn('shrink-0 font-medium text-primary hover:underline', chromeText.xs)}
-      >
-        Manage
-      </a>
-    </div>
-  );
-}
-
-/**
  * Résumé & Job-Description Intelligence — connects the Interview Console dock
  * directly to the candidate's saved Resume Studio profile (`/api/resume/*` +
  * `resumeStore`) and analyzes JD-vs-Resume alignment, skill gaps, probes, and
@@ -350,7 +278,6 @@ function JobDescriptionInsightsContent() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [pinnedNotice, setPinnedNotice] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const jobsAccess = useJobsAccess();
 
   const activeResume = candidate?.resume ?? studioState.resume;
   const atsScore = candidate?.resume ? (candidate.atsScore ?? null) : studioState.atsScore;
@@ -450,22 +377,6 @@ function JobDescriptionInsightsContent() {
     } finally {
       setUploading(false);
     }
-  };
-
-  const handleUseJobsResume = async (id: string) => {
-    setUploading(true);
-    setUploadError(null);
-    const picked = await loadJobsResume(id);
-    setUploading(false);
-    if (!picked) {
-      setUploadError('Could not open that résumé — try again from Jobs.');
-      return;
-    }
-    const generated = generateClientExperienceQuestions(picked.resume, {
-      targetRole: jobTitle || studioState.targetRole,
-      jobDescription: trimmedJd,
-    });
-    updateCandidate({ resume: picked.resume, atsScore: picked.score, questions: generated });
   };
 
   const handlePinInsightsToBoard = () => {
@@ -574,9 +485,6 @@ function JobDescriptionInsightsContent() {
             Skills: {activeResume.skills.slice(0, 6).join(', ')}
           </p>
         )}
-        {jobsAccess ? (
-          <JobsResumePicker disabled={uploading} onPick={(id) => void handleUseJobsResume(id)} />
-        ) : null}
         {uploadError && (
           <p role="alert" className={cn('text-bad', chromeText.xs)}>
             {uploadError}

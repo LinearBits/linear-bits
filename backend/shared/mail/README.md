@@ -18,24 +18,49 @@ registers its notifications, letters, saved-search digest and team invitation fr
   so the one action stands alone. Mail with no hero is internal, with no band, dock or signature.
 - **Signatures.** Customer mail defaults to the LinearBits team. Explicit guide signatures remain
   available for callers that request them; security and billing always resolve guides to the team.
-- **Learning and careers.** Welcome and lifecycle mail include three curated problem suggestions
-  with difficulty, a description, an interview focus, and direct `/learn/problems/:id` links.
+- **Learning and careers.** Welcome and lifecycle mail include curated problem recommendations
+  with difficulty badges, complexity chips, descriptions, interview focus callouts, and direct
+  `/learn/problems/:id` links. Four topic sets (`StarterPracticeProblems`,
+  `WindowAndGreedyPracticeProblems`, `TreeAndBacktrackingPracticeProblems`, and
+  `CycleAndSortPracticeProblems`) keep onboarding and lifecycle mail fresh across steps.
   These are suggestions to practice or revisit, not personalized unfinished assignments. Access
-  still depends on the recipient's plan. Reminder and weekly-summary text includes the same set.
-  `practice.go` owns this content; notification cards render it as a styled table. Keep its IDs and
-  descriptions aligned with `backend/db/seeds/content_seed.sql`. Account and security actions remain focused.
+  still depends on the recipient's plan. Reminder and weekly-summary text includes the starter set.
+  `practice.go` owns this content; notification and digest templates render it as spaced, rounded
+  problem cards. Keep IDs and descriptions aligned with `backend/db/seeds/content_seed.sql`. Account
+  and security actions remain focused.
+- **Growth and engagement templates.** [templates_growth.go](templates_growth.go) and
+  [catalog_growth.go](catalog_growth.go) add seven dedicated customer-engagement templates
+  (`feature_spotlight`, `problem_challenge`, `weekly_digest`, `interview_playbook`,
+  `milestone_celebration`, `reengagement_spark`, and `product_launch`) with 11 previewable
+  campaign messages covering Interview Canvas, Memory Rooms, Visual Replay, Problem Dojo, Linear
+  Job, weekly coding challenges, momentum digests, interview playbooks, streak milestones,
+  5-minute comeback sparks, and product drops.
+- **LinearBits world templates.** [templates_world.go](templates_world.go),
+  [components_world.go](components_world.go), and [catalog_world.go](catalog_world.go) add four
+  signature templates (`memory_room_tour`, `pattern_similarity`, `character_guide`, and
+  `visual_animation_walk`) with eight illustrated campaign messages showcasing handcrafted 1:12
+  Memory Room dioramas, Memory Language v3.1 Human Inference blocks (`Visual Paradox` →
+  `Constraint Question` → `Invariant Rule` → `Code Mapping`), Code-to-Pattern similarity clusters,
+  the Big O City character cast, and frame-by-frame Visual Replay / Complexity Stairs walkthroughs.
+  Every growth and world template implements `ListUnsubscribeURL()` for RFC 8058 one-click opt-out.
 - **Light and dark.** Light is the base every client renders. Dark mode is layered on with
   `prefers-color-scheme` (Apple Mail, iOS, Outlook for Mac) and `[data-ogsc]`/`[data-ogsb]`
   (Outlook.com). Give every colored element a class from `darkModeCSS`.
   `TestPaletteMeetsTextContrastInBothThemes` holds every text color to WCAG AA in both palettes.
-- **Components.** [components.go](components.go) builds the eyebrow chip, headings, callouts, quotes,
-  stat tiles, steps, the capability grid, job initials, and the buttons. Buttons ship as a table
-  button for most clients and a VML roundrect for Outlook for Windows.
+- **Components.** [components.go](components.go) and [components_world.go](components_world.go)
+  build the eyebrow chip, headings, callouts, quotes, stat tiles, steps, the capability grid, job
+  initials, dark feature showcase cards, terminal-style coding prompt cards, 7-day activity strips,
+  clickable quick-start option cards, milestone banners, launch feature cards, handcrafted scene
+  illustration plates, v3.1 Human Inference causal cards, Code-to-Pattern similarity clusters,
+  Big O City character spotlight and cast roster grids, animation keyframe strips, and bulletproof
+  buttons. Buttons ship as a table button for most clients and a VML roundrect for Outlook for
+  Windows.
 - **Notification blocks.** `NotificationData` carries the generic message. Its optional fields
-  (`Hero`, `Tone`, `Stats`, `Highlights`, `Steps`, `CalloutTitle`/`CalloutBody`,
-  `Problems`, `SecondaryURL`, `Capabilities`, `PreferencesURL`, `Reason`, `Signature`) each add or change one
-  block, and an empty field adds nothing. In `Message`, a blank line starts a paragraph, a `- ` or
-  `1. ` block becomes a list, a block of `> ` lines becomes a quote, and URLs become links.
+  (`Preheader`, `Hero`, `Tone`, `Stats`, `Highlights`, `Steps`, `CalloutTitle`/`CalloutBody`,
+  `Problems`, `SecondaryURL`, `Capabilities`, `PreferencesURL`, `Reason`, `Signature`) each add or
+  change one block, and an empty field adds nothing. In `Message`, a blank line starts a paragraph,
+  a `- ` or `1. ` block becomes a list, a block of `> ` lines becomes a quote, `**bold**` and
+  `` `code` `` apply safe inline styling after HTML escaping, and URLs become links.
 - **Plain-text mail.** `WrapPlainText` infers the layout from the text's shape, so the text part and
   the HTML say the same thing:
   - A `Label:` line over a bare link becomes the button, as does a fact whose value is a link. Only
@@ -53,12 +78,18 @@ registers its notifications, letters, saved-search digest and team invitation fr
 
 ## Art
 
-Heroes, signature avatars, the skyline band, dock icons, capability icons and the mark are drawn as
-SVG in [build-email-art.mjs](../../../web/scripts/generators/build-email-art.mjs) and
-rasterized under `web/public/assets/email/<version>/`. Version 3 uses abstract learning, job, and account illustrations with a progress-line band. Heroes
-are JPEG; icons are PNG. Optional guide avatars remain available. The hub
-serves that directory immutable with `Cross-Origin-Resource-Policy: cross-origin` (`isEmailArt` in
-`staticServing.mjs`). Mail references the rasters only, because Gmail and Outlook strip inline SVG.
+Heroes, inline handcrafted diorama scene plates, signature avatars, the skyline band, dock icons,
+capability icons and the mark are built by
+[build-email-art.mjs](../../../web/scripts/generators/build-email-art.mjs) and rasterized under
+`web/public/assets/email/<version>/`. Version 5 expands the library to 23 heroes (adding
+`similarity`, `characters`, `animation`, and `room`), 8 inline 16:9 handcrafted diorama and
+character scene plates (`two-sum-room`, `linked-list-cycle`, `trap-rain-water`, `lca-tree`,
+`sliding-window`, `morris-inorder`, `complexity-logn`, `bfs-gigabyte`), and all 11 Big O City
+character avatars (`buffer`, `bitty`, `dex`, `leo`, `gigabyte`, `bruno`, `ness`, `link`, `h`,
+`quest`, `tya`) alongside the team avatar and progress-line band. Heroes and scene plates are JPEG;
+avatars and icons are PNG. The hub serves that directory immutable with
+`Cross-Origin-Resource-Policy: cross-origin` (`isEmailArt` in `staticServing.mjs`). Mail references
+the rasters only, because Gmail and Outlook strip inline SVG.
 
 ```bash
 npm --prefix web run build:email-art

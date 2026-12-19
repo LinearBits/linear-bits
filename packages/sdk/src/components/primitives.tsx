@@ -1,4 +1,10 @@
-import { useId, useState, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes } from 'react';
+import {
+  useId,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react';
 import { CheckCircle2, ChevronDown, CircleAlert, Info, TriangleAlert } from 'lucide-react';
 import { cn } from '@linearbits/design/ui/cn';
 import { ProgressRingSvg, SparklineSvg } from '@linearbits/design/ui/MicroViz';
@@ -103,7 +109,10 @@ export function Card({
               >
                 <ChevronDown
                   aria-hidden="true"
-                  className={cn('size-3.5 transition-transform duration-150', !open && '-rotate-90')}
+                  className={cn(
+                    'size-3.5 transition-transform duration-150',
+                    !open && '-rotate-90',
+                  )}
                 />
               </button>
             ) : null}
@@ -129,7 +138,13 @@ export function Card({
           {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
         </header>
       ) : null}
-      {collapsible ? <div id={bodyId} hidden={!open}>{children}</div> : children}
+      {collapsible ? (
+        <div id={bodyId} hidden={!open}>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </section>
   );
 }
@@ -230,10 +245,14 @@ export function Callout({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-2 @md:flex-row @md:items-center @md:justify-between">
           <div className="min-w-0 flex-1 space-y-0.5">
-            {title ? <div className="text-[13px] font-medium leading-snug text-ink">{title}</div> : null}
+            {title ? (
+              <div className="text-[13px] font-medium leading-snug text-ink">{title}</div>
+            ) : null}
             {children}
           </div>
-          {actions ? <div className="flex shrink-0 flex-wrap items-center gap-1.5">{actions}</div> : null}
+          {actions ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">{actions}</div>
+          ) : null}
         </div>
       </div>
     </div>

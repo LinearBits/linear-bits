@@ -2,35 +2,29 @@
   "name": "@linearbits/block-editor",
   "version": "1.0.1",
   "description": "Notion-style React block editor with slash menu, drag-and-drop blocks, comments, and rich plugin registry.",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/block-editor#readme",
+  "bugs": {
+    "url": "https://github.com/LinearBits/linear-bits/issues"
+  },
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/block-editor#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/block-editor"
   },
-  "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits/issues"
-  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist"
+  ],
   "type": "module",
-  "engines": {
-    "node": ">=24.19.0"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
   "sideEffects": [
     "**/*.css",
     "dist/plugins/register.js"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": [
-    "LICENSE",
-    "README.md",
-    "dist"
-  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -42,12 +36,19 @@
       "import": "./dist/*.js"
     }
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "build": "npm run clean && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist && node -e \"require('node:fs').copyFileSync('src/BlockEditor.css', 'dist/BlockEditor.css')\"",
     "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@hello-pangea/dnd": "18.0.1",
+    "@radix-ui/react-dropdown-menu": "2.2.4"
   },
   "peerDependencies": {
     "@hello-pangea/dnd": "18.0.1",
@@ -57,9 +58,8 @@
     "react": "^18.3.1 || ^19.0.0",
     "react-dom": "^18.3.1 || ^19.0.0"
   },
-  "devDependencies": {
-    "@hello-pangea/dnd": "18.0.1",
-    "@radix-ui/react-dropdown-menu": "2.2.4"
+  "engines": {
+    "node": ">=24.19.0"
   },
   "linearbits": {
     "kind": "lib",

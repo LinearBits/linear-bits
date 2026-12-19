@@ -64,8 +64,9 @@ func openEngagementAndAdmin(
 	aiGuard *aispend.Guard,
 	opsNotifier *opsalert.Notifier,
 	mailSvc *mail.Service,
+	adminOpts ...admin.HandlerOption,
 ) *engagementAdminBundle {
-	platformHandler := admin.NewHandler(db, profileRepo, billingRepo, jobsHub.CreditsLedger(), authSvc)
+	platformHandler := admin.NewHandler(db, profileRepo, billingRepo, jobsHub.CreditsLedger(), authSvc, adminOpts...)
 	telemetry.SetDBSink(platformHandler.RecordDomainTelemetryLog)
 	telemetry.SetStructuredLoggingCheck(func(ctx context.Context) bool {
 		return platformHandler.AnalyticsIntegrationEnabled(ctx, "structured_logging")

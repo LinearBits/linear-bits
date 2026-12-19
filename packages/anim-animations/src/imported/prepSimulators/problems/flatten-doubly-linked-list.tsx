@@ -283,16 +283,9 @@ function Inspector({ frame }: InspectorProps<FlattenState>) {
 export const manifestId = 'prep-linked-lists-flatten-doubly-linked-list';
 export const title = 'Flatten doubly linked list';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-flatten-doubly-linked-list');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-linked-lists-flatten-doubly-linked-list',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

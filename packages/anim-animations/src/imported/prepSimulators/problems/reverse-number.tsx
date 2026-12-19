@@ -106,7 +106,9 @@ function record({ n: input }: ReverseInput): Frame<ReverseState>[] {
     'DONE',
     `${answer}`,
     `n reached 0, so every digit has been moved. rev = ${rev}${neg ? `, and reattaching the minus sign gives ${answer}` : ` is the answer`}. Reversing ${input} yields ${answer}.${
-      trailingZeros ? ` The trailing zeros of ${magnitude} became leading zeros of rev, which simply vanish.` : ''
+      trailingZeros
+        ? ` The trailing zeros of ${magnitude} became leading zeros of rev, which simply vanish.`
+        : ''
     }${past32 ? ` That is past 2147483647, so rev must be a 64-bit integer — a 32-bit one would wrap.` : ''}`,
     { n: 0, rev, done: true, answer, consumed: total },
     'good',
@@ -172,14 +174,6 @@ function Inspector({ frame }: InspectorProps<ReverseState>) {
 
 export const manifestId = 'prep-math-reverse-number';
 export const title = 'Reverse number';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-reverse-number');
 export const simulator: ProblemSimulator = {

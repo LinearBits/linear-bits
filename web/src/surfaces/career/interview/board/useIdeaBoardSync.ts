@@ -95,26 +95,21 @@ export function useIdeaBoardSync({
   );
   const migratedDocs = useRef(new WeakSet<Y.Doc>());
 
-  // Its own effect, ahead of the read below: edit access flipping (presenting,
-  // a policy change) must not tear down and re-read the whole board.
+  // Interview panels live in the host mode dock: clear legacy interviewer
+  // cards out of the room's shared doc once confirmed as host, while never
+  // wiping the host's local doc while role is unsettled or during debrief.
   useEffect(() => {
     if (!doc || !docReady || migratedDocs.current.has(doc)) return;
-    if (!effectiveCanEdit || isGuest || !keepInterviewCardsRef.current) return;
+    if (!isHost || !effectiveCanEdit || isGuest || !keepInterviewCardsRef.current) return;
     migratedDocs.current.add(doc);
     removeInterviewCardsFromBoard(doc);
-  }, [doc, docReady, effectiveCanEdit, isGuest, keepInterviewCardsRef]);
+  }, [doc, docReady, isHost, effectiveCanEdit, isGuest, keepInterviewCardsRef]);
 
   useEffect(() => {
     if (!doc || !docReady) {
       setLayers(EMPTY_LAYERS);
       setLoadedDoc(null);
       return;
-    }
-    // While a host stages on the device copy `isHost` is still false; the room
-    // layer holds their interviewer cards, so it is only cleaned once attached.
-    if (local && !isHost && !stageLocally && !migratedDocs.current.has(local)) {
-      migratedDocs.current.add(local);
-      removeInterviewCardsFromBoard(local);
     }
     const maps = ideaBoardMaps(doc);
     const localMaps = ideaBoardMaps(local);

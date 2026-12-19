@@ -6,10 +6,7 @@
   "description": "A timber cabin in the pines where every room holds one core data structure. Half the size of the Algorithms House and quick to walk — use it to fix the shapes that every algorithm is built out of.",
   "atmosphere": {
     "background": "#121c20",
-    "fog": [
-      3.2,
-      7.2
-    ],
+    "fog": [3.2, 7.2],
     "daylight": "morning"
   },
   "floors": [
@@ -164,11 +161,7 @@
       "archetype": "hall",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -5.2,
-        0,
-        2.85
-      ]
+      "position": [-5.2, 0, 2.85]
     },
     {
       "id": "dynamic-array",
@@ -215,11 +208,7 @@
       "archetype": "store",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        0,
-        0,
-        2.85
-      ]
+      "position": [0, 0, 2.85]
     },
     {
       "id": "linked-list",
@@ -266,11 +255,7 @@
       "archetype": "gallery",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        5.2,
-        0,
-        2.85
-      ]
+      "position": [5.2, 0, 2.85]
     },
     {
       "id": "stack",
@@ -317,11 +302,7 @@
       "archetype": "lounge",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        5.2,
-        0,
-        -2.85
-      ]
+      "position": [5.2, 0, -2.85]
     },
     {
       "id": "queue",
@@ -368,11 +349,7 @@
       "archetype": "utility",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        0,
-        0,
-        -2.85
-      ]
+      "position": [0, 0, -2.85]
     },
     {
       "id": "hash-table",
@@ -424,11 +401,7 @@
       "archetype": "kitchen",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -5.2,
-        0,
-        -2.85
-      ]
+      "position": [-5.2, 0, -2.85]
     },
     {
       "id": "set",
@@ -476,11 +449,7 @@
       "archetype": "dining",
       "floorId": "loft",
       "floor": "Loft",
-      "position": [
-        5.2,
-        2.8,
-        -2.85
-      ]
+      "position": [5.2, 2.8, -2.85]
     },
     {
       "id": "binary-search-tree",
@@ -527,11 +496,7 @@
       "archetype": "library",
       "floorId": "loft",
       "floor": "Loft",
-      "position": [
-        0,
-        2.8,
-        -2.85
-      ]
+      "position": [0, 2.8, -2.85]
     },
     {
       "id": "heap",
@@ -583,11 +548,7 @@
       "archetype": "workshop",
       "floorId": "loft",
       "floor": "Loft",
-      "position": [
-        -5.2,
-        2.8,
-        -2.85
-      ]
+      "position": [-5.2, 2.8, -2.85]
     },
     {
       "id": "graph",
@@ -639,11 +600,7 @@
       "archetype": "study",
       "floorId": "loft",
       "floor": "Loft",
-      "position": [
-        -5.2,
-        2.8,
-        2.85
-      ]
+      "position": [-5.2, 2.8, 2.85]
     },
     {
       "id": "matrix",
@@ -695,11 +652,7 @@
       "archetype": "sleeping",
       "floorId": "loft",
       "floor": "Loft",
-      "position": [
-        0,
-        2.8,
-        2.85
-      ]
+      "position": [0, 2.8, 2.85]
     },
     {
       "id": "string",
@@ -746,11 +699,7 @@
       "archetype": "conservatory",
       "floorId": "loft",
       "floor": "Loft",
-      "position": [
-        5.2,
-        2.8,
-        2.85
-      ]
+      "position": [5.2, 2.8, 2.85]
     }
   ],
   "contentVersion": "data-structures-cabin-v1",
@@ -772,10 +721,7 @@
       "side": "south",
       "column": 0
     },
-    "cutawaySides": [
-      "south",
-      "west"
-    ],
+    "cutawaySides": ["south", "west"],
     "roof": {
       "style": "gable",
       "rise": 2.9,
@@ -784,10 +730,7 @@
         "column": 2,
         "row": 0
       },
-      "dormers": [
-        0,
-        2
-      ]
+      "dormers": [0, 2]
     },
     "terrain": {
       "lawn": {

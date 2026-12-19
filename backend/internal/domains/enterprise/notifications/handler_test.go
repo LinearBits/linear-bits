@@ -42,6 +42,9 @@ func (m *memStore) List(_ context.Context, profileID string, filter ListFilter) 
 		if filter.SourceModule != "" && n.SourceModule != filter.SourceModule {
 			continue
 		}
+		if !NotificationMatchesScope(n.SourceModule, filter.Scope) {
+			continue
+		}
 		if !n.IsRead {
 			out.UnreadCount++
 		}
@@ -267,5 +270,49 @@ func TestDynamicNotificationSourcesAndNotify(t *testing.T) {
 	mux.ServeHTTP(listRec, httptest.NewRequest(http.MethodGet, "/api/notifications?source_module=study-journal", nil))
 	if listRec.Code != http.StatusOK || !strings.Contains(listRec.Body.String(), `"Write invariant"`) {
 		t.Fatalf("GET study-journal notifications = %d %s", listRec.Code, listRec.Body.String())
+	}
+}
+
+func TestHandleListStrictModeScopeFiltering(t *testing.T) {
+	uid := "11111111-1111-4111-8111-111111111111"
+	now := time.Now().UTC()
+	store := &memStore{
+		items: []Notification{
+			{ID: "n1", ProfileID: uid, SourceModule: "erp", Title: "Invoice paid", CreatedAt: now},
+			{ID: "n2", ProfileID: uid, SourceModule: "billing", Title: "Plan renewed", CreatedAt: now},
+			{ID: "n3", ProfileID: uid, SourceModule: "jobs", Title: "Interview invite", CreatedAt: now},
+			{ID: "n4", ProfileID: uid, SourceModule: "learn", Title: "Roadmap unlocked", CreatedAt: now},
+			{ID: "n5", ProfileID: uid, SourceModule: "bookings", Title: "Mock slot confirmed", CreatedAt: now},
+		},
+	}
+	h := NewHandler(store, stubAuth{p: &identitykit.Profile{ID: uid}})
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	for tcScope, tc := range map[string]struct {
+		wantCount int
+		wantTitle string
+		banTitle  string
+	}{
+		"erp":   {wantCount: 2, wantTitle: "Invoice paid", banTitle: "Interview invite"},
+		"jobs":  {wantCount: 1, wantTitle: "Interview invite", banTitle: "Roadmap unlocked"},
+		"learn": {wantCount: 3, wantTitle: "Roadmap unlocked", banTitle: "Invoice paid"},
+	} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/notifications?scope="+tcScope, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("scope=%s status=%d body=%s", tcScope, rec.Code, rec.Body.String())
+		}
+		rawBody := rec.Body.String()
+		var body ListResult
+		if err := json.Unmarshal([]byte(rawBody), &body); err != nil {
+			t.Fatal(err)
+		}
+		if body.UnreadCount != tc.wantCount || len(body.Notifications) != tc.wantCount {
+			t.Fatalf("scope=%s got unread=%d items=%+v", tcScope, body.UnreadCount, body.Notifications)
+		}
+		if !strings.Contains(rawBody, tc.wantTitle) || strings.Contains(rawBody, tc.banTitle) {
+			t.Fatalf("scope=%s unexpected payload %s", tcScope, rawBody)
+		}
 	}
 }

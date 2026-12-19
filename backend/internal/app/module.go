@@ -276,7 +276,7 @@ func mountGatedModule(core httproute.Router, mod Module, enabled func(context.Co
 // encoded path, or a module wildcard that happens to match "_health" is not
 // mistaken for the probe and stays behind the switch.
 func isHealthProbe(sub *http.ServeMux, r *http.Request, healthPattern string) bool {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+	if (r.Method != http.MethodGet && r.Method != http.MethodHead) || !strings.HasSuffix(r.URL.Path, "/_health") {
 		return false
 	}
 	_, pattern := sub.Handler(r)

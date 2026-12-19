@@ -113,7 +113,15 @@ for update`, pid, meterKey).Scan(&cur32); err != nil {
 	ref := periodRef + ":" + strconv.Itoa(limit)
 	var delta int
 	if len(claims) == 0 {
-		delta = max(limit-cur, 0)
+		funded := cur
+		if cur > 0 {
+			protected, err := protectedCredit(ctx, tx, pid, meterKey)
+			if err != nil {
+				return err
+			}
+			funded = cur - min(protected, cur)
+		}
+		delta = limit - funded
 	} else {
 		_, credited, _ := allowanceClaimLevel(periodRef, claims)
 		delta = limit - credited
@@ -121,19 +129,13 @@ for update`, pid, meterKey).Scan(&cur32); err != nil {
 		// keeps each claim's ref unique.
 		ref += ":" + strconv.Itoa(len(claims))
 	}
-	if delta < 0 || (len(claims) == 0 && cur > limit) {
+	if delta < 0 && len(claims) > 0 {
 		protected, err := protectedCredit(ctx, tx, pid, meterKey)
 		if err != nil {
 			return err
 		}
 		funded := cur - min(protected, cur)
-		if len(claims) == 0 {
-			if funded > limit {
-				delta = limit - funded
-			}
-		} else {
-			delta = max(delta, -funded)
-		}
+		delta = max(delta, -funded)
 	}
 	if _, _, _, err := adjustOnTxWithGrantDetailed(ctx, tx, pid, meterKey, delta, reasonPeriodGrant, ref, ref, 0); err != nil {
 		return err

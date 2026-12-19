@@ -16,10 +16,36 @@ import {
 import { InterviewToolkitGrid } from '@/surfaces/career/interview/InterviewToolkitGrid';
 import { useInterviewToolkitNavigation } from '@/surfaces/career/interview/useInterviewToolkitNavigation';
 import { useFreeTierCopy } from '@/surfaces/commerce/billing/catalog/freeTierCopy';
+import type { ActiveProductMode } from '@/lib/navigation/productMode';
 import { IconChip, type ProfileHue } from '@/components/shared/profileUi';
 
-export function SignInGate() {
+export function SignInGate({ mode = 'learn' }: { mode?: ActiveProductMode }) {
   const freeTierText = useFreeTierCopy();
+  if (mode !== 'learn') {
+    const isErp = mode === 'erp';
+    return (
+      <ProductAuthGate
+        variant="profile"
+        icon={<User className="h-6 w-6" strokeWidth={1.5} />}
+        eyebrow="Your account"
+        title={
+          isErp
+            ? 'Sign in to manage your ERP account.'
+            : 'Sign in to manage your Linear Jobs profile.'
+        }
+        lede={
+          isErp
+            ? 'Access company workspaces, billing, support, and connected integrations from one place.'
+            : 'Manage job search alerts, scheduling links, billing, and connected assistants.'
+        }
+        headingLevel="h1"
+        features={[
+          { icon: <Shield className="h-5 w-5" />, label: 'Account settings & security' },
+          { icon: <Zap className="h-5 w-5" />, label: 'Billing & connected integrations' },
+        ]}
+      />
+    );
+  }
   return (
     <ProductAuthGate
       variant="profile"
@@ -280,9 +306,18 @@ function ProfileSection({
   );
 }
 
-export function GuestProfilePreview({ showToolkit }: { showToolkit: boolean }) {
+export function GuestProfilePreview({
+  showToolkit,
+  mode = 'learn',
+}: {
+  showToolkit: boolean;
+  mode?: ActiveProductMode;
+}) {
   const toolkitHeading = useRef<HTMLHeadingElement>(null);
   const openTool = useInterviewToolkitNavigation();
+  if (mode !== 'learn') {
+    return <SignInGate mode={mode} />;
+  }
   const counts = getPendingGuestCounts();
   const pending = formatPendingSummary(counts);
 

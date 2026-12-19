@@ -14,7 +14,11 @@ import { diffMap, MapShelf } from './hash-family-kit';
  */
 const SOURCES = {
   ...import.meta.glob<string>('./*.tsx', { query: '?raw', import: 'default', eager: true }),
-  ...import.meta.glob<string>('../alternatives/*.tsx', { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob<string>('../alternatives/*.tsx', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
 };
 const MODULES = {
   ...import.meta.glob('./*.tsx'),
@@ -40,7 +44,9 @@ async function load(path: string): Promise<{ sim: Sim; inputs: { id: string; val
   if (mod.simulator.inputs) return { sim: mod.simulator, inputs: mod.simulator.inputs };
   // An alternate replays its primary's sample inputs.
   const file = path.slice(path.lastIndexOf('/') + 1, -'.tsx'.length);
-  const primary = (await MODULES[`./${file.slice(0, file.lastIndexOf('--'))}.tsx`]!()) as { simulator: Sim };
+  const primary = (await MODULES[`./${file.slice(0, file.lastIndexOf('--'))}.tsx`]!()) as {
+    simulator: Sim;
+  };
   return { sim: mod.simulator, inputs: primary.simulator.inputs ?? [] };
 }
 
@@ -49,7 +55,11 @@ describe('hash-family boards', () => {
   beforeAll(() => {
     const original = console.error.bind(console);
     const spy = vi.spyOn(console, 'error').mockImplementation((...args) => {
-      if (typeof args[0] === 'string' && args[0].startsWith('Warning: useLayoutEffect does nothing on the server')) return;
+      if (
+        typeof args[0] === 'string' &&
+        args[0].startsWith('Warning: useLayoutEffect does nothing on the server')
+      )
+        return;
       original(...args);
     });
     restore = () => spy.mockRestore();
@@ -62,7 +72,10 @@ describe('hash-family boards', () => {
 
   it.each(adopters)('%s renders every frame against the one before it', async (path) => {
     const { sim, inputs } = await load(path);
-    expect(isAlgorithmCanvasView(sim.View as never), `${path} must be markAlgorithmCanvasView`).toBe(true);
+    expect(
+      isAlgorithmCanvasView(sim.View as never),
+      `${path} must be markAlgorithmCanvasView`,
+    ).toBe(true);
     expect(inputs.length).toBeGreaterThan(0);
     const failures: string[] = [];
     for (const input of inputs) {
@@ -111,7 +124,12 @@ describe('diffMap', () => {
 
 describe('MapShelf limit', () => {
   it('keeps lit tiles past the limit and counts the rest', () => {
-    const tiles = [1, 2, 3, 4, 5].map((n) => ({ id: String(n), k: n, v: n, ...(n === 5 ? { tone: 'hit' as const } : {}) }));
+    const tiles = [1, 2, 3, 4, 5].map((n) => ({
+      id: String(n),
+      k: n,
+      v: n,
+      ...(n === 5 ? { tone: 'hit' as const } : {}),
+    }));
     const html = renderToStaticMarkup(createElement(MapShelf, { label: 'seen', tiles, limit: 3 }));
     expect((html.match(/class="hk-tile[ "]/g) ?? []).length).toBe(3);
     expect(html).toContain('hk-tile is-hit');

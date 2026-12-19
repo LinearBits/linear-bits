@@ -12,7 +12,8 @@ export const bundle: PracticeBundle = {
         { label: 'No. The strings have different lengths' },
         { label: 'Yes, only if every character is identical' },
       ],
-      explain: 'The leading l matches. The 2 accounts for two letters, and those are the two e characters. Then t matches t.',
+      explain:
+        'The leading l matches. The 2 accounts for two letters, and those are the two e characters. Then t matches t.',
     },
     {
       id: 'easy-goal',
@@ -43,17 +44,22 @@ export const bundle: PracticeBundle = {
       difficulty: 'Hard',
       prompt: 'The strings are "l123e" and "44". 123 is read as one length. What is missed?',
       choices: [
-        { label: 'Split 1 + 2 + 3 plus "l" and "e" gives 8 letters, matching 4 + 4', correct: true },
+        {
+          label: 'Split 1 + 2 + 3 plus "l" and "e" gives 8 letters, matching 4 + 4',
+          correct: true,
+        },
         { label: 'Nothing. A run is always one number, so the answer is false' },
         { label: '44 means forty-four hidden letters' },
         { label: 'The answer is true because both strings contain digits' },
       ],
-      explain: 'A digit run may end at any digit. l + 1 + 2 + 3 + e is 8 characters, and 4 + 4 is 8 hidden letters.',
+      explain:
+        'A digit run may end at any digit. l + 1 + 2 + 3 + e is 8 characters, and 4 + 4 is 8 hidden letters.',
     },
     {
       id: 'hard-complexity',
       difficulty: 'Hard',
-      prompt: 'Each state (i, j, diff) is stored once, and diff stays within a bounded range. What is the cost?',
+      prompt:
+        'Each state (i, j, diff) is stored once, and diff stays within a bounded range. What is the cost?',
       choices: [
         { label: 'O(m·n·2000) time and O(m·n·2000) space', correct: true },
         { label: 'Exponential time — every split is retried with no memo' },

@@ -195,7 +195,11 @@ function View({ frame }: PluginViewProps<RaceState>) {
           return (
             <div key={d} className="flex items-center gap-2">
               <span
-                className={cn('w-14 shrink-0', vizText.xs, d === s.level ? 'text-ink' : 'text-ink3')}
+                className={cn(
+                  'w-14 shrink-0',
+                  vizText.xs,
+                  d === s.level ? 'text-ink' : 'text-ink3',
+                )}
               >
                 level {d}
               </span>

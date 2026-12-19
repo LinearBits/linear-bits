@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const authMock = vi.hoisted(() => ({
@@ -67,8 +67,15 @@ describe('LandingShell session & 3-level behavior', () => {
     const github = screen.getByRole('link', { name: /LinearBits on GitHub/i });
     expect(github.getAttribute('href')).toBe('https://github.com/LinearBits/linear-bits');
     expect(github.getAttribute('target')).toBe('_blank');
-    expect(screen.queryByRole('link', { name: /Linear Jobs/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Open ERP|Open Linear ERP/i })).toBeNull();
+    const header = within(screen.getByRole('banner'));
+    expect(header.queryByRole('link', { name: 'Technique' })).toBeNull();
+    expect(header.queryByRole('link', { name: 'Pricing' })).toBeNull();
+    expect(header.getByRole('link', { name: /Linear Jobs/i }).getAttribute('href')).toBe(
+      '/jobs/overview',
+    );
+    expect(header.getByRole('link', { name: /Linear ERP/i }).getAttribute('href')).toBe(
+      '/erp/site',
+    );
     expect(screen.queryByTestId('auth-user-menu')).toBeNull();
   });
 
@@ -112,27 +119,25 @@ describe('LandingShell session & 3-level behavior', () => {
     expect(screen.queryByTestId('auth-user-menu')).toBeNull();
   });
 
-  it('scrolls in-page section links and routes learner links to canonical non-404 destinations', () => {
+  it('routes Courses and other learner links to canonical non-404 destinations', () => {
     window.history.replaceState(null, '', '/');
     render(
       <LandingShell level={1} pillar="platform">
-        <section id="technique">Technique section</section>
         <section id="curriculum">Curriculum section</section>
       </LandingShell>,
     );
 
-    const techniqueEl = document.getElementById('technique')!;
-    const scrollSpy = vi.fn();
-    techniqueEl.scrollIntoView = scrollSpy;
+    const coursesLink = screen.getByRole('link', { name: 'Courses' });
+    expect(coursesLink.getAttribute('href')).toBe('/learn/map');
 
-    const techniqueLink = screen.getByRole('link', { name: 'Technique' });
-    expect(techniqueLink.getAttribute('href')).toBe('/#technique');
-    fireEvent.click(techniqueLink);
-    expect(scrollSpy).toHaveBeenCalledTimes(1);
-
-    // Clicking the same section link again after scrolling away still scrolls
-    fireEvent.click(techniqueLink);
-    expect(scrollSpy).toHaveBeenCalledTimes(2);
+    // Header keeps Learn and Suite groups cleanly separated without Technique or Pricing
+    expect(screen.getByRole('group', { name: 'Learn' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'LinearBits suite' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Linear Jobs' }).getAttribute('href')).toBe(
+      '/jobs/overview',
+    );
+    expect(screen.getByRole('link', { name: 'Linear ERP' }).getAttribute('href')).toBe('/erp/site');
+    expect(screen.queryByRole('link', { name: 'Technique' })).toBeNull();
 
     // Canonical Memory Hub, Studio visualizer, and Library URLs for guests/learners
     expect(screen.getByRole('link', { name: 'BigO City' }).getAttribute('href')).toBe(

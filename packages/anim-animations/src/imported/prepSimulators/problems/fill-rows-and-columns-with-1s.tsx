@@ -252,14 +252,6 @@ function Inspector({ frame }: InspectorProps<FillState>) {
 export const manifestId = 'prep-matrices-fill-rows-and-columns-with-1s';
 export const title = 'Fill rows and columns with 1s';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -271,19 +263,22 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'The input unchanged. The 1 is already in place' },
       { label: '[[1,1,1],[1,1,1],[0,1,0]]. The marker in row 0 fills that whole row' },
     ],
-    explain: 'The center writes a row marker and a column marker. Those two lines become 1s. The corners off both lines stay 0.',
+    explain:
+      'The center writes a row marker and a column marker. Those two lines become 1s. The corners off both lines stay 0.',
   },
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: 'Markers are at (1,0) and (0,1), and the center is already 1. Which interior cells change?',
+    prompt:
+      'Markers are at (1,0) and (0,1), and the center is already 1. Which interior cells change?',
     choices: [
       { label: 'Fill (1,2) and (2,1). Leave (2,2) at 0', correct: true },
       { label: 'Fill (2,2) too. Any nearby 1 spreads to the diagonal' },
       { label: 'Clear the markers. The lanes go back to 0 after the note is read' },
       { label: 'Fill row 0 completely. The column marker is treated as an original 1' },
     ],
-    explain: 'An interior cell becomes 1 when its row lane or its column lane is marked. (2,2) has neither.',
+    explain:
+      'An interior cell becomes 1 when its row lane or its column lane is marked. (2,2) has neither.',
   },
   {
     id: 'medium-core',
@@ -295,24 +290,31 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'The saved flags are true. Writing a marker sets the original-border flag' },
       { label: 'Cell (2,2) is filled immediately during the initial marker pass' },
     ],
-    explain: 'The flags were saved before any marker was written. A 1 placed in the lane is a note.',
+    explain:
+      'The flags were saved before any marker was written. A 1 placed in the lane is a note.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The matrix has 1s at (0,2) and (2,1), and row 0 is filled before the interior. What is missed?',
+    prompt:
+      'The matrix has 1s at (0,2) and (2,1), and row 0 is filled before the interior. What is missed?',
     choices: [
-      { label: '[[1,1,1,1],[0,1,1,0],[1,1,1,1],[0,1,1,0]]; filling row 0 early ruins it', correct: true },
+      {
+        label: '[[1,1,1,1],[0,1,1,0],[1,1,1,1],[0,1,1,0]]; filling row 0 early ruins it',
+        correct: true,
+      },
       { label: 'Nothing. A matrix of all ones is the right result' },
       { label: 'Row 0 stays [0,0,1,0], ignoring the original 1 in row 0' },
       { label: 'The left column should fill too, even though it started empty' },
     ],
-    explain: 'The 1 at (0,2) is recorded in the flag. Filling that row first would turn every column marker on.',
+    explain:
+      'The 1 at (0,2) is recorded in the flag. Filling that row first would turn every column marker on.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each cell is visited a constant number of times, and the only extra memory is the two flags. What is the cost?',
+    prompt:
+      'Each cell is visited a constant number of times, and the only extra memory is the two flags. What is the cost?',
     choices: [
       { label: 'O(m·n) time and O(1) space', correct: true },
       { label: 'O(m·n) time and O(m+n) space — a separate marker array is stored' },

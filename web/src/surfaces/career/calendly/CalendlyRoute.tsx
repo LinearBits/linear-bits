@@ -12,7 +12,7 @@ import { CalendlyPage } from './CalendlyPage';
  * are handed to `/jobs/pipeline/scheduler` with the same tab or booking.
  * Everyone else keeps the standalone page.
  */
-export function CalendlyRoute() {
+export function CalendlyRoute({ embedded = false }: { embedded?: boolean } = {}) {
   const gate = useFeatureGate();
   // Wait for the session: Jobs access is decided by the signed-in profile, and
   // mounting the page first would fire its requests only to redirect.
@@ -28,5 +28,5 @@ export function CalendlyRoute() {
   }, [handOff, navigateToAppUrl]);
 
   if (deciding || handOff) return null;
-  return <CalendlyPage />;
+  return <CalendlyPage embedded={embedded} />;
 }

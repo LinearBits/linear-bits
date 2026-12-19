@@ -65,7 +65,7 @@ and `src/modules/learning/study-journal/` (full-stack module paired with
 
 | Field | Declared in `defineModule({...})` | Rendered or run by |
 | --- | --- | --- |
-| `pages` | `pages: [{ path, title, load, ... }]` | `moduleHomePath(mod)` (`/erp/<id>/<path>` in ERP suites and `/ext/<id>/<path>` for community modules, with `/apps/*` as an alias), the unified `PlatformSidebar` and `<AppLauncherSlot>`, and the header's app menu and section tabs (`AppContextSlot`) |
+| `pages` | `pages: [{ path, title, load, ... }]` | `moduleHomePath(mod)` (`/erp/<id>/<path>` in ERP suites and `/ext/<id>/<path>` for community modules, with `/apps/*` as an alias), the unified `ErpSidebarHost` rail, and `<AppLauncherSlot>` |
 | `entities` | `entities: [defineEntitySurface({...})]` | Ready-made CRUD views via `EntityTablePage` (`@linearbits/sdk/ui`) using `createStateEntityApi` (personal/offline) or `createRestEntityApi` (Go CRUD routes) |
 | `commands` | `commands: [{ id, title, run, ... }]` | Unified `⌘K` Command & Search Palette |
 | `searchProviders` | `searchProviders: [{ id, label, search, ... }]` | Async/sync `⌘K` search result providers (error-isolated with a 1,500 ms per-provider timeout) |
@@ -264,31 +264,31 @@ A top-level page is one file: `<id>.route.ts` next to its screen, default-export
 `/ext/<id>` stay `pages` on a [platform module](#in-tree-platform-modules).
 
 ```ts
-// web/src/surfaces/learning/tools/blindspot-test.route.ts
+// web/src/surfaces/learning/tools/streak-badge.route.ts
 import { defineRoute } from '@linearbits/sdk';
 import { pageTitle } from '@/lib/seo/site';
 
 export default defineRoute({
-  id: 'blindspot-test',
-  path: '/blindspot-test',
-  label: 'Blindspot Test', // tab label of last resort
-  title: 'Algorithm Recall Blindspot Diagnostic', // aria-label of the main region
-  load: () => import('./BlindspotQuiz').then((m) => ({ default: m.BlindspotQuiz })),
+  id: 'streak-badge',
+  path: '/streak-badge',
+  label: 'Streak Badge',
+  title: 'DSA Streak Badge Generator', // aria-label of the main region
+  load: () => import('./StreakBadgePage').then((m) => ({ default: m.StreakBadgePage })),
   analytics: 'guide',
   chrome: { sidebar: false, tabs: false, marketing: true },
-  nav: { navigators: { enterBlindspotTest: '' } },
+  nav: { navigators: { enterStreakBadge: '' } },
   seo: {
     index: {
-      key: 'blindspot-test',
-      title: pageTitle('Algorithm recall blindspot diagnostic'),
-      description: 'Test your spatial algorithm retention under pressure.',
-      summary: 'Interactive diagnostic of algorithm recall.',
+      key: 'streak-badge',
+      title: pageTitle('DSA streak badge generator'),
+      description: 'Generate a shareable coding streak badge for your profile.',
+      summary: 'Interactive DSA streak badge generator.',
       changefreq: 'monthly',
-      priority: 0.8,
+      priority: 0.7,
       section: 'product',
     },
   },
-  commands: [{ id: 'nav:blindspot-test', title: 'Take Blindspot Diagnostic', hint: 'action' }],
+  commands: [{ id: 'nav:streak-badge', title: 'Generate Streak Badge', hint: 'action' }],
 });
 ```
 

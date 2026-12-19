@@ -1,0 +1,6 @@
+[
+  "linearbits(no-re-export-all)",
+  "linearbits(no-await-before-copy-to-clipboard)",
+  "linearbits(require-explicit-tabindex)",
+  "linearbits(lucide-icon-imports)"
+]

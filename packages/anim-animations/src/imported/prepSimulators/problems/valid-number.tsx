@@ -234,15 +234,6 @@ function Inspector({ frame }: InspectorProps<ValidNumberState>) {
 export const manifestId = 'prep-strings-valid-number';
 export const title = 'Valid Number';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-valid-number');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

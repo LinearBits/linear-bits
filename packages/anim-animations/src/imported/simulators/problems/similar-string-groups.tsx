@@ -105,7 +105,9 @@ function record({ strs }: SSGInput): Frame<SSGState>[] {
         continue;
       }
       const likeness =
-        diffs === 0 ? 'they are identical (0 differing positions)' : 'they differ in exactly 2 positions';
+        diffs === 0
+          ? 'they are identical (0 differing positions)'
+          : 'they differ in exactly 2 positions';
       const ri = find(i);
       const rj = find(j);
       if (ri === rj) {

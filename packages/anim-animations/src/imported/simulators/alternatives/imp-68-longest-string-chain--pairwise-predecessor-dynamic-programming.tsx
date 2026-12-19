@@ -178,7 +178,12 @@ function View({ frame, previousFrame }: PluginViewProps<PairState>) {
   const type = frame.move.type;
   const values = shown(s.dp);
   const replaced = useReplacedValues(values, previousFrame ? shown(previousFrame.state.dp) : null);
-  const prevTone = s.verdict === 'link' ? 'is-good' : s.verdict === 'reject' || s.verdict === 'length' ? 'is-bad' : 'is-pick';
+  const prevTone =
+    s.verdict === 'link'
+      ? 'is-good'
+      : s.verdict === 'reject' || s.verdict === 'length'
+        ? 'is-bad'
+        : 'is-pick';
   const story = s.done
     ? `chain ${s.best}`
     : s.current !== null && s.previous !== null
@@ -211,7 +216,12 @@ function View({ frame, previousFrame }: PluginViewProps<PairState>) {
             })}
           </Cells>
           <Hopper at={s.current} label="w" />
-          <Hopper at={s.previous} label="prev" tone={s.verdict === 'link' ? 'good' : 'bad'} side="left" />
+          <Hopper
+            at={s.previous}
+            label="prev"
+            tone={s.verdict === 'link' ? 'good' : 'bad'}
+            side="left"
+          />
         </Track>
       </Lane>
       <Lane label="dp">
@@ -228,7 +238,16 @@ function View({ frame, previousFrame }: PluginViewProps<PairState>) {
                       : value === '·'
                         ? 'is-dim'
                         : '';
-              return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+              return (
+                <Cell
+                  key={index}
+                  i={index}
+                  value={value}
+                  tone={tone}
+                  prev={replaced[index]}
+                  indexOutside
+                />
+              );
             })}
           </Cells>
         </Track>

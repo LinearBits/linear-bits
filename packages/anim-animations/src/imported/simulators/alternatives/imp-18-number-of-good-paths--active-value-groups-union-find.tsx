@@ -91,7 +91,7 @@ function record({ vals, adj, pos }: GPInput): Frame<ActiveState>[] {
     {},
   );
 
-  for (let start = 0; start < n; ) {
+  for (let start = 0; start < n;) {
     let end = start;
     while (end < n && vals[order[end]!] === vals[order[start]!]) {
       active[order[end]!] = true;

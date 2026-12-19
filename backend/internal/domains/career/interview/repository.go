@@ -451,12 +451,25 @@ func (r *Repository) DeleteInterviewSession(ctx context.Context, id, ownerID str
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.DeleteInterviewSession(ctx, postgres.DeleteInterviewSessionParams{
-		ID:             uid,
-		OwnerProfileID: ownerUUID,
-	})
+	// Delete the session and its interview:<id> Yjs body atomically so deleted
+	// boards do not linger for 90 days.
+	var deleted int64
+	err = r.db.Pool().QueryRow(ctx, `
+with deleted as (
+  delete from public.interview_sessions
+  where id = $1::uuid
+    and owner_profile_id = $2::uuid
+    and not (status = 'active' and room_code is not null and btrim(room_code) <> '')
+  returning id
+), purged as (
+  delete from public.yjs_documents y
+  using deleted d
+  where y.name = 'interview:' || d.id::text
+  returning y.name
+)
+select (select count(*) from deleted)`, uid, ownerUUID).Scan(&deleted)
 	if err != nil {
 		return false, err
 	}
-	return n > 0, nil
+	return deleted > 0, nil
 }

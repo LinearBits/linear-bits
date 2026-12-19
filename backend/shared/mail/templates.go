@@ -12,14 +12,25 @@ import (
 
 // Template names used by the renderer.
 const (
-	TemplateCandidateLetter   = "candidate_letter"
-	TemplatePasswordReset     = "password_reset"
-	TemplateVerificationCode  = "verification_code"
-	TemplateNotification      = "notification"
-	TemplateSavedSearchDigest = "saved_search_digest"
-	TemplateAccountActivation = "account_activation"
-	TemplateCompInvitation    = "comp_invitation"
-	TemplateCompGranted       = "comp_granted"
+	TemplateCandidateLetter      = "candidate_letter"
+	TemplatePasswordReset        = "password_reset"
+	TemplateVerificationCode     = "verification_code"
+	TemplateNotification         = "notification"
+	TemplateSavedSearchDigest    = "saved_search_digest"
+	TemplateAccountActivation    = "account_activation"
+	TemplateCompInvitation       = "comp_invitation"
+	TemplateCompGranted          = "comp_granted"
+	TemplateFeatureSpotlight     = "feature_spotlight"
+	TemplateProblemChallenge     = "problem_challenge"
+	TemplateWeeklyDigest         = "weekly_digest"
+	TemplateInterviewPlaybook    = "interview_playbook"
+	TemplateMilestoneCelebration = "milestone_celebration"
+	TemplateReengagementSpark    = "reengagement_spark"
+	TemplateProductLaunch        = "product_launch"
+	TemplateMemoryRoomTour       = "memory_room_tour"
+	TemplatePatternSimilarity    = "pattern_similarity"
+	TemplateCharacterGuide       = "character_guide"
+	TemplateVisualAnimationWalk  = "visual_animation_walk"
 )
 
 // Markers stand in for markup html/template would strip — conditional
@@ -99,7 +110,9 @@ type VerificationCodeData struct {
 // is left out entirely when empty, so the plain call sites that predate the
 // richer blocks render exactly as before, in the new chrome.
 type NotificationData struct {
-	Label      string
+	Label string
+	// Preheader overrides the hidden inbox preview snippet. Falls back to Title.
+	Preheader  string
 	Title      string
 	Message    string
 	ActionURL  string

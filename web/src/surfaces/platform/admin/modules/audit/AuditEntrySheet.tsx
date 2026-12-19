@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Copy, ScrollText } from 'lucide-react';
-import { copyText } from '@linearbits/shared/browser/clipboard';
+import { ScrollText } from 'lucide-react';
+import { EmptyState } from '@linearbits/design/ui/EmptyState';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { Sheet } from '@admin/shell/overlays';
-import { useToast } from '@admin/shell/ToastProvider';
 import { fetchAuditEntry, type AuditEntry, type AuditListRow } from './auditApi';
 import {
   AUDIT_TONE_CLASS,
@@ -26,7 +27,6 @@ function MetaRow({
   value: string | null | undefined;
   mono?: boolean;
 }) {
-  const { toast } = useToast();
   const text = value?.trim() ?? '';
   return (
     <div className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-2 border-b border-[color:color-mix(in_srgb,var(--border)_50%,transparent)] py-1 last:border-0">
@@ -41,19 +41,7 @@ function MetaRow({
         {text || '—'}
       </dd>
       {text ? (
-        <button
-          type="button"
-          aria-label={`Copy ${label.toLowerCase()}`}
-          title={`Copy ${label.toLowerCase()}`}
-          className="grid size-6 place-items-center rounded-md text-ink3 transition hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
-          onClick={() => {
-            void copyText(text).then((ok) =>
-              toast(ok ? `${label} copied` : 'Clipboard unavailable', ok ? 'good' : 'bad'),
-            );
-          }}
-        >
-          <Copy className="h-3 w-3" aria-hidden="true" />
-        </button>
+        <CopyTextButton variant="icon" label={`Copy ${label.toLowerCase()}`} text={text} />
       ) : (
         <span className="size-6" />
       )}
@@ -76,12 +64,16 @@ const STATUS_LABEL: Record<AuditDiffStatus, string> = {
 };
 
 function Pre({ label, value }: { label: string; value: unknown }) {
+  const text = value === null || value === undefined ? '—' : JSON.stringify(value, null, 2);
   return (
     <div className="min-w-0 space-y-1">
       <p className={consoleChrome.metaLabel}>{label}</p>
-      <pre className="max-h-72 overflow-auto rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_50%,transparent)] p-2 font-mono text-[11px] leading-relaxed text-ink2">
-        {value === null || value === undefined ? '—' : JSON.stringify(value, null, 2)}
-      </pre>
+      <CodeBlock
+        code={text}
+        language="json"
+        hideCopy={value === null || value === undefined}
+        preClassName="max-h-72 overflow-auto p-2 text-[11px] leading-relaxed"
+      />
     </div>
   );
 }
@@ -92,7 +84,11 @@ export function AuditDiffView({ before, after }: { before: unknown; after: unkno
   const diff = diffAuditSnapshots(before, after);
   if (diff.kind === 'none') {
     return (
-      <div className={consoleChrome.empty}>No before/after snapshot was stored for this entry.</div>
+      <EmptyState
+        layout="inline"
+        icon={<ScrollText aria-hidden="true" />}
+        title="No before/after snapshot was stored for this entry."
+      />
     );
   }
   if (diff.kind === 'raw') {

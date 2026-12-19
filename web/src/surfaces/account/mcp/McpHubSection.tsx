@@ -415,11 +415,20 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                           type="checkbox"
                           checked={checked}
                           onChange={(e) => {
-                            setPatScopes((prev) =>
-                              e.target.checked
-                                ? [...new Set([...prev, sc.scope])]
-                                : prev.filter((x) => x !== sc.scope),
-                            );
+                            setPatScopes((prev) => {
+                              const next = new Set(prev);
+                              if (e.target.checked) {
+                                next.add(sc.scope);
+                                if (sc.impliesRead) next.add(sc.impliesRead);
+                              } else {
+                                next.delete(sc.scope);
+                                for (const item of overview.scopeCatalog) {
+                                  if (item.impliesRead === sc.scope) next.delete(item.scope);
+                                }
+                              }
+                              const order = overview.scopeCatalog.map((item) => item.scope);
+                              return [...next].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+                            });
                           }}
                         />
                         <code className="font-mono">{sc.scope}</code>

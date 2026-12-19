@@ -12,7 +12,7 @@ export default defineRoute({
     index: {
       key: 'terms',
       title: pageTitle('Terms of service'),
-      description: 'The terms that govern use of LinearBits.',
+      description: 'The terms and conditions that govern use of LinearBits websites and services.',
       summary: 'Terms of service.',
       changefreq: 'yearly',
       priority: 0.3,

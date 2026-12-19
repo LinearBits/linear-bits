@@ -52,8 +52,10 @@ export function seedLiveRoom(
     !board.sections.size &&
     !board.links.size &&
     !studyBoardHasContent(readStudyBoard(remote));
-  seed.set('seeded', true);
-  if (!fresh) return;
+  if (!fresh) {
+    seed.set('seeded', true);
+    return;
+  }
   const exportBoard = (doc: Y.Doc, prepare: (copy: Y.Doc) => void) =>
     exportLocalIdeaBoardToRemote(
       doc,
@@ -64,16 +66,24 @@ export function seedLiveRoom(
       options.host,
     );
   if (options.problemCanvas) {
+    const deskOk = exportLocalStudyBoardToRemote(remote);
     if (typeof options.problemCanvas === 'string') {
       copyPrivateLayer(options.problemCanvas, privateLayerKey(options.room));
     }
-    exportLocalStudyBoardToRemote(remote);
+    if (deskOk) seed.set('seeded', true);
     return;
   }
   if (options.studyLike) {
-    seedRoomBoard(remote, options.room, { interviewCards: 'drop' }, exportBoard);
-    exportLocalStudyBoardToRemote(remote);
+    const boardOk = seedRoomBoard(remote, options.room, { interviewCards: 'drop' }, exportBoard);
+    const deskOk = exportLocalStudyBoardToRemote(remote);
+    if (boardOk || deskOk) seed.set('seeded', true);
     return;
   }
-  seedRoomBoard(remote, options.room, { interviewCards: options.interviewCards }, exportBoard);
+  const boardOk = seedRoomBoard(
+    remote,
+    options.room,
+    { interviewCards: options.interviewCards },
+    exportBoard,
+  );
+  if (boardOk) seed.set('seeded', true);
 }

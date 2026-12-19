@@ -117,6 +117,9 @@ const TOOL_SECTION_LABEL: Record<SidebarToolSectionId, string> = {
   explore: 'Explore',
 };
 
+/** Items already pinned in `TechPrepRail`'s top core block. */
+const RAIL_PINNED_TOOL_IDS: ReadonlySet<string> = new Set<string>(['tech']);
+
 /**
  * Regroups the registry's practice + knowledge destinations into the sidebar's
  * two tool sections. Anything not named a study tool falls into Explore, so a
@@ -128,6 +131,7 @@ export function buildToolSections(groups: readonly NavGroup[]): SidebarToolSecti
   for (const group of groups) {
     if (!TOOL_SOURCE_GROUPS.has(group.id)) continue;
     for (const item of group.items) {
+      if (RAIL_PINNED_TOOL_IDS.has(item.id)) continue;
       (STUDY_TOOL_IDS.has(item.id) ? study : explore).push(item);
     }
   }

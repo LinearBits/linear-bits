@@ -205,10 +205,7 @@ function Inspector({ frame }: InspectorProps<InsertState>) {
         k="prev"
         v={s.prev !== null && !s.done ? `${s.chain[s.prev]!} (i=${s.prev})` : '—'}
       />
-      <VizStatRow
-        k="cur"
-        v={s.cur !== null && !s.done ? `${s.chain[s.cur]!} (i=${s.cur})` : '—'}
-      />
+      <VizStatRow k="cur" v={s.cur !== null && !s.done ? `${s.chain[s.cur]!} (i=${s.cur})` : '—'} />
       <VizStatRow k="case" v={s.reason || '…'} />
       <VizStatRow k="len" v={s.chain.length} />
       <VizStatRow k="result" v={s.done ? `[${s.chain.join(', ')}]` : '…'} />
@@ -219,16 +216,9 @@ function Inspector({ frame }: InspectorProps<InsertState>) {
 export const manifestId = 'prep-linked-lists-insert-into-a-sorted-circular-linked-list';
 export const title = 'Insert into a Sorted Circular Linked List';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-insert-into-a-sorted-circular-linked-list');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-linked-lists-insert-into-a-sorted-circular-linked-list',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

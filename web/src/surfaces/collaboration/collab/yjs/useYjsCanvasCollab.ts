@@ -44,80 +44,23 @@ const RECOVERY_RETRY_BASE_MS = 500;
 const RECOVERY_RETRY_MAX_MS = 15_000;
 const RECOVERY_MAX_ATTEMPTS = 8;
 
-/**
- * The mint itself was unavailable (network, 429, a 5xx), as opposed to refused.
- * An API outage looks like this for every room at once, and the relay closes
- * their sockets while it lasts; it ends on its own, so it is retried at the
- * capped cadence for as long as it lasts instead of within the bounded budget.
- */
-function isTransientMintFailure(status: number): boolean {
-  return status === 0 || status === 429 || status >= 500;
-}
+import {
+  acceptOptionalCollabToken,
+  collabJitteredRetryDelayMs,
+  collabRetryDelayMs,
+  isAdmissionError,
+  isEndedError,
+  isKickedError,
+  isLockedError,
+  isTransientMintFailure,
+  persistenceSignalMessage,
+  type MintRefusal,
+} from './yjsCollabErrors';
+
+export { acceptOptionalCollabToken, collabJitteredRetryDelayMs, collabRetryDelayMs };
+
 /** How long a rebuilt connection has to hold before its failures stop counting. */
 const RECOVERY_STABLE_MS = 10_000;
-
-/** 403 raised by the interview waiting room, as opposed to a locked canvas. */
-function isAdmissionError(status: number, error: string): boolean {
-  return status === 403 && /approval/i.test(error);
-}
-
-/** 403 raised while the host has the interview board locked. */
-function isLockedError(status: number, error: string): boolean {
-  return status === 403 && /locked/i.test(error);
-}
-
-/**
- * 403 raised once the host removed this guest. Terminal, unlike the waiting
- * room: the server answers it until the session ends, so re-minting only
- * promised an auto-join that never came.
- */
-function isKickedError(status: number, error: string): boolean {
-  return status === 403 && /removed/i.test(error);
-}
-
-/**
- * 404 from the mint for an interview document: the session no longer resolves
- * to a live document — an interview reviewed after it ended. Terminal and
- * expected: the board shows the saved state, and "sync is offline, retry"
- * would be the wrong story. A freeform room's 404 (an unknown or too-short
- * code) is no interview at all, and must not read "Interview ended".
- */
-function isEndedError(status: number, roomId: string): boolean {
-  return status === 404 && roomId.startsWith('interview:');
-}
-
-/** Capped exponential backoff; `attempt` counts from 0. */
-export function collabRetryDelayMs(attempt: number, baseMs: number, maxMs: number): number {
-  return Math.min(baseMs * 2 ** Math.min(Math.max(0, attempt), 20), maxMs);
-}
-
-type MintRefusal = 'admission' | 'locked' | 'kicked' | 'ended';
-
-/**
- * The persistence banner for a relay stateless signal: its copy for
- * `persistence-error`, null (clear it) for `persistence-recovered`, undefined
- * for any other message. A board over the relay's size ceiling is not retried,
- * so it says what the people in the room have to do instead.
- */
-function persistenceSignalMessage(signal: {
-  type?: unknown;
-  reason?: unknown;
-}): string | null | undefined {
-  if (signal.type === 'persistence-recovered') return null;
-  if (signal.type !== 'persistence-error') return undefined;
-  if (signal.reason === 'document-too-large') {
-    return 'This board is too large to save. Remove some content (large pastes or panels) and saving resumes.';
-  }
-  return 'Cloud persistence is temporarily unavailable. Keep this room open while automatic retries continue.';
-}
-
-/** Empty collab tokens are a local-dev escape hatch only. Production must refuse. */
-export function acceptOptionalCollabToken(
-  optional: boolean | undefined,
-  isDev = import.meta.env.DEV,
-): boolean {
-  return optional === true && isDev;
-}
 
 export interface UseYjsCanvasCollabOptions {
   roomId: string | null;
@@ -444,12 +387,19 @@ export function useYjsCanvasCollab({
       const recover = () => {
         if (cancelled) return;
         dropTransport();
+        if (recoveries >= RECOVERY_MAX_ATTEMPTS && !mintUnavailable) {
+          setStatus('failed');
+          return;
+        }
         setStatus('disconnected');
-        if (recoveries >= RECOVERY_MAX_ATTEMPTS && !mintUnavailable) return;
         const delay =
           recoveries === 0
             ? 0
-            : collabRetryDelayMs(recoveries - 1, RECOVERY_RETRY_BASE_MS, RECOVERY_RETRY_MAX_MS);
+            : collabJitteredRetryDelayMs(
+                recoveries - 1,
+                RECOVERY_RETRY_BASE_MS,
+                RECOVERY_RETRY_MAX_MS,
+              );
         recoveries += 1;
         scheduleConnect(delay);
       };
@@ -478,7 +428,7 @@ export function useYjsCanvasCollab({
           if (admissionRetries < ADMISSION_MAX_RETRIES) {
             setAdmissionPending(true);
             admissionRetries += 1;
-            scheduleConnect(ADMISSION_RETRY_MS);
+            scheduleConnect(Math.round(ADMISSION_RETRY_MS * (0.85 + Math.random() * 0.15)));
           } else {
             // Retries spent: no re-mint is scheduled anymore, so stop the
             // banner from promising auto-join — the generic sync-offline
@@ -491,7 +441,7 @@ export function useYjsCanvasCollab({
           if (lockedRetries < LOCKED_MAX_RETRIES) {
             setLockPending(true);
             scheduleConnect(
-              collabRetryDelayMs(lockedRetries, LOCKED_RETRY_BASE_MS, LOCKED_RETRY_MAX_MS),
+              collabJitteredRetryDelayMs(lockedRetries, LOCKED_RETRY_BASE_MS, LOCKED_RETRY_MAX_MS),
             );
             lockedRetries += 1;
           } else {
@@ -522,7 +472,7 @@ export function useYjsCanvasCollab({
           // candidate joins) gets the bounded budget: nothing else asked
           // again, and the board never synced until someone pressed Retry.
           scheduleConnect(
-            collabRetryDelayMs(recoveries, RECOVERY_RETRY_BASE_MS, RECOVERY_RETRY_MAX_MS),
+            collabJitteredRetryDelayMs(recoveries, RECOVERY_RETRY_BASE_MS, RECOVERY_RETRY_MAX_MS),
           );
           recoveries += 1;
         }
@@ -715,6 +665,7 @@ export function useYjsCanvasCollab({
       // is rebuilt from a new mint.
       retryRef.current = () => {
         if (cancelled) return;
+        setPersistenceError(null);
         admissionRetries = 0;
         lockedRetries = 0;
         recoveries = 0;

@@ -9,7 +9,11 @@
 import { apiUrl } from '@linearbits/shared/api';
 
 export type AnalyticsProviderKey =
-  'gtm' | 'ga4' | 'posthog' | 'first_party_engagement' | 'structured_logging';
+  | 'gtm'
+  | 'ga4'
+  | 'posthog'
+  | 'first_party_engagement'
+  | 'structured_logging';
 
 export type AnalyticsProviderRuntimeConfig = {
   enabled: boolean;

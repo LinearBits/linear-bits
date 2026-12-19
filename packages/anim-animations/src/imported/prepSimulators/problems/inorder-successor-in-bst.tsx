@@ -193,15 +193,6 @@ function Inspector({ frame }: InspectorProps<SuccessorState>) {
 export const manifestId = 'prep-trees-inorder-successor-in-bst';
 export const title = 'Inorder Successor in BST';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-inorder-successor-in-bst');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

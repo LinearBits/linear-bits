@@ -185,7 +185,8 @@ function View({ frame }: PluginViewProps<ContactsState>) {
   const parent = new Map(s.parent);
   const rootOf = (x: number) => {
     let r = x;
-    for (let hops = 0; parent.has(r) && parent.get(r) !== r && hops <= s.ids.length; hops++) r = parent.get(r)!;
+    for (let hops = 0; parent.has(r) && parent.get(r) !== r && hops <= s.ids.length; hops++)
+      r = parent.get(r)!;
     return r;
   };
   const curId = s.i !== null ? s.ids[s.i]! : null;
@@ -310,13 +311,7 @@ function View({ frame }: PluginViewProps<ContactsState>) {
         items={kept.map((root) => ({
           id: String(root),
           v: `#${root}`,
-          tone: s.done
-            ? 'pick'
-            : root === rootAt
-              ? move === 'KEEP'
-                ? 'new'
-                : 'hit'
-              : undefined,
+          tone: s.done ? 'pick' : root === rootAt ? (move === 'KEEP' ? 'new' : 'hit') : undefined,
         }))}
       />
     </ArrayCanvas>
@@ -341,15 +336,9 @@ function Inspector({ frame }: InspectorProps<ContactsState>) {
 export const manifestId = 'prep-hash-maps-remove-duplicate-contacts';
 export const title = 'Remove duplicate contacts';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-hash-maps-remove-duplicate-contacts');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-hash-maps-remove-duplicate-contacts',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

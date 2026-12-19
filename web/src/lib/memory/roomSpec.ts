@@ -31,7 +31,13 @@ export const MEMORY_ROOM_REGISTERS = [
  * {@link memoryRoomClimbKey}.
  */
 export type MemoryRoomClimbKey =
-  'O(1)' | 'O(log n)' | 'O(n)' | 'O(n log n)' | 'O(n²)' | 'O(2ⁿ)' | 'O(n!)';
+  | 'O(1)'
+  | 'O(log n)'
+  | 'O(n)'
+  | 'O(n log n)'
+  | 'O(n²)'
+  | 'O(2ⁿ)'
+  | 'O(n!)';
 
 /** The staircase each bucket draws in the room's framed climb picture (§7a). */
 export const MEMORY_ROOM_CLIMB_RUNS: Readonly<Record<MemoryRoomClimbKey, string>> = {

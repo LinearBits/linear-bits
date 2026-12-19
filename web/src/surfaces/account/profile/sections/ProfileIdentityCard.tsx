@@ -22,15 +22,18 @@ import { useAuth } from '@/platform/session/authContext';
 import { chromeText } from '@/shell/chromeUi';
 import { ProfileCharacterAvatar } from '@/shell/ProfileCharacterAvatar';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
+import { type ActiveProductMode } from '@/lib/navigation/productMode';
 import { IconChip, type ProfileHue } from '@/components/shared/profileUi';
 import { formatMemberSince } from './profileSectionsConfig';
 
 export function ProfileIdentityCard({
   onOpenToolkit,
   readOnly,
+  mode = 'learn',
 }: {
   readonly onOpenToolkit: () => void;
   readonly readOnly: boolean;
+  readonly mode?: ActiveProductMode;
 }) {
   const { profile, updateMyProfile } = useAuth();
   const [editing, setEditing] = useState(false);
@@ -95,18 +98,36 @@ export function ProfileIdentityCard({
     }
   };
 
-  const stats: { label: string; value: string; icon: LucideIcon; hue: ProfileHue }[] = [
-    { label: 'Level', value: String(currentLevel), icon: TrendingUp, hue: 'teal' },
-    { label: 'Total XP', value: totalXp.toLocaleString(), icon: Sparkles, hue: 'amber' },
-    ...(memberSince
-      ? [{ label: 'Member since', value: memberSince, icon: CalendarDays, hue: 'sky' } as const]
-      : []),
-  ];
+  const showLearnStats = mode === 'learn';
+  const stats: { label: string; value: string; icon: LucideIcon; hue: ProfileHue }[] =
+    showLearnStats
+      ? [
+          { label: 'Level', value: String(currentLevel), icon: TrendingUp, hue: 'teal' },
+          { label: 'Total XP', value: totalXp.toLocaleString(), icon: Sparkles, hue: 'amber' },
+          ...(memberSince
+            ? [
+                {
+                  label: 'Member since',
+                  value: memberSince,
+                  icon: CalendarDays,
+                  hue: 'sky',
+                } as const,
+              ]
+            : []),
+        ]
+      : memberSince
+        ? [{ label: 'Member since', value: memberSince, icon: CalendarDays, hue: 'sky' } as const]
+        : [];
+  const eyebrowLabel =
+    mode === 'erp' ? 'ERP account' : mode === 'jobs' ? 'Jobs profile' : 'Learning profile';
 
   return (
     <div className="grid min-w-0 gap-4 @4xl/profile-stage:grid-cols-3">
       <section
-        className="profile-identity pf-card min-w-0 @4xl/profile-stage:col-span-2"
+        className={cn(
+          'profile-identity pf-card min-w-0',
+          showLearnStats ? '@4xl/profile-stage:col-span-2' : '@4xl/profile-stage:col-span-3',
+        )}
         aria-label="Account overview"
         aria-busy={savingName}
         {...tourAnchor(TOUR_ANCHORS.profileIdentity)}
@@ -123,7 +144,7 @@ export function ProfileIdentityCard({
           </div>
 
           <div className="min-w-[min(14rem,100%)] flex-1">
-            <p className="pf-eyebrow heading-meta text-foreground-lighter">Learning profile</p>
+            <p className="pf-eyebrow heading-meta text-foreground-lighter">{eyebrowLabel}</p>
             {editing ? (
               <div className="mt-1.5 flex max-w-md items-center gap-2">
                 <input
@@ -211,61 +232,65 @@ export function ProfileIdentityCard({
           </div>
         </div>
 
-        <dl className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-2">
-          {stats.map((stat) => (
-            <div className="pf-stat" data-hue={stat.hue} key={stat.label}>
-              <dt>
-                <IconChip icon={stat.icon} size="xs" />
-                {stat.label}
-              </dt>
-              <dd>{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
+        {stats.length > 0 ? (
+          <dl className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-2">
+            {stats.map((stat) => (
+              <div className="pf-stat" data-hue={stat.hue} key={stat.label}>
+                <dt>
+                  <IconChip icon={stat.icon} size="xs" />
+                  {stat.label}
+                </dt>
+                <dd>{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </section>
 
-      <aside
-        aria-label="Learning momentum"
-        className="pf-card flex min-w-0 flex-col"
-        {...tourAnchor(TOUR_ANCHORS.profileMomentum)}
-      >
-        <div className="pf-card__head">
-          <IconChip icon={Zap} solid />
-          <div className="min-w-0 flex-1">
-            <p className="pf-card__title">Learning momentum</p>
-            <p className="pf-card__desc">
-              Walk a room, then write it back. Reviews earn the next level.
-            </p>
-          </div>
-        </div>
-        <p className="mt-4 text-lg font-semibold leading-snug tracking-tight tabular-nums text-ink">
-          {xpToNextLevel} XP to Level {currentLevel + 1}
-        </p>
-        <div className="mb-4 mt-3">
-          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs font-medium tabular-nums text-ink3">
-            <span>{xpIntoLevel} earned</span>
-            <span>{xpLevelSpan} XP</span>
-          </div>
-          <Meter
-            value={xpIntoLevel}
-            max={xpLevelSpan}
-            tone="good"
-            height={8}
-            label={`${xpIntoLevel} of ${xpLevelSpan} XP toward Level ${currentLevel + 1}`}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={onOpenToolkit}
-          className={cn(
-            'mt-auto flex w-full items-center justify-center gap-1.5 rounded-[var(--pf-radius-ctl)] border border-border-brand bg-primary-solid px-3 py-2.5 text-sm font-semibold text-primary-solid-foreground shadow-theme-sm transition-colors duration-150 hover:bg-primary-solid-hover active:scale-[0.98] touch-manipulation',
-            focusRing,
-          )}
+      {showLearnStats ? (
+        <aside
+          aria-label="Learning momentum"
+          className="pf-card flex min-w-0 flex-col"
+          {...tourAnchor(TOUR_ANCHORS.profileMomentum)}
         >
-          Continue practicing
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        </button>
-      </aside>
+          <div className="pf-card__head">
+            <IconChip icon={Zap} solid />
+            <div className="min-w-0 flex-1">
+              <p className="pf-card__title">Learning momentum</p>
+              <p className="pf-card__desc">
+                Walk a room, then write it back. Reviews earn the next level.
+              </p>
+            </div>
+          </div>
+          <p className="mt-4 text-lg font-semibold leading-snug tracking-tight tabular-nums text-ink">
+            {xpToNextLevel} XP to Level {currentLevel + 1}
+          </p>
+          <div className="mb-4 mt-3">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs font-medium tabular-nums text-ink3">
+              <span>{xpIntoLevel} earned</span>
+              <span>{xpLevelSpan} XP</span>
+            </div>
+            <Meter
+              value={xpIntoLevel}
+              max={xpLevelSpan}
+              tone="good"
+              height={8}
+              label={`${xpIntoLevel} of ${xpLevelSpan} XP toward Level ${currentLevel + 1}`}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={onOpenToolkit}
+            className={cn(
+              'mt-auto flex w-full items-center justify-center gap-1.5 rounded-[var(--pf-radius-ctl)] border border-border-brand bg-primary-solid px-3 py-2.5 text-sm font-semibold text-primary-solid-foreground shadow-theme-sm transition-colors duration-150 hover:bg-primary-solid-hover active:scale-[0.98] touch-manipulation',
+              focusRing,
+            )}
+          >
+            Continue practicing
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </aside>
+      ) : null}
     </div>
   );
 }

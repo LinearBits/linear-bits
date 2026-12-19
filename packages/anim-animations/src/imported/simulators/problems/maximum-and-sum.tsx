@@ -50,7 +50,15 @@ function record({ nums, numSlots }: AndInput): Frame<AndState>[] {
   // (post-order, exactly when the code writes memo[state]).
   type Event =
     | { kind: 'BASE'; state: number }
-    | { kind: 'FILL'; state: number; idx: number; slot: number; next: number; rest: number; res: number };
+    | {
+        kind: 'FILL';
+        state: number;
+        idx: number;
+        slot: number;
+        next: number;
+        rest: number;
+        res: number;
+      };
   const events: Event[] = [];
   const memo = new Map<number, number>();
   const seen = new Set<number>();

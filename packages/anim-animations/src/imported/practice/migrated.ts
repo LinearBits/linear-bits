@@ -5,24 +5,24 @@ export const MIGRATED_BUNDLES: Record<string, PracticeBundle> = {
   'imp-58-climbing-stairs': {
     codePieces: [
       {
-        id: "sig",
-        code: "func climbStairs(n int) int {\n\tif n <= 1 {\n\t\treturn 1",
-        role: "signature — count distinct ways to climb n stairs",
+        id: 'sig',
+        code: 'func climbStairs(n int) int {\n\tif n <= 1 {\n\t\treturn 1',
+        role: 'signature — count distinct ways to climb n stairs',
       },
       {
-        id: "core-a",
-        code: "\t}\n\tprev, cur := 1, 1 // dp[0], dp[1]\n\tfor i := 2; i <= n; i++ {",
-        role: "seed rolling dp values and start the bottom-up loop",
+        id: 'core-a',
+        code: '\t}\n\tprev, cur := 1, 1 // dp[0], dp[1]\n\tfor i := 2; i <= n; i++ {',
+        role: 'seed rolling dp values and start the bottom-up loop',
       },
       {
-        id: "core-b",
-        code: "\t\tprev, cur = cur, prev+cur\n\t}",
-        role: "advance dp[i] = dp[i-1] + dp[i-2] each iteration",
+        id: 'core-b',
+        code: '\t\tprev, cur = cur, prev+cur\n\t}',
+        role: 'advance dp[i] = dp[i-1] + dp[i-2] each iteration',
       },
       {
-        id: "close",
-        code: "\treturn cur\n}",
-        role: "close the function",
+        id: 'close',
+        code: '\treturn cur\n}',
+        role: 'close the function',
       },
     ],
     cases: {
@@ -86,24 +86,24 @@ export const MIGRATED_BUNDLES: Record<string, PracticeBundle> = {
   'imp-61-edit-distance': {
     codePieces: [
       {
-        id: "sig",
-        code: "func minDistance(word1, word2 string) int {\n\tm, n := len(word1), len(word2)\n\tdp := make([][]int, m+1)",
-        role: "signature — min single-character edits to turn word1 into word2",
+        id: 'sig',
+        code: 'func minDistance(word1, word2 string) int {\n\tm, n := len(word1), len(word2)\n\tdp := make([][]int, m+1)',
+        role: 'signature — min single-character edits to turn word1 into word2',
       },
       {
-        id: "core-a",
-        code: "\tfor i := range dp {\n\t\tdp[i] = make([]int, n+1)\n\t\tdp[i][0] = i // delete i chars\n\t}\n\tfor j := 0; j <= n; j++ {\n\t\tdp[0][j] = j // insert j chars\n\t}\n\tfor i := 1; i <= m; i++ {",
-        role: "initialize edit-distance table borders",
+        id: 'core-a',
+        code: '\tfor i := range dp {\n\t\tdp[i] = make([]int, n+1)\n\t\tdp[i][0] = i // delete i chars\n\t}\n\tfor j := 0; j <= n; j++ {\n\t\tdp[0][j] = j // insert j chars\n\t}\n\tfor i := 1; i <= m; i++ {',
+        role: 'initialize edit-distance table borders',
       },
       {
-        id: "core-b",
-        code: "\t\tfor j := 1; j <= n; j++ {\n\t\t\tif word1[i-1] == word2[j-1] {\n\t\t\t\tdp[i][j] = dp[i-1][j-1] // no edit, carry diagonal\n\t\t\t} else {\n\t\t\t\tdp[i][j] = 1 + min(dp[i-1][j], min(dp[i][j-1], dp[i-1][j-1]))",
-        role: "fill each cell from match or best single edit",
+        id: 'core-b',
+        code: '\t\tfor j := 1; j <= n; j++ {\n\t\t\tif word1[i-1] == word2[j-1] {\n\t\t\t\tdp[i][j] = dp[i-1][j-1] // no edit, carry diagonal\n\t\t\t} else {\n\t\t\t\tdp[i][j] = 1 + min(dp[i-1][j], min(dp[i][j-1], dp[i-1][j-1]))',
+        role: 'fill each cell from match or best single edit',
       },
       {
-        id: "close",
-        code: "\t\t\t}\n\t\t}\n\t}\n\treturn dp[m][n]\n}\nfunc min(a, b int) int {\n\tif a < b {\n\t\treturn a\n\t}\n\treturn b\n}",
-        role: "helper: smaller of two ints",
+        id: 'close',
+        code: '\t\t\t}\n\t\t}\n\t}\n\treturn dp[m][n]\n}\nfunc min(a, b int) int {\n\tif a < b {\n\t\treturn a\n\t}\n\treturn b\n}',
+        role: 'helper: smaller of two ints',
       },
     ],
     cases: {
@@ -171,24 +171,24 @@ export const MIGRATED_BUNDLES: Record<string, PracticeBundle> = {
   'imp-26-subsets': {
     codePieces: [
       {
-        id: "sig",
-        code: "func subsets(nums []int) [][]int {\n\tres := [][]int{}\n\tcur := []int{}\n\tvar helper func(start int)\n\thelper = func(start int) {",
-        role: "signature — return a list of every subset",
+        id: 'sig',
+        code: 'func subsets(nums []int) [][]int {\n\tres := [][]int{}\n\tcur := []int{}\n\tvar helper func(start int)\n\thelper = func(start int) {',
+        role: 'signature — return a list of every subset',
       },
       {
-        id: "core-a",
-        code: "\t\tsnapshot := make([]int, len(cur))\n\t\tcopy(snapshot, cur)\n\t\tres = append(res, snapshot)\n\t\tfor i := start; i < len(nums); i++ {\n\t\t\tcur = append(cur, nums[i]) // include",
-        role: "snapshot the current subset and include the next element",
+        id: 'core-a',
+        code: '\t\tsnapshot := make([]int, len(cur))\n\t\tcopy(snapshot, cur)\n\t\tres = append(res, snapshot)\n\t\tfor i := start; i < len(nums); i++ {\n\t\t\tcur = append(cur, nums[i]) // include',
+        role: 'snapshot the current subset and include the next element',
       },
       {
-        id: "core-b",
-        code: "\t\t\thelper(i + 1)              // recurse\n\t\t\tcur = cur[:len(cur)-1]     // exclude (backtrack)",
-        role: "recurse after include, then backtrack the choice",
+        id: 'core-b',
+        code: '\t\t\thelper(i + 1)              // recurse\n\t\t\tcur = cur[:len(cur)-1]     // exclude (backtrack)',
+        role: 'recurse after include, then backtrack the choice',
       },
       {
-        id: "close",
-        code: "\t\t}\n\t}\n\thelper(0)\n\treturn res\n}",
-        role: "start from index 0 and return everything collected",
+        id: 'close',
+        code: '\t\t}\n\t}\n\thelper(0)\n\treturn res\n}',
+        role: 'start from index 0 and return everything collected',
       },
     ],
     cases: {
@@ -252,24 +252,24 @@ export const MIGRATED_BUNDLES: Record<string, PracticeBundle> = {
   'imp-24-number-of-islands': {
     codePieces: [
       {
-        id: "sig",
-        code: "func numIslands(grid [][]byte) int {\n\trows, cols := len(grid), len(grid[0])\n\tvar dfs func(r, c int)\n\tdfs = func(r, c int) {",
+        id: 'sig',
+        code: 'func numIslands(grid [][]byte) int {\n\trows, cols := len(grid), len(grid[0])\n\tvar dfs func(r, c int)\n\tdfs = func(r, c int) {',
         role: "signature — the grid of '1'/'0' bytes, returns the island count",
       },
       {
-        id: "core-a",
+        id: 'core-a',
         code: "\t\tif r < 0 || r >= rows || c < 0 || c >= cols || grid[r][c] != '1' {\n\t\t\treturn\n\t\t}\n\t\tgrid[r][c] = '0' // sink\n\t\tdfs(r-1, c)\n\t\tdfs(r+1, c)\n\t\tdfs(r, c-1)\n\t\tdfs(r, c+1)",
-        role: "sink the current land cell and flood to neighbors",
+        role: 'sink the current land cell and flood to neighbors',
       },
       {
-        id: "core-b",
-        code: "\t}\n\tcount := 0\n\tfor r := 0; r < rows; r++ {\n\t\tfor c := 0; c < cols; c++ {",
-        role: "scan the grid and launch DFS on each unseen island",
+        id: 'core-b',
+        code: '\t}\n\tcount := 0\n\tfor r := 0; r < rows; r++ {\n\t\tfor c := 0; c < cols; c++ {',
+        role: 'scan the grid and launch DFS on each unseen island',
       },
       {
-        id: "close",
+        id: 'close',
         code: "\t\t\tif grid[r][c] == '1' {\n\t\t\t\tcount++\n\t\t\t\tdfs(r, c)\n\t\t\t}\n\t\t}\n\t}\n\treturn count\n}",
-        role: "report the total number of islands",
+        role: 'report the total number of islands',
       },
     ],
     cases: {
@@ -348,24 +348,24 @@ export const MIGRATED_BUNDLES: Record<string, PracticeBundle> = {
   'imp-20-course-schedule': {
     codePieces: [
       {
-        id: "sig",
-        code: "func canFinish(adj [][]int) bool {\n\tn := len(adj)\n\tcolor := make([]int, n) // 0 white, 1 grey, 2 black",
-        role: "signature — adjacency list of prerequisite edges, return whether all courses can finish",
+        id: 'sig',
+        code: 'func canFinish(adj [][]int) bool {\n\tn := len(adj)\n\tcolor := make([]int, n) // 0 white, 1 grey, 2 black',
+        role: 'signature — adjacency list of prerequisite edges, return whether all courses can finish',
       },
       {
-        id: "core-a",
-        code: "\tvar dfs func(v int) bool\n\tdfs = func(v int) bool {\n\t\tcolor[v] = 1\n\t\tfor _, u := range adj[v] {",
-        role: "mark visiting and walk outgoing prerequisite edges",
+        id: 'core-a',
+        code: '\tvar dfs func(v int) bool\n\tdfs = func(v int) bool {\n\t\tcolor[v] = 1\n\t\tfor _, u := range adj[v] {',
+        role: 'mark visiting and walk outgoing prerequisite edges',
       },
       {
-        id: "core-b",
-        code: "\t\t\tif color[u] == 1 {\n\t\t\t\treturn false // back edge -> cycle\n\t\t\t}\n\t\t\tif color[u] == 0 && !dfs(u) {\n\t\t\t\treturn false\n\t\t\t}\n\t\t}\n\t\tcolor[v] = 2",
-        role: "detect a back edge, finish the node, and propagate failure",
+        id: 'core-b',
+        code: '\t\t\tif color[u] == 1 {\n\t\t\t\treturn false // back edge -> cycle\n\t\t\t}\n\t\t\tif color[u] == 0 && !dfs(u) {\n\t\t\t\treturn false\n\t\t\t}\n\t\t}\n\t\tcolor[v] = 2',
+        role: 'detect a back edge, finish the node, and propagate failure',
       },
       {
-        id: "close",
-        code: "\t\treturn true\n\t}\n\tfor v := 0; v < n; v++ {\n\t\tif color[v] == 0 && !dfs(v) {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}",
-        role: "no cycle anywhere → every course can be scheduled",
+        id: 'close',
+        code: '\t\treturn true\n\t}\n\tfor v := 0; v < n; v++ {\n\t\tif color[v] == 0 && !dfs(v) {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}',
+        role: 'no cycle anywhere → every course can be scheduled',
       },
     ],
     cases: {
@@ -490,24 +490,24 @@ export const MIGRATED_BUNDLES: Record<string, PracticeBundle> = {
   'imp-7-is-graph-bipartite': {
     codePieces: [
       {
-        id: "sig",
-        code: "func isBipartite(adj [][]int) bool {\n    color := make([]int, len(adj))\n    for i := range adj {",
-        role: "signature — takes the adjacency list, returns a bool",
+        id: 'sig',
+        code: 'func isBipartite(adj [][]int) bool {\n    color := make([]int, len(adj))\n    for i := range adj {',
+        role: 'signature — takes the adjacency list, returns a bool',
       },
       {
-        id: "core-a",
-        code: "        if color[i] != 0 {\n            continue\n        }\n        q := []int{i}\n        color[i] = 1\n        for len(q) > 0 {",
-        role: "start BFS coloring from each unvisited node",
+        id: 'core-a',
+        code: '        if color[i] != 0 {\n            continue\n        }\n        q := []int{i}\n        color[i] = 1\n        for len(q) > 0 {',
+        role: 'start BFS coloring from each unvisited node',
       },
       {
-        id: "core-b",
-        code: "            v := q[0]\n            q = q[1:]\n            for _, nb := range adj[v] {\n                if color[nb] == 0 {\n                    color[nb] = 3 - color[v]\n                    q = append(q, nb)",
-        role: "color neighbors with the opposite color or detect a conflict",
+        id: 'core-b',
+        code: '            v := q[0]\n            q = q[1:]\n            for _, nb := range adj[v] {\n                if color[nb] == 0 {\n                    color[nb] = 3 - color[v]\n                    q = append(q, nb)',
+        role: 'color neighbors with the opposite color or detect a conflict',
       },
       {
-        id: "close",
-        code: "                } else if color[nb] == color[v] {\n                    return false\n                }\n            }\n        }\n    }\n    return true\n}",
-        role: "no clash ever happened → bipartite",
+        id: 'close',
+        code: '                } else if color[nb] == color[v] {\n                    return false\n                }\n            }\n        }\n    }\n    return true\n}',
+        role: 'no clash ever happened → bipartite',
       },
     ],
     cases: {
@@ -700,24 +700,24 @@ export const MIGRATED_BUNDLES: Record<string, PracticeBundle> = {
   'imp-6-find-shortest-path-with-dijkstra-s': {
     codePieces: [
       {
-        id: "pq-type",
-        code: "type Item struct {\n\tnode, dist int\n}\n\ntype PQ []Item\nfunc (p PQ) Len() int            { return len(p) }\nfunc (p PQ) Less(i, j int) bool  { return p[i].dist < p[j].dist }\nfunc (p PQ) Swap(i, j int)       { p[i], p[j] = p[j], p[i] }\nfunc (p *PQ) Push(x interface{}) { *p = append(*p, x.(Item)) }\nfunc (p *PQ) Pop() interface{} {\n\told := *p\n\tn := len(old)\n\tit := old[n-1]\n\t*p = old[:n-1]\n\treturn it\n}",
-        role: "heap element: a node paired with its tentative distance",
+        id: 'pq-type',
+        code: 'type Item struct {\n\tnode, dist int\n}\n\ntype PQ []Item\nfunc (p PQ) Len() int            { return len(p) }\nfunc (p PQ) Less(i, j int) bool  { return p[i].dist < p[j].dist }\nfunc (p PQ) Swap(i, j int)       { p[i], p[j] = p[j], p[i] }\nfunc (p *PQ) Push(x interface{}) { *p = append(*p, x.(Item)) }\nfunc (p *PQ) Pop() interface{} {\n\told := *p\n\tn := len(old)\n\tit := old[n-1]\n\t*p = old[:n-1]\n\treturn it\n}',
+        role: 'heap element: a node paired with its tentative distance',
       },
       {
-        id: "core-a",
-        code: "func dijkstra(n int, adj [][][2]int, src int) []int {\n\tconst INF = 1 << 30\n\tdist := make([]int, n)\n\tfor i := range dist {\n\t\tdist[i] = INF\n\t}\n\tdist[src] = 0\n\tpq := &PQ{{node: src, dist: 0}}",
-        role: "initialize distances and seed the priority queue",
+        id: 'core-a',
+        code: 'func dijkstra(n int, adj [][][2]int, src int) []int {\n\tconst INF = 1 << 30\n\tdist := make([]int, n)\n\tfor i := range dist {\n\t\tdist[i] = INF\n\t}\n\tdist[src] = 0\n\tpq := &PQ{{node: src, dist: 0}}',
+        role: 'initialize distances and seed the priority queue',
       },
       {
-        id: "core-b",
-        code: "\tfor pq.Len() > 0 {\n\t\tcur := heap.Pop(pq).(Item)\n\t\tif cur.dist > dist[cur.node] {\n\t\t\tcontinue // stale entry\n\t\t}\n\t\tfor _, e := range adj[cur.node] {\n\t\t\tv, w := e[0], e[1]",
-        role: "relax outgoing edges from the closest unprocessed node",
+        id: 'core-b',
+        code: '\tfor pq.Len() > 0 {\n\t\tcur := heap.Pop(pq).(Item)\n\t\tif cur.dist > dist[cur.node] {\n\t\t\tcontinue // stale entry\n\t\t}\n\t\tfor _, e := range adj[cur.node] {\n\t\t\tv, w := e[0], e[1]',
+        role: 'relax outgoing edges from the closest unprocessed node',
       },
       {
-        id: "close",
-        code: "\t\t\tif nd := cur.dist + w; nd < dist[v] {\n\t\t\t\tdist[v] = nd\n\t\t\t\theap.Push(pq, Item{node: v, dist: nd})\n\t\t\t}\n\t\t}\n\t}\n\treturn dist\n}",
-        role: "return the finalized shortest distances from src",
+        id: 'close',
+        code: '\t\t\tif nd := cur.dist + w; nd < dist[v] {\n\t\t\t\tdist[v] = nd\n\t\t\t\theap.Push(pq, Item{node: v, dist: nd})\n\t\t\t}\n\t\t}\n\t}\n\treturn dist\n}',
+        role: 'return the finalized shortest distances from src',
       },
     ],
     cases: {
@@ -831,24 +831,24 @@ export const MIGRATED_BUNDLES: Record<string, PracticeBundle> = {
   'imp-0-08-topological-sort-with-dfs': {
     codePieces: [
       {
-        id: "sig",
-        code: "func topoSort(adj [][]int) []int {\n\tn := len(adj)\n\tindeg := make([]int, n)\n\tfor v := 0; v < n; v++ {\n\t\tfor _, u := range adj[v] {\n\t\t\tindeg[u]++\n\t\t}\n\t}",
-        role: "signature — adjacency list in, topological order out (nil on cycle)",
+        id: 'sig',
+        code: 'func topoSort(adj [][]int) []int {\n\tn := len(adj)\n\tindeg := make([]int, n)\n\tfor v := 0; v < n; v++ {\n\t\tfor _, u := range adj[v] {\n\t\t\tindeg[u]++\n\t\t}\n\t}',
+        role: 'signature — adjacency list in, topological order out (nil on cycle)',
       },
       {
-        id: "core-a",
-        code: "\tqueue := []int{}\n\tfor v := 0; v < n; v++ {\n\t\tif indeg[v] == 0 {\n\t\t\tqueue = append(queue, v)\n\t\t}\n\t}\n\torder := []int{}",
-        role: "enqueue every node with indegree zero",
+        id: 'core-a',
+        code: '\tqueue := []int{}\n\tfor v := 0; v < n; v++ {\n\t\tif indeg[v] == 0 {\n\t\t\tqueue = append(queue, v)\n\t\t}\n\t}\n\torder := []int{}',
+        role: 'enqueue every node with indegree zero',
       },
       {
-        id: "core-b",
-        code: "\tfor len(queue) > 0 {\n\t\tv := queue[0]\n\t\tqueue = queue[1:]\n\t\torder = append(order, v)\n\t\tfor _, u := range adj[v] {\n\t\t\tindeg[u]--",
-        role: "remove a ready node and decrement successor indegrees",
+        id: 'core-b',
+        code: '\tfor len(queue) > 0 {\n\t\tv := queue[0]\n\t\tqueue = queue[1:]\n\t\torder = append(order, v)\n\t\tfor _, u := range adj[v] {\n\t\t\tindeg[u]--',
+        role: 'remove a ready node and decrement successor indegrees',
       },
       {
-        id: "close",
-        code: "\t\t\tif indeg[u] == 0 {\n\t\t\t\tqueue = append(queue, u)\n\t\t\t}\n\t\t}\n\t}\n\tif len(order) < n {\n\t\treturn nil // cycle\n\t}\n\treturn order\n}",
-        role: "every node placed → return the valid order",
+        id: 'close',
+        code: '\t\t\tif indeg[u] == 0 {\n\t\t\t\tqueue = append(queue, u)\n\t\t\t}\n\t\t}\n\t}\n\tif len(order) < n {\n\t\treturn nil // cycle\n\t}\n\treturn order\n}',
+        role: 'every node placed → return the valid order',
       },
     ],
     cases: {

@@ -3,9 +3,9 @@ import { ArrowRight, Brain, Code2, Eye, EyeOff, Play, RotateCcw, Sparkles } from
 import { cn } from '@/lib/utils/cn';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
 import { FREE_ROOM_HREF } from '@/surfaces/account/onboarding/freeRoom';
+import { HighlightedCodeLine } from '@/shell/landing/LandingCode';
 import { LandingFeedbackBadge, LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
-import { highlightHeroCode } from './heroCodeColor';
 import { HERO_COPY, type HeroVariant } from './heroCopy';
 import { HOME_HREFS } from './homeContent';
 import './home.css';
@@ -375,14 +375,26 @@ export function HomeHero({
                     height={450}
                     loading="eager"
                     decoding="async"
-                    className="h-full w-full object-cover"
+                    className={cn(
+                      'h-full w-full object-cover',
+                      activePattern.id === 'bfs' && 'scale-[1.22] origin-[100%_55%]',
+                    )}
                   />
-                  <span className="absolute bottom-1.5 left-1.5 rounded bg-studio/90 px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                  <span className="absolute bottom-1.5 left-1.5 rounded bg-neutral-950/80 px-2 py-0.5 text-[11px] font-semibold text-white">
                     {activePattern.roomTitle}
                   </span>
                 </div>
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">
+                  <p
+                    className={cn(
+                      'lb-tint-pill text-[11px] font-semibold uppercase tracking-wide',
+                      activePattern.id === 'two-sum'
+                        ? 'lb-tint-pill--emerald'
+                        : activePattern.id === 'bfs'
+                          ? 'lb-tint-pill--sky'
+                          : 'lb-tint-pill--violet',
+                    )}
+                  >
                     {activePattern.patternTag}
                   </p>
                   <p className="text-xs font-semibold text-foreground">
@@ -488,19 +500,24 @@ export function HomeHero({
                       )}
                     </button>
                   </div>
-                  <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-foreground">
+                  <pre className="lb-code-panel overflow-x-auto px-2 py-2 font-mono text-[11.5px] leading-relaxed">
                     <code>
                       {activePattern.codeLines.map((line, lineIdx) => {
                         const isInvariant = lineIdx === activePattern.invariantLineIndex;
+                        const displayLine =
+                          isInvariant && recallMasked
+                            ? '        # Fill in the invariant line'
+                            : line;
                         return (
-                          <span key={lineIdx} className="block">
-                            {isInvariant && recallMasked
-                              ? '        # Fill in the invariant line'
-                              : highlightHeroCode(line, 'python').map((token, tokIdx) => (
-                                  <span key={tokIdx} className={`lp-code__tok--${token.kind}`}>
-                                    {token.text}
-                                  </span>
-                                ))}
+                          <span
+                            key={lineIdx}
+                            className={cn(
+                              'block px-1',
+                              isInvariant &&
+                                'border-s-2 border-accent bg-[var(--code-highlight-bg)]',
+                            )}
+                          >
+                            <HighlightedCodeLine code={displayLine} lang="python" />
                           </span>
                         );
                       })}

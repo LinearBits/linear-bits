@@ -128,7 +128,8 @@ function View({ frame, previousFrame }: PluginViewProps<SubarraySumState>) {
     for (let j = 0; j < s.i; j++) if (sums[j] === s.need) starts.push(j + 1);
   }
   const lookAt = new Set(starts.map((start) => start - 1));
-  const inSpan = (index: number) => s.i !== null && starts.some((start) => index >= start && index <= s.i!);
+  const inSpan = (index: number) =>
+    s.i !== null && starts.some((start) => index >= start && index <= s.i!);
   const story = s.done
     ? `${s.cnt} subarray${s.cnt === 1 ? '' : 's'} = ${s.k}`
     : s.i === null
@@ -148,7 +149,11 @@ function View({ frame, previousFrame }: PluginViewProps<SubarraySumState>) {
       ...(done
         ? {
             sub: `Σ${sums[index]!}`,
-            subTone: lookAt.has(index) ? ('look' as const) : index === s.i ? ('now' as const) : ('mem' as const),
+            subTone: lookAt.has(index)
+              ? ('look' as const)
+              : index === s.i
+                ? ('now' as const)
+                : ('mem' as const),
           }
         : {}),
     };
@@ -228,74 +233,69 @@ function Inspector({ frame }: InspectorProps<SubarraySumState>) {
 export const manifestId = 'prep-prefix-sum-subarray-sum-equals-k';
 export const title = 'Subarray Sum Equals K';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
-    id: "easy-pattern",
-    difficulty: "Easy",
-    prompt: "[1,1,1], k=2. At index 1 the sum is 2, so need is 0. The map was seeded with {0:1}. What is the count?",
+    id: 'easy-pattern',
+    difficulty: 'Easy',
+    prompt:
+      '[1,1,1], k=2. At index 1 the sum is 2, so need is 0. The map was seeded with {0:1}. What is the count?',
     choices: [
-      { label: "0 — prefix 0 was never stored" },
-      { label: "1 — one earlier prefix matches", correct: true },
-      { label: "2 — both ones are separate subarrays" },
-      { label: "3 — every pair of cells is counted" },
+      { label: '0 — prefix 0 was never stored' },
+      { label: '1 — one earlier prefix matches', correct: true },
+      { label: '2 — both ones are separate subarrays' },
+      { label: '3 — every pair of cells is counted' },
     ],
-    explain: "sum-k = 0, and the seed {0:1} marks the empty prefix. That is the subarray [1,1].",
+    explain: 'sum-k = 0, and the seed {0:1} marks the empty prefix. That is the subarray [1,1].',
   },
   {
-    id: "easy-goal",
-    difficulty: "Easy",
-    prompt: "[1,1,1] continues. At index 2 the sum is 3 and need is 1. Prefix 1 was filed once. What is the final count?",
+    id: 'easy-goal',
+    difficulty: 'Easy',
+    prompt:
+      '[1,1,1] continues. At index 2 the sum is 3 and need is 1. Prefix 1 was filed once. What is the final count?',
     choices: [
-      { label: "1 — only the first pair counts" },
-      { label: "2 — index 2 adds one more", correct: true },
-      { label: "3 — the whole array is a third hit" },
-      { label: "0 — ones never sum to 2" },
+      { label: '1 — only the first pair counts' },
+      { label: '2 — index 2 adds one more', correct: true },
+      { label: '3 — the whole array is a third hit' },
+      { label: '0 — ones never sum to 2' },
     ],
-    explain: "The second [1,1] ends at index 2. The whole array sums to 3, not 2.",
+    explain: 'The second [1,1] ends at index 2. The whole array sums to 3, not 2.',
   },
   {
-    id: "medium-core",
-    difficulty: "Medium",
-    prompt: "At index 1, sum just became 2. When do you file that 2 in the map?",
+    id: 'medium-core',
+    difficulty: 'Medium',
+    prompt: 'At index 1, sum just became 2. When do you file that 2 in the map?',
     choices: [
-      { label: "Before the lookup, so this index can match itself." },
-      { label: "After the lookup of need. Then later indices can match it.", correct: true },
-      { label: "Never. Only the seed prefix 0 stays in the map." },
-      { label: "Only when the bit is set." },
+      { label: 'Before the lookup, so this index can match itself.' },
+      { label: 'After the lookup of need. Then later indices can match it.', correct: true },
+      { label: 'Never. Only the seed prefix 0 stays in the map.' },
+      { label: 'Only when the bit is set.' },
     ],
-    explain: "Filing first would let a prefix match itself and count an empty slice.",
+    explain: 'Filing first would let a prefix match itself and count an empty slice.',
   },
   {
-    id: "hard-pitfall",
-    difficulty: "Hard",
-    prompt: "[1,-1,1,-1], k=0. Prefix 0 is seen twice by the last index. What is the count?",
+    id: 'hard-pitfall',
+    difficulty: 'Hard',
+    prompt: '[1,-1,1,-1], k=0. Prefix 0 is seen twice by the last index. What is the count?',
     choices: [
-      { label: "3 — a seen-set stores each prefix once", },
-      { label: "2 — only the adjacent pairs [1,-1]", },
-      { label: "4 — the last index adds 2, not 1", correct: true },
-      { label: "0 — a sum of 0 is empty" },
+      { label: '3 — a seen-set stores each prefix once' },
+      { label: '2 — only the adjacent pairs [1,-1]' },
+      { label: '4 — the last index adds 2, not 1', correct: true },
+      { label: '0 — a sum of 0 is empty' },
     ],
-    explain: "The running sums are 1, 0, 1, 0. The second 0 matches two earlier prefixes, so the total is 4.",
+    explain:
+      'The running sums are 1, 0, 1, 0. The second 0 matches two earlier prefixes, so the total is 4.',
   },
   {
-    id: "hard-complexity",
-    difficulty: "Hard",
-    prompt: "How many passes, and how much extra memory does the prefix map take?",
+    id: 'hard-complexity',
+    difficulty: 'Hard',
+    prompt: 'How many passes, and how much extra memory does the prefix map take?',
     choices: [
-      { label: "O(n^2) time and O(1) space — check every slice" },
-      { label: "O(n) time and O(1) space — the map stores only 0" },
-      { label: "O(n) time and O(n) space — one lookup per index", correct: true },
-      { label: "O(n log n) time and O(n) space — sort the prefixes" },
+      { label: 'O(n^2) time and O(1) space — check every slice' },
+      { label: 'O(n) time and O(1) space — the map stores only 0' },
+      { label: 'O(n) time and O(n) space — one lookup per index', correct: true },
+      { label: 'O(n log n) time and O(n) space — sort the prefixes' },
     ],
-    explain: "Each index looks up sum-k and files sum once. The map holds every distinct prefix.",
+    explain: 'Each index looks up sum-k and files sum once. The map holds every distinct prefix.',
   },
 ];
 export const simulator: ProblemSimulator = {

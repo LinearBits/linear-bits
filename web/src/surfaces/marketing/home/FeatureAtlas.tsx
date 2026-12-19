@@ -1,6 +1,24 @@
 import { ArrowUpRight } from 'lucide-react';
 import { LandingLink, LandingSectionHeader } from '@/shell/landing/LandingPrimitives';
-import { FEATURE_GROUPS, visibleByFlag, type HomeFlags } from './homeContent';
+import { FEATURE_GROUPS, visibleByFlag, type FeatureGroup, type HomeFlags } from './homeContent';
+
+const GROUP_TINT_CLASS: Readonly<Record<FeatureGroup['id'], string>> = {
+  remember: 'lb-tint-icon--violet',
+  learn: 'lb-tint-icon--sky',
+  prove: 'lb-tint-icon--emerald',
+};
+
+const GROUP_PILL_CLASS: Readonly<Record<FeatureGroup['id'], string>> = {
+  remember: 'lb-tint-pill lb-tint-pill--violet',
+  learn: 'lb-tint-pill lb-tint-pill--sky',
+  prove: 'lb-tint-pill lb-tint-pill--emerald',
+};
+
+const GROUP_PILL_LABEL: Readonly<Record<FeatureGroup['id'], string>> = {
+  remember: 'Memory',
+  learn: 'Tracks',
+  prove: 'Practice',
+};
 
 export function FeatureAtlas({ flags }: { readonly flags: HomeFlags }) {
   const groups = FEATURE_GROUPS.filter((group) => group.tier !== 'secondary')
@@ -33,10 +51,15 @@ export function FeatureAtlas({ flags }: { readonly flags: HomeFlags }) {
               className="lb-card flex flex-col gap-3 p-4"
             >
               <header className="border-b border-border-muted pb-2.5">
-                <h3 id={`lp-atlas-${group.id}`} className="text-sm font-bold text-foreground">
-                  {group.title}
-                </h3>
-                <p className="mt-0.5 text-xs text-foreground-light">{group.blurb}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 id={`lp-atlas-${group.id}`} className="text-sm font-bold text-foreground">
+                    {group.title}
+                  </h3>
+                  <span className={`${GROUP_PILL_CLASS[group.id]} text-[11px]`}>
+                    {GROUP_PILL_LABEL[group.id]}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-foreground-light">{group.blurb}</p>
               </header>
               <ul className="space-y-1.5">
                 {group.tiles.map((tile) => {
@@ -48,7 +71,9 @@ export function FeatureAtlas({ flags }: { readonly flags: HomeFlags }) {
                         aria-label={tile.label}
                         className="group flex items-center gap-2.5 rounded-lg border border-transparent p-2 transition-colors hover:border-border-default hover:bg-surface-75"
                       >
-                        <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border-default bg-surface-75 text-accent">
+                        <span
+                          className={`grid size-8 shrink-0 place-items-center rounded-md border ${GROUP_TINT_CLASS[group.id]}`}
+                        >
                           <Icon className="size-4" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">

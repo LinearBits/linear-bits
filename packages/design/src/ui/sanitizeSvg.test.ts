@@ -12,7 +12,9 @@ import { sanitizeSvg } from './sanitizeSvg';
 
 describe('sanitizeSvg', () => {
   it('preserves benign svg fragment markup (glyphs keep rendering)', () => {
-    const out = sanitizeSvg('<path d="M4 4 L20 20" stroke="currentColor"/><circle cx="8" cy="8" r="3"/>');
+    const out = sanitizeSvg(
+      '<path d="M4 4 L20 20" stroke="currentColor"/><circle cx="8" cy="8" r="3"/>',
+    );
     expect(out).toContain('<path');
     expect(out).toContain('d="M4 4 L20 20"');
     expect(out).toContain('<circle');

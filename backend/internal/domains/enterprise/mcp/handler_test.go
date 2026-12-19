@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -121,6 +122,18 @@ func (m *memStore) IssueOAuthTokens(_ context.Context, clientID, profileID, scop
 	return nil
 }
 
+func (m *memStore) LookupRefreshToken(_ context.Context, refreshHash, clientID string) (string, string, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := time.Now()
+	for _, t := range m.tokens {
+		if t.refreshHash == refreshHash && (clientID == "" || t.clientID == clientID) && t.revokedAt == nil && now.Before(t.refreshExp) {
+			return t.profileID, t.clientID, true, nil
+		}
+	}
+	return "", "", false, nil
+}
+
 func (m *memStore) RotateRefreshToken(_ context.Context, refreshHash, clientID, accessHash, newRefreshHash string, accessExp, refreshExp time.Time) (string, string, bool, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -226,12 +239,12 @@ func (m *memStore) RevokeConnectedApp(_ context.Context, profileID, clientID str
 	return changed, nil
 }
 
-func (m *memStore) RevokeByRefresh(_ context.Context, refreshHash string) error {
+func (m *memStore) RevokeByRefresh(_ context.Context, refreshHash, clientID string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var targetProfile, targetClient string
 	for _, t := range m.tokens {
-		if t.refreshHash == refreshHash {
+		if t.refreshHash == refreshHash && (clientID == "" || t.clientID == clientID) {
 			targetProfile = t.profileID
 			targetClient = t.clientID
 			break
@@ -961,6 +974,10 @@ func TestExternalServerUpdateValidationAndPlaygroundNonNilSlices(t *testing.T) {
 	if toHeadersNoSecret.Code != 400 {
 		t.Fatalf("bearer -> headers without secret should return 400, got %d %s", toHeadersNoSecret.Code, toHeadersNoSecret.Body.String())
 	}
+	changeHostNoSecret := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, `{"endpointUrl":"http://localhost:1/mcp"}`)
+	if changeHostNoSecret.Code != 400 || !strings.Contains(changeHostNoSecret.Body.String(), "re-enter or clear credentials") {
+		t.Fatalf("changing endpoint host with existing bearer credential should fail credential check, got %d %s", changeHostNoSecret.Code, changeHostNoSecret.Body.String())
+	}
 	toNone := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, `{"authType":"none"}`)
 	if toNone.Code != 200 {
 		t.Fatalf("bearer -> none failed: %d %s", toNone.Code, toNone.Body.String())
@@ -1201,5 +1218,160 @@ func TestLiveCLIInteropAgainstGoServer(t *testing.T) {
 	outStr := string(stdout)
 	if !strings.Contains(outStr, `"websiteUrl":"`+ts.URL+`"`) || !strings.Contains(outStr, `"Algorithms"`) {
 		t.Fatalf("unexpected stdio bridge output: %s", outStr)
+	}
+}
+
+type flakyProfiles struct {
+	mu  sync.Mutex
+	p   *identitykit.Profile
+	err error
+}
+
+func (f *flakyProfiles) ProfileByID(context.Context, string) (*identitykit.Profile, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.p, f.err
+}
+
+func TestRefreshTransientProfileFailurePreservesTokenAndRevokeChecksClient(t *testing.T) {
+	profile := &identitykit.Profile{
+		ID:            "33333333-3333-4333-8333-333333333333",
+		Email:         "resilient@example.test",
+		AccountStatus: "active",
+	}
+	profiles := &flakyProfiles{p: profile}
+	store := newMemStore()
+	h := New(Deps{
+		Store:        store,
+		Auth:         fakeAuth{profile},
+		Profiles:     profiles,
+		AppURL:       "https://app.example.test",
+		APIPublicURL: "https://api.example.test",
+		Catalog: func(_ context.Context, _ *identitykit.Profile) Catalog {
+			return Catalog{
+				Tools: []mcp.Tool{
+					{
+						Name: "rich_tool", Title: "Rich", Scope: ScopeLearnRead, Annotations: mcp.ReadOnly(),
+						InputSchema: mcp.Input(nil),
+						Run: func(context.Context, map[string]any) (any, error) {
+							return &mcp.CallResult{
+								IsError:           false,
+								Content:           []mcp.ContentBlock{{Type: "text", Text: "rich-ok"}},
+								StructuredContent: json.RawMessage(`{"ok":true}`),
+							}, nil
+						},
+					},
+				},
+			}
+		},
+	})
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	postJSON := func(path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+	postForm := func(path string, form url.Values, basicUser, basicPass string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", path, strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if basicUser != "" {
+			req.SetBasicAuth(basicUser, basicPass)
+		}
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// Register a confidential client A and a public client B.
+	regARec := postJSON("/api/oauth/register", `{"client_name":"Conf A","redirect_uris":["https://a.example.test/cb"],"token_endpoint_auth_method":"client_secret_basic"}`)
+	var regA oauthRegisterResponse
+	if regARec.Code != 201 || json.Unmarshal(regARec.Body.Bytes(), &regA) != nil || regA.ClientSecret == "" {
+		t.Fatalf("register A = %d %s", regARec.Code, regARec.Body.String())
+	}
+	regBRec := postJSON("/api/oauth/register", `{"client_name":"Pub B","redirect_uris":["http://127.0.0.1:43211/cb"]}`)
+	var regB oauthRegisterResponse
+	if regBRec.Code != 201 || json.Unmarshal(regBRec.Body.Bytes(), &regB) != nil {
+		t.Fatalf("register B = %d %s", regBRec.Code, regBRec.Body.String())
+	}
+
+	verifier := strings.Repeat("c", 50)
+	sum := sha256.Sum256([]byte(verifier))
+	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
+
+	authBody, _ := json.Marshal(map[string]string{
+		"clientId": regA.ClientID, "redirectUri": "https://a.example.test/cb",
+		"codeChallenge": challenge, "codeChallengeMethod": "S256",
+		"scope": "learn:read", "resource": "https://api.example.test/api/mcp",
+	})
+	authRec := postJSON("/api/mcp/oauth/authorize", string(authBody))
+	var authOut struct{ Redirect string }
+	if authRec.Code != 200 || json.Unmarshal(authRec.Body.Bytes(), &authOut) != nil {
+		t.Fatalf("authorize A = %d %s", authRec.Code, authRec.Body.String())
+	}
+	parsedU, _ := url.Parse(authOut.Redirect)
+	tokRec := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"authorization_code"}, "code": {parsedU.Query().Get("code")},
+		"redirect_uri": {"https://a.example.test/cb"}, "code_verifier": {verifier},
+	}, regA.ClientID, regA.ClientSecret)
+	var tokA issuedTokens
+	if tokRec.Code != 200 || json.Unmarshal(tokRec.Body.Bytes(), &tokA) != nil {
+		t.Fatalf("token A = %d %s", tokRec.Code, tokRec.Body.String())
+	}
+
+	// 1. Transient ProfileByID error returns 503 WITHOUT burning tokA.RefreshToken.
+	profiles.mu.Lock()
+	profiles.err = errors.New("db timeout")
+	profiles.mu.Unlock()
+	failRef := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"refresh_token"}, "refresh_token": {tokA.RefreshToken},
+	}, regA.ClientID, regA.ClientSecret)
+	if failRef.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 on transient profile lookup error, got %d %s", failRef.Code, failRef.Body.String())
+	}
+	profiles.mu.Lock()
+	profiles.err = nil
+	profiles.mu.Unlock()
+	okRef := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"refresh_token"}, "refresh_token": {tokA.RefreshToken},
+	}, regA.ClientID, regA.ClientSecret)
+	var tokA2 issuedTokens
+	if okRef.Code != http.StatusOK || json.Unmarshal(okRef.Body.Bytes(), &tokA2) != nil {
+		t.Fatalf("expected refresh token to remain usable after transient 503, got %d %s", okRef.Code, okRef.Body.String())
+	}
+
+	// 2. RFC 7009: bad secret on confidential client returns 401; wrong client / unauth cannot revoke A's token.
+	badSecret := postForm("/api/oauth/revoke", url.Values{"token": {tokA2.AccessToken}}, regA.ClientID, "wrong-secret")
+	if badSecret.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for bad confidential secret on revoke, got %d", badSecret.Code)
+	}
+	crossClient := postForm("/api/oauth/revoke", url.Values{"token": {tokA2.AccessToken}, "client_id": {regB.ClientID}}, "", "")
+	if crossClient.Code != http.StatusOK {
+		t.Fatalf("expected 200 on cross-client revoke, got %d", crossClient.Code)
+	}
+	unauthRevoke := postForm("/api/oauth/revoke", url.Values{"token": {tokA2.RefreshToken}}, "", "")
+	if unauthRevoke.Code != http.StatusOK {
+		t.Fatalf("expected 200 on unauth confidential revoke, got %d", unauthRevoke.Code)
+	}
+	// Token A2 must still be active!
+	if g, err := store.LookupAccessToken(context.Background(), hashSecret(tokA2.AccessToken)); err != nil || g == nil {
+		t.Fatalf("confidential client token was revoked by unauthorized caller: g=%v err=%v", g, err)
+	}
+	// Proper confidential client revoke succeeds.
+	goodRevoke := postForm("/api/oauth/revoke", url.Values{"token": {tokA2.RefreshToken}}, regA.ClientID, regA.ClientSecret)
+	if goodRevoke.Code != http.StatusOK {
+		t.Fatalf("expected 200 on owner revoke, got %d", goodRevoke.Code)
+	}
+	if g, err := store.LookupAccessToken(context.Background(), hashSecret(tokA2.AccessToken)); err != nil || g != nil {
+		t.Fatalf("expected confidential client token to be revoked, got g=%v err=%v", g, err)
+	}
+
+	// 3. ExecuteCoachTool unwraps *mcp.CallResult properly.
+	inv, err := h.Service().ExecuteCoachTool(context.Background(), profile, coachInternalSource, "rich_tool", nil, false)
+	if err != nil || inv.IsError || inv.Text != "rich-ok" || string(inv.Output) != `{"ok":true}` {
+		t.Fatalf("unexpected CallResult unwrap in ExecuteCoachTool: %+v err=%v", inv, err)
 	}
 }

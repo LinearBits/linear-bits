@@ -1,18 +1,13 @@
 # Course Map
 
-`web/src/surfaces/learning/learn/map/` is the course map (`/learn/map/<courseId>`); its URL state is
-in `web/src/lib/navigation/learnMapRoute.ts`.
+`web/src/surfaces/learning/learn/map/` owns the unified Courses route (`/learn/map` and `/learn/map/<courseId>`); its URL state is in `web/src/lib/navigation/learnMapRoute.ts`.
 
-At `/learn/map`, the featured lesson follows the learner’s next step or due review.
-The topic path opens individual syllabi. Each course card opens the overview, and its
-lesson button opens the item directly. Search includes topic names, section titles and
-the next step shown on the card.
+At `/learn/map`, `CourseAtlas` merges the course catalog and interactive curriculum maps into a single master-detail workspace:
 
-Course-map previews open on a still and play video on request. Escape closes the preview before it
-can navigate the map. A change to reduced motion stops playback, and a failed preview can be retried
-in place.
+- The left rail lists every course section (`Interview prep`, `Programming languages`, `CS & Math Foundations`, `More courses`, and dev-only `Labs`), folding `DSA Skill Map` and `Pattern Flowchart` directly into the catalog alongside search (`/`) and progress filters (shown once a learner has progress).
+- The right stage opens with a slim contextual header (`Resume` / `Start` + `Full syllabus`) and renders the interactive prerequisite graph (`SkillRoadmapView`) for DSA tracks, a connected chapter progression path (`CourseChapterMap`) for structured courses, or the interactive `PatternFlowchartView`. Deep links with `?view=roadmap` and `?view=flowchart` pre-select those entries.
+- Selecting a topic or chapter node opens a slide-over inspector drawer (`RoadmapTopicDrawer` / `CourseChapterDrawer`) for quick practice or jumping into the full syllabus (`/learn/map/<courseId>`).
 
-Course Map entries opened from the Atlas record their distance from it in browser history.
-The Course Map back button uses that entry after Forward, reload, or reopening a course. A
-well-formed course link waits for the live catalog before reporting a missing course. Review
-badges refresh against the shared minute clock while the map stays open.
+Drill-down pages (`CourseTopicsPage` and `CourseSyllabus`) share the same neutral Studio palette, defaulting syllabi to a structured list layout with an optional Cards view.
+
+Course Map entries opened from the Atlas record their distance from it in browser history. The Course Map back button uses that entry after Forward, reload, or reopening a course. A well-formed course link waits for the live catalog before reporting a missing course. Review badges refresh against the shared minute clock while the map stays open.

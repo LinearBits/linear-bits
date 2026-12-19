@@ -204,8 +204,29 @@ func (s *Storage) ResolveArtifactPath(samplePath, reported, fallback string) (st
 	return filepath.Clean(absolute), nil
 }
 
-func (s *Storage) VerifyOutput(path string) error {
+func (s *Storage) resolveExistingSafePath(path string) (string, error) {
 	safe, err := s.safePath(path)
+	if err != nil {
+		return "", err
+	}
+	realRoot, err := filepath.EvalSymlinks(s.root)
+	if err != nil {
+		return "", err
+	}
+	realPath, err := filepath.EvalSymlinks(safe)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(realRoot, realPath)
+	if err != nil || rel == "." || rel == ".." ||
+		strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", errVoicePathOutsideDataRoot
+	}
+	return realPath, nil
+}
+
+func (s *Storage) VerifyOutput(path string) error {
+	safe, err := s.resolveExistingSafePath(path)
 	if err != nil {
 		return err
 	}
@@ -220,7 +241,7 @@ func (s *Storage) VerifyOutput(path string) error {
 }
 
 func (s *Storage) VerifyArtifact(path string) error {
-	safe, err := s.safePath(path)
+	safe, err := s.resolveExistingSafePath(path)
 	if err != nil {
 		return err
 	}
@@ -235,12 +256,12 @@ func (s *Storage) VerifyArtifact(path string) error {
 }
 
 func (s *Storage) Open(path string) (*os.File, fs.FileInfo, error) {
-	safe, err := s.safePath(path)
+	safe, err := s.resolveExistingSafePath(path)
 	if err != nil {
 		return nil, nil, err
 	}
-	// safePath is lexical only; a symlink planted under the data root (the ML
-	// service writes there) must not stream a file from outside it.
+	// Verify leaf is not a symlink and open only after confirming the full
+	// resolved path stays inside the resolved data root.
 	if link, err := os.Lstat(safe); err != nil {
 		return nil, nil, err
 	} else if link.Mode()&os.ModeSymlink != 0 {

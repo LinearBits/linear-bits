@@ -158,10 +158,7 @@ function Inspector({ frame }: InspectorProps<DecodeState>) {
       <VizStatRow k="char" v={s.c ?? '—'} />
       <VizStatRow k="num" v={s.num} />
       <VizStatRow k="cur" v={`"${s.cur}"`} />
-      <VizStatRow
-        k="count stack"
-        v={s.cntStack.length ? `[${s.cntStack.join(', ')}]` : 'empty'}
-      />
+      <VizStatRow k="count stack" v={s.cntStack.length ? `[${s.cntStack.join(', ')}]` : 'empty'} />
       <VizStatRow
         k="string stack"
         v={s.strStack.length ? s.strStack.map((v) => `"${v}"`).join(', ') : 'empty'}
@@ -173,22 +170,16 @@ function Inspector({ frame }: InspectorProps<DecodeState>) {
 export const manifestId = 'prep-stacks-queues-decode-string';
 export const title = 'Decode String';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
     prompt: 'The input is "3[a2[c]]". What is the decoded text?',
     choices: [
-      { label: '"accaccacc": inner 2[c] expands to "cc", then 3[acc] repeats 3 times', correct: true },
+      {
+        label: '"accaccacc": inner 2[c] expands to "cc", then 3[acc] repeats 3 times',
+        correct: true,
+      },
       { label: '"3a2c". Brackets are deleted and digits stay' },
       { label: '"aaaccc". Each count applies only to the next letter' },
       { label: '"acacac". The 2 is ignored once the 3 is seen' },
@@ -205,7 +196,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '"ac" repeated twice, "acac"' },
       { label: '"acc" repeated twice, because the inner count replaces the outer one' },
     ],
-    explain: 'The inner close is the saved "a" plus "c" twice. The outer close repeats that result 3 times.',
+    explain:
+      'The inner close is the saved "a" plus "c" twice. The outer close repeats that result 3 times.',
   },
   {
     id: 'medium-core',
@@ -217,31 +209,39 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Only the count 2. The outer 3 was overwritten' },
       { label: '"a2" is the current text' },
     ],
-    explain: 'Each [ pushes the count gathered so far and the text outside the new group, then both running values reset.',
+    explain:
+      'Each [ pushes the count gathered so far and the text outside the new group, then both running values reset.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The input is "10[a]2[bc]", and only the last digit is kept as the count. What is missed?',
+    prompt:
+      'The input is "10[a]2[bc]", and only the last digit is kept as the count. What is missed?',
     choices: [
-      { label: 'The first count is 10, so the text is ten a letters followed by "bcbc"', correct: true },
+      {
+        label: 'The first count is 10, so the text is ten a letters followed by "bcbc"',
+        correct: true,
+      },
       { label: 'Nothing. A count of 0 drops the a letters and leaves "bcbc"' },
       { label: 'Each digit is its own group, so the text is "aabcbc"' },
       { label: 'The second group is dropped after a two-digit count' },
     ],
-    explain: '1 then 0 builds 10 before the bracket. A count that keeps only the latest digit is 0.',
+    explain:
+      '1 then 0 builds 10 before the bracket. A count that keeps only the latest digit is 0.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each character is handled once, and the expanded text is built by repeating inner groups. What is the cost?',
+    prompt:
+      'Each character is handled once, and the expanded text is built by repeating inner groups. What is the cost?',
     choices: [
       { label: 'O(n·|out|) time and O(n + |out|) space', correct: true },
       { label: 'O(1) time and O(n) space — only the digits are scanned' },
       { label: 'O(n·|out|) time and O(1) space — store only the current character' },
       { label: 'O(n^2) time and O(1) space — every group is recomputed from the start' },
     ],
-    explain: 'Repeating an inner text costs work proportional to the text written. The stacks hold the open groups.',
+    explain:
+      'Repeating an inner text costs work proportional to the text written. The stacks hold the open groups.',
   },
 ];
 

@@ -64,6 +64,25 @@ export function LiveStageMicroPill({
   const [internalChatText, setInternalChatText] = useState('');
   const [reactionsOpen, setReactionsOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const reactionsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!reactionsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setReactionsOpen(false);
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (reactionsRef.current && !reactionsRef.current.contains(e.target as Node)) {
+        setReactionsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [reactionsOpen]);
 
   const chatOpen = cursorChatOpen ?? internalChatOpen;
   const setChatOpen = onCursorChatOpenChange ?? setInternalChatOpen;
@@ -135,6 +154,7 @@ export function LiveStageMicroPill({
             type="button"
             className="collab-stage-pill__btn"
             data-active={hostFollow}
+            aria-pressed={hostFollow}
             onClick={() => {
               const next = !hostFollow;
               collab.setHostFollow(next);
@@ -162,6 +182,7 @@ export function LiveStageMicroPill({
                 collab.broadcastChat?.(e.target.value);
               }}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
                 if (e.key === 'Escape' || e.key === 'Enter') {
                   e.preventDefault();
                   setChatOpen(false);
@@ -171,6 +192,7 @@ export function LiveStageMicroPill({
                   }
                 }
               }}
+              maxLength={140}
               placeholder="Cursor chat…"
               aria-label="Cursor chat"
               className="collab-stage-pill__chat-input"
@@ -205,11 +227,13 @@ export function LiveStageMicroPill({
           </button>
         )}
 
-        <div className="relative">
+        <div className="relative" ref={reactionsRef}>
           <button
             type="button"
             className="collab-stage-pill__btn"
             data-active={reactionsOpen}
+            aria-expanded={reactionsOpen}
+            aria-haspopup="menu"
             onClick={() => setReactionsOpen((o) => !o)}
             title="React with emoji"
             aria-label="React"
@@ -248,6 +272,7 @@ export function LiveStageMicroPill({
             type="button"
             className="collab-stage-pill__btn"
             data-active={laserActive}
+            aria-pressed={laserActive}
             onClick={onToggleLaser}
             title="Laser pointer"
             aria-label="Laser pointer"
@@ -261,6 +286,7 @@ export function LiveStageMicroPill({
           className="collab-stage-pill__btn"
           onClick={() => (onOpenComments ? onOpenComments() : openHub('comments'))}
           title="Open comments"
+          aria-label="Open comments"
         >
           <MessageSquare size={13} aria-hidden />
           {openCommentCount > 0 ? (

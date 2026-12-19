@@ -133,9 +133,11 @@ describe('NotificationCenter', () => {
     expect(document.activeElement).toBe(panel);
 
     fireEvent.click(screen.getByRole('button', { name: 'Notification preferences' }));
-    const workspaceActivity = await screen.findByRole('switch', { name: 'ERP workspace activity' });
-    workspaceActivity.focus();
-    fireEvent.keyDown(workspaceActivity, { key: 'Escape' });
+    const courseSwitch = await screen.findByRole('switch', {
+      name: 'Course completions & credentials',
+    });
+    courseSwitch.focus();
+    fireEvent.keyDown(courseSwitch, { key: 'Escape' });
 
     expect(screen.queryByRole('dialog', { name: 'Notification center' })).toBeNull();
     expect(document.activeElement).toBe(bell);
@@ -252,7 +254,7 @@ describe('NotificationCenter', () => {
       status: 200,
       data: { total: 55, unreadCount: 3, notifications: [] },
     });
-    fireEvent.click(screen.getByRole('tab', { name: 'ERP' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Support' }));
     const older = await screen.findByRole('button', { name: 'Older notifications' });
     expect(screen.getByText('3 unread')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Notifications (1 unread)' })).toBeTruthy();
@@ -262,17 +264,17 @@ describe('NotificationCenter', () => {
       data: { total: 55, unreadCount: 3, notifications: [] },
     });
     fireEvent.click(older);
-    expect(document.activeElement).toBe(screen.getByRole('tabpanel', { name: 'ERP' }));
+    expect(document.activeElement).toBe(screen.getByRole('tabpanel', { name: 'Support' }));
     await waitFor(() =>
       expect(fetch).toHaveBeenLastCalledWith(
-        { sourceModule: 'erp', unreadOnly: false, limit: 25, offset: 25 },
+        { sourceModule: 'support', unreadOnly: false, limit: 25, offset: 25 },
         expect.anything(),
       ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Unread only' }));
     await waitFor(() =>
       expect(fetch).toHaveBeenLastCalledWith(
-        { sourceModule: 'erp', unreadOnly: true, limit: 25 },
+        { sourceModule: 'support', unreadOnly: true, limit: 25 },
         expect.anything(),
       ),
     );
@@ -353,7 +355,71 @@ describe('NotificationCenter', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('preferences couldn’t load');
     expect(screen.queryByRole('switch')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry preferences' }));
+    expect(
+      await screen.findByRole('switch', { name: 'Course completions & credentials' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('switch', { name: 'ERP workspace activity' })).toBeNull();
+  });
+
+  it('scopes source tabs, inbox notifications, and preferences strictly to erp and jobs modes', async () => {
+    window.history.replaceState(null, '', '/erp/workspace');
+    vi.mocked(api.fetchNotifications).mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: {
+        unreadCount: 1,
+        total: 1,
+        notifications: [
+          {
+            id: 'notif-erp',
+            tenantId: 't1',
+            profileId: 'p1',
+            sourceModule: 'erp',
+            eventType: 'erp.activity',
+            title: 'Purchase order approved',
+            message: '',
+            isRead: false,
+            createdAt: new Date().toISOString(),
+          },
+          {
+            id: 'notif-learn-leak',
+            tenantId: 't1',
+            profileId: 'p1',
+            sourceModule: 'learn',
+            eventType: 'credential.issued',
+            title: 'Leaked learn notice',
+            message: '',
+            isRead: false,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+    const erpView = render(<NotificationCenter onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    expect(await screen.findByText('Purchase order approved')).toBeTruthy();
+    expect(screen.queryByText('Leaked learn notice')).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Learn' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Jobs' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'ERP' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Notification preferences' }));
     expect(await screen.findByRole('switch', { name: 'ERP workspace activity' })).toBeTruthy();
+    expect(screen.queryByRole('switch', { name: 'Course completions' })).toBeNull();
+    erpView.unmount();
+
+    window.history.replaceState(null, '', '/jobs/pipeline');
+    render(<NotificationCenter onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    await waitFor(() =>
+      expect(api.fetchNotifications).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scope: 'jobs' }),
+        expect.anything(),
+      ),
+    );
+    expect(screen.queryByRole('tab', { name: 'Learn' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'ERP' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Jobs' })).toBeTruthy();
+    window.history.replaceState(null, '', '/');
   });
 
   it('ignores a stale badge refresh that finishes after the read was confirmed', async () => {

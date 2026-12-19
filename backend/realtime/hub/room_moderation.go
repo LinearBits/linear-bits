@@ -28,7 +28,7 @@ func (r *room) dropSenderLocked(target Sender) Sender {
 	r.droppedIDs[target.ID()] = struct{}{}
 	r.broadcastLocked(msgPeerLeave(peerOf(target)))
 	if promoted != nil {
-		r.broadcastLocked(msgRoleChange(peerOf(promoted)))
+		r.broadcastLocked(msgRoleChange(r.peerLocked(promoted)))
 	}
 	return promoted
 }
@@ -82,10 +82,7 @@ func (r *room) kick(from Sender, pid, id string) (string, bool) {
 		r.mu.Unlock()
 		return "", false
 	}
-	if r.banned == nil {
-		r.banned = make(map[string]struct{})
-	}
-	r.banned[banned] = struct{}{}
+	r.addBanLocked(banned)
 	if seat > 0 {
 		r.pids[seat] = ""
 		r.accounts[seat] = false
@@ -157,7 +154,7 @@ func (r *room) ejectOthers(keep string) int {
 		r.broadcastLocked(msgPeerLeave(peerOf(s)))
 	}
 	if promoted != nil {
-		r.broadcastLocked(msgRoleChange(peerOf(promoted)))
+		r.broadcastLocked(msgRoleChange(r.peerLocked(promoted)))
 	}
 	r.mu.Unlock()
 	for _, s := range targets {
@@ -179,7 +176,11 @@ func (r *room) ejectByPID(pid string) bool {
 	if matched == "" && !strings.HasPrefix(pid, GuestPIDPrefix) {
 		target, seat, matched = r.memberByPIDLocked(GuestPID(pid))
 	}
-	if matched == "" {
+	if matched != "" {
+		r.addBanLocked(matched)
+	} else {
+		// Guard against a join racing between REST admission and Hub.JoinWith.
+		r.addBanLocked(pid)
 		r.mu.Unlock()
 		return false
 	}

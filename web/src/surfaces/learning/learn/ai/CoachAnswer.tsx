@@ -10,6 +10,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import type { Item } from '@/content/types';
+import { clipboardWriteSupported, copyText } from '@/platform/clipboard';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
 import type {
   LearningAIPendingToolConfirmation,
@@ -39,7 +40,7 @@ export function CoachAnswer({
   const [savedToScratch, setSavedToScratch] = useState(false);
   const [loggedToJournal, setLoggedToJournal] = useState(false);
   const [dismissedConfirmation, setDismissedConfirmation] = useState(false);
-  const canCopy = typeof navigator !== 'undefined' && Boolean(navigator.clipboard?.writeText);
+  const canCopy = clipboardWriteSupported();
   return (
     <article className="ai-coach__answer border-border-default bg-surface-100">
       <div className="ai-coach__answer-label">
@@ -120,12 +121,7 @@ export function CoachAnswer({
               type="button"
               aria-label={copyStatus === 'idle' ? `Copy ${label}` : `${label} ${copyStatus}`}
               onClick={() => {
-                const clipboard = navigator.clipboard;
-                if (!clipboard) return;
-                void clipboard
-                  .writeText(result.text)
-                  .then(() => setCopyStatus('copied'))
-                  .catch(() => setCopyStatus('error'));
+                void copyText(result.text).then((ok) => setCopyStatus(ok ? 'copied' : 'error'));
               }}
             >
               <Copy aria-hidden="true" />

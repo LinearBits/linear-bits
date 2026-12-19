@@ -421,9 +421,8 @@ describe('Articles Studio memory route', () => {
       '/learn/articles/why-you-remember-the-road?series=spatial-mind&tag=sleep&q=road&recall=1',
     );
     render(<ArticleStudio />);
-    const crumbs = await screen.findByRole('navigation', { name: 'Breadcrumb' });
-    const back = crumbs.querySelector('a');
-    expect(back?.getAttribute('href')).toBe(
+    const back = await screen.findByRole('link', { name: 'Back to articles' });
+    expect(back.getAttribute('href')).toBe(
       '/learn/articles/library?series=spatial-mind&tag=sleep&q=road',
     );
   });

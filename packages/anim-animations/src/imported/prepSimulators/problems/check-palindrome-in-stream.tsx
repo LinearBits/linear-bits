@@ -129,9 +129,7 @@ function View({ frame }: PluginViewProps<PalStreamState>) {
             key={i}
             className={cn(
               'mr-0.5 rounded px-0.5',
-              s.left === i || s.right === i
-                ? 'rounded bg-accentbg text-accent'
-                : 'text-ink',
+              s.left === i || s.right === i ? 'rounded bg-accentbg text-accent' : 'text-ink',
             )}
           >
             {c}
@@ -168,14 +166,6 @@ function Inspector({ frame }: InspectorProps<PalStreamState>) {
 export const manifestId = 'prep-streams-io-check-palindrome-in-stream';
 export const title = 'Check palindrome in stream';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -187,7 +177,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'true, after comparing only the first and last letters' },
       { label: 'It compared each letter inside letter(), before the stream ended' },
     ],
-    explain: 'The buffer is complete before any pair is checked. The three pairs match, and the pointers then cross.',
+    explain:
+      'The buffer is complete before any pair is checked. The three pairs match, and the pointers then cross.',
   },
   {
     id: 'easy-goal',
@@ -199,7 +190,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'None. An even length is not a palindrome' },
       { label: 'The buffer is dropped and the stream is read again' },
     ],
-    explain: 'isPalindrome() starts at the ends and walks inward while the left index is below the right.',
+    explain:
+      'isPalindrome() starts at the ends and walks inward while the left index is below the right.',
   },
   {
     id: 'medium-core',
@@ -218,7 +210,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Hard',
     prompt: 'The stream is "racecar". The middle letter is e. What happens to it?',
     choices: [
-      { label: 'Middle "e" is skipped; pairs r-r, a-a, and c-c match, returning true', correct: true },
+      {
+        label: 'Middle "e" is skipped; pairs r-r, a-a, and c-c match, returning true',
+        correct: true,
+      },
       { label: 'It must match itself, so a failed self-check returns false' },
       { label: 'An odd length cannot be a palindrome' },
       { label: 'It is compared with the first r' },
@@ -228,14 +223,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'letter() appends every character, then one inward scan compares pairs. What is the cost?',
+    prompt:
+      'letter() appends every character, then one inward scan compares pairs. What is the cost?',
     choices: [
       { label: 'O(n) total time and O(n) space', correct: true },
       { label: 'O(n) total time and O(1) space — only the two ends are stored' },
       { label: 'O(n²) time — the buffer is rescanned for every letter' },
       { label: 'O(1) time — each letter() call returns the answer immediately' },
     ],
-    explain: 'The buffer holds every character. Each character is written once and compared at most once.',
+    explain:
+      'The buffer holds every character. Each character is written once and compared at most once.',
   },
 ];
 export const simulator: ProblemSimulator = {

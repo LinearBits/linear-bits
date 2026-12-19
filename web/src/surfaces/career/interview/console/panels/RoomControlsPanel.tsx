@@ -237,10 +237,14 @@ export function RoomControlsBody() {
                 <span className="flex gap-1.5">
                   <button
                     type="button"
+                    disabled={busy}
                     onClick={() =>
                       confirmLink === 'rotate' ? void rotate() : toggleLinkEnabled(false)
                     }
-                    className={cn('border border-warn/50 px-2 py-0.5 font-semibold', RADIUS_CTRL)}
+                    className={cn(
+                      'border border-warn/50 px-2 py-0.5 font-semibold disabled:opacity-40',
+                      RADIUS_CTRL,
+                    )}
                   >
                     {confirmLink === 'rotate' ? 'Rotate anyway' : 'Turn off'}
                   </button>

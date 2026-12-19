@@ -75,7 +75,7 @@ import {
   UnifiedRevenueLedgerPanel,
 } from './RevenueLedgerPanels';
 import { fetchSubscriberExport, SUBSCRIBER_EXPORT_CAP } from './revenueLedgersApi';
-import { CopyTextButton } from './CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import { recordCardClass, useDetailRows } from '@admin/shell/detail/useDetailRows';
 
 const PAGE_SIZE = 50;

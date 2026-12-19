@@ -42,7 +42,15 @@ const LEARN_METER_KEYS = [
   'certificate_claims',
 ] as const;
 
-const HIDDEN_METER_KEYS = new Set(['booking_links', 'interview_boards', 'board_guests']);
+// Standing counts and meters backed by their own domain tables (`streak_freezes`
+// reads `/api/learning/streak-freezes` in the learner's local timezone) have no
+// billing ledger row, so keep them out of the generic ledger meter HUD.
+const HIDDEN_METER_KEYS = new Set([
+  'booking_links',
+  'interview_boards',
+  'board_guests',
+  'streak_freezes',
+]);
 
 const METER_META_DEFAULTS: Record<string, { label: string; unit: string }> = {
   sandbox_runs: { label: 'Code runs', unit: 'runs' },

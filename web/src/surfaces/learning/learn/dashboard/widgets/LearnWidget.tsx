@@ -43,7 +43,8 @@ interface LearnWidgetBase {
  * error rather than a review convention: omit both and the call does not type.
  */
 type LearnWidgetBody =
-  { children: ReactNode; teach?: string } | { children?: undefined; teach: string };
+  | { children: ReactNode; teach?: string }
+  | { children?: undefined; teach: string };
 
 type LearnWidgetHeading =
   | { title: string; headingHidden?: false }
@@ -123,7 +124,10 @@ export function LearnWidget({
               aria-controls={folded ? undefined : bodyId}
               aria-label={folded ? `Expand ${title}` : `Collapse ${title}`}
               title={folded ? `Expand ${title}` : `Collapse ${title}`}
-              className="grid size-6 shrink-0 place-items-center rounded-md text-ink3 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:size-11"
+              className={cn(
+                'grid size-6 shrink-0 place-items-center rounded-md text-ink3 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:size-11',
+                stat == null && !action && 'ms-auto',
+              )}
             >
               <ChevronDown
                 className={cn(

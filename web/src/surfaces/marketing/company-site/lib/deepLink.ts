@@ -18,6 +18,10 @@ const SECTION_FOR_PAGE: Readonly<Record<string, string>> = {
 
 const COMPANY_HASH_SECTIONS: ReadonlySet<string> = new Set([
   'top',
+  'memory-language',
+  'recall-engine',
+  'animations',
+  'studio-features',
   'products',
   'curriculum',
   'technique',

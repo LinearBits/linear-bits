@@ -46,11 +46,8 @@ import {
   PROGRAMMING_LANGUAGES,
   type ProgrammingLanguage,
 } from '@/lib/programmingLanguage';
-import { appTabsClearOnQuitStore } from '@/shell/chrome/tabs/appTabsClearOnQuitStore';
-import { setClearTabsOnQuit } from '@/shell/chrome/tabs/appTabsStore';
 import { COLOR_BLIND_PALETTE_LABEL } from '@/lib/chrome/appearanceLabels';
 import { useAppSidebarBehavior } from '@/store/user-prefs/appSidebarPrefs';
-import { useTabStripViewer } from '@/shell/sidebarViewer';
 import './settings-dialog.css';
 
 function FieldGroup({
@@ -131,14 +128,9 @@ export function SettingsDialog() {
   // device"); local defaults work for everyone.
   const settingsSync = usePersonalizationAccess();
   const canSyncSettings = !isAnonymous && settingsSync.savesToAccount;
-  // The tab strip is signed-in chrome (App.tsx gates it with the sidebar on
-  // this exact predicate); a guest never sees it, so its knobs would be dials
-  // wired to nothing.
-  const showTabStripSettings = useTabStripViewer();
   const narrationEnabled = useNarrationEnabled() && isNarrationSupported();
   const [programmingLanguage, setProgrammingLanguage] = useProgrammingLanguage();
   const [sidebarBehavior, setSidebarBehavior] = useAppSidebarBehavior();
-  const clearTabsOnQuit = appTabsClearOnQuitStore.use();
   const [saving, setSaving] = useState(false);
   const [syncOutcome, setSyncOutcome] = useState<{ key: string; ok: boolean }>();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -418,17 +410,6 @@ export function SettingsDialog() {
             ) : selectedTab.id === 'workspace' ? (
               <>
                 <h3 className="settings-dialog__group">Workspace defaults</h3>
-                {showTabStripSettings ? (
-                  <div className="settings-dialog__section">
-                    <Toggle
-                      label="Clear tabs on quit"
-                      hint="Closing clears tabs. Refresh keeps them."
-                      checked={clearTabsOnQuit}
-                      onChange={setClearTabsOnQuit}
-                      dense
-                    />
-                  </div>
-                ) : null}
 
                 <div className="settings-dialog__section">
                   <FieldGroup label="Code language">

@@ -182,16 +182,9 @@ function computeMinCost(colors: string, neededTime: number[]): number {
   return cost;
 }
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-minimum-time-to-make-rope-colorful');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-minimum-time-to-make-rope-colorful',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

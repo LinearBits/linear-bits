@@ -368,7 +368,8 @@ func (r *Repository) adminCancelBooking(ctx context.Context, actor *identitykit.
 	if err := insertSchedulingAudit(ctx, tx, actor, meta, "cancel", id, "Canceled booking: "+reason, before, after); err != nil {
 		return nil, err
 	}
-	if err := endBookingInterviewTx(ctx, tx, id); err != nil {
+	ended, err := endBookingInterviewTx(ctx, tx, id)
+	if err != nil {
 		return nil, err
 	}
 	if effects != nil {
@@ -388,6 +389,7 @@ func (r *Repository) adminCancelBooking(ctx context.Context, actor *identitykit.
 	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
+	r.notifyEndedInterviews(ctx, ended)
 	return after, nil
 }
 

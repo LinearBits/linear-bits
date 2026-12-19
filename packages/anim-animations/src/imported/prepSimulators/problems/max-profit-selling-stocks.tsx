@@ -139,11 +139,18 @@ function View({ frame }: PluginViewProps<StocksState>) {
       meta={[
         { k: 'min', v: s.minP == null ? '∞' : String(s.minP) },
         { k: 'here', v: s.profit == null ? '—' : String(s.profit) },
-        { k: 'best', v: String(s.best), ...(s.done ? { tone: s.best > 0 ? ('yes' as const) : ('no' as const) } : {}) },
+        {
+          k: 'best',
+          v: String(s.best),
+          ...(s.done ? { tone: s.best > 0 ? ('yes' as const) : ('no' as const) } : {}),
+        },
       ]}
     >
       <Track n={s.prices.length}>
-        <div className="ac-bars" style={{ ['--n' as string]: s.prices.length, ['--max' as string]: max }}>
+        <div
+          className="ac-bars"
+          style={{ ['--n' as string]: s.prices.length, ['--max' as string]: max }}
+        >
           {s.prices.map((price, index) => {
             const buy = index === s.bestBuyIdx || index === s.minIdx;
             const sell = index === s.bestSellIdx;
@@ -202,16 +209,9 @@ function Inspector({ frame }: InspectorProps<StocksState>) {
 export const manifestId = 'prep-arrays-max-profit-selling-stocks';
 export const title = 'Max profit selling stocks';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-max-profit-selling-stocks');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-arrays-max-profit-selling-stocks',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

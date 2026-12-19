@@ -88,7 +88,7 @@ describe('learner navigation history', () => {
     const depth = window.history.length;
 
     act(() => nav.result.current.enterCalendly());
-    expect(`${location.pathname}${location.hash}`).toBe('/calendly');
+    expect(`${location.pathname}${location.hash}`).toBe('/interviews/scheduling');
     expect(window.history.length).toBe(depth + 1);
 
     window.history.replaceState(null, '', '/interviews');

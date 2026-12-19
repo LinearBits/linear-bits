@@ -89,7 +89,8 @@ const responsiveCSS = `
       .lb-meta-key{display:block!important;width:auto!important;padding:10px 16px 2px!important}
       .lb-meta-value{display:block!important;width:auto!important;padding:0 16px 10px!important}
       .lb-digest-meta{display:block!important;width:100%!important}
-      .lb-digest-link{display:block!important;width:100%!important;padding-top:10px!important;text-align:left!important}
+      .lb-digest-link{display:block!important;width:100%!important;padding-top:10px!important;padding-left:0!important;text-align:left!important}
+      .lb-opt-cta{display:block!important;width:100%!important;padding-top:10px!important;padding-left:0!important;text-align:left!important}
       .lb-hide-sm{display:none!important}
     }`
 
@@ -115,6 +116,8 @@ const darkModeCSS = `
       .lb-warn-t{color:` + darkWarnText + `!important}
       .lb-bad{background-color:` + darkBadBg + `!important;border-color:` + darkBorder + `!important}
       .lb-bad-t{color:` + darkBadText + `!important}
+      .lb-code-inline{background-color:` + darkSurfaceAlt + `!important;border-color:` + darkBorder + `!important;color:` + darkText + `!important}
+      .lb-day-off{background-color:` + darkSurfaceAlt + `!important;border-color:` + darkBorder + `!important;color:` + darkFaint + `!important}
     }
     [data-ogsc] .lb-h{color:` + darkText + `!important}
     [data-ogsc] .lb-p{color:` + darkMuted + `!important}
@@ -131,7 +134,9 @@ const darkModeCSS = `
     [data-ogsb] .lb-btn{background-color:` + colorTeal + `!important}
     [data-ogsb] .lb-ok{background-color:` + darkOkBg + `!important}
     [data-ogsb] .lb-warn{background-color:` + darkWarnBg + `!important}
-    [data-ogsb] .lb-bad{background-color:` + darkBadBg + `!important}`
+    [data-ogsb] .lb-bad{background-color:` + darkBadBg + `!important}
+    [data-ogsb] .lb-code-inline{background-color:` + darkSurfaceAlt + `!important}
+    [data-ogsb] .lb-day-off{background-color:` + darkSurfaceAlt + `!important}`
 
 // Tone colors a callout, an eyebrow or a pill.
 type Tone string

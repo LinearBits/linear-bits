@@ -241,14 +241,6 @@ function solve({ board, word }: WordSearchInput): boolean {
 export const manifestId = 'prep-matrices-word-search-on-board';
 export const title = 'Word search on board';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-word-search-on-board');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

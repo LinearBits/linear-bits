@@ -272,14 +272,6 @@ function Inspector({ frame }: InspectorProps<WordsState>) {
 export const manifestId = 'prep-math-integer-to-english-words';
 export const title = 'Integer to English Words';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-integer-to-english-words');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

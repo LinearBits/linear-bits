@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Megaphone, MailCheck, Send, Users } from 'lucide-react';
+import { Megaphone, MailCheck, Send, Sparkles, Users } from 'lucide-react';
 import { isPlatformOwner } from '@linearbits/shared/permissions';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { cn } from '@admin/lib/cn';
@@ -16,6 +16,7 @@ import {
 } from '@admin/shell/forms/adminFormUi';
 import { AdminDisclosure, InfoButton } from '@admin/shell/InfoPopover';
 import { StatCard } from '@admin/shell/StatCard';
+import { PRODUCT_UPDATE_STARTERS, type ProductUpdateStarter } from './productUpdateTemplates';
 
 const SUBJECT_MAX_BYTES = 240;
 const BODY_MAX_BYTES = 8000;
@@ -133,6 +134,15 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
+
+  const applyStarter = (starter: ProductUpdateStarter) => {
+    if (pending) return;
+    setSubject(starter.subject);
+    setBody(starter.body);
+    setReviewed(false);
+    setError('');
+    setNotice('');
+  };
 
   const refresh = async () => {
     setLoadError('');
@@ -265,6 +275,29 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
       ) : null}
       <AdminDisclosure summary="Write a product update" defaultOpen={Boolean(pending)}>
         <div className="grid gap-2">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-ink3">
+              <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <span>Start from a campaign template</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Campaign templates">
+              {PRODUCT_UPDATE_STARTERS.map((starter) => (
+                <button
+                  key={starter.id}
+                  type="button"
+                  disabled={Boolean(pending)}
+                  onClick={() => applyStarter(starter)}
+                  className={cn(
+                    consoleChrome.ctrlTiny,
+                    'border border-edge bg-panel2 text-ink2 transition hover:border-accent hover:text-ink disabled:opacity-50',
+                  )}
+                >
+                  <span>{starter.label}</span>
+                  <span className="ml-1 text-[10px] text-ink3">· {starter.badge}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="text-[11px] font-semibold text-ink3">
             Subject
             <input

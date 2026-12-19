@@ -74,7 +74,10 @@ function appIcon(id: ProductAppId): ReactNode {
 
 function readIntroSeen(): boolean {
   try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(PRODUCT_APPS_MENU_INTRO_KEY) != null;
+    return (
+      typeof localStorage !== 'undefined' &&
+      localStorage.getItem(PRODUCT_APPS_MENU_INTRO_KEY) != null
+    );
   } catch {
     return true;
   }
@@ -99,18 +102,14 @@ function cardTone(tone: FeatureTone = 'accent') {
       };
     case 'team1':
       return {
-        card:
-          'border-[color-mix(in_srgb,var(--team1-stroke)_28%,var(--border))] bg-[var(--team1-bg)] hover:border-[color-mix(in_srgb,var(--team1-stroke)_48%,var(--border))] hover:shadow-[var(--shadow-sm)]',
-        icon:
-          'border-[color-mix(in_srgb,var(--team1-stroke)_40%,var(--border))] bg-panel text-[var(--team1-stroke)] group-hover:border-[color-mix(in_srgb,var(--team1-stroke)_55%,var(--border))]',
+        card: 'border-[color-mix(in_srgb,var(--team1-stroke)_28%,var(--border))] bg-[var(--team1-bg)] hover:border-[color-mix(in_srgb,var(--team1-stroke)_48%,var(--border))] hover:shadow-[var(--shadow-sm)]',
+        icon: 'border-[color-mix(in_srgb,var(--team1-stroke)_40%,var(--border))] bg-panel text-[var(--team1-stroke)] group-hover:border-[color-mix(in_srgb,var(--team1-stroke)_55%,var(--border))]',
         ring: 'focus-visible:ring-[color-mix(in_srgb,var(--team1-stroke)_40%,transparent)]',
       };
     case 'team2':
       return {
-        card:
-          'border-[color-mix(in_srgb,var(--team2-stroke)_28%,var(--border))] bg-[var(--team2-bg)] hover:border-[color-mix(in_srgb,var(--team2-stroke)_48%,var(--border))] hover:shadow-[var(--shadow-sm)]',
-        icon:
-          'border-[color-mix(in_srgb,var(--team2-stroke)_40%,var(--border))] bg-panel text-[var(--team2-stroke)] group-hover:border-[color-mix(in_srgb,var(--team2-stroke)_55%,var(--border))]',
+        card: 'border-[color-mix(in_srgb,var(--team2-stroke)_28%,var(--border))] bg-[var(--team2-bg)] hover:border-[color-mix(in_srgb,var(--team2-stroke)_48%,var(--border))] hover:shadow-[var(--shadow-sm)]',
+        icon: 'border-[color-mix(in_srgb,var(--team2-stroke)_40%,var(--border))] bg-panel text-[var(--team2-stroke)] group-hover:border-[color-mix(in_srgb,var(--team2-stroke)_55%,var(--border))]',
         ring: 'focus-visible:ring-[color-mix(in_srgb,var(--team2-stroke)_40%,transparent)]',
       };
     case 'accent':
@@ -130,13 +129,7 @@ const CARD_CLASS =
  * Compact switcher between the sibling Linear apps. One icon in shell chrome
  * instead of extra primary-nav entries per product.
  */
-function ExtraCard({
-  extra,
-  onSelect,
-}: {
-  extra: ProductAppsMenuExtra;
-  onSelect: () => void;
-}) {
+function ExtraCard({ extra, onSelect }: { extra: ProductAppsMenuExtra; onSelect: () => void }) {
   const tone = cardTone(extra.tone ?? 'good');
   return (
     <button
@@ -157,7 +150,9 @@ function ExtraCard({
       >
         {extra.icon ?? <PenTool />}
       </span>
-      <span className={cn('w-full truncate font-medium text-ink', chromeText.xs)}>{extra.label}</span>
+      <span className={cn('w-full truncate font-medium text-ink', chromeText.xs)}>
+        {extra.label}
+      </span>
     </button>
   );
 }
@@ -270,12 +265,7 @@ export function ProductAppsMenu({
               ) : null}
             </div>
 
-            <p
-              className={cn(
-                'border-t border-edge px-2 pb-1 pt-1 text-ink3',
-                chromeText.xs,
-              )}
-            >
+            <p className={cn('border-t border-edge px-2 pb-1 pt-1 text-ink3', chromeText.xs)}>
               On <span className="font-semibold text-ink2">{current.label}</span>
             </p>
           </div>,

@@ -461,6 +461,14 @@ function replaceYText(text: Y.Text, next: string): void {
   let prefix = 0;
   while (prefix < current.length && prefix < next.length && current[prefix] === next[prefix])
     prefix++;
+  // Avoid splitting a UTF-16 surrogate pair.
+  if (
+    prefix > 0 &&
+    ((current.charCodeAt(prefix) >= 0xdc00 && current.charCodeAt(prefix) <= 0xdfff) ||
+      (next.charCodeAt(prefix) >= 0xdc00 && next.charCodeAt(prefix) <= 0xdfff))
+  ) {
+    prefix--;
+  }
   let suffix = 0;
   while (
     suffix < current.length - prefix &&
@@ -468,6 +476,15 @@ function replaceYText(text: Y.Text, next: string): void {
     current[current.length - 1 - suffix] === next[next.length - 1 - suffix]
   )
     suffix++;
+  if (
+    suffix > 0 &&
+    ((current.charCodeAt(current.length - suffix) >= 0xdc00 &&
+      current.charCodeAt(current.length - suffix) <= 0xdfff) ||
+      (next.charCodeAt(next.length - suffix) >= 0xdc00 &&
+        next.charCodeAt(next.length - suffix) <= 0xdfff))
+  ) {
+    suffix--;
+  }
   text.delete(prefix, current.length - prefix - suffix);
   text.insert(prefix, next.slice(prefix, next.length - suffix));
 }

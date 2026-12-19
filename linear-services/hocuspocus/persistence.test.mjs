@@ -360,7 +360,7 @@ test('an oversized merge waits for the next edit instead of retrying, and unload
   const flushLog = [];
   await scheduler.flush({ onError: (message) => flushLog.push(message) });
   assert.equal(statements.length, 3, 'the shutdown flush does not try it again');
-  assert.match(flushLog[0], new RegExp(`skipped room: its ${incoming.byteLength}-byte state`));
+  assert.match(flushLog[0], new RegExp(`skipped doc:[0-9a-f]{10}: its ${incoming.byteLength}-byte state`));
   scheduler.documentUnloaded('room');
   assert.deepEqual(discarded, ['room']);
 

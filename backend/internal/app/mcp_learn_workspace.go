@@ -88,7 +88,7 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				if item == nil || !item.Published || item.Archived {
 					return nil, mcp.UserError("Lesson not found.")
 				}
-				if h.contentGate != nil && (idProfile == nil || h.contentGate.ItemLockedForProfile(ctx, idProfile, item)) {
+				if h.contentGate != nil && (!mcpSignedInProfile(idProfile) || h.contentGate.ItemLockedForProfile(ctx, idProfile, item)) {
 					return nil, mcp.UserError("This lesson requires an active plan upgrade.")
 				}
 				return map[string]any{
@@ -379,9 +379,11 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 					return nil, mcp.UserError("Provide a canvas title.")
 				}
 				note := mcpStringArg(args, "note")
-				doc, _ := json.Marshal(map[string]any{
-					"notes": []map[string]any{{"text": note, "createdAt": time.Now().UTC().Format(time.RFC3339)}},
-				})
+				notes := []map[string]any{}
+				if note != "" {
+					notes = append(notes, map[string]any{"text": note, "createdAt": time.Now().UTC().Format(time.RFC3339)})
+				}
+				doc, _ := json.Marshal(map[string]any{"notes": notes})
 				id, updatedAt, err := h.canvas.CreateCanvas(ctx, p.ID, title, doc, nil)
 				if err != nil {
 					return nil, err
@@ -420,7 +422,14 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				if docMap == nil {
 					docMap = map[string]any{}
 				}
-				notes, _ := docMap["notes"].([]any)
+				var notes []any
+				if rawNotes, exists := docMap["notes"]; exists && rawNotes != nil {
+					typed, ok := rawNotes.([]any)
+					if !ok {
+						return nil, mcp.UserError("Canvas document format does not support appending notes.")
+					}
+					notes = typed
+				}
 				notes = append(notes, map[string]any{
 					"text":      note,
 					"createdAt": time.Now().UTC().Format(time.RFC3339),

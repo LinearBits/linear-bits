@@ -12,12 +12,10 @@ import tseslint from 'typescript-eslint';
  * particular matters more here than in an app: a bad dependency array in
  * `packages/realtime` reproduces in every consumer at once.
  *
- * This is a module rather than a `packages/eslint.config.js` because ESLint v9
- * resolves `files` globs relative to the config file that is actually loaded. A
- * config at `packages/` would match `packages/src/**`, a directory that does not
- * exist, and report a clean run over zero files. Each package therefore owns a
- * three-line `eslint.config.js` that re-exports this array, which puts the
- * config next to the `src` it describes.
+ * Shared flat config for workspace packages (invoked via
+ * `eslint --config packages/eslint.base.mjs src --max-warnings=0` in
+ * `scripts/gates/manifest.mjs`, or re-exported from a package-local
+ * `eslint.config.js` when running ESLint standalone inside a package).
  */
 export default tseslint.config(
   {

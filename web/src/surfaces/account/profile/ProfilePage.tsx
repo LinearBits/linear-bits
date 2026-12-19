@@ -16,7 +16,13 @@ import { cn } from '@/lib/utils/cn';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pageTitle } from '@/lib/seo';
-import { subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { subscribeAppUrl, navigateToAppUrl } from '@/lib/navigation/appRoute';
+import {
+  productModeHomePath,
+  rememberProfileOriginMode,
+  resolveProfileOriginMode,
+  type ActiveProductMode,
+} from '@/lib/navigation/productMode';
 import { jobsLink } from '@/lib/navigation/jobsRoute';
 import { useAuth } from '@/platform/session/authContext';
 import { resolveAuthReturnUrl } from '@/lib/navigation/authReturnTo';
@@ -52,6 +58,7 @@ import { IconChip } from '@/components/shared/profileUi';
 import {
   dropStorageOAuthReturnFromUrl,
   initialProfileView,
+  isProfileSectionInMode,
   PROFILE_SECTIONS,
   syncProfileViewUrl,
   type ProfileSectionId,
@@ -80,6 +87,7 @@ export function ProfilePage() {
   const narrowViewport = useIsMobile();
   const [narrowFrame, setNarrowFrame] = useState<boolean | null>(null);
   const isMobile = narrowFrame ?? narrowViewport;
+  const [originMode, setOriginMode] = useState<ActiveProductMode>(() => resolveProfileOriginMode());
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<'sync' | 'other' | null>(null);
   const [profileView, setProfileView] = useState<ProfileView>(initialProfileView);
@@ -117,10 +125,23 @@ export function ProfilePage() {
       window.location.replace(returnUrl);
     }
   }, [configured, isAnonymous, loading, profile]);
+  const returnHome = useCallback(() => {
+    if (originMode === 'learn') {
+      goHome();
+      return;
+    }
+    navigateToAppUrl(productModeHomePath(originMode));
+  }, [goHome, originMode]);
+
   useAppHeader({
     title: 'Your Profile',
-    onBack: goHome,
-    backLabel: 'Back to home',
+    onBack: returnHome,
+    backLabel:
+      originMode === 'erp'
+        ? 'Back to ERP'
+        : originMode === 'jobs'
+          ? 'Back to Jobs'
+          : 'Back to home',
   });
 
   const handleSignOut = useCallback(
@@ -133,31 +154,37 @@ export function ProfilePage() {
           setSignOutError(result.error === 'sign-out-sync-failed' ? 'sync' : 'other');
           return;
         }
-        goHome();
+        returnHome();
       } catch {
         setSignOutError('other');
       } finally {
         setSigningOut(false);
       }
     },
-    [signOut, goHome],
+    [signOut, returnHome],
   );
 
-  const selectProfileView = useCallback((view: ProfileView) => {
-    const sectionId = view === 'billing-usage' ? 'billing' : view;
-    setVisitedSections((visited) => {
-      if (visited.has(sectionId)) return visited;
-      const next = new Set(visited);
-      next.add(sectionId);
-      return next;
-    });
-    if (view === 'billing') setBillingOverviewMounted(true);
-    setProfileView(view);
-    syncProfileViewUrl(view);
-  }, []);
+  const selectProfileView = useCallback(
+    (view: ProfileView) => {
+      const sectionId = view === 'billing-usage' ? 'billing' : view;
+      setVisitedSections((visited) => {
+        if (visited.has(sectionId)) return visited;
+        const next = new Set(visited);
+        next.add(sectionId);
+        return next;
+      });
+      if (view === 'billing') setBillingOverviewMounted(true);
+      setProfileView(view);
+      syncProfileViewUrl(view, originMode);
+    },
+    [originMode],
+  );
 
   useEffect(() => {
     const sync = () => {
+      const nextMode = resolveProfileOriginMode();
+      rememberProfileOriginMode(nextMode);
+      setOriginMode(nextMode);
       const view = initialProfileView();
       const sectionId = view === 'billing-usage' ? 'billing' : view;
       setVisitedSections((visited) => {
@@ -169,7 +196,10 @@ export function ProfilePage() {
       if (view === 'billing') setBillingOverviewMounted(true);
       setProfileView(view);
     };
-    syncProfileViewUrl(initialProfileView());
+    const initialMode = resolveProfileOriginMode();
+    rememberProfileOriginMode(initialMode);
+    setOriginMode(initialMode);
+    syncProfileViewUrl(initialProfileView(), initialMode);
     dropStorageOAuthReturnFromUrl();
     window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
@@ -226,12 +256,13 @@ export function ProfilePage() {
   const sections = useMemo(
     () =>
       PROFILE_SECTIONS.filter((section) => {
+        if (!isProfileSectionInMode(section.id, originMode)) return false;
         if (section.id === 'toolkit') return toolkitTools.length > 0;
         if (section.id === 'integrations') return hasIntegrations;
         if (section.id === 'jobs') return jobsNotifications;
         return gate(section.flags ?? []);
       }),
-    [gate, hasIntegrations, jobsNotifications, toolkitTools.length],
+    [gate, hasIntegrations, jobsNotifications, originMode, toolkitTools.length],
   );
   const activeSection =
     sections.find((section) => section.id === activeSectionId) ??
@@ -254,7 +285,11 @@ export function ProfilePage() {
   const activeDescription =
     profileView === 'billing-usage'
       ? 'Review your plan and account-level billing activity.'
-      : activeSection.description;
+      : activeSection.id === 'account' && originMode !== 'learn'
+        ? originMode === 'erp'
+          ? 'Your account identity and company workspaces.'
+          : 'Your account identity and career workspace.'
+        : activeSection.description;
 
   const handleSectionKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -288,9 +323,15 @@ export function ProfilePage() {
       case 'account':
         return (
           <div key={profile?.id ?? 'guest'} className="space-y-4">
-            <ProfileIdentityCard onOpenToolkit={openToolkit} readOnly={impersonating} />
-            <YourWorkspacesSection />
-            {gate(['referrals']) ? <ReferralSection readOnly={impersonating} /> : null}
+            <ProfileIdentityCard
+              onOpenToolkit={openToolkit}
+              readOnly={impersonating}
+              mode={originMode}
+            />
+            <YourWorkspacesSection mode={originMode} />
+            {originMode === 'learn' && gate(['referrals']) ? (
+              <ReferralSection readOnly={impersonating} />
+            ) : null}
           </div>
         );
       case 'data':
@@ -298,18 +339,20 @@ export function ProfilePage() {
       case 'notifications':
         return (
           <div key={profile?.id ?? 'guest'} className="space-y-8">
-            <NotificationGroup
-              title="Learn"
-              description="Practice reminders and optional emails about your learning."
-              icon={GraduationCap}
-              hue="fuchsia"
-            >
-              <div className="grid items-start gap-4 @3xl/profile-stage:grid-cols-2">
-                <EngagementEmailPreferencesSection readOnly={impersonating} />
-                <LearningReminderPreferencesSection readOnly={impersonating} />
-              </div>
-            </NotificationGroup>
-            {jobsNotifications ? (
+            {originMode === 'learn' ? (
+              <NotificationGroup
+                title="Learn"
+                description="Practice reminders and optional emails about your learning."
+                icon={GraduationCap}
+                hue="fuchsia"
+              >
+                <div className="grid items-start gap-4 @3xl/profile-stage:grid-cols-2">
+                  <EngagementEmailPreferencesSection readOnly={impersonating} />
+                  <LearningReminderPreferencesSection readOnly={impersonating} />
+                </div>
+              </NotificationGroup>
+            ) : null}
+            {originMode === 'jobs' && jobsNotifications ? (
               <NotificationGroup
                 title="Jobs"
                 description="Job alerts: replies, interviews, stage changes, and new matches."
@@ -346,8 +389,14 @@ export function ProfilePage() {
             <SupportSection />
             {!impersonating ? (
               <div className="grid items-start gap-4 @4xl/profile-stage:grid-cols-3">
-                <SavedAiCoachDataSection />
-                <div className="@4xl/profile-stage:col-span-2">
+                {originMode === 'learn' ? <SavedAiCoachDataSection /> : null}
+                <div
+                  className={
+                    originMode === 'learn'
+                      ? '@4xl/profile-stage:col-span-2'
+                      : '@4xl/profile-stage:col-span-3'
+                  }
+                >
                   <AccountClosureSection />
                 </div>
               </div>
@@ -383,7 +432,10 @@ export function ProfilePage() {
       case 'integrations':
         return (
           <div className="grid gap-4">
-            {jobsAccess && gate(['jobs', 'jobs_connectors']) && !impersonating ? (
+            {originMode === 'jobs' &&
+            jobsAccess &&
+            gate(['jobs', 'jobs_connectors']) &&
+            !impersonating ? (
               <a
                 href={`${jobsLink('settings')}#connected-apps`}
                 className={cn('pf-card pf-card--interactive flex items-center gap-3', focusRing)}
@@ -427,9 +479,9 @@ export function ProfilePage() {
         {loading ? (
           <RouteFallback variant="page" label="Loading your profile" />
         ) : showGuestPreview ? (
-          <GuestProfilePreview showToolkit={toolkitTools.length > 0} />
+          <GuestProfilePreview showToolkit={toolkitTools.length > 0} mode={originMode} />
         ) : !profile ? (
-          <SignInGate />
+          <SignInGate mode={originMode} />
         ) : (
           <div className="mx-auto w-full max-w-[82rem] shrink-0 px-3 py-4 @min-[640px]/profile-frame:px-5 @min-[1024px]/profile-frame:px-8 @min-[1024px]/profile-frame:py-6">
             <div className="grid min-w-0 items-start gap-4 @min-[768px]/profile-frame:grid-cols-[13rem_minmax(0,1fr)] @min-[1024px]/profile-frame:gap-6 @min-[1280px]/profile-frame:grid-cols-[14.5rem_minmax(0,1fr)]">
@@ -453,9 +505,6 @@ export function ProfilePage() {
                 <header className="pf-head mb-4 border-b border-border-default pb-4">
                   <IconChip icon={ActiveSectionIcon} size="lg" solid />
                   <div className="min-w-0">
-                    <p className="pf-eyebrow heading-meta text-foreground-lighter">
-                      {activeSection.eyebrow}
-                    </p>
                     <h1
                       ref={panelTitleRef}
                       tabIndex={-1}

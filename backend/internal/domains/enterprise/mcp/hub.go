@@ -46,11 +46,12 @@ type mcpStore interface {
 	CreateOAuthCode(ctx context.Context, codeHash, clientID, profileID, redirectURI, challenge, scope string, expires time.Time) error
 	TakeOAuthCode(ctx context.Context, codeHash string) (clientID, profileID, redirectURI, challenge, scope string, found bool, err error)
 	IssueOAuthTokens(ctx context.Context, clientID, profileID, scope, accessHash, refreshHash string, accessExp, refreshExp time.Time) error
+	LookupRefreshToken(ctx context.Context, refreshHash, clientID string) (profileID, tokenClientID string, found bool, err error)
 	RotateRefreshToken(ctx context.Context, refreshHash, clientID, accessHash, newRefreshHash string, accessExp, refreshExp time.Time) (profileID, scope string, ok bool, reused bool, err error)
 	LookupAccessToken(ctx context.Context, accessHash string) (*TokenGrant, error)
 	ListConnectedApps(ctx context.Context, profileID string) ([]ConnectedApp, error)
 	RevokeConnectedApp(ctx context.Context, profileID, clientID string) (bool, error)
-	RevokeByRefresh(ctx context.Context, refreshHash string) error
+	RevokeByRefresh(ctx context.Context, refreshHash, clientID string) error
 	CreatePersonalToken(ctx context.Context, profileID, name, prefix, tokenHash string, scopes []string, expiresAt *time.Time) (*PersonalToken, error)
 	ListPersonalTokens(ctx context.Context, profileID string) ([]PersonalToken, error)
 	RevokePersonalToken(ctx context.Context, profileID, tokenID string) (bool, error)
@@ -163,7 +164,7 @@ func (s *Service) newRemoteClient(ctx context.Context, profileID string, rec *ex
 		BearerToken:   bearer,
 		Headers:       headers,
 		ClientName:    "LinearBits Hub",
-		ClientVersion: "2.1.0",
+		ClientVersion: mcp.ServerVersion,
 		AllowLoopback: s.allowLoopback,
 		HTTPClient:    s.externalHTTP,
 	}, nil
@@ -426,6 +427,42 @@ func (s *Service) ExecuteCoachTool(ctx context.Context, p *identitykit.Profile, 
 				ReadOnly:      readOnly,
 				Text:          err.Error(),
 				IsError:       true,
+			}, nil
+		}
+		var rich *mcp.CallResult
+		switch v := out.(type) {
+		case mcp.CallResult:
+			rich = &v
+		case *mcp.CallResult:
+			rich = v
+		}
+		if rich != nil {
+			s.RecordAudit(ctx, p.ID, AuditEntry{
+				Direction: "outbound", ActorName: "AI Coach", Method: "tools/call",
+				Target: toolName, Scope: target.Scope, OK: !rich.IsError, DurationMs: dur,
+			})
+			var texts []string
+			for _, b := range rich.Content {
+				if b.Text != "" {
+					texts = append(texts, b.Text)
+				} else if b.URI != "" {
+					texts = append(texts, b.URI)
+				}
+			}
+			outRaw := rich.StructuredContent
+			text := strings.Join(texts, "\n")
+			if text == "" && len(outRaw) > 0 {
+				text = string(outRaw)
+			}
+			return &CoachToolInvocation{
+				QualifiedName: source + "__" + toolName,
+				Source:        source,
+				ServerName:    "LinearBits",
+				Name:          toolName,
+				ReadOnly:      readOnly,
+				Output:        outRaw,
+				Text:          text,
+				IsError:       rich.IsError,
 			}, nil
 		}
 		s.RecordAudit(ctx, p.ID, AuditEntry{

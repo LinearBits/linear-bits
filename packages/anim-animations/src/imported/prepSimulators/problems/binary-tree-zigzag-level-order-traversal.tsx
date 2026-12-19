@@ -221,15 +221,6 @@ function Inspector({ frame }: InspectorProps<ZigzagState>) {
 export const manifestId = 'prep-trees-binary-tree-zigzag-level-order-traversal';
 export const title = 'Binary Tree Zigzag Level Order Traversal';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -241,7 +232,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[3], [20, 9], [7, 15]. Every level flips' },
       { label: '[3], [9, 20], [7, 15]. Only the last level flips' },
     ],
-    explain: 'The root stays [3]. Level 1 writes right to left. Level 2 writes left to right, so 15 stays ahead of 7.',
+    explain:
+      'The root stays [3]. Level 1 writes right to left. Level 2 writes left to right, so 15 stays ahead of 7.',
   },
   {
     id: 'easy-goal',
@@ -253,7 +245,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Both at slot 1' },
       { label: '9 is skipped' },
     ],
-    explain: 'Right to left, position i lands at size - 1 - i. Position 0 lands at 1. Position 1 lands at 0.',
+    explain:
+      'Right to left, position i lands at size - 1 - i. Position 0 lands at 1. Position 1 lands at 0.',
   },
   {
     id: 'medium-core',
@@ -277,7 +270,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[3, 9, 20]. Levels are concatenated' },
       { label: '[7, 15]. The last level is written early' },
     ],
-    explain: 'The direction starts left to right and flips once per finished level. Level 1 is the first reversed row.',
+    explain:
+      'The direction starts left to right and flips once per finished level. Level 1 is the first reversed row.',
   },
   {
     id: 'hard-complexity',

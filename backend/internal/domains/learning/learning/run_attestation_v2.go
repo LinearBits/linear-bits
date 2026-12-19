@@ -303,12 +303,21 @@ func (h *Handler) handleIssueRunChallenge(w http.ResponseWriter, r *http.Request
 	jti := base64.RawURLEncoding.EncodeToString(challengeID[:])
 
 	nonceHash := sha256.Sum256([]byte(jti))
+	refundCharge := func() {
+		if quota.Replayed {
+			return
+		}
+		if refunder, ok := h.runQuota.(runQuotaRefunder); ok {
+			_, _ = refunder.refund(r.Context(), p.ID, "run:"+chargeKey)
+		}
+	}
 	stored, err := v2.store.CreateRunChallenge(r.Context(), runChallengeRecord{
 		NonceHash: nonceHash[:], ProfileID: p.ID, ProblemID: problemID,
 		ContentVersion: version, PolicyVersion: runPolicyV2, Language: language,
 		IssuedAt: issuedAt, ExpiresAt: expiresAt,
 	}, maxPendingChallenges)
 	if errors.Is(err, ErrRunChallengeCapacity) {
+		refundCharge()
 		w.Header().Set("Retry-After", "60")
 		httputil.WriteErr(w, http.StatusTooManyRequests, "too many pending run challenges")
 		return
@@ -318,6 +327,7 @@ func (h *Handler) handleIssueRunChallenge(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err != nil {
+		refundCharge()
 		h.writeErr(w, r, err, http.StatusInternalServerError, "issue run challenge failed")
 		return
 	}

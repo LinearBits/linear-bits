@@ -9,7 +9,7 @@ import { useToast } from '@admin/shell/ToastProvider';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, stampedTime } from '@admin/lib/format';
 import { useLatestRequest } from '@admin/lib/latestRequest';
-import { CopyTextButton } from './CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import { LEDGER_EXPORT_CAP } from './revenueLedgersApi';
 
 export const PAGE_SIZE = 50;

@@ -22,6 +22,7 @@ These instructions apply to every AI or automation agent working in this reposit
 - Follow [docs/BUILD.md](docs/BUILD.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md); do not invent alternate commands.
 - Deploy to the single Railway `production` environment with `make ship-image` (the CI-built image for the commit, by digest) or `make ship-prod` (both run `../linear-private/linear-bits/scripts/ship.sh`); never deploy ad-hoc from dashboards.
 - `linearbits-app` builds from the root `Dockerfile` of this repo, including `packages/anim-*`, `backend/`, `web/`, and `linear-services/hocuspocus/`. Never use Railway's dashboard redeploy for it.
+- When shipping an `EmailArtVersion` bump (`backend/shared/mail/art.go` and `web/public/assets/email/<version>/`), never overwrite prior versions in place; ensure `web/public/assets/email/<version>/` deploys before or alongside the backend (bundled in `linearbits-app`, or published first when `MAIL_ASSET_BASE_URL` uses a separate host/CDN) and smoke-check `/assets/email/<version>/` returns `200` with `Cross-Origin-Resource-Policy: cross-origin` before sending campaigns.
 - Never print or commit secrets, session cookies, database URLs, or sealed Railway values.
 
 ## Git and worktree hygiene

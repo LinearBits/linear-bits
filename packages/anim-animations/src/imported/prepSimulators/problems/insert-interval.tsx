@@ -226,14 +226,6 @@ function Inspector({ frame }: InspectorProps<InsertState>) {
 export const manifestId = 'prep-intervals-insert-interval';
 export const title = 'Insert interval';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-intervals-insert-interval');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

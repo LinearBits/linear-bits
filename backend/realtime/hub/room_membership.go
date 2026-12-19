@@ -24,8 +24,8 @@ func (r *room) join(c Sender, pid string, opts JoinOptions) (role Role, ok bool,
 	}
 	// A room opened before its code was bound (its owner hosting it live)
 	// learns its owner from the first join that names one, unless someone
-	// else already holds the host seat.
-	if r.owner == "" && opts.Owner != "" && (r.pids[0] == "" || r.pids[0] == opts.Owner) {
+	// else already holds the host seat (including a pid-less anonymous guest).
+	if r.owner == "" && opts.Owner != "" && ((r.players[0] == nil && r.pids[0] == "") || r.pids[0] == opts.Owner) {
 		r.owner = opts.Owner
 	}
 	// The owner sizes their own room: a guest who opened the code first with a
@@ -52,7 +52,7 @@ func (r *room) join(c Sender, pid string, opts JoinOptions) (role Role, ok bool,
 				r.accounts[i] = false
 				if i == 0 {
 					if promoted := r.promoteHostLocked(); promoted != nil {
-						r.broadcastLocked(msgRoleChange(peerOf(promoted)))
+						r.broadcastLocked(msgRoleChange(r.peerLocked(promoted)))
 					}
 				}
 				break
@@ -149,6 +149,7 @@ func (r *room) dropNonMembersLocked() {
 	if !r.stateByMember {
 		r.retained.Add(-int64(len(r.state)))
 		r.state = nil
+		r.sessionEnvelope = nil
 		r.lockKnown = false
 	}
 	var promoted Sender
@@ -165,7 +166,7 @@ func (r *room) dropNonMembersLocked() {
 		r.broadcastLocked(msgPeerLeave(peerOf(s)))
 	}
 	if promoted != nil {
-		r.broadcastLocked(msgRoleChange(peerOf(promoted)))
+		r.broadcastLocked(msgRoleChange(r.peerLocked(promoted)))
 	}
 }
 
@@ -227,7 +228,7 @@ func (r *room) leave(c Sender) bool {
 
 	r.broadcastLocked(msgPeerLeave(left))
 	if promoted != nil {
-		r.broadcastLocked(msgRoleChange(peerOf(promoted)))
+		r.broadcastLocked(msgRoleChange(r.peerLocked(promoted)))
 	}
 	return r.empty()
 }

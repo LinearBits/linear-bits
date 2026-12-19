@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Star, Wand2 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { RADIUS_CTRL, RADIUS_SHELL } from '@/components/shared/nodeui';
@@ -60,16 +61,23 @@ export function RubricBody() {
   };
 
   const loadTemplate = (id: string) => {
+    const apply = () => {
+      patchConsoleConfig({ rubricTemplateId: id });
+      save(buildRubricFromTemplate(id));
+    };
     const scored = rubric.some((c) => c.score > 0 || !!c.comment?.trim());
-    if (
-      scored &&
-      !window.confirm(
-        `Replace this scorecard with the "${getRubricTemplate(id).label}" template? Its scores and comments are cleared.`,
-      )
-    )
+    if (scored) {
+      void requestConfirm({
+        title: 'Replace scorecard template?',
+        body: `Replace this scorecard with the "${getRubricTemplate(id).label}" template? Its scores and comments are cleared.`,
+        confirmLabel: 'Replace scorecard',
+        tone: 'danger',
+      }).then((ok) => {
+        if (ok) apply();
+      });
       return;
-    patchConsoleConfig({ rubricTemplateId: id });
-    save(buildRubricFromTemplate(id));
+    }
+    apply();
   };
 
   return (

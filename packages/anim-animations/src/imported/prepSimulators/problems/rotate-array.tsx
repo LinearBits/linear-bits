@@ -96,9 +96,27 @@ function record({ nums: input, k: rawK }: RotateInput): Frame<RotateState>[] {
     }
   };
 
-  reverse(0, n - 1, 'whole', 'Step 1', `flip the whole array so the last ${k} value${k === 1 ? ' moves' : 's move'} to the front, though backwards`);
-  reverse(0, k - 1, 'first', 'Step 2', `flip the first k = ${k} value${k === 1 ? '' : 's'} back into their original order`);
-  reverse(k, n - 1, 'rest', 'Step 3', `flip the other n − k = ${n - k} value${n - k === 1 ? '' : 's'} back into their original order`);
+  reverse(
+    0,
+    n - 1,
+    'whole',
+    'Step 1',
+    `flip the whole array so the last ${k} value${k === 1 ? ' moves' : 's move'} to the front, though backwards`,
+  );
+  reverse(
+    0,
+    k - 1,
+    'first',
+    'Step 2',
+    `flip the first k = ${k} value${k === 1 ? '' : 's'} back into their original order`,
+  );
+  reverse(
+    k,
+    n - 1,
+    'rest',
+    'Step 3',
+    `flip the other n − k = ${n - k} value${n - k === 1 ? '' : 's'} back into their original order`,
+  );
 
   emit(
     'DONE',
@@ -156,8 +174,25 @@ function View({ frame, previousFrame }: PluginViewProps<RotateState>) {
           {s.nums.map((value, index) => {
             const inSeg = s.seg && index >= s.seg[0] && index <= s.seg[1];
             const live = index === s.l || index === s.r;
-            const tone = s.done ? 'is-good' : live ? 'is-now' : inSeg ? 'is-window' : s.phase === 'init' ? '' : 'is-dim';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            const tone = s.done
+              ? 'is-good'
+              : live
+                ? 'is-now'
+                : inSeg
+                  ? 'is-window'
+                  : s.phase === 'init'
+                    ? ''
+                    : 'is-dim';
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.l} label="l" side="left" />
@@ -185,15 +220,6 @@ function Inspector({ frame }: InspectorProps<RotateState>) {
 
 export const manifestId = 'prep-arrays-rotate-array';
 export const title = 'Rotate array';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-rotate-array');
 export const simulator: ProblemSimulator = {

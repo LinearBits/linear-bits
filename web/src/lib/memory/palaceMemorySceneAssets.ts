@@ -49,7 +49,8 @@ export type DataStructuresCabinMemorySceneId =
 type SupplementalCabinMemorySceneId = 'database' | 'tries';
 
 export type DataStructureTopicSceneId =
-  DataStructuresCabinMemorySceneId | SupplementalCabinMemorySceneId;
+  | DataStructuresCabinMemorySceneId
+  | SupplementalCabinMemorySceneId;
 
 export const DATA_STRUCTURES_CABIN_VIDEO_SCENE_IDS = [
   'array',

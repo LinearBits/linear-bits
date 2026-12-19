@@ -18,10 +18,14 @@ describe('exclusive-time-of-functions stack walk', () => {
       n: 2,
       logs: ['0:start:0', '1:start:2', '1:end:5', '0:end:6'],
     });
-    const nested = frames.find((frame) => frame.move.type === 'START' && frame.state.log === '1:start:2');
+    const nested = frames.find(
+      (frame) => frame.move.type === 'START' && frame.state.log === '1:start:2',
+    );
     expect(nested?.state.stack).toEqual([0, 1]);
 
-    const afterChild = frames.find((frame) => frame.move.type === 'END' && frame.state.log === '1:end:5');
+    const afterChild = frames.find(
+      (frame) => frame.move.type === 'END' && frame.state.log === '1:end:5',
+    );
     expect(afterChild?.state.stack).toEqual([0]);
     expect(afterChild?.state.res).toEqual([2, 4]);
 

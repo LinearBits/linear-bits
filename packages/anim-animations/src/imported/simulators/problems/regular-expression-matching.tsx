@@ -167,7 +167,16 @@ function View({ frame, previousFrame }: PluginViewProps<ReState>) {
         { k: 'p[j:]', v: s.cur ? suffix(s.p, s.cur[1]) : '—' },
         {
           k: 'match',
-          v: s.answer === null ? (curVal == null ? '…' : curVal ? '✓' : '✗') : s.answer ? 'yes' : 'no',
+          v:
+            s.answer === null
+              ? curVal == null
+                ? '…'
+                : curVal
+                  ? '✓'
+                  : '✗'
+              : s.answer
+                ? 'yes'
+                : 'no',
           ...(s.done ? { tone: s.answer ? ('yes' as const) : ('no' as const) } : {}),
         },
       ]}

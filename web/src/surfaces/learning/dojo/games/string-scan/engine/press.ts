@@ -46,7 +46,10 @@ export interface PressState {
 }
 
 export type PressMove =
-  { kind: 'absorb' } | { kind: 'match' } | { kind: 'mismatch' } | { kind: 'settle' };
+  | { kind: 'absorb' }
+  | { kind: 'match' }
+  | { kind: 'mismatch' }
+  | { kind: 'settle' };
 
 type PressMoveError =
   | 'done'

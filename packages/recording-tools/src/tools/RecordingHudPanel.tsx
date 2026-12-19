@@ -203,8 +203,8 @@ export function RecordingHudPanel({
       </div>
       {!compactHud ? (
         <p className="recording-tools-hint">
-          Drag to mark or frame. Ctrl/⌘+Z undoes; Ctrl/⌘+Shift+Z redoes; Alt+Shift+R hides
-          controls; Esc exits a tool.
+          Drag to mark or frame. Ctrl/⌘+Z undoes; Ctrl/⌘+Shift+Z redoes; Alt+Shift+R hides controls;
+          Esc exits a tool.
         </p>
       ) : null}
     </div>

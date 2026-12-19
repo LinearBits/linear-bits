@@ -109,23 +109,24 @@ const SANS_FALLBACK =
 const MONO_FALLBACK =
   "ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo, Consolas, 'Liberation Mono', monospace";
 
-/** Keep the theme's primary family, then append a strong fallback chain. */
+/** Keep the theme's primary family, then append a strong fallback chain without duplicates. */
 function withFontFallback(value, fallbackChain) {
-  const parts = String(value)
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  // Drop trailing generic/system keywords so our richer chain wins the fallback.
-  while (
-    parts.length &&
-    /^(monospace|sans-serif|serif|system-ui|ui-monospace|ui-sans-serif|ui-serif)$/i.test(
-      parts[parts.length - 1],
-    )
-  ) {
-    parts.pop();
+  const splitStack = (raw) =>
+    String(raw)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  const parts = splitStack(value);
+  const fallbackParts = splitStack(fallbackChain);
+  const seen = new Set();
+  const out = [];
+  for (const part of [...parts, ...fallbackParts]) {
+    const key = part.replace(/^['"]|['"]$/g, '').toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(part);
   }
-  const primary = parts.join(', ');
-  return primary ? `${primary}, ${fallbackChain}` : fallbackChain;
+  return out.join(', ');
 }
 
 /* ------------------------------------------------------------------------ *
@@ -330,7 +331,7 @@ const SEMANTIC_TONES = Object.freeze({
   light: Object.freeze({
     good: '#18794e',
     'good-contrast': '#ffffff',
-    warn: '#946800',
+    warn: '#875d00',
     'warn-contrast': '#ffffff',
     bad: '#b42318',
     'bad-contrast': '#ffffff',

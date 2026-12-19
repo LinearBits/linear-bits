@@ -24,7 +24,12 @@ import { isNoopDraft, type FlagDraft, type FlagDraftMap } from './flagDrafts';
  * operator to "fix" a switch that is already set the way they want.
  */
 export type FlagRowState =
-  'on' | 'off' | 'blocked' | 'unavailable' | 'build_blocked' | 'store_unavailable';
+  | 'on'
+  | 'off'
+  | 'blocked'
+  | 'unavailable'
+  | 'build_blocked'
+  | 'store_unavailable';
 
 export type FlagRow = {
   key: FeatureFlagKey;

@@ -52,7 +52,25 @@ func (rw *rateWindow) allow(key string, limit int, window time.Duration, now tim
 	rw.mu.Lock()
 	defer rw.mu.Unlock()
 	if len(rw.seen) > 5000 {
-		rw.seen = map[string][]time.Time{}
+		for k, times := range rw.seen {
+			kept := times[:0]
+			for _, at := range times {
+				if now.Sub(at) < window {
+					kept = append(kept, at)
+				}
+			}
+			if len(kept) == 0 {
+				delete(rw.seen, k)
+			} else {
+				rw.seen[k] = kept
+			}
+		}
+		if len(rw.seen) > 5000 {
+			if _, exists := rw.seen[key]; !exists {
+				// Use a shared overflow bucket instead of clearing active limits globally.
+				key = "__overflow__"
+			}
+		}
 	}
 	recent := rw.seen[key][:0]
 	for _, at := range rw.seen[key] {
@@ -177,12 +195,12 @@ func (h *Handler) apiBaseURL(r *http.Request) string {
 	if h.svc != nil && h.svc.apiPublicURL != "" {
 		return h.svc.apiPublicURL
 	}
+	if h.svc != nil && h.svc.appURL != "" {
+		return h.svc.appURL
+	}
 	scheme := "https"
 	if r.TLS == nil && (strings.HasPrefix(r.Host, "localhost") || strings.HasPrefix(r.Host, "127.0.0.1")) {
 		scheme = "http"
-	}
-	if fwd := r.Header.Get("X-Forwarded-Proto"); fwd == "http" || fwd == "https" {
-		scheme = fwd
 	}
 	return scheme + "://" + r.Host
 }
@@ -266,11 +284,13 @@ func (h *Handler) handleMCP(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) bearerGrant(w http.ResponseWriter, r *http.Request) (*TokenGrant, bool) {
 	metadataURL := h.apiBaseURL(r) + "/.well-known/oauth-protected-resource/api/mcp"
-	scopes := ""
-	if h.svc != nil {
-		scopes = strings.Join(h.svc.memberScopes(r.Context(), nil), " ")
-	}
 	challenge := func(withError bool, desc string) {
+		// Compute supported scopes lazily: only needed on 401 challenge headers,
+		// avoiding a duplicate full MCP catalog build on every authenticated request.
+		scopes := ""
+		if h.svc != nil {
+			scopes = strings.Join(h.svc.memberScopes(r.Context(), nil), " ")
+		}
 		var b strings.Builder
 		b.WriteString(`Bearer resource_metadata="`)
 		b.WriteString(metadataURL)
@@ -347,6 +367,9 @@ func clientRateKey(r *http.Request, clientID string) string {
 	ip := clientip.LimitKey(r)
 	if clientID == "" {
 		return ip
+	}
+	if len(clientID) > 128 {
+		clientID = clientID[:128]
 	}
 	return ip + "|" + clientID
 }

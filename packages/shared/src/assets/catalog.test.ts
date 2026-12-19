@@ -97,9 +97,7 @@ describe('catalog assets', () => {
   });
 
   it('keeps generated logical paths in sync with the manifest', () => {
-    expect([...CATALOG_LOGICAL_PATHS].sort()).toEqual(
-      Object.keys(CATALOG_MANIFEST.assets).sort(),
-    );
+    expect([...CATALOG_LOGICAL_PATHS].sort()).toEqual(Object.keys(CATALOG_MANIFEST.assets).sort());
   });
 
   it('builds convention paths and resolves known problem heroes', () => {
@@ -117,13 +115,19 @@ describe('catalog assets', () => {
     );
     const arrays = listCatalogByPrefix('memory-scenes/problems/arrays/');
     expect(arrays.length).toBeGreaterThan(10);
-    expect(arrays.every((row) => row.logicalPath.startsWith('memory-scenes/problems/arrays/'))).toBe(
-      true,
-    );
+    expect(
+      arrays.every((row) => row.logicalPath.startsWith('memory-scenes/problems/arrays/')),
+    ).toBe(true);
   });
 
   it('preserves publication order for indexed prefix matches and boundary misses', () => {
-    for (const prefix of ['', 'memory-scenes/problems/arrays/', 'learn-scenes/', '~missing', '  memory-scenes/  ']) {
+    for (const prefix of [
+      '',
+      'memory-scenes/problems/arrays/',
+      'learn-scenes/',
+      '~missing',
+      '  memory-scenes/  ',
+    ]) {
       expect(listCatalogByPrefix(prefix).map((entry) => entry.logicalPath)).toEqual(
         catalogLogicalPaths().filter((path) => path.startsWith(prefix.trim())),
       );

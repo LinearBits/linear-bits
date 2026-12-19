@@ -266,7 +266,12 @@ describe('withCourseLessonStudy', () => {
             id: 't1',
             title: 'T1',
             items: [
-              { id: 'l1', kind: 'reading', learningObjectives: ['Old', 'Rule 2'], contentVersion: '1.0.0' },
+              {
+                id: 'l1',
+                kind: 'reading',
+                learningObjectives: ['Old', 'Rule 2'],
+                contentVersion: '1.0.0',
+              },
               { id: 'final', kind: 'quiz', estimatedMinutes: 8 },
             ],
           },
@@ -280,7 +285,10 @@ describe('withCourseLessonStudy', () => {
       },
     );
     expect(overridden.topics[0]?.items[0]?.contentVersion).toBe('1.0.1');
-    expect(overridden.topics[0]?.items[0]?.learningObjectives).toEqual(['Read “First Lesson”.', 'Rule 2']);
+    expect(overridden.topics[0]?.items[0]?.learningObjectives).toEqual([
+      'Read “First Lesson”.',
+      'Rule 2',
+    ]);
     expect(overridden.topics[0]?.items[1]?.estimatedMinutes).toBe(15);
 
     const next = withChapterCheckpoints(curriculum, [
@@ -290,7 +298,9 @@ describe('withCourseLessonStudy', () => {
         title: 'Topic CP',
         contentVersion: '1.0.0',
         learningObjectives: ['Verify'],
-        questions: [{ id: 'q1', prompt: 'P?', choices: [{ label: 'A', correct: true }, { label: 'B' }] }],
+        questions: [
+          { id: 'q1', prompt: 'P?', choices: [{ label: 'A', correct: true }, { label: 'B' }] },
+        ],
       },
     ]);
     expect(next.courses[0]?.topics[0]?.checkpoints).toHaveLength(1);

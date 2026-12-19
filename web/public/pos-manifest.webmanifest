@@ -1,0 +1,39 @@
+{
+  "id": "/erp/pos/terminal",
+  "lang": "en",
+  "dir": "ltr",
+  "name": "Linear POS Terminal",
+  "short_name": "Linear POS",
+  "description": "Shop point-of-sale terminal with register pairing, multi-cashier PIN switching, barcode scanning, and offline sales queue.",
+  "categories": ["business", "finance", "productivity"],
+  "start_url": "/erp/pos/terminal",
+  "scope": "/",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "display": "standalone",
+  "background_color": "#171717",
+  "theme_color": "#171717",
+  "orientation": "any",
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "icons": [
+    {
+      "src": "/assets/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

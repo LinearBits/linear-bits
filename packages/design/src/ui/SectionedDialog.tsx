@@ -19,6 +19,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Admonition, type AdmonitionType } from './Admonition';
 import { cn } from './cn';
+import { copyToClipboard } from './copyToClipboard';
 import { Btn, TextInput } from './formControls';
 import { focusRing, RADIUS_CTRL, RADIUS_SHELL } from './typography';
 import { useBodyScrollLock } from './useBodyScrollLock';
@@ -158,11 +159,7 @@ export function DialogHeader({
 
 export function DialogSection({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      data-slot="dialog-section"
-      className={cn('min-w-0 px-4 py-3.5', className)}
-      {...props}
-    />
+    <div data-slot="dialog-section" className={cn('min-w-0 px-4 py-3.5', className)} {...props} />
   );
 }
 
@@ -196,7 +193,11 @@ export function SheetSection({
   readonly description?: ReactNode;
 }) {
   return (
-    <div data-slot="sheet-section" className={cn('space-y-3 py-3.5 first:pt-0', className)} {...props}>
+    <div
+      data-slot="sheet-section"
+      className={cn('space-y-3 py-3.5 first:pt-0', className)}
+      {...props}
+    >
       {title || description ? (
         <div className="space-y-0.5">
           {title ? <h3 className="m-0 text-xs font-semibold text-ink">{title}</h3> : null}
@@ -223,11 +224,13 @@ export interface TextConfirmDialogProps {
   readonly confirmPlaceholder?: string | undefined;
   readonly confirmLabel?: string | undefined;
   readonly cancelLabel?: string | undefined;
-  readonly alert?: {
-    readonly type?: AdmonitionType | undefined;
-    readonly title?: ReactNode;
-    readonly description?: ReactNode;
-  } | undefined;
+  readonly alert?:
+    | {
+        readonly type?: AdmonitionType | undefined;
+        readonly title?: ReactNode;
+        readonly description?: ReactNode;
+      }
+    | undefined;
   readonly description?: ReactNode;
   readonly children?: ReactNode;
   readonly variant?: 'danger' | 'primary' | undefined;
@@ -289,12 +292,10 @@ export function TextConfirmDialog({
   };
 
   const handleCopy = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard
-        .writeText(confirmString)
-        .then(() => setCopied(true))
-        .catch(() => setCopied(false));
-    }
+    copyToClipboard(confirmString, {
+      onSuccess: () => setCopied(true),
+      onError: () => setCopied(false),
+    });
   };
 
   return (
@@ -383,12 +384,7 @@ export function TextConfirmDialog({
             <Btn variant="quiet" onClick={onClose} disabled={loading}>
               {cancelLabel}
             </Btn>
-            <Btn
-              type="submit"
-              variant={variant}
-              disabled={!matches || loading}
-              loading={loading}
-            >
+            <Btn type="submit" variant={variant} disabled={!matches || loading} loading={loading}>
               {confirmLabel}
             </Btn>
           </DialogFooter>

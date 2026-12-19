@@ -53,7 +53,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/mail"
-	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // Service is the composition root for core domain subsystems and isolated
@@ -262,6 +261,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		identity.aiGuard,
 		identity.opsNotifier,
 		mailSvc,
+		admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
 	)
 	defer func() {
 		if !opened {
@@ -297,13 +297,21 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	identity.feedbackHandler.SetEventBus(events)
 	wireCrossModule(peopleHandler, learnBundle.searchHandler, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
+	var mcpContent interface {
+		ContentCatalog(context.Context) ([]content.ContentCourse, error)
+		PublicContentItemByID(context.Context, string) (*content.ContentItem, error)
+		ContentProblemByIDWithSecrets(context.Context, string, bool) (*content.ContentProblem, error)
+	} = learnBundle.contentRepo
+	if learnBundle.contentHandler != nil && learnBundle.contentRepo != nil {
+		mcpContent = cachedMCPContent{Repository: learnBundle.contentRepo, cache: learnBundle.contentHandler}
+	}
 	hostMCP := platformMCP{
 		appURL:        cfg.AppURL,
 		flags:         flagService,
 		search:        search.NewRepository(db),
 		learning:      learnBundle.learningRepo,
 		learningExtra: learnBundle.learningRepo,
-		content:       learnBundle.contentRepo,
+		content:       mcpContent,
 		contentGate:   learnBundle.contentHandler,
 		prep:          prep.NewRepository(db),
 		canvas:        canvas.NewRepository(db),
@@ -529,26 +537,11 @@ func (s *Service) Close() {
 	// Drain queued domain events before closing the embedded ERP runtime and DB
 	// pools so subscribers complete against live dependencies.
 	s.events.Close(EventDrainTimeout)
-	var (
-		erpDone chan struct{}
-		erpCtx  context.Context
-	)
-	if s.erp.Mounted() {
-		var erpCancel context.CancelFunc
-		erpDone = make(chan struct{})
-		erpCtx, erpCancel = context.WithTimeout(context.Background(), ERPCloseTimeout)
-		defer erpCancel()
-		safe.Go(erpCtx, "app.erp.close", func(ctx context.Context) {
-			defer close(erpDone)
-			_ = s.erp.Close(ctx)
-		})
-	}
 	s.waitForWorkers(WorkerDrainTimeout)
-	if erpDone != nil {
-		select {
-		case <-erpDone:
-		case <-erpCtx.Done():
-		}
+	if s.erp.Mounted() {
+		erpCtx, erpCancel := context.WithTimeout(context.Background(), ERPCloseTimeout)
+		_ = s.erp.Close(erpCtx)
+		erpCancel()
 	}
 	billing.ClearDefaultEngineIf(s.entEngine)
 	if s.collab != nil {
@@ -574,4 +567,13 @@ func (s *Service) Close() {
 	if s.db != nil {
 		s.db.Close()
 	}
+}
+
+type cachedMCPContent struct {
+	*content.Repository
+	cache *content.Handler
+}
+
+func (c cachedMCPContent) ContentCatalog(ctx context.Context) ([]content.ContentCourse, error) {
+	return c.cache.CachedPublicCatalog(ctx)
 }

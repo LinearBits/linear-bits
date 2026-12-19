@@ -223,14 +223,6 @@ function Inspector({ frame }: InspectorProps<MeetingRoomsState>) {
 export const manifestId = 'prep-intervals-meeting-rooms-ii';
 export const title = 'Meeting Rooms II';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-intervals-meeting-rooms-ii');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

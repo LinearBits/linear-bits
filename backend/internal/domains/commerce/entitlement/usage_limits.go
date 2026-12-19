@@ -61,6 +61,11 @@ var usageLimitSurfaces = map[string]UsageLimitSurface{
 		Surface:  "Claiming a certification award. Pro is unlimited; above 0 on Free claims without Pro. Re-claiming the same award in one period is free.",
 		Enforced: true,
 	},
+	entitlementkit.MeterStreakFreezes: {
+		Surface:   "Monthly streak-freeze shields counted in the learner's local calendar month (/api/learning/streak-freezes). Free defaults to 1/mo, Pro to 4/mo.",
+		Enforced:  true,
+		Countable: true,
+	},
 	entitlementkit.MeterJobApplies:         {Surface: "Jobs service: auto-apply credits (granted per billing cycle by Stripe sync)."},
 	entitlementkit.MeterResumeSlots:        {Surface: "Jobs service: stored resumes.", Countable: true},
 	entitlementkit.MeterResumeExports:      {Surface: "Jobs service: resume exports."},

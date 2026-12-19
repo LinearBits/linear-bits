@@ -4,7 +4,13 @@ import type { TechPrepMastery, TechPrepSkillState } from '@/platform/api/techPre
 export { buildTechStudyPackMarkdown, buildTechStudyPackPrintHtml } from './techStudyPackPrint';
 
 export type TechDomainPresetId =
-  'all' | 'full-stack' | 'frontend' | 'backend' | 'data' | 'infra' | 'ai-ml';
+  | 'all'
+  | 'full-stack'
+  | 'frontend'
+  | 'backend'
+  | 'data'
+  | 'infra'
+  | 'ai-ml';
 
 export interface TechDomainPreset {
   readonly id: TechDomainPresetId;

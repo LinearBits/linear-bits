@@ -22,12 +22,17 @@ export default defineRoute({
     { from: '/experiments/mind-map-atlas', to: '/recall', subtree: true },
     { from: '/erp/big-o-city', to: '/worlds/big-o-city', subtree: true },
     { from: '/erp/palaces', to: '/worlds', subtree: true },
+    { from: '/code-to-pattern', to: '/code-to-pattern', subtree: true },
   ],
   flags: { keys: ['learn', 'memory_language'], feature: 'Memory System' },
   core: 'learn',
   analytics: 'memory_language',
   chrome: { sidebar: 'rail', sidebarHidden: true },
-  nav: { items: ['memory'], navigators: { enterMemory: '' }, learnMode: true },
+  nav: {
+    items: ['memory'],
+    navigators: { enterMemory: '', enterCodeToPattern: '/code-to-pattern' },
+    learnMode: true,
+  },
   seo: {
     index: {
       key: 'learn-memory',
@@ -40,6 +45,12 @@ export default defineRoute({
       priority: 0.9,
       section: 'learn',
     },
+    disallow: [
+      {
+        path: '/code-to-pattern',
+        reason: 'merged into /learn/memory/code-to-pattern',
+      },
+    ],
   },
   prefetch: { boot: 'learn-memory', bootSubtree: true },
   commands: [
@@ -57,6 +68,22 @@ export default defineRoute({
         'palaces',
         'mind maps',
         'alphabet',
+        'code to pattern',
+        'pattern matcher',
+        'snippet',
+      ],
+    },
+    {
+      id: 'nav:code-to-pattern',
+      title: 'Code to Pattern',
+      hint: 'action',
+      to: '/code-to-pattern',
+      keywords: [
+        'code to pattern',
+        'pattern matcher',
+        'reverse lookup',
+        'snippet',
+        'detect pattern',
       ],
     },
   ],

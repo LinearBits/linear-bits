@@ -250,7 +250,9 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 		if err := h.applyCheckoutSession(r, &sess); err != nil {
 			return http.StatusInternalServerError, err
 		}
-		h.recordPromoCheckoutCompleted(r.Context(), &sess)
+		if err := h.recordPromoCheckoutCompleted(r.Context(), &sess); err != nil {
+			return http.StatusInternalServerError, err
+		}
 	case "checkout.session.async_payment_failed":
 		var sess stripe.CheckoutSession
 		if err := json.Unmarshal(event.Data.Raw, &sess); err != nil {
@@ -271,7 +273,9 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 		if err := h.applySubscription(applyReq, &sub, eventAt); err != nil {
 			return billingApplyStatus(err), err
 		}
-		h.recordPromoSubscriptionOutcome(r.Context(), &sub, false)
+		if err := h.recordPromoSubscriptionOutcome(r.Context(), &sub, false); err != nil {
+			return http.StatusInternalServerError, err
+		}
 		if ended := cleared.clearedSubscription(); ended != nil {
 			h.notifySubscriptionCanceled(r.Context(), ended)
 		}
@@ -304,7 +308,9 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 		if err := h.clearSubscriptionForEvent(clearReq, &sub, time.Unix(event.Created, 0).UTC()); err != nil {
 			return billingApplyStatus(err), err
 		}
-		h.recordPromoSubscriptionOutcome(r.Context(), &sub, true)
+		if err := h.recordPromoSubscriptionOutcome(r.Context(), &sub, true); err != nil {
+			return http.StatusInternalServerError, err
+		}
 		// Mailed only when this event's own write ended the plan. An add-on
 		// bought through Checkout is its own subscription, and a duplicate or
 		// stale plan subscription is not the one on file: neither clears the

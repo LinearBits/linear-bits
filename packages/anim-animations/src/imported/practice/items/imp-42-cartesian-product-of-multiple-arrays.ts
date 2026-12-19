@@ -29,7 +29,8 @@ export const bundle: PracticeBundle = {
     {
       id: 'medium-core',
       difficulty: 'Medium',
-      prompt: 'The lists are [[1, 1], [2], [3, 4]]. The two 1s build (1, 2, 3) twice. How many tuples are kept?',
+      prompt:
+        'The lists are [[1, 1], [2], [3, 4]]. The two 1s build (1, 2, 3) twice. How many tuples are kept?',
       choices: [
         { label: '2. The key set keeps (1, 2, 3) and (1, 2, 4) once each', correct: true },
         { label: '4. Both copies of each row are returned' },
@@ -41,14 +42,19 @@ export const bundle: PracticeBundle = {
     {
       id: 'hard-pitfall',
       difficulty: 'Hard',
-      prompt: 'The lists are [["a,b", "a"], ["c", "b,c"]]. A key joins elements with commas. How many tuples survive?',
+      prompt:
+        'The lists are [["a,b", "a"], ["c", "b,c"]]. A key joins elements with commas. How many tuples survive?',
       choices: [
-        { label: '3 if joined with commas: ["a,b","c"] and ["a","b,c"] collide vs 4 tuples', correct: true },
+        {
+          label: '3 if joined with commas: ["a,b","c"] and ["a","b,c"] collide vs 4 tuples',
+          correct: true,
+        },
         { label: '4. A comma join keeps element boundaries' },
         { label: '2. "a,b" splits into two elements' },
         { label: '1. Every row joins to the same key' },
       ],
-      explain: 'The key must length-prefix each element. "3:a,b;1:c;" and "1:a;3:b,c;" are different tuples.',
+      explain:
+        'The key must length-prefix each element. "3:a,b;1:c;" and "1:a;3:b,c;" are different tuples.',
     },
     {
       id: 'hard-complexity',

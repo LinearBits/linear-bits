@@ -155,14 +155,6 @@ function Inspector({ frame }: InspectorProps<FizzBuzzState>) {
 export const manifestId = 'prep-math-fizzbuzz';
 export const title = 'Fizzbuzz';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-fizzbuzz');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

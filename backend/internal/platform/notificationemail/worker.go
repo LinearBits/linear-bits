@@ -126,8 +126,9 @@ func runDeliveryPass(
 				"stage", "preference_recheck",
 				"outboxId", item.ID,
 			)
-			// Release the claim without spending an attempt: the send never ran.
-			if _, deferErr := store.Defer(ctx, *item, now().UTC().Add(retryDelay(1))); deferErr != nil {
+			// Defer with a longer backoff so a persistent Reevaluate error does
+			// not loop every minute and starve other recipients in the outbox.
+			if _, deferErr := store.Defer(ctx, *item, now().UTC().Add(retryDelay(4))); deferErr != nil {
 				telemetry.Failure(
 					ctx, "notification.email.delivery", deferErr,
 					"stage", "preference_recheck_release",

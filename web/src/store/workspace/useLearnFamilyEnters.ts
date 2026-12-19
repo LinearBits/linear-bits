@@ -7,7 +7,11 @@ import {
   getHashBody,
   buildAppUrl,
 } from '@/lib/navigation/appRoute';
-import { calendlyHashBody, parseCalendlyHash } from '@/lib/navigation/calendlyRoute';
+import {
+  calendlyHashBody,
+  interviewsSchedulingPath,
+  parseCalendlyHash,
+} from '@/lib/navigation/calendlyRoute';
 import { writeDojoHash } from '@/lib/navigation/dojoRoute';
 import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { memoryRoomsHashBody } from '@/lib/navigation/memoryRoomsRoute';
@@ -113,12 +117,14 @@ export function useLearnFamilyEnters({
     (opts?: { replace?: boolean } | unknown) => {
       leaveStudioContext();
       setMode('learn');
-      setRoute('calendly');
+      setRoute('interviews');
       const replace =
         typeof opts === 'object' &&
         opts !== null &&
         (opts as { replace?: unknown }).replace === true;
-      writeAppUrl('calendly', '', { replace });
+      const url = interviewsSchedulingPath();
+      if (replace) replaceAppUrl(url);
+      else pushAppUrl(url);
     },
     [leaveStudioContext, setMode, setRoute],
   );
@@ -153,15 +159,18 @@ export function useLearnFamilyEnters({
         }
         if (clean === 'scheduling' || clean.startsWith('scheduling/')) {
           const rest = clean.slice('scheduling'.length).replace(/^\//, '');
-          const target = parseCalendlyHash(rest ? `#${rest}` : '', '/calendly');
+          const schedulingPath = interviewsSchedulingPath();
+          const target = parseCalendlyHash(rest ? `#${rest}` : '', schedulingPath);
           const hash =
             target && !(target.tab === 'events' && !target.bookingId)
               ? calendlyHashBody(target)
               : '';
           leaveStudioContext();
           setMode('learn');
-          setRoute('calendly');
-          writeAppUrl('calendly', hash, { replace });
+          setRoute('interviews');
+          const url = `${schedulingPath}${hash ? `#${hash}` : ''}`;
+          if (replace) replaceAppUrl(url);
+          else pushAppUrl(url);
           return;
         }
         if (clean === 'certifications' || clean.startsWith('certifications/')) {

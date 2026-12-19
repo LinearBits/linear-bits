@@ -208,7 +208,7 @@ function FreePracticeRow() {
  * you, dashed road ahead.
  */
 /** Scroll target for on-page CTAs that mean "the work is in the queue above". */
-export const RUN_QUEUE_ID = 'learn-runq';
+const RUN_QUEUE_ID = 'learn-runq';
 
 export function DashboardRunQueue({
   steps,
@@ -327,12 +327,12 @@ export function DashboardRunQueue({
                 />
               )}
               {step.detail ? <p className="learn-runq__detail">{step.detail}</p> : null}
-              {active && step.cta ? (
-                <button type="button" className="learn-runq__start" onClick={step.cta.onClick}>
-                  {step.cta.label} <ArrowRight aria-hidden="true" />
-                </button>
-              ) : null}
             </div>
+            {active && step.cta ? (
+              <button type="button" className="learn-runq__start" onClick={step.cta.onClick}>
+                {step.cta.label} <ArrowRight aria-hidden="true" />
+              </button>
+            ) : null}
             {!active && step.cta && state !== 'done' ? (
               // Not disabled when locked: a cta on a locked step IS the unlock
               // action (sign-in / upgrade); steps with nothing to open carry

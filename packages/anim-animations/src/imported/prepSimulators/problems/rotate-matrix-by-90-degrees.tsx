@@ -195,15 +195,9 @@ function Inspector({ frame }: InspectorProps<RotateState>) {
 export const manifestId = 'prep-matrices-rotate-matrix-by-90-degrees';
 export const title = 'Rotate matrix by 90 degrees';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-rotate-matrix-by-90-degrees');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-matrices-rotate-matrix-by-90-degrees',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

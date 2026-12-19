@@ -5,7 +5,9 @@ import { simulator } from './max-rectangle-in-histogram';
 
 describe('max-rectangle-in-histogram stack walk', () => {
   it('attaches the authored simulator instead of the mnemonic scene', async () => {
-    const problem = PREP_DATA.find((entry) => entry.id === 'prep-arrays-max-rectangle-in-histogram');
+    const problem = PREP_DATA.find(
+      (entry) => entry.id === 'prep-arrays-max-rectangle-in-histogram',
+    );
     expect(problem).toBeDefined();
     const loaded = await loadPrepSimulator(problem!);
     expect(loaded?.inputs.map((input) => input.id)).toEqual(['mh1', 'mh2', 'mh3']);

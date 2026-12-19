@@ -2,17 +2,20 @@ package admin
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // Interview Ops writes its session edits here instead of through the generic
@@ -20,6 +23,26 @@ import (
 // raw-row write on every table, which is far more than "may end a session or
 // file a review" and left an operator granted only Interview Ops unable to do
 // either. This route accepts exactly the five fields the workbench edits.
+
+// HandlerOption configures optional constructor dependencies on an admin Handler.
+type HandlerOption func(*Handler)
+
+func applyHandlerOptions(h *Handler, opts []HandlerOption) {
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+}
+
+// WithInterviewRevoker notifies the live collaboration relay/hub after admin session changes.
+func WithInterviewRevoker(fn func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)) HandlerOption {
+	return func(h *Handler) {
+		if fn != nil {
+			h.interviewRevoker = fn
+		}
+	}
+}
 
 // Mirrors maxInterviewNotes in internal/interview, the product's own cap.
 const maxInterviewOpsNotes = 100_000
@@ -111,7 +134,7 @@ func (p interviewSessionPatch) sets(args *[]any) ([]string, []string) {
 		changed = append(changed, col)
 	}
 	if p.Notes != nil {
-		add("notes", *p.Notes)
+		add("notes", strings.ReplaceAll(*p.Notes, "\x00", ""))
 	}
 	if p.Recommendation != nil {
 		add("recommendation", *p.Recommendation)
@@ -245,6 +268,21 @@ where session_id = $1::uuid and role <> 'host' and admission_status = 'approved'
 	if err := tx.Commit(r.Context()); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 		return
+	}
+	ending := patch.Status != nil && *patch.Status == "ended"
+	linkDisabled := patch.GuestLinkEnabled != nil && !*patch.GuestLinkEnabled
+	if h.interviewRevoker != nil && (ending || linkDisabled || reopening || patch.CanvasLocked != nil) {
+		var row struct {
+			RoomCode string `json:"room_code"`
+		}
+		_ = json.Unmarshal(after, &row)
+		ejectGuests := ending || linkDisabled || reopening
+		sessionID, roomCode := id, row.RoomCode
+		safe.GoFunc("admin.interview_revoke", func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			h.interviewRevoker(ctx, sessionID, roomCode, ejectGuests)
+		})
 	}
 	httputil.WriteJSON(w, http.StatusOK, after)
 }

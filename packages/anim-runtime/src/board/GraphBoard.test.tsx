@@ -17,12 +17,7 @@ describe('GraphBoard', () => {
       [150, 50],
     ];
     const html = renderToStaticMarkup(
-      <GraphBoard
-        adj={adj}
-        pos={pos}
-        nodeClass={(n) => `team-${n}`}
-        label={(n) => `Node ${n}`}
-      />,
+      <GraphBoard adj={adj} pos={pos} nodeClass={(n) => `team-${n}`} label={(n) => `Node ${n}`} />,
     );
 
     expect(html).toContain('Node 0');
@@ -41,13 +36,7 @@ describe('GraphBoard', () => {
       [200, 100],
     ];
     const html = renderToStaticMarkup(
-      <GraphBoard
-        adj={adj}
-        pos={pos}
-        nodeClass={() => 'node'}
-        directed
-        curved
-      />,
+      <GraphBoard adj={adj} pos={pos} nodeClass={() => 'node'} directed curved />,
     );
 
     // Both edges should be drawn with curved Bezier paths (Q cx cy)
@@ -62,12 +51,7 @@ describe('GraphBoard', () => {
       [120, 120],
     ];
     const html = renderToStaticMarkup(
-      <GraphBoard
-        adj={adj}
-        pos={pos}
-        nodeClass={() => 'node'}
-        highlightEdge={[0, 1]}
-      />,
+      <GraphBoard adj={adj} pos={pos} nodeClass={() => 'node'} highlightEdge={[0, 1]} />,
     );
 
     expect(html).toContain('graph-edge-pulse');
@@ -80,13 +64,7 @@ describe('GraphBoard', () => {
       [140, 140],
     ];
     const html = renderToStaticMarkup(
-      <GraphBoard
-        adj={adj}
-        pos={pos}
-        nodeClass={() => 'node'}
-        activeNode={0}
-        inspectNode={1}
-      />,
+      <GraphBoard adj={adj} pos={pos} nodeClass={() => 'node'} activeNode={0} inspectNode={1} />,
     );
 
     const halos = html.match(/class="graph-node-halo"/g);
@@ -104,7 +82,9 @@ describe('GraphBoard', () => {
         adj={adj}
         pos={pos}
         nodeClass={() => 'node'}
-        nodeBadge={(n) => (n === 0 ? { text: 'd:0', tone: 'accent' } : { text: 'd:4', tone: 'good' })}
+        nodeBadge={(n) =>
+          n === 0 ? { text: 'd:0', tone: 'accent' } : { text: 'd:4', tone: 'good' }
+        }
       />,
     );
 
@@ -117,12 +97,7 @@ describe('GraphBoard', () => {
     const adj = [[0]];
     const pos: [number, number][] = [[100, 100]];
     const html = renderToStaticMarkup(
-      <GraphBoard
-        adj={adj}
-        pos={pos}
-        nodeClass={() => 'node'}
-        directed
-      />,
+      <GraphBoard adj={adj} pos={pos} nodeClass={() => 'node'} directed />,
     );
 
     expect(html).toContain(' C ');
@@ -142,9 +117,9 @@ describe('graphLayout helpers', () => {
   it('computes hierarchical DAG layout without cycles', () => {
     const adj = [
       [1, 2], // 0 -> 1, 2
-      [3],    // 1 -> 3
-      [3],    // 2 -> 3
-      [],     // 3
+      [3], // 1 -> 3
+      [3], // 2 -> 3
+      [], // 3
     ];
     const pos = hierarchicalDagLayout(adj, 300, 200, 30);
     expect(pos).toHaveLength(4);
@@ -155,12 +130,7 @@ describe('graphLayout helpers', () => {
   });
 
   it('runs force-directed layout without crashing or NaN', () => {
-    const adj = [
-      [1, 2],
-      [0, 2],
-      [0, 1, 3],
-      [2],
-    ];
+    const adj = [[1, 2], [0, 2], [0, 1, 3], [2]];
     const pos = forceDirectedLayout(adj, { iterations: 20 });
     expect(pos).toHaveLength(4);
     pos.forEach(([x, y]) => {
@@ -205,8 +175,24 @@ describe('graphLayout helpers', () => {
   it('isolates marker defs and keyframe ids across multiple GraphBoard instances', () => {
     const html = renderToStaticMarkup(
       <div>
-        <GraphBoard adj={[[1], []]} pos={[[20, 20], [80, 20]]} nodeClass={() => 'n'} directed />
-        <GraphBoard adj={[[1], []]} pos={[[20, 20], [80, 20]]} nodeClass={() => 'n'} directed />
+        <GraphBoard
+          adj={[[1], []]}
+          pos={[
+            [20, 20],
+            [80, 20],
+          ]}
+          nodeClass={() => 'n'}
+          directed
+        />
+        <GraphBoard
+          adj={[[1], []]}
+          pos={[
+            [20, 20],
+            [80, 20],
+          ]}
+          nodeClass={() => 'n'}
+          directed
+        />
       </div>,
     );
     const markerIds = [...html.matchAll(/<marker id="([^"]+)"/g)].map((m) => m[1]);

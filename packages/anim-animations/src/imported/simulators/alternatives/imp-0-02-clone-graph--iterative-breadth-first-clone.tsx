@@ -87,7 +87,12 @@ function record({ adj, pos }: CGInput): Frame<BfsCloneState>[] {
   );
 
   queue.push(0);
-  emit('SEED', 'queue [0]', 'Put src in the queue: its copy exists, but its neighbour list is still empty.', {});
+  emit(
+    'SEED',
+    'queue [0]',
+    'Put src in the queue: its copy exists, but its neighbour list is still empty.',
+    {},
+  );
 
   while (queue.length > 0) {
     const current = queue.shift()!;
@@ -146,7 +151,12 @@ function View({ frame }: PluginViewProps<BfsCloneState>) {
     <VizStage
       rail={
         <>
-          <RailStack label="queue" items={s.queue.map(String)} topLabel="front" highlightEnd="bottom" />
+          <RailStack
+            label="queue"
+            items={s.queue.map(String)}
+            topLabel="front"
+            highlightEnd="bottom"
+          />
           <RailGroup label="progress">
             <RailStat k="current" v={s.active ?? '—'} tone="accent" />
             <RailStat
@@ -170,7 +180,10 @@ function View({ frame }: PluginViewProps<BfsCloneState>) {
           if (!s.memo[node]) return null;
           const deg = s.adj[node]!.length;
           if (s.finished[node] || node === s.active)
-            return { text: `${s.wired[node]}/${deg}`, tone: s.wired[node] === deg ? 'good' : 'accent' };
+            return {
+              text: `${s.wired[node]}/${deg}`,
+              tone: s.wired[node] === deg ? 'good' : 'accent',
+            };
           return { text: `copy #${node}`, tone: 'muted' };
         }}
         activeNode={s.active}

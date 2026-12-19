@@ -32,7 +32,9 @@ export type FeatureKey =
   | 'resumes'
   | 'jobtrace'
   | 'auto_apply'
-  | 'code_execution';
+  | 'code_execution'
+  | 'company_loops'
+  | 'depth_rooms';
 
 export interface BillingPlan {
   id: PlanId;
@@ -88,6 +90,8 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   jobtrace: 'Job Tracker',
   auto_apply: 'AI Apply',
   code_execution: 'Hosted code runs and verification',
+  company_loops: 'Mid & Senior company loops & drills',
+  depth_rooms: 'Depth Rooms',
 };
 
 /** Fallback labels when API catalog has not loaded yet. */
@@ -124,6 +128,8 @@ const PRO_FALLBACK_FEATURES: FeatureKey[] = [
   'new_features',
   'video_creatives',
   'code_execution',
+  'company_loops',
+  'depth_rooms',
   'auto_apply',
 ];
 

@@ -89,7 +89,7 @@ func winbackCopy(rec dripRecipient) (title, message, path, action string) {
 	}
 	return "A fresh start for your interview preparation",
 		greeting + "\n\n" +
-			"Ready for a short practice session? Choose one of the problems below, explain your approach aloud, and test an edge case.\n\n" +
+			"You don't need a three-hour marathon to get back in rhythm — **one 10-minute session is enough to spark momentum.** Choose a problem below, explain your approach aloud, and test an edge case.\n\n" +
 			"Build skills for your next role at your own pace. You can run JavaScript locally in the browser on supported problems.",
 		mail.WithCampaign("/learn/problems", mail.EmailDripCampaign),
 		"Choose a practice problem"
@@ -102,7 +102,7 @@ func quotaExhaustedCopy(rec dripRecipient) (title, message, path, action string)
 	}
 	return "You used today's sandbox runs",
 		greeting + "\n\n" +
-			"You used today's hosted runs. You can keep practicing with browser-local JavaScript on supported problems.\n\n" +
+			"**Strong study session — you used today's hosted runs.** You can keep practicing right away with browser-local JavaScript on supported problems.\n\n" +
 			"See Pricing for the Pro plan's daily hosted run and debug allowances.",
 		mail.WithCampaign("/pricing?offer=runs", mail.EmailDripCampaign),
 		"Compare Free and Pro"
@@ -127,7 +127,7 @@ where not p.is_anonymous and p.account_status = 'active'
     where m.profile_id = p.id and m.kind = 'winback' and m.sent_at >= a.last_active_at
   )
   ` + verifiedRecipientSQL + notOptedOutSQL + notPaidSQL + notMailedTodaySQL + `
-  and p.id::text <> all(coalesce($3::text[], '{}'::text[]))
+  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
 order by a.last_day
 limit $2`
 
@@ -182,7 +182,7 @@ where b.balance <= 0
   and not p.is_anonymous and p.account_status = 'active'
   and nullif(btrim(p.email), '') is not null
   `+verifiedRecipientSQL+notOptedOutSQL+notPaidSQL+notMailedTodaySQL+`
-  and p.id::text <> all(coalesce($3::text[], '{}'::text[]))
+  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
 order by b.updated_at
 limit $2`, now, w.limit(), w.failures.held(stepQuota, now))
 	if err != nil {
@@ -237,7 +237,7 @@ where last.plan_id = 'pro'
   and nullif(btrim(p.email), '') is not null
   and not exists (select 1 from public.learning_winback_offer o where o.profile_id = p.id)
   ` + verifiedRecipientSQL + notOptedOutSQL + notPaidSQL + notMailedTodaySQL + `
-  and p.id::text <> all(coalesce($3::text[], '{}'::text[]))
+  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
 order by last.created_at
 limit $2`
 

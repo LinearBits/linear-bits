@@ -18,7 +18,11 @@ const MAX_GROUPS = 3;
 export function DashboardMistakesPanel({ onOpenProblem }: { onOpenProblem: (id: string) => void }) {
   const mistakes = useProgressMistakes();
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const groups = useMemo(() => groupMistakesByProblem(mistakes, { limit: MAX_GROUPS }), [mistakes]);
+  const [showAll, setShowAll] = useState(false);
+  const groups = useMemo(
+    () => groupMistakesByProblem(mistakes, showAll ? {} : { limit: MAX_GROUPS }),
+    [mistakes, showAll],
+  );
   const total = useMemo(
     () => new Set(mistakes.map((mistake) => mistake.problemId)).size,
     [mistakes],
@@ -103,12 +107,16 @@ export function DashboardMistakesPanel({ onOpenProblem }: { onOpenProblem: (id: 
           );
         })}
       </div>
-      {/* Plain text, not a button: the header already states the true total,
-          and the atlas is not where you fix a Checkpoint answer. */}
-      {hidden > 0 ? (
-        <p className="lw-more">
-          {hidden} more {plural(hidden, 'problem', 'problems')} in your log
-        </p>
+      {hidden > 0 || showAll ? (
+        <button
+          type="button"
+          className="lw-more cursor-pointer text-left font-medium text-accent hover:underline"
+          onClick={() => setShowAll((prev) => !prev)}
+        >
+          {showAll
+            ? 'Show fewer'
+            : `Show ${hidden} more ${plural(hidden, 'problem', 'problems')} in your log`}
+        </button>
       ) : null}
     </LearnWidget>
   );

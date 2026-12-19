@@ -114,25 +114,23 @@ type Handler struct {
 	// storedFiles deletes the member's objects in media storage before an
 	// erasure deletes the public.user_files rows that name them.
 	storedFiles StoredFilePurger
-	// runAttestationConfigured is true when pad-api can latch durable run_passed
-	// (one-time challenge/result keys configured). Public site config advertises the SPA flag
-	// from this capability so learners do not need a separate admin flip after
-	// ops configures the secret.
+	// runAttestationConfigured advertises durable run_passed support to public site config.
 	runAttestationConfigured bool
-	// mail reports how outbound transactional email is configured, so the
-	// template registry can say whether the messages it lists reach anyone.
+	// mail reports outbound email config for the template registry.
 	mail               MailStatus
 	platformReportMail PlatformReportMailer
 	lessonMediaStore   LessonMediaStorage
 	// siteConfig memoizes the siteLayout row behind every visitor's boot fetch.
 	siteConfig siteConfigCache
 	// dashCountsCache and jobsOverlay serve the dashboard's 30s poll.
-	dashCountsCache metricsCache[dashCounts]
-	jobsOverlay     jobsOverlayCache
-	extInspector    ExtensionModulesInspector
-	coreInspector   CoreModulesInspector
-	erpInspector    ERPModulesInspector
-	erpSync         func(ctx context.Context, profileID, email, displayName string)
+	dashCountsCache  metricsCache[dashCounts]
+	extraCaches      dashboardExtraCaches
+	jobsOverlay      jobsOverlayCache
+	extInspector     ExtensionModulesInspector
+	coreInspector    CoreModulesInspector
+	erpInspector     ERPModulesInspector
+	erpSync          func(ctx context.Context, profileID, email, displayName string)
+	interviewRevoker func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)
 }
 
 // ProfileStore is the identity domain's account reads and the platform AI
@@ -182,8 +180,9 @@ func (h *Handler) SetRegionalPriceValidator(validator interface {
 	h.regionalPriceValidator = validator
 }
 
-func NewHandler(db *database.DB, profiles ProfileStore, billingRepo BillingStore, credits CreditsAdjuster, auth Authenticator) *Handler {
+func NewHandler(db *database.DB, profiles ProfileStore, billingRepo BillingStore, credits CreditsAdjuster, auth Authenticator, opts ...HandlerOption) *Handler {
 	h := &Handler{db: db, profiles: profiles, billing: billingRepo, credits: credits, auth: auth}
+	applyHandlerOptions(h, opts)
 	if db != nil {
 		h.flags = featureflags.NewService(db.Pool())
 		h.telemetryLogs = newTelemetryLogWriter(telemetryLogQueueSize, h.insertTelemetryLogs, h.pruneTelemetryLogs)

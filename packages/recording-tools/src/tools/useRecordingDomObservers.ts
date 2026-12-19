@@ -158,11 +158,39 @@ export function useRecordingDomObservers({
     const redacted = redactedElementsRef.current;
     redactSecretsIn([document.body], redacted);
     setAutoRedactedCount(redacted.length);
+    const pendingRoots = new Set<Element>();
+    let flushRaf = 0;
+    const flushRedaction = () => {
+      flushRaf = 0;
+      if (pendingRoots.size === 0) return;
+      const roots = new Set(pendingRoots);
+      pendingRoots.clear();
+      // Drop descendants whose ancestor is already scheduled for scanning.
+      if (roots.size > 1) {
+        for (const el of roots) {
+          let parent = el.parentElement;
+          while (parent) {
+            if (roots.has(parent)) {
+              roots.delete(el);
+              break;
+            }
+            parent = parent.parentElement;
+          }
+        }
+      }
+      const kept = redactedElementsRef.current.filter((item) => {
+        if (item.el.isConnected) return true;
+        item.el.style.filter = item.prevFilter;
+        return false;
+      });
+      const pruned = kept.length !== redactedElementsRef.current.length;
+      redactedElementsRef.current = kept;
+      if (redactSecretsIn(roots, kept) || pruned) setAutoRedactedCount(kept.length);
+    };
     const observer =
       typeof MutationObserver === 'undefined'
         ? null
         : new MutationObserver((records) => {
-            const roots = new Set<Element>();
             for (const record of records) {
               const target =
                 record.type === 'characterData'
@@ -170,33 +198,22 @@ export function useRecordingDomObservers({
                   : record.target instanceof Element
                     ? record.target
                     : null;
-              if (target && !target.closest(RECORDING_UI_SELECTOR)) roots.add(target);
+              if (target && !target.closest(RECORDING_UI_SELECTOR)) pendingRoots.add(target);
             }
-            if (roots.size === 0) return;
-            // Drop descendants whose ancestor is already scheduled for scanning.
-            if (roots.size > 1) {
-              for (const el of roots) {
-                let parent = el.parentElement;
-                while (parent) {
-                  if (roots.has(parent)) {
-                    roots.delete(el);
-                    break;
-                  }
-                  parent = parent.parentElement;
-                }
-              }
-            }
-            const kept = redactedElementsRef.current.filter((item) => {
-              if (item.el.isConnected) return true;
-              item.el.style.filter = item.prevFilter;
-              return false;
-            });
-            const pruned = kept.length !== redactedElementsRef.current.length;
-            redactedElementsRef.current = kept;
-            if (redactSecretsIn(roots, kept) || pruned) setAutoRedactedCount(kept.length);
+            if (pendingRoots.size === 0 || flushRaf !== 0) return;
+            flushRaf =
+              typeof requestAnimationFrame === 'function'
+                ? requestAnimationFrame(flushRedaction)
+                : window.setTimeout(flushRedaction, 16);
           });
     observer?.observe(document.body, { childList: true, characterData: true, subtree: true });
     return () => {
+      if (flushRaf !== 0) {
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(flushRaf);
+        else window.clearTimeout(flushRaf);
+        flushRaf = 0;
+      }
+      pendingRoots.clear();
       observer?.disconnect();
       for (const item of redactedElementsRef.current) {
         item.el.style.filter = item.prevFilter;

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
+import { copyText } from '@/platform/clipboard';
 
 export type StudioAIDraft = {
   title: string;
@@ -24,12 +26,7 @@ export function StudioAIDraftBanner({
   const [copy, setCopy] = useState<{ markdown: string; copied: boolean } | null>(null);
   const copyMarkdown = () => {
     const { markdown } = draft;
-    Promise.resolve()
-      .then(() => navigator.clipboard.writeText(markdown))
-      .then(
-        () => setCopy({ markdown, copied: true }),
-        () => setCopy({ markdown, copied: false }),
-      );
+    void copyText(markdown).then((ok) => setCopy({ markdown, copied: ok }));
   };
   return (
     <div className="yt-ai-article-draft-banner" data-testid="ai-article-draft-banner">
@@ -70,7 +67,12 @@ export function StudioAIDraftBanner({
       </div>
       <details className="yt-tool-details">
         <summary>Preview draft text</summary>
-        <pre className="yt-ai-draft-pre">{draft.markdown}</pre>
+        <CodeBlock
+          code={draft.markdown}
+          language="markdown"
+          className="mt-2"
+          preClassName="max-h-72 overflow-auto whitespace-pre-wrap p-3 text-xs"
+        />
       </details>
     </div>
   );

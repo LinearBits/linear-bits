@@ -1,34 +1,16 @@
-import { useMemo, useState, type CSSProperties } from 'react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  BookOpen,
-  CheckCircle2,
-  Circle,
-  Clock,
-  Code2,
-  Compass,
-  Flame,
-  Layers,
-  Loader2,
-  Lock,
-  MessageSquareText,
-  Play,
-  Sparkles,
-  Users,
-} from 'lucide-react';
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { ArrowLeft, Landmark, Loader2, Lock, MessageSquareText, Play, Users } from 'lucide-react';
+import { WorkspacePageHeader } from '@linearbits/design';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { getInterviewCompany } from '@/content/interviewCompanies';
 import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
-import type {
-  CompanyInterviewPlaybook,
-  CompanyInterviewRound,
-  CompanyLoopLevel,
-  CompanyRoundKind,
-} from '@/platform/api/companyLoopsApi';
+import { freeRoomEntryHref } from '@/lib/navigation/walkRoomHref';
+import type { CompanyInterviewPlaybook, CompanyLoopLevel } from '@/platform/api/companyLoopsApi';
 import { PremiumFeatureUpsell } from '@/surfaces/learning/learn/premium/PremiumFeatureUpsell';
-import { PREMIUM_CONTENT } from '@/surfaces/learning/learn/premium/premiumFeatures';
+import { COMPANY_LOOPS } from '@/surfaces/learning/learn/premium/premiumFeatures';
 import type { PlanTemplateView } from '../data/planTemplatesApi';
+import { CompanyLoopRoundCard } from './CompanyLoopRoundCard';
+import { getCompanyPrepPatterns } from './companyPrepPatterns';
 import type { CompanyLoopsController } from './useCompanyLoopsController';
 import './company-loops.css';
 
@@ -37,37 +19,6 @@ const LEVEL_TABS: readonly { id: CompanyLoopLevel; label: string; subtitle: stri
   { id: 'mid', label: 'Mid-Level SWE', subtitle: 'L4 · Ownership & Scale' },
   { id: 'senior', label: 'Senior & Staff', subtitle: 'L5+ · Architecture & Scope' },
 ];
-
-const ROUND_KIND_LABEL: Record<CompanyRoundKind, string> = {
-  coding: 'Coding & Algorithms',
-  fullstack_debug: 'Full-Stack & Debugging',
-  system_design: 'System Design',
-  architecture: 'Architecture Deep Dive',
-  behavioral: 'Behavioral & Leadership',
-};
-
-const COURSE_LABELS: Record<string, string> = {
-  algorithms: 'Algorithms Course Map',
-  design: 'System Design Course Map',
-  database: 'SQL & Databases Map',
-  'golang-tiny': 'Go (Micro) Map',
-  'python-micro-coding': 'Python (Micro) Map',
-  'java-micro-coding': 'Java (Micro) Map',
-};
-
-function RoundKindIcon({ kind }: { kind: CompanyRoundKind }) {
-  switch (kind) {
-    case 'coding':
-      return <Code2 className="h-3.5 w-3.5" aria-hidden />;
-    case 'fullstack_debug':
-      return <Flame className="h-3.5 w-3.5" aria-hidden />;
-    case 'system_design':
-    case 'architecture':
-      return <Layers className="h-3.5 w-3.5" aria-hidden />;
-    case 'behavioral':
-      return <Users className="h-3.5 w-3.5" aria-hidden />;
-  }
-}
 
 export function CompanyLoopPlaybookView({
   companyId,
@@ -107,6 +58,24 @@ export function CompanyLoopPlaybookView({
   const savedProgress = controller.progressFor(companyId);
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
   const notesValue = notesDraft ?? savedProgress?.notes ?? '';
+  const levelTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handleLevelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const currentIdx = LEVEL_TABS.findIndex((t) => t.id === initialLevel);
+    if (currentIdx < 0) return;
+    let nextIdx = -1;
+    if (event.key === 'ArrowRight') nextIdx = (currentIdx + 1) % LEVEL_TABS.length;
+    else if (event.key === 'ArrowLeft')
+      nextIdx = (currentIdx - 1 + LEVEL_TABS.length) % LEVEL_TABS.length;
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = LEVEL_TABS.length - 1;
+    if (nextIdx < 0) return;
+    event.preventDefault();
+    const next = LEVEL_TABS[nextIdx];
+    if (!next) return;
+    handleLevelChange(next.id);
+    levelTabRefs.current[nextIdx]?.focus();
+  };
 
   const levelRounds = useMemo(
     () =>
@@ -177,6 +146,7 @@ export function CompanyLoopPlaybookView({
   }
 
   const busyTemplate = companyTemplate != null && creatingTemplate === companyTemplate.id;
+  const prepPatterns = getCompanyPrepPatterns(companyId);
 
   return (
     <section
@@ -185,13 +155,44 @@ export function CompanyLoopPlaybookView({
       style={{ '--company-practice-color': company.color } as CSSProperties}
     >
       <div className="company-loop-frame">
-        <div className="company-loop-topbar">
-          <button type="button" className="company-loop-back" onClick={onBack}>
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            Back to Practice
-          </button>
-          <span className="company-loop-timeline">{playbook.typicalTimeline}</span>
-        </div>
+        <WorkspacePageHeader
+          containerSize="large"
+          onBack={onBack}
+          backLabel="Practice Plans"
+          icon={
+            <CompanyAvatar company={company} size="sm" className="border-0 bg-transparent p-0.5" />
+          }
+          title={`${company.name} Hiring Playbook`}
+          subtitle={playbook.headline}
+          meta={playbook.typicalTimeline}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              {companyTemplate ? (
+                <button
+                  type="button"
+                  className="company-loop-primary-btn"
+                  disabled={busyTemplate}
+                  onClick={() => onUseTemplate(companyTemplate)}
+                >
+                  {busyTemplate ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Play className="h-4 w-4" aria-hidden />
+                  )}
+                  Start {company.name} Coding Plan ({companyTemplate.problemCount})
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="company-loop-btn"
+                onClick={() => navigateTo(pagePath('interviews'))}
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden />
+                Open Mock Interview Board
+              </button>
+            </div>
+          }
+        />
 
         {controller.playbooks.length > 1 && onSelectCompany ? (
           <nav className="company-loop-switcher" aria-label="Switch company interview playbook">
@@ -223,71 +224,28 @@ export function CompanyLoopPlaybookView({
           </nav>
         ) : null}
 
-        <header className="company-loop-hero">
-          <div className="company-loop-hero__id">
-            <CompanyAvatar company={company} size="lg" />
-            <div className="min-w-0 flex-1">
-              <span className="company-loop-eyebrow">Level-Calibrated Interview Loop</span>
-              <h1 className="company-loop-hero__title">{company.name} Hiring Playbook</h1>
-              <p className="company-loop-hero__headline">{playbook.headline}</p>
-              <p className="company-loop-hero__summary">{playbook.processSummary}</p>
-            </div>
-          </div>
-
-          <div className="company-loop-hero__actions">
-            {companyTemplate ? (
-              <button
-                type="button"
-                className="company-loop-primary-btn"
-                disabled={busyTemplate}
-                onClick={() => onUseTemplate(companyTemplate)}
-              >
-                {busyTemplate ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <Play className="h-4 w-4" aria-hidden />
-                )}
-                Start {company.name} Coding Plan ({companyTemplate.problemCount})
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="company-loop-btn"
-              onClick={() => navigateTo(pagePath('interviews'))}
-            >
-              <Users className="h-3.5 w-3.5" aria-hidden />
-              Open Mock Interview Board
-            </button>
-            <button
-              type="button"
-              className="company-loop-btn"
-              onClick={() =>
-                navigateTo(`${pagePath('company-prep')}?company=${encodeURIComponent(company.id)}`)
-              }
-            >
-              DSA Invariants & Sprint
-            </button>
-            <button
-              type="button"
-              className="company-loop-btn"
-              onClick={() => navigateTo(`/jobs/search?q=${encodeURIComponent(company.name)}`)}
-            >
-              Open Roles at {company.name}
-            </button>
-          </div>
-        </header>
+        <p className="company-loop-hero__summary">{playbook.processSummary}</p>
 
         {/* Level selector */}
-        <div className="company-loop-levels" role="tablist" aria-label="Target engineering level">
-          {LEVEL_TABS.map((tab) => {
+        <div
+          className="company-loop-levels"
+          role="tablist"
+          aria-label="Target engineering level"
+          onKeyDown={handleLevelKeyDown}
+        >
+          {LEVEL_TABS.map((tab, idx) => {
             const active = initialLevel === tab.id;
             const proLevel = tab.id !== 'junior' && !controller.hasProLoops;
             return (
               <button
                 key={tab.id}
+                ref={(node) => {
+                  levelTabRefs.current[idx] = node;
+                }}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 className={`company-loop-level-tab ${active ? 'is-active' : ''}`}
                 onClick={() => handleLevelChange(tab.id)}
               >
@@ -326,7 +284,7 @@ export function CompanyLoopPlaybookView({
 
         {levelLocked ? (
           <PremiumFeatureUpsell
-            feature={PREMIUM_CONTENT}
+            feature={COMPANY_LOOPS}
             title={`Unlock ${company.name} ${initialLevel === 'senior' ? 'Senior & Staff (L5+)' : 'Mid-Level (L4)'} Loop Playbooks`}
             lede="See exact evaluation rubrics, why candidates get down-leveled on high-cut rounds, curated candidate tips, Tech Encyclopedia bridges, and cloud-synced round tracking."
           />
@@ -335,7 +293,7 @@ export function CompanyLoopPlaybookView({
         {/* Round-by-round timeline */}
         <ol className="company-loop-rounds">
           {levelRounds.map((round, index) => (
-            <RoundCard
+            <CompanyLoopRoundCard
               key={round.id}
               round={round}
               stepNumber={index + 1}
@@ -355,7 +313,7 @@ export function CompanyLoopPlaybookView({
               <MessageSquareText className="mr-1.5 inline h-4 w-4 text-accent" aria-hidden />
               Your {company.name} loop notes
             </h2>
-            <span className="text-2xs text-ink3">
+            <span className="text-xs text-ink3">
               {controller.canSyncCloud
                 ? 'Synced to your Pro account'
                 : 'Saved locally on this device'}
@@ -376,150 +334,84 @@ export function CompanyLoopPlaybookView({
             placeholder={`Track your recruiter dates, weak patterns, and STAR stories for ${company.name}…`}
           />
         </section>
+
+        {prepPatterns ? (
+          <section
+            className="company-loop-notes"
+            aria-label={`${company.name} DSA pattern order and memory rooms`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-ink">Topics to practice in order</h2>
+              <span className="text-xs text-ink3">{prepPatterns.tagline}</span>
+            </div>
+            <p className="text-xs leading-relaxed text-ink2">{prepPatterns.suggestedFocus}</p>
+            <ol className="grid gap-2 sm:grid-cols-2">
+              {prepPatterns.patterns.map((pat) => (
+                <li
+                  key={pat.name}
+                  className="rounded-md border border-edge bg-studio p-3 text-xs text-ink2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">{pat.name}</span>
+                    <span className="font-mono text-xs text-ink3">{pat.note}</span>
+                  </div>
+                  <p className="mt-1 leading-relaxed text-ink3">
+                    <strong className="text-ink2">
+                      {pat.guide} · {pat.district}:
+                    </strong>{' '}
+                    {pat.cue}
+                  </p>
+                </li>
+              ))}
+            </ol>
+
+            <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink3">
+              Memory Rooms for {company.name}
+            </h3>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {prepPatterns.rooms.map((room) => {
+                const roomHref =
+                  room.slug === 'two-pointers'
+                    ? freeRoomEntryHref({
+                        company: company.id,
+                        ref: 'company_portal',
+                      })
+                    : '/learn/memory/rooms';
+                return (
+                  <div
+                    key={room.title}
+                    className="flex flex-col justify-between gap-2 rounded-md border border-edge bg-studio p-3"
+                  >
+                    <div>
+                      <span className="inline-flex items-center gap-1 text-xs text-ink3">
+                        <Landmark className="h-3 w-3" aria-hidden />
+                        Guide: {room.guide} · {room.district}
+                      </span>
+                      <h4 className="mt-1 text-xs font-semibold text-ink">{room.title}</h4>
+                      <code className="mt-1.5 block text-xs leading-relaxed text-ink2">
+                        {room.invariant}
+                      </code>
+                    </div>
+                    <a
+                      href={roomHref}
+                      className="text-xs font-semibold text-accent no-underline hover:underline"
+                      onClick={(event) => {
+                        const modified =
+                          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+                        if (event.button !== 0 || modified) return;
+                        event.preventDefault();
+                        navigateTo(roomHref);
+                      }}
+                    >
+                      Walk {room.title} →
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
       </div>
     </section>
-  );
-}
-
-function RoundCard({
-  round,
-  stepNumber,
-  completed,
-  onNavigateUrl,
-  onToggleComplete,
-}: {
-  round: CompanyInterviewRound;
-  stepNumber: number;
-  completed: boolean;
-  onNavigateUrl: (url: string) => void;
-  onToggleComplete: () => void;
-}) {
-  return (
-    <li
-      className={`company-round-card ${completed ? 'is-completed' : ''} ${round.locked ? 'is-locked' : ''}`}
-    >
-      <div className="company-round-card__head">
-        <div className="flex items-start gap-2.5">
-          <span className="company-round-card__step" aria-hidden>
-            {stepNumber}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="company-round-kind-pill">
-                <RoundKindIcon kind={round.roundKind} />
-                {ROUND_KIND_LABEL[round.roundKind]}
-              </span>
-              <span className="company-round-duration">
-                <Clock className="h-3 w-3" aria-hidden />
-                {round.durationMinutes} min
-              </span>
-              {round.highCut ? (
-                <span className="company-round-cut-pill">
-                  <AlertTriangle className="h-3 w-3" aria-hidden />
-                  High-cut round
-                </span>
-              ) : null}
-            </div>
-            <h3 className="company-round-card__title">{round.title}</h3>
-          </div>
-        </div>
-
-        {!round.locked ? (
-          <button
-            type="button"
-            className={`company-round-check ${completed ? 'is-checked' : ''}`}
-            aria-pressed={completed}
-            onClick={onToggleComplete}
-          >
-            {completed ? (
-              <CheckCircle2 className="h-4 w-4" aria-hidden />
-            ) : (
-              <Circle className="h-4 w-4" aria-hidden />
-            )}
-            <span>{completed ? 'Prepared' : 'Mark prepared'}</span>
-          </button>
-        ) : (
-          <span className="company-round-locked-pill">
-            <Lock className="h-3 w-3" aria-hidden />
-            Pro rubric
-          </span>
-        )}
-      </div>
-
-      <p className="company-round-card__summary">{round.summary}</p>
-
-      {!round.locked ? (
-        <>
-          {round.highCut && round.highCutReason ? (
-            <div className="company-round-warning">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
-              <p>
-                <strong>Why candidates miss here: </strong>
-                {round.highCutReason}
-              </p>
-            </div>
-          ) : null}
-
-          {round.whatItTests.length > 0 ? (
-            <div className="company-round-rubric">
-              <p className="company-round-subhead">
-                <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden />
-                What this round evaluates
-              </p>
-              <ul>
-                {round.whatItTests.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {round.candidateTips.length > 0 ? (
-            <details className="company-round-tips">
-              <summary>Tips from candidates ({round.candidateTips.length})</summary>
-              <ul>
-                {round.candidateTips.map((tip) => (
-                  <li key={tip}>{tip}</li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-
-          {round.skillIds.length > 0 || round.courseSlugs.length > 0 ? (
-            <div className="company-round-bridges">
-              {round.courseSlugs.map((slug) => (
-                <button
-                  key={slug}
-                  type="button"
-                  className="company-round-bridge-chip company-round-bridge-chip--course"
-                  onClick={() => onNavigateUrl(`/learn/map/${encodeURIComponent(slug)}`)}
-                >
-                  <Compass className="h-3 w-3" aria-hidden />
-                  {COURSE_LABELS[slug] ?? slug}
-                </button>
-              ))}
-              {round.skillIds.map((skillId) => (
-                <button
-                  key={skillId}
-                  type="button"
-                  className="company-round-bridge-chip"
-                  onClick={() =>
-                    onNavigateUrl(`${pagePath('tech')}/${encodeURIComponent(skillId)}`)
-                  }
-                >
-                  <BookOpen className="h-3 w-3" aria-hidden />
-                  Tech: {skillId}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </>
-      ) : (
-        <p className="mt-2 text-xs text-ink3">
-          Upgrade to Pro to unlock this round&apos;s evaluation rubric, high-cut breakdown,
-          candidate tips, and linked Tech Hub &amp; Course drills.
-        </p>
-      )}
-    </li>
   );
 }

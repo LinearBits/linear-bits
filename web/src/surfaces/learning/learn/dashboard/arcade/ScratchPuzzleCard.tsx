@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, Gamepad2, Play, RotateCcw, StepForward, Lightbulb } from 'lucide-react';
+import { Gamepad2, Play, RotateCcw, StepForward, Lightbulb } from 'lucide-react';
 import type { Item } from '@/content/types';
 import { cn } from '@/lib/utils/cn';
 import { useProblemGameDojoLaunch } from '@/surfaces/learning/learn/problems/ProblemRecallDojoContext';
@@ -37,13 +37,13 @@ function PuzzleActions({
       ) : null}
       <button
         type="button"
-        className={cn('arcade-btn arcade-btn--solid', locked && PRO_LOCK_HOST)}
+        className={cn('arcade-btn arcade-btn--secondary', locked && PRO_LOCK_HOST)}
         aria-label={
           locked ? `Open ${item.title} in the studio (locked)` : `Open ${item.title} in the studio`
         }
         onClick={() => onOpenProblem(item.id)}
       >
-        Open studio <ArrowRight aria-hidden="true" />
+        Open studio
         {locked ? <ProLockBadge /> : null}
       </button>
     </>
@@ -90,16 +90,22 @@ export const ScratchPuzzleCard = memo(function ScratchPuzzleCard({
 
       <p className="arcade-puzzle__prompt">{puzzle.prompt}</p>
       <div className="arcade-example">
-        <span>Input</span>
-        <code>{puzzle.exampleInput}</code>
-        <ArrowRight aria-hidden="true" size={15} />
-        <span>Output</span>
-        <code>{puzzle.exampleOutput}</code>
+        <div className="arcade-example__io">
+          <span className="arcade-example__label">Input</span>
+          <code>{puzzle.exampleInput}</code>
+        </div>
+        <div className="arcade-example__io">
+          <span className="arcade-example__label">Output</span>
+          <code>{puzzle.exampleOutput}</code>
+        </div>
       </div>
       <div className="arcade-puzzle__stage">
         <ol className="arcade-blocks" aria-label={`${puzzle.title} blocks`}>
           {puzzle.blocks.map((block, index) => (
-            <li key={block.kind}>
+            <li
+              key={block.kind}
+              data-complete={active !== null && index < active ? 'true' : undefined}
+            >
               <button
                 type="button"
                 className="arcade-block"
@@ -108,20 +114,48 @@ export const ScratchPuzzleCard = memo(function ScratchPuzzleCard({
                 aria-describedby={active === index ? bubbleId : undefined}
                 onClick={() => pick(index)}
               >
+                <span className="arcade-block__node" aria-hidden="true" />
                 <span className="arcade-block__verb">{PUZZLE_BLOCK_LABELS[block.kind]}</span>
                 <span className="arcade-block__slot">{block.label}</span>
               </button>
             </li>
           ))}
         </ol>
-        <div className="arcade-puzzle__notes" ref={explanation}>
-          <h4>
-            <Lightbulb aria-hidden="true" size={16} />{' '}
-            {active === null ? 'Why it works' : `Step ${active + 1} of ${puzzle.blocks.length}`}
-          </h4>
+        <div
+          className="arcade-puzzle__notes"
+          ref={explanation}
+          data-active={active !== null ? 'true' : undefined}
+        >
+          <div className="arcade-puzzle__notes-head">
+            <h4>
+              <Lightbulb aria-hidden="true" size={15} />
+              {active === null ? 'Why it works' : `Step ${active + 1} of ${puzzle.blocks.length}`}
+            </h4>
+            <div className="arcade-puzzle__pips" aria-hidden="true">
+              {puzzle.blocks.map((block, i) => (
+                <i
+                  key={block.kind}
+                  data-state={
+                    active === null
+                      ? 'idle'
+                      : i < active
+                        ? 'done'
+                        : i === active
+                          ? 'active'
+                          : 'idle'
+                  }
+                />
+              ))}
+            </div>
+          </div>
           <p role="status" id={bubbleId}>
             {current?.detail ?? puzzle.insight}
           </p>
+          <span className="arcade-puzzle__hint">
+            {active === null
+              ? 'Select any step on the left or press Run to walk through the reasoning.'
+              : PUZZLE_BLOCK_LABELS[current!.kind]}
+          </span>
         </div>
       </div>
       <footer className="arcade-puzzle__foot">
@@ -141,7 +175,9 @@ export const ScratchPuzzleCard = memo(function ScratchPuzzleCard({
             </button>
           )}
         </div>
-        {item && <PuzzleActions item={item} onOpenProblem={onOpenProblem} />}
+        <div className="arcade-puzzle__actions">
+          {item && <PuzzleActions item={item} onOpenProblem={onOpenProblem} />}
+        </div>
       </footer>
     </article>
   );

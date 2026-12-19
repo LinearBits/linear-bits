@@ -8,11 +8,7 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { Pane, TokenRow, type TokenSpec } from './hash-family-kit';
@@ -128,7 +124,14 @@ function record({ secret, words }: GuessInput): Frame<GuessState>[] {
       'FILTER',
       `${cands.length} left`,
       `Keep words that match "${guess}" in exactly ${m} position(s): ${kept}${cands.length > 6 ? ', …' : ''} (${cands.length} left).`,
-      { guess, matches: m, worst, round: round + 1, cands: cands.slice(), op: `${cands.length} cands` },
+      {
+        guess,
+        matches: m,
+        worst,
+        round: round + 1,
+        cands: cands.slice(),
+        op: `${cands.length} cands`,
+      },
     );
   }
 
@@ -165,7 +168,14 @@ function View({ frame }: PluginViewProps<GuessState>) {
         : score !== null
           ? `match=${score} · grp=${grp}`
           : `worst=${grp}`,
-      state: isGuess && isWin ? 'hit' : isGuess ? 'active' : score === s.matches && s.guess ? 'stored' : 'idle',
+      state:
+        isGuess && isWin
+          ? 'hit'
+          : isGuess
+            ? 'active'
+            : score === s.matches && s.guess
+              ? 'stored'
+              : 'idle',
     };
   });
 
@@ -185,16 +195,26 @@ function View({ frame }: PluginViewProps<GuessState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('minimax: pick word with smallest max-bucket',
+      steps={dkSteps(
+        'minimax: pick word with smallest max-bucket',
         'call master.guess(word) → exact matches m',
         'filter cands where matchCount(w, guess) == m',
-        'repeat until m == 6',)}
+        'repeat until m == 6',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
         { k: 'round', v: s.round || 'init', tone: 'now' },
         { k: 'candidates', v: s.cands.length, tone: 'mem' },
-        ...(s.guess ? [{ k: 'matches', v: `${s.matches}/6`, tone: (s.found ? 'good' : 'look') as 'good' | 'look' }] : []),
+        ...(s.guess
+          ? [
+              {
+                k: 'matches',
+                v: `${s.matches}/6`,
+                tone: (s.found ? 'good' : 'look') as 'good' | 'look',
+              },
+            ]
+          : []),
       ])}
     >
       <div className="hk-split">
@@ -208,7 +228,9 @@ function View({ frame }: PluginViewProps<GuessState>) {
           tone={s.found ? 'good' : 'now'}
           pills={[
             { label: 'remaining', value: `${s.cands.length} word(s)`, tone: 'mem' },
-            ...(s.worst > 0 ? [{ label: 'minimax worst', value: s.worst, tone: 'look' as const }] : []),
+            ...(s.worst > 0
+              ? [{ label: 'minimax worst', value: s.worst, tone: 'look' as const }]
+              : []),
             ...(s.guess
               ? [
                   {
@@ -264,14 +286,6 @@ function Inspector({ frame }: InspectorProps<GuessState>) {
 
 export const manifestId = 'prep-design-guess-the-word';
 export const title = 'Guess the Word';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('guess-the-word');
 export const simulator: ProblemSimulator = {

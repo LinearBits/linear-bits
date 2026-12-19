@@ -79,7 +79,7 @@ export const ROUTE_LIST: readonly SeoRoute[] = [
       key: 'refunds',
       path: '/pages/refunds',
       title: pageTitle('Refund and cancellation policy'),
-      description: 'How refunds and subscription cancellations work.',
+      description: 'How LinearBits subscription refunds, billing periods, and cancellations work.',
       summary: 'Refund and cancellation policy.',
       changefreq: 'yearly',
       priority: 0.3,
@@ -190,7 +190,7 @@ export const CRAWLABLE_NOINDEX_PATHS: readonly string[] = ROUTE_CRAWLABLE_NOINDE
 /**
  * Indexable paths that live under a disallowed prefix and must be allowed back
  * explicitly. `Disallow` is a raw prefix match and the longest match wins, so
- * `/learn/map` needs an `Allow` under `/learn`, as `/company-prep` does under `/company`.
+ * `/learn/map` needs an `Allow` under `/learn`.
  */
 export function reAllowedPaths(): readonly string[] {
   const prefixes = DISALLOWED_PREFIXES.map((entry) => entry.path);

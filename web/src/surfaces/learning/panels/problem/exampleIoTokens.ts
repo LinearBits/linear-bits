@@ -1,5 +1,14 @@
 type IoTokenKind =
-  'key' | 'str' | 'num' | 'lit' | 'ident' | 'op' | 'punct' | 'bracket' | 'ws' | 'text';
+  | 'key'
+  | 'str'
+  | 'num'
+  | 'lit'
+  | 'ident'
+  | 'op'
+  | 'punct'
+  | 'bracket'
+  | 'ws'
+  | 'text';
 
 export type IoToken = Readonly<{
   text: string;

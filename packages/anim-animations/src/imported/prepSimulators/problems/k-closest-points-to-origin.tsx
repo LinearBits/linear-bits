@@ -122,7 +122,9 @@ function record({ points, k }: KClosestInput): Frame<KClosestState>[] {
     `The points are sorted by squared distance, so the first ${k} — ${pts
       .slice(0, k)
       .map((p) => `(${p.x},${p.y})`)
-      .join(', ')} — ${k === 1 ? 'is the point' : `are the ${k} points`} closest to the origin (any order is accepted). The library sort takes O(n log n) time.`,
+      .join(
+        ', ',
+      )} — ${k === 1 ? 'is the point' : `are the ${k} points`} closest to the origin (any order is accepted). The library sort takes O(n log n) time.`,
     { sortedUpto: n, answerCount: k, done: true },
     'good',
   );
@@ -195,14 +197,6 @@ function Inspector({ frame }: InspectorProps<KClosestState>) {
 
 export const manifestId = 'prep-math-k-closest-points-to-origin';
 export const title = 'K Closest Points to Origin';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-k-closest-points-to-origin');
 export const simulator: ProblemSimulator = {

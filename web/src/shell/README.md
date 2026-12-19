@@ -5,29 +5,24 @@ verticals. Its place in the layer graph is in [the architecture](../../../docs/A
 
 ## App chrome
 
-Every routed app page shares one header (`src/shell/chrome/AppHeader.tsx`) and one platform
-sidebar, the unified rail (`ErpSidebarHost` in `../linear-erp/web/apps/erp/shell`). Both read the
-same module registry (`defineModule` manifests), so a new module appears in the rail, the 9-dots
-launcher and the header without chrome code of its own. The header shows the app icon, app name
-and active section or page title beside the launcher (`AppContextSlot` and `AppContextNav.tsx`).
-From 1024px, where the rail replaces the global pills,
-the app's sections also run as tabs across the header's centre; below that the name opens a menu
-of them, so a phone moves inside an app without opening the rail drawer. Learn Studio links to
-Practice when the viewer can open Practice Plans, then groups My Scratch, Learning Analytics and
-Certifications under My Tools. The compact menu lists these destinations directly. The global navigation
-drawer expands the active destination group and lets each submenu collapse independently. Parent
-destinations stay reachable from their own link or button. A module that portals its
-own navigation into the header (`AppHeaderModuleNav`, as Jobs does) takes the centre of the
-main row between app identity and global actions. On phones the module supplies its own compact
-navigation. Pages without an owning app and ERP revisions without app navigation keep the plain
-label. A page's own tools (its tabs, pager, filters, progress) go in the header's page bar with
-`AppHeaderPageBar`, never in a second bar stacked under the header: Rooms Studio, Memory Alphabet,
-Mind Maps, the Memory House HUD, the Full-Stack Hub, the article reader and the Animation Hub
-toolbar all do. The page bar leaves the app's section tabs in place, renders in place when
-there is no header (tests,
-embeds, previews), and is portalled out of the page, so pass the class that carries the page's
-CSS tokens (`.rooms-studio-chrome`, `.ma-chrome`, …). An extension that cannot import `shell/`
-takes a host callback instead (`toolbarHost` on `AnimationHub`).
+Every routed internal app page shares one static global header (`src/shell/chrome/AppHeader.tsx`)
+and one persistent platform sidebar, the unified rail (`ErpSidebarHost` in
+`../linear-erp/web/apps/erp/shell`). The global header renders only the sidebar drawer toggle, the
+Brand mark, `AppLauncherSlot`, and a static workspace label on the left; an empty center on
+internal workspace routes (no scroll listener, no dynamic context breadcrumbs, no module tab bar,
+no second subbar); and global utilities (`⌘K` search trigger, theme/density, and `AuthButton` +
+trailing `AppHeaderActions`) on the right. Global navigation and destinations live in the persistent
+left rail (`TechPrepRail`, `AppSidebarLearnSections`, `ErpSidebarContent`, and the admin rail).
+
+Individual workspace pages own at most one static single-row page header rendered inside the page
+using `WorkspacePageHeader` from `@linearbits/design` (`icon`, static `<h1>`, concise `subtitle`,
+optional `meta`, one compact tab row using `<nav aria-current="page">` for route links or ARIA
+`role="tablist"` for in-page views, and trailing `actions`).
+
+Learn Studio links to Practice Plans, My Scratch, Learning Analytics, and Certifications cleanly
+through the persistent rail and tool menus. Extension toolbars (such as `AnimationHubRoute`) and
+specialized reader chrome (such as `TechReaderToolbar` and `ReaderBar`) render directly inside the
+page frame rather than portaling into `AppHeader`.
 
 ## Public landing chrome (`shell/landing/`)
 

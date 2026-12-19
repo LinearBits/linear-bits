@@ -23,17 +23,23 @@ export function ChatDock() {
   const { messages, sendChat, sendReaction } = useRoomComms();
   const [open, setOpen] = useScreenPref<boolean>('chatOpen', false, { scope: ROOM_PREF_SCOPE });
   const [draft, setDraft] = useState('');
-  const [readThrough, setReadThrough] = useState(0);
+  const [readThroughId, setReadThroughId] = useState<string | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const bodyId = useId();
 
   const lastMessage = messages[messages.length - 1];
-  const unreadCount = Math.max(0, messages.length - readThrough);
+  const unreadCount = useMemo(() => {
+    if (open) return 0;
+    if (readThroughId === null) return messages.length;
+    const idx = messages.findIndex((m) => m.id === readThroughId);
+    return idx === -1 ? messages.length : Math.max(0, messages.length - idx - 1);
+  }, [open, messages, readThroughId]);
   const unread = !open && unreadCount > 0;
 
   useEffect(() => {
-    if (open) setReadThrough(messages.length);
-  }, [open, messages.length]);
+    if (open && lastMessage) setReadThroughId(lastMessage.id);
+    else if (open && messages.length === 0) setReadThroughId(null);
+  }, [open, lastMessage, messages.length]);
 
   useEffect(() => {
     if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;

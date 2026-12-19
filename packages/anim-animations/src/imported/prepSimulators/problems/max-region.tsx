@@ -205,14 +205,6 @@ function Inspector({ frame }: InspectorProps<MaxRegionState>) {
 export const manifestId = 'prep-matrices-max-region';
 export const title = 'Max region';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-max-region');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

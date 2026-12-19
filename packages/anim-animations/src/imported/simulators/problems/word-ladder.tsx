@@ -110,12 +110,9 @@ function record({ beginWord, endWord, wordList }: WLInput): Frame<WLState>[] {
   color[0] = 2;
   dist[0] = 1;
   queue.push(0);
-  emit(
-    'SEED',
-    `queue ["${beginWord}"]`,
-    `Seed the queue with "${beginWord}" at ladder length 1.`,
-    { active: 0 },
-  );
+  emit('SEED', `queue ["${beginWord}"]`, `Seed the queue with "${beginWord}" at ladder length 1.`, {
+    active: 0,
+  });
 
   let resolved = false;
   while (queue.length > 0 && !resolved) {

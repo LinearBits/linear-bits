@@ -5,6 +5,7 @@ import { getArcadeStrings, type GameLocale } from '../locale';
 import { useGamesNav } from '../../lib/navigation/GamesNav';
 import { TouchButton } from '../ui/gamesUi';
 import { COPY_FEEDBACK_MS } from '@/lib/utils/copyFeedback';
+import { writeClipboardText } from '@/platform/clipboard';
 import { useCopiedFlag } from './useCopiedFlag';
 
 /** The pairing card: big room code, a QR to scan, and a copy-link button. */
@@ -23,7 +24,7 @@ export function ShareRoom({
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await writeClipboardText(url);
       markCopied();
     } catch {
       /* clipboard may be blocked; the code + QR still work */

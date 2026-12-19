@@ -39,12 +39,21 @@ export function CollabSyncBanners({
   isHost: boolean;
   retryYjs: () => void;
 }) {
-  if (backendDegraded && !bannerDismissed && sessionKind === 'interview') {
+  // Terminal room states (ended/kicked) always take precedence over degraded/offline notices.
+  if (syncOffline && !syncBannerDismissed && (ended || kicked)) {
     return (
       <SoloFallbackBanner
-        title="Running without cloud persistence"
-        message="Durable guest invite links and session history are unavailable. The live relay still works, so the room stays shared."
-        onDismiss={dismissBackendBanner}
+        title={
+          ended
+            ? `${roomNoun[0]!.toUpperCase()}${roomNoun.slice(1)} ended`
+            : `Removed from the ${roomNoun}`
+        }
+        message={
+          ended
+            ? endedBannerMessage(roomNoun, isHost)
+            : `The host removed you from this ${roomNoun}. Your edits are no longer shared; ask the host for a new invite to rejoin.`
+        }
+        onDismiss={dismissSyncBanner}
       />
     );
   }
@@ -57,31 +66,32 @@ export function CollabSyncBanners({
       />
     );
   }
+  if (backendDegraded && !bannerDismissed && sessionKind === 'interview') {
+    return (
+      <SoloFallbackBanner
+        title="Running without cloud persistence"
+        message="Durable guest invite links and session history are unavailable. The live relay still works, so the room stays shared."
+        onDismiss={dismissBackendBanner}
+      />
+    );
+  }
   if (!syncOffline || syncBannerDismissed) return null;
-  const title = ended
-    ? `${roomNoun[0]!.toUpperCase()}${roomNoun.slice(1)} ended`
-    : kicked
-      ? `Removed from the ${roomNoun}`
-      : admissionPending
-        ? 'Waiting for the host'
-        : lockPending
-          ? 'Board locked'
-          : undefined;
-  const message = ended
-    ? endedBannerMessage(roomNoun, isHost)
-    : kicked
-      ? `The host removed you from this ${roomNoun}. Your edits are no longer shared; ask the host for a new invite to rejoin.`
-      : admissionPending
-        ? 'The host has not admitted you yet. Anything you type or draw is kept on this device and sent to the room once they let you in; you join automatically.'
-        : lockPending
-          ? 'The host has locked the board, so live updates are paused. They resume automatically when the host unlocks it.'
-          : 'Live document sync is offline. Edits you make now are kept in this tab and merged into the room when the connection returns.';
+  const title = admissionPending
+    ? 'Waiting for the host'
+    : lockPending
+      ? 'Board locked'
+      : undefined;
+  const message = admissionPending
+    ? 'The host has not admitted you yet. Anything you type or draw is kept on this device and sent to the room once they let you in; you join automatically.'
+    : lockPending
+      ? 'The host has locked the board, so live updates are paused. They resume automatically when the host unlocks it.'
+      : 'Live document sync is offline. Edits you make now are kept in this tab and merged into the room when the connection returns.';
   return (
     <SoloFallbackBanner
       title={title}
       message={message}
       onDismiss={dismissSyncBanner}
-      onRetry={admissionPending || kicked || ended ? undefined : retryYjs}
+      onRetry={admissionPending ? undefined : retryYjs}
     />
   );
 }

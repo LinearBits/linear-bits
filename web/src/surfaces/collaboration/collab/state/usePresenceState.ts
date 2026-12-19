@@ -16,10 +16,20 @@ import {
   cleanPeerWire,
   cleanReactionEmoji,
   finite,
+  safeCoord,
+  safeZoom,
   thinTrail,
 } from './presenceSanitizers';
 import { resolveSubDocSenderRole } from '../protocol/subdocPermissions';
 import type { CanvasPing, CanvasReaction, PeerPresence, PeerSelection } from './collabTypes';
+import {
+  MAX_DRAGS,
+  MAX_PINGS,
+  isSafeDragKey,
+  patchPeer,
+  samePeerSelections,
+  type PresencePatch,
+} from './presencePatchHelpers';
 
 export { cleanPeerWire };
 
@@ -44,63 +54,6 @@ const REACTION_GAP_MS = 120;
  */
 const PRESENCE_RATE_PER_S = 15;
 const PRESENCE_BURST = 8;
-
-/** A presence update; `undefined` on an optional field clears it. */
-type PresencePatch = { [K in keyof PeerPresence]?: PeerPresence[K] | undefined };
-
-function patchPeer(
-  prev: PeerPresence | undefined,
-  id: string,
-  name: string,
-  color: string,
-  patch: PresencePatch,
-): PeerPresence {
-  const base: PeerPresence = {
-    id,
-    name,
-    color,
-    selection: prev?.selection ?? [],
-    drags: prev?.drags ?? {},
-    lastSeen: Date.now(),
-  };
-  if (prev?.cursor) base.cursor = prev.cursor;
-  if (prev?.viewport) base.viewport = prev.viewport;
-  if (prev?.chat) base.chat = prev.chat;
-  if (prev?.editing) base.editing = prev.editing;
-  if (prev?.summoning) base.summoning = prev.summoning;
-  if (prev?.laser) base.laser = prev.laser;
-  if (prev?.connecting) base.connecting = prev.connecting;
-  if (prev?.location) base.location = prev.location;
-  // Patches only ever carry the optional fields, so the required ones stay set.
-  const next = { ...base, ...patch, lastSeen: Date.now() } as PeerPresence;
-  for (const key of [
-    'cursor',
-    'viewport',
-    'chat',
-    'editing',
-    'summoning',
-    'laser',
-    'connecting',
-    'location',
-  ] as const) {
-    if (key in patch && patch[key] === undefined) delete next[key];
-  }
-  return next;
-}
-
-function samePeerSelections(prev: PeerSelection[], peers: PeerPresence[]): boolean {
-  if (prev.length !== peers.length) return false;
-  for (let i = 0; i < peers.length; i++) {
-    const p = peers[i];
-    const s = prev[i];
-    if (!p || !s || s.id !== p.id || s.name !== p.name || s.color !== p.color) return false;
-    if (s.selection.length !== p.selection.length) return false;
-    for (let j = 0; j < p.selection.length; j++) {
-      if (s.selection[j] !== p.selection[j]) return false;
-    }
-  }
-  return true;
-}
 
 interface PresenceOptions {
   players: Peer[];
@@ -216,7 +169,7 @@ export function usePresenceState({
         case 'presence-request':
           return; // answered by the broadcasters below via their own effects
         case 'cursor':
-          if (!finite(op.x) || !finite(op.y)) break;
+          if (!safeCoord(op.x) || !safeCoord(op.y)) break;
           queuePeerPatch(fromId, name, { cursor: { x: op.x, y: op.y } });
           break;
         case 'selection': {
@@ -230,8 +183,9 @@ export function usePresenceState({
           break;
         }
         case 'viewport': {
-          if (!finite(op.x) || !finite(op.y) || !finite(op.zoom) || op.zoom <= 0) break;
-          const sized = finite(op.w) && finite(op.h) && op.w > 0 && op.h > 0;
+          if (!safeCoord(op.x) || !safeCoord(op.y) || !safeZoom(op.zoom)) break;
+          const sized =
+            finite(op.w) && finite(op.h) && op.w > 0 && op.h > 0 && op.w <= 1e5 && op.h <= 1e5;
           const page =
             typeof op.page === 'string' && op.page && op.page.length <= 64 ? op.page : undefined;
           queuePeerPatch(fromId, name, {
@@ -277,7 +231,7 @@ export function usePresenceState({
         case 'react': {
           const reactOp = op as ReactOp;
           const emoji = cleanReactionEmoji(reactOp.emoji);
-          if (!emoji || !finite(reactOp.x) || !finite(reactOp.y)) break;
+          if (!emoji || !safeCoord(reactOp.x) || !safeCoord(reactOp.y)) break;
           const now = Date.now();
           const reaction: CanvasReaction = {
             id: `react-${fromId}-${now}-${Math.random().toString(36).slice(2, 6)}`,
@@ -297,11 +251,24 @@ export function usePresenceState({
           break;
         }
         case 'drag': {
-          if (typeof op.id !== 'string' || !finite(op.x) || !finite(op.y)) break;
+          if (
+            typeof op.id !== 'string' ||
+            !isSafeDragKey(op.id) ||
+            !safeCoord(op.x) ||
+            !safeCoord(op.y)
+          )
+            break;
           const prev = pendingPeersRef.current.get(fromId) ?? peerMapRef.current[fromId];
-          queuePeerPatch(fromId, name, {
-            drags: { ...(prev?.drags ?? {}), [op.id]: { x: op.x, y: op.y, at: Date.now() } },
-          });
+          const nextDrags: PeerPresence['drags'] = { ...(prev?.drags ?? {}) };
+          delete nextDrags[op.id];
+          const keys = Object.keys(nextDrags);
+          if (keys.length >= MAX_DRAGS) {
+            for (const oldKey of keys.slice(0, keys.length - MAX_DRAGS + 1)) {
+              delete nextDrags[oldKey];
+            }
+          }
+          nextDrags[op.id] = { x: op.x, y: op.y, at: Date.now() };
+          queuePeerPatch(fromId, name, { drags: nextDrags });
           break;
         }
         case 'connect': {
@@ -319,7 +286,7 @@ export function usePresenceState({
             ? (op as { points: { x: number; y: number; t: number }[] }).points
             : [];
           const points = thinTrail(
-            raw.filter((p) => p && finite(p.x) && finite(p.y) && finite(p.t)),
+            raw.filter((p) => p && safeCoord(p.x) && safeCoord(p.y) && finite(p.t)),
           );
           queuePeerPatch(fromId, name, {
             laser: points.length ? { points, at: Date.now() } : undefined,
@@ -328,14 +295,16 @@ export function usePresenceState({
         }
         case 'ping': {
           const pingOp = op as PingOp;
-          if (!finite(pingOp.x) || !finite(pingOp.y)) break;
+          if (!safeCoord(pingOp.x) || !safeCoord(pingOp.y)) break;
           // `text` is rendered as a React child: an object there threw for
           // every viewer of the room, so only a short plain string is kept.
           const text = cleanCursorChat(pingOp.text)?.trim();
-          const pingId =
+          const rawId =
             typeof pingOp.id === 'string' && pingOp.id && pingOp.id.length <= 64
               ? pingOp.id
-              : `ping-${fromId}-${Date.now()}`;
+              : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          const pingId = `${fromId}:${rawId}`;
+          const now = Date.now();
           const newPing: CanvasPing = {
             id: pingId,
             peerId: fromId,
@@ -344,9 +313,13 @@ export function usePresenceState({
             x: pingOp.x,
             y: pingOp.y,
             ...(text ? { text } : {}),
-            createdAt: Date.now(),
+            createdAt: now,
           };
-          setPings((prev) => [...prev.filter((p) => Date.now() - p.createdAt < 3500), newPing]);
+          setPings((prev) =>
+            [...prev.filter((p) => now - p.createdAt < 3500 && p.id !== pingId), newPing].slice(
+              -MAX_PINGS,
+            ),
+          );
           break;
         }
       }
@@ -567,11 +540,14 @@ export function usePresenceState({
 
   const broadcastPing = useCallback(
     (x: number, y: number, text?: string) => {
-      const pingId = `ping-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      if (!safeCoord(x) || !safeCoord(y)) return;
+      const now = Date.now();
+      const pingId = `ping-${now}-${Math.random().toString(36).slice(2, 6)}`;
       send({ [CANVAS_TAG]: 'ping', id: pingId, x, y, ...(text ? { text } : {}) });
+      const { players: curPlayers, spectators: curSpectators } = rosterRef.current;
       const myName =
-        players.find((p) => p.id === selfId)?.name ??
-        spectators.find((p) => p.id === selfId)?.name ??
+        curPlayers.find((p) => p.id === selfId)?.name ??
+        curSpectators.find((p) => p.id === selfId)?.name ??
         'You';
       const myColor = colorForRef.current(selfId ?? '');
       const localPing: CanvasPing = {
@@ -582,11 +558,13 @@ export function usePresenceState({
         x,
         y,
         ...(text ? { text } : {}),
-        createdAt: Date.now(),
+        createdAt: now,
       };
-      setPings((prev) => [...prev.filter((p) => Date.now() - p.createdAt < 3500), localPing]);
+      setPings((prev) =>
+        [...prev.filter((p) => now - p.createdAt < 3500), localPing].slice(-MAX_PINGS),
+      );
     },
-    [send, players, spectators, selfId],
+    [send, selfId],
   );
 
   // Sent as it is typed: the pace keeps a fast typist under the relay's budget.
@@ -601,14 +579,16 @@ export function usePresenceState({
   const lastReactionAt = useRef(0);
   const broadcastReaction = useCallback(
     (emoji: string, x: number, y: number) => {
+      if (!safeCoord(x) || !safeCoord(y)) return;
       const clean = cleanReactionEmoji(emoji);
       const now = Date.now();
       if (!clean || now - lastReactionAt.current < REACTION_GAP_MS) return;
       lastReactionAt.current = now;
       send({ [CANVAS_TAG]: 'react', emoji: clean, x, y });
+      const { players: curPlayers, spectators: curSpectators } = rosterRef.current;
       const myName =
-        players.find((p) => p.id === selfId)?.name ??
-        spectators.find((p) => p.id === selfId)?.name ??
+        curPlayers.find((p) => p.id === selfId)?.name ??
+        curSpectators.find((p) => p.id === selfId)?.name ??
         'You';
       const own: CanvasReaction = {
         id: `react-self-${now}`,
@@ -624,7 +604,7 @@ export function usePresenceState({
         [...prev.filter((item) => now - item.createdAt < REACTION_MS), own].slice(-MAX_REACTIONS),
       );
     },
-    [send, players, spectators, selfId],
+    [send, selfId],
   );
 
   const broadcastEditing = useCallback(

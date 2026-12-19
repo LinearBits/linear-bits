@@ -120,15 +120,9 @@ function Inspector({ frame }: InspectorProps<ReverseFileState>) {
 export const manifestId = 'prep-streams-io-reverse-content-of-file-in-place';
 export const title = 'Reverse content of file in place';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-streams-io-reverse-content-of-file-in-place');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-streams-io-reverse-content-of-file-in-place',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -154,66 +154,66 @@ function View({ frame }: PluginViewProps<ListState>) {
   return (
     <VizStage rail={rail}>
       <div className="board-area">
-      <svg
-        role="img"
-        aria-label="linked list"
-        viewBox={`0 0 ${width} ${height}`}
-        width={width}
-        height={height}
-      >
-        <defs>
-          <marker
-            id="rll-arrow"
-            viewBox="0 0 10 10"
-            refX={9}
-            refY={5}
-            markerWidth={7}
-            markerHeight={7}
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--edge)" />
-          </marker>
-        </defs>
-        {arrows}
-        {s.values.map((v, i) => (
-          <g key={`n${i}`}>
-            <circle className={tone(i)} cx={cx(i)} cy={cy} r={r} />
-            <text
-              className="node-label"
-              x={cx(i)}
-              y={cy}
-              textAnchor="middle"
-              dominantBaseline="central"
+        <svg
+          role="img"
+          aria-label="linked list"
+          viewBox={`0 0 ${width} ${height}`}
+          width={width}
+          height={height}
+        >
+          <defs>
+            <marker
+              id="rll-arrow"
+              viewBox="0 0 10 10"
+              refX={9}
+              refY={5}
+              markerWidth={7}
+              markerHeight={7}
+              orient="auto-start-reverse"
             >
-              {v}
-            </text>
-          </g>
-        ))}
-      </svg>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        {(
-          [
-            ['prev', show(s.prev)],
-            ['curr', show(s.curr)],
-            ['next', show(s.nextPtr)],
-          ] as const
-        ).map(([key, value]) => (
-          <span
-            key={key}
-            className={cn(
-              'rounded-md border border-edge px-1.5 py-0.5 font-mono',
-              vizText.sm,
-              'text-ink',
-            )}
-          >
-            <span className="text-ink3">{key} </span>
-            {value}
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--edge)" />
+            </marker>
+          </defs>
+          {arrows}
+          {s.values.map((v, i) => (
+            <g key={`n${i}`}>
+              <circle className={tone(i)} cx={cx(i)} cy={cy} r={r} />
+              <text
+                className="node-label"
+                x={cx(i)}
+                y={cy}
+                textAnchor="middle"
+                dominantBaseline="central"
+              >
+                {v}
+              </text>
+            </g>
+          ))}
+        </svg>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              ['prev', show(s.prev)],
+              ['curr', show(s.curr)],
+              ['next', show(s.nextPtr)],
+            ] as const
+          ).map(([key, value]) => (
+            <span
+              key={key}
+              className={cn(
+                'rounded-md border border-edge px-1.5 py-0.5 font-mono',
+                vizText.sm,
+                'text-ink',
+              )}
+            >
+              <span className="text-ink3">{key} </span>
+              {value}
+            </span>
+          ))}
+          <span className={cn('font-mono', vizText.sm, s.done ? 'text-good' : 'text-ink2')}>
+            {order(s)}
           </span>
-        ))}
-        <span className={cn('font-mono', vizText.sm, s.done ? 'text-good' : 'text-ink2')}>
-          {order(s)}
-        </span>
-      </div>
+        </div>
       </div>
     </VizStage>
   );
@@ -251,7 +251,6 @@ function Inspector({ frame, selectedNode }: InspectorProps<ListState>) {
     />
   );
 }
-
 
 const inputs = [
   { id: 'five', label: '1 2 3 4 5', value: { values: [1, 2, 3, 4, 5] } },

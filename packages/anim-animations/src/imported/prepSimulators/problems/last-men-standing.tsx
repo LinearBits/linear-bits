@@ -58,7 +58,13 @@ function record({ n, k }: LastMenInput): Frame<LastMenState>[] {
     'INIT',
     `n=${n}, k=${k}`,
     `Josephus circle: ${n} people stand in a ring numbered 1..${n}. Counting starts at person 1 and the person counted ${k} is eliminated; the next count starts with the person after them, until one survivor remains. We simulate a circular linked list where cur walks k−1 steps then drops cur.Next.`,
-    { ring: ring.slice(), curIdx: null, doomedIdx: null, eliminated: eliminated.slice(), survivor: null },
+    {
+      ring: ring.slice(),
+      curIdx: null,
+      doomedIdx: null,
+      eliminated: eliminated.slice(),
+      survivor: null,
+    },
   );
 
   // Edge case from the Go: a single person is the survivor immediately.
@@ -246,15 +252,6 @@ function Inspector({ frame }: InspectorProps<LastMenState>) {
 
 export const manifestId = 'prep-linked-lists-last-men-standing';
 export const title = 'Last men standing';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-last-men-standing');
 export const simulator: ProblemSimulator = {

@@ -1,10 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Frame, ProblemPlugin } from '@linear-anim/runtime/core/types';
-import { recordBoundedFrames } from '@linear-anim/runtime/core/recordFrames';
+import { snapshotState } from '@linear-anim/runtime/core/recordFrames';
 import { usePreviewSelection } from '../preview/PreviewProvider';
 import { PanelBoundary } from '../ui/PanelBoundary';
 
 const posterOnly = () => null;
+
+function recordFirstFrame(plugin: ProblemPlugin, input: unknown): Frame | null {
+  const frames: unknown = plugin.record(input);
+  if (!Array.isArray(frames) || frames.length === 0) return null;
+  const first: unknown = frames[0];
+  if (
+    !first ||
+    typeof first !== 'object' ||
+    !('state' in first) ||
+    typeof (first as { move?: { type?: unknown } }).move?.type !== 'string'
+  ) {
+    return null;
+  }
+  const frame = first as Frame;
+  return { ...frame, move: { ...frame.move }, state: snapshotState(frame.state) };
+}
 
 /**
  * Reuses the selected preview's first frame. Other thumbnails load on-screen
@@ -90,8 +106,7 @@ export function LivePreview({ id, className }: { id: string; className?: string 
     try {
       const input = plugin.inputs[0];
       if (!input) return null;
-      const frames = recordBoundedFrames(plugin, input.value);
-      return frames[0] ?? null;
+      return recordFirstFrame(plugin, input.value);
     } catch {
       return null;
     }

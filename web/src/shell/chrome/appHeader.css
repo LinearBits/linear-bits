@@ -9,10 +9,6 @@
   flex-shrink: 0;
   background: var(--studio, var(--bg));
   border-block-end: 1px solid var(--border-default, var(--border));
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
 }
 
 @media (min-width: 768px) and (pointer: fine), (min-width: 768px) and (pointer: none) {
@@ -27,11 +23,6 @@
     gap: clamp(0.375rem, 1vw, 0.875rem);
     padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
   }
-}
-
-.app-header[data-scrolled] {
-  border-bottom-color: var(--border-stronger, var(--border));
-  box-shadow: 0 1px 0 0 var(--border-default, var(--border));
 }
 
 .app-header__inner {
@@ -70,31 +61,6 @@
   flex: none;
   align-items: center;
   gap: 0.125rem;
-}
-
-/* The current app's section tabs: take the free middle, shrink before the actions do.
-   A zero basis keeps a long tab row from squeezing the brand: the row scrolls instead. */
-.app-header__center--sections,
-.app-header__module-nav {
-  flex: 1 1 0;
-  justify-content: flex-start;
-  padding-inline-start: 0.375rem;
-  border-inline-start: 1px solid var(--border);
-}
-
-.app-header__center--sections:empty {
-  border: 0;
-  padding: 0;
-}
-
-.app-header__module-nav {
-  padding-inline: 0.5rem;
-  border-inline-end: 1px solid var(--border);
-}
-
-.app-header__inner:has(.app-header__module-nav:not(:empty))
-  :is(.app-context__crumb, .app-context__sep) {
-  display: none;
 }
 
 .app-header__actions {
@@ -262,9 +228,7 @@
   outline-offset: -2px;
 }
 
-.app-header__page-actions:empty,
-.app-header__module-nav:empty,
-.app-header__subbar:empty {
+.app-header__page-actions:empty {
   display: none;
 }
 
@@ -282,32 +246,6 @@
 
 .app-header[data-surface='landing'] .auth-button--signin:hover {
   background: var(--panel2, var(--surface-2));
-}
-
-.app-header__subbar {
-  border-top: 1px solid var(--studio-line);
-  background: var(--surface);
-  min-inline-size: 0;
-}
-
-/* A page's own bar (AppHeaderPageBar): flat and full width. Its strips scroll
-   sideways themselves; the bar does not clip, so a page's popovers still open. */
-.app-header-pagebar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-inline-size: 0;
-  min-block-size: var(--studio-toolbar-h);
-  padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
-}
-
-.app-header-pagebar > * {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-}
-
-.app-header-pagebar + .app-header-pagebar {
-  border-top: 1px solid color-mix(in oklab, var(--edge, var(--border)) 60%, transparent);
 }
 
 /* Navigation sheet for routes without the workspace drawer */
@@ -807,28 +745,9 @@
   .app-header__inner:has([data-header-icon-action]) .app-header__actions {
     grid-column: 3;
   }
-
-  .app-header__inner:has(.app-header__module-nav:not(:empty)) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .app-header__inner:has(.app-header__module-nav:not(:empty)) .app-header__actions {
-    grid-column: -2;
-  }
 }
 
 @media (max-width: 767px) {
-  .app-header__inner:has(.app-header__module-nav:not(:empty))
-    .app-header__left:has(.app-header__nav-toggle)
-    .app-header__brand:not(:only-child) {
-    display: none;
-  }
-
-  .app-header__module-nav {
-    border: 0;
-    padding: 0;
-  }
-
   .app-header .studio-path-divider {
     display: none;
   }
@@ -845,13 +764,11 @@
     gap: 0.125rem;
   }
 
-  .app-header__left:has(.app-context) .app-header__brand .brand-wordmark,
   .app-header__back span {
     display: none;
   }
 
-  .app-header[data-workspace] .app-header__brand,
-  .app-header__left:has(.app-context) .app-header__brand {
+  .app-header[data-workspace] .app-header__brand {
     justify-content: center;
     min-inline-size: var(--app-header-control);
   }
@@ -868,7 +785,7 @@
 }
 
 @media (max-width: 430px) {
-  .app-header__left:has(.app-header__nav-toggle):has(.app-context, .app-header__location)
+  .app-header__left:has(.app-header__nav-toggle):has(.app-header__location)
     .app-header__brand:not(:only-child) {
     display: none;
   }

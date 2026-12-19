@@ -31,10 +31,7 @@ export function InnerSideMenu({
     <nav
       aria-label={label}
       data-slot="inner-side-menu"
-      className={cn(
-        'flex min-h-0 min-w-0 flex-col gap-2 bg-surface-75 py-2 text-ink',
-        className,
-      )}
+      className={cn('flex min-h-0 min-w-0 flex-col gap-2 bg-surface-75 py-2 text-ink', className)}
       {...props}
     >
       {children}
@@ -61,10 +58,7 @@ export function InnerSideBarTitle({
   );
 }
 
-export function InnerSideBarFilters({
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) {
+export function InnerSideBarFilters({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       data-slot="inner-sidebar-filters"
@@ -74,8 +68,10 @@ export function InnerSideBarFilters({
   );
 }
 
-export interface InnerSideBarFilterSearchInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
+export interface InnerSideBarFilterSearchInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'type'
+> {
   readonly isLoading?: boolean | undefined;
   readonly onClear?: (() => void) | undefined;
   readonly label?: string | undefined;
@@ -85,14 +81,7 @@ export const InnerSideBarFilterSearchInput = forwardRef<
   HTMLInputElement,
   InnerSideBarFilterSearchInputProps
 >(function InnerSideBarFilterSearchInput(
-  {
-    isLoading = false,
-    onClear,
-    label = 'Filter items',
-    className,
-    value,
-    ...props
-  },
+  { isLoading = false, onClear, label = 'Filter items', className, value, ...props },
   ref,
 ) {
   const inputId = useId();
@@ -171,7 +160,11 @@ export function InnerSideMenuCollapsible({
   };
 
   return (
-    <div data-slot="inner-side-menu-collapsible" className={cn('w-full px-1.5', className)} {...props}>
+    <div
+      data-slot="inner-side-menu-collapsible"
+      className={cn('w-full px-1.5', className)}
+      {...props}
+    >
       <div className="flex items-center justify-between gap-1">
         <button
           type="button"
@@ -226,7 +219,9 @@ export interface InnerSideMenuItemProps {
   readonly id?: string | undefined;
   readonly tabIndex?: number | undefined;
   readonly onKeyDown?: ButtonHTMLAttributes<HTMLButtonElement>['onKeyDown'];
-  readonly linkProps?: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'className'> | undefined;
+  readonly linkProps?:
+    | Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'className'>
+    | undefined;
 }
 
 /** 28px Studio sidebar row with active left accent rail (`w-0.5 bg-accent`) and hover/selected stepping. */
@@ -250,9 +245,7 @@ export function InnerSideMenuItem({
   const baseClass = cn(
     focusRing,
     'group relative flex min-h-7 w-full items-center justify-between gap-2 rounded-[var(--studio-control,6px)] ps-2.5 pe-2 text-start text-xs font-medium transition-colors pointer-coarse:min-h-11',
-    active
-      ? 'bg-selection text-ink'
-      : 'text-ink2 hover:bg-surface-200 hover:text-ink',
+    active ? 'bg-selection text-ink' : 'text-ink2 hover:bg-surface-200 hover:text-ink',
     disabled && 'pointer-events-none opacity-50',
     className,
   );

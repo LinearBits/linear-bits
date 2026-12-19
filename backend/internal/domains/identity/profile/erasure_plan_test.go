@@ -590,9 +590,9 @@ func TestEraseProfileDataDeletesRoomBodiesBeforeTheRowsThatNameThem(t *testing.T
 	// Every kind of document name must be derived from the person's own rows.
 	flat := strings.Join(strings.Fields(rec.statements[bodies]), " ")
 	for _, want := range []string{
-		"select room_code from crm_ops.collab_boards where owner_profile_id = $1",
+		"select cb.room_code from crm_ops.collab_boards cb where cb.owner_profile_id = $1",
 		"select 'interview:' || id::text from public.interview_sessions where owner_profile_id = $1",
-		"select personal_room_code from public.profiles where id = $1",
+		"select p.personal_room_code from public.profiles p where p.id = $1",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("the room-body delete does not select %q:\n  %s", want, flat)

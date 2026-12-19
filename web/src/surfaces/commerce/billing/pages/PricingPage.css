@@ -204,7 +204,7 @@
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 0.7rem;
+  border-radius: var(--mk-r-md);
   background: var(--mk-paper);
   color: var(--mk-amber);
   font-size: var(--mk-fs-body-lg);
@@ -242,6 +242,7 @@
   border-radius: var(--mk-r-sm);
   background: var(--mk-cta);
   color: var(--mk-cta-ink);
+  box-shadow: var(--surface-rim);
   font-size: var(--mk-fs-sm);
   font-weight: 700;
   cursor: pointer;
@@ -298,8 +299,9 @@
   max-width: 55rem;
   margin-inline: auto;
   border: 1px solid var(--mk-line);
-  border-radius: 0.5rem;
+  border-radius: var(--mk-r-md);
   background: var(--mk-paper);
+  box-shadow: var(--surface-rim);
 }
 
 .pxp-compare > summary {
@@ -320,17 +322,23 @@
 }
 
 .pxp-compare > summary::after {
-  content: '+';
+  content: '';
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
   margin-left: auto;
-  color: var(--mk-ink-3);
-  font-size: var(--mk-fs-lede);
-  font-weight: 600;
-  line-height: 1;
+  margin-right: 0.15rem;
+  border-right: 1.75px solid var(--mk-ink-3);
+  border-bottom: 1.75px solid var(--mk-ink-3);
+  transform: translateY(-0.12rem) rotate(45deg);
+  transition:
+    transform var(--mk-fast) var(--mk-ease),
+    border-color var(--mk-fast) var(--mk-ease);
 }
 
 .pxp-compare[open] > summary::after {
-  content: '–';
-  color: var(--mk-cta);
+  border-color: var(--mk-cta);
+  transform: translateY(0.12rem) rotate(-135deg);
 }
 
 .pxp-compare > summary:focus-visible {
@@ -530,7 +538,8 @@
 .pxp-faq {
   background: var(--mk-paper);
   border: 1px solid var(--mk-line);
-  border-radius: 0.5rem;
+  border-radius: var(--mk-r-md);
+  box-shadow: var(--surface-rim);
 }
 
 .pxp-faq details {
@@ -568,21 +577,23 @@
 }
 
 .pxp-faq summary::after {
-  content: '+';
+  content: '';
   flex: none;
-  color: var(--mk-ink-3);
-  font-size: var(--mk-fs-lede);
-  font-weight: 600;
-  line-height: 1;
+  align-self: center;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.15rem;
+  border-right: 1.75px solid var(--mk-ink-3);
+  border-bottom: 1.75px solid var(--mk-ink-3);
+  transform: translateY(-0.12rem) rotate(45deg);
   transition:
     transform var(--mk-fast) var(--mk-ease),
-    color var(--mk-fast) var(--mk-ease);
+    border-color var(--mk-fast) var(--mk-ease);
 }
 
 .pxp-faq details[open] summary::after {
-  content: '–';
-  color: var(--mk-cta);
-  transform: rotate(180deg);
+  border-color: var(--mk-cta);
+  transform: translateY(0.12rem) rotate(-135deg);
 }
 
 .pxp-faq summary:focus-visible {
@@ -608,12 +619,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pxp-faq details,
+  .pxp-compare > summary::after,
   .pxp-faq summary::after,
   .pxp-status__action {
     transition: none;
   }
 
   .pxp-status__action:active,
+  .pxp-compare[open] > summary::after,
   .pxp-faq details[open] summary::after {
     transform: none;
   }
@@ -621,15 +634,15 @@
 
 /* Footer ------------------------------------------------------------------ */
 
-/* The shared LandingSiteFooter is Tailwind-token driven; here it is the
-   mock's navy footer, so redefine the app tokens it reads inside the wrapper
-   (mirrors `.lp-footer` on `/` — landing.css is not shared with this route). */
+/* The shared LandingSiteFooter is Tailwind-token driven; here it uses the
+   neutral charcoal Studio footer palette, redefining the app tokens it reads
+   inside the wrapper (landing.css is not shared with this route). */
 .pxp-footer {
   --studio: var(--mk-dark);
   --surface: var(--mk-dark);
   --border: var(--mk-cite-rule);
   --border-default: var(--mk-cite-rule);
-  --text: #ffffff;
+  --text: var(--mk-card-ink);
   --text-2: var(--mk-cite-ink);
   --text-3: var(--mk-cite-ink-2);
   --foreground-light: var(--mk-cite-ink);

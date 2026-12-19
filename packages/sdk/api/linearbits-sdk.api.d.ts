@@ -977,9 +977,9 @@ export declare function localHourOf(date: Date): {
  * written.
  */
 export declare function localDayOf(value: unknown): string | null;
-/** Axis label: the weekday in a short window, the date in a long one. */
+/** Axis label: the weekday in a short window, the date in a long one. `''` when not a day. */
 export declare function dayAxisLabel(day: string, windowDays: number): string;
-/** "Tue, Nov 24, 2026" for tooltips and the chart's data table. */
+/** "Tue, Nov 24, 2026" for tooltips and the chart's data table. `''` when not a day. */
 export declare function dayLongLabel(day: string): string;
 /** "Nov 18, 2026" for one day in a list or a record. */
 export declare function dayMediumLabel(day: string): string;

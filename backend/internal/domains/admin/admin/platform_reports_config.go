@@ -194,10 +194,10 @@ func (h *Handler) platformReportViewForRun(ctx context.Context, runID int64) (pl
 		view.StatusURL = fmt.Sprintf("/api/admin/platform-reports/daily/runs/%d", runID)
 	}
 	var storedStatus string
-	selectedRun := `select * from public.admin_platform_report_runs order by created_at desc, id desc limit 1`
+	selectedRun := `select id, created_at, started_at, status, delivered_count, recipient_count, last_error from public.admin_platform_report_runs order by created_at desc, id desc limit 1`
 	var args []any
 	if runID > 0 {
-		selectedRun = `select * from public.admin_platform_report_runs where id=$1`
+		selectedRun = `select id, created_at, started_at, status, delivered_count, recipient_count, last_error from public.admin_platform_report_runs where id=$1`
 		args = append(args, runID)
 	}
 	err = h.db.Pool().QueryRow(ctx, `

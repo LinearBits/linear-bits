@@ -49,7 +49,7 @@ import {
 import { currentAdminEnvironment, type AdminEnvironment } from './adminEnvironment';
 import { KeyboardShortcutsDialog, openAdminKeyboardShortcuts } from './KeyboardShortcutsDialog';
 import { cn } from '@admin/lib/cn';
-import { AdminAppLauncher, AdminModeSwitcher, AdminSectionMenu } from './AdminHeaderNavigation';
+import { AdminAppLauncher, AdminModeSwitcher } from './AdminHeaderNavigation';
 
 type AdminNavigationProps = {
   email: string;
@@ -593,13 +593,6 @@ export function AdminShell() {
             <AdminAppLauncher />
             <span aria-hidden className="studio-path-divider hidden sm:block" />
             <EnvironmentChip environment={environment} />
-            <AdminSectionMenu
-              key={location.pathname}
-              active={recordable}
-              modules={visibleModules}
-              isOverview={isOverview}
-              canOpenOverview={role === 'owner'}
-            />
           </div>
           <AdminSearchButton />
         </header>

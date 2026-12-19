@@ -7,8 +7,36 @@ import type { useWorkspaceNavigation } from '@/store/workspace';
 
 export type LoadedExtensionNav = ReturnType<typeof useLoadedExtensionNavItems>[number];
 
+export type NavBuildNavigation = Pick<
+  ReturnType<typeof useWorkspaceNavigation>,
+  | 'route'
+  | 'hubPage'
+  | 'problemFocused'
+  | 'enterLearn'
+  | 'enterBrowse'
+  | 'enterCourseMap'
+  | 'enterTech'
+  | 'enterMemory'
+  | 'enterPlans'
+  | 'enterDojo'
+  | 'enterMobile'
+  | 'enterInterviews'
+  | 'enterCertifications'
+  | 'enterScratch'
+  | 'enterAnalytics'
+  | 'enterCalendly'
+  | 'enterArticles'
+  | 'enterExperiments'
+  | 'enterAnimationHub'
+  | 'enterAdmin'
+  | 'enterProfile'
+  | 'enterPricing'
+  | 'enterAbout'
+  | 'navigateToAppUrl'
+>;
+
 export interface NavBuildContext {
-  nav: ReturnType<typeof useWorkspaceNavigation>;
+  nav: NavBuildNavigation;
   navGate: (id: NavGatedItemId) => boolean;
   gate: ReturnType<typeof useFeatureGate>;
   learnEnabled: boolean;
@@ -53,21 +81,26 @@ export function settledNavIdForRoute({
   // never cleared and stayed lit after leaving for an unmapped route.
   if (route === 'analytics') return 'analytics';
   if (route === 'plans' || (route === 'workspace' && inHub('plans'))) return 'plans';
-  if (route === 'learn-memory') return 'memory';
+  if (route === 'learn-memory') {
+    return pathname.includes('/code-to-pattern') ? 'code-to-pattern' : 'memory';
+  }
   if (route === 'tech') return 'tech';
   if (route === 'articles') return 'articles';
   if (route === 'mobile') return 'swipe';
   if (route === 'workspace' && inHub('gallery')) return 'library';
   if (onMap) return 'course-map';
   if (route === 'dojo') return 'dojo';
-  if (route === 'tech') return 'tech';
   if (route === 'experiments') return 'experiments';
   if (route === 'animation-hub') return 'animation-hub';
+  if (
+    route === 'interviews' &&
+    (pathname === '/interviews/scheduling' || pathname.startsWith('/interviews/scheduling/'))
+  ) {
+    return 'calendly';
+  }
   if (route === 'interviews' || route === 'interview') return 'interviews';
   if (route === 'jobs') return 'jobs';
-  if (route === 'calendly') return 'calendly';
   if (route === 'profile') return 'profile';
-  if (route === 'store') return 'store';
   if (route === 'pricing') return 'pricing';
   if (route === 'about') return 'about';
   // Without these the settled id stayed null between a problem page and ERP

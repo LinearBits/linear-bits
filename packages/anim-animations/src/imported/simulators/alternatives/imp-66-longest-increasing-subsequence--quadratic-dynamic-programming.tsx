@@ -204,7 +204,16 @@ function View({ frame, previousFrame }: PluginViewProps<QuadState>) {
                         : s.i !== null && index > s.i
                           ? 'is-dim'
                           : '';
-              return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+              return (
+                <Cell
+                  key={index}
+                  i={index}
+                  value={value}
+                  tone={tone}
+                  prev={replaced[index]}
+                  indexOutside
+                />
+              );
             })}
           </Cells>
         </Track>

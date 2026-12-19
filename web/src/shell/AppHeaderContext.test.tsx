@@ -5,12 +5,10 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   AppHeaderActions,
-  AppHeaderPageBar,
   AppHeaderProvider,
   useAppHeader,
   useAppHeaderActionHostRefs,
-  useAppHeaderModuleNavClaimed,
-  useAppHeaderPageBarInHeader,
+  useAppHeaderActionsAvailable,
   useAppHeaderState,
 } from './AppHeaderContext';
 
@@ -66,53 +64,24 @@ describe('AppHeaderProvider', () => {
     expect(pageRenders).toBe(2);
   });
 
-  it('attaches a page bar under the header without taking the app tabs', () => {
-    function Subbar() {
-      const { setPageBarHost: setHost } = useAppHeaderActionHostRefs();
-      const claimed = useAppHeaderModuleNavClaimed();
-      return <div data-testid="subbar" data-claimed={claimed} ref={setHost} />;
+  it('reports whether the header actions host is available', () => {
+    function ActionsProbe() {
+      const available = useAppHeaderActionsAvailable();
+      return <span data-testid="avail">{String(available)}</span>;
     }
-    function Bar() {
-      const inHeader = useAppHeaderPageBarInHeader();
-      return (
-        <AppHeaderPageBar className="page-tokens">
-          <button type="button">{inHeader ? 'In header' : 'In place'}</button>
-        </AppHeaderPageBar>
-      );
-    }
-    render(
+    const { rerender } = render(
       <AppHeaderProvider>
-        <Subbar />
-        <Bar />
+        <ActionsProbe />
       </AppHeaderProvider>,
     );
-
-    const subbar = screen.getByTestId('subbar');
-    const button = screen.getByRole('button', { name: 'In header' });
-    expect(subbar.contains(button)).toBe(true);
-    expect(button.parentElement?.className).toBe('app-header-pagebar page-tokens');
-    expect(subbar.dataset.claimed).toBe('false');
-  });
-
-  it('keeps a page bar in place without a header', () => {
-    function Bar() {
-      const inHeader = useAppHeaderPageBarInHeader();
-      return (
-        <div data-testid="page">
-          <AppHeaderPageBar>
-            <button type="button">{inHeader ? 'In header' : 'In place'}</button>
-          </AppHeaderPageBar>
-        </div>
-      );
-    }
-    render(
+    expect(screen.getByTestId('avail').textContent).toBe('false');
+    rerender(
       <AppHeaderProvider>
-        <Bar />
+        <HeaderProbe />
+        <ActionsProbe />
       </AppHeaderProvider>,
     );
-    expect(
-      screen.getByTestId('page').contains(screen.getByRole('button', { name: 'In place' })),
-    ).toBe(true);
+    expect(screen.getByTestId('avail').textContent).toBe('true');
   });
 
   it('still requires the provider', () => {

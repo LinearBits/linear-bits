@@ -98,9 +98,7 @@ export function makeQuizPanel(quiz: QuizQuestion[], config: QuizConfig = {}) {
     // under the learner mid-question.
     const questions = useMemo(
       () =>
-        config.shuffle
-          ? shuffled(quiz).map((q) => ({ ...q, choices: shuffled(q.choices) }))
-          : quiz,
+        config.shuffle ? shuffled(quiz).map((q) => ({ ...q, choices: shuffled(q.choices) })) : quiz,
       [],
     );
     const q = questions[i];

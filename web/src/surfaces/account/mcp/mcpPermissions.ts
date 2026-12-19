@@ -160,7 +160,15 @@ export function permissionSummary(scopes: readonly string[]): string {
 
 export function permissionChoices(
   scope: string,
-  supported: readonly string[] = ['learn:read', 'workspace:read', 'jobs:read', 'jobs:write'],
+  supported: readonly string[] = [
+    'learn:read',
+    'learn:write',
+    'workspace:read',
+    'workspace:write',
+    'erp:read',
+    'jobs:read',
+    'jobs:write',
+  ],
 ) {
   const requested = new Set(
     scope

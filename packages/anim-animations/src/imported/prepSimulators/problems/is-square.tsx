@@ -249,7 +249,10 @@ function View({ frame, previousFrame }: PluginViewProps<IsSquareState>) {
         : move === 'PICK'
           ? `side ${s.side ?? '—'} · diag ${s.diag ?? '—'}`
           : move === 'COUNT'
-            ? fit(`tally ${s.counts.map(([v, c]) => `${v}×${c}`).join(' · ')}`, `${s.counts.length} distinct d²`)
+            ? fit(
+                `tally ${s.counts.map(([v, c]) => `${v}×${c}`).join(' · ')}`,
+                `${s.counts.length} distinct d²`,
+              )
             : check === 3
               ? `${s.side ?? '—'} ${s.distinctOk ? '≠' : '='} ${s.diag ?? '—'} ${mark(s.distinctOk)}`
               : check === 2 && s.diag !== null
@@ -269,7 +272,8 @@ function View({ frame, previousFrame }: PluginViewProps<IsSquareState>) {
   const points: RowCell[] = s.points.map((p, index) => {
     let tone: Tone | '' = '';
     if (s.done && !degenerate) tone = s.result ? 'good' : '';
-    else if (degenerate) tone = index === 0 || (zeroAt >= 0 && PAIR_INDICES[zeroAt]![1] === index) ? 'bad' : '';
+    else if (degenerate)
+      tone = index === 0 || (zeroAt >= 0 && PAIR_INDICES[zeroAt]![1] === index) ? 'bad' : '';
     else if (pair && move === 'DIST' && (index === pair[0] || index === pair[1])) tone = 'look';
     return { value: `(${p.x},${p.y})`, index: PT_NAME[index] ?? `p${index + 1}`, tone };
   });
@@ -315,11 +319,22 @@ function View({ frame, previousFrame }: PluginViewProps<IsSquareState>) {
     move !== 'CHECK'
       ? null
       : check === 3
-        ? { k: `${s.side ?? '—'} ≠ ${s.diag ?? '—'}`, state: s.distinctOk ? ('hit' as const) : ('miss' as const) }
+        ? {
+            k: `${s.side ?? '—'} ≠ ${s.diag ?? '—'}`,
+            state: s.distinctOk ? ('hit' as const) : ('miss' as const),
+          }
         : check === 2 && s.diag !== null
-          ? { k: s.diag, state: s.diagOk ? ('hit' as const) : ('miss' as const), note: `×${countOf(s.diag)} · need 2` }
+          ? {
+              k: s.diag,
+              state: s.diagOk ? ('hit' as const) : ('miss' as const),
+              note: `×${countOf(s.diag)} · need 2`,
+            }
           : check === 1 && s.side !== null
-            ? { k: s.side, state: s.sideOk ? ('hit' as const) : ('miss' as const), note: `×${countOf(s.side)} · need 4` }
+            ? {
+                k: s.side,
+                state: s.sideOk ? ('hit' as const) : ('miss' as const),
+                note: `×${countOf(s.side)} · need 4`,
+              }
             : null;
   return (
     <ArrayCanvas
@@ -355,7 +370,12 @@ function View({ frame, previousFrame }: PluginViewProps<IsSquareState>) {
           v: n,
           pips: n,
           tone: tileTone(d),
-          tag: s.side !== null && d === s.side ? 'side' : s.diag !== null && d === s.diag ? 'diag' : undefined,
+          tag:
+            s.side !== null && d === s.side
+              ? 'side'
+              : s.diag !== null && d === s.diag
+                ? 'diag'
+                : undefined,
         }))}
       />
     </ArrayCanvas>
@@ -390,14 +410,6 @@ function Inspector({ frame }: InspectorProps<IsSquareState>) {
 
 export const manifestId = 'prep-intervals-is-square';
 export const title = 'Is square';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-intervals-is-square');
 export const simulator: ProblemSimulator = {

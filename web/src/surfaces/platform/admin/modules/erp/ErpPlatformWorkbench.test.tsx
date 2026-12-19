@@ -10,7 +10,8 @@ import { AdminNavigationGuard, GuardedLink } from '@admin/shell/navigationGuard'
 
 const mocks = vi.hoisted(() => ({
   runtime: { state: 'running' } as
-    { state: 'running' | 'checking' } | { state: 'offline'; reason: 'disabled' | 'not-mounted' },
+    | { state: 'running' | 'checking' }
+    | { state: 'offline'; reason: 'disabled' | 'not-mounted' },
   profile: {
     id: 'owner-1',
     email: 'owner@linearbits.com',

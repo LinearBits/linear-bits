@@ -106,6 +106,9 @@ type JoinOptions struct {
 	// joiner with (a member the room's owner removed, a closed board). The
 	// joiner is told it and never enters the room.
 	Refusal string
+	// Locked seeds a newly created board room as locked until the host
+	// publishes a v1 state envelope.
+	Locked bool
 }
 
 // quotaKeys names whose room quota a room opened by this join counts
@@ -198,6 +201,10 @@ func (h *Hub) roomFor(code string, pid string, opts JoinOptions) (*room, string)
 		}
 		r = newRoom(size, &h.retained, h.retainedLimit)
 		r.owner = owner
+		if opts.Locked {
+			r.locked = true
+			r.lockKnown = true
+		}
 		r.quota = quota
 		for _, key := range quota {
 			h.roomsBy[key]++
@@ -243,6 +250,7 @@ func (h *Hub) deleteIfStillEmpty(code string, r *room) {
 	r.dead = true
 	r.retained.Add(-int64(len(r.state)))
 	r.state = nil
+	r.sessionEnvelope = nil
 	delete(h.rooms, code)
 	for _, key := range r.quota {
 		if h.roomsBy[key]--; h.roomsBy[key] <= 0 {
@@ -261,6 +269,14 @@ func (h *Hub) Relay(code string, from Sender, d json.RawMessage) (throttled bool
 	return r.relay(from, d)
 }
 
+func (h *Hub) relayPrevalidated(code string, from Sender, d json.RawMessage, tags relayTags) (throttled bool) {
+	r := h.getRoom(code)
+	if r == nil {
+		return false
+	}
+	return r.relayWithTags(from, d, tags, true)
+}
+
 // RelayToHost forwards d to the room's host alone, tagged with the sender. A
 // frame from the host itself goes nowhere.
 func (h *Hub) RelayToHost(code string, from Sender, d json.RawMessage) (throttled bool) {
@@ -271,14 +287,26 @@ func (h *Hub) RelayToHost(code string, from Sender, d json.RawMessage) (throttle
 	return r.relayToHost(from, d)
 }
 
+func (h *Hub) relayToHostPrevalidated(code string, from Sender, d json.RawMessage, tags relayTags) (throttled bool) {
+	r := h.getRoom(code)
+	if r == nil {
+		return false
+	}
+	return r.relayToHostWithTags(from, d, tags, true)
+}
+
 // SetState stores the shared room state and broadcasts it to EVERYONE in the
 // room, including the sender. Only the host may publish shared state.
 func (h *Hub) SetState(code string, from Sender, d json.RawMessage) {
+	h.setState(code, from, d, false)
+}
+
+func (h *Hub) setState(code string, from Sender, d json.RawMessage, prevalidated bool) {
 	r := h.getRoom(code)
 	if r == nil {
 		return
 	}
-	if changed, host, locked := r.setState(from, d); changed && h.onPolicy != nil {
+	if changed, host, locked := r.setStateEncoded(from, d, prevalidated); changed && h.onPolicy != nil {
 		h.onPolicy(code, host, locked)
 	}
 }
@@ -332,10 +360,24 @@ func (h *Hub) EjectOthers(code, keep string) int {
 	return n
 }
 
+func (h *Hub) lookupRoom(code string) (string, *room) {
+	if r := h.getRoom(code); r != nil {
+		return code, r
+	}
+	norm := NormalizeRoomCode(code)
+	if norm != "" && norm != code {
+		if r := h.getRoom(norm); r != nil {
+			return norm, r
+		}
+	}
+	return code, nil
+}
+
 // EjectByPID closes every connection in room code whose stable pid matches,
-// regardless of who asked (used by REST kick after admission is revoked).
+// regardless of who asked (used by REST kick after admission is revoked), and
+// bans the pid from the live room so a racing WS join cannot slip back in.
 func (h *Hub) EjectByPID(code, pid string) bool {
-	r := h.getRoom(code)
+	code, r := h.lookupRoom(code)
 	if r == nil {
 		return false
 	}
@@ -344,6 +386,56 @@ func (h *Hub) EjectByPID(code, pid string) bool {
 		h.deleteIfStillEmpty(code, r)
 	}
 	return ok
+}
+
+// Unban lifts a live room ban when a host re-approves a previously kicked peer.
+func (h *Hub) Unban(code, pid string) {
+	_, r := h.lookupRoom(code)
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	r.removeBanLocked(pid)
+	r.removeBanLocked(GuestPID(pid))
+	r.mu.Unlock()
+}
+
+// SeatZeroOccupied reports whether a live room currently has a connection in
+// seat 0 (even a pid-less guest).
+func (h *Hub) SeatZeroOccupied(code string) (pid string, occupied, live bool) {
+	_, r := h.lookupRoom(code)
+	if r == nil {
+		return "", false, false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.dead {
+		return "", false, false
+	}
+	if len(r.players) == 0 {
+		return "", false, true
+	}
+	return r.pids[0], r.players[0] != nil, true
+}
+
+// Close disconnects every active peer across all rooms during graceful server
+// shutdown so clients receive a clean close rather than a hard socket drop.
+func (h *Hub) Close() {
+	h.mu.RLock()
+	rooms := make([]*room, 0, len(h.rooms))
+	for _, r := range h.rooms {
+		rooms = append(rooms, r)
+	}
+	h.mu.RUnlock()
+	for _, r := range rooms {
+		r.mu.Lock()
+		targets := r.everyone()
+		r.dead = true
+		r.mu.Unlock()
+		for _, s := range targets {
+			s.Close()
+		}
+	}
 }
 
 // HostPID reports the stable pid that holds the host seat of a live room, and
@@ -388,8 +480,8 @@ func (h *Hub) RoomAccess(code, pid string) (host string, spectator bool, state j
 		host = r.pids[0]
 	}
 	spectator = r.spectatorPidIndex(pid) >= 0
-	if session, ok := envelopeSessionRaw(r.state); ok {
-		state = json.RawMessage(`{"v":1,"session":` + string(session) + `}`)
+	if len(r.sessionEnvelope) > 0 {
+		state = append(json.RawMessage(nil), r.sessionEnvelope...)
 	}
 	return host, spectator, state, true
 }
@@ -414,12 +506,13 @@ func GuestPID(token string) string {
 // FreshCode returns a room code not currently in use. Codes avoid
 // easily-confused characters so they read cleanly on a phone screen.
 func (h *Hub) FreshCode() string {
-	for {
+	for i := 0; i < 64; i++ {
 		code := randomCode(freshCodeLength)
 		if h.getRoom(code) == nil {
 			return code
 		}
 	}
+	return randomCode(freshCodeLength)
 }
 
 const (
@@ -463,8 +556,8 @@ func NormalizeRoomCode(input string) string {
 func randomCode(n int) string {
 	b := make([]byte, n)
 	if _, err := rand.Read(b); err != nil {
-		// crypto/rand should never fail; fall back to a fixed-but-valid code.
-		return "ROOM"
+		// crypto/rand should never fail; fall back to characters in codeAlphabet.
+		return "ABCDEFGHJKLM"[:min(n, 12)]
 	}
 	out := make([]byte, n)
 	for i, x := range b {

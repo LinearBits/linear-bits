@@ -1,5 +1,5 @@
-site_name: Linear Pad Documentation
-site_description: Developer guides, source maps, and reference documentation for Linear Pad.
+site_name: LinearBits Documentation
+site_description: Developer guides, source maps, and reference documentation for LinearBits.
 site_author: Ahmed Abdelmaaboud
 site_url: !ENV [LINEAR_DOCS_SITE_URL, 'http://127.0.0.1:8124/']
 repo_url: https://github.com/LinearBits/linear-bits

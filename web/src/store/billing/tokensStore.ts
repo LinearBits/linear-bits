@@ -109,6 +109,16 @@ export function useTokensStore(accountKey: string | null): TokensSnapshot {
   return accountKey && current.accountKey === accountKey ? current : IDLE;
 }
 
+/** Narrow selector for access gates so balance/status updates do not re-render list rows. */
+export function useTokensUnlimitedStore(accountKey: string | null): boolean {
+  return useSyncExternalStore(
+    subscribeTokens,
+    () =>
+      accountKey && snapshot.accountKey === accountKey ? Boolean(snapshot.state?.unlimited) : false,
+    () => false,
+  );
+}
+
 async function load(
   accountKey: string,
   forGeneration: number,

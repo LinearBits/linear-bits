@@ -144,7 +144,11 @@ function View({ frame, compact }: PluginViewProps<PrintFromEndState>) {
         <>
           <RailStack label="call stack" items={stackItems} topLabel="top" />
           {s.out.length > 0 && (
-            <RailResult label="out" value={`[${s.out.join(', ')}]`} tone={s.done ? 'good' : 'accent'} />
+            <RailResult
+              label="out"
+              value={`[${s.out.join(', ')}]`}
+              tone={s.done ? 'good' : 'accent'}
+            />
           )}
         </>
       }
@@ -174,15 +178,6 @@ function Inspector({ frame }: InspectorProps<PrintFromEndState>) {
 
 export const manifestId = 'prep-linked-lists-print-from-end';
 export const title = 'Print from end';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-print-from-end');
 export const simulator: ProblemSimulator = {

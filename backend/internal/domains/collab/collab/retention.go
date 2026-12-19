@@ -106,18 +106,29 @@ delete from public.yjs_documents
 where ctid = any (array(
   select doc.ctid from public.yjs_documents doc
   where doc.updated_at < $1
-    and doc.name not in (
-      select $3 || session.id::text from public.interview_sessions session
-      where session.purpose = 'study'
-      union all
-      select session.room_code from public.interview_sessions session
-      where session.purpose = 'study' and session.room_code is not null
-      union all
-      select cb.room_code from crm_ops.collab_boards cb
-      where cb.board_kind = 'canvas' and cb.archived_at is null and cb.room_code is not null
-      union all
-      select p.personal_room_code from public.profiles p
-      where p.personal_room_code is not null
+    and not exists (
+      select 1 from public.interview_sessions session
+      where (session.purpose = 'study' or session.status = 'active')
+        and doc.name = $3 || session.id::text
+    )
+    and not exists (
+      select 1 from public.interview_sessions session
+      where (session.purpose = 'study' or session.status = 'active')
+        and session.room_code = doc.name
+    )
+    and not exists (
+      select 1 from crm_ops.appointments appt
+      join public.interview_sessions session on session.id = appt.interview_session_id
+      where appt.status = 'confirmed' and appt.ends_at >= now()
+        and (doc.name = $3 || session.id::text or session.room_code = doc.name)
+    )
+    and not exists (
+      select 1 from crm_ops.collab_boards cb
+      where cb.board_kind = 'canvas' and cb.room_code = doc.name
+    )
+    and not exists (
+      select 1 from public.profiles p
+      where p.personal_room_code = doc.name
     )
   order by doc.updated_at
   limit $2

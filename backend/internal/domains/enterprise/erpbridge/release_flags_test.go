@@ -21,6 +21,7 @@ import (
 // behavior fails tests immediately.
 var erpBridgeRoutePolicy = map[string]string{
 	"GET /api/erp/status":                             "open",
+	"GET /api/erp/host-context":                       "closed",
 	"GET /api/erp/workspaces":                         "closed",
 	"POST /api/erp/workspaces":                        "closed",
 	"POST /api/erp/invitations/accept":                "closed",

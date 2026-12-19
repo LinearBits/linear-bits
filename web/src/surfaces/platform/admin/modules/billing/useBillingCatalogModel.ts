@@ -44,7 +44,8 @@ import { type CatalogDraftKind } from './billingCatalogDrafts';
 
 /** A mutation's outcome, plus the catalog the post-write reload returned. */
 type CatalogMutation =
-  { ok: true; data: unknown; catalog: AdminBillingCatalog | null } | { ok: false };
+  | { ok: true; data: unknown; catalog: AdminBillingCatalog | null }
+  | { ok: false };
 
 /** What a panel reports about itself, so the module can flag and save it. */
 type CatalogSection = {

@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   Brain,
+  BriefcaseBusiness,
   Code2,
   Cpu,
   Layers,
@@ -62,10 +63,29 @@ function primaryGuestAction(pillar: LandingPillar): { label: string; href: strin
   return { label: 'Start learning free', href: '/learn/studio?item=two-sum-sorted' };
 }
 
+function suiteEntriesFor(pillar: LandingPillar): readonly HeaderNavEntry[] {
+  if (pillar === 'jobs' || pillar === 'erp') return [];
+  return [
+    {
+      id: 'linear-jobs',
+      label: 'Linear Jobs',
+      href: '/jobs/overview',
+      icon: BriefcaseBusiness,
+      visible: true,
+    },
+    {
+      id: 'linear-erp',
+      label: 'Linear ERP',
+      href: '/erp/site',
+      icon: Layers,
+      visible: true,
+    },
+  ];
+}
+
 function navEntriesFor(
   pillar: LandingPillar,
   viewer: LandingViewerState,
-  sectionBase: string,
 ): readonly HeaderNavEntry[] {
   if (pillar === 'jobs') {
     return [
@@ -109,16 +129,9 @@ function navEntriesFor(
   }
   return [
     {
-      id: 'technique',
-      label: 'Technique',
-      href: `${sectionBase}#technique`,
-      icon: Brain,
-      visible: true,
-    },
-    {
       id: 'curriculum',
       label: 'Courses',
-      href: `${sectionBase}#curriculum`,
+      href: '/learn/map',
       icon: BookOpen,
       visible: viewer.canOpenLearn,
     },
@@ -137,13 +150,6 @@ function navEntriesFor(
       visible: viewer.canOpenLearn,
     },
     { id: 'tech', label: 'Tech Prep', href: '/learn/tech', icon: Cpu, visible: viewer.canOpenTech },
-    {
-      id: 'pricing',
-      label: 'Pricing',
-      href: `${sectionBase}#pricing`,
-      icon: Sparkles,
-      visible: viewer.billingEnabled && !viewer.isPaidOrStaff,
-    },
   ].filter((entry) => entry.visible);
 }
 
@@ -189,13 +195,8 @@ export function LandingHeader({
   }, [menuOpen]);
 
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
-  const sectionBase =
-    pillar === 'learn'
-      ? '/home'
-      : cleanPath === '/company' || cleanPath.startsWith('/company/')
-        ? '/company'
-        : '/';
-  const navEntries = navEntriesFor(pillar, viewer, sectionBase);
+  const navEntries = navEntriesFor(pillar, viewer);
+  const suiteEntries = suiteEntriesFor(pillar);
   const rootHref = landingHref('/');
   const workspaceAction = primaryWorkspaceAction(pillar);
   const guestAction = primaryGuestAction(pillar);
@@ -234,22 +235,51 @@ export function LandingHeader({
         </a>
 
         <nav aria-label="Primary navigation" className="lb-header__nav">
-          {navEntries.map((item) => {
-            const Icon = item.icon;
-            const href = landingHref(item.href);
-            return (
-              <a
-                key={item.id}
-                href={href}
-                onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
-                className="lb-header__pill"
-                data-nav-link={item.id}
+          <div className="lb-header__group" role="group" aria-label="Learn">
+            {navEntries.map((item) => {
+              const Icon = item.icon;
+              const href = landingHref(item.href);
+              return (
+                <a
+                  key={item.id}
+                  href={href}
+                  onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
+                  className="lb-header__pill"
+                  data-nav-link={item.id}
+                >
+                  <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </a>
+              );
+            })}
+          </div>
+          {suiteEntries.length > 0 && (
+            <>
+              <span className="lb-header__divider" aria-hidden="true" />
+              <div
+                className="lb-header__group lb-header__group--suite"
+                role="group"
+                aria-label="LinearBits suite"
               >
-                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </a>
-            );
-          })}
+                {suiteEntries.map((item) => {
+                  const Icon = item.icon;
+                  const href = landingHref(item.href);
+                  return (
+                    <a
+                      key={item.id}
+                      href={href}
+                      onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
+                      className="lb-header__pill lb-header__pill--suite"
+                      data-nav-link={item.id}
+                    >
+                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </nav>
 
         <div className="lb-header__actions">
@@ -352,6 +382,7 @@ export function LandingHeader({
             className="lb-landing__container lb-header__drawer-inner"
           >
             <div className="lb-header__drawer-links">
+              <p className="lb-header__drawer-heading">Learn</p>
               <a
                 href={rootHref}
                 aria-current={isLearnRoot ? 'page' : undefined}
@@ -381,6 +412,31 @@ export function LandingHeader({
                   </a>
                 );
               })}
+              {suiteEntries.length > 0 && (
+                <>
+                  <p className="lb-header__drawer-heading lb-header__drawer-heading--spaced">
+                    More products
+                  </p>
+                  {suiteEntries.map((item) => {
+                    const Icon = item.icon;
+                    const href = landingHref(item.href);
+                    return (
+                      <a
+                        key={item.id}
+                        href={href}
+                        onClick={(event) => {
+                          setMenuOpen(false);
+                          handleLandingLinkClick(href, event, onNavigate);
+                        }}
+                        className="lb-header__drawer-link lb-header__drawer-link--suite"
+                      >
+                        <Icon className="size-4 shrink-0" aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </a>
+                    );
+                  })}
+                </>
+              )}
             </div>
             {!viewer.loading && (
               <div className="lb-header__drawer-actions">

@@ -248,12 +248,16 @@ func Middleware(next http.Handler) http.Handler {
 			return
 		}
 		route := RequestRoute(r)
+		reqID := strings.TrimSpace(r.Header.Get("X-Request-ID"))
+		if len(reqID) > 128 {
+			reqID = reqID[:128]
+		}
 		CaptureError(&responseError{status: recorder.status, method: r.Method, path: route}, map[string]string{
 			"source":      "http.5xx",
 			"http.route":  route,
 			"http.method": r.Method,
 			"http.status": http.StatusText(recorder.status),
-			"request_id":  r.Header.Get("X-Request-ID"),
+			"request_id":  reqID,
 		})
 	})
 }

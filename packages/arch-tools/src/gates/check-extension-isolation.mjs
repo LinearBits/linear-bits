@@ -8,11 +8,7 @@ const frontendRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const MODULES_DIR = join(frontendRoot, 'src', 'modules');
 export const EXTENSIONS_DIR = MODULES_DIR;
 
-export const ALLOWED_PACKAGES = [
-  '@linearbits/sdk',
-  'react',
-  'lucide-react',
-];
+export const ALLOWED_PACKAGES = ['@linearbits/sdk', 'react', 'lucide-react'];
 export const ALLOWED_TEST_PACKAGES = ['vitest', '@testing-library/react'];
 const IS_TEST_FILE = /(?:\.test\.|\.spec\.)[cm]?[jt]sx?$/;
 
@@ -60,11 +56,14 @@ export function extensionImportViolations(root = MODULES_DIR, options = {}) {
   const allowed = options.allowedPackages ?? ALLOWED_PACKAGES;
   const allowedTest = options.allowedTestPackages ?? ALLOWED_TEST_PACKAGES;
   const excludedModules = new Set(options.excludedModules ?? []);
-  const enforcePureCheck = options.checkPureSdk ?? (existsSync(join(root, '..', '..', 'package.json')) && root.endsWith(`${sep}src${sep}modules`));
+  const enforcePureCheck =
+    options.checkPureSdk ??
+    (existsSync(join(root, '..', '..', 'package.json')) && root.endsWith(`${sep}src${sep}modules`));
   const violations = [];
   for (const entry of moduleFolders(root)) {
     const packDir = join(root, entry);
-    const enforceStrictSdkOnly = !enforcePureCheck || isPureSdkModuleDir(packDir, entry, excludedModules);
+    const enforceStrictSdkOnly =
+      !enforcePureCheck || isPureSdkModuleDir(packDir, entry, excludedModules);
     for (const file of sourceFiles(packDir)) {
       const isTestFile = IS_TEST_FILE.test(file);
       for (const specifier of importSpecifiers(readFileSync(file, 'utf8'))) {
@@ -95,7 +94,10 @@ export function extensionImportViolations(root = MODULES_DIR, options = {}) {
               reason: `imports sibling module "${targetModule}"`,
             });
           }
-        } else if (enforceStrictSdkOnly && !allowedPackage(specifier, allowed, allowedTest, isTestFile)) {
+        } else if (
+          enforceStrictSdkOnly &&
+          !allowedPackage(specifier, allowed, allowedTest, isTestFile)
+        ) {
           violations.push({
             file: where,
             specifier,

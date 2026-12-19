@@ -145,15 +145,6 @@ function Inspector({ frame }: InspectorProps<LeavesState>) {
 export const manifestId = 'prep-trees-print-leaves';
 export const title = 'Print leaves';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-print-leaves');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

@@ -28,7 +28,7 @@ import {
   hasVisiblePublicProblemMemoryRoom,
 } from '@/surfaces/learning/learn/memory-room/entitledProblemMemoryRooms';
 import {
-  PREMIUM_CONTENT,
+  DEPTH_ROOMS,
   PROBLEM_SCENES,
   usePremiumFeature,
 } from '@/surfaces/learning/learn/premium/premiumFeatures';
@@ -246,20 +246,34 @@ async function loadDepthRoomCards(): Promise<readonly LocalAuthorBeastRoomSummar
 
 const NO_LOCAL_PREVIEWS: readonly LocalAuthorBeastRoomSummary[] = [];
 
-export function useMemoryRoomWalk(): HouseMemoryRoomWalk {
+export interface MemoryRoomWalkOptions {
+  /**
+   * Whether to fetch depth-room preview cards. Defaults to `true`. Surfaces
+   * that only need the catalog walk (such as Similar's Code split tab) can
+   * pass `false` to skip loading the authoring modules until rooms are opened.
+   */
+  readonly loadPreviews?: boolean;
+}
+
+export function useMemoryRoomWalk(options?: MemoryRoomWalkOptions): HouseMemoryRoomWalk {
+  const wantsPreviews = options?.loadPreviews ?? true;
   const { catalog } = useCatalog();
   const overlays = useMemoryRoomOverlayVersion();
   const { allowed: scenesAllowed, resolved: scenesResolved } = usePremiumFeature(PROBLEM_SCENES);
-  const { allowed: libraryAllowed, resolved: libraryResolved } = usePremiumFeature(PREMIUM_CONTENT);
-  const loadsPreviews = loadsLocalDepthPreviews(scenesAllowed && libraryAllowed);
+  const { allowed: depthRoomsAllowed, resolved: depthRoomsResolved } =
+    usePremiumFeature(DEPTH_ROOMS);
+  const loadsPreviews =
+    wantsPreviews && loadsLocalDepthPreviews(scenesAllowed && depthRoomsAllowed);
   const [loadedPreviews, setLoadedPreviews] = useState<readonly LocalAuthorBeastRoomSummary[]>([]);
   const [previewsPending, setPreviewsPending] = useState(true);
   const localPreviews = loadsPreviews ? loadedPreviews : NO_LOCAL_PREVIEWS;
   // Until access resolves the viewer may yet walk every room, so a link to one
   // of those rooms waits rather than falls back to door one.
-  const settling = loadsPreviews
-    ? previewsPending
-    : loadsLocalDepthPreviews(true) && !(scenesResolved && libraryResolved);
+  const settling = !wantsPreviews
+    ? false
+    : loadsPreviews
+      ? previewsPending
+      : loadsLocalDepthPreviews(true) && !(scenesResolved && depthRoomsResolved);
 
   useEffect(() => {
     if (!loadsPreviews) return;

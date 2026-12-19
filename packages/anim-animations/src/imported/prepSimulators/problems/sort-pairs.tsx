@@ -161,13 +161,19 @@ function View({ frame, previousFrame }: PluginViewProps<SortPairsState>) {
   const reading = move === 'DEST' ? s.dest.length - 1 : null;
   const scanAt = s.scanKey !== null ? s.keys.indexOf(s.scanKey) : -1;
   // The pair whose value is the scanned key: proof something points at it.
-  const pointedFrom = move === 'SCAN' && s.scanKey !== null ? s.pairs.findIndex(([, v]) => v === s.scanKey) : -1;
+  const pointedFrom =
+    move === 'SCAN' && s.scanKey !== null ? s.pairs.findIndex(([, v]) => v === s.scanKey) : -1;
   // The chain from the head, so walked keys stay lit even when the keys are out of order.
   const chain: string[] = [];
-  for (let at = s.start; at !== null && nextOf.has(at) && chain.length < s.pairs.length; at = nextOf.get(at)!) {
+  for (
+    let at = s.start;
+    at !== null && nextOf.has(at) && chain.length < s.pairs.length;
+    at = nextOf.get(at)!
+  ) {
     chain.push(at);
   }
-  const walkedCount = s.done || move === 'TAIL' ? s.route.length : move === 'WALK' ? s.route.length - 1 : 0;
+  const walkedCount =
+    s.done || move === 'TAIL' ? s.route.length : move === 'WALK' ? s.route.length - 1 : 0;
   const walked = new Set(chain.slice(0, Math.max(0, walkedCount)));
   const curAt = walking && s.cur !== null ? s.keys.indexOf(s.cur) : -1;
   const nextAt = move === 'WALK' && s.next !== null ? s.keys.indexOf(s.next) : -1;
@@ -214,13 +220,24 @@ function View({ frame, previousFrame }: PluginViewProps<SortPairsState>) {
   });
   const links: RowLink[] =
     move === 'SCAN' && scanAt >= 0 && pointedFrom >= 0
-      ? [{ from: scanAt, to: pointedFrom, tone: 'bad', label: `${s.pairs[pointedFrom]![0]}→${s.scanKey}` }]
+      ? [
+          {
+            from: scanAt,
+            to: pointedFrom,
+            tone: 'bad',
+            label: `${s.pairs[pointedFrom]![0]}→${s.scanKey}`,
+          },
+        ]
       : curAt >= 0 && nextAt >= 0
         ? [{ from: curAt, to: nextAt, tone: 'now', label: `${s.cur}-${s.next}` }]
         : [];
   const pointers: RowPointer[] = [
     { at: reading, label: 'v' },
-    { at: hunting && scanAt >= 0 ? scanAt : null, label: 'k', ...(move === 'HEAD' ? { tone: 'good' as const } : {}) },
+    {
+      at: hunting && scanAt >= 0 ? scanAt : null,
+      label: 'k',
+      ...(move === 'HEAD' ? { tone: 'good' as const } : {}),
+    },
     { at: curAt >= 0 ? curAt : null, label: 'cur' },
   ];
   const probe: ShelfProbe | null =
@@ -272,7 +289,12 @@ function View({ frame, previousFrame }: PluginViewProps<SortPairsState>) {
         items={s.route.map((segment, index) => ({
           id: `${index}:${segment}`,
           v: segment,
-          tone: s.done || move === 'TAIL' ? 'pick' : move === 'WALK' && index === s.route.length - 1 ? 'new' : undefined,
+          tone:
+            s.done || move === 'TAIL'
+              ? 'pick'
+              : move === 'WALK' && index === s.route.length - 1
+                ? 'new'
+                : undefined,
         }))}
       />
     </ArrayCanvas>
@@ -296,14 +318,6 @@ function Inspector({ frame }: InspectorProps<SortPairsState>) {
 
 export const manifestId = 'prep-hash-maps-sort-pairs';
 export const title = 'Sort pairs';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-hash-maps-sort-pairs');
 export const simulator: ProblemSimulator = {

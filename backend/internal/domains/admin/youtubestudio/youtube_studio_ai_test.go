@@ -233,3 +233,28 @@ func TestStudioAIConfigClearDeletesEncryptedProfileKey(t *testing.T) {
 		t.Fatalf("clear left encrypted key active: deleted=%d present=%v status=%+v", store.deleted, store.present, st)
 	}
 }
+
+func TestStudioSessionAIConfigDeletesClearedAndBoundsMap(t *testing.T) {
+	t.Cleanup(func() {
+		globalYouTubeAIConfig.mu.Lock()
+		globalYouTubeAIConfig.byProfile = make(map[string]youtubeStudioProfileAIConfig)
+		globalYouTubeAIConfig.mu.Unlock()
+	})
+	setYouTubeStudioSessionAIConfig("p-clear", "sk-temp", false, "")
+	setYouTubeStudioSessionAIConfig("p-clear", "", true, "")
+	globalYouTubeAIConfig.mu.RLock()
+	_, stillPresent := globalYouTubeAIConfig.byProfile["p-clear"]
+	globalYouTubeAIConfig.mu.RUnlock()
+	if stillPresent {
+		t.Fatal("clearing profile key with empty model should delete map entry")
+	}
+	for i := range youtubeStudioAIConfigMaxEntries + 10 {
+		setYouTubeStudioSessionAIConfig("p-cap-"+strings.Repeat("x", i%3)+string(rune('A'+i%26))+string(rune('0'+i/26)), "sk-cap", false, "")
+	}
+	globalYouTubeAIConfig.mu.RLock()
+	count := len(globalYouTubeAIConfig.byProfile)
+	globalYouTubeAIConfig.mu.RUnlock()
+	if count > youtubeStudioAIConfigMaxEntries {
+		t.Fatalf("byProfile exceeded cap: got %d, max %d", count, youtubeStudioAIConfigMaxEntries)
+	}
+}

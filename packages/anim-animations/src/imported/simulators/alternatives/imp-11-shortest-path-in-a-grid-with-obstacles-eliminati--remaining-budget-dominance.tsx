@@ -195,7 +195,11 @@ function View({ frame }: PluginViewProps<DominanceState>) {
       rail={
         <>
           <RailGroup label="scan">
-            <RailStat k="moves" v={s.answer !== null && s.answer >= 0 ? s.answer : s.steps} tone="accent" />
+            <RailStat
+              k="moves"
+              v={s.answer !== null && s.answer >= 0 ? s.answer : s.steps}
+              tone="accent"
+            />
             <RailStat k="rem k" v={s.rem ?? '—'} />
           </RailGroup>
           <RailGroup label="states">

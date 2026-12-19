@@ -20,6 +20,6 @@ export const PRIMARY_CTA = 'Try a free room';
 export const COMPARE_CTA = 'Compare Free and Pro';
 
 /**
- * Chrome name for the legacy `/store` alias, which opens the pricing page.
+ * Chrome name for the pricing / plans link.
  */
-export const STORE_LABEL = ROUTE_DEFS.store.label;
+export const STORE_LABEL = ROUTE_DEFS.pricing.label;

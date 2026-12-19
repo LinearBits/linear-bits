@@ -32,7 +32,13 @@ describe('EditableContent', () => {
       nextContent = event.currentTarget.innerHTML;
     };
     const { container, rerender } = render(
-      <EditableContent id="b1" className="" placeholder="" content={nextContent} onInput={onInput} />,
+      <EditableContent
+        id="b1"
+        className=""
+        placeholder=""
+        content={nextContent}
+        onInput={onInput}
+      />,
     );
     expect(sanitize).toHaveBeenCalledTimes(1);
     sanitize.mockClear();
@@ -41,7 +47,13 @@ describe('EditableContent', () => {
     editable.innerHTML = 'hello world';
     fireEvent.input(editable);
     rerender(
-      <EditableContent id="b1" className="" placeholder="" content={nextContent} onInput={onInput} />,
+      <EditableContent
+        id="b1"
+        className=""
+        placeholder=""
+        content={nextContent}
+        onInput={onInput}
+      />,
     );
     expect(sanitize).not.toHaveBeenCalled();
 
@@ -49,14 +61,26 @@ describe('EditableContent', () => {
     editable.innerHTML = 'hello <img src=x onerror="alert(1)">';
     fireEvent.input(editable);
     rerender(
-      <EditableContent id="b1" className="" placeholder="" content={nextContent} onInput={onInput} />,
+      <EditableContent
+        id="b1"
+        className=""
+        placeholder=""
+        content={nextContent}
+        onInput={onInput}
+      />,
     );
     expect(sanitize).toHaveBeenCalledTimes(1);
     sanitize.mockClear();
 
     // External prop update must still sanitize.
     rerender(
-      <EditableContent id="b1" className="" placeholder="" content="<b>remote</b>" onInput={onInput} />,
+      <EditableContent
+        id="b1"
+        className=""
+        placeholder=""
+        content="<b>remote</b>"
+        onInput={onInput}
+      />,
     );
     expect(sanitize).toHaveBeenCalledTimes(1);
   });

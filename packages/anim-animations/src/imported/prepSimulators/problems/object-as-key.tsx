@@ -183,7 +183,9 @@ function View({ frame, previousFrame }: PluginViewProps<ObjectAsKeyState>) {
   const move = frame.move.type;
   const step = s.done ? 3 : move === 'COPY' || move === 'MISS' ? 2 : move === 'PROBE' ? 1 : 0;
   const entries = filedEntries(s.grades, s.filed);
-  const prev = previousFrame ? filedEntries(previousFrame.state.grades, previousFrame.state.filed) : null;
+  const prev = previousFrame
+    ? filedEntries(previousFrame.state.grades, previousFrame.state.filed)
+    : null;
   const diff = diffMap(entries, prev);
   const studentOf = new Map(s.grades.map((row) => [keyOf(row.Student), row.Student]));
   const cur = s.i !== null ? s.students[s.i]! : null;
@@ -192,7 +194,8 @@ function View({ frame, previousFrame }: PluginViewProps<ObjectAsKeyState>) {
   const everHit = new Set(s.result.map((e) => keyOf(e.student)));
   const answered = move === 'COPY' || move === 'MISS';
   // Students already looked up: every index before i, plus i once the map answered.
-  const looked = (index: number) => s.done || (s.i !== null && (index < s.i || (index === s.i && answered)));
+  const looked = (index: number) =>
+    s.done || (s.i !== null && (index < s.i || (index === s.i && answered)));
   const story = s.done
     ? `${s.result.length} rows from ${s.students.length} students`
     : filing !== null
@@ -216,7 +219,9 @@ function View({ frame, previousFrame }: PluginViewProps<ObjectAsKeyState>) {
         ? { ...base, sub: `→ ${grade}`, subTone: 'good' as const }
         : { ...base, sub: 'no row', subTone: 'bad' as const };
     }
-    return index === s.i && move === 'PROBE' ? { ...base, sub: 'ok?', subTone: 'look' as const } : base;
+    return index === s.i && move === 'PROBE'
+      ? { ...base, sub: 'ok?', subTone: 'look' as const }
+      : base;
   });
   const probe: ShelfProbe | null =
     cur === null || s.done
@@ -250,7 +255,14 @@ function View({ frame, previousFrame }: PluginViewProps<ObjectAsKeyState>) {
         { k: 'filed', v: `${s.filed}/${s.grades.length}` },
         {
           k: 'lookup',
-          v: move === 'PROBE' ? '…' : move === 'COPY' ? `ok, ${s.found}` : move === 'MISS' ? 'not ok' : '—',
+          v:
+            move === 'PROBE'
+              ? '…'
+              : move === 'COPY'
+                ? `ok, ${s.found}`
+                : move === 'MISS'
+                  ? 'not ok'
+                  : '—',
         },
         {
           k: 'rows',
@@ -347,15 +359,6 @@ const sampleC: ObjectAsKeyInput = {
     { Student: { ID: 6, Name: 'Ivy' }, Grade: 91 },
   ],
 };
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-hash-maps-object-as-key');
 export const simulator: ProblemSimulator = {

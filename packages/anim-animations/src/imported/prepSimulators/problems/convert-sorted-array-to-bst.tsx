@@ -195,15 +195,6 @@ function Inspector({ frame }: InspectorProps<BstState>) {
 export const manifestId = 'prep-trees-convert-sorted-array-to-bst';
 export const title = 'Convert sorted array to BST';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -227,7 +218,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Both -10 and -3 as children of 0' },
       { label: '5, before the left range is finished' },
     ],
-    explain: 'The middle of indices 0 and 1 is index 0. The only remaining index is 1, on the right of -10.',
+    explain:
+      'The middle of indices 0 and 1 is index 0. The only remaining index is 1, on the right of -10.',
   },
   {
     id: 'medium-core',
@@ -244,9 +236,13 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The array is [1,2,3,4,5,6,7], and each value is inserted in order into a plain tree. What is missed?',
+    prompt:
+      'The array is [1,2,3,4,5,6,7], and each value is inserted in order into a plain tree. What is missed?',
     choices: [
-      { label: 'The middle of the full array is 4, so the level order is [4,2,6,1,3,5,7]', correct: true },
+      {
+        label: 'The middle of the full array is 4, so the level order is [4,2,6,1,3,5,7]',
+        correct: true,
+      },
       { label: 'A right spine [1,null,2,null,3,...] is still considered height-balanced' },
       { label: 'The array order is already the level order' },
       { label: 'The last value 7 should be the root' },
@@ -297,6 +293,11 @@ export const simulator: ProblemSimulator = {
     const nodeCount = s ? s.tree.filter((v) => v !== null).length : 0;
     const ok = !!s && nodeCount === s.nums.length;
     if (!s || nodeCount === 0) return { ok, label: 'null' };
-    return { ok, label: `[${levelOrder(s.tree).map((v) => (v == null ? 'null' : v)).join(',')}]` };
+    return {
+      ok,
+      label: `[${levelOrder(s.tree)
+        .map((v) => (v == null ? 'null' : v))
+        .join(',')}]`,
+    };
   },
 };

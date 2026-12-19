@@ -18,7 +18,7 @@ import {
 } from './billingUserApi';
 import { formatMoney, stampedTime } from '@admin/lib/format';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
-import { CopyTextButton } from './CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import {
   recordCardClass,
   useDetailRows,

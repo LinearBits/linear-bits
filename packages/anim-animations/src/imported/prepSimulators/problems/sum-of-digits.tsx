@@ -165,14 +165,6 @@ function Inspector({ frame }: InspectorProps<SumOfDigitsState>) {
 export const manifestId = 'prep-math-sum-of-digits';
 export const title = 'Sum of digits';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-sum-of-digits');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

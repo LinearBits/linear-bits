@@ -21,7 +21,8 @@ const auth = vi.hoisted(() => ({
 
 const shared = vi.hoisted(() => ({
   onOfferCheckoutEvent: null as
-    null | ((offer: Record<string, unknown>, quantity: number, stage: string) => void),
+    | null
+    | ((offer: Record<string, unknown>, quantity: number, stage: string) => void),
 }));
 const ga4 = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/analytics/ga4Ecommerce', () => ({ trackGa4Ecommerce: ga4 }));

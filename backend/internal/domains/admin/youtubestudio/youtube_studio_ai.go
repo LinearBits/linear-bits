@@ -19,11 +19,6 @@ import (
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
 )
 
-type youtubeStudioProfileAIConfig struct {
-	apiKey string
-	model  string
-}
-
 // StudioAIProfileStore is the slice of the profile store the studio assistant
 // reads and writes member AI-provider keys through.
 type StudioAIProfileStore interface {
@@ -38,20 +33,6 @@ func (h *Handler) studioProfileAIStore() StudioAIProfileStore {
 		return nil
 	}
 	return h.studioAIProfiles
-}
-
-type youtubeStudioRuntimeAIConfig struct {
-	mu        sync.RWMutex
-	provider  string
-	apiKey    string
-	model     string
-	byProfile map[string]youtubeStudioProfileAIConfig
-}
-
-var globalYouTubeAIConfig = &youtubeStudioRuntimeAIConfig{
-	provider:  "openai",
-	model:     "gpt-4o",
-	byProfile: make(map[string]youtubeStudioProfileAIConfig),
 }
 
 // YouTubeStudioAIStatusResponse describes OpenAI availability for YouTube & Articles Studio.
@@ -138,7 +119,7 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 	sessKey := globalYouTubeAIConfig.apiKey
 	sessModel := globalYouTubeAIConfig.model
 	if profileID != "" && globalYouTubeAIConfig.byProfile != nil {
-		if scoped, exists := globalYouTubeAIConfig.byProfile[profileID]; exists {
+		if scoped, exists := globalYouTubeAIConfig.byProfile[profileID]; exists && (scoped.updatedAt.IsZero() || time.Since(scoped.updatedAt) <= youtubeStudioAIConfigTTL) {
 			sessKey = scoped.apiKey
 			if scoped.model != "" {
 				sessModel = scoped.model
@@ -460,36 +441,6 @@ func (h *Handler) handleYouTubeStudioAIStatus(w http.ResponseWriter, r *http.Req
 	}
 	_, status := h.resolveYouTubeStudioAIClient(r.Context(), p, "", "")
 	httputil.WriteJSON(w, http.StatusOK, status)
-}
-
-func setYouTubeStudioSessionAIConfig(profileID, apiKey string, clear bool, model string) {
-	apiKey = strings.TrimSpace(apiKey)
-	globalYouTubeAIConfig.mu.Lock()
-	defer globalYouTubeAIConfig.mu.Unlock()
-	if globalYouTubeAIConfig.byProfile == nil {
-		globalYouTubeAIConfig.byProfile = make(map[string]youtubeStudioProfileAIConfig)
-	}
-	if profileID != "" {
-		scoped := globalYouTubeAIConfig.byProfile[profileID]
-		if clear {
-			scoped.apiKey = ""
-		} else if apiKey != "" {
-			scoped.apiKey = apiKey
-		}
-		if model != "" {
-			scoped.model = model
-		}
-		globalYouTubeAIConfig.byProfile[profileID] = scoped
-		return
-	}
-	if clear {
-		globalYouTubeAIConfig.apiKey = ""
-	} else if apiKey != "" {
-		globalYouTubeAIConfig.apiKey = apiKey
-	}
-	if model != "" {
-		globalYouTubeAIConfig.model = model
-	}
 }
 
 // errStudioAIKeyNotEncrypted refuses a key that only the plain-text

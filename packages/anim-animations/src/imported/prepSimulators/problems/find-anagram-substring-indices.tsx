@@ -147,8 +147,7 @@ function View({ frame }: PluginViewProps<AnagramState>) {
   const s = frame.state;
   const pointers: ArrayPointer[] = [];
   if (s.r !== null) pointers.push({ i: s.r, label: 'r', tone: 'accent', place: 'above' });
-  if (s.winLo !== null)
-    pointers.push({ i: s.winLo, label: 'start', tone: 'good', place: 'below' });
+  if (s.winLo !== null) pointers.push({ i: s.winLo, label: 'start', tone: 'good', place: 'below' });
   // Above, beside r: start sits right next to the dropped index, so they would crowd below.
   if (s.dropped !== null)
     pointers.push({ i: s.dropped, label: 'drop', tone: 'bad', place: 'above' });
@@ -156,9 +155,7 @@ function View({ frame }: PluginViewProps<AnagramState>) {
   // The window turns green only on the step that finds it is an anagram.
   const isMatch = frame.move.type === 'MATCH';
   const tone = (i: number) =>
-    isMatch && s.winLo !== null && s.winHi !== null && i >= s.winLo && i <= s.winHi
-      ? 'match'
-      : '';
+    isMatch && s.winLo !== null && s.winHi !== null && i >= s.winLo && i <= s.winHi ? 'match' : '';
 
   const window: [number, number] | null =
     s.winLo !== null && s.winHi !== null ? [s.winLo, s.winHi] : null;
@@ -259,15 +256,6 @@ function compute(s: string, p: string): number[] {
   return out;
 }
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -303,7 +291,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'cbae. The window grows until the text ends' },
       { label: 'cba, but start 0 is stored only at the end of the scan' },
     ],
-    explain: 'abc owes one of each letter. c, b, and a pay that debt, and the window stays three letters.',
+    explain:
+      'abc owes one of each letter. c, b, and a pay that debt, and the window stays three letters.',
   },
   {
     id: 'hard-pitfall',
@@ -315,7 +304,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[0, 2, 3]. Every window of length 3 that uses only a and b counts' },
       { label: 'Nothing. A pattern with a repeated letter has no anagram window' },
     ],
-    explain: 'aab needs two a and one b. abb has the wrong amounts. baa and aab have the right amounts.',
+    explain:
+      'aab needs two a and one b. abb has the wrong amounts. baa and aab have the right amounts.',
   },
   {
     id: 'hard-complexity',

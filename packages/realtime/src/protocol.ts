@@ -44,9 +44,11 @@ export type ServerMessage =
 
 /** Messages a client sends to the server. */
 export type ClientMessage =
-  | { t: 'relay'; d: unknown }
+  | { t: 'relay'; d: unknown; to?: 'host' | undefined }
   | { t: 'state'; d: unknown }
-  | { t: 'seat'; d: { want: 'player' | 'spectator' } };
+  | { t: 'seat'; d: { want: 'player' | 'spectator' } }
+  | { t: 'kick'; d: { pid?: string; id?: string } }
+  | { t: 'ping' };
 
 /** Whether a role occupies an active player seat (not a spectator). */
 export function isPlayerRole(role: Role | null | undefined): boolean {

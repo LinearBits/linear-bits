@@ -1,7 +1,11 @@
 import { depthRoomAsset } from './depthRoomAsset';
 
 type DepthRoomCollection =
-  'author-beast' | 'design' | 'arrays' | 'dynamic-programming' | 'practice';
+  | 'author-beast'
+  | 'design'
+  | 'arrays'
+  | 'dynamic-programming'
+  | 'practice';
 
 /** A depth room's card on the memory-room walk. */
 export type LocalAuthorBeastRoomSummary = Readonly<{

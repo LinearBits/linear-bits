@@ -237,24 +237,32 @@ function View({ frame, previousFrame }: PluginViewProps<LcaState>) {
       : move === 'UP_B' && s.b !== null && parent(s.b) !== null
         ? { from: s.b, to: parent(s.b)!, label: 'b↑', tone: 'look' as const }
         : null;
-  const story = s.answer !== null
-    ? `LCA = ${valAt(s.answer)}`
-    : s.done
-      ? 'no common ancestor'
-      : move === 'UP_A'
-        ? `a: ${valAt(s.a)} → ${valAt(parent(s.a))}`
-        : move === 'UP_B'
-          ? `b: ${valAt(s.b)} → ${valAt(parent(s.b))}`
-          : move === 'REDIRECT_A'
-            ? `a fell off → restart at q`
-            : move === 'REDIRECT_B'
-              ? `b fell off → restart at p`
-              : `a at p · b at q`;
+  const story =
+    s.answer !== null
+      ? `LCA = ${valAt(s.answer)}`
+      : s.done
+        ? 'no common ancestor'
+        : move === 'UP_A'
+          ? `a: ${valAt(s.a)} → ${valAt(parent(s.a))}`
+          : move === 'UP_B'
+            ? `b: ${valAt(s.b)} → ${valAt(parent(s.b))}`
+            : move === 'REDIRECT_A'
+              ? `a fell off → restart at q`
+              : move === 'REDIRECT_B'
+                ? `b fell off → restart at p`
+                : `a at p · b at q`;
   const walk = (stops: readonly number[], at: number | null, tone: 'now' | 'look') =>
     stops.map((i, t) => ({
       id: `${t}:${i}`,
       v: valAt(i),
-      tone: s.answer !== null && i === s.answer ? ('hit' as const) : t === stops.length - 1 && at === i ? (tone === 'now' ? ('bump' as const) : ('look' as const)) : undefined,
+      tone:
+        s.answer !== null && i === s.answer
+          ? ('hit' as const)
+          : t === stops.length - 1 && at === i
+            ? tone === 'now'
+              ? ('bump' as const)
+              : ('look' as const)
+            : undefined,
     }));
   return (
     <ArrayCanvas
@@ -306,16 +314,9 @@ function Inspector({ frame }: InspectorProps<LcaState>) {
 export const manifestId = 'prep-trees-lowest-common-ancestor-of-a-binary-tree-iii';
 export const title = 'Lowest Common Ancestor of a Binary Tree III';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-lowest-common-ancestor-of-a-binary-tree-iii');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-lowest-common-ancestor-of-a-binary-tree-iii',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

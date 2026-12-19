@@ -127,8 +127,7 @@ function View({ frame }: PluginViewProps<MaxSwapState>) {
         num = <span className="font-mono text-ink">{s.num}</span>
         {s.d !== null && !s.done && (
           <>
-            {' · '}looking for digit <span className="font-mono text-ink">{s.d}</span> to the
-            right
+            {' · '}looking for digit <span className="font-mono text-ink">{s.d}</span> to the right
           </>
         )}
       </div>
@@ -167,14 +166,6 @@ function Inspector({ frame }: InspectorProps<MaxSwapState>) {
 
 export const manifestId = 'prep-math-maximum-swap';
 export const title = 'Maximum Swap';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-maximum-swap');
 export const simulator: ProblemSimulator = {

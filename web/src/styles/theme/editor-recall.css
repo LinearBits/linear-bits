@@ -592,7 +592,6 @@ circle {
   border: 1px solid color-mix(in srgb, var(--edge, var(--border)) 90%, transparent);
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--panel, var(--surface)) 98%, var(--panel2, var(--surface-2)));
-  backdrop-filter: blur(12px);
   box-shadow:
     0 12px 30px rgba(0, 0, 0, 0.24),
     0 2px 8px rgba(0, 0, 0, 0.12);

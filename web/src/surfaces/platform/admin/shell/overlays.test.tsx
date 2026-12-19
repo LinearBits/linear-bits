@@ -306,4 +306,30 @@ describe('admin overlays', () => {
       'truncate',
     );
   });
+
+  it('ignores repeated dismiss attempts while an async confirmDismiss is pending', async () => {
+    let resolveConfirm!: (accepted: boolean) => void;
+    const confirmDismiss = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveConfirm = resolve;
+        }),
+    );
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="Unsaved form" confirmDismiss={confirmDismiss}>
+        <button type="button" tabIndex={0}>
+          Field
+        </button>
+      </Dialog>,
+    );
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(confirmDismiss).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+
+    resolveConfirm(true);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
 });

@@ -220,14 +220,6 @@ function Inspector({ frame }: InspectorProps<MultiplyState>) {
 export const manifestId = 'prep-math-multiply-string-numbers';
 export const title = 'Multiply string numbers';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-multiply-string-numbers');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

@@ -88,7 +88,7 @@ function record({ tree }: BstInput): Frame<BstState>[] {
   emit(
     'INIT',
     'build iterator',
-    'Push the left spine. next pops the top, then pushes the right child\'s left spine.',
+    "Push the left spine. next pops the top, then pushes the right child's left spine.",
     { active: exists(0) ? 0 : null },
   );
 
@@ -180,15 +180,6 @@ function Inspector({ frame }: InspectorProps<BstState>) {
 export const manifestId = 'prep-trees-binary-search-tree-iterator';
 export const title = 'Binary Search Tree Iterator';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -205,7 +196,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: 'The constructor finished. The stack is [7, 3] with 3 on top. What does the first next do?',
+    prompt:
+      'The constructor finished. The stack is [7, 3] with 3 on top. What does the first next do?',
     choices: [
       { label: 'Pop 3 and return it. The stack left is [7]', correct: true },
       { label: 'Pop 7 first' },
@@ -236,19 +228,22 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '20. The rightmost node is next' },
       { label: '7 again. The root is pushed back' },
     ],
-    explain: 'Skipping the left spine of the right child leaves 9 under 15, or off the stack until a later walk.',
+    explain:
+      'Skipping the left spine of the right child leaves 9 under 15, or off the stack until a later walk.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each node is pushed and popped once. The stack holds one root-to-leaf spine. What is the cost?',
+    prompt:
+      'Each node is pushed and popped once. The stack holds one root-to-leaf spine. What is the cost?',
     choices: [
       { label: 'O(1) amortized time and O(h) space', correct: true },
       { label: 'O(n) time per next — the walk restarts at the root' },
       { label: 'O(1) time and O(n) space — every node stays on the stack' },
       { label: 'O(h) time and O(1) space — the stack stores only the top' },
     ],
-    explain: 'n next calls push each node once, so one call is O(1) amortized. The stack is one spine, O(h).',
+    explain:
+      'n next calls push each node once, so one call is O(1) amortized. The stack is one spine, O(h).',
   },
 ];
 export const simulator: ProblemSimulator = {

@@ -7,14 +7,13 @@ import {
   CheckCircle2,
   Circle,
   Copy,
-  GitFork,
   RotateCcw,
-  Sparkles,
 } from 'lucide-react';
 import { getBrowseItemsForCategory } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { Difficulty, Item } from '@/content/types';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { writeClipboardText } from '@/platform/clipboard';
 import {
   CONSTRAINT_COMPLEXITY_RULES,
   PATTERN_FLOWCHART_NODES,
@@ -30,23 +29,26 @@ const ALL_RESULTS: readonly FlowchartPatternResult[] = Object.values(
 ).filter((node): node is FlowchartPatternResult => node.kind === 'result');
 
 const DIFF_TONE: Record<Difficulty, string> = {
-  Easy: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  Medium: 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  Hard: 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  Easy: 'border-good/25 bg-goodbg text-good',
+  Medium: 'border-warn/25 bg-warnbg text-warn',
+  Hard: 'border-bad/25 bg-badbg text-bad',
 };
 
 export interface PatternFlowchartViewProps {
   onOpenProblem: (itemId: string) => void;
   onJumpToRoadmapTopic?: (categoryId: string) => void;
+  /** Compact padding when rendered inside the CourseAtlas stage. */
+  embedded?: boolean;
 }
 
 /**
- * AlgoMonster-style Interactive Pattern Decision Flowchart + Constraint-to-Complexity
+ * Interactive Pattern Decision Flowchart + Constraint-to-Complexity
  * cheat strip, wired directly to LinearBits' live catalog and completion status.
  */
 export function PatternFlowchartView({
   onOpenProblem,
   onJumpToRoadmapTopic,
+  embedded = false,
 }: PatternFlowchartViewProps) {
   const catalog = useLiveCatalog();
   const learningStateFor = useLearningStateResolver();
@@ -99,7 +101,7 @@ export function PatternFlowchartView({
 
   const copyTemplate = async (result: FlowchartPatternResult) => {
     try {
-      await navigator.clipboard.writeText(result.template);
+      await writeClipboardText(result.template);
       setCopiedId(result.id);
       window.setTimeout(() => setCopiedId((cur) => (cur === result.id ? null : cur)), 1600);
     } catch {
@@ -110,35 +112,31 @@ export function PatternFlowchartView({
   return (
     <div
       data-testid="pattern-flowchart-view"
-      className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:px-6"
+      className={cn(
+        'mx-auto w-full space-y-4',
+        embedded ? 'max-w-[1040px] px-4 py-4 sm:px-6' : 'max-w-6xl px-4 py-5 sm:px-6',
+      )}
     >
-      {/* Header + Constraint-to-Complexity Strip */}
-      <div className="space-y-3 rounded-xl border border-edge bg-panel p-4">
+      {/* Constraint → Big-O Cheat Strip */}
+      <div className="space-y-3 rounded-lg border border-border-default bg-surface-100 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
-              <GitFork className="h-3.5 w-3.5" aria-hidden="true" />
-              Pattern Decision Flowchart
-            </div>
-            <h2 className="m-0 mt-0.5 text-base font-semibold text-ink sm:text-lg">
-              Identify the right algorithmic pattern from input shape &amp; constraints
-            </h2>
+            {!embedded ? (
+              <h2 className="m-0 text-base font-semibold tracking-tight text-ink">
+                Pattern Decision Flowchart
+              </h2>
+            ) : null}
+            <p className="m-0 text-xs text-ink2">
+              Match input bounds to target complexity, then narrow by data structure and goal.
+            </p>
           </div>
           {trail.length > 1 ? (
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={stepBack}
-                className="inline-flex items-center gap-1 rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-xs font-medium text-ink2 transition hover:text-ink"
-              >
+              <button type="button" onClick={stepBack} className="atlas-btn">
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Back
               </button>
-              <button
-                type="button"
-                onClick={reset}
-                className="inline-flex items-center gap-1 rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-xs font-medium text-ink2 transition hover:text-ink"
-              >
+              <button type="button" onClick={reset} className="atlas-btn">
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Start over
               </button>
@@ -146,18 +144,17 @@ export function PatternFlowchartView({
           ) : null}
         </div>
 
-        {/* Constraint → Big-O Cheat Strip */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {CONSTRAINT_COMPLEXITY_RULES.map((rule) => (
             <div
               key={rule.bound}
-              className="rounded-lg border border-edge bg-studio px-2.5 py-2 text-xs"
+              className="flex flex-col gap-1 rounded-md border border-border-muted bg-studio px-2.5 py-2 text-xs"
             >
-              <div className="flex items-baseline justify-between gap-1">
-                <span className="font-mono font-semibold text-accent">{rule.bound}</span>
-                <span className="font-mono text-[10px] text-ink2">{rule.targetBigO}</span>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <span className="font-mono font-semibold text-ink">{rule.bound}</span>
+                <span className="font-mono text-[10px] text-accent">{rule.targetBigO}</span>
               </div>
-              <div className="mt-1 truncate text-[11px] text-ink3">
+              <div className="line-clamp-2 text-[11px] leading-snug text-ink3">
                 {rule.likelyPatterns.join(' · ')}
               </div>
             </div>
@@ -167,13 +164,13 @@ export function PatternFlowchartView({
 
       {/* Interactive Decision Node or Pattern Diagnosis */}
       {currentNode.kind === 'question' ? (
-        <section className="space-y-4 rounded-xl border border-edge bg-panel p-5">
+        <section className="space-y-4 rounded-lg border border-border-default bg-surface-100 p-5">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-wider text-ink3">
               Step {trail.length} of 2
             </span>
-            <h3 className="m-0 mt-1 text-lg font-semibold text-ink">{currentNode.prompt}</h3>
-            <p className="m-0 mt-1 text-xs text-ink3">{currentNode.subprompt}</p>
+            <h3 className="m-0 mt-1 text-base font-semibold text-ink">{currentNode.prompt}</h3>
+            <p className="m-0 mt-1 text-xs text-ink2">{currentNode.subprompt}</p>
           </div>
 
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -182,14 +179,14 @@ export function PatternFlowchartView({
                 key={choice.nextId}
                 type="button"
                 onClick={() => stepTo(choice.nextId)}
-                className="group flex flex-col justify-between gap-2 rounded-xl border border-edge bg-studio p-3.5 text-left transition hover:border-accent hover:bg-accent/5"
+                className="group flex flex-col justify-start gap-1.5 rounded-lg border border-border-default bg-studio p-3.5 text-left transition hover:border-border-control-hover hover:bg-surface-75"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-sm font-semibold text-ink group-hover:text-accent">
+                  <span className="text-[13px] font-semibold text-ink group-hover:text-accent">
                     {choice.label}
                   </span>
                   <ArrowRight
-                    className="mt-0.5 h-4 w-4 shrink-0 text-ink3 transition group-hover:translate-x-0.5 group-hover:text-accent"
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3 transition group-hover:translate-x-0.5 group-hover:text-accent"
                     aria-hidden="true"
                   />
                 </div>
@@ -201,34 +198,30 @@ export function PatternFlowchartView({
       ) : (
         <section
           data-testid={`flowchart-result-${currentNode.id}`}
-          className="grid gap-4 rounded-xl border border-accent/35 bg-panel p-5 lg:grid-cols-12"
+          className="grid gap-4 rounded-lg border border-border-default bg-surface-100 p-5 lg:grid-cols-12"
         >
           <div className="space-y-4 lg:col-span-7">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  Recommended Pattern
+                <span className="rounded bg-accentbg px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                  Recommended pattern
                 </span>
-                <span className="rounded-md border border-edge bg-panel2 px-2 py-0.5 font-mono text-[11px] text-ink2">
+                <span className="rounded border border-border-default bg-studio px-2 py-0.5 font-mono text-[11px] text-ink2">
                   {currentNode.complexity}
                 </span>
               </div>
-              <h3 className="m-0 mt-2 text-xl font-semibold text-ink">{currentNode.pattern}</h3>
-              <p className="m-0 mt-1 text-sm text-ink2">{currentNode.summary}</p>
+              <h3 className="m-0 mt-2 text-lg font-semibold text-ink">{currentNode.pattern}</h3>
+              <p className="m-0 mt-1 text-xs leading-relaxed text-ink2">{currentNode.summary}</p>
             </div>
 
             <div className="space-y-1.5">
               <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
-                How to spot it in an interview
+                How to spot it
               </div>
-              <ul className="space-y-1 text-xs text-ink2">
+              <ul className="m-0 list-none space-y-1 p-0 text-xs text-ink2">
                 {currentNode.signals.map((sig) => (
                   <li key={sig} className="flex items-start gap-2">
-                    <Check
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500"
-                      aria-hidden="true"
-                    />
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good" aria-hidden="true" />
                     <span>{sig}</span>
                   </li>
                 ))}
@@ -243,11 +236,11 @@ export function PatternFlowchartView({
                 <button
                   type="button"
                   onClick={() => void copyTemplate(currentNode)}
-                  className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel2 px-2 py-0.5 text-[11px] text-ink2 transition hover:text-ink"
+                  className="inline-flex items-center gap-1 rounded border border-border-default bg-studio px-2 py-0.5 text-[11px] text-ink2 transition hover:border-border-stronger hover:text-ink"
                 >
                   {copiedId === currentNode.id ? (
                     <>
-                      <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
+                      <Check className="h-3 w-3 text-good" aria-hidden="true" />
                       Copied
                     </>
                   ) : (
@@ -258,16 +251,13 @@ export function PatternFlowchartView({
                   )}
                 </button>
               </div>
-              <pre className="m-0 overflow-x-auto rounded-lg border border-edge bg-studio p-3 font-mono text-xs leading-relaxed text-ink">
+              <pre className="m-0 overflow-x-auto rounded-md border border-border-muted bg-studio p-3 font-mono text-xs leading-relaxed text-ink">
                 <code>{currentNode.template}</code>
               </pre>
             </div>
 
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/8 p-3 text-xs text-ink2">
-              <AlertTriangle
-                className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
-                aria-hidden="true"
-              />
+            <div className="flex items-start gap-2 rounded-md border border-warn/30 bg-warnbg p-3 text-xs text-ink2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
               <div>
                 <strong className="text-ink">Classic trap: </strong>
                 {currentNode.pitfall}
@@ -275,9 +265,9 @@ export function PatternFlowchartView({
             </div>
           </div>
 
-          <div className="flex flex-col justify-between space-y-3 rounded-xl border border-edge bg-studio p-4 lg:col-span-5">
+          <div className="flex flex-col justify-between space-y-3 rounded-lg border border-border-muted bg-studio p-4 lg:col-span-5">
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
                   Drill this pattern ({sampleItems.length})
                 </span>
@@ -287,13 +277,13 @@ export function PatternFlowchartView({
                     onClick={() => onJumpToRoadmapTopic(currentNode.categoryId)}
                     className="text-xs font-medium text-accent hover:underline"
                   >
-                    View on Roadmap →
+                    View on Skill Map →
                   </button>
                 ) : null}
               </div>
 
               {sampleItems.length === 0 ? (
-                <div className="space-y-2 rounded-lg border border-dashed border-edge bg-panel/60 p-3 text-xs text-ink3">
+                <div className="space-y-2 rounded-md border border-dashed border-border-default bg-surface-100 p-3 text-xs text-ink3">
                   <p className="m-0">
                     No matching problems loaded in the current catalog subset for this pattern.
                   </p>
@@ -310,22 +300,25 @@ export function PatternFlowchartView({
                   </button>
                 </div>
               ) : (
-                <ul className="space-y-1.5">
+                <ul className="m-0 list-none space-y-1.5 p-0">
                   {sampleItems.map((item) => {
                     const st = learningStateFor(item);
                     const solved = st.completed || st.mastered;
                     return (
                       <li
                         key={item.id}
-                        className="flex items-center gap-2 rounded-lg border border-edge bg-panel px-2.5 py-2"
+                        className="flex items-center gap-2 rounded-md border border-border-muted bg-surface-100 px-2.5 py-2"
                       >
                         {solved ? (
                           <CheckCircle2
-                            className="h-4 w-4 shrink-0 text-emerald-500"
+                            className="h-3.5 w-3.5 shrink-0 text-good"
                             aria-label="Solved"
                           />
                         ) : (
-                          <Circle className="h-4 w-4 shrink-0 text-ink3/50" aria-hidden="true" />
+                          <Circle
+                            className="h-3.5 w-3.5 shrink-0 text-ink3/50"
+                            aria-hidden="true"
+                          />
                         )}
                         <button
                           type="button"
@@ -353,11 +346,7 @@ export function PatternFlowchartView({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={reset}
-              className="w-full rounded-lg border border-edge bg-panel2 py-2 text-xs font-medium text-ink2 transition hover:text-ink"
-            >
+            <button type="button" onClick={reset} className="atlas-btn w-full">
               Diagnose another problem
             </button>
           </div>
@@ -365,9 +354,9 @@ export function PatternFlowchartView({
       )}
 
       {/* All Patterns Quick Jump Index */}
-      <div className="space-y-2 rounded-xl border border-edge bg-panel p-4">
+      <div className="space-y-2 rounded-lg border border-border-default bg-surface-100 p-4">
         <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
-          Quick jump to any pattern ({ALL_RESULTS.length})
+          Jump to pattern ({ALL_RESULTS.length})
         </div>
         <div className="flex flex-wrap gap-1.5">
           {ALL_RESULTS.map((res) => (
@@ -376,10 +365,10 @@ export function PatternFlowchartView({
               type="button"
               onClick={() => jumpDirect(res.id)}
               className={cn(
-                'rounded-lg border px-2.5 py-1 text-xs font-medium transition',
+                'rounded-md border px-2.5 py-1 text-xs font-medium transition',
                 currentId === res.id
-                  ? 'border-accent bg-accent/12 text-ink'
-                  : 'border-edge bg-studio text-ink2 hover:border-accent/40 hover:text-ink',
+                  ? 'border-border-stronger bg-surface-200 text-ink'
+                  : 'border-border-muted bg-studio text-ink2 hover:border-border-stronger hover:text-ink',
               )}
             >
               {res.pattern}

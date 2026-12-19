@@ -187,15 +187,9 @@ function Inspector({ frame }: InspectorProps<MergeStreamsState>) {
 export const manifestId = 'prep-streams-io-merge-k-sorted-streams-in-one';
 export const title = 'Merge K sorted streams in one';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-streams-io-merge-k-sorted-streams-in-one');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-streams-io-merge-k-sorted-streams-in-one',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -173,10 +173,7 @@ function Inspector({ frame }: InspectorProps<SSFState>) {
       <VizStatRow k="row" v={s.row ?? '—'} />
       <VizStatRow k="start" v={s.start} />
       <VizStatRow k="start mod L" v={s.start % n} />
-      <VizStatRow
-        k="answer"
-        v={s.done ? `${Math.floor(s.start / n)}×` : '…placing rows'}
-      />
+      <VizStatRow k="answer" v={s.done ? `${Math.floor(s.start / n)}×` : '…placing rows'} />
     </VizInspector>
   );
 }

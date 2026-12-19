@@ -26,7 +26,7 @@ import {
   subscribeMemoryRoomCacheInvalidation,
 } from '@/platform/api/memoryRoomsApi';
 import {
-  PREMIUM_CONTENT,
+  DEPTH_ROOMS,
   PROBLEM_SCENES,
   usePremiumFeature,
 } from '@/surfaces/learning/learn/premium/premiumFeatures';
@@ -71,6 +71,32 @@ const cache = new AsyncLruCache<string, MemoryRoomSolution>({
 subscribeMemoryRoomCacheInvalidation(() => cache.clear());
 registerContentAudienceCacheClearer(() => cache.clear());
 
+function solutionCacheKey(
+  itemId: string,
+  contentId: string,
+  allowLocalStandalone: boolean,
+): { audienceKey: string; isStandalone: boolean; key: string } {
+  const isStandalone = STANDALONE_AUTHOR_BEAST_ITEM_IDS.has(itemId);
+  const audienceKey = memoryRoomCacheAudience();
+  const key = audienceKey
+    ? `${audienceKey}\0${isStandalone ? (allowLocalStandalone ? '1' : '0') : ''}\0${itemId}\0${contentId}`
+    : '';
+  return { audienceKey, isStandalone, key };
+}
+
+/** Synchronous read of an already-resolved, audience-matching solution from the LRU cache. */
+export function peekMemoryRoomSolution(
+  itemId: string,
+  contentId: string,
+  options?: Readonly<{ allowLocalStandalone?: boolean }>,
+): MemoryRoomSolution | undefined {
+  const allowLocalStandalone =
+    options?.allowLocalStandalone ?? loadsLocalStandaloneSolutions(false);
+  const { key } = solutionCacheKey(itemId, contentId, allowLocalStandalone);
+  if (!key) return undefined;
+  return cache.peek(key);
+}
+
 export function loadMemoryRoomSolution(
   itemId: string,
   contentId: string,
@@ -78,11 +104,11 @@ export function loadMemoryRoomSolution(
 ): Promise<MemoryRoomSolution> {
   const allowLocalStandalone =
     options?.allowLocalStandalone ?? loadsLocalStandaloneSolutions(false);
-  const isStandalone = STANDALONE_AUTHOR_BEAST_ITEM_IDS.has(itemId);
-  const audienceKey = memoryRoomCacheAudience();
-  const key = audienceKey
-    ? `${audienceKey}\0${isStandalone ? (allowLocalStandalone ? '1' : '0') : ''}\0${itemId}\0${contentId}`
-    : '';
+  const { audienceKey, isStandalone, key } = solutionCacheKey(
+    itemId,
+    contentId,
+    allowLocalStandalone,
+  );
   const load = () => {
     if (isStandalone) {
       if (!allowLocalStandalone) {
@@ -184,25 +210,38 @@ export function useMemoryRoomSolution(
   const itemId = subject?.itemId;
   const pluginId = subject?.pluginId;
   const { allowed: scenesAllowed } = usePremiumFeature(PROBLEM_SCENES);
-  const { allowed: libraryAllowed } = usePremiumFeature(PREMIUM_CONTENT);
-  const allowLocalStandalone = loadsLocalStandaloneSolutions(scenesAllowed && libraryAllowed);
+  const { allowed: depthRoomsAllowed } = usePremiumFeature(DEPTH_ROOMS);
+  const allowLocalStandalone = loadsLocalStandaloneSolutions(scenesAllowed && depthRoomsAllowed);
   const cacheEpoch = useSyncExternalStore(
     subscribeContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
   );
 
+  const contentId = itemId
+    ? problemContentIdForItem({
+        id: itemId,
+        ...(pluginId ? { pluginId } : {}),
+      })
+    : '';
+  // Synchronously match the cache key so switching back to a recently viewed
+  // problem (or reopening the dialog) renders immediately with no skeleton flash.
+  const cachedSolution = itemId
+    ? peekMemoryRoomSolution(itemId, contentId, { allowLocalStandalone })
+    : undefined;
+
   useEffect(() => {
     if (!itemId) {
       setSolution(null);
       return;
     }
+    const cached = peekMemoryRoomSolution(itemId, contentId, { allowLocalStandalone });
+    if (cached && attempt === 0) {
+      setSolution(cached);
+      return;
+    }
     let cancelled = false;
     setSolution(null);
-    const contentId = problemContentIdForItem({
-      id: itemId,
-      ...(pluginId ? { pluginId } : {}),
-    });
     loadMemoryRoomSolution(itemId, contentId, { allowLocalStandalone }).then(
       (loaded) => {
         if (!cancelled) setSolution(loaded);
@@ -218,9 +257,10 @@ export function useMemoryRoomSolution(
     return () => {
       cancelled = true;
     };
-  }, [allowLocalStandalone, attempt, cacheEpoch, itemId, pluginId]);
+  }, [allowLocalStandalone, attempt, cacheEpoch, contentId, itemId]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
 
-  return { solution, retry };
+  const currentSolution = solution?.itemId === itemId ? solution : (cachedSolution ?? null);
+  return { solution: currentSolution, retry };
 }

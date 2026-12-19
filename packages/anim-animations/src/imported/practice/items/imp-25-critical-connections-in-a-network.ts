@@ -12,7 +12,8 @@ export const bundle: PracticeBundle = {
         { label: '0-1. It is the first edge followed' },
         { label: 'None. The network starts connected' },
       ],
-      explain: '4 can reach back only as far as 3, and 3 can reach back only as far as itself. The triangle has a back edge to 0.',
+      explain:
+        '4 can reach back only as far as 3, and 3 can reach back only as far as itself. The triangle has a back edge to 0.',
     },
     {
       id: 'easy-goal',
@@ -24,7 +25,8 @@ export const bundle: PracticeBundle = {
         { label: 'Only 3-4. A node with one neighbor ends the search' },
         { label: 'Nothing. 4 was discovered after 3, so the edge is a back edge' },
       ],
-      explain: '4 has no earlier neighbor, so its earliest time stays 4. 3 never sees a time earlier than 3.',
+      explain:
+        '4 has no earlier neighbor, so its earliest time stays 4. 3 never sees a time earlier than 3.',
     },
     {
       id: 'medium-core',
@@ -36,19 +38,25 @@ export const bundle: PracticeBundle = {
         { label: '1. Edge 1-2 was already marked critical' },
         { label: 'The search is finished. The triangle has no tail' },
       ],
-      explain: '2 sees 0, which was discovered at time 0, so its earliest time drops to 0. That bypasses the triangle edges.',
+      explain:
+        '2 sees 0, which was discovered at time 0, so its earliest time drops to 0. That bypasses the triangle edges.',
     },
     {
       id: 'hard-pitfall',
       difficulty: 'Hard',
-      prompt: 'The earliest time at 1 equals the discovery time of 0. A comparison uses >=. What is missed?',
+      prompt:
+        'The earliest time at 1 equals the discovery time of 0. A comparison uses >=. What is missed?',
       choices: [
-        { label: '0-1 is not a bridge (low == disc); only 3-4 and 2-3 are critical edges', correct: true },
+        {
+          label: '0-1 is not a bridge (low == disc); only 3-4 and 2-3 are critical edges',
+          correct: true,
+        },
         { label: 'Nothing. Equal times mean 0-1 is critical' },
         { label: 'Nothing. Every edge whose child was discovered later is critical' },
         { label: '2-3 should be dropped because an equal time cancels every bridge' },
       ],
-      explain: 'A back edge that lands on the parent makes the times equal. Removing 0-1 still leaves the path through 2.',
+      explain:
+        'A back edge that lands on the parent makes the times equal. Removing 0-1 still leaves the path through 2.',
     },
     {
       id: 'hard-complexity',
@@ -60,7 +68,8 @@ export const bundle: PracticeBundle = {
         { label: 'O(V+E) time and O(1) space — only the current node is stored' },
         { label: 'O(E) time and O(1) space — discovery times are not stored' },
       ],
-      explain: 'Discovery times and the adjacency lists are stored. Each edge is examined a constant number of times.',
+      explain:
+        'Discovery times and the adjacency lists are stored. Each edge is examined a constant number of times.',
     },
   ],
 };

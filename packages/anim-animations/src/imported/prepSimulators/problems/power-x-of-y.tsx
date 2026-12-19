@@ -193,14 +193,6 @@ function Inspector({ frame }: InspectorProps<PowerState>) {
 export const manifestId = 'prep-math-power-x-of-y';
 export const title = 'Power X of Y';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-power-x-of-y');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

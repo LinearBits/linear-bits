@@ -75,8 +75,8 @@ export function useIdeaBoardPresentationFlow({
   const [slidesOpen, setSlidesOpen] = useState(false);
   const othersShowRef = useRef<{ name: string } | null>(null);
   const presentation = useIdeaBoardPresentation({
-    notes: board.notes,
-    sections: board.sections,
+    notes: viewerBoard.notes,
+    sections: viewerBoard.sections,
     sizeOf: noteSize,
     kindLabel,
     deck: deck.deck,

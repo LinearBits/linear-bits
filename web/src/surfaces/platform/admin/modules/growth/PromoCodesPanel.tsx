@@ -9,6 +9,7 @@ import {
   Plus,
   TicketPercent,
 } from 'lucide-react';
+import { copyText } from '@linearbits/shared/browser/clipboard';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import { downloadCsv } from '@admin/lib/csv';
@@ -159,10 +160,9 @@ export function PromoCodesPanel({
   const copyLink = useCallback(
     (code: PromoCode) => {
       const url = promoShareUrl(code);
-      void navigator.clipboard
-        ?.writeText(url)
-        .then(() => toast(`Copied ${url}`, 'good'))
-        .catch(() => toast('Could not copy the link', 'bad'));
+      void copyText(url).then((ok) =>
+        toast(ok ? `Copied ${url}` : 'Could not copy the link', ok ? 'good' : 'bad'),
+      );
     },
     [toast],
   );

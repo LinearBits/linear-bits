@@ -53,29 +53,29 @@ type configuredLearningAIProvider struct {
 
 const platformAISettingsCacheTTL = 5 * time.Second
 
-func (p *configuredLearningAIProvider) disabledProviders(ctx context.Context) []string {
+func (p *configuredLearningAIProvider) disabledProviders(ctx context.Context) ([]string, error) {
 	settingsStore, ok := p.profiles.(learningAIPlatformSettingsStore)
 	if !ok {
-		return nil
+		return nil, nil
 	}
 	now := time.Now()
 	p.platformSettingsMu.Lock()
 	if !p.platformSettingsAt.IsZero() && now.Sub(p.platformSettingsAt) < platformAISettingsCacheTTL {
 		cached := p.platformDisabled
 		p.platformSettingsMu.Unlock()
-		return cached
+		return cached, nil
 	}
 	p.platformSettingsMu.Unlock()
 
 	settings, err := settingsStore.GetPlatformAISettings(ctx)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	p.platformSettingsMu.Lock()
 	p.platformDisabled = settings.DisabledProviders
 	p.platformSettingsAt = now
 	p.platformSettingsMu.Unlock()
-	return settings.DisabledProviders
+	return settings.DisabledProviders, nil
 }
 
 type boundLearningAIProvider struct {
@@ -112,7 +112,11 @@ func (p *configuredLearningAIProvider) resolve(
 ) (*resumeopenai.Client, bool, error) {
 	var disabledProviders []string
 	if p.profiles != nil {
-		disabledProviders = p.disabledProviders(ctx)
+		var err error
+		disabledProviders, err = p.disabledProviders(ctx)
+		if err != nil {
+			return nil, false, err
+		}
 	}
 	isDisabled := func(prov string) bool {
 		prov = strings.ToLower(strings.TrimSpace(prov))

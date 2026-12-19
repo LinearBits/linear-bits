@@ -173,7 +173,9 @@ export function PlatformHostProvider({
 }) {
   return (
     <PlatformHostContext.Provider value={value}>
-      <PlatformContextValue.Provider value={value.context}>{children}</PlatformContextValue.Provider>
+      <PlatformContextValue.Provider value={value.context}>
+        {children}
+      </PlatformContextValue.Provider>
     </PlatformHostContext.Provider>
   );
 }

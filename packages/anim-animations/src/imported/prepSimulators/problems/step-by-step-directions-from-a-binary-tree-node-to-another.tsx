@@ -289,10 +289,7 @@ function Inspector({ frame }: InspectorProps<DirectionsState>) {
       <VizStatRow k="current node" v={curVal ?? '—'} />
       <VizStatRow k="sp (root→start)" v={s.startDirs ? `"${s.startDirs}"` : '…'} />
       <VizStatRow k="dp (root→dest)" v={s.destDirs ? `"${s.destDirs}"` : '…'} />
-      <VizStatRow
-        k="prefix / LCA"
-        v={s.lcaLen != null ? `${s.lcaLen} (${lcaVal ?? '—'})` : '…'}
-      />
+      <VizStatRow k="prefix / LCA" v={s.lcaLen != null ? `${s.lcaLen} (${lcaVal ?? '—'})` : '…'} />
       <VizStatRow k="answer" v={s.answer != null ? `"${s.answer}"` : '…'} />
     </VizInspector>
   );
@@ -301,16 +298,9 @@ function Inspector({ frame }: InspectorProps<DirectionsState>) {
 export const manifestId = 'prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another';
 export const title = 'Step-By-Step Directions From a Binary Tree Node to Another';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -2,13 +2,7 @@ import { useMemo, useState, type KeyboardEvent } from 'react';
 import { ArrowLeft, LayoutGrid, List, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { CourseCard, CourseGlyph, CourseRow, pathOf } from './CourseCards';
-import {
-  MaterialMeter,
-  ProgressRing,
-  SegmentedProgress,
-  StatePill,
-  trackAccentStyle,
-} from './courseVisuals';
+import { MaterialMeter, ProgressRing, SegmentedProgress, StatePill } from './courseVisuals';
 import {
   MATERIAL_ORDER,
   formatMinutes,
@@ -140,12 +134,7 @@ export function CourseTopicsPage({
   };
 
   return (
-    <div
-      className="course-syllabus"
-      data-testid="course-topics"
-      style={trackAccentStyle(course.id)}
-      onKeyDown={onKeyDown}
-    >
+    <div className="course-syllabus" data-testid="course-topics" onKeyDown={onKeyDown}>
       <div className="course-syllabus__inner">
         <header className="syllabus-hero">
           <div className="syllabus-hero__nav">
@@ -298,7 +287,6 @@ export function CourseTopicsPage({
                 <CourseCard
                   key={topic.id}
                   course={topic}
-                  accentId={course.id}
                   index={indexOf.get(topic.id) ?? 0}
                   onOpen={onOpenTopic}
                   onStart={startTopic}
@@ -311,7 +299,6 @@ export function CourseTopicsPage({
                 <CourseRow
                   key={topic.id}
                   course={topic}
-                  accentId={course.id}
                   index={indexOf.get(topic.id) ?? 0}
                   onOpen={onOpenTopic}
                   onStart={startTopic}

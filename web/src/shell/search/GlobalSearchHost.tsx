@@ -11,6 +11,8 @@ import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useToast } from '@/shell/ToastProvider';
 import { prefetchCatalogProvider } from '@/shell/prefetchRouteChunks';
+import { productModeForPathname } from '@/lib/navigation/productMode';
+import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
 import { subscribeGlobalSearch } from '@/lib/search/searchEvents';
 
 const GlobalSearchDialog = lazy(() =>
@@ -44,6 +46,9 @@ export function GlobalSearchHost({
   authLoading?: boolean;
   children?: ReactNode;
 } = {}) {
+  const pathname = useAppPathname();
+  const appSearch = useAppSearch();
+  const productMode = productModeForPathname(pathname, appSearch);
   const auth = useAuthOptional();
   const searchAudience =
     audienceKey ??
@@ -111,7 +116,7 @@ export function GlobalSearchHost({
   // A failed warm stays failed until search opens again or the browser comes
   // back online. A warm that succeeded is not repeated on every toggle.
   useEffect(() => {
-    if (!mounted || !open || warmOk.current) return;
+    if (!mounted || !open || warmOk.current || productMode !== 'learn') return;
     let cancelled = false;
     setIndexStatus('warming');
     void prefetchCatalogProvider()
@@ -126,7 +131,7 @@ export function GlobalSearchHost({
     return () => {
       cancelled = true;
     };
-  }, [mounted, open, warmAttempt]);
+  }, [mounted, open, productMode, warmAttempt]);
 
   return mounted ? (
     <ErrorBoundary
@@ -142,8 +147,8 @@ export function GlobalSearchHost({
           onClose={() => setOpen(false)}
           audienceKey={searchAudience}
           authLoading={searchAuthLoading}
-          indexFailed={indexStatus === 'failed'}
-          indexLoading={indexStatus === 'warming'}
+          indexFailed={productMode === 'learn' && indexStatus === 'failed'}
+          indexLoading={productMode === 'learn' && indexStatus === 'warming'}
         />
       </Suspense>
     </ErrorBoundary>

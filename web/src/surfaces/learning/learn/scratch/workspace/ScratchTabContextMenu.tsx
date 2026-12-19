@@ -15,6 +15,8 @@ import {
   Archive,
   ArchiveRestore,
 } from 'lucide-react';
+import { copyText } from '@/platform/clipboard';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import type { ScratchItem } from '@/store/persistence/multiScratchStore';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
@@ -141,28 +143,33 @@ export function ScratchTabContextMenu({
 
   // Same guard as the tab's X: closing deletes the scratch for good, so a
   // written one asks first.
-  const confirmClose = (targets: readonly ScratchItem[]): boolean => {
+  const confirmClose = (targets: readonly ScratchItem[]): Promise<boolean> => {
     const written = targets.filter(
       (item) => item.content.trim() || getVisitScratchNote(item.id).trim(),
     );
-    if (written.length === 0 || typeof window === 'undefined') return true;
-    return window.confirm(
-      written.length === 1
-        ? `Delete “${written[0]!.title}”? This cannot be undone.`
-        : `Delete ${written.length} scratches? This cannot be undone.`,
-    );
+    if (written.length === 0 || typeof window === 'undefined') return Promise.resolve(true);
+    return requestConfirm({
+      title: written.length === 1 ? 'Delete scratch?' : `Delete ${written.length} scratches?`,
+      body:
+        written.length === 1
+          ? `Delete “${written[0]!.title}”? This cannot be undone.`
+          : `Delete ${written.length} scratches? This cannot be undone.`,
+      confirmLabel: written.length === 1 ? 'Delete scratch' : 'Delete scratches',
+      tone: 'danger',
+    });
   };
 
   const handleCopyContent = () => {
     if (guest && !confirmGuestScratchScope()) return;
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      const text =
-        scratch.type === 'markdown' ? plainTextFromNoteBlocks(visibleContent) : visibleContent;
-      navigator.clipboard.writeText(text).then(
-        () => onShowToast?.(`Copied “${scratch.title}” content to clipboard`),
-        () => onShowToast?.(`Could not copy “${scratch.title}” content`),
-      );
-    }
+    const text =
+      scratch.type === 'markdown' ? plainTextFromNoteBlocks(visibleContent) : visibleContent;
+    void copyText(text).then((ok) =>
+      onShowToast?.(
+        ok
+          ? `Copied “${scratch.title}” content to clipboard`
+          : `Could not copy “${scratch.title}” content`,
+      ),
+    );
     onClose(true);
   };
 
@@ -386,8 +393,11 @@ export function ScratchTabContextMenu({
         disabled={totalTabs <= 1 || scratch.id === DEFAULT_SCRATCH_NOTE_ID}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ink hover:bg-red-500/15 hover:text-red-300 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         onClick={() => {
-          if (confirmClose([scratch])) deleteScratch(scratch.id);
+          const target = scratch;
           onClose(true);
+          void confirmClose([target]).then((ok) => {
+            if (ok) deleteScratch(target.id);
+          });
         }}
       >
         <X className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
@@ -400,15 +410,18 @@ export function ScratchTabContextMenu({
         disabled={totalTabs <= 1}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ink hover:bg-accent/15 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         onClick={() => {
+          const id = scratch.id;
           const others = getMultiScratches().filter(
             (item) =>
-              item.id !== scratch.id &&
+              item.id !== id &&
               item.id !== DEFAULT_SCRATCH_NOTE_ID &&
               !item.pinned &&
               !item.archived,
           );
-          if (confirmClose(others)) closeOtherScratches(scratch.id);
           onClose(true);
+          void confirmClose(others).then((ok) => {
+            if (ok) closeOtherScratches(id);
+          });
         }}
       >
         <XSquare className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />

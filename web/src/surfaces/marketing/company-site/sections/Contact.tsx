@@ -100,6 +100,7 @@ export function Contact() {
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-foreground-light">Name</span>
           <input
+            id="contact-name"
             name="name"
             type="text"
             autoComplete="name"
@@ -112,6 +113,7 @@ export function Contact() {
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-foreground-light">Email</span>
           <input
+            id="contact-email"
             name="email"
             type="email"
             autoComplete="email"
@@ -125,10 +127,11 @@ export function Contact() {
       <label className="flex flex-col gap-1">
         <span className="text-xs font-medium text-foreground-light">Message</span>
         <textarea
+          id="contact-message"
           name="message"
           rows={3}
           className={FIELD}
-          placeholder="Ask a question about Learn, Linear Jobs, or Open Linear ERP."
+          placeholder="Ask a question about courses, university cohorts, or team plans."
           aria-invalid={invalid.has('message') || undefined}
           aria-describedby={describedBy}
         />

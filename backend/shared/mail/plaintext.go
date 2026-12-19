@@ -463,7 +463,7 @@ func renderPlainTextParagraph(lines []string) string {
 		if i > 0 {
 			out.WriteString("<br>")
 		}
-		out.WriteString(linkifyPlainText(line))
+		out.WriteString(formatRichPlainText(line))
 	}
 	out.WriteString(`</p>`)
 	return out.String()

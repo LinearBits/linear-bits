@@ -127,7 +127,16 @@ function View({ frame, previousFrame }: PluginViewProps<KnapState>) {
   const sources: DpCoord[] = [];
   if (i >= 1) sources.push([i - 1, w]);
   if (i >= 1 && wt !== null && wt <= w) sources.push([i - 1, w - wt]);
-  const picked = take !== null && skip !== null ? (take > skip ? 'take' : 'skip') : take !== null ? 'take' : skip !== null ? 'skip' : null;
+  const picked =
+    take !== null && skip !== null
+      ? take > skip
+        ? 'take'
+        : 'skip'
+      : take !== null
+        ? 'take'
+        : skip !== null
+          ? 'skip'
+          : null;
   const story = s.done
     ? `value ${ans}`
     : i >= 1 && take !== null
@@ -164,8 +173,18 @@ function View({ frame, previousFrame }: PluginViewProps<KnapState>) {
       />
       <Choice
         options={[
-          { id: 'skip', label: 'skip', value: skip == null ? '—' : String(skip), picked: picked === 'skip' },
-          { id: 'take', label: 'take', value: take == null ? '—' : String(take), picked: picked === 'take' },
+          {
+            id: 'skip',
+            label: 'skip',
+            value: skip == null ? '—' : String(skip),
+            picked: picked === 'skip',
+          },
+          {
+            id: 'take',
+            label: 'take',
+            value: take == null ? '—' : String(take),
+            picked: picked === 'take',
+          },
         ]}
       />
     </DpCanvas>

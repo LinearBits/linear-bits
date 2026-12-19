@@ -7,7 +7,10 @@ import { prepPlugins } from '../imported/prep';
 import { PREP_DATA } from '../imported/prepManifest';
 import { makePrepPlugin } from '../imported/prepFactory';
 import type { ProblemSimulator } from '../imported/prepSimulators/types';
-import { designDiagrams, getDesignDiagram } from '../imported/prepSimulators/designDiagrams/registry';
+import {
+  designDiagrams,
+  getDesignDiagram,
+} from '../imported/prepSimulators/designDiagrams/registry';
 import { simulator as duplicateNumberSimulator } from '../imported/prepSimulators/problems/find-duplicate-number';
 import { isAlgorithmCanvasView } from './AlgorithmCanvas';
 import { deriveAlgorithmScene } from './model';
@@ -78,15 +81,17 @@ describe('React canvas migration coverage', () => {
     expect(plugins.length).toBeGreaterThanOrEqual(391);
     expect(new Set(plugins.map((plugin) => plugin.meta.id)).size).toBe(plugins.length);
     const expectedCanvasIds = new Set([
-      ...PREP_DATA.filter((problem) => problem.topic === 'design' && getDesignDiagram(problem.id)).map(
-        (problem) => problem.id,
-      ),
+      ...PREP_DATA.filter(
+        (problem) => problem.topic === 'design' && getDesignDiagram(problem.id),
+      ).map((problem) => problem.id),
       ...Object.entries(prepSimulatorsById)
         .filter(([, sim]) => isAlgorithmCanvasView(sim.View))
         .map(([id]) => id),
     ]);
     const actualCanvasIds = new Set(
-      plugins.filter((plugin) => isAlgorithmCanvasView(plugin.View)).map((plugin) => plugin.meta.id),
+      plugins
+        .filter((plugin) => isAlgorithmCanvasView(plugin.View))
+        .map((plugin) => plugin.meta.id),
     );
     expect(actualCanvasIds).toEqual(expectedCanvasIds);
   });
@@ -110,7 +115,9 @@ describe('React canvas migration coverage', () => {
   });
 
   it('preserves specialized React Flow canvases when one is already authored', () => {
-    const plugin = prepPluginsWithSims.find((item) => item.meta.id === 'prep-arrays-find-duplicate-number');
+    const plugin = prepPluginsWithSims.find(
+      (item) => item.meta.id === 'prep-arrays-find-duplicate-number',
+    );
     expect(plugin?.View).toBe(duplicateNumberSimulator.View);
   });
 
@@ -218,7 +225,7 @@ describe('React canvas migration coverage', () => {
       return scene.layout && scene.layout !== 'state'
         ? []
         : [`${plugin.meta.id}: expected dedicated layout (non-state), got ${scene.layout}`];
+    });
+    expect(mismatches).toEqual([]);
   });
-  expect(mismatches).toEqual([]);
-});
 });

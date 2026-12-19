@@ -241,7 +241,7 @@ const EXPECTED_SEMANTICS = Object.freeze({
   light: Object.freeze({
     good: '#18794e',
     'good-contrast': '#ffffff',
-    warn: '#946800',
+    warn: '#875d00',
     'warn-contrast': '#ffffff',
     bad: '#b42318',
     'bad-contrast': '#ffffff',

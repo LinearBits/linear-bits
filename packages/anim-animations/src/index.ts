@@ -120,7 +120,9 @@ export const GROUP_LOADERS: Record<PluginGroup, () => Promise<ProblemPlugin<any,
   prep: async () => {
     const runtime = await import('./imported/runtimePrep');
     const { PREP_DATA } = await import('./imported/prepManifest');
-    const plugins = await Promise.all(PREP_DATA.map((problem) => runtime.loadPrepAnimation(problem.id)));
+    const plugins = await Promise.all(
+      PREP_DATA.map((problem) => runtime.loadPrepAnimation(problem.id)),
+    );
     return plugins.filter((plugin): plugin is ProblemPlugin<any, any> => plugin !== undefined);
   },
 };

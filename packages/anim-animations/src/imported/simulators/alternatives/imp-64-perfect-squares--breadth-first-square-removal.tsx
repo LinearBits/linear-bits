@@ -154,7 +154,10 @@ function View({ frame, previousFrame }: PluginViewProps<BfsState>) {
   const s = frame.state;
   const type = frame.move.type;
   const values = shown(s.depth);
-  const replaced = useReplacedValues(values, previousFrame ? shown(previousFrame.state.depth) : null);
+  const replaced = useReplacedValues(
+    values,
+    previousFrame ? shown(previousFrame.state.depth) : null,
+  );
   const done = s.answer !== null;
   const step = done ? 2 : type === 'INIT' || type === 'SEED' ? 0 : 1;
   const story = done
@@ -200,23 +203,44 @@ function View({ frame, previousFrame }: PluginViewProps<BfsState>) {
                       : value === '·'
                         ? 'is-dim'
                         : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.remaining} label="rem" />
-        <Hopper at={s.next} label={s.square === null ? 'next' : `−${s.square}`} tone="good" side="left" />
+        <Hopper
+          at={s.next}
+          label={s.square === null ? 'next' : `−${s.square}`}
+          tone="good"
+          side="left"
+        />
       </Track>
       <div className="ac-chips" aria-label="squares">
         <em>squares</em>
         {s.squares.map((sq) => (
-          <i key={sq} className={sq === s.square ? (type === 'BREAK' ? 'is-bad' : 'is-good') : undefined}>
+          <i
+            key={sq}
+            className={sq === s.square ? (type === 'BREAK' ? 'is-bad' : 'is-good') : undefined}
+          >
             {sq}
           </i>
         ))}
       </div>
       <div className="ac-chips" aria-label="queue">
         <em>queue</em>
-        {s.queue.length === 0 ? <i>empty</i> : s.queue.map((item, index) => <i key={`${item}-${index}`}>{item}</i>)}
+        {s.queue.length === 0 ? (
+          <i>empty</i>
+        ) : (
+          s.queue.map((item, index) => <i key={`${item}-${index}`}>{item}</i>)
+        )}
       </div>
     </DpCanvas>
   );

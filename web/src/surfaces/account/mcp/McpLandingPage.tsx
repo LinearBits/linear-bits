@@ -38,6 +38,7 @@ const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly st
       'get_course_overview',
       'get_lesson',
       'get_problem',
+      'get_problem_solutions',
       'get_skill_mastery',
       'list_study_plans',
       'get_study_plan',
@@ -368,6 +369,52 @@ export function McpLandingPage() {
                 );
               })}
             </div>
+
+            {card?.resources?.length || card?.resourceTemplates?.length || card?.prompts?.length ? (
+              <div className="grid gap-3 border-t border-border-muted pt-4 md:grid-cols-2">
+                {card.resources?.length || card.resourceTemplates?.length ? (
+                  <div className="flex flex-col gap-2 rounded-lg border border-border-default bg-surface-75 p-4">
+                    <h3 className="text-sm font-semibold text-ink">Resources & templates</h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(card.resources ?? []).map((r) => (
+                        <code
+                          key={r.uri}
+                          title={r.description || r.title || r.name}
+                          className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                        >
+                          {r.uri}
+                        </code>
+                      ))}
+                      {(card.resourceTemplates ?? []).map((tpl) => (
+                        <code
+                          key={tpl.uriTemplate}
+                          title={tpl.description || tpl.title || tpl.name}
+                          className="rounded border border-dashed border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-foreground-light"
+                        >
+                          {tpl.uriTemplate}
+                        </code>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                {card.prompts?.length ? (
+                  <div className="flex flex-col gap-2 rounded-lg border border-border-default bg-surface-75 p-4">
+                    <h3 className="text-sm font-semibold text-ink">Guided prompts</h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {card.prompts.map((pr) => (
+                        <code
+                          key={pr.name}
+                          title={pr.description || pr.title || pr.name}
+                          className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                        >
+                          {pr.name}
+                        </code>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </section>
 
           {/* Security & discovery metadata */}
@@ -388,9 +435,11 @@ export function McpLandingPage() {
               </li>
               <li>
                 Bearer-only transport — cookies are never accepted on{' '}
-                <code className="font-mono">/api/mcp</code>, hidden test suites and reference
-                solutions are never returned, and every call is logged to your personal MCP Audit
-                Log without storing sensitive payloads.
+                <code className="font-mono">/api/mcp</code>, hidden judge test suites are never
+                returned (open reference solutions are available to signed-in members via{' '}
+                <code className="font-mono">get_problem</code> and{' '}
+                <code className="font-mono">get_problem_solutions</code>), and every call is logged
+                to your personal MCP Audit Log without storing sensitive payloads.
               </li>
               <li>
                 Revoke any connected assistant or Personal Access Token instantaneously from{' '}

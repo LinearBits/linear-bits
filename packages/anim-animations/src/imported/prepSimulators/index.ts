@@ -1,10 +1,6 @@
 /// <reference types="vite/client" />
 export type { ProblemSimulator, ProblemModule } from './types';
-export {
-  invalidatePrepSimulator,
-  loadPrepSimulator,
-  loadPrepSimulatorById,
-} from './runtime';
+export { invalidatePrepSimulator, loadPrepSimulator, loadPrepSimulatorById } from './runtime';
 
 import type { ProblemSimulator } from './types';
 

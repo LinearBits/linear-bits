@@ -8,20 +8,10 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  OutputPill,
-  type OutputItem,
-  Pane,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, OutputPill, type OutputItem, Pane } from './hash-family-kit';
 import { DllSpliceTrack, OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 type LruOp = { kind: 'get'; key: number } | { kind: 'put'; key: number; val: number };
@@ -160,13 +150,7 @@ function View({ frame, previousFrame }: PluginViewProps<LruState>) {
 
   const step = s.done ? 3 : s.evicted ? 2 : s.op.startsWith('put') ? 1 : 0;
   const tone =
-    s.out !== null && s.out < 0
-      ? 'bad'
-      : s.out !== null
-        ? 'good'
-        : s.evicted
-          ? 'bad'
-          : 'now';
+    s.out !== null && s.out < 0 ? 'bad' : s.out !== null ? 'good' : s.evicted ? 'bad' : 'now';
 
   const mapEntries: KVSpec[] = s.list.map((n, idx) => ({
     k: `key ${n.key}`,
@@ -197,7 +181,12 @@ function View({ frame, previousFrame }: PluginViewProps<LruState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('probe map[key]', 'splice node to MRU head', 'evict LRU tail if full', 'return O(1)')}
+      steps={dkSteps(
+        'probe map[key]',
+        'splice node to MRU head',
+        'evict LRU tail if full',
+        'return O(1)',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -210,7 +199,9 @@ function View({ frame, previousFrame }: PluginViewProps<LruState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : s.evicted ? 'EVICT' : s.op.split(' ')[0]?.toUpperCase() || 'INIT'}
+          badge={
+            s.done ? 'DONE' : s.evicted ? 'EVICT' : s.op.split(' ')[0]?.toUpperCase() || 'INIT'
+          }
           sig={s.op || `LRUCache(capacity = ${s.cap})`}
           tone={tone}
           pills={[
@@ -251,12 +242,7 @@ function View({ frame, previousFrame }: PluginViewProps<LruState>) {
                     : i === s.list.length - 1
                       ? 'LRU'
                       : `#${i}`,
-              state:
-                n.key === s.touched
-                  ? s.op.startsWith('get')
-                    ? 'hit'
-                    : 'active'
-                  : 'idle',
+              state: n.key === s.touched ? (s.op.startsWith('get') ? 'hit' : 'active') : 'idle',
             }))}
             evictedNode={
               s.evicted
@@ -272,11 +258,7 @@ function View({ frame, previousFrame }: PluginViewProps<LruState>) {
         </Pane>
 
         <div className="hk-row">
-          <Pane
-            label="Hash Map Index — key → list node pointer"
-            tag={`O(1) lookup`}
-            tagTone="look"
-          >
+          <Pane label="Hash Map Index — key → list node pointer" tag={`O(1) lookup`} tagTone="look">
             <KVMap entries={mapEntries} emptyText="map empty — awaiting put(k, v)" />
           </Pane>
           <OutputPill

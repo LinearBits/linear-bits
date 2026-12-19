@@ -93,6 +93,25 @@ func (h *Handler) revokeDocuments(session *InterviewSession) {
 	}
 }
 
+// RevokeAndEjectSession revokes the session's live Hocuspocus docs immediately
+// and optionally ejects approved guests from the live hub room (for external
+// end/cancel/admin mutations outside the owner HTTP handlers).
+func (h *Handler) RevokeAndEjectSession(ctx context.Context, sessionID, roomCode string, ejectGuests bool) {
+	if h == nil || sessionID == "" {
+		return
+	}
+	roomCode = strings.TrimSpace(roomCode)
+	var rc *string
+	if roomCode != "" {
+		rc = &roomCode
+	}
+	session := &InterviewSession{ID: sessionID, RoomCode: rc}
+	h.revokeDocuments(session)
+	if ejectGuests && roomCode != "" && h.ejector != nil {
+		h.ejectGuests(ctx, session, AdmissionApproved)
+	}
+}
+
 // SetEntitlementEngine wires the interview_boards usage limit (migration 299).
 // Without an engine, board creation is unmetered.
 func (h *Handler) SetEntitlementEngine(e BoardAllowances) { h.engine = e }
@@ -260,6 +279,33 @@ func (h *Handler) AdmissionForRoom(
 		return false, true, owner, nil
 	}
 	return participant.AdmissionStatus == AdmissionApproved, true, owner, nil
+}
+
+// KickParticipantByRoomCode persists a realtime-hub kick for an interview room
+// (setting admission_status = 'kicked' and revoking interview:<id> plus roomCode
+// on Hocuspocus). Returns handled=false when roomCode does not belong to an
+// interview session so the caller can fall back to collab_room_bans.
+func (h *Handler) KickParticipantByRoomCode(ctx context.Context, roomCode, profileID string) (handled bool, err error) {
+	if h == nil || h.repo == nil {
+		return false, nil
+	}
+	code := strings.TrimSpace(roomCode)
+	pid := canonicalProfileID(profileID)
+	if code == "" || pid == "" {
+		return false, nil
+	}
+	session, err := h.repo.GetInterviewSessionAccessByRoomCodeAny(ctx, code)
+	if err != nil || session == nil {
+		return false, err
+	}
+	if session.OwnerProfileID != nil && canonicalProfileID(*session.OwnerProfileID) == pid {
+		return true, nil
+	}
+	if _, _, err := h.setAdmission(ctx, session.ID, pid, AdmissionKicked, -1); err != nil {
+		return true, err
+	}
+	h.revokeDocuments(session)
+	return true, nil
 }
 
 // canonicalProfileID spells a UUID profile id the way Postgres returns it, so

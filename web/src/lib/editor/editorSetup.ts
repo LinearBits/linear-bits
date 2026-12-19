@@ -17,8 +17,7 @@ import {
   syntaxHighlighting,
 } from '@codemirror/language';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
-import { EditorState, Prec, type Extension } from '@codemirror/state';
-import { vim, Vim } from '@replit/codemirror-vim';
+import { type Compartment, EditorState, Prec, type Extension } from '@codemirror/state';
 import {
   crosshairCursor,
   drawSelection,
@@ -141,23 +140,76 @@ export function coreEditorExtensions(
   ];
 }
 
-let vimCommandsDefined = false;
+const vimLoader = (() => {
+  let loaded: Extension | null = null;
+  let pending: Promise<Extension> | null = null;
+  return {
+    get: (): Extension | null => loaded,
+    load(): Promise<Extension> {
+      if (loaded) return Promise.resolve(loaded);
+      if (!pending) {
+        pending = import('@replit/codemirror-vim')
+          .then(({ vim, Vim }) => {
+            Vim.defineEx('write', 'w', () => {});
+            Vim.defineEx('wq', 'wq', () => {});
+            Vim.defineEx('xit', 'x', () => {});
+            loaded = vim({ status: true });
+            return loaded;
+          })
+          .catch((error) => {
+            pending = null;
+            throw error;
+          });
+      }
+      return pending;
+    },
+  };
+})();
 
-/** The recall draft auto-saves on every keystroke, so :w / :wq / :x are friendly no-ops
- *  (vim users' muscle memory doesn't hit "command not implemented"). Defined once, lazily. */
-function defineVimCommands(): void {
-  if (vimCommandsDefined) return;
-  vimCommandsDefined = true;
-  Vim.defineEx('write', 'w', () => {});
-  Vim.defineEx('wq', 'wq', () => {});
-  Vim.defineEx('xit', 'x', () => {});
+/**
+ * Loads `@replit/codemirror-vim` lazily so editors with Vim off avoid bundling
+ * or parsing full Vim emulation in the default CodeMirror chunk.
+ *
+ * The recall draft auto-saves on every keystroke, so :w / :wq / :x are friendly
+ * no-ops (vim users' muscle memory doesn't hit "command not implemented").
+ */
+export function loadVimExtensions(): Promise<Extension> {
+  return vimLoader.load();
 }
 
-/** Vim must load before other keymaps. */
+/** Synchronous Vim extension when already loaded; pair with {@link loadVimExtensions}. Vim must load before other keymaps. */
 export function vimExtensions(enabled: boolean): Extension[] {
-  if (!enabled) return [];
-  defineVimCommands();
-  return [vim({ status: true })];
+  const loaded = vimLoader.get();
+  if (!enabled || !loaded) return [];
+  return [loaded];
+}
+
+/** Reconfigure a Vim compartment on demand, loading `@replit/codemirror-vim` only when enabled. */
+export function syncLazyVim(
+  view: EditorView | null,
+  compartment: Compartment,
+  enabled: boolean,
+  isCurrent: () => boolean,
+): (() => void) | undefined {
+  if (!view) return undefined;
+  if (!enabled) {
+    view.dispatch({ effects: compartment.reconfigure([]) });
+    return undefined;
+  }
+  const sync = vimExtensions(true);
+  if (sync.length > 0) {
+    view.dispatch({ effects: compartment.reconfigure(sync) });
+    return undefined;
+  }
+  let cancelled = false;
+  void loadVimExtensions()
+    .then((ext) => {
+      if (!cancelled && isCurrent()) view.dispatch({ effects: compartment.reconfigure(ext) });
+    })
+    .catch(() => undefined);
+  return () => {
+    cancelled = true;
+  };
 }
 
 export function wrapExtensions(enabled: boolean): Extension[] {

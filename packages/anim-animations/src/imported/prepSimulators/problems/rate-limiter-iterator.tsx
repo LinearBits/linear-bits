@@ -161,15 +161,9 @@ function Inspector({ frame }: InspectorProps<RateLimitState>) {
 export const manifestId = 'prep-streams-io-rate-limiter-iterator';
 export const title = 'Rate limiter iterator';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-streams-io-rate-limiter-iterator');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-streams-io-rate-limiter-iterator',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

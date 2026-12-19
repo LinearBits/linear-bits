@@ -204,14 +204,6 @@ function Inspector({ frame }: InspectorProps<RandState>) {
 export const manifestId = 'prep-math-random-number-not-in-array';
 export const title = 'Random number not in array';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-random-number-not-in-array');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

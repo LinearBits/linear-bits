@@ -33,6 +33,10 @@ vi.mock('@/surfaces/commerce/billing/catalog/pricingCatalog', async () => {
 
 const reloadTokens = vi.hoisted(() => vi.fn(async () => undefined));
 const walletCost = vi.hoisted(() => ({ problem: null as number | null, balance: 0 }));
+vi.mock('@/store/billing/tokensStore', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/store/billing/tokensStore')>();
+  return { ...actual, refreshTokens: () => reloadTokens() };
+});
 vi.mock('@/hooks/useTokens', () => ({
   useTokens: () => ({
     refresh: () => reloadTokens(),
@@ -274,15 +278,22 @@ describe('PlanProblemAccessDialog', () => {
     );
 
     const dialog = screen.getByRole('dialog', { name: 'Unlock Course Schedule' });
-    // Opens on weekly, like every pricing surface.
+    // Opens on yearly, like every pricing surface.
     expect(
-      within(dialog).getByRole('button', { name: 'Weekly' }).getAttribute('aria-pressed'),
+      within(dialog).getByRole('button', { name: 'Yearly' }).getAttribute('aria-pressed'),
     ).toBe('true');
+    expect(within(dialog).getByText('$79')).toBeTruthy();
+    expect(within(dialog).getByText('/yr')).toBeTruthy();
+    expect(within(dialog).getByText(/7-day free trial for eligible new members/)).toBeTruthy();
+    expect(within(dialog).queryByRole('link')).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Start 7-day trial' }));
+    expect(state.select).toHaveBeenCalledWith(pro, 'year');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Weekly' }));
     expect(within(dialog).getByText('$7')).toBeTruthy();
     expect(within(dialog).getByText('/wk')).toBeTruthy();
     // The weekly note already says "cancel anytime"; it is not printed twice.
     expect(within(dialog).getAllByText(/cancel anytime/i)).toHaveLength(1);
-    expect(within(dialog).queryByRole('link')).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Become Pro' }));
     expect(state.select).toHaveBeenCalledWith(pro, 'week');
 
@@ -306,11 +317,12 @@ describe('PlanProblemAccessDialog', () => {
     );
 
     const dialog = screen.getByRole('dialog', { name: 'Unlock Course Schedule' });
-    expect(within(dialog).getByText('€7')).toBeTruthy();
+    expect(within(dialog).getByText('€79')).toBeTruthy();
+    expect(dialog.textContent).toMatch(/€6\.58\/mo billed yearly/);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Monthly' }));
     expect(within(dialog).getByText('€17')).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Yearly' }));
-    expect(dialog.textContent).toMatch(/€6\.58\/mo billed yearly/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Weekly' }));
+    expect(within(dialog).getByText('€7')).toBeTruthy();
     expect(dialog.textContent).not.toContain('$');
   });
 
@@ -345,9 +357,9 @@ describe('PlanProblemAccessDialog', () => {
     const onClose = vi.fn();
     render(<PlanProblemAccessDialog title="Course Schedule" reason="plan" onClose={onClose} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Become Pro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start 7-day trial' }));
 
-    expect(state.select).toHaveBeenCalledWith(pro, 'week');
+    expect(state.select).toHaveBeenCalledWith(pro, 'year');
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Unlock Course Schedule' })).toBeTruthy();
   });
@@ -430,7 +442,7 @@ describe('PlanProblemAccessDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Or go unlimited' }));
 
     expect(screen.getByRole('dialog', { name: 'Unlock Two Sum' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Become Pro' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start 7-day trial' })).toBeTruthy();
     expect(screen.getByText(/tokens you already hold/)).toBeTruthy();
     expect(screen.queryByText(/allowance is spent/)).toBeNull();
   });

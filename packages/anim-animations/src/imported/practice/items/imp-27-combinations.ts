@@ -24,7 +24,8 @@ export const bundle: PracticeBundle = {
         { label: '[1], before a second number is picked' },
         { label: '[2, 1], because 2 is tried before 1' },
       ],
-      explain: 'The next pick is always larger than the last. After [1, 2] is recorded, 2 is undone and 3 is tried.',
+      explain:
+        'The next pick is always larger than the last. After [1, 2] is recorded, 2 is undone and 3 is tried.',
     },
     {
       id: 'medium-core',
@@ -48,12 +49,14 @@ export const bundle: PracticeBundle = {
         { label: 'Nothing. [4, 5, 5] belongs in the answer' },
         { label: 'Nothing. [5, 4, 3] belongs in the answer' },
       ],
-      explain: 'The last useful start is n - k + 1. For 5 choose 3 that is 3, and the rows run from [1, 2, 3] to [3, 4, 5].',
+      explain:
+        'The last useful start is n - k + 1. For 5 choose 3 that is 3, and the rows run from [1, 2, 3] to [3, 4, 5].',
     },
     {
       id: 'hard-complexity',
       difficulty: 'Hard',
-      prompt: 'There are C(n, k) rows, and each recorded row is a copy of k numbers. What is the cost?',
+      prompt:
+        'There are C(n, k) rows, and each recorded row is a copy of k numbers. What is the cost?',
       choices: [
         { label: 'O(k * C(n,k)) time and O(k * C(n,k)) space', correct: true },
         { label: 'O(n!) time — every permutation is built' },

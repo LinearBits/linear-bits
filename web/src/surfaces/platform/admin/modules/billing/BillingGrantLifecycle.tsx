@@ -26,7 +26,7 @@ import { formatDateTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
-import { CopyTextButton } from './CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 
 const PAGE_SIZE = 50;
 

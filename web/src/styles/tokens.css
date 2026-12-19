@@ -74,12 +74,44 @@
   --secondary-400: color-mix(in oklab, var(--secondary-default) 56%, var(--surface));
   --secondary-200: color-mix(in oklab, var(--secondary-default) 20%, var(--surface));
 
-  /* Supabase code-block syntax ramp (light) */
-  --code-block-1: hsl(170.6deg 43.2% 51%);
-  --code-block-2: hsl(33.1deg 80% 52.9%);
-  --code-block-3: hsl(83.8deg 61.6% 48%);
-  --code-block-4: hsl(276.3deg 60% 52.9%);
-  --code-block-5: hsl(14deg 80.4% 58%);
+  /* Supabase-aligned code-block & syntax palette (light, WCAG AA >= 4.5:1) */
+  --code-block-1: #0f766e;
+  --code-block-2: #9a5200;
+  --code-block-3: #3f6212;
+  --code-block-4: #6d28d9;
+  --code-block-5: #b33a0b;
+  --code-bg: #f6f8fa;
+  --code-foreground: #171717;
+  --code-highlight-bg: color-mix(in oklab, var(--accent) 11%, transparent);
+  --code-line-num: #6e7781;
+  --code-token-keyword: #6b21a8;
+  --code-token-function: #066b47;
+  --code-token-string: #9a4d00;
+  --code-token-number: #0a58b8;
+  --code-token-type: #0e6c75;
+  --code-token-property: #066b47;
+  --code-token-comment: #59636e;
+  --code-token-operator: #3f3f46;
+  --code-token-punctuation: #52525b;
+  --tint-emerald: #06734d;
+  --tint-emerald-bg: color-mix(in oklab, #06734d 10%, var(--surface-100));
+  --tint-emerald-line: color-mix(in oklab, #06734d 28%, var(--border-default));
+  --tint-sky: #0369a1;
+  --tint-sky-bg: color-mix(in oklab, #0369a1 9%, var(--surface-100));
+  --tint-sky-line: color-mix(in oklab, #0369a1 26%, var(--border-default));
+  --tint-violet: #6d28d9;
+  --tint-violet-bg: color-mix(in oklab, #6d28d9 9%, var(--surface-100));
+  --tint-violet-line: color-mix(in oklab, #6d28d9 26%, var(--border-default));
+  --tint-amber: #875d00;
+  --tint-amber-bg: color-mix(in oklab, #b47800 10%, var(--surface-100));
+  --tint-amber-line: color-mix(in oklab, #b47800 28%, var(--border-default));
+  --tint-coral: #b42318;
+  --tint-coral-bg: color-mix(in oklab, #b42318 9%, var(--surface-100));
+  --tint-coral-line: color-mix(in oklab, #b42318 26%, var(--border-default));
+  --surface-rim: inset 0 1px 0 hsl(0 0% 100% / 0.85);
+  --shadow-floating:
+    0 18px 40px -22px hsl(0 0% 0% / 0.14), 0 6px 16px -8px hsl(0 0% 0% / 0.08),
+    0 1px 2px hsl(0 0% 0% / 0.05);
 
   --border: #e6e6e6;
   --border-default: var(--border);
@@ -120,7 +152,7 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, var(--good) 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
+  --warn: #875d00;
   --warn-bg: color-mix(in srgb, var(--warn) 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
@@ -319,12 +351,44 @@
   --destructive-300: color-mix(in oklab, var(--bad) 34%, var(--surface));
   --destructive-200: color-mix(in oklab, var(--bad) 16%, var(--surface));
 
-  /* Supabase code-block syntax ramp (dark) */
-  --code-block-1: hsl(170.8deg 43.1% 61.4%);
-  --code-block-2: hsl(33.2deg 90.3% 75.7%);
-  --code-block-3: hsl(83.8deg 61.7% 63.1%);
-  --code-block-4: hsl(276.1deg 67.7% 74.5%);
-  --code-block-5: hsl(13.8deg 89.7% 69.6%);
+  /* Supabase-aligned code-block & syntax palette (dark, WCAG AA >= 4.5:1) */
+  --code-block-1: #5eead4;
+  --code-block-2: #fcd34d;
+  --code-block-3: #a3e635;
+  --code-block-4: #c4b5fd;
+  --code-block-5: #fda481;
+  --code-bg: #141414;
+  --code-foreground: #e8e8e8;
+  --code-highlight-bg: color-mix(in oklab, var(--accent) 13%, transparent);
+  --code-line-num: #6e7681;
+  --code-token-keyword: #c4b5fd;
+  --code-token-function: #3ecf8e;
+  --code-token-string: #ffcda1;
+  --code-token-number: #79c0ff;
+  --code-token-type: #5eead4;
+  --code-token-property: #6ee7b7;
+  --code-token-comment: #949aa4;
+  --code-token-operator: #c9d1d9;
+  --code-token-punctuation: #a1a1aa;
+  --tint-emerald: #3ecf8e;
+  --tint-emerald-bg: color-mix(in oklab, #3ecf8e 11%, var(--surface-100));
+  --tint-emerald-line: color-mix(in oklab, #3ecf8e 28%, var(--border-default));
+  --tint-sky: #79c0ff;
+  --tint-sky-bg: color-mix(in oklab, #79c0ff 11%, var(--surface-100));
+  --tint-sky-line: color-mix(in oklab, #79c0ff 28%, var(--border-default));
+  --tint-violet: #c4b5fd;
+  --tint-violet-bg: color-mix(in oklab, #c4b5fd 11%, var(--surface-100));
+  --tint-violet-line: color-mix(in oklab, #c4b5fd 28%, var(--border-default));
+  --tint-amber: #fec84b;
+  --tint-amber-bg: color-mix(in oklab, #fec84b 11%, var(--surface-100));
+  --tint-amber-line: color-mix(in oklab, #fec84b 28%, var(--border-default));
+  --tint-coral: #f97066;
+  --tint-coral-bg: color-mix(in oklab, #f97066 11%, var(--surface-100));
+  --tint-coral-line: color-mix(in oklab, #f97066 28%, var(--border-default));
+  --surface-rim: inset 0 1px 0 hsl(0 0% 100% / 0.05);
+  --shadow-floating:
+    0 22px 48px -20px hsl(0 0% 0% / 0.65), 0 8px 20px -10px hsl(0 0% 0% / 0.45),
+    0 1px 3px hsl(0 0% 0% / 0.32);
 
   --border: #2e2e2e;
   --border-default: var(--border);
@@ -341,7 +405,7 @@
   --border-strong: #3ecf8e;
   --text: #f2f2f2;
   --text-2: #b4b4b4;
-  --text-3: #909090;
+  --text-3: #9a9a9a;
   --accent: #3ecf8e;
   --accent-bg: color-mix(in srgb, #3ecf8e 16%, transparent);
   --accent-contrast: #09271a;

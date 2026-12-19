@@ -216,16 +216,9 @@ function Inspector({ frame }: InspectorProps<PrefixScoresState>) {
 export const manifestId = 'prep-strings-sum-of-prefix-scores-of-strings';
 export const title = 'Sum of Prefix Scores of Strings';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-sum-of-prefix-scores-of-strings');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-sum-of-prefix-scores-of-strings',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -188,19 +188,12 @@ function Inspector({ frame }: InspectorProps<MergeState>) {
 export const manifestId = 'prep-intervals-merge-intervals';
 export const title = 'Merge Intervals';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'The intervals are [[1,3],[2,6],[8,10],[15,18]], already sorted by start. [1,3] is open. What does [2,6] do?',
+    prompt:
+      'The intervals are [[1,3],[2,6],[8,10],[15,18]], already sorted by start. [1,3] is open. What does [2,6] do?',
     choices: [
       { label: 'Open [2,6] beside [1,3]. A later start is a new interval' },
       { label: 'Stretch [1,3] to [1,6]. 2 is before 3, and 6 reaches further', correct: true },
@@ -236,14 +229,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'medium-edge',
     difficulty: 'Medium',
-    prompt: 'The input is [[8,10],[1,9],[2,3]]. After sorting, [1,9] is open and [2,3] is next. What changes?',
+    prompt:
+      'The input is [[8,10],[1,9],[2,3]]. After sorting, [1,9] is open and [2,3] is next. What changes?',
     choices: [
       { label: 'The open end moves to 3. A shorter end replaces a longer one' },
       { label: 'Nothing. [2,3] sits inside [1,9]', correct: true },
       { label: '[2,3] opens a second interval because it was not first' },
       { label: '[8,10] is merged before sorting, so the result is [8,10]' },
     ],
-    explain: 'Sort first: [1,9], [2,3], [8,10]. [2,3] is inside [1,9]. Then 8 ≤ 9 stretches the end to 10.',
+    explain:
+      'Sort first: [1,9], [2,3], [8,10]. [2,3] is inside [1,9]. Then 8 ≤ 9 stretches the end to 10.',
   },
 ];
 export const simulator: ProblemSimulator = {

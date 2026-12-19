@@ -153,8 +153,10 @@ function View({ frame }: PluginViewProps<ArrayManipulationState>) {
     const value = fmt(s.diff[p] ?? 0);
     if (s.done) return { value, index: p, tone: 'dim' };
     if (!sweeping) {
-      if (query && p === s.markA) return { value, index: p, tone: 'good', sub: `+${fmt(query[2])}`, subTone: 'good' };
-      if (query && p === s.markB) return { value, index: p, tone: 'bad', sub: `−${fmt(query[2])}`, subTone: 'bad' };
+      if (query && p === s.markA)
+        return { value, index: p, tone: 'good', sub: `+${fmt(query[2])}`, subTone: 'good' };
+      if (query && p === s.markB)
+        return { value, index: p, tone: 'bad', sub: `−${fmt(query[2])}`, subTone: 'bad' };
       return { value, index: p, tone: (s.diff[p] ?? 0) !== 0 ? 'mem' : '' };
     }
     return { value, index: p, tone: s.i === null ? '' : p === s.i ? 'now' : p < s.i ? 'mem' : '' };
@@ -186,7 +188,10 @@ function View({ frame }: PluginViewProps<ArrayManipulationState>) {
       story={story}
       meta={[
         { k: 'n', v: String(s.n) },
-        { k: 'query', v: s.qIdx !== null ? `${s.qIdx + 1}/${m}` : sweeping ? `${m}/${m}` : `0/${m}` },
+        {
+          k: 'query',
+          v: s.qIdx !== null ? `${s.qIdx + 1}/${m}` : sweeping ? `${m}/${m}` : `0/${m}`,
+        },
         { k: 'cur', v: sweeping ? fmt(s.cur) : '—' },
         { k: 'max', v: sweeping ? fmt(s.res) : '…', ...(s.done ? { tone: 'yes' as const } : {}) },
       ]}
@@ -195,7 +200,18 @@ function View({ frame }: PluginViewProps<ArrayManipulationState>) {
         label="diff"
         cells={diffCells}
         pointers={[{ at: sweeping && !s.done && s.i !== null ? s.i - 1 : null, label: 'i' }]}
-        spans={query ? [{ l: query[0] - 1, r: query[1] - 1, tone: 'look' as const, label: `+${fmt(query[2])}` }] : []}
+        spans={
+          query
+            ? [
+                {
+                  l: query[0] - 1,
+                  r: query[1] - 1,
+                  tone: 'look' as const,
+                  label: `+${fmt(query[2])}`,
+                },
+              ]
+            : []
+        }
       />
       <HashRow label="a[i]" cells={sumCells} />
       <ChipList
@@ -251,14 +267,6 @@ function computeAnswer({ n, queries }: ArrayManipulationInput): number {
 export const manifestId = 'prep-prefix-sum-array-manipulation';
 export const title = 'Array Manipulation';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -294,7 +302,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '100. The ranges do not overlap' },
       { label: '400. The difference marks are summed raw' },
     ],
-    explain: 'Index 2 is in the first two queries. Index 3 is in the last two. Neither reaches 300.',
+    explain:
+      'Index 2 is in the first two queries. Index 3 is in the last two. Neither reaches 300.',
   },
   {
     id: 'hard-pitfall',

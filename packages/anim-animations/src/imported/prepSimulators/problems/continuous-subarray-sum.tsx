@@ -129,17 +129,18 @@ function View({ frame, previousFrame }: PluginViewProps<SubarrayState>) {
   const firstAt = new Set(s.map.map(([, index]) => index));
   const reach = s.i !== null ? s.i : s.done ? s.nums.length - 1 : -1;
   const failed = s.done && s.result === false;
-  const story = s.result === true && s.window
-    ? `nums[${s.window[0]}..${s.window[1]}] % ${s.k} = 0`
-    : failed
-      ? 'no repeat 2 apart'
-      : s.i === null
-        ? `k = ${s.k} · map {0:−1}`
-        : move === 'SCAN'
-          ? `prefix % ${s.k} = ${s.prefix}`
-          : move === 'TOOSHORT'
-            ? `gap ${s.i - (s.prev ?? 0)} < 2`
-            : `first[${s.prefix}] = ${s.i}`;
+  const story =
+    s.result === true && s.window
+      ? `nums[${s.window[0]}..${s.window[1]}] % ${s.k} = 0`
+      : failed
+        ? 'no repeat 2 apart'
+        : s.i === null
+          ? `k = ${s.k} · map {0:−1}`
+          : move === 'SCAN'
+            ? `prefix % ${s.k} = ${s.prefix}`
+            : move === 'TOOSHORT'
+              ? `gap ${s.i - (s.prev ?? 0)} < 2`
+              : `first[${s.prefix}] = ${s.i}`;
   const cells: RowCell[] = s.nums.map((value, index) => {
     const inWindow = !!s.window && index >= s.window[0] && index <= s.window[1];
     return {
@@ -196,7 +197,11 @@ function View({ frame, previousFrame }: PluginViewProps<SubarrayState>) {
         {
           k: 'answer',
           v: s.result === null ? '…' : String(s.result),
-          ...(s.result === true ? { tone: 'yes' as const } : s.result === false ? { tone: 'no' as const } : {}),
+          ...(s.result === true
+            ? { tone: 'yes' as const }
+            : s.result === false
+              ? { tone: 'no' as const }
+              : {}),
         },
       ]}
     >
@@ -206,7 +211,14 @@ function View({ frame, previousFrame }: PluginViewProps<SubarrayState>) {
         pointers={[
           { at: failed ? null : s.i, label: 'j' },
           ...(s.prev !== null && s.prev >= 0
-            ? [{ at: s.prev, label: 'i', tone: move === 'FOUND' ? ('good' as const) : ('bad' as const), side: 'left' as const }]
+            ? [
+                {
+                  at: s.prev,
+                  label: 'i',
+                  tone: move === 'FOUND' ? ('good' as const) : ('bad' as const),
+                  side: 'left' as const,
+                },
+              ]
             : []),
         ]}
         spans={s.window ? [{ l: s.window[0], r: s.window[1], tone: 'good' as const }] : []}
@@ -260,19 +272,12 @@ function Inspector({ frame }: InspectorProps<SubarrayState>) {
 export const manifestId = 'prep-prefix-sum-continuous-subarray-sum';
 export const title = 'Continuous Subarray Sum';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'The array is [23, 2, 4, 6, 7] and k is 6. Is there a subarray of length at least 2 whose sum is a multiple of 6?',
+    prompt:
+      'The array is [23, 2, 4, 6, 7] and k is 6. Is there a subarray of length at least 2 whose sum is a multiple of 6?',
     choices: [
       { label: 'Yes. Remainder 5 repeats from index 0 to 2, so [2, 4] works', correct: true },
       { label: 'No. 23 is not a multiple of 6' },
@@ -298,29 +303,39 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Medium',
     prompt: 'The array is [2, 6, 3] and k is 6. The lone 6 is a multiple of 6. What is the answer?',
     choices: [
-      { label: 'False: length-1 [6] is too short, and no length>=2 subarray sums to 6k', correct: true },
+      {
+        label: 'False: length-1 [6] is too short, and no length>=2 subarray sums to 6k',
+        correct: true,
+      },
       { label: 'True. A single multiple of k is enough' },
       { label: 'True. [2, 6] sums to 8' },
       { label: 'True. Remainder 2 repeats with a gap of 1' },
     ],
-    explain: 'Remainder 2 is seen at indices 0 and 1, a gap of 1. [2, 6], [6, 3], and [2, 6, 3] are not multiples of 6.',
+    explain:
+      'Remainder 2 is seen at indices 0 and 1, a gap of 1. [2, 6], [6, 3], and [2, 6, 3] are not multiples of 6.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The array is [6, 6, 1] and k is 6. Remainder 0 is moved from index -1 to index 0 after the first 6. What is missed?',
+    prompt:
+      'The array is [6, 6, 1] and k is 6. Remainder 0 is moved from index -1 to index 0 after the first 6. What is missed?',
     choices: [
-      { label: 'Overwriting remainder 0 hides [6, 6]; keeping index -1 gives length 2', correct: true },
+      {
+        label: 'Overwriting remainder 0 hides [6, 6]; keeping index -1 gives length 2',
+        correct: true,
+      },
       { label: 'Nothing. The answer is false because the first 6 used remainder 0' },
       { label: 'The first 6 should return true by itself' },
       { label: '[6, 1] sums to 7, so the answer is true for that pair' },
     ],
-    explain: 'The earliest index of remainder 0 is -1. A later copy of that remainder must not replace it.',
+    explain:
+      'The earliest index of remainder 0 is -1. A later copy of that remainder must not replace it.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each index is scanned once, and the map holds one index per remainder. What is the cost?',
+    prompt:
+      'Each index is scanned once, and the map holds one index per remainder. What is the cost?',
     choices: [
       { label: 'O(n) time and O(min(n,k)) space', correct: true },
       { label: 'O(n²) time — every pair of endpoints is checked' },

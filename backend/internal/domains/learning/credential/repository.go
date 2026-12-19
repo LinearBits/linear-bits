@@ -161,7 +161,7 @@ func (r *Repository) interviewParticipants(ctx context.Context, sessionID, owner
 		add(owner.String())
 	}
 	rows, err := r.db.Pool().Query(ctx,
-		`select profile_id::text from public.interview_participants where session_id = $1`,
+		`select profile_id::text from public.interview_participants where session_id = $1 and admission_status = 'approved'`,
 		sessionID,
 	)
 	if err != nil {

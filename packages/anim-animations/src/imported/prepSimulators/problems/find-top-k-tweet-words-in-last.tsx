@@ -175,7 +175,10 @@ function View({ frame, previousFrame }: PluginViewProps<TopKState>) {
     : move === 'SORT'
       ? 'rank: count ↓, then a → z'
       : skipped && tweet
-        ? fit(`skip ${tweet.word}@${tweet.time} · ${why(tweet) === 'old' ? 'too old' : 'future'}`, `skip @${tweet.time} · ${why(tweet)}`)
+        ? fit(
+            `skip ${tweet.word}@${tweet.time} · ${why(tweet) === 'old' ? 'too old' : 'future'}`,
+            `skip @${tweet.time} · ${why(tweet)}`,
+          )
         : move === 'COUNT' && tweet !== undefined
           ? fit(`count[${tweet.word}] = ${countOf(tweet.word)}`, `count → ${countOf(tweet.word)}`)
           : `window [${s.lo}, ${s.now}] · k = ${s.k}`;
@@ -198,7 +201,8 @@ function View({ frame, previousFrame }: PluginViewProps<TopKState>) {
   });
   const tileTone = (word: string): TileTone | undefined => {
     if (done) return picked.has(word) ? 'pick' : 'dim';
-    if (move === 'COUNT') return diff.added.has(word) ? 'new' : diff.was.has(word) ? 'bump' : undefined;
+    if (move === 'COUNT')
+      return diff.added.has(word) ? 'new' : diff.was.has(word) ? 'bump' : undefined;
     return undefined;
   };
   // Ranked words grouped by count, highest first; ties already sit a → z.
@@ -292,15 +296,9 @@ function computeResult(input: TopKInput): string[] {
   return ranked.slice(0, Math.min(input.k, ranked.length)).map(([w]) => w);
 }
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-hash-maps-find-top-k-tweet-words-in-last');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-hash-maps-find-top-k-tweet-words-in-last',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -360,9 +360,7 @@ function View({ frame }: PluginViewProps<DeptTopThreeState>) {
     <div className="board-area">
       {s.grouped.length > 0 ? (
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
-          <span className={cn(vizText.xs, 'uppercase tracking-[0.08em] text-ink3')}>
-            partition
-          </span>
+          <span className={cn(vizText.xs, 'uppercase tracking-[0.08em] text-ink3')}>partition</span>
           {s.grouped.map(([id, name, count]) => (
             <span
               key={id}
@@ -439,26 +437,23 @@ function Inspector({ frame }: InspectorProps<DeptTopThreeState>) {
 export const manifestId = 'prep-database-department-top-three-salaries';
 export const title = 'Department Top Three Salaries';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'Joe and Randy both earn 85000 in IT. Which window keeps both of them on the same rank?',
+    prompt:
+      'Joe and Randy both earn 85000 in IT. Which window keeps both of them on the same rank?',
     choices: [
       { label: 'ROW_NUMBER, so the two salaries become 2 and 3' },
-      { label: 'DENSE_RANK partitioned by department, ordered by salary descending', correct: true },
+      {
+        label: 'DENSE_RANK partitioned by department, ordered by salary descending',
+        correct: true,
+      },
       { label: 'One rank across the whole company' },
       { label: 'RANK, which skips a number after the tie' },
     ],
-    explain: 'DENSE_RANK shares the rank and the next distinct salary is the next integer. The window restarts per department.',
+    explain:
+      'DENSE_RANK shares the rank and the next distinct salary is the next integer. The window restarts per department.',
   },
   {
     id: 'easy-goal',
@@ -478,7 +473,10 @@ const practiceQuiz: QuizQuestion[] = [
     prompt: 'What is the window?',
     choices: [
       { label: 'ROW_NUMBER() OVER (ORDER BY salary DESC)' },
-      { label: 'DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC)', correct: true },
+      {
+        label: 'DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC)',
+        correct: true,
+      },
       { label: 'RANK() OVER (PARTITION BY salary ORDER BY departmentId)' },
       { label: 'COUNT(*) OVER (PARTITION BY departmentId)' },
     ],
@@ -494,7 +492,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'A department filter that drops empty departments' },
       { label: 'Ordering the final rows by employee name' },
     ],
-    explain: 'ROW_NUMBER breaks the tie. Top three distinct salaries includes every employee on those salaries.',
+    explain:
+      'ROW_NUMBER breaks the tie. Top three distinct salaries includes every employee on those salaries.',
   },
   {
     id: 'hard-complexity',

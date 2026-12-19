@@ -30,6 +30,27 @@ describe('McpLandingPage', () => {
       description: 'LinearBits MCP server',
       websiteUrl: 'https://linearbits.com',
       remotes: [{ type: 'streamable-http', url: 'https://linearbits.com/api/mcp' }],
+      resources: [
+        {
+          uri: 'linearbits://learn/progress',
+          name: 'learning_progress',
+          description: 'Progress',
+          scope: 'learn:read',
+        },
+      ],
+      resourceTemplates: [
+        {
+          uriTemplate: 'linearbits://learn/course/{id}',
+          name: 'course_overview',
+          scope: 'learn:read',
+        },
+      ],
+      prompts: [
+        {
+          name: 'continue_learning',
+          description: 'Next lesson',
+        },
+      ],
       tools: [
         {
           name: 'search',
@@ -67,5 +88,11 @@ describe('McpLandingPage', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Antigravity' }));
     expect(screen.getAllByText(/serverUrl/).length).toBeGreaterThan(0);
+
+    expect(screen.getByText('linearbits://learn/progress')).toBeTruthy();
+    expect(screen.getByText('linearbits://learn/course/{id}')).toBeTruthy();
+    expect(screen.getByText('continue_learning')).toBeTruthy();
+    expect(screen.getByText(/get_problem_solutions/)).toBeTruthy();
+    expect(screen.queryByText(/reference solutions are never returned/i)).toBeNull();
   });
 });

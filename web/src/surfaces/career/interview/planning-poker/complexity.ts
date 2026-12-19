@@ -10,7 +10,14 @@ import { SPECIAL_CARDS, type PokerDeckId } from './decks';
 import { parseCardValue } from './logic';
 
 export type ComplexityBand =
-  'trivial' | 'easy' | 'moderate' | 'complex' | 'hard' | 'huge' | 'unknown' | 'pause';
+  | 'trivial'
+  | 'easy'
+  | 'moderate'
+  | 'complex'
+  | 'hard'
+  | 'huge'
+  | 'unknown'
+  | 'pause';
 
 /** Accent + on-canvas tone classes per band. */
 export const COMPLEXITY_STYLE: Record<

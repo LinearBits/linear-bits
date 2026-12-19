@@ -37,10 +37,10 @@ export const LEARN_LANDING_PATH = '/home';
  * Organization/WebSite JSON-LD. Copy follows the platform hero in
  * src/surfaces/marketing/company-site/sections/Hero.tsx.
  */
-export const PLATFORM_TITLE = `${SITE_NAME} — Technical interview mastery with Memory Rooms`;
+export const PLATFORM_TITLE = `${SITE_NAME} — Never forget an algorithm. Recall in seconds.`;
 
 export const PLATFORM_DESCRIPTION =
-  'Crack coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step animations, and active code recall.';
+  'Turn invisible invariants into tactile Memory Rooms, watch live animations trace every pointer, and recall working code in seconds.';
 
 export const PLATFORM_SUMMARY = `${LEARN_NAME} prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.`;
 

@@ -6,10 +6,10 @@ import { PlanCompanyTags } from './PlanCompanyTags';
 vi.mock('@/content/companyInterviews', () => ({
   getProblemCompanyEvidence: (id: string) =>
     (
-      ({
+      {
         first: [{ company: { id: 'google' } }, { company: { id: 'amazon' } }],
         second: [{ company: { id: 'amazon' } }],
-      }) as Record<string, { company: { id: string } }[]>
+      } as Record<string, { company: { id: string } }[]>
     )[id] ?? [],
 }));
 

@@ -132,6 +132,7 @@ const tokens = vi.hoisted(() => ({
   errored: false,
 }));
 vi.mock('@/hooks/useTokens', () => ({
+  useTokensUnlimited: () => tokens.unlimited,
   useTokens: () => ({
     identityResolved: true,
     ready: true,

@@ -181,14 +181,6 @@ function Inspector({ frame }: InspectorProps<SearchState>) {
 export const manifestId = 'prep-matrices-search-a-2d-matrix-ii';
 export const title = 'Search a 2D Matrix II';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-search-a-2d-matrix-ii');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

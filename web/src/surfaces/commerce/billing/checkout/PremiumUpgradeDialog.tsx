@@ -73,6 +73,7 @@ function proBenefits(
       ? `${limits.charAt(0).toUpperCase()}${limits.slice(1)}, with verified submissions`
       : 'Hosted code runs, debug traces, and verified submissions',
     coach,
+    'Mid & Senior company interview loops, Depth Rooms & Mistake Journal',
     'Interviewer twists and Performance Lab after every solve',
   ];
 }

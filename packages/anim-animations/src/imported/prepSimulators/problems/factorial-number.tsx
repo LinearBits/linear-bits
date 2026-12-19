@@ -155,14 +155,6 @@ function factorialNumber(n: number): number {
   return result;
 }
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -210,12 +202,14 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '0 for n = 0, and 1 for a negative n. The two guards are swapped' },
       { label: '0 for both, because the loop starts at 0 and multiplies by 0' },
     ],
-    explain: 'The seed 1 is the identity. 0! and 1! never enter the loop. A negative n is rejected before that seed is used.',
+    explain:
+      'The seed 1 is the identity. 0! and 1! never enter the loop. A negative n is rejected before that seed is used.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each integer from 2 through n is multiplied once, and only the accumulator is stored. What is the cost?',
+    prompt:
+      'Each integer from 2 through n is multiplied once, and only the accumulator is stored. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n) time and O(n) space — every partial product is stored' },

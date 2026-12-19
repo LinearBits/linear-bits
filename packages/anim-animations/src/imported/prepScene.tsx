@@ -85,15 +85,7 @@ export function recordScene(p: PrepProblem): Frame<PrepSceneState>[] {
 
 const STAGE_ICON = [Clapperboard, Film, KeyRound];
 
-function StageRow({
-  stage,
-  index,
-  state,
-}: {
-  stage: Stage;
-  index: number;
-  state: PrepSceneState;
-}) {
+function StageRow({ stage, index, state }: { stage: Stage; index: number; state: PrepSceneState }) {
   const full = words(stage.pick(state.p));
   if (full.length === 0) return null;
   const active = state.stageIdx === index;
@@ -116,13 +108,7 @@ function StageRow({
         <Icon className="h-3 w-3" />
         {stage.label}
       </span>
-      <p
-        className={cn(
-          'min-w-0 flex-1 leading-snug',
-          stage.mono && 'font-mono',
-          vizText.sm,
-        )}
-      >
+      <p className={cn('min-w-0 flex-1 leading-snug', stage.mono && 'font-mono', vizText.sm)}>
         {shown.length > 0 ? (
           <span className="text-ink">{shown.join(' ')}</span>
         ) : (
@@ -151,7 +137,10 @@ export function SceneView({ frame }: PluginViewProps<PrepSceneState>) {
         <span className={cn('font-semibold text-ink', vizText.base)}>{p.title}</span>
         <span className={cn('text-ink3', vizText.xs)}>{p.topicTitle}</span>
         {p.pattern ? (
-          <span className={cn('rounded px-1.5 py-px text-ink2', vizText.xs)} style={{ background: 'var(--surface-2)' }}>
+          <span
+            className={cn('rounded px-1.5 py-px text-ink2', vizText.xs)}
+            style={{ background: 'var(--surface-2)' }}
+          >
             {p.pattern}
           </span>
         ) : null}
@@ -176,7 +165,10 @@ export function SceneView({ frame }: PluginViewProps<PrepSceneState>) {
           complexity ? 'text-ink' : 'text-ink3',
         )}
       >
-        <Timer className="h-3 w-3 shrink-0" style={{ color: complexity ? 'var(--good)' : undefined }} />
+        <Timer
+          className="h-3 w-3 shrink-0"
+          style={{ color: complexity ? 'var(--good)' : undefined }}
+        />
         <span className={cn(vizText.xs, 'font-mono')}>
           <span className={complexity ? 'text-ink' : undefined}>{p.time || '—'}</span>
           {' · '}

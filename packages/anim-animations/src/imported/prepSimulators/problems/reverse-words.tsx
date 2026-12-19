@@ -211,15 +211,6 @@ export const title = 'Reverse words';
 // contract (each gap keeps its width). The verdict reads the real computed result
 // straight off the last emitted frame.
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-reverse-words');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

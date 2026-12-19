@@ -158,14 +158,6 @@ function Inspector({ frame }: InspectorProps<IsOddState>) {
 export const manifestId = 'prep-math-is-odd-number';
 export const title = 'Is odd number';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-is-odd-number');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

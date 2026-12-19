@@ -177,15 +177,9 @@ function Inspector({ frame }: InspectorProps<SplitState>) {
 export const manifestId = 'prep-math-maximum-split-of-positive-even-integers';
 export const title = 'Maximum Split of Positive Even Integers';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-maximum-split-of-positive-even-integers');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-math-maximum-split-of-positive-even-integers',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -75,8 +75,8 @@ function record({ heights }: BuildingsInput): Frame<BuildingsState>[] {
         'BLOCKED',
         `${heights[i]!}≤${maxH}`,
         heights[i]! === maxH
-        ? `${heights[i]!} ≤ ${maxH}: an equally tall building to the right already blocks the view (everything to the right must be strictly shorter), so building ${i} is skipped.`
-        : `${heights[i]!} ≤ ${maxH}: a building of height ${maxH} to the right blocks the view, so building ${i} is skipped.`,
+          ? `${heights[i]!} ≤ ${maxH}: an equally tall building to the right already blocks the view (everything to the right must be strictly shorter), so building ${i} is skipped.`
+          : `${heights[i]!} ≤ ${maxH}: a building of height ${maxH} to the right blocks the view, so building ${i} is skipped.`,
         { i },
         'bad',
       );
@@ -141,15 +141,6 @@ function Inspector({ frame }: InspectorProps<BuildingsState>) {
 export const manifestId = 'prep-stacks-queues-buildings-with-an-ocean-view';
 export const title = 'Buildings With an Ocean View';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -161,7 +152,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[3, 2, 0]. The scan order is the answer' },
       { label: '[0]. Only the tallest building counts' },
     ],
-    explain: 'From the right: 1 sees, 3 sees, 2 is shorter than 3, and 4 sees. Reverse into [0, 2, 3].',
+    explain:
+      'From the right: 1 sees, 3 sees, 2 is shorter than 3, and 4 sees. Reverse into [0, 2, 3].',
   },
   {
     id: 'easy-goal',
@@ -185,19 +177,22 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'maxH is 2' },
       { label: 'Index 3 was dropped because a taller building appeared' },
     ],
-    explain: 'A later taller building does not erase a view that was already clear. Reverse only at the end.',
+    explain:
+      'A later taller building does not erase a view that was already clear. Reverse only at the end.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The heights are [4, 3, 2, 3, 1]. Index 3 set maxH to 3, and index 1 is also 3. Is index 1 recorded?',
+    prompt:
+      'The heights are [4, 3, 2, 3, 1]. Index 3 set maxH to 3, and index 1 is also 3. Is index 1 recorded?',
     choices: [
       { label: 'No. The answer is [0, 3, 4]. An equal height blocks', correct: true },
       { label: 'Yes. Equal heights both see, so the answer includes 1' },
       { label: 'Index 3 is dropped once index 1 matches it' },
       { label: 'Only index 4 is returned' },
     ],
-    explain: 'Every building to the right must be strictly shorter. Comparing with >= adds index 1 and returns [0, 1, 3, 4].',
+    explain:
+      'Every building to the right must be strictly shorter. Comparing with >= adds index 1 and returns [0, 1, 3, 4].',
   },
   {
     id: 'hard-complexity',

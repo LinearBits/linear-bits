@@ -20,7 +20,7 @@ import { useAuth } from '@admin/shell/adminAuth';
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
-import { AdminDisclosure, InfoButton } from '@admin/shell/InfoPopover';
+import { AdminJsonDisclosure, InfoButton } from '@admin/shell/InfoPopover';
 import { ProgressRing, StatCard, StatGrid } from '@admin/shell/StatCard';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
@@ -47,7 +47,7 @@ import { cn } from '@admin/lib/cn';
 import { formatDateTime, stampedTime } from '@admin/lib/format';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { createOperatorIntentKey } from '@admin/modules/billing/operatorIntentKey';
-import { CopyTextButton } from '@admin/modules/billing/CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import {
   COMP_DURATIONS,
   compDurationPhrase,
@@ -312,11 +312,7 @@ function CompDetailBody({ comp, canOpenAccounts }: { comp: CompRecord; canOpenAc
           { label: 'Revoked', value: when(comp.revoked_at) },
         ]}
       />
-      <AdminDisclosure summary="Raw record (JSON)">
-        <pre className="max-h-72 overflow-auto rounded-md border border-edge bg-panel2 p-2 font-mono text-[10px] leading-4 text-ink2">
-          {JSON.stringify(comp, null, 2)}
-        </pre>
-      </AdminDisclosure>
+      <AdminJsonDisclosure value={comp} />
     </>
   );
 }

@@ -1,7 +1,23 @@
 const sqlNotes = (schema, query, edge) =>
   `Schema: ${schema}\n\nPostgreSQL reference query:\n${query.trim()}\n\nEdge case: ${edge}`;
 
-function problem({ slug, title, ask, difficulty, tags = [], pattern, visual, memorize, scene, time, space, schema, sql, edge, code }) {
+function problem({
+  slug,
+  title,
+  ask,
+  difficulty,
+  tags = [],
+  pattern,
+  visual,
+  memorize,
+  scene,
+  time,
+  space,
+  schema,
+  sql,
+  edge,
+  code,
+}) {
   return {
     id: `prep-database-${slug}`,
     topic: 'database',
@@ -37,12 +53,14 @@ export const DATABASE_INTERVIEW_PROBLEMS = [
     difficulty: 'Easy',
     tags: ['joins'],
     pattern: 'INNER JOIN on department ID',
-    visual: 'Match each employee foreign key to one department primary key; unmatched employees disappear.',
+    visual:
+      'Match each employee foreign key to one department primary key; unmatched employees disappear.',
     memorize: 'Start at Employee; INNER JOIN Department ON departmentId = id; project both names.',
     scene: 'Name cards cross a bridge only when their department key fits the matching doorway.',
     time: 'O(e + d)',
     space: 'O(e + d)',
-    schema: 'Employee(id INT PRIMARY KEY, name TEXT, departmentId INT); Department(id INT PRIMARY KEY, name TEXT).',
+    schema:
+      'Employee(id INT PRIMARY KEY, name TEXT, departmentId INT); Department(id INT PRIMARY KEY, name TEXT).',
     sql: `SELECT e.name AS "Employee", d.name AS "Department"
 FROM Employee AS e
 INNER JOIN Department AS d ON d.id = e.departmentId;`,
@@ -70,9 +88,11 @@ func employeeDepartmentRoster(employees []Employee, departments []Department) []
     difficulty: 'Easy',
     tags: ['joins', 'aggregation'],
     pattern: 'LEFT JOIN plus COUNT of right-side ID',
-    visual: 'Preserve every customer row, then count only non-null order IDs inside each customer group.',
+    visual:
+      'Preserve every customer row, then count only non-null order IDs inside each customer group.',
     memorize: 'LEFT JOIN Orders; GROUP BY customer key; COUNT(o.id), never COUNT(*).',
-    scene: 'Every customer keeps a seat at the table; order tickets stack beside some seats while empty seats show zero.',
+    scene:
+      'Every customer keeps a seat at the table; order tickets stack beside some seats while empty seats show zero.',
     time: 'O(c + o)',
     space: 'O(c + o)',
     schema: 'Customer(id INT PRIMARY KEY, name TEXT); Orders(id INT PRIMARY KEY, customerId INT).',
@@ -104,7 +124,8 @@ func customerOrderCounts(customers []Customer, orders []Order) []Result {
     pattern: 'Correlated NOT EXISTS anti join',
     visual: 'A customer qualifies only when no order row can be found for that customer key.',
     memorize: 'For each customer, reject if EXISTS a matching order; keep the rest.',
-    scene: 'A customer walks past the order shelf; an empty slot lets them through, while any ticket blocks the path.',
+    scene:
+      'A customer walks past the order shelf; an empty slot lets them through, while any ticket blocks the path.',
     time: 'O(c + o)',
     space: 'O(c + o)',
     schema: 'Customer(id INT PRIMARY KEY, name TEXT); Orders(id INT PRIMARY KEY, customerId INT).',
@@ -135,12 +156,16 @@ func customersWithoutOrders(customers []Customer, orders []Order) []Result {
     difficulty: 'Medium',
     tags: ['joins', 'aggregation'],
     pattern: 'Self JOIN plus GROUP BY and HAVING',
-    visual: 'Join each report to its manager row, group by manager ID, and keep groups of size at least two.',
-    memorize: 'Self JOIN report.managerId = manager.id; GROUP BY manager; HAVING COUNT(report.id) >= 2.',
-    scene: 'Two or more direct-report badges hang from a manager card; grandchildren stay on a separate level.',
+    visual:
+      'Join each report to its manager row, group by manager ID, and keep groups of size at least two.',
+    memorize:
+      'Self JOIN report.managerId = manager.id; GROUP BY manager; HAVING COUNT(report.id) >= 2.',
+    scene:
+      'Two or more direct-report badges hang from a manager card; grandchildren stay on a separate level.',
     time: 'O(e)',
     space: 'O(e)',
-    schema: 'Employee(id INT PRIMARY KEY, name TEXT, managerId INT); managerId = 0 denotes no manager.',
+    schema:
+      'Employee(id INT PRIMARY KEY, name TEXT, managerId INT); managerId = 0 denotes no manager.',
     sql: `SELECT m.name AS "Manager", COUNT(r.id) AS "ReportCount"
 FROM Employee AS m
 JOIN Employee AS r ON r.managerId = m.id
@@ -171,10 +196,12 @@ func managersWithTwoReports(employees []Employee) []Result {
     pattern: 'WHERE before GROUP BY, then HAVING',
     visual: 'Filter to active rows with a real email before counting each email group.',
     memorize: 'WHERE active and email present; GROUP BY email; HAVING COUNT(*) >= 2.',
-    scene: 'Inactive name cards fall away before matching email stamps are stacked into duplicate piles.',
+    scene:
+      'Inactive name cards fall away before matching email stamps are stacked into duplicate piles.',
     time: 'O(u)',
     space: 'O(u)',
-    schema: 'Users(id INT PRIMARY KEY, email TEXT, isActive BOOLEAN); an empty string means no email.',
+    schema:
+      'Users(id INT PRIMARY KEY, email TEXT, isActive BOOLEAN); an empty string means no email.',
     sql: `SELECT email AS "Email", COUNT(*) AS "Count"
 FROM Users
 WHERE isActive = TRUE AND email <> ''
@@ -203,9 +230,12 @@ func duplicateActiveEmails(users []User) []Result {
     difficulty: 'Easy',
     tags: ['subquery'],
     pattern: 'Scalar subquery below the maximum',
-    visual: 'Find the maximum salary, then find the maximum value strictly below it; ties at the top do not count twice.',
-    memorize: 'MAX(salary) WHERE salary < (SELECT MAX(salary)); require at least one qualifying row.',
-    scene: 'The highest salary podium is sealed off; the tallest remaining salary takes the second step.',
+    visual:
+      'Find the maximum salary, then find the maximum value strictly below it; ties at the top do not count twice.',
+    memorize:
+      'MAX(salary) WHERE salary < (SELECT MAX(salary)); require at least one qualifying row.',
+    scene:
+      'The highest salary podium is sealed off; the tallest remaining salary takes the second step.',
     time: 'O(n)',
     space: 'O(1)',
     schema: 'Employee(id INT PRIMARY KEY, salary INT).',
@@ -240,9 +270,11 @@ func secondHighestDistinctSalary(employees []Employee) []Result {
     difficulty: 'Medium',
     tags: ['window-functions'],
     pattern: 'ROW_NUMBER within each customer partition',
-    visual: 'Order each customer partition by date descending and ID descending, then keep row number one.',
+    visual:
+      'Order each customer partition by date descending and ID descending, then keep row number one.',
     memorize: 'ROW_NUMBER() OVER (PARTITION BY customerId ORDER BY placedAt DESC, id DESC) = 1.',
-    scene: 'Each customer timeline pins its newest ticket at the front; a higher ticket number wins a same-day tie.',
+    scene:
+      'Each customer timeline pins its newest ticket at the front; a higher ticket number wins a same-day tie.',
     time: 'O(o)',
     space: 'O(o)',
     schema: 'Orders(id INT PRIMARY KEY, customerId INT, placedAt DATE).',
@@ -282,10 +314,12 @@ func latestOrderPerCustomer(orders []Order) []Result {
     pattern: 'Conditional aggregation with CASE',
     visual: 'Group by month, then add an amount only to the bucket selected by its status.',
     memorize: 'SUM(CASE WHEN status = paid THEN amount ELSE 0 END) for each status bucket.',
-    scene: 'Each monthly drawer has separate paid and refunded trays; pending slips remain on the desk.',
+    scene:
+      'Each monthly drawer has separate paid and refunded trays; pending slips remain on the desk.',
     time: 'O(p)',
     space: 'O(m)',
-    schema: 'Payments(id INT PRIMARY KEY, month TEXT, status TEXT, amount INT); amount is a nonnegative integer.',
+    schema:
+      'Payments(id INT PRIMARY KEY, month TEXT, status TEXT, amount INT); amount is a nonnegative integer.',
     sql: `SELECT month AS "Month",
   SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS "PaidTotal",
   SUM(CASE WHEN status = 'refunded' THEN amount ELSE 0 END) AS "RefundedTotal"
@@ -316,12 +350,15 @@ func monthlyPaymentTotals(payments []Payment) []Result {
     difficulty: 'Medium',
     tags: ['cte', 'aggregation'],
     pattern: 'CTE totals plus scalar aggregate',
-    visual: 'First reduce orders to one total per customer, including zero, then compare each total with the average of those customer totals.',
+    visual:
+      'First reduce orders to one total per customer, including zero, then compare each total with the average of those customer totals.',
     memorize: 'CTE with LEFT JOIN and COALESCE(SUM(amount), 0); compare total > AVG(total).',
-    scene: 'Every customer receives a spending stack, including an empty stack; a level average line selects only stacks above it.',
+    scene:
+      'Every customer receives a spending stack, including an empty stack; a level average line selects only stacks above it.',
     time: 'O(c + o)',
     space: 'O(c)',
-    schema: 'Customer(id INT PRIMARY KEY, name TEXT); Orders(id INT PRIMARY KEY, customerId INT, amount INT).',
+    schema:
+      'Customer(id INT PRIMARY KEY, name TEXT); Orders(id INT PRIMARY KEY, customerId INT, amount INT).',
     sql: `WITH totals AS (
   SELECT c.id, c.name, COALESCE(SUM(o.amount), 0) AS total
   FROM Customer AS c
@@ -359,12 +396,15 @@ func customersAboveAverageSpend(customers []Customer, orders []Order) []Result {
     difficulty: 'Hard',
     tags: ['recursive-cte'],
     pattern: 'Recursive CTE over manager edges',
-    visual: 'Seed the roots at depth zero, then repeatedly join direct reports and increment depth.',
+    visual:
+      'Seed the roots at depth zero, then repeatedly join direct reports and increment depth.',
     memorize: 'WITH RECURSIVE roots UNION ALL reports JOIN hierarchy ON managerId = id.',
-    scene: 'A chain of reporting cards grows one level at a time from each root, with a numbered rung for depth.',
+    scene:
+      'A chain of reporting cards grows one level at a time from each root, with a numbered rung for depth.',
     time: 'O(n)',
     space: 'O(n)',
-    schema: 'Employee(id INT PRIMARY KEY, name TEXT, managerId INT); managerId = 0 denotes a root; the graph is acyclic.',
+    schema:
+      'Employee(id INT PRIMARY KEY, name TEXT, managerId INT); managerId = 0 denotes a root; the graph is acyclic.',
     sql: `WITH RECURSIVE hierarchy AS (
   SELECT id, name, 0 AS depth FROM Employee WHERE managerId = 0
   UNION ALL

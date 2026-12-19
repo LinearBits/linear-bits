@@ -246,16 +246,9 @@ function Inspector({ frame }: InspectorProps<VerticalState>) {
 export const manifestId = 'prep-trees-vertical-order-traversal-of-a-binary-tree';
 export const title = 'Vertical Order Traversal of a Binary Tree';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-vertical-order-traversal-of-a-binary-tree');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-vertical-order-traversal-of-a-binary-tree',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

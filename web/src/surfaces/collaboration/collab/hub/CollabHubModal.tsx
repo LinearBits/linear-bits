@@ -71,16 +71,39 @@ export function CollabHubModal() {
 
       <div className="collab-hub__layout">
         <nav className="collab-hub__nav" role="tablist" aria-label="Collaboration sections">
-          {HUB_SECTIONS.map(({ id, label, Icon }) => {
+          {HUB_SECTIONS.map(({ id, label, Icon }, idx) => {
             const count = badgeFor(id);
+            const selected = hubTab === id;
+            const tabId = `${titleId}-tab-${id}`;
+            const panelId = `${titleId}-panel-${id}`;
             return (
               <button
                 key={id}
+                id={tabId}
                 type="button"
                 role="tab"
-                aria-selected={hubTab === id}
+                aria-selected={selected}
+                aria-controls={panelId}
+                tabIndex={selected ? 0 : -1}
                 className="collab-hub__nav-item"
                 onClick={() => setHubTab(id)}
+                onKeyDown={(e) => {
+                  let nextIdx: number | null = null;
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                    nextIdx = (idx + 1) % HUB_SECTIONS.length;
+                  } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                    nextIdx = (idx - 1 + HUB_SECTIONS.length) % HUB_SECTIONS.length;
+                  } else if (e.key === 'Home') {
+                    nextIdx = 0;
+                  } else if (e.key === 'End') {
+                    nextIdx = HUB_SECTIONS.length - 1;
+                  }
+                  if (nextIdx === null) return;
+                  e.preventDefault();
+                  const nextTab = HUB_SECTIONS[nextIdx]!.id;
+                  setHubTab(nextTab);
+                  document.getElementById(`${titleId}-tab-${nextTab}`)?.focus();
+                }}
               >
                 <Icon size={14} aria-hidden />
                 <span>{label}</span>
@@ -90,7 +113,12 @@ export function CollabHubModal() {
           })}
         </nav>
 
-        <div className="collab-hub__main" role="tabpanel">
+        <div
+          id={`${titleId}-panel-${hubTab}`}
+          aria-labelledby={`${titleId}-tab-${hubTab}`}
+          className="collab-hub__main"
+          role="tabpanel"
+        >
           {hubTab === 'room' ? <RoomShareTab onCloseHub={closeHub} /> : null}
           {hubTab === 'people' ? <PeopleAccessTab onCloseHub={closeHub} /> : null}
           {hubTab === 'chat' ? <ChatFeedTab /> : null}

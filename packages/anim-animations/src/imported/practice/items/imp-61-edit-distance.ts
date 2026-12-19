@@ -5,7 +5,8 @@ export const bundle: PracticeBundle = {
     {
       id: 'easy-pattern',
       difficulty: 'Easy',
-      prompt: 'Turning "horse" into "ros", the cell is o against o. dp[1][1] is 1. What is dp[2][2]?',
+      prompt:
+        'Turning "horse" into "ros", the cell is o against o. dp[1][1] is 1. What is dp[2][2]?',
       choices: [
         { label: '2. A matching letter still costs one replace' },
         { label: '1. Copy the diagonal. Matching letters are free', correct: true },

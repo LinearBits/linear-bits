@@ -365,7 +365,10 @@ describe('usePlayer (scheduled playback)', () => {
 
   it('selects a single-frame loop without starting a phantom timer', () => {
     const h = mountPlayer(4);
-    act(() => { h.get().setLoopStart(2); h.get().setLoopEnd(2); });
+    act(() => {
+      h.get().setLoopStart(2);
+      h.get().setLoopEnd(2);
+    });
     act(() => h.get().togglePlay());
     expect(h.get().index).toBe(2);
     expect(h.get().isPlaying).toBe(false);

@@ -101,13 +101,11 @@ function View({ frame }: PluginViewProps<SwapState>) {
   return (
     <div className="board-area">
       <div className={cn(vizText.sm, 'text-ink3')}>
-        input ={' '}
-        <span className="font-mono text-ink">"{s.input}"</span>
+        input = <span className="font-mono text-ink">"{s.input}"</span>
       </div>
       <ArrayRow values={s.chars} cellTone={tone} pointers={pointers} windowRange={null} />
       <div className={cn('mt-1 font-mono', vizText.base, s.done ? 'text-good' : 'text-ink3')}>
-        {s.done ? '→ ' : 'result so far: '}
-        "{s.chars.join('')}"
+        {s.done ? '→ ' : 'result so far: '}"{s.chars.join('')}"
       </div>
     </div>
   );
@@ -132,15 +130,6 @@ function Inspector({ frame }: InspectorProps<SwapState>) {
 
 export const manifestId = 'prep-strings-swap-even-odd';
 export const title = 'Swap even odd';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-swap-even-odd');
 export const simulator: ProblemSimulator = {

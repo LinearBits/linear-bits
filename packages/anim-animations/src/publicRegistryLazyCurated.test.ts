@@ -24,7 +24,8 @@ describe('public curated animation loading', () => {
   it('resolves every curated manifest animation by id', async () => {
     vi.resetModules();
     const registry = await import('./publicRegistry');
-    const ids = registry.listAnimationMeta()
+    const ids = registry
+      .listAnimationMeta()
       .filter((meta) => meta.group === 'curated')
       .map((meta) => meta.id);
     // At least the 19 baseline curated problems, plus replays per alternate solution.

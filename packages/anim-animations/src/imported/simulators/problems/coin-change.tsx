@@ -176,11 +176,25 @@ function View({ frame, previousFrame }: PluginViewProps<CoinState>) {
                     : value === '∞'
                       ? 'is-dim'
                       : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.a} label="a" />
-        <Hopper at={s.from} label={s.coin == null ? 'from' : `a−${s.coin}`} tone="good" side="left" />
+        <Hopper
+          at={s.from}
+          label={s.coin == null ? 'from' : `a−${s.coin}`}
+          tone="good"
+          side="left"
+        />
       </Track>
     </DpCanvas>
   );

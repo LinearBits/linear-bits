@@ -194,15 +194,6 @@ function Inspector({ frame }: InspectorProps<DeleteKthState>) {
 export const manifestId = 'prep-linked-lists-delete-every-kth-node-in-dll';
 export const title = 'Delete every Kth node in DLL';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -214,7 +205,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[1, 2, 3, 4, 5, 6]. k=2 never lands on a node' },
       { label: '[1, 3]. The walk stops at the first deletion' },
     ],
-    explain: 'Count 1 keeps 1, count 2 unlinks 2, and the count resets. The same pair repeats for 3 then 4, and 5 then 6.',
+    explain:
+      'Count 1 keeps 1, count 2 unlinks 2, and the count resets. The same pair repeats for 3 then 4, and 5 then 6.',
   },
   {
     id: 'easy-goal',
@@ -226,7 +218,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Unlink 5. The stride is measured from the new head' },
       { label: 'Stop. One deletion finishes the walk' },
     ],
-    explain: '3 is the first node after the reset, so it is kept. 4 is the second, so both of its neighbor links skip it.',
+    explain:
+      '3 is the first node after the reset, so it is kept. 4 is the second, so both of its neighbor links skip it.',
   },
   {
     id: 'medium-core',
@@ -238,24 +231,31 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'The count stays 2 after the deletion' },
       { label: '1 is the tail, and the rest of the list is dropped' },
     ],
-    explain: 'A doubly linked deletion rewrites the neighbor on each side. The count resets so the next node starts at 1.',
+    explain:
+      'A doubly linked deletion rewrites the neighbor on each side. The count resets so the next node starts at 1.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The list is [10,20,30,40,50,60,70], k is 3, and the count restarts at the head after each deletion. What is missed?',
+    prompt:
+      'The list is [10,20,30,40,50,60,70], k is 3, and the count restarts at the head after each deletion. What is missed?',
     choices: [
-      { label: 'The survivors are [10, 20, 40, 50, 70]. Only 30 and 60 are removed', correct: true },
+      {
+        label: 'The survivors are [10, 20, 40, 50, 70]. Only 30 and 60 are removed',
+        correct: true,
+      },
       { label: '50 is also removed, and that restart is the right rule' },
       { label: 'Nothing is removed, because k=3 never lands on a node' },
       { label: 'The list becomes empty, because every node is a kth node' },
     ],
-    explain: 'The count resets at the deletion and continues forward. Restarting at the head after removing 30 makes the next hit 50.',
+    explain:
+      'The count resets at the deletion and continues forward. Restarting at the head after removing 30 makes the next hit 50.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each node is visited once, and the unlinking uses the two neighbor links. What is the cost?',
+    prompt:
+      'Each node is visited once, and the unlinking uses the two neighbor links. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n²) time and O(1) space — the walk restarts after every deletion' },

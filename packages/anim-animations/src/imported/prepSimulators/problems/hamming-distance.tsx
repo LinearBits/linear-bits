@@ -212,14 +212,6 @@ function Inspector({ frame }: InspectorProps<HammingState>) {
 export const manifestId = 'prep-math-hamming-distance';
 export const title = 'Hamming distance';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-hamming-distance');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

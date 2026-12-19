@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112">
+  <circle cx="56" cy="56" r="56" fill="#4fd3c4"/>
+  <circle cx="56" cy="56" r="52" fill="#0b2522"/>
+  <clipPath id="face-dex"><circle cx="56" cy="56" r="50"/></clipPath>
+  <g clip-path="url(#face-dex)"><svg x="6" y="6" width="100" height="100" viewBox="76 0 360 360"><image href="../../city-cast/dex-512.webp" width="512" height="512"/></svg></g>
+</svg>

@@ -1,6 +1,8 @@
 interface CacheEntry<V> {
   promise: Promise<V>;
   resolvedAt: number | null;
+  hasValue: boolean;
+  value?: V;
 }
 
 export interface AsyncLruCacheOptions<K, V> {
@@ -38,6 +40,16 @@ export class AsyncLruCache<K, V> {
     this.now = options.now ?? (() => Date.now());
   }
 
+  /** Synchronous read of a cached resolved value without starting a load. */
+  peek(key: K): V | undefined {
+    this.prune();
+    const cached = this.entries.get(key);
+    if (!cached || !cached.hasValue) return undefined;
+    this.entries.delete(key);
+    this.entries.set(key, cached);
+    return cached.value;
+  }
+
   getOrLoad(key: K, load: () => Promise<V>): Promise<V> {
     this.prune();
     const cached = this.entries.get(key);
@@ -47,7 +59,7 @@ export class AsyncLruCache<K, V> {
       return cached.promise;
     }
 
-    const entry = { resolvedAt: null } as CacheEntry<V>;
+    const entry: CacheEntry<V> = { resolvedAt: null, hasValue: false } as CacheEntry<V>;
     const pending = load().then(
       (value) => {
         if (this.entries.get(key) === entry) {
@@ -55,6 +67,8 @@ export class AsyncLruCache<K, V> {
             this.entries.delete(key);
           } else {
             entry.resolvedAt = this.now();
+            entry.hasValue = true;
+            entry.value = value;
             this.entries.delete(key);
             this.entries.set(key, entry);
             this.prune();

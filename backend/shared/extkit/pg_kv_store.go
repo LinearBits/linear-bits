@@ -51,7 +51,8 @@ func (s *PGKVResourceStore) List(ctx context.Context, params ListParams) (ListPa
 select value
 from public.extension_account_storage
 where profile_id = $1 and extension_id = $2 and key like $3 || '%' escape '\'
-order by updated_at desc`, uid, s.extensionID, escapeLikePrefix(s.keyPrefix))
+order by updated_at desc
+limit 1000`, uid, s.extensionID, escapeLikePrefix(s.keyPrefix))
 	if err != nil {
 		return ListPage[map[string]any]{}, err
 	}
@@ -125,9 +126,7 @@ func (s *PGKVResourceStore) Create(ctx context.Context, viewerID string, payload
 		return nil, fmt.Errorf("%w: invalid id", ErrBadInput)
 	}
 	doc["id"] = id
-	if _, ok := doc["createdAt"]; !ok {
-		doc["createdAt"] = now
-	}
+	doc["createdAt"] = now
 	doc["updatedAt"] = now
 	encoded, err := json.Marshal(doc)
 	if err != nil {
@@ -137,7 +136,31 @@ func (s *PGKVResourceStore) Create(ctx context.Context, viewerID string, payload
 	if err != nil {
 		return nil, fmt.Errorf("%w: invalid jsonb", ErrBadInput)
 	}
-	tag, err := s.pool.Exec(ctx, `
+	if len(safeJSON) > 64<<10 {
+		return nil, fmt.Errorf("%w: document exceeds 64 KiB", ErrBadInput)
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('extension_account_storage:' || $1::text, 0))`, uid); err != nil {
+		return nil, err
+	}
+	var extKeys, totalKeys int
+	var totalBytes int64
+	if err := tx.QueryRow(ctx, `
+select count(*) filter (where extension_id = $2),
+       count(*),
+       coalesce(sum(octet_length(value::text)), 0)
+from public.extension_account_storage
+where profile_id = $1`, uid, s.extensionID).Scan(&extKeys, &totalKeys, &totalBytes); err != nil {
+		return nil, err
+	}
+	if extKeys >= 100 || totalKeys >= 1000 || totalBytes+int64(len(safeJSON)) > 1<<20 {
+		return nil, fmt.Errorf("%w: storage quota exceeded", ErrBadInput)
+	}
+	tag, err := tx.Exec(ctx, `
 insert into public.extension_account_storage (profile_id, extension_id, key, value, updated_at)
 values ($1, $2, $3, $4::jsonb, now())
 on conflict do nothing`, uid, s.extensionID, s.storageKey(id), string(safeJSON))
@@ -146,6 +169,9 @@ on conflict do nothing`, uid, s.extensionID, s.storageKey(id), string(safeJSON))
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, ErrConflict
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
 	}
 	return doc, nil
 }
@@ -200,8 +226,12 @@ for update`,
 			return nil, ErrConflict
 		}
 	}
+	createdAt, hasCreatedAt := existing["createdAt"]
 	for k, v := range patch {
 		existing[k] = v
+	}
+	if hasCreatedAt {
+		existing["createdAt"] = createdAt
 	}
 	existing["id"] = id
 	existing["updatedAt"] = time.Now().UTC().Format(time.RFC3339Nano)

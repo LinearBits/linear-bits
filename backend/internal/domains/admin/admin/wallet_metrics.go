@@ -86,10 +86,6 @@ per_profile as (
   group by profile_id
 )
 select
-  coalesce((
-    select r.amount from billing.grant_rules r
-    where r.source_kind = 'plan' and r.source_id = 'free' and r.entitlement_key = $2
-    limit 1), 0),
   (select count(*) from members),
   (select count(*) from wallets),
   (select count(*) from per_profile),
@@ -173,10 +169,10 @@ select coalesce((
 	critical := walletLevelThreshold(allowance, 0.10)
 	low := walletLevelThreshold(allowance, 0.25)
 
+	out.Allowance = allowance
 	if err := h.db.Pool().QueryRow(ctx, walletMetricsQuery,
 		out.PeriodRef, entitlementkit.MeterLearnTokens, critical, low, periodStart,
 	).Scan(
-		&out.Allowance,
 		&out.Members, &out.WalletsClaimed, &out.Spenders,
 		&out.Critical, &out.Low, &out.Empty,
 		&out.SpentTokens, &out.SpendP50, &out.SpendP90, &out.SpendMax,

@@ -1,31 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { Lock } from 'lucide-react';
+import { track } from '@/lib/analytics/track';
+import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
-import { clipboardWriteSupported, writeClipboardText } from '@/platform/clipboard';
+import { clipboardWriteSupported } from '@/platform/clipboard';
 import { useToast } from '@/shell/ToastProvider';
+import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 
 export function useTechCopy(): { copied: boolean; copy: (text: string) => void } {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy: copyWithFeedback } = useCopyFeedback(1600);
   const { push: pushToast } = useToast();
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(timer);
-  }, [copied]);
   const copy = useCallback(
     (text: string) => {
       if (!clipboardWriteSupported()) {
         pushToast("Couldn't copy — clipboard unavailable.", 'bad');
         return;
       }
-      writeClipboardText(text)
-        .then(() => setCopied(true))
-        .catch(() => {
-          pushToast("Couldn't copy to the clipboard.", 'bad');
-        });
+      void copyWithFeedback(text).then((ok) => {
+        if (!ok) pushToast("Couldn't copy to the clipboard.", 'bad');
+      });
     },
-    [pushToast],
+    [copyWithFeedback, pushToast],
   );
   return { copied, copy };
 }
@@ -40,7 +36,13 @@ export function TechProUpgradeBanner({
   signedIn: boolean;
 }) {
   const nav = useWorkspaceNavigation();
-  const openPricing = () => {
+  const upgrade = useOptionalPremiumUpgrade();
+  const openUpgrade = () => {
+    track('paywall_view', { feature: 'company_loops', reason: signedIn ? 'plan' : 'sign-in' });
+    if (upgrade) {
+      upgrade.open({ source: 'tech-prep-drills', planId: 'pro', featureLabel: title });
+      return;
+    }
     const target = pagePath('pricing');
     if (typeof nav.navigateToAppUrl === 'function') nav.navigateToAppUrl(target);
     else pushAppUrl(target);
@@ -55,7 +57,7 @@ export function TechProUpgradeBanner({
         <p className="text-sm font-semibold text-ink">{title}</p>
         <p className="mt-0.5 text-xs text-ink3">{detail}</p>
       </div>
-      <button type="button" className="tech-pro-gate__cta" onClick={openPricing}>
+      <button type="button" className="tech-pro-gate__cta" onClick={openUpgrade}>
         {signedIn ? 'Upgrade to Pro →' : 'Sign in & unlock Pro →'}
       </button>
     </div>

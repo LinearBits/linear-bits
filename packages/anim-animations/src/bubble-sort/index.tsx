@@ -113,7 +113,6 @@ function Inspector({ frame, selectedNode }: InspectorProps<SortState>) {
   return <SortInspector frame={frame} selectedNode={selectedNode} />;
 }
 
-
 const pySolution = `# Bubble Sort
 # Time: O(n^2) worst/avg, O(n) best | Space: O(1)
 

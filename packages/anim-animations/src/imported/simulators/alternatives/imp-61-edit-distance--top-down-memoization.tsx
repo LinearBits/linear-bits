@@ -172,7 +172,8 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
   const type = frame.move.type;
   const cells = shown(s.grid);
   const prev = useReplacedGrid(cells, previousFrame ? shown(previousFrame.state.grid) : null);
-  const step = s.answer !== null ? 2 : type === 'STORE' || type === 'HIT' || type === 'BASE' ? 1 : 0;
+  const step =
+    s.answer !== null ? 2 : type === 'STORE' || type === 'HIT' || type === 'BASE' ? 1 : 0;
   const at = s.cur ? `d(${s.cur[0]}, ${s.cur[1]})` : 'd(0, 0)';
   const story =
     s.answer !== null

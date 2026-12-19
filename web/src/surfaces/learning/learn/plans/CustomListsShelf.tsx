@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useSyncedStudyLists } from '@/hooks/useStudyListsSync';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { writeClipboardText } from '@/platform/clipboard';
 import { cn } from '@/lib/utils/cn';
 import { studioChrome } from '@/shell/studioChrome';
 import {
@@ -98,7 +99,7 @@ export function CustomListsShelf() {
 
   const copyList = async (list: StudyListRecord) => {
     try {
-      await navigator.clipboard.writeText(exportStudyListJson(list));
+      await writeClipboardText(exportStudyListJson(list));
       setCopiedId(list.id);
       window.setTimeout(() => setCopiedId((cur) => (cur === list.id ? null : cur)), 1600);
     } catch {
@@ -130,41 +131,45 @@ export function CustomListsShelf() {
       </div>
 
       <div className="studio-surface-card__body space-y-3">
-        <form onSubmit={(e) => void handleCreate(e)} className="flex flex-wrap items-center gap-2">
+        <form onSubmit={(e) => void handleCreate(e)} className="space-y-2">
           <input
+            id="custom-list-title"
+            name="custom-list-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
-            placeholder="Create custom list (e.g. Meta Final Revision)"
+            placeholder="New list name (e.g. Meta loop)"
             aria-label="New custom list title"
-            className="min-w-[180px] flex-1 rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-accent"
+            className="w-full rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-xs text-ink placeholder:text-ink3 outline-none focus:border-accent"
           />
-          <div className="flex items-center gap-1" role="radiogroup" aria-label="Color">
-            {STUDY_LIST_COLORS.map((swatch) => (
-              <button
-                key={swatch.id}
-                type="button"
-                role="radio"
-                aria-checked={color === swatch.id}
-                aria-label={swatch.label}
-                onClick={() => setColor(swatch.id)}
-                className={cn(
-                  'h-4 w-4 rounded-full transition',
-                  color === swatch.id && 'ring-2 ring-accent ring-offset-1 ring-offset-panel',
-                )}
-                style={{ backgroundColor: swatch.dot }}
-              />
-            ))}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Color">
+              {STUDY_LIST_COLORS.map((swatch) => (
+                <button
+                  key={swatch.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={color === swatch.id}
+                  aria-label={swatch.label}
+                  onClick={() => setColor(swatch.id)}
+                  className={cn(
+                    'h-4 w-4 rounded-full transition',
+                    color === swatch.id && 'ring-2 ring-accent ring-offset-1 ring-offset-panel',
+                  )}
+                  style={{ backgroundColor: swatch.dot }}
+                />
+              ))}
+            </div>
+            <button
+              type="submit"
+              disabled={!title.trim() || creating}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-transparent bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-edge disabled:bg-panel2 disabled:text-ink3"
+            >
+              <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              Create
+            </button>
           </div>
-          <button
-            type="submit"
-            disabled={!title.trim() || creating}
-            className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast transition hover:opacity-90 disabled:opacity-40"
-          >
-            <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
-            Create
-          </button>
         </form>
 
         {importOpen ? (
@@ -173,13 +178,16 @@ export function CustomListsShelf() {
             className="space-y-2 rounded-lg border border-edge bg-panel2/60 p-2.5"
           >
             <textarea
+              id="custom-list-import-json"
+              name="custom-list-import-json"
               rows={3}
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
               placeholder='Paste exported study list JSON: {"title":"...","itemIds":["prep-arrays-two-sum"]}'
+              aria-label="Import study list JSON"
               className="w-full rounded-md border border-edge bg-panel p-2 font-mono text-xs text-ink outline-none focus:border-accent"
             />
-            {importError ? <p className="m-0 text-xs text-rose-500">{importError}</p> : null}
+            {importError ? <p className="m-0 text-xs text-bad">{importError}</p> : null}
             <div className="flex justify-end gap-2">
               <button
                 type="button"
@@ -230,7 +238,7 @@ export function CustomListsShelf() {
                       />
                       <span className="truncate text-sm font-semibold text-ink">{list.title}</span>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums text-ink3">
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs tabular-nums text-ink3">
                       <ListChecks className="h-3 w-3" aria-hidden="true" />
                       {solvedCount}/{list.itemIds.length}
                     </span>
@@ -271,7 +279,7 @@ export function CustomListsShelf() {
                         className="rounded-md border border-edge p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
                       >
                         {copiedId === list.id ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 text-good" aria-hidden="true" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
@@ -280,7 +288,7 @@ export function CustomListsShelf() {
                         type="button"
                         aria-label={`Delete ${list.title}`}
                         onClick={() => void deleteStudyList(list.id)}
-                        className="rounded-md border border-edge p-1 text-ink3 transition hover:border-rose-500/40 hover:text-rose-500"
+                        className="rounded-md border border-edge p-1 text-ink3 transition hover:border-bad/40 hover:text-bad"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>

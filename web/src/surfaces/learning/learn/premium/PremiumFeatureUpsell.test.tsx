@@ -31,6 +31,10 @@ const billing = vi.hoisted(() => ({
 }));
 const openAuthDialog = vi.hoisted(() => vi.fn());
 const reloadTokens = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('@/store/billing/tokensStore', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/store/billing/tokensStore')>();
+  return { ...actual, refreshTokens: () => reloadTokens() };
+});
 vi.mock('@/hooks/useTokens', () => ({
   useTokens: () => ({
     identityResolved: true,

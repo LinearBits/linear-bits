@@ -50,8 +50,18 @@ describe('find duplicate and missing', () => {
     const bit = ofType(frames, 'RIGHT_BIT')[0]!;
     expect(bit.move.caption).toContain('2 is even and 3 is odd');
 
-    expect(bucketRange.some((frame) => frame.move.caption.includes('bucket X') && !frame.move.caption.includes('bucket Y'))).toBe(true);
-    expect(bucketRange.some((frame) => frame.move.caption.includes('bucket Y') && !frame.move.caption.includes('bucket X'))).toBe(true);
+    expect(
+      bucketRange.some(
+        (frame) =>
+          frame.move.caption.includes('bucket X') && !frame.move.caption.includes('bucket Y'),
+      ),
+    ).toBe(true);
+    expect(
+      bucketRange.some(
+        (frame) =>
+          frame.move.caption.includes('bucket Y') && !frame.move.caption.includes('bucket X'),
+      ),
+    ).toBe(true);
     expect(bucketRange[0]!.state.x).toBe(1);
     expect(bucketRange[0]!.state.routedExpect).toBe(1);
     expect(last(bucketNums)!.state.x).toBe(3);

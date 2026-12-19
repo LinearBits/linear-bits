@@ -1146,12 +1146,9 @@ function nQueensScene(state: UnknownRecord): AlgorithmScene {
   edges.push(makeEdge('queen-frontier-edge', 'queen-state', 'queen-frontier', { active: true }));
   if (attempt) {
     edges.push(
-      makeEdge(
-        'queen-candidate-state',
-        `queen-${attempt[0]}-${attempt[1]}`,
-        'queen-state',
-        { active: true },
-      ),
+      makeEdge('queen-candidate-state', `queen-${attempt[0]}-${attempt[1]}`, 'queen-state', {
+        active: true,
+      }),
     );
   }
   return finish('n-queens', 'grid', nodes, edges);

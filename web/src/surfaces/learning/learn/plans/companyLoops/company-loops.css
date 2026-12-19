@@ -60,12 +60,20 @@
 
 .company-loop-switcher {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+  flex-wrap: wrap;
   gap: 0.35rem;
   padding: 0.1rem 0 0.2rem;
+}
+
+@media (max-width: 639px) {
+  .company-loop-switcher {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-inline-end: 1.5rem;
+    mask-image: linear-gradient(to right, var(--ink) calc(100% - 2rem), transparent);
+  }
 }
 
 .company-loop-switcher::-webkit-scrollbar {

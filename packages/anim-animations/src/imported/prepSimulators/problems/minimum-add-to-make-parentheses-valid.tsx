@@ -135,16 +135,9 @@ function Inspector({ frame }: InspectorProps<MinAddState>) {
 export const manifestId = 'prep-strings-minimum-add-to-make-parentheses-valid';
 export const title = 'Minimum Add to Make Parentheses Valid';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-minimum-add-to-make-parentheses-valid');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-minimum-add-to-make-parentheses-valid',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

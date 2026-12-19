@@ -2,6 +2,7 @@ import { useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreVertical } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { cn } from '@/lib/utils/cn';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
@@ -143,8 +144,18 @@ export function PanelHeaderMenu({
                     disabled={it.disabled}
                     onClick={() => {
                       if (it.disabled) return;
-                      if (it.confirmPrompt && typeof window !== 'undefined') {
-                        if (!window.confirm(it.confirmPrompt)) return;
+                      if (it.confirmPrompt) {
+                        const action = it;
+                        setOpen(false);
+                        void requestConfirm({
+                          title: action.label,
+                          body: action.confirmPrompt!,
+                          confirmLabel: action.label,
+                          tone: action.danger ? 'danger' : 'primary',
+                        }).then((ok) => {
+                          if (ok) action.onClick();
+                        });
+                        return;
                       }
                       it.onClick();
                       setOpen(false);

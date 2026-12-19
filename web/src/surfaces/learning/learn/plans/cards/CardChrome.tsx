@@ -4,13 +4,13 @@ import { cn } from '@/lib/utils/cn';
 import { DIFFICULTY_TINT } from '@/content/difficultyTint';
 import type { Difficulty } from '@/content/types';
 
-/** "45 min" under an hour, "1 h 20 m" above. */
+/** "45 min" under an hour, "1h 20m" above. */
 export function formatMinutes(minutes: number): string {
   const mins = Math.max(0, Math.round(minutes));
   if (mins < 60) return `${mins} min`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return m === 0 ? `${h} h` : `${h} h ${m} m`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
 /** Frosted pill showing an estimated duration, for overlaying on art. */

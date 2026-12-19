@@ -170,7 +170,8 @@ function View({ frame, previousFrame }: PluginViewProps<TopKState>) {
   const cells: RowCell[] = s.a.map((value, index) => {
     let tone: Tone | '' = '';
     if (s.done) tone = picked.has(value) ? 'good' : 'dim';
-    else if (s.phase === 'count') tone = index === scanned ? 'now' : scanned !== null && index < scanned ? 'mem' : '';
+    else if (s.phase === 'count')
+      tone = index === scanned ? 'now' : scanned !== null && index < scanned ? 'mem' : '';
     else if (move === 'PICK' && value === s.pickValue) tone = 'good';
     else if (focus.has(value)) tone = 'look';
     else if (picked.has(value)) tone = 'good';
@@ -273,15 +274,9 @@ function Inspector({ frame }: InspectorProps<TopKState>) {
 export const manifestId = 'prep-hash-maps-find-top-k-frequent-elements';
 export const title = 'Find top K frequent elements';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-hash-maps-find-top-k-frequent-elements');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-hash-maps-find-top-k-frequent-elements',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

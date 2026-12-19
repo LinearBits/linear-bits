@@ -5,7 +5,8 @@ export type ToastVariant = 'good' | 'bad' | 'info';
  * `status` is optional — content/jobs APIs omit it; platformAuthRequest includes it.
  */
 export type MutationResult<T> =
-  { ok: true; data: T; status?: number } | { ok: false; error: string; status?: number };
+  | { ok: true; data: T; status?: number }
+  | { ok: false; error: string; status?: number };
 
 export function mutationErrorMessage(
   res: { ok: false; error: string },

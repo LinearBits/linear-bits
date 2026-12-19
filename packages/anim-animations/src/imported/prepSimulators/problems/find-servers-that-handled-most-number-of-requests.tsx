@@ -8,15 +8,17 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { OutputPill, type OutputItem, Pane } from './hash-family-kit';
-import { OpBanner, ServerRackGrid, dkMeta, dkSteps, type ServerRackItem } from './design-family-kit';
+import {
+  OpBanner,
+  ServerRackGrid,
+  dkMeta,
+  dkSteps,
+  type ServerRackItem,
+} from './design-family-kit';
 
 interface SrvInput {
   k: number;
@@ -219,10 +221,12 @@ function View({ frame }: PluginViewProps<SrvState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('release busy servers with freeTime <= arrival',
+      steps={dkSteps(
+        'release busy servers with freeTime <= arrival',
         'target = i mod k; probe >= target else wrap to min free',
         'push (arrival + load, srv) to busy min-heap',
-        'return servers with max cnt',)}
+        'return servers with max cnt',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -233,12 +237,26 @@ function View({ frame }: PluginViewProps<SrvState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : isSkip ? 'DROPPED' : isRelease ? 'RELEASE' : s.assigned !== null ? 'ASSIGN' : 'INIT'}
+          badge={
+            s.done
+              ? 'DONE'
+              : isSkip
+                ? 'DROPPED'
+                : isRelease
+                  ? 'RELEASE'
+                  : s.assigned !== null
+                    ? 'ASSIGN'
+                    : 'INIT'
+          }
           sig={s.op || `ServerPool(k = ${s.k})`}
           tone={tone}
           pills={[
             { label: 'target (i mod k)', value: `srv ${s.req % s.k}`, tone: 'look' },
-            { label: 'free pool', value: s.avail.length ? `[${s.avail.join(', ')}]` : 'none', tone: 'mem' },
+            {
+              label: 'free pool',
+              value: s.avail.length ? `[${s.avail.join(', ')}]` : 'none',
+              tone: 'mem',
+            },
             ...(s.assigned !== null
               ? [{ label: 'assigned', value: `srv ${s.assigned}`, tone: 'good' as const }]
               : []),
@@ -280,15 +298,9 @@ function Inspector({ frame }: InspectorProps<SrvState>) {
 export const manifestId = 'prep-design-find-servers-that-handled-most-number-of-requests';
 export const title = 'Find Servers That Handled Most Number of Requests';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = designPracticeQuiz('find-servers-that-handled-most-number-of-requests');
+const practiceQuiz: QuizQuestion[] = designPracticeQuiz(
+  'find-servers-that-handled-most-number-of-requests',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

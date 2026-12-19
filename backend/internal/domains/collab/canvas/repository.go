@@ -241,11 +241,11 @@ with deleted as (
     )
     and not exists (
       select 1 from public.interview_sessions s
-      where s.room_code = d.room_code and s.owner_profile_id is distinct from $2::uuid
+      where s.room_code = d.room_code
     )
     and not exists (
       select 1 from public.profiles p
-      where p.personal_room_code = d.room_code and p.id <> $2::uuid
+      where p.personal_room_code = d.room_code
     )
   returning y.name
 )

@@ -281,7 +281,6 @@ function Inspector({ frame }: InspectorProps<HeapState>) {
   );
 }
 
-
 const script1: Op[] = [
   { kind: 'insert', value: 5 },
   { kind: 'insert', value: 3 },

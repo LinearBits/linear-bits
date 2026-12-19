@@ -305,15 +305,6 @@ function computeLca(shape: Shape, a: number, b: number): number | null {
   return idx === -1 ? null : valueAt(shape, idx);
 }
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -332,7 +323,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Easy',
     prompt: '2 has already counted 7, and the next child is 4. What is returned?',
     choices: [
-      { label: 'Node 2: it sees two hits in its subtrees and returns 2 upward to node 5', correct: true },
+      {
+        label: 'Node 2: it sees two hits in its subtrees and returns 2 upward to node 5',
+        correct: true,
+      },
       { label: '4. The later target replaces the earlier one' },
       { label: 'Keep searching under 4. A target is not enough to return' },
       { label: '5. Two hits are required at the root before any answer is kept' },

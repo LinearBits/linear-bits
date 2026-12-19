@@ -70,30 +70,30 @@ export function BackendStatusToast() {
   return (
     <ToastFrame tone="warn" health={status.health}>
       {offline ? (
-        <WifiOff aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-warn" />
+        <WifiOff aria-hidden className="h-4 w-4 shrink-0 text-warn" />
       ) : (
-        <CloudOff aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-warn" />
+        <CloudOff aria-hidden className="h-4 w-4 shrink-0 text-warn" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-ink">{title}</p>
-        <p className="mt-0.5 text-sm text-ink2">{body}</p>
-        <button
-          type="button"
-          onClick={() => void probeBackend()}
-          disabled={status.checking}
-          className="mt-2.5 inline-flex min-h-7 items-center gap-1.5 rounded-full border border-edge2 px-3 text-xs font-semibold text-ink transition hover:bg-panelup disabled:opacity-60"
-        >
-          <RefreshCw aria-hidden className={`h-3 w-3${status.checking ? ' animate-spin' : ''}`} />
-          {status.checking ? 'Checking…' : 'Try again'}
-        </button>
+        <p className="text-xs font-semibold leading-snug text-ink">{title}</p>
+        <p className="hidden text-xs leading-snug text-ink2 sm:block">{body}</p>
       </div>
+      <button
+        type="button"
+        onClick={() => void probeBackend()}
+        disabled={status.checking}
+        className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-edge2 bg-panel2 px-2.5 text-xs font-medium text-ink transition hover:bg-panelup disabled:opacity-60"
+      >
+        <RefreshCw aria-hidden className={`h-3 w-3${status.checking ? ' animate-spin' : ''}`} />
+        {status.checking ? 'Checking…' : 'Try again'}
+      </button>
       <button
         type="button"
         onClick={() => setDismissed(true)}
         aria-label="Dismiss connection notice"
-        className="-mr-1 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-ink3 transition hover:bg-panelup hover:text-ink"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink3 transition hover:bg-panelup hover:text-ink"
       >
-        <X aria-hidden className="h-4 w-4" />
+        <X aria-hidden className="h-3.5 w-3.5" />
       </button>
     </ToastFrame>
   );
@@ -155,7 +155,7 @@ function ToastFrame({
         role="status"
         aria-live="polite"
         data-backend-health={health}
-        className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-edge border-l-4 bg-panel p-4 shadow-theme-lg motion-safe:animate-[backend-toast-in_240ms_cubic-bezier(0.16,1,0.3,1)] ${tone === 'good' ? 'border-l-good' : 'border-l-warn'}`}
+        className={`pointer-events-auto flex w-full max-w-lg items-center gap-2.5 rounded-lg border bg-panel px-3 py-2 shadow-theme-md motion-safe:animate-[backend-toast-in_220ms_cubic-bezier(0.22,1,0.36,1)] ${tone === 'good' ? 'border-good/40' : 'border-warn/40'}`}
       >
         {children}
       </div>

@@ -10,7 +10,7 @@ import type { Item } from '@/content/types';
 import { TWO_POINTER_MEMORY_BY_ID } from '@/content/twoPointerMemoryFamily';
 import { getPackProblemStudy } from '@/core/packAnimations';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
-import { fillByTags } from './similarKinship';
+import { fillByTags, hasTagMatch } from './similarKinship';
 
 const SIMILAR_DIALOG_LIMIT = 8;
 
@@ -72,7 +72,7 @@ export function useSimilarProblemsOffered(item: SimilarSource): boolean {
       TWO_POINTER_MEMORY_BY_ID.has(item.pluginId ?? '') ||
       TWO_POINTER_MEMORY_BY_ID.has(item.id) ||
       hasGeneratedSimilarKin(item) ||
-      fillByTags(catalog.items, item, [], 1).length > 0
+      hasTagMatch(catalog.items, item)
     );
   }, [catalog, item]);
   return enabled && hasKin;
@@ -98,21 +98,23 @@ export function similarDialogNeighbours(
 ): SimilarProblem[] {
   const authored = getPackProblemStudy(item.id)?.similar;
   if (authored) return packNeighbours(items, authored);
-  const methodMatches = fillByTags(items, item, [], SIMILAR_DIALOG_LIMIT);
-  if (
-    generated.every(
-      (neighbour) => neighbour.relation === 'echo' || neighbour.relation === 'curriculum',
-    ) &&
-    methodMatches.length === SIMILAR_DIALOG_LIMIT &&
-    methodMatches.every((neighbour) => neighbour.relation === 'technique')
-  ) {
-    return methodMatches;
-  }
-  const neighbours = fillByTags(
-    items,
-    item,
-    generated.filter((neighbour) => neighbour.relation !== 'curriculum'),
-    SIMILAR_DIALOG_LIMIT,
+  const onlyEchoOrCurriculum = generated.every(
+    (neighbour) => neighbour.relation === 'echo' || neighbour.relation === 'curriculum',
   );
+  const nonCurriculum = generated.filter((neighbour) => neighbour.relation !== 'curriculum');
+  let methodMatches: SimilarProblem[] | undefined;
+  if (onlyEchoOrCurriculum) {
+    methodMatches = fillByTags(items, item, [], SIMILAR_DIALOG_LIMIT);
+    if (
+      methodMatches.length === SIMILAR_DIALOG_LIMIT &&
+      methodMatches.every((neighbour) => neighbour.relation === 'technique')
+    ) {
+      return methodMatches;
+    }
+  }
+  const neighbours =
+    nonCurriculum.length === 0 && methodMatches
+      ? methodMatches
+      : fillByTags(items, item, nonCurriculum, SIMILAR_DIALOG_LIMIT);
   return neighbours.filter((neighbour) => isSimilarDialogRelation(neighbour.relation));
 }

@@ -271,14 +271,6 @@ function Inspector({ frame }: InspectorProps<SpiralState>) {
 export const manifestId = 'prep-matrices-spiral-matrix';
 export const title = 'Spiral Matrix';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -291,15 +283,20 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '3 again, because the corner belongs to two edges' },
       { label: '9, 8, 7, along the bottom before the right column' },
     ],
-    explain: 'Clockwise order is right, down, left, up. After the top edge, the right edge is next.',
+    explain:
+      'Clockwise order is right, down, left, up. After the top edge, the right edge is next.',
   },
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: 'A single row [1, 2, 3] just finished left to right, so top has passed bot. Which legs still run?',
+    prompt:
+      'A single row [1, 2, 3] just finished left to right, so top has passed bot. Which legs still run?',
     choices: [
       { label: 'Bottom and left. Every spiral walks four sides' },
-      { label: 'None. The row was already taken, so both remaining legs are skipped', correct: true },
+      {
+        label: 'None. The row was already taken, so both remaining legs are skipped',
+        correct: true,
+      },
       { label: 'Only the left column, upward over 1' },
       { label: 'The same row again, right to left' },
     ],
@@ -329,7 +326,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Append the top row from left to right' },
       { label: 'Stop when top > bot or left > right' },
     ],
-    explain: 'The last remaining row was already consumed on the way right. A bottom pass walks it again.',
+    explain:
+      'The last remaining row was already consumed on the way right. A bottom pass walks it again.',
   },
 ];
 export const simulator: ProblemSimulator = {

@@ -283,15 +283,6 @@ const BEND_BELOW_ROOT: ListNode[] = [
   { val: 8, children: [] }, // 7: leaf
 ];
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-nary-tree-diameter');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

@@ -38,31 +38,15 @@ const ArticleStudio = lazy(() =>
     default: m.ArticleStudio,
   })),
 );
-const BlindspotQuiz = lazy(() =>
-  import('@/surfaces/learning/tools/BlindspotQuiz').then((m) => ({ default: m.BlindspotQuiz })),
-);
 const PublicBookingPage = lazy(() =>
   prefetchPublicBookingPage().then((m) => ({ default: m.PublicBookingPage })),
-);
-const CalendlyRoute = lazy(() =>
-  import('@/surfaces/career/calendly/CalendlyRoute').then((m) => ({ default: m.CalendlyRoute })),
 );
 const CertificationsPage = lazy(() =>
   import('@/surfaces/learning/learn/certifications/CertificationsPage').then((m) => ({
     default: m.CertificationsPage,
   })),
 );
-const CodeToPatternTool = lazy(() =>
-  import('@/surfaces/learning/tools/CodeToPatternTool').then((m) => ({
-    default: m.CodeToPatternTool,
-  })),
-);
 const CompanySitePage = lazy(() => import('@/surfaces/marketing/company-site/CompanySitePage'));
-const CompanyPortalPage = lazy(() =>
-  import('@/surfaces/marketing/company/CompanyPortalPage').then((m) => ({
-    default: m.CompanyPortalPage,
-  })),
-);
 const ConnectAppPage = lazy(() =>
   import('@/surfaces/account/connect/ConnectAppPage').then((m) => ({ default: m.ConnectAppPage })),
 );
@@ -74,9 +58,6 @@ const DiscordIntegrationPage = lazy(() =>
 );
 const DojoRouteRoot = lazy(() =>
   prefetchDojoRouteRoot().then((m) => ({ default: m.DojoRouteRoot })),
-);
-const DojoDuelArena = lazy(() =>
-  import('@/surfaces/learning/dojo/duel/DojoDuelArena').then((m) => ({ default: m.DojoDuelArena })),
 );
 const EmbedRoomPage = lazy(() =>
   import('@/surfaces/platform/embed/EmbedRoomPage').then((m) => ({ default: m.EmbedRoomPage })),
@@ -156,23 +137,13 @@ export const GENERATED_ROUTES = {
   },
   'animation-hub': { Component: AnimationHubRoute, label: 'Animation Hub', adminOnly: true },
   articles: { Component: ArticleStudio, label: 'Articles', adminTierOnly: true },
-  'blindspot-test': { Component: BlindspotQuiz, label: 'Algorithm Recall Quiz' },
   book: { Component: PublicBookingPage, label: 'Book a meeting', chrome: 'none' },
-  calendly: {
-    Component: CalendlyRoute,
-    label: 'Scheduling — availability & bookings',
-    sync: true,
-    planFeature: 'scheduling',
-  },
   certifications: { Component: CertificationsPage, label: 'Certifications', sync: true },
-  'code-to-pattern': { Component: CodeToPatternTool, label: 'Code to Pattern' },
   company: { Component: CompanySitePage, label: 'LinearBits company site', chrome: 'none' },
-  'company-prep': { Component: CompanyPortalPage, label: 'Company Prep' },
   connect: { Component: ConnectAppPage, label: 'Connect an AI assistant · LinearBits', sync: true },
   course: { Component: LearnMapPage, label: 'Course map', sync: true },
   'discord-bot': { Component: DiscordIntegrationPage, label: 'Discord coding riddles' },
   dojo: { Component: DojoRouteRoot, label: 'Game Dojos — algorithm arcade', sync: true },
-  'dojo-duel': { Component: DojoDuelArena, label: 'Dojo Duel' },
   'embed-room': { Component: EmbedRoomPage, label: 'Embed Memory Room', chrome: 'none' },
   erp: { Component: ErpApp, label: 'Linear ERP' },
   experiments: {
@@ -218,7 +189,6 @@ export const GENERATED_ROUTES = {
     label: 'My Scratch — bookmarks, tags, and notes',
     sync: true,
   },
-  store: { Component: PricingPage, label: 'Pricing', sync: true },
   'streak-badge': { Component: StreakBadgePage, label: 'Streak Badge' },
   subscribed: { Component: SubscribedPage, label: 'Subscription status', sync: true },
   tech: {

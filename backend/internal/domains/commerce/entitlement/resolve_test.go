@@ -304,15 +304,20 @@ func TestMinPlanFor(t *testing.T) {
 	if got := MinPlanFor(eng, entitlementkit.FlagAIResume); got != planPro {
 		t.Fatalf("ai_resume => %s", got)
 	}
-	for _, flag := range []string{entitlementkit.FlagMemorization, entitlementkit.FlagPrintablePacks} {
+	for _, flag := range []string{
+		entitlementkit.FlagMemorization, entitlementkit.FlagPrintablePacks,
+		entitlementkit.FlagTimedAssessments, entitlementkit.FlagScheduling,
+		entitlementkit.FlagPremiumContent, entitlementkit.FlagProblemScenes,
+		entitlementkit.FlagExtraSolutions,
+	} {
 		if got := MinPlanFor(nil, flag); got != planFree {
 			t.Fatalf("fallback %s => %s, want free", flag, got)
 		}
 	}
-	if got := MinPlanFor(nil, entitlementkit.FlagTimedAssessments); got != planPro {
-		t.Fatalf("fallback timed_assessments => %s, want pro", got)
-	}
-	for _, flag := range []string{entitlementkit.FlagVideoCreatives, entitlementkit.FlagPersonalization, entitlementkit.FlagScheduling} {
+	for _, flag := range []string{
+		entitlementkit.FlagVideoCreatives, entitlementkit.FlagPersonalization,
+		entitlementkit.FlagCompanyLoops, entitlementkit.FlagDepthRooms,
+	} {
 		if got := MinPlanFor(eng, flag); got != planPro {
 			t.Fatalf("fallback with partial registry %s => %s, want pro", flag, got)
 		}

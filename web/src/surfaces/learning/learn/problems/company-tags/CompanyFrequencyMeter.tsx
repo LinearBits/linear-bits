@@ -12,7 +12,7 @@ type ProblemIdentity = Parameters<typeof getProblemCompanyFrequency>[0];
  * Open discovery policy:
  * - Guest & Free viewers see the basic company breadth bar (`N companies`) so
  *   high-yield problems are visibly discoverable.
- * - Pro viewers (`premium_content`) unlock exact frequency scores (0–100),
+ * - Pro viewers (`company_loops`) unlock exact frequency scores (0–100),
  *   recency indicators (`2024+` direct reports), and tier breakdowns.
  */
 export function CompanyFrequencyMeter({
@@ -25,7 +25,7 @@ export function CompanyFrequencyMeter({
   const freq = getProblemCompanyFrequency(problem);
   const entitlements = useOptionalEntitlements();
   const canSeeAnalytics =
-    typeof entitlements?.can === 'function' ? entitlements.can('premium_content') : false;
+    typeof entitlements?.can === 'function' ? entitlements.can('company_loops') : false;
 
   if (freq.companyCount === 0) {
     return (

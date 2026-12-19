@@ -204,14 +204,6 @@ function Inspector({ frame }: InspectorProps<NearestBikesState>) {
 export const manifestId = 'prep-matrices-nearest-bikes';
 export const title = 'Nearest bikes';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-nearest-bikes');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

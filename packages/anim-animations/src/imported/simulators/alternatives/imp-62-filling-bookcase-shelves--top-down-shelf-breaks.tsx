@@ -30,7 +30,8 @@ const EMPTY = -1;
 const INF = 1 << 30;
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 const show = (value: number | null) => (value === null ? '—' : value >= INF ? '∞' : String(value));
-const span = (from: number, to: number) => (from === to ? `books[${from}]` : `books[${from}..${to}]`);
+const span = (from: number, to: number) =>
+  from === to ? `books[${from}]` : `books[${from}..${to}]`;
 
 function record({ books, shelfWidth }: ShelfInput): Frame<MemoState>[] {
   const n = books.length;
@@ -74,7 +75,13 @@ function record({ books, shelfWidth }: ShelfInput): Frame<MemoState>[] {
     best = null;
     if (from === n) {
       memo[n] = 0;
-      emit('BASE', `place(${n})=0`, `place(${n}): every book is already shelved, so no more height is needed — return 0.`, {}, 'good');
+      emit(
+        'BASE',
+        `place(${n})=0`,
+        `place(${n}): every book is already shelved, so no more height is needed — return 0.`,
+        {},
+        'good',
+      );
       stack.pop();
       return 0;
     }
@@ -154,7 +161,12 @@ function record({ books, shelfWidth }: ShelfInput): Frame<MemoState>[] {
     start = from;
     end = null;
     best = localBest;
-    emit('STORE', `memo[${from}]=${localBest}`, `All shelf breaks from books[${from}] tried: store memo[${from}] = ${localBest} and return it.`, {});
+    emit(
+      'STORE',
+      `memo[${from}]=${localBest}`,
+      `All shelf breaks from books[${from}] tried: store memo[${from}] = ${localBest} and return it.`,
+      {},
+    );
     stack.pop();
     return localBest;
   };
@@ -189,9 +201,18 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
   const s = frame.state;
   const type = frame.move.type;
   const values = shown(s.memo);
-  const replaced = useReplacedValues(values, previousFrame ? shown(previousFrame.state.memo) : null);
-  const step = s.answer !== null ? 2 : type === 'INIT' || type === 'ENTER' || type === 'ADD' ? 0 : 1;
-  const child = type === 'ADD' || type === 'BETTER' || type === 'NOGAIN' ? (s.end === null ? null : s.end + 1) : null;
+  const replaced = useReplacedValues(
+    values,
+    previousFrame ? shown(previousFrame.state.memo) : null,
+  );
+  const step =
+    s.answer !== null ? 2 : type === 'INIT' || type === 'ENTER' || type === 'ADD' ? 0 : 1;
+  const child =
+    type === 'ADD' || type === 'BETTER' || type === 'NOGAIN'
+      ? s.end === null
+        ? null
+        : s.end + 1
+      : null;
   const story =
     s.answer !== null
       ? `height ${s.answer}`
@@ -212,7 +233,11 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
       meta={[
         { k: 'calls', v: String(s.calls) },
         { k: 'depth', v: String(s.stack.length) },
-        { k: 'width', v: s.width === null ? '—' : `${s.width}/${s.shelfWidth}`, ...(type === 'BREAK' ? { tone: 'no' as const } : {}) },
+        {
+          k: 'width',
+          v: s.width === null ? '—' : `${s.width}/${s.shelfWidth}`,
+          ...(type === 'BREAK' ? { tone: 'no' as const } : {}),
+        },
         { k: 'best', v: show(s.best) },
         {
           k: 'height',
@@ -238,7 +263,16 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
                       : value === '·'
                         ? 'is-dim'
                         : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.start} label="start" />
@@ -250,7 +284,10 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
           <i>none open</i>
         ) : (
           s.books.slice(s.start, s.end + 1).map((book, index) => (
-            <i key={index} className={type === 'BREAK' && index === s.end! - s.start! ? 'is-bad' : 'is-good'}>
+            <i
+              key={index}
+              className={type === 'BREAK' && index === s.end! - s.start! ? 'is-bad' : 'is-good'}
+            >
               {book[0]}×{book[1]}
             </i>
           ))

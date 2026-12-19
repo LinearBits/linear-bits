@@ -8,15 +8,17 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { KVMap, type KVSpec, Pane } from './hash-family-kit';
-import { OpBanner, ServerRackGrid, dkMeta, dkSteps, type ServerRackItem } from './design-family-kit';
+import {
+  OpBanner,
+  ServerRackGrid,
+  dkMeta,
+  dkSteps,
+  type ServerRackItem,
+} from './design-family-kit';
 
 interface LogInput {
   lines: string[];
@@ -88,7 +90,8 @@ function View({ frame, previousFrame }: PluginViewProps<LogState>) {
   const s = frame.state;
   const prev = previousFrame?.state;
 
-  const curLevel = s.lastLine !== '' || s.total > (prev?.total ?? 0) ? parseLevel(s.lastLine) : null;
+  const curLevel =
+    s.lastLine !== '' || s.total > (prev?.total ?? 0) ? parseLevel(s.lastLine) : null;
   const step = s.done ? 3 : s.total > 0 && curLevel === null ? 2 : s.total > 0 ? 1 : 0;
 
   const entries = Object.entries(s.byLevel);
@@ -135,10 +138,12 @@ function View({ frame, previousFrame }: PluginViewProps<LogState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('increment TOTAL on every line',
+      steps={dkSteps(
+        'increment TOTAL on every line',
         'trim & split first whitespace token',
         'uppercase & strip trailing ":" → bump byLevel[lvl]',
-        'report() returns TOTAL + level counts',)}
+        'report() returns TOTAL + level counts',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -207,14 +212,6 @@ function Inspector({ frame }: InspectorProps<LogState>) {
 export const manifestId = 'prep-design-log-analyzer';
 export const title = 'Log analyzer';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('log-analyzer');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
@@ -243,9 +240,10 @@ export const simulator: ProblemSimulator = {
     return s?.done
       ? {
           ok: true,
-          label: [`TOTAL=${s.total}`, ...Object.entries(s.byLevel).map(([k, v]) => `${k}=${v}`)].join(
-            ', ',
-          ),
+          label: [
+            `TOTAL=${s.total}`,
+            ...Object.entries(s.byLevel).map(([k, v]) => `${k}=${v}`),
+          ].join(', '),
         }
       : { ok: false, label: 'incomplete' };
   },

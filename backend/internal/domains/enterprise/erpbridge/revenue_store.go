@@ -47,6 +47,33 @@ func (r *Repository) revenuePool(ctx context.Context) (*pgxpool.Pool, error) {
 	return db.Pool(), nil
 }
 
+// EnqueueChargePostings adds ledger charge rows for purchases recorded since
+// `since`. Used when RefundFeed supplies authoritative refund rows so a
+// refunded purchase is not double-booked under both cs_... and re_....
+func (r *Repository) EnqueueChargePostings(ctx context.Context, since time.Time) (int64, error) {
+	pool, err := r.revenuePool(ctx)
+	if err != nil {
+		return 0, err
+	}
+	tag, err := pool.Exec(ctx, `
+		INSERT INTO billing.erp_revenue_postings
+		  (stripe_object_id, kind, charge_object_id, amount_minor, currency, occurred_at)
+		SELECT p.stripe_session_id, 'charge', '',
+		       p.amount_cents, lower(COALESCE(NULLIF(btrim(o.currency), ''), 'usd')),
+		       p.created_at
+		  FROM billing.purchases p
+		  JOIN billing.offers o ON o.id = p.offer_id
+		 WHERE p.stripe_session_id IS NOT NULL AND btrim(p.stripe_session_id) <> ''
+		   AND p.amount_cents > 0
+		   AND p.status IN ('completed', 'refunded')
+		   AND p.created_at >= $1
+		ON CONFLICT (stripe_object_id, kind) DO NOTHING`, since)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}
+
 // EnqueueRevenuePostings adds a ledger row for every purchase billing
 // recorded since `since` that has none: its charge, and for a purchase marked
 // refunded, its refund. It returns how many rows it added.
@@ -87,7 +114,14 @@ func (r *Repository) EnqueueRefundPostings(ctx context.Context, refunds []Revenu
 	if err != nil {
 		return 0, err
 	}
-	var added int64
+	var (
+		refundIDs   = make([]string, 0, len(refunds))
+		chargeIDs   = make([]string, 0, len(refunds))
+		amounts     = make([]int64, 0, len(refunds))
+		currencies  = make([]string, 0, len(refunds))
+		occurredAts = make([]time.Time, 0, len(refunds))
+	)
+	now := time.Now().UTC()
 	for _, rf := range refunds {
 		refundID := strings.TrimSpace(rf.StripeRefundID)
 		chargeID := strings.TrimSpace(rf.StripeChargeID)
@@ -103,20 +137,29 @@ func (r *Repository) EnqueueRefundPostings(ctx context.Context, refunds []Revenu
 		}
 		occurredAt := rf.OccurredAt
 		if occurredAt.IsZero() {
-			occurredAt = time.Now().UTC()
+			occurredAt = now
 		}
-		tag, err := pool.Exec(ctx, `
-			INSERT INTO billing.erp_revenue_postings
-			  (stripe_object_id, kind, charge_object_id, amount_minor, currency, occurred_at)
-			VALUES ($1, 'refund', $2, $3, $4, $5)
-			ON CONFLICT (stripe_object_id, kind) DO NOTHING`,
-			refundID, chargeID, rf.AmountCents, currency, occurredAt)
-		if err != nil {
-			return added, err
-		}
-		added += tag.RowsAffected()
+		refundIDs = append(refundIDs, refundID)
+		chargeIDs = append(chargeIDs, chargeID)
+		amounts = append(amounts, rf.AmountCents)
+		currencies = append(currencies, currency)
+		occurredAts = append(occurredAts, occurredAt)
 	}
-	return added, nil
+	if len(refundIDs) == 0 {
+		return 0, nil
+	}
+	tag, err := pool.Exec(ctx, `
+		INSERT INTO billing.erp_revenue_postings
+		  (stripe_object_id, kind, charge_object_id, amount_minor, currency, occurred_at)
+		SELECT refund_id, 'refund', charge_id, amount_minor, currency, occurred_at
+		FROM unnest($1::text[], $2::text[], $3::bigint[], $4::text[], $5::timestamptz[])
+		  AS r(refund_id, charge_id, amount_minor, currency, occurred_at)
+		ON CONFLICT (stripe_object_id, kind) DO NOTHING`,
+		refundIDs, chargeIDs, amounts, currencies, occurredAts)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
 }
 
 // DueRevenuePostings atomically claims unbooked rows due for an attempt using

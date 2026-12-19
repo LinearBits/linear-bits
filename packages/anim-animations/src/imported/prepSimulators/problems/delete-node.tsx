@@ -143,15 +143,6 @@ function Inspector({ frame }: InspectorProps<DeleteNodeState>) {
 export const manifestId = 'prep-linked-lists-delete-node';
 export const title = 'Delete node';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -163,7 +154,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[4, 1, 1, 9]. The value is copied and the extra node stays' },
       { label: '[4, 5, 1, 9]. A node with no previous pointer cannot change the list' },
     ],
-    explain: 'The given node cannot be unlinked, because the previous node is unknown. It impersonates 1, and the original 1 is the node that is unlinked.',
+    explain:
+      'The given node cannot be unlinked, because the previous node is unknown. It impersonates 1, and the original 1 is the node that is unlinked.',
   },
   {
     id: 'easy-goal',
@@ -175,31 +167,39 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Point the given node at the second 1. The duplicate stays' },
       { label: 'Restore 5 onto the given node' },
     ],
-    explain: 'The next of the given node is the duplicate 1. Skipping that node leaves one 1, then 9.',
+    explain:
+      'The next of the given node is the duplicate 1. Skipping that node leaves one 1, then 9.',
   },
   {
     id: 'medium-core',
     difficulty: 'Medium',
-    prompt: 'Just after the node that held 5 copies the next value in [4,5,1,9], what does the list read?',
+    prompt:
+      'Just after the node that held 5 copies the next value in [4,5,1,9], what does the list read?',
     choices: [
       { label: '[4, 1, 1, 9]. The given node and the next node both hold 1', correct: true },
       { label: '[4, 1, 9]. The skip happens in the same write as the copy' },
       { label: '[4, 5, 5, 9]. The given node writes its own value forward' },
       { label: '[4, 5, 1, 9]. The next value is only inspected' },
     ],
-    explain: 'The first write replaces 5 with 1 and leaves the successor in place, so 1 occupies two nodes until the skip.',
+    explain:
+      'The first write replaces 5 with 1 and leaves the successor in place, so 1 occupies two nodes until the skip.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The only pointer is the first node of [1,2,3,4], and you try to unlink that node. What is missed?',
+    prompt:
+      'The only pointer is the first node of [1,2,3,4], and you try to unlink that node. What is missed?',
     choices: [
-      { label: 'The same node stays and its value becomes 2, so the list is [2, 3, 4]', correct: true },
+      {
+        label: 'The same node stays and its value becomes 2, so the list is [2, 3, 4]',
+        correct: true,
+      },
       { label: 'Nothing. Unlinking the first node is possible without a previous node' },
       { label: 'Skip the next node and keep 1, leaving [1, 3, 4]' },
       { label: 'The list stays [1, 2, 3, 4] because the first node cannot change' },
     ],
-    explain: 'There is no previous node to retarget. The given node takes 2, and the old node that held 2 is the one unlinked.',
+    explain:
+      'There is no previous node to retarget. The given node takes 2, and the old node that held 2 is the one unlinked.',
   },
   {
     id: 'hard-complexity',

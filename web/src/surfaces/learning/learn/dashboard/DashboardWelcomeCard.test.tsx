@@ -73,7 +73,7 @@ describe('DashboardWelcomeCard', () => {
     renderCard({ onEnterPlans, onEnterMobile });
 
     expect(screen.getByText('Swipe mode')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Browse Practice/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open Practice/ }));
     fireEvent.click(screen.getByRole('button', { name: /Open Swipe mode/ }));
     expect(onEnterPlans).toHaveBeenCalledOnce();
     expect(onEnterMobile).toHaveBeenCalledOnce();

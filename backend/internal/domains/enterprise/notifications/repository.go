@@ -62,17 +62,32 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 		offset = 0
 	}
 	source := strings.ToLower(strings.TrimSpace(filter.SourceModule))
+	scope := strings.ToLower(strings.TrimSpace(filter.Scope))
 
 	res := ListResult{Notifications: []Notification{}}
 	err = database.WithBypassRLSTx(ctx, db, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `
-			SELECT count(*) FILTER (WHERE NOT is_read AND ($2 = '' OR source_module = $2)),
-			       count(*) FILTER (WHERE ($2 = '' OR source_module = $2) AND (NOT $3 OR NOT is_read))
+			SELECT count(*) FILTER (
+			         WHERE NOT is_read
+			           AND ($2 = '' OR source_module = $2)
+			           AND ($4 = ''
+			             OR ($4 = 'erp' AND source_module IN ('erp', 'billing', 'support', 'system'))
+			             OR ($4 = 'jobs' AND source_module IN ('jobs', 'system'))
+			             OR ($4 = 'learn' AND source_module NOT IN ('erp', 'jobs')))
+			       ),
+			       count(*) FILTER (
+			         WHERE ($2 = '' OR source_module = $2)
+			           AND ($4 = ''
+			             OR ($4 = 'erp' AND source_module IN ('erp', 'billing', 'support', 'system'))
+			             OR ($4 = 'jobs' AND source_module IN ('jobs', 'system'))
+			             OR ($4 = 'learn' AND source_module NOT IN ('erp', 'jobs')))
+			           AND (NOT $3 OR NOT is_read)
+			       )
 			  FROM kernel.notifications
 			 WHERE profile_id = $1
 			   AND deleted_at IS NULL
 			   AND NOT archived`,
-			uid, source, filter.UnreadOnly,
+			uid, source, filter.UnreadOnly, scope,
 		).Scan(&res.UnreadCount, &res.Total); err != nil {
 			return fmt.Errorf("count notifications: %w", err)
 		}
@@ -101,10 +116,14 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 			   AND deleted_at IS NULL
 			   AND NOT archived
 			   AND ($2 = '' OR source_module = $2)
+			   AND ($6 = ''
+			     OR ($6 = 'erp' AND source_module IN ('erp', 'billing', 'support', 'system'))
+			     OR ($6 = 'jobs' AND source_module IN ('jobs', 'system'))
+			     OR ($6 = 'learn' AND source_module NOT IN ('erp', 'jobs')))
 			   AND (NOT $3 OR NOT is_read)
 			 ORDER BY created_at DESC, id DESC
 			 OFFSET $4 LIMIT $5`,
-			uid, source, filter.UnreadOnly, offset, limit,
+			uid, source, filter.UnreadOnly, offset, limit, scope,
 		)
 		if err != nil {
 			return fmt.Errorf("list notifications: %w", err)

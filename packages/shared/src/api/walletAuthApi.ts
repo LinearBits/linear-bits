@@ -100,7 +100,10 @@ export async function signInWithEthereum(): Promise<
   }
   const rawExpires = nonceRes.data?.expires_in;
   const expiresSec =
-    typeof rawExpires === 'number' && Number.isFinite(rawExpires) && rawExpires > 0 && rawExpires <= 86_400
+    typeof rawExpires === 'number' &&
+    Number.isFinite(rawExpires) &&
+    rawExpires > 0 &&
+    rawExpires <= 86_400
       ? rawExpires
       : 600;
 

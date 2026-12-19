@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useBoard } from '@/surfaces/collaboration/board';
 import { useCanvasCollab, useCanvasPresence } from '../CanvasCollabProvider';
+import { safeCoord, safeZoom } from '../state/presenceSanitizers';
 
 /**
  * Figma-style follow mode: while a peer is followed, mirror their viewport
@@ -69,7 +70,7 @@ function useCanvasFollow(): void {
   const zoom = vp?.zoom;
 
   useEffect(() => {
-    if (!followId || x == null || y == null || zoom == null) return;
+    if (!followId || !safeCoord(x) || !safeCoord(y) || !safeZoom(zoom)) return;
     void setViewport({ x, y, zoom }, { duration: 120 });
   }, [followId, x, y, zoom, setViewport]);
 }

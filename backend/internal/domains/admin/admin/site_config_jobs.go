@@ -17,7 +17,7 @@ const jobsSiteConfigKey = "jobs"
 const maxJobsStoreURL = 300
 
 // jobsExtensionStoreHosts is where each marketplace serves its listings. It
-// mirrors EXTENSION_MARKETPLACE_HOSTS in web/src/lib/extensionStores.ts;
+// mirrors EXTENSION_MARKETPLACE_HOSTS in web/src/lib/integrations/extensionStores.ts;
 // a listing on any other host is refused so a Chrome link never ships under
 // the Edge badge, and nothing off-marketplace ships at all.
 var jobsExtensionStoreHosts = map[string][]string{
@@ -62,7 +62,7 @@ func jobsRoleCategory(value any) (string, bool) {
 
 // publicJobsConfig projects the stored Jobs block for every viewer: allow-listed
 // keys only, each value kept only when the client can use it. A field left out
-// takes its client default (normalizeJobsSiteConfig in linear-learn).
+// takes its client default (normalizeJobsSiteConfig in linear-bits).
 func publicJobsConfig(jobs map[string]any) map[string]any {
 	out := map[string]any{}
 	if stored, ok := jobs["extensionStores"].(map[string]any); ok {

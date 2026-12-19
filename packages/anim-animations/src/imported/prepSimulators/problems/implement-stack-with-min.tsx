@@ -213,16 +213,9 @@ function Inspector({ frame }: InspectorProps<MinStackState>) {
 export const manifestId = 'prep-stacks-queues-implement-stack-with-min';
 export const title = 'Implement stack with min';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-stacks-queues-implement-stack-with-min');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-stacks-queues-implement-stack-with-min',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

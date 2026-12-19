@@ -242,7 +242,10 @@ function View({ frame, previousFrame }: PluginViewProps<LcaState>) {
   const previous = previousFrame ? lcaLooks(previousFrame.state) : null;
   const retLabel = s.returned == null ? null : s.returned === NIL ? 'nil' : `↑${val(s.returned)}`;
   const bubble =
-    s.current !== null && s.current > 0 && retLabel && (move === 'HIT' || move === 'PASS' || move === 'SPLIT')
+    s.current !== null &&
+    s.current > 0 &&
+    retLabel &&
+    (move === 'HIT' || move === 'PASS' || move === 'SPLIT')
       ? {
           from: s.current,
           to: (s.current - 1) >> 1,
@@ -310,7 +313,8 @@ function View({ frame, previousFrame }: PluginViewProps<LcaState>) {
             gone={popped.map((i) => ({
               id: String(i),
               k: `dfs(${val(i)})`,
-              v: i === s.current && retLabel ? retLabel : ret(i) === NIL ? 'nil' : `↑${val(ret(i))}`,
+              v:
+                i === s.current && retLabel ? retLabel : ret(i) === NIL ? 'nil' : `↑${val(ret(i))}`,
             }))}
           />
         }
@@ -342,16 +346,9 @@ function Inspector({ frame }: InspectorProps<LcaState>) {
 export const manifestId = 'prep-trees-lowest-common-ancestor-of-a-binary-tree';
 export const title = 'Lowest Common Ancestor of a Binary Tree';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-lowest-common-ancestor-of-a-binary-tree');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-lowest-common-ancestor-of-a-binary-tree',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

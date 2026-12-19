@@ -23,7 +23,7 @@ import { useAdminModulePermission, useIsPlatformOwner } from '@admin/shell/useAd
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { CreditSheet } from './CreditSheet';
-import { CopyTextButton } from './CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import { LearnTokenSheet } from './LearnTokenSheet';
 import { SupportBillingPanel } from './SupportBillingPanel';
 import { UserBillingHistorySection } from './UserBillingHistorySection';

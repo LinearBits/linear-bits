@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { highlightHeroCode, type HeroCodeKind } from './heroCodeColor';
 
-function texts(code: string, lang: 'go' | 'python' | 'java', kind: HeroCodeKind): string[] {
+function texts(
+  code: string,
+  lang: 'go' | 'python' | 'java' | 'typescript',
+  kind: HeroCodeKind,
+): string[] {
   return highlightHeroCode(code, lang)
     .filter((token) => token.kind === kind)
     .map((token) => token.text);
@@ -70,5 +74,21 @@ describe('highlightHeroCode', () => {
     expect(texts(code, 'go', 'str')).toEqual(['"func"']);
     expect(texts(code, 'go', 'kw')).toEqual([]);
     expect(texts(code, 'go', 'num')).toEqual(['1']);
+  });
+
+  it('colors TypeScript keywords, types, strings, comments, and arrow operators', () => {
+    const code = `const seen = new Map<number, number>(); // index map\nif (seen.has(target)) return 'ok';`;
+    expect(
+      highlightHeroCode(code, 'typescript')
+        .map((token) => token.text)
+        .join(''),
+    ).toBe(code);
+    expect(texts(code, 'typescript', 'kw')).toEqual(
+      expect.arrayContaining(['const', 'new', 'if', 'return']),
+    );
+    expect(texts(code, 'typescript', 'type')).toEqual(expect.arrayContaining(['Map', 'number']));
+    expect(texts(code, 'typescript', 'fn')).toEqual(['has']);
+    expect(texts(code, 'typescript', 'str')).toEqual(["'ok'"]);
+    expect(texts(code, 'typescript', 'com')).toEqual(['// index map']);
   });
 });

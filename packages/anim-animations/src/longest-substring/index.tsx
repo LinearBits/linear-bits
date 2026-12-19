@@ -180,7 +180,6 @@ function Inspector({ frame }: InspectorProps<LSState>) {
   );
 }
 
-
 const inputs = [
   { id: 'abcabcbb', label: '"abcabcbb"', value: { s: 'abcabcbb' } },
   { id: 'pwwkew', label: '"pwwkew"', value: { s: 'pwwkew' } },

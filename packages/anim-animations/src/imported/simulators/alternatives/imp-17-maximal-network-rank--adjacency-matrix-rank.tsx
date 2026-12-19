@@ -174,9 +174,7 @@ function Matrix({ s }: { s: MatrixState }) {
           ))}
         </div>
       ))}
-      <DpHeader width={26 + n * 24}>
-        {`${n * n} cells`}
-      </DpHeader>
+      <DpHeader width={26 + n * 24}>{`${n * n} cells`}</DpHeader>
     </div>
   );
 }

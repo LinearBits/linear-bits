@@ -7,7 +7,13 @@ import {
 import { wireTeachingStack } from '@linear-anim/runtime';
 import { goodCases, badCases, intro } from './cases';
 import { quiz, codePieces } from './practice';
-import { ArrayCanvas, Cell, Cells, Hopper, Track } from '../imported/prepSimulators/problems/array-canvas';
+import {
+  ArrayCanvas,
+  Cell,
+  Cells,
+  Hopper,
+  Track,
+} from '../imported/prepSimulators/problems/array-canvas';
 import { VizStatRow, VizEmpty, VizInspector } from '@linear-anim/runtime';
 
 export interface TwoSumInput {
@@ -136,7 +142,12 @@ function View({ frame }: PluginViewProps<TwoSumState>) {
           })}
         </Cells>
         <Hopper at={s.left} label="l" side="left" />
-        <Hopper at={s.right} label="r" tone={s.sum !== null && s.sum > s.target ? 'bad' : 'good'} side="right" />
+        <Hopper
+          at={s.right}
+          label="r"
+          tone={s.sum !== null && s.sum > s.target ? 'bad' : 'good'}
+          side="right"
+        />
       </Track>
     </ArrayCanvas>
   );

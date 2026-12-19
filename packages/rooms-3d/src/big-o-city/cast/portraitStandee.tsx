@@ -65,8 +65,7 @@ const HOLD_Z = 0.05;
 const BOB = 0.02;
 
 export function portraitStandeeUrl(id: PortraitStandeeId, baseUrl?: string): string {
-  const base =
-    baseUrl ?? (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  const base = baseUrl ?? (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
   return `${base}assets/city-cast/${PORTRAIT_STANDEE_FILES[id]}`;
 }
 

@@ -50,8 +50,7 @@ function countsKey(counts: readonly number[]): string {
 const showKey = (key: string): string => key || 'all zeros';
 const keyPhrase = (key: string): string => key || 'the all-zeros key';
 
-const plural = (count: number, noun: string): string =>
-  `${count} ${noun}${count === 1 ? '' : 's'}`;
+const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 function record({ strs }: GroupAnagramsInput): Frame<GroupAnagramsState>[] {
   const groups = new Map<string, string[]>();
@@ -223,15 +222,6 @@ function Inspector({ frame }: InspectorProps<GroupAnagramsState>) {
 
 export const manifestId = 'prep-strings-group-anagrams';
 export const title = 'Group anagrams';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-group-anagrams');
 export const simulator: ProblemSimulator = {

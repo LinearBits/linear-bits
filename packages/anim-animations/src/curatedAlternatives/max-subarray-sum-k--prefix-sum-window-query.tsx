@@ -57,7 +57,13 @@ function record({ values, k }: WindowInput): Frame<PrefixState>[] {
       `k=${k}`,
       `Guard: k = ${k} does not fit in ${n} value${n === 1 ? '' : 's'}, so there is no window at all.`,
     );
-    emit('DONE', 'best 0', `No window of width ${k} exists, so return 0.`, { best: 0, phase: 'done' }, 'good');
+    emit(
+      'DONE',
+      'best 0',
+      `No window of width ${k} exists, so return 0.`,
+      { best: 0, phase: 'done' },
+      'good',
+    );
     return frames;
   }
 
@@ -134,8 +140,7 @@ function record({ values, k }: WindowInput): Frame<PrefixState>[] {
 function View({ frame }: PluginViewProps<PrefixState>) {
   const s = frame.state;
   const done = s.phase === 'done';
-  const windowRange: [number, number] | null =
-    s.end !== null ? [s.end - s.k, s.end - 1] : null;
+  const windowRange: [number, number] | null = s.end !== null ? [s.end - s.k, s.end - 1] : null;
   const valuePointers: ArrayPointer[] =
     s.index !== null ? [{ i: s.index, label: 'index', tone: 'accent', place: 'below' }] : [];
   const valueTone = (i: number) => {
@@ -174,7 +179,12 @@ function View({ frame }: PluginViewProps<PrefixState>) {
       }
     >
       <div className={cn(vizText.sm, 'text-ink3')}>values</div>
-      <ArrayRow values={s.values} windowRange={windowRange} cellTone={valueTone} pointers={valuePointers} />
+      <ArrayRow
+        values={s.values}
+        windowRange={windowRange}
+        cellTone={valueTone}
+        pointers={valuePointers}
+      />
       {s.prefix.length > 0 && (
         <>
           <div className={cn(vizText.sm, 'text-ink3')}>prefix (sum of the first i values)</div>

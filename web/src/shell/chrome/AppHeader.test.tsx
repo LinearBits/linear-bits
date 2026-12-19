@@ -5,13 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { BookOpen, Briefcase, Compass, Gamepad2, Layers } from 'lucide-react';
 import { AppHeader } from './AppHeader';
-import {
-  AppHeaderActions,
-  AppHeaderModuleNav,
-  AppHeaderPageBar,
-  AppHeaderProvider,
-  useAppHeader,
-} from '@/shell/AppHeaderContext';
+import { AppHeaderActions, AppHeaderProvider, useAppHeader } from '@/shell/AppHeaderContext';
 
 const goHome = vi.fn();
 const setTheme = vi.fn();
@@ -224,35 +218,6 @@ vi.mock('@/shell/navRegistryContext', () => ({
   }),
 }));
 
-vi.mock('./AppContextSlot', () => ({
-  AppContextIdentitySlot: ({
-    fallbackLabel,
-    pageTitle,
-    sectionsInline,
-  }: {
-    fallbackLabel?: string | null;
-    pageTitle?: string | null;
-    sectionsInline?: boolean;
-  }) => (
-    <button
-      type="button"
-      className="app-context__trigger"
-      aria-label="App sections menu"
-      data-testid="app-context"
-      data-fallback={fallbackLabel ?? ''}
-      data-page-title={pageTitle ?? ''}
-      data-inline={String(Boolean(sectionsInline))}
-    />
-  ),
-  AppContextSectionsSlot: () => (
-    <nav aria-label="App sections" className="app-context-tabs">
-      <a href="/learn/map" aria-current="page">
-        Current section
-      </a>
-    </nav>
-  ),
-}));
-
 function Harness({ children }: { children?: React.ReactNode }) {
   return (
     <AppHeaderProvider>
@@ -287,34 +252,24 @@ describe('AppHeader', () => {
     flags.settled = true;
   });
 
-  it('responds to page scrolling without following nested panels or navigation', async () => {
+  it('stays static on scroll without attaching data-scrolled state', () => {
     const { container } = render(
       <>
         <Harness />
         <main id="main-content">
-          <section data-testid="page" style={{ overflowY: 'auto' }}>
-            <div data-testid="panel" style={{ overflowY: 'auto' }} />
-          </section>
+          <section data-testid="page" style={{ overflowY: 'auto' }} />
         </main>
-        <aside data-testid="sidebar" style={{ overflowY: 'auto' }} />
       </>,
     );
     const header = container.querySelector('header')!;
     const page = screen.getByTestId('page');
     page.scrollTop = 120;
     fireEvent.scroll(page);
-    fireEvent.scroll(screen.getByTestId('panel'));
-    await waitFor(() => expect(header.hasAttribute('data-scrolled')).toBe(true));
-    fireEvent.scroll(screen.getByTestId('panel'));
-    fireEvent.scroll(screen.getByTestId('sidebar'));
-    expect(header.hasAttribute('data-scrolled')).toBe(true);
-    page.scrollTop = 0;
-    fireEvent.scroll(page);
-    await waitFor(() => expect(header.hasAttribute('data-scrolled')).toBe(false));
+    expect(header.hasAttribute('data-scrolled')).toBe(false);
   });
 
   it('always keeps the LinearBits brand anchor across Landing, Learn, Jobs, Mobile, and SEO routes', () => {
-    for (const route of ['home', 'learn', 'jobs', 'mobile', 'company-prep']) {
+    for (const route of ['home', 'learn', 'jobs', 'mobile', 'about']) {
       navState.route = route;
       const { unmount } = render(<Harness />);
       const brand = screen.getByRole('link', { name: 'LinearBits home' });
@@ -368,34 +323,20 @@ describe('AppHeader', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('puts Jobs navigation beside the brand and tools while keeping page toolbars separate', () => {
+  it('keeps primary nav clean with zero header subbar on workspace routes', () => {
     navState.route = 'jobs';
     authState.profile = { id: 'u1' };
     authState.isAnonymous = false;
 
-    const { container } = render(
-      <Harness>
-        <AppHeaderModuleNav>
-          <nav aria-label="Jobs workspace" />
-        </AppHeaderModuleNav>
-        <AppHeaderPageBar>Page tools</AppHeaderPageBar>
-      </Harness>,
-    );
+    const { container } = render(<Harness />);
 
-    const row = container.querySelector('.app-header__inner')!;
-    expect(row.contains(screen.getByRole('navigation', { name: 'Jobs workspace' }))).toBe(true);
-    expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Open navigation menu' })).toBeTruthy();
+    expect(container.querySelector('.app-header__subbar')).toBeNull();
     expect(screen.getByRole('button', { name: 'Search trigger' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeTruthy();
-
-    const subbar = container.querySelector('.app-header__subbar')!;
-    expect(subbar.contains(screen.getByText('Page tools'))).toBe(true);
-    expect(subbar.querySelector('nav')).toBeNull();
   });
 
   it('renders unified primary nav and Try a free room CTA for guests on Landing and SEO routes', () => {
-    for (const route of ['home', 'company-prep', 'pricing']) {
+    for (const route of ['home', 'about', 'pricing']) {
       navState.route = route;
       navigateToAppUrl.mockClear();
       const { unmount } = render(<Harness />);
@@ -601,76 +542,32 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('link', { name: 'LinearBits home' })).toBeNull();
   });
 
-  it('names the current app beside the launcher and puts its sections in the centre', () => {
-    const { rerender } = render(
+  it('renders a static workspace label beside the brand and launcher with zero center tabs', () => {
+    const { container } = render(
       <AppHeaderProvider>
-        <AppHeader desktopNavHidden workspaceLabel="Course map" appLauncher={<span />} />
+        <AppHeader
+          desktopNavHidden
+          workspaceLabel="Tech Prep"
+          appLauncher={<span data-testid="launcher" />}
+        />
         <PageWithHeader title="Two Sum" />
       </AppHeaderProvider>,
     );
-    const identity = screen.getByTestId('app-context');
-    expect(identity.dataset['fallback']).toBe('Two Sum');
-    expect(identity.dataset['pageTitle']).toBe('Two Sum');
-    expect(identity.dataset['inline']).toBe('true');
-    expect(screen.getByRole('navigation', { name: 'App sections' })).toBeTruthy();
-
-    viewport.width = 900;
-    rerender(
-      <AppHeaderProvider>
-        <AppHeader desktopNavHidden workspaceLabel="Course map" appLauncher={<span />} />
-      </AppHeaderProvider>,
-    );
-    expect(screen.getByTestId('app-context').dataset['inline']).toBe('false');
+    expect(container.querySelector('.app-header__location')?.textContent).toBe('Tech Prep');
+    expect(screen.getByTestId('launcher')).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'App sections' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
+    expect(screen.queryByText('Two Sum')).toBeNull();
   });
 
-  it("leaves the centre to a module's own header navigation", () => {
+  it('keeps center clear on desktop-nav-hidden workspace routes', () => {
     render(
       <AppHeaderProvider>
-        <AppHeader desktopNavHidden workspaceLabel="Jobs" appLauncher={<span />} />
-        <AppHeaderModuleNav>
-          <nav aria-label="Jobs" />
-        </AppHeaderModuleNav>
+        <AppHeader desktopNavHidden workspaceLabel="Linear Jobs" appLauncher={<span />} />
       </AppHeaderProvider>,
     );
-    expect(screen.getByRole('navigation', { name: 'Jobs' })).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'App sections' })).toBeNull();
-    expect(screen.getByTestId('app-context').dataset['inline']).toBe('false');
-  });
-
-  it('keeps focus within the app sections when the header crosses the tablet breakpoint', async () => {
-    const visibleRects = [new DOMRect(0, 0, 20, 20)] as unknown as DOMRectList;
-    const clientRects = vi
-      .spyOn(HTMLElement.prototype, 'getClientRects')
-      .mockReturnValue(visibleRects);
-    const header = () => (
-      <AppHeaderProvider>
-        <AppHeader desktopNavHidden workspaceLabel="Course map" appLauncher={<span />} />
-      </AppHeaderProvider>
-    );
-    try {
-      const { rerender } = render(header());
-      const section = screen.getByRole('link', { name: 'Current section' });
-      section.focus();
-      expect(document.activeElement).toBe(section);
-
-      viewport.width = 800;
-      rerender(header());
-
-      await waitFor(() =>
-        expect(document.activeElement).toBe(
-          screen.getByRole('button', { name: 'App sections menu' }),
-        ),
-      );
-
-      viewport.width = 1440;
-      rerender(header());
-      await waitFor(() =>
-        expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Current section' })),
-      );
-    } finally {
-      clientRects.mockRestore();
-    }
+    expect(screen.getByText('Linear Jobs')).toBeTruthy();
   });
 
   it('keeps the plain page label where the header carries no app launcher', () => {
@@ -740,10 +637,8 @@ describe('AppHeader', () => {
         </AppHeaderProvider>
       </SiteConfigContext.Provider>,
     );
-    const toLearn = screen.getByRole('link', { name: '← Tech Prep' });
-    expect(toLearn.getAttribute('href')).toBe('/learn');
-    fireEvent.click(toLearn);
-    expect(navigateToAppUrl).toHaveBeenCalledWith('/learn');
+    expect(screen.queryByRole('link', { name: '← Tech Prep' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try a free room' })).toBeNull();
 
     window.history.pushState(null, '', '/learn');
     rerender(

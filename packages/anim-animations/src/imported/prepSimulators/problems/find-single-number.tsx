@@ -171,14 +171,6 @@ function Inspector({ frame }: InspectorProps<SingleNumberState>) {
 export const manifestId = 'prep-math-find-single-number';
 export const title = 'Find single number';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-find-single-number');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

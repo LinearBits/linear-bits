@@ -277,15 +277,6 @@ function Inspector({ frame }: InspectorProps<WordWrapState>) {
 export const manifestId = 'prep-strings-word-wrap';
 export const title = 'Word wrap';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-word-wrap');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

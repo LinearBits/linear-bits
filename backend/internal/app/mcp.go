@@ -97,6 +97,51 @@ func wireMCP(hub *jobsBridge, host platformMCP) {
 	}
 }
 
+func dedupeCatalog(cat hostmcp.Catalog) hostmcp.Catalog {
+	seenTools := make(map[string]struct{}, len(cat.Tools))
+	tools := make([]mcp.Tool, 0, len(cat.Tools))
+	for _, t := range cat.Tools {
+		if _, dup := seenTools[t.Name]; dup {
+			continue
+		}
+		seenTools[t.Name] = struct{}{}
+		tools = append(tools, t)
+	}
+	seenRes := make(map[string]struct{}, len(cat.Resources))
+	resources := make([]mcp.Resource, 0, len(cat.Resources))
+	for _, r := range cat.Resources {
+		if _, dup := seenRes[r.URI]; dup {
+			continue
+		}
+		seenRes[r.URI] = struct{}{}
+		resources = append(resources, r)
+	}
+	seenTpls := make(map[string]struct{}, len(cat.ResourceTemplates))
+	tpls := make([]mcp.ResourceTemplate, 0, len(cat.ResourceTemplates))
+	for _, tpl := range cat.ResourceTemplates {
+		if _, dup := seenTpls[tpl.URITemplate]; dup {
+			continue
+		}
+		seenTpls[tpl.URITemplate] = struct{}{}
+		tpls = append(tpls, tpl)
+	}
+	seenPrompts := make(map[string]struct{}, len(cat.Prompts))
+	prompts := make([]mcp.Prompt, 0, len(cat.Prompts))
+	for _, pr := range cat.Prompts {
+		if _, dup := seenPrompts[pr.Name]; dup {
+			continue
+		}
+		seenPrompts[pr.Name] = struct{}{}
+		prompts = append(prompts, pr)
+	}
+	return hostmcp.Catalog{
+		Tools:             tools,
+		Resources:         resources,
+		ResourceTemplates: tpls,
+		Prompts:           prompts,
+	}
+}
+
 func (h platformMCP) catalog(ctx context.Context, p *identitykit.Profile) hostmcp.Catalog {
 	jp := profileToContract(p)
 	cat := hostmcp.Catalog{
@@ -118,7 +163,7 @@ func (h platformMCP) catalog(ctx context.Context, p *identitykit.Profile) hostmc
 			}
 		}
 	}
-	return cat
+	return dedupeCatalog(cat)
 }
 
 func mcpSignedInProfile(p *identitykit.Profile) bool {

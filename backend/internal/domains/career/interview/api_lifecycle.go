@@ -51,6 +51,7 @@ func (h *Handler) runOwnerAction(w http.ResponseWriter, r *http.Request, actionF
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	httputil.WriteJSON(w, http.StatusOK, session)
 }
 

@@ -36,6 +36,8 @@ type Runtime interface {
 	ListWorkspacesForEmail(ctx context.Context, email string) ([]WorkspaceSummary, error)
 	ListWorkspacesForProfile(ctx context.Context, profileID, verifiedEmail string) ([]WorkspaceSummary, error)
 	CanCreateWorkspaceForProfile(ctx context.Context, profileID, email string) (bool, error)
+	WorkspaceCreationQuotaForProfile(ctx context.Context, profileID, email string) (WorkspaceCreationQuota, error)
+	ResolveWorkspaceHost(ctx context.Context, host string) (*WorkspaceHostInfo, error)
 	ListAllTenants(ctx context.Context, limit int) ([]TenantOverview, error)
 	ProvisionWorkspaceForPadUser(ctx context.Context, req ProvisionWorkspaceRequest) (*ProvisionWorkspaceResult, error)
 	ListInvitationsForEmail(ctx context.Context, email string) ([]WorkspaceInvitation, error)

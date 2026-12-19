@@ -201,16 +201,9 @@ function Inspector({ frame }: InspectorProps<ReverseState>) {
 export const manifestId = 'prep-linked-lists-reverse-linked-list';
 export const title = 'Reverse linked list';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-reverse-linked-list');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-linked-lists-reverse-linked-list',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

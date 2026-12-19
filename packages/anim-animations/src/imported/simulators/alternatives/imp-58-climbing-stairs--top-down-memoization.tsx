@@ -115,7 +115,10 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
   const s = frame.state;
   const type = frame.move.type;
   const values = shown(s.memo);
-  const replaced = useReplacedValues(values, previousFrame ? shown(previousFrame.state.memo) : null);
+  const replaced = useReplacedValues(
+    values,
+    previousFrame ? shown(previousFrame.state.memo) : null,
+  );
   const step = s.answer !== null ? 2 : type === 'STORE' || type === 'HIT' ? 1 : 0;
   const story =
     s.answer !== null

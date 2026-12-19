@@ -89,7 +89,7 @@ export function useCompanyLoopsController(options?: { enabled?: boolean }): Comp
 
   // Authoritative server entitlement wins once the payload has loaded.
   const hasProLoops =
-    data !== undefined ? data.hasProLoops : Boolean(signedIn && can('premium_content'));
+    data !== undefined ? data.hasProLoops : Boolean(signedIn && can('company_loops'));
 
   const progressFor = useCallback(
     (companyId: string): CompanyLoopProgress | undefined => {

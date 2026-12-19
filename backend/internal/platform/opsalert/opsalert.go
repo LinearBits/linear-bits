@@ -388,6 +388,11 @@ func (n *Notifier) FiredWithinEach(ctx context.Context, keys []string, window ti
 	return fired
 }
 
+// batchMarker is an optional Store extension that records several keys in one round trip.
+type batchMarker interface {
+	MarkFiredMany(ctx context.Context, keys []string, at time.Time, message string) error
+}
+
 // MarkFired records key as delivered now without sending anything: each item
 // a delivered multi-item alert named, so FiredWithin keeps it quiet.
 func (n *Notifier) MarkFired(ctx context.Context, key, message string) {
@@ -395,6 +400,47 @@ func (n *Notifier) MarkFired(ctx context.Context, key, message string) {
 		return
 	}
 	n.remember(ctx, strings.TrimSpace(key), n.now().UTC(), message)
+}
+
+// MarkFiredMany records all keys as delivered now in a single store round trip
+// when the store supports batching.
+func (n *Notifier) MarkFiredMany(ctx context.Context, keys []string, message string) {
+	if n == nil || len(keys) == 0 {
+		return
+	}
+	now := n.now().UTC()
+	cleaned := make([]string, 0, len(keys))
+	seen := make(map[string]struct{}, len(keys))
+	for _, raw := range keys {
+		key := strings.TrimSpace(raw)
+		if key == "" {
+			continue
+		}
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		cleaned = append(cleaned, key)
+		n.rememberInMemory(key, now)
+	}
+	if len(cleaned) == 0 {
+		return
+	}
+	if bm, ok := n.store.(batchMarker); ok {
+		ledgerCtx, cancel := n.ledgerContext(ctx)
+		defer cancel()
+		if err := bm.MarkFiredMany(ledgerCtx, cleaned, now, message); err != nil {
+			slog.Warn("opsalert: batch debounce ledger write failed", "count", len(cleaned), "error", err)
+		}
+		return
+	}
+	for _, key := range cleaned {
+		ledgerCtx, cancel := n.ledgerContext(ctx)
+		if err := n.store.MarkFired(ledgerCtx, key, now, message); err != nil {
+			slog.Warn("opsalert: debounce ledger write failed", "key", key, "error", err)
+		}
+		cancel()
+	}
 }
 
 func (n *Notifier) firedInMemory(key string, now time.Time, window time.Duration) bool {

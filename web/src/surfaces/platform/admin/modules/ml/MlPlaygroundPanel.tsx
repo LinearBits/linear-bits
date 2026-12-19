@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, RotateCcw } from 'lucide-react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import {
@@ -191,12 +192,13 @@ export function MlPlaygroundPanel({
             </div>
             <div className="grid gap-3 2xl:grid-cols-2">
               <MlResultView module={run.module} result={run.result} />
-              <pre
-                className="max-h-[32rem] overflow-auto rounded-lg border border-edge bg-panel2 p-2 font-mono text-[11px] leading-4 text-ink2"
-                aria-label="Raw JSON response"
-              >
-                {json}
-              </pre>
+              <div aria-label="Raw JSON response">
+                <CodeBlock
+                  code={json}
+                  language="json"
+                  preClassName="max-h-[32rem] overflow-auto p-2 text-[11px] leading-4"
+                />
+              </div>
             </div>
           </>
         ) : null}

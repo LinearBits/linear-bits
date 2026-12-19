@@ -15,7 +15,11 @@ import {
 } from '@linear-anim/animations/src/imported/prepSimulators/problems/find-duplicate-number';
 
 export type AlgorithmKind =
-  'heap' | 'shortest-path' | 'dynamic-programming' | 'duplicate-missing' | 'floyd-duplicate';
+  | 'heap'
+  | 'shortest-path'
+  | 'dynamic-programming'
+  | 'duplicate-missing'
+  | 'floyd-duplicate';
 type SceneState = 'idle' | 'queued' | 'visited' | 'active';
 
 type SceneNodeData = {

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import type { CodePiece } from '../code/index';
 
 const DRAG_THRESHOLD = 8;
@@ -12,6 +12,10 @@ function isOverAssembled(
   return (
     clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom
   );
+}
+
+function ghostTransform(x: number, y: number): string {
+  return `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(1.03)`;
 }
 
 /** Mobile tray pointer drag — horizontal pick-up with vertical scroll passthrough. */
@@ -28,10 +32,13 @@ export function useTrayPointerDrag({
 }) {
   const [pointerGhost, setPointerGhost] = useState<{
     piece: CodePiece;
-    x: number;
-    y: number;
     width: number;
+    initialX: number;
+    initialY: number;
   } | null>(null);
+  const ghostElRef = useRef<HTMLDivElement | null>(null);
+  const ghostPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const ghostRafRef = useRef(0);
   const pointerDragRef = useRef<{
     piece: CodePiece;
     startX: number;
@@ -47,10 +54,31 @@ export function useTrayPointerDrag({
   } | null>(null);
   const dragMovedRef = useRef(false);
 
+  const cancelGhostFrame = useCallback(() => {
+    if (ghostRafRef.current) {
+      cancelAnimationFrame(ghostRafRef.current);
+      ghostRafRef.current = 0;
+    }
+  }, []);
+
+  useEffect(() => cancelGhostFrame, [cancelGhostFrame]);
+
+  const scheduleGhostTransform = useCallback((x: number, y: number) => {
+    ghostPosRef.current.x = x;
+    ghostPosRef.current.y = y;
+    if (ghostRafRef.current) return;
+    ghostRafRef.current = requestAnimationFrame(() => {
+      ghostRafRef.current = 0;
+      const el = ghostElRef.current;
+      if (el) el.style.transform = ghostTransform(ghostPosRef.current.x, ghostPosRef.current.y);
+    });
+  }, []);
+
   const clearPointerDrag = useCallback(() => {
+    cancelGhostFrame();
     pointerDragRef.current = null;
     setPointerGhost(null);
-  }, []);
+  }, [cancelGhostFrame]);
 
   const onTrayPointerMove = useCallback(
     (e: PointerEvent) => {
@@ -76,14 +104,22 @@ export function useTrayPointerDrag({
         } catch {
           /* capture is best-effort */
         }
+        ghostPosRef.current.x = e.clientX;
+        ghostPosRef.current.y = e.clientY;
+        setPointerGhost({
+          piece: drag.piece,
+          width: drag.width,
+          initialX: e.clientX,
+          initialY: e.clientY,
+        });
       }
 
       e.preventDefault();
       e.stopPropagation();
-      setPointerGhost({ piece: drag.piece, x: e.clientX, y: e.clientY, width: drag.width });
+      scheduleGhostTransform(e.clientX, e.clientY);
       setDragOver(isOverAssembled(e.clientX, e.clientY, drag.assembledRect));
     },
-    [setDragOver],
+    [scheduleGhostTransform, setDragOver],
   );
 
   const finishTrayPointer = useCallback(
@@ -152,6 +188,7 @@ export function useTrayPointerDrag({
 
   return {
     pointerGhost,
+    ghostElRef,
     onTrayPointerDown,
     onTrayPointerMove,
     finishTrayPointer,

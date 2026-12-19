@@ -137,7 +137,18 @@ func (p *revenuePoster) tick(ctx context.Context) (int, error) {
 			}
 		}
 	}
-	if _, err := p.store.EnqueueRevenuePostings(ctx, p.cfg.Since); err != nil {
+	if p.cfg.RefundFeed != nil {
+		type chargeOnlyEnqueuer interface {
+			EnqueueChargePostings(ctx context.Context, since time.Time) (int64, error)
+		}
+		if chargeOnly, ok := p.store.(chargeOnlyEnqueuer); ok {
+			if _, err := chargeOnly.EnqueueChargePostings(ctx, p.cfg.Since); err != nil {
+				return 0, err
+			}
+		} else if _, err := p.store.EnqueueRevenuePostings(ctx, p.cfg.Since); err != nil {
+			return 0, err
+		}
+	} else if _, err := p.store.EnqueueRevenuePostings(ctx, p.cfg.Since); err != nil {
 		return 0, err
 	}
 	due, err := p.store.DueRevenuePostings(ctx, revenuePostBatch)
@@ -192,6 +203,14 @@ func (p *revenuePoster) tick(ctx context.Context) (int, error) {
 			slog.Warn("erpbridge: platform revenue posting failed; will retry",
 				"stripe_object_id", row.StripeObjectID, "kind", row.Kind, "attempts", row.Attempts+1, "error", err)
 			if markErr := p.store.MarkRevenueFailed(ctx, row, err.Error(), p.now().Add(revenueRetryDelay(row.Attempts))); markErr != nil {
+				return posted, markErr
+			}
+			continue
+		}
+		if booking == nil {
+			slog.Warn("erpbridge: platform revenue posting returned nil booking; will retry",
+				"stripe_object_id", row.StripeObjectID, "kind", row.Kind)
+			if markErr := p.store.MarkRevenueFailed(ctx, row, "empty revenue booking response", p.now().Add(revenueRetryDelay(row.Attempts))); markErr != nil {
 				return posted, markErr
 			}
 			continue

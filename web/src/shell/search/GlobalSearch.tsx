@@ -16,7 +16,6 @@ import {
   mergeSearchSections,
   serverHitToSearchHit,
   type SearchHit,
-  type SearchHitKind,
   type SearchSection,
 } from '@/lib/search';
 import { cn } from '@/lib/utils/cn';
@@ -29,7 +28,7 @@ import { useJobsAccess } from '@/hooks/useJobsAccess';
 // Plain data, no route table: the palette's own commands must ask for exactly
 // the flags the destination route enforces, or the two drift and the palette
 // advertises a page that answers "unavailable".
-import { ROUTE_FLAG_GATES, type GatedRoute } from '@/lib/navigation/routeDefs';
+import { ROUTE_FLAG_GATES } from '@/lib/navigation/routeDefs';
 import { armKeepPlansHash, writePlansHash } from '@/lib/navigation/plansRoute';
 import { withPendingRecordingConfirmation } from '@/lib/navigation/pendingRecordingGuard';
 import { requestResume } from '@/store/navigation/resumeHandoff';
@@ -58,72 +57,25 @@ import {
 import { SearchHitOptionRow } from './SearchHitOptionRow';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanLock';
 import { isImeComposing } from '@/lib/utils/keyboard';
+import { productModeForPathname } from '@/lib/navigation/productMode';
+import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
 import { countLabel } from '@/lib/utils/plural';
 import { useExtensionSearch } from '@/shell/extensions';
 import { usePlatformPaletteCommands } from '@/lib/search/platformModulePalette';
 import { buildBuiltInPaletteCommands } from './builtInPaletteCommands';
+import {
+  HIT_KIND_ROUTE,
+  hitKey,
+  isSearchHitAllowedInMode,
+  searchEmptyHintForMode,
+  searchPlaceholderForMode,
+} from './globalSearchMode';
 
 const SERVER_DEBOUNCE_MS = 150;
 const EMPTY_SERVER_HITS: SearchHit[] = [];
 const EMPTY_SECTIONS: SearchSection[] = [];
 /** Same quiet window as the server round-trip — the client index is the expensive one. */
 export const CLIENT_SEARCH_DEBOUNCE_MS = SERVER_DEBOUNCE_MS;
-
-/**
- * Where each hit kind lands, as a route name — so the row inherits that route's
- * WHOLE gate instead of a hand-copied flag.
- *
- * Exhaustive by type, not by `default: return true`. A permissive default is
- * how `canvas` slipped through: the search service really emits that kind
- * (`select 'canvas' … from public.canvases`), it renders in its own "Canvases"
- * section, and Enter runs `enterCanvas()` into /interview — the same disabled
- * route its `interview` sibling was already being withheld from. A
- * `Record<SearchHitKind, …>` makes the next new kind a compile error here.
- *
- * Inheriting the route's gate also fixes the weaker single-key reads this
- * replaces: /learn/plans enforces ['learn', 'plans'] and /interview enforces
- * ['interview', 'interview_canvas'], so `learn` off used to leave plan rows
- * advertised, and `interview_canvas` off left interview rows advertised.
- *
- * `null` means "no route of its own": action/panel/effect run in place and
- * declare their own `flags`; glossary and resume render no row at all
- * (`mergeSearchSections` has no section for `resume`, and glossary is never
- * queried — it only exists as a canvas panel).
- */
-const HIT_KIND_ROUTE: Record<SearchHitKind, GatedRoute | null> = {
-  course: 'course',
-  problem: 'workspace',
-  category: 'workspace',
-  glossary: null,
-  game: 'dojo',
-  action: null,
-  panel: null,
-  effect: null,
-  plan: 'plans',
-  resume: 'jobs',
-  interview: 'interview',
-  canvas: 'interview',
-  room: 'interview',
-  skill: 'tech',
-  article: 'articles',
-  knowledge: null,
-  ticket: null,
-  booking: 'calendly',
-  job_application: 'jobs',
-  company: 'jobs',
-  person: null,
-  erp_customer: null,
-  erp_order: null,
-  erp_invoice: null,
-  erp_product: null,
-  erp_employee: null,
-  erp_ticket: null,
-  erp_document: null,
-};
-
-function hitKey(hit: SearchHit): string {
-  return `${hit.kind}:${hit.id}`;
-}
 
 export function GlobalSearchDialog({
   open,
@@ -193,7 +145,7 @@ export function GlobalSearchDialog({
       case 'action':
         if (hit.id === 'nav:plans') return plansLocked;
         if (hit.id === 'nav:canvas') return canvasLocked;
-        // Not `nav:dojo-duel`: /dojo/duel is the public duels page, no games wall.
+        // Not `nav:dojo-duel`: /learn/dojo/duel is playable outside the games wall.
         if (hit.id === 'nav:dojo') return gamesLocked;
         return false;
       default:
@@ -238,15 +190,20 @@ export function GlobalSearchDialog({
    * config settles, and a stored `false` already in hand is honoured before
    * settle too — `isFeatureEnabled` reads the config it is given.
    */
+  const pathname = useAppPathname();
+  const appSearch = useAppSearch();
+  const productMode = productModeForPathname(pathname, appSearch);
+
   const destinationAvailable = useCallback(
     (hit: SearchHit): boolean => {
+      if (!isSearchHitAllowedInMode(hit, productMode)) return false;
       const route = HIT_KIND_ROUTE[hit.kind];
       if (route === null) return true;
       const keys = ROUTE_FLAG_GATES[route].keys;
       if (settled) return gate(keys);
       return keys.every((key) => isFeatureEnabled(config, key, { configTrusted: false }));
     },
-    [config, gate, settled],
+    [config, gate, productMode, settled],
   );
 
   const serverAudience = audienceKey;
@@ -296,6 +253,7 @@ export function GlobalSearchDialog({
       enterApplyKit,
       enterCanvas,
       enterCertifications,
+      productMode,
       enterDojo,
       enterJobSearch,
       enterJobs,
@@ -343,6 +301,7 @@ export function GlobalSearchDialog({
     open,
     palette,
     problemFocused,
+    productMode,
     pushToast,
     setMode,
     setPalette,
@@ -354,7 +313,12 @@ export function GlobalSearchDialog({
     workspaceExtras,
   ]);
 
-  const { extensionCommands, extensionHits } = useExtensionSearch(open, debouncedQ);
+  const { extensionCommands, extensionHits } = useExtensionSearch(
+    open,
+    debouncedQ,
+    undefined,
+    productMode,
+  );
   const platformModuleCommands = usePlatformPaletteCommands();
   const allCommands = useMemo<CommandPaletteCommand[]>(
     () => [
@@ -391,7 +355,7 @@ export function GlobalSearchDialog({
     debounceRef.current = setTimeout(() => {
       const controller = new AbortController();
       abortRef.current = controller;
-      void searchServer(query, 20, controller.signal)
+      void searchServer(query, 20, controller.signal, { scope: productMode })
         .then((result) => {
           if (gen !== requestGen.current) return;
           if (!result.ok) {
@@ -418,7 +382,7 @@ export function GlobalSearchDialog({
       if (debounceRef.current) clearTimeout(debounceRef.current);
       abortRef.current?.abort();
     };
-  }, [open, query, canSearchAccount, serverAudience]);
+  }, [open, query, canSearchAccount, serverAudience, productMode]);
 
   // Live snapshot, not the store proxy: the sections memo below reads catalog
   // items (recents, lock hints) and must recompute when the API catalog lands.
@@ -457,7 +421,7 @@ export function GlobalSearchDialog({
     if (!trimmed) {
       const actionHits = attachRuns(
         searchClient('', {
-          kinds: ['action', 'panel', 'effect'],
+          kinds: productMode === 'learn' ? ['action', 'panel', 'effect'] : ['action'],
           extra,
           limit: 30,
           recentIds,
@@ -478,7 +442,7 @@ export function GlobalSearchDialog({
           continue;
         }
         // Recent problem opens stored as open:<itemId>
-        if (id.startsWith('open:')) {
+        if (productMode === 'learn' && id.startsWith('open:')) {
           const itemId = id.slice(5);
           const item = catalog.getItem(itemId);
           if (item) {
@@ -518,7 +482,10 @@ export function GlobalSearchDialog({
       extra,
       limit: 40,
       recentIds,
-      kinds: ['course', 'problem', 'category', 'action', 'panel', 'effect', 'skill', 'game'],
+      kinds:
+        productMode === 'learn'
+          ? ['course', 'problem', 'category', 'action', 'panel', 'effect', 'skill', 'game']
+          : ['action'],
     });
     // Attach run handlers for action/panel/effect hits.
     const withRuns = [...attachRuns(clientHits), ...extensionHits];
@@ -533,6 +500,7 @@ export function GlobalSearchDialog({
     extra,
     extensionHits,
     commandById,
+    productMode,
     recentIds,
     visibleServerHits,
     destinationAvailable,
@@ -739,11 +707,7 @@ export function GlobalSearchDialog({
                 onClose();
               }
             }}
-            placeholder={
-              jobsAccess
-                ? 'Search courses, problems, jobs, docs, or commands…'
-                : 'Search courses, problems, plans, or commands…'
-            }
+            placeholder={searchPlaceholderForMode(productMode)}
             className={cn(
               'command-palette__input w-full min-w-0 bg-transparent py-3.5 text-ink outline-none placeholder:text-ink3 selection:bg-accent/20',
               chromeText.base,
@@ -828,10 +792,10 @@ export function GlobalSearchDialog({
                   {q.trim()
                     ? indexFailed
                       ? 'The full catalog did not load. Close search and open it again, or refresh.'
-                      : 'Try a problem name, a topic, or an action.'
+                      : searchEmptyHintForMode(productMode, true)
                     : indexFailed
                       ? 'Open search again after the catalog loads, or try a page refresh.'
-                      : 'Jump to problems, topics, plans, or run an action.'}
+                      : searchEmptyHintForMode(productMode, false)}
                 </p>
               )}
             </div>

@@ -359,16 +359,9 @@ function Inspector({ frame }: InspectorProps<MergeKState>) {
 export const manifestId = 'prep-linked-lists-merge-k-sorted-lists';
 export const title = 'Merge K sorted lists';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-merge-k-sorted-lists');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-linked-lists-merge-k-sorted-lists',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

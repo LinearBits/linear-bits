@@ -94,10 +94,10 @@ function record({ n: input }: PalinInput): Frame<PalinState>[] {
     input === 0
       ? `0 is a single digit: the loop never ran, and n (0) equals rev (0)`
       : n === rev
-      ? `Even digit count: n (${n}) equals rev (${rev}) exactly`
-      : n === revNoMid
-        ? `Odd digit count: drop rev's shared middle digit → rev/10 = ${revNoMid}, which equals n (${n})`
-        : `Neither n (${n}) == rev (${rev}) nor n (${n}) == rev/10 (${revNoMid})`;
+        ? `Even digit count: n (${n}) equals rev (${rev}) exactly`
+        : n === revNoMid
+          ? `Odd digit count: drop rev's shared middle digit → rev/10 = ${revNoMid}, which equals n (${n})`
+          : `Neither n (${n}) == rev (${rev}) nor n (${n}) == rev/10 (${revNoMid})`;
   emit(
     'COMPARE',
     isPalin ? 'match' : 'mismatch',
@@ -174,14 +174,6 @@ function Inspector({ frame }: InspectorProps<PalinState>) {
 
 export const manifestId = 'prep-math-is-palindromic-number';
 export const title = 'Is palindromic number';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-is-palindromic-number');
 export const simulator: ProblemSimulator = {

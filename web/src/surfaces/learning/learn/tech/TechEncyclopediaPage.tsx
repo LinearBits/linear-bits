@@ -7,8 +7,6 @@ import { publicAppUrl } from '@linearbits/shared/api/config';
 import { usePageSeo } from '@/hooks/useDocumentTitle';
 import { seoRoute } from '@/lib/seo';
 import { buildTechSeo } from './techSeo';
-import { useWorkspaceNavigation } from '@/store/workspace';
-import { useAppHeader } from '@/shell/AppHeaderContext';
 import { pullTechSkills, type ApiTechSkillCatalog } from '@/platform/api/contentApi';
 import {
   setLiveTechSkills,
@@ -46,7 +44,6 @@ import { TechSkillDetail, useTechCopy } from './TechSkillDetail';
 import { TechStudyPackDrawer } from './TechStudyPackDrawer';
 import { normalizeTechSkillTab, type TechSkillTabId } from './techPrepModel';
 import { useTechPrepController, type TechPrepController } from './useTechPrepController';
-import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './techEncyclopedia.css';
@@ -163,7 +160,6 @@ function detailDepth(): number {
 }
 
 export function TechEncyclopediaPage() {
-  const { goHome } = useWorkspaceNavigation();
   const { payload, catalogError, hydrating } = useTechSkillsCatalog();
   const { skills, categories } = payload;
   const controller = useTechPrepController();
@@ -213,7 +209,12 @@ export function TechEncyclopediaPage() {
                 robots: 'noindex,nofollow' as const,
               }
             : hydrating && skills.length === 0
-              ? { title: 'Tech Encyclopedia · LinearBits', robots: 'noindex,nofollow' as const }
+              ? {
+                  // Keep any server-rendered metadata intact during initial hydration.
+                  enabled: false,
+                  title: 'Tech Encyclopedia · LinearBits',
+                  robots: 'noindex,nofollow' as const,
+                }
               : buildTechSeo({
                   origin: publicAppUrl(),
                   route: seoRoute('learn-tech'),
@@ -246,10 +247,6 @@ export function TechEncyclopediaPage() {
     [skills, query, kindFilter],
   );
   const grouped = useMemo(() => groupByCategory(filtered, categories), [filtered, categories]);
-
-  useAppHeader({
-    title: selected?.name?.trim() || 'Full-Stack Hub',
-  });
 
   const readingOrder = useMemo(() => {
     const seen = new Set<string>();
@@ -347,24 +344,17 @@ export function TechEncyclopediaPage() {
       className="flex h-full w-full flex-col overflow-clip bg-studio text-ink"
       data-surface="tech"
     >
-      <LearnClusterBar
-        cluster="courses"
-        activeTab="tech"
-        extraCrumbs={selected ? [{ label: selected.name }] : []}
-      />
       <section
         aria-labelledby="tech-encyclopedia-title"
         className="flex min-h-0 flex-1 flex-col overflow-clip"
       >
-        <h1 id="tech-encyclopedia-title" className="sr-only">
-          Tech Encyclopedia
-        </h1>
         {catalogError ? (
           <p role="status" className="tech-catalog-notice">
             The knowledge base is unavailable. Try again later.
           </p>
         ) : null}
         <TechReaderToolbar
+          title="Full-Stack Hub"
           skillSelected={Boolean(selected)}
           skillCount={skills.length}
           categoryCount={categories.length}
@@ -372,7 +362,6 @@ export function TechEncyclopediaPage() {
           compactReader={compactReader}
           railCollapsed={railCollapsed}
           studyPackCount={controller.studyPackItems.length}
-          onGoHome={goHome}
           onClearSelection={clearSelection}
           onShowIndex={() => (selected ? setCompactIndexFor(selected.id) : setCompactHub(false))}
           onShowReader={() => (selected ? setCompactIndexFor(undefined) : setCompactHub(true))}

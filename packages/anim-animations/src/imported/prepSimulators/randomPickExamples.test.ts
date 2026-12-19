@@ -17,7 +17,9 @@ it('shows the ticket values and exact weighted results', () => {
   for (const [index, answer] of expected.entries()) {
     const sample = randomPickWithWeight.inputs[index]!;
     expect(sample.label).toMatch(/targets|tickets/);
-    expect(randomPickWithWeight.verdict?.(randomPickWithWeight.record(sample.value)).label).toBe(answer);
+    expect(randomPickWithWeight.verdict?.(randomPickWithWeight.record(sample.value)).label).toBe(
+      answer,
+    );
   }
 });
 

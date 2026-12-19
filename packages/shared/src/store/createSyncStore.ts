@@ -65,7 +65,8 @@ function defaultIsEqual<S>(a: S, b: S): boolean {
   for (let i = 0; i < keysA.length; i++) {
     const k = keysA[i]!;
     if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
-    if (!Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+    if (!Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+      return false;
   }
   let bKeyCount = 0;
   for (const k in b) {

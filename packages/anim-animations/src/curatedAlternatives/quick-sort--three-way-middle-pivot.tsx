@@ -163,9 +163,7 @@ function record({ values: initial }: SortInput): Frame<ThreeWayState>[] {
     ]
       .filter(([a, b]) => a! <= b!)
       .map(([a, b]) => `[${a}, ${b}]`);
-    const next = sides.length
-      ? `next sort ${sides.join(' and ')}.`
-      : 'both sides are empty.';
+    const next = sides.length ? `next sort ${sides.join(' and ')}.` : 'both sides are empty.';
     emit(
       'SEAT',
       `= block [${less}, ${greater}]`,
@@ -203,11 +201,7 @@ function View({ frame }: PluginViewProps<ThreeWayState>) {
   };
   const label = (i: number) => {
     if (!partitioning) return i;
-    const marks = [
-      i === s.less ? 'lt' : '',
-      i === s.scan ? 's' : '',
-      i === s.greater ? 'gt' : '',
-    ]
+    const marks = [i === s.less ? 'lt' : '', i === s.scan ? 's' : '', i === s.greater ? 'gt' : '']
       .filter(Boolean)
       .join('·');
     return marks ? `${i} ${marks}` : i;

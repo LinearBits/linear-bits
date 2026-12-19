@@ -233,15 +233,9 @@ function Inspector({ frame }: InspectorProps<PathState>) {
 export const manifestId = 'prep-matrices-find-path-between-cells';
 export const title = 'Find path between cells';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-find-path-between-cells');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-matrices-find-path-between-cells',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

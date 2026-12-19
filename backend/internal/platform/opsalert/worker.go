@@ -414,9 +414,11 @@ func (w *Worker) checkStripeBacklog(ctx context.Context) {
 	if !sent {
 		return
 	}
-	for _, e := range fresh {
-		w.notifier.MarkFired(ctx, webhookEventKey(e.ID), "paged in the Stripe webhook backlog alert")
+	freshKeys := make([]string, len(fresh))
+	for i, e := range fresh {
+		freshKeys[i] = webhookEventKey(e.ID)
 	}
+	w.notifier.MarkFiredMany(ctx, freshKeys, "paged in the Stripe webhook backlog alert")
 }
 
 func firstNonEmpty(values ...string) string {

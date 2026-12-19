@@ -25,12 +25,25 @@ var panicAlreadyReported = map[string]struct{}{
 // Keys that must not leave the process through Sentry or structured stdout.
 // This matches SendDefaultPII: false across both observability sinks.
 var scrubAttrKeys = map[string]struct{}{
-	"email":         {},
-	"to":            {},
-	"cookie":        {},
-	"authorization": {},
-	"password":      {},
-	"token":         {},
+	"email":          {},
+	"to":             {},
+	"cookie":         {},
+	"set-cookie":     {},
+	"authorization":  {},
+	"bearer":         {},
+	"password":       {},
+	"password_hash":  {},
+	"token":          {},
+	"access_token":   {},
+	"refresh_token":  {},
+	"secret":         {},
+	"api_key":        {},
+	"apikey":         {},
+	"client_secret":  {},
+	"webhook_secret": {},
+	"private_key":    {},
+	"database_url":   {},
+	"dsn":            {},
 }
 
 var emailPattern = regexp.MustCompile(`[^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+\.[^\s@<>"'(),;:]+`)
@@ -60,6 +73,17 @@ func scrubEventText(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
 		for key, value := range ctx {
 			if s, ok := value.(string); ok {
 				ctx[key] = redactEmails(s)
+			}
+		}
+	}
+	for _, crumb := range event.Breadcrumbs {
+		if crumb == nil {
+			continue
+		}
+		crumb.Message = redactEmails(crumb.Message)
+		for key, value := range crumb.Data {
+			if s, ok := value.(string); ok {
+				crumb.Data[key] = redactEmails(s)
 			}
 		}
 	}
@@ -115,6 +139,11 @@ func (h *sentryHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 }
 
 func redactedLogRecord(record slog.Record, prefix string) slog.Record {
+	// Fast path: skip allocating a cloned Record when every attribute passes as-is
+	// (the common case for routine Info request logs).
+	if !recordNeedsRedaction(record, prefix) {
+		return record
+	}
 	redacted := slog.NewRecord(record.Time, record.Level, record.Message, record.PC)
 	record.Attrs(func(attr slog.Attr) bool {
 		if clean, ok := redactedLogAttr(attr, prefix); ok {
@@ -123,6 +152,50 @@ func redactedLogRecord(record slog.Record, prefix string) slog.Record {
 		return true
 	})
 	return redacted
+}
+
+func recordNeedsRedaction(record slog.Record, prefix string) bool {
+	needs := false
+	record.Attrs(func(attr slog.Attr) bool {
+		if attrNeedsRedaction(attr, prefix) {
+			needs = true
+			return false
+		}
+		return true
+	})
+	return needs
+}
+
+func attrNeedsRedaction(attr slog.Attr, prefix string) bool {
+	origKind := attr.Value.Kind()
+	resolved := attr.Value.Resolve()
+	if origKind == slog.KindLogValuer {
+		return true
+	}
+	if attr.Key == "" && resolved.Equal(slog.Value{}) {
+		return true
+	}
+	key := attr.Key
+	if prefix != "" {
+		key = prefix + attr.Key
+	}
+	if shouldScrubAttr(key) {
+		return true
+	}
+	if resolved.Kind() != slog.KindGroup {
+		return false
+	}
+	children := resolved.Group()
+	if len(children) == 0 {
+		return true
+	}
+	childPrefix := key + "."
+	for _, child := range children {
+		if attrNeedsRedaction(child, childPrefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func redactedLogAttrs(attrs []slog.Attr, prefix string) []slog.Attr {
@@ -399,7 +472,10 @@ func shouldScrubSentryAttr(key string) bool {
 }
 
 func keyIn(keys map[string]struct{}, key string) bool {
-	lower := strings.ToLower(key)
+	lower := key
+	if !isLowerASCII(key) {
+		lower = strings.ToLower(key)
+	}
 	if _, ok := keys[lower]; ok {
 		return true
 	}
@@ -409,6 +485,16 @@ func keyIn(keys map[string]struct{}, key string) bool {
 		return ok
 	}
 	return false
+}
+
+func isLowerASCII(s string) bool {
+	for i := range len(s) {
+		b := s[i]
+		if (b >= 'A' && b <= 'Z') || b >= 0x80 {
+			return false
+		}
+	}
+	return true
 }
 
 func boolish(v any) bool {

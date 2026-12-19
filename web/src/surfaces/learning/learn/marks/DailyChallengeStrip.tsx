@@ -229,7 +229,7 @@ export function DailyChallengeStrip({
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div className="flex min-w-[14rem] flex-1 items-center gap-2">
         <span
           className={cn(
             'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider',
@@ -255,7 +255,7 @@ export function DailyChallengeStrip({
         {dailyItem.difficulty ? (
           <span
             className={cn(
-              'hidden shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium sm:inline-flex',
+              'inline-flex shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium',
               diffTone,
             )}
           >

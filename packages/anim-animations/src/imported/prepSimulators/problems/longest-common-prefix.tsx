@@ -199,15 +199,6 @@ function Inspector({ frame }: InspectorProps<LcpState>) {
 export const manifestId = 'prep-strings-longest-common-prefix';
 export const title = 'Longest common prefix';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-longest-common-prefix');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

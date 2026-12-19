@@ -209,15 +209,6 @@ function Inspector({ frame }: InspectorProps<RotateState>) {
 export const manifestId = 'prep-strings-rotate-string';
 export const title = 'Rotate string';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-rotate-string');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

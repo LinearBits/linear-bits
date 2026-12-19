@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { replaceAppUrl } from '@/hooks/appRoute';
+import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 
 export function readViewerValue(key: string): string | null {
@@ -59,15 +60,9 @@ export function useViewerFlag(
 
 /** A short-lived "done" state (Copied, Link copied) whose timer stops with the component. */
 export function useFlash(ms: number): readonly [boolean, () => void] {
-  const [on, setOn] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const flash = useCallback(() => {
-    window.clearTimeout(timer.current);
-    setOn(true);
-    timer.current = window.setTimeout(() => setOn(false), ms);
-  }, [ms]);
-  return [on, flash] as const;
+  const { key, mark } = useTimedKey<true>(ms);
+  const flash = useCallback(() => mark(true), [mark]);
+  return [key !== null, flash] as const;
 }
 
 /** A bare key press meant for the page: not typed into a field, not a chord, not a held repeat. */

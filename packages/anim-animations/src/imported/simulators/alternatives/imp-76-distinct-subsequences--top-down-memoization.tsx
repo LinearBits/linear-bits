@@ -29,7 +29,9 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 function record({ s, t }: DSInput): Frame<MemoState>[] {
   const m = s.length;
   const n = t.length;
-  const grid: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(EMPTY));
+  const grid: number[][] = Array.from({ length: m + 1 }, () =>
+    new Array<number>(n + 1).fill(EMPTY),
+  );
   const memo = new Map<string, number>();
   const stack: [number, number][] = [];
   let cur: [number, number] | null = null;

@@ -37,7 +37,7 @@ describe('CalendlyPage route state', () => {
   beforeEach(() => {
     auth.isAnonymous = false;
     auth.userId = 'profile-1';
-    window.history.replaceState(null, '', '/calendly');
+    window.history.replaceState(null, '', '/interviews/scheduling');
     document.title = 'Before scheduling';
   });
 
@@ -54,7 +54,7 @@ describe('CalendlyPage route state', () => {
     expect(screen.getByLabelText('Availability draft')).toBeTruthy();
     expect(document.title).toBe('Availability · Scheduling · LinearBits');
 
-    window.history.replaceState(null, '', '/calendly#bookings');
+    window.history.replaceState(null, '', '/interviews/scheduling#bookings');
     fireEvent(window, new Event('hashchange'));
     expect(screen.getByText('Bookings panel')).toBeTruthy();
     expect(document.title).toBe('Bookings · Scheduling · LinearBits');
@@ -93,7 +93,7 @@ describe('CalendlyPage route state', () => {
   });
 
   it('keeps the Bookings tab for a booking deep link', () => {
-    window.history.replaceState(null, '', '/calendly#bookings/bk-1');
+    window.history.replaceState(null, '', '/interviews/scheduling#bookings/bk-1');
     render(<CalendlyPage />);
     expect(screen.getByText('Bookings panel')).toBeTruthy();
     expect(window.location.hash).toBe('#bookings/bk-1');
@@ -101,7 +101,7 @@ describe('CalendlyPage route state', () => {
   });
 
   it('drops a booking id when switching away from the Bookings tab', () => {
-    window.history.replaceState(null, '', '/calendly#bookings/bk-1');
+    window.history.replaceState(null, '', '/interviews/scheduling#bookings/bk-1');
     render(<CalendlyPage />);
     fireEvent.click(screen.getByRole('tab', { name: 'Availability' }));
     expect(window.location.hash).toBe('#availability');

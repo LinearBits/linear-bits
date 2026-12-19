@@ -53,25 +53,32 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
           <div>
             <p className="lb-eyebrow">Interview FAQ</p>
             <h2 id="platform-faq-title" className="lb-sechead__title">
-              How the Memory-First Studio works
+              How the <span className="whitespace-nowrap">Memory-First</span> Studio works
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-foreground-light">
+            <p className="mt-2 text-sm leading-relaxed text-foreground-light text-pretty">
               Everything you need to know before starting your first room or course track.
             </p>
           </div>
           <div className="space-y-2">
             {HOME_FAQ.slice(0, 5).map(({ question, answer }, index) => (
-              <details key={question} className="lb-card p-3.5 text-sm" open={index === 0}>
-                <summary className="cursor-pointer font-semibold text-foreground">
-                  {question}
+              <details
+                key={question}
+                className="lb-card lb-faq-item p-3.5 text-sm"
+                open={index === 0}
+              >
+                <summary className="font-semibold text-foreground">
+                  <span>{question}</span>
+                  <ChevronDown className="lb-faq-item__chevron size-4" aria-hidden="true" />
                 </summary>
-                <p className="mt-2 text-xs leading-relaxed text-foreground-light">{answer}</p>
+                <p className="mt-2 text-xs leading-relaxed text-foreground-light text-pretty">
+                  {answer}
+                </p>
               </details>
             ))}
           </div>
         </div>
 
-        <div className="lb-card flex flex-wrap items-center justify-between gap-5 p-5 sm:p-7">
+        <div className="lb-card lb-cta-band lb-cta-cinema flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
           <div className="max-w-xl">
             <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               Lock in your first invariant right now

@@ -139,11 +139,15 @@ func (s *Handler) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tokenHash := hashPasswordResetToken(raw)
+	ua := r.UserAgent()
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(ua)), "admin-console") {
+		ua = "browser"
+	}
 	resetToken, err := s.profiles.ReplacePasswordResetToken(
 		r.Context(),
 		p.ID,
 		tokenHash,
-		r.UserAgent(),
+		ua,
 		time.Now().UTC().Add(passwordResetTTL),
 	)
 	if err != nil {
@@ -256,6 +260,8 @@ func (s *Handler) sendWelcomeEmail(ctx context.Context, email, displayName strin
 	if base != "" {
 		data.ActionURL = base + mail.WithCampaign("/learn/problems", mail.EmailDripCampaign)
 		data.ActionText = "Start interview practice"
+		data.SecondaryURL = base + mail.WithCampaign("/learn/memory", mail.EmailDripCampaign)
+		data.SecondaryText = "Explore Memory Rooms"
 		data.Problems = mail.StarterPracticeProblems(base)
 	}
 	if err := s.mail.SendNotification(ctx, email, data); err != nil {
@@ -266,23 +272,30 @@ func (s *Handler) sendWelcomeEmail(ctx context.Context, email, displayName strin
 func welcomeNotificationData(displayName string) mail.NotificationData {
 	name := strings.TrimSpace(displayName)
 	msg := "Your LinearBits account has been created. Open the app to see the next sign-in or verification step for your account.\n\n" +
-		"Build the skills for your next technical interview: solve a problem, explain your reasoning, and learn from the test results."
+		"**Build the skills for your next technical interview:** watch an algorithm move frame by frame, solve a problem in your browser, explain your reasoning, and learn from the test results."
 	if name != "" {
 		msg = "Hi " + name + ",\n\n" + msg
 	}
 	return mail.NotificationData{
-		Label:   "Welcome",
-		Title:   "Welcome to LinearBits",
-		Hero:    mail.HeroWelcome,
-		Message: msg,
+		Label:     "Welcome",
+		Preheader: "Visualize algorithms frame by frame, run code in your browser, and start your first interview drill.",
+		Title:     "Welcome to LinearBits",
+		Hero:      mail.HeroWelcome,
+		Message:   msg,
 		Highlights: []string{
-			"Every problem, lesson, and solution is free, and your work saves in your browser as you go.",
-			"Every account can run code on the hosted runner a few times a day.",
-			"Pro saves your progress to your account on every device, raises the hosted run limit, and adds debug traces, AI coaching, and solution reviews.",
+			"**Every problem, lesson, and solution is free**, and your work saves in your browser as you go.",
+			"**Every account can run code on the hosted runner a few times a day**, plus run JavaScript right in the browser with zero setup.",
+			"**Pro saves your progress to your account** on every device, raises the hosted run limit, and adds debug traces, AI coaching, and solution reviews.",
+		},
+		StepsHeading: "Your first 10 minutes on LinearBits",
+		Steps: []mail.Step{
+			{Title: "Watch a 60-second Visual Replay", Body: "Pick one of the starter problems above and step through how pointers and data move before typing a line."},
+			{Title: "Write and test your approach", Body: "Explain your invariant aloud, run edge cases in the browser, and compare time and space complexity."},
+			{Title: "Explore Memory Rooms & Interview Canvas", Body: "Turn fragile memorization into spatial intuition and rehearse system design on a live board."},
 		},
 		CalloutTitle: "Learn, prepare, and take your next career step",
 		CalloutBody: "In Learn, replay algorithms visually, write code in your browser, and build a regular practice routine. " +
-			"Explore jobs with Linear Job, prepare with Interview Studio and Prep Plans, and improve your applications with Resume Tooling. Use Booking & Calls to arrange a conversation.",
+			"Explore jobs with **Linear Job**, prepare with **Interview Studio** and **Prep Plans**, and improve your applications with **Resume Tooling**. Use **Booking & Calls** to arrange a conversation.",
 		Capabilities: mail.DefaultCapabilities,
 		Reason:       "You received this because a LinearBits account was just created with this address.",
 	}

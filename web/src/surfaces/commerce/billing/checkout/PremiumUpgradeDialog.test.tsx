@@ -187,32 +187,31 @@ describe('PremiumUpgradeDialog flow', () => {
     expect(mocks.startCheckout).not.toHaveBeenCalled();
   });
 
-  it('defaults to Weekly, shows the monthly trial when switched, and checks out weekly', async () => {
+  it('defaults to Yearly with its 7-day trial, and checks out weekly when switched', async () => {
     view();
     fireEvent.click(screen.getByRole('button', { name: 'Open upgrade' }));
 
     await screen.findByRole('dialog', { name: 'Choose Pro' });
-    expect(screen.getByRole('radio', { name: /Weekly\s+\$7/ }).getAttribute('aria-checked')).toBe(
+    expect(screen.getByRole('radio', { name: /Yearly\s+\$79/ }).getAttribute('aria-checked')).toBe(
       'true',
     );
+    expect(screen.getByRole('radio', { name: /Weekly\s+\$7/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Monthly\s+\$17/ })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /Yearly\s+\$79/ })).toBeTruthy();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     const offer = () => screen.getByRole('region', { name: 'Choose Pro billing' });
-    expect(offer().textContent).toContain('$7 billed every week.');
-    expect(screen.getByRole('button', { name: /Unlock Pro now/ })).toBeTruthy();
+    expect(offer().textContent).toContain(
+      '7-day trial for eligible new members, then $79 per year.',
+    );
+    expect(screen.getByRole('button', { name: /Start 7-day trial/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('radio', { name: /Monthly\s+\$17/ }));
     expect(offer().textContent).toContain(
       '7-day trial for eligible new members, then $17 per month.',
     );
     expect(screen.getByRole('button', { name: /Start 7-day trial/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: /Yearly\s+\$79/ }));
-    expect(offer().textContent).toContain(
-      '7-day trial for eligible new members, then $79 per year.',
-    );
 
     fireEvent.click(screen.getByRole('radio', { name: /Weekly\s+\$7/ }));
+    expect(offer().textContent).toContain('$7 billed every week.');
     fireEvent.click(screen.getByRole('button', { name: /Unlock Pro now/ }));
 
     await waitFor(() =>
@@ -299,6 +298,7 @@ describe('PremiumUpgradeDialog flow', () => {
       'Progress, notes, and plans saved to your account on every device',
       '100 hosted runs and 200 debug traces a day, with verified submissions',
       'AI Coach and AI solution review',
+      'Mid & Senior company interview loops, Depth Rooms & Mistake Journal',
       'Interviewer twists and Performance Lab after every solve',
     ]);
     // Free features never reach the Pro list, and neither do retired claims.
@@ -371,7 +371,7 @@ describe('PremiumUpgradeDialog flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open upgrade' }));
     const dialog = await screen.findByRole('dialog', { name: 'Choose Pro' });
     expect(dialog.textContent).toContain('Regional Access pricing');
-    expect(dialog.textContent).toContain('$2 billed every week');
+    expect(dialog.textContent).toContain('$30 billed every year');
     expect(dialog.textContent).toContain(
       'Prices shown in USD. Final local amount shown by Stripe at checkout.',
     );
@@ -381,7 +381,7 @@ describe('PremiumUpgradeDialog flow', () => {
     await waitFor(() =>
       expect(mocks.startCheckout).toHaveBeenCalledWith(
         'pro',
-        'week',
+        'year',
         expect.objectContaining({
           success_url: expect.stringContaining('billing=success'),
           cancel_url: expect.stringContaining('billing=cancel'),
@@ -390,7 +390,7 @@ describe('PremiumUpgradeDialog flow', () => {
         'access',
         undefined,
         undefined,
-        { priceCents: 200, currency: 'usd' },
+        { priceCents: 3000, currency: 'usd' },
       ),
     );
   });
@@ -485,7 +485,7 @@ describe('PremiumUpgradeDialog flow', () => {
     view();
     fireEvent.click(screen.getByRole('button', { name: 'Open upgrade' }));
     await screen.findByRole('dialog', { name: 'Choose Pro' });
-    fireEvent.click(screen.getByRole('button', { name: /Unlock Pro now/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Start 7-day trial/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
 

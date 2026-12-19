@@ -200,20 +200,12 @@ function compute(input: FindReplaceInput): string {
   return out;
 }
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 's is abcd. Index 0 replaces a with eee, and index 2 replaces cd with ffff. What is the result?',
+    prompt:
+      's is abcd. Index 0 replaces a with eee, and index 2 replaces cd with ffff. What is the result?',
     choices: [
       { label: 'eeebffff. a and cd both match the original', correct: true },
       { label: 'eeebcd. After eee is written, index 2 is no longer cd' },
@@ -232,14 +224,18 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Write eee and stay at index 0' },
       { label: 'Copy a, then write eee after it' },
     ],
-    explain: 'The matched source is one character, so the scan advances by 1 even though three characters were written.',
+    explain:
+      'The matched source is one character, so the scan advances by 1 even though three characters were written.',
   },
   {
     id: 'medium-core',
     difficulty: 'Medium',
     prompt: 'Before the left-to-right scan of abcd starts, what is filed?',
     choices: [
-      { label: 'Index 0 is a→eee and index 2 is cd→ffff. Index 1 has no replacement', correct: true },
+      {
+        label: 'Index 0 is a→eee and index 2 is cd→ffff. Index 1 has no replacement',
+        correct: true,
+      },
       { label: 'eee is already written. The map is built while the result is written' },
       { label: 'b→b is filed. Every character is a replacement' },
       { label: 'Only index 0 is filed. Index 2 is tested after the first write' },
@@ -268,7 +264,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'O(n) time and O(1) space — only the original string is stored' },
       { label: 'O(n log n) time and O(n) space — the indices are sorted before the scan' },
     ],
-    explain: 'The scan walks the original string once, and the filed replacements take extra space.',
+    explain:
+      'The scan walks the original string once, and the filed replacements take extra space.',
   },
 ];
 export const simulator: ProblemSimulator = {

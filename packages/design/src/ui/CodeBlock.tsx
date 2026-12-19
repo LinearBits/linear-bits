@@ -6,6 +6,7 @@
 import { Check, Copy, Terminal } from 'lucide-react';
 import { useState, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
+import { copyToClipboard } from './copyToClipboard';
 import { focusRing, RADIUS_CTRL } from './typography';
 
 export interface CodeBlockProps extends HTMLAttributes<HTMLDivElement> {
@@ -15,6 +16,7 @@ export interface CodeBlockProps extends HTMLAttributes<HTMLDivElement> {
   readonly showLineNumbers?: boolean | undefined;
   readonly hideCopy?: boolean | undefined;
   readonly headerActions?: ReactNode;
+  readonly preClassName?: string | undefined;
 }
 
 export function CodeBlock({
@@ -24,20 +26,18 @@ export function CodeBlock({
   showLineNumbers = false,
   hideCopy = false,
   headerActions,
+  preClassName,
   className,
   ...props
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
   const lines = code.replace(/\n$/, '').split('\n');
 
-  async function handleCopy() {
-    try {
-      await navigator.clipboard?.writeText(code);
+  function handleCopy() {
+    copyToClipboard(code, () => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
-    } catch {
-      /* Clipboard may be unavailable in non-secure contexts */
-    }
+    });
   }
 
   const showHeader = Boolean(filename || language || headerActions || !hideCopy);
@@ -91,7 +91,12 @@ export function CodeBlock({
           </div>
         </div>
       ) : null}
-      <pre className="m-0 overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-ink">
+      <pre
+        className={cn(
+          'm-0 overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-ink',
+          preClassName,
+        )}
+      >
         <code>
           {showLineNumbers
             ? lines.map((line, index) => (

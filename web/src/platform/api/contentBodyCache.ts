@@ -219,7 +219,9 @@ export function prefetchContentProblemBrief(id: string | undefined, itemId?: str
 }
 
 type Prefetchable =
-  { id: string; kind: string; pluginId?: string; contentVersion?: string } | null | undefined;
+  | { id: string; kind: string; pluginId?: string; contentVersion?: string }
+  | null
+  | undefined;
 
 const MAX_HOVER_BODY_PREFETCHES = 4;
 const hoverBodyFlights = new Map<string, Promise<unknown>>();

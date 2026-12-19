@@ -47,7 +47,7 @@ import { TokenPricesPanel } from './TokenPricesPanel';
 import { UsageLimitsPanel } from './UsageLimitsPanel';
 import { DRAFT_LABELS } from './billingCatalogDrafts';
 import { CatalogRecordBody, money } from './billingCatalogEditorUi';
-import { CopyTextButton } from './CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import { useBillingCatalogModel, type BillingCatalogModel } from './useBillingCatalogModel';
 
 const CHANNELS: AdminChannelDef[] = [

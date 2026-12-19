@@ -102,12 +102,29 @@
     color var(--hk-fade) ease;
 }
 
-.array-canvas.hk-board .hk-sub.is-mem { background: color-mix(in srgb, var(--hk-mem) 22%, transparent); color: color-mix(in srgb, var(--hk-mem) 70%, var(--text, #e9f5ee)); }
-.array-canvas.hk-board .hk-sub.is-look { background: color-mix(in srgb, var(--hk-look) 26%, transparent); color: color-mix(in srgb, var(--hk-look) 70%, var(--text, #e9f5ee)); }
-.array-canvas.hk-board .hk-sub.is-now { background: color-mix(in srgb, var(--hk-now) 26%, transparent); color: color-mix(in srgb, var(--hk-now) 70%, var(--text, #e9f5ee)); }
-.array-canvas.hk-board .hk-sub.is-good { background: color-mix(in srgb, var(--hk-good) 26%, transparent); color: var(--hk-good); }
-.array-canvas.hk-board .hk-sub.is-bad { background: color-mix(in srgb, var(--hk-bad) 22%, transparent); color: var(--hk-bad); }
-.array-canvas.hk-board .hk-sub.is-dim { opacity: 0.6; }
+.array-canvas.hk-board .hk-sub.is-mem {
+  background: color-mix(in srgb, var(--hk-mem) 22%, transparent);
+  color: color-mix(in srgb, var(--hk-mem) 70%, var(--text, #e9f5ee));
+}
+.array-canvas.hk-board .hk-sub.is-look {
+  background: color-mix(in srgb, var(--hk-look) 26%, transparent);
+  color: color-mix(in srgb, var(--hk-look) 70%, var(--text, #e9f5ee));
+}
+.array-canvas.hk-board .hk-sub.is-now {
+  background: color-mix(in srgb, var(--hk-now) 26%, transparent);
+  color: color-mix(in srgb, var(--hk-now) 70%, var(--text, #e9f5ee));
+}
+.array-canvas.hk-board .hk-sub.is-good {
+  background: color-mix(in srgb, var(--hk-good) 26%, transparent);
+  color: var(--hk-good);
+}
+.array-canvas.hk-board .hk-sub.is-bad {
+  background: color-mix(in srgb, var(--hk-bad) 22%, transparent);
+  color: var(--hk-bad);
+}
+.array-canvas.hk-board .hk-sub.is-dim {
+  opacity: 0.6;
+}
 
 /* Remembered: the value already sits in the map. */
 .array-canvas.hk-board .ac-cell.hk-cell.is-mem {
@@ -116,7 +133,9 @@
     linear-gradient(180deg, color-mix(in srgb, var(--hk-mem) 16%, transparent), transparent 70%),
     color-mix(in srgb, var(--hk-mem) 9%, var(--panel));
 }
-.array-canvas.hk-board .ac-cell.hk-cell.is-mem span { color: color-mix(in srgb, var(--hk-mem) 75%, var(--text, #e9f5ee)); }
+.array-canvas.hk-board .ac-cell.hk-cell.is-mem span {
+  color: color-mix(in srgb, var(--hk-mem) 75%, var(--text, #e9f5ee));
+}
 
 /* Looked-up: the cell the complement / earlier prefix points back to. */
 .array-canvas.hk-board .ac-cell.hk-cell.is-look {
@@ -132,14 +151,18 @@
     0 0 0 3px color-mix(in srgb, var(--hk-look) 18%, transparent);
 }
 .array-canvas.hk-board .ac-cell.hk-cell.is-look strong,
-.array-canvas.hk-board .ac-cell.hk-cell.is-look span { color: color-mix(in srgb, var(--hk-look) 80%, var(--text, #e9f5ee)); }
+.array-canvas.hk-board .ac-cell.hk-cell.is-look span {
+  color: color-mix(in srgb, var(--hk-look) 80%, var(--text, #e9f5ee));
+}
 
 .array-canvas.hk-board .ac-cell.hk-cell.is-now {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--hk-now) 22%, transparent), transparent 75%),
     color-mix(in srgb, var(--hk-now) 8%, var(--panel));
 }
-.array-canvas.hk-board .ac-cell.hk-cell.is-now strong { color: color-mix(in srgb, var(--hk-now) 55%, var(--text, #e9f5ee)); }
+.array-canvas.hk-board .ac-cell.hk-cell.is-now strong {
+  color: color-mix(in srgb, var(--hk-now) 55%, var(--text, #e9f5ee));
+}
 
 .array-canvas.hk-board .ac-cell.hk-cell.is-good {
   background:
@@ -178,9 +201,15 @@
   pointer-events: none;
   animation: hk-span-in 560ms var(--hk-ease) backwards;
 }
-.array-canvas.hk-board .hk-span.is-look { --tone: var(--hk-look); }
-.array-canvas.hk-board .hk-span.is-mem { --tone: var(--hk-mem); }
-.array-canvas.hk-board .hk-span.is-bad { --tone: var(--hk-bad); }
+.array-canvas.hk-board .hk-span.is-look {
+  --tone: var(--hk-look);
+}
+.array-canvas.hk-board .hk-span.is-mem {
+  --tone: var(--hk-mem);
+}
+.array-canvas.hk-board .hk-span.is-bad {
+  --tone: var(--hk-bad);
+}
 
 .array-canvas.hk-board .hk-span > b {
   position: absolute;
@@ -217,11 +246,22 @@
   pointer-events: none;
   animation: hk-draw-right 560ms var(--hk-ease) backwards;
 }
-.array-canvas.hk-board .hk-link.is-back { animation-name: hk-draw-left; }
-.array-canvas.hk-board .hk-link.is-good { --tone: var(--hk-good); }
-.array-canvas.hk-board .hk-link.is-mem { --tone: var(--hk-mem); }
-.array-canvas.hk-board .hk-link.is-bad { --tone: var(--hk-bad); border-style: dashed; }
-.array-canvas.hk-board .hk-link.is-now { --tone: var(--hk-now); }
+.array-canvas.hk-board .hk-link.is-back {
+  animation-name: hk-draw-left;
+}
+.array-canvas.hk-board .hk-link.is-good {
+  --tone: var(--hk-good);
+}
+.array-canvas.hk-board .hk-link.is-mem {
+  --tone: var(--hk-mem);
+}
+.array-canvas.hk-board .hk-link.is-bad {
+  --tone: var(--hk-bad);
+  border-style: dashed;
+}
+.array-canvas.hk-board .hk-link.is-now {
+  --tone: var(--hk-now);
+}
 
 .array-canvas.hk-board .hk-link > b {
   position: absolute;
@@ -529,10 +569,20 @@
   font-weight: 700;
 }
 
-.array-canvas.hk-board .hk-probe.is-ask > b { animation: hk-ask 1.4s ease-in-out infinite; }
-.array-canvas.hk-board .hk-probe.is-hit { --tone: var(--hk-good); border-style: solid; }
-.array-canvas.hk-board .hk-probe.is-miss { --tone: var(--hk-bad); opacity: 0.88; }
-.array-canvas.hk-board .hk-probe.is-warn { --tone: var(--hk-now); }
+.array-canvas.hk-board .hk-probe.is-ask > b {
+  animation: hk-ask 1.4s ease-in-out infinite;
+}
+.array-canvas.hk-board .hk-probe.is-hit {
+  --tone: var(--hk-good);
+  border-style: solid;
+}
+.array-canvas.hk-board .hk-probe.is-miss {
+  --tone: var(--hk-bad);
+  opacity: 0.88;
+}
+.array-canvas.hk-board .hk-probe.is-warn {
+  --tone: var(--hk-now);
+}
 
 .array-canvas.hk-board .hk-shelf.is-vertical {
   flex-direction: column;
@@ -625,7 +675,9 @@
   font-family: var(--mono, ui-monospace, monospace);
   font-size: 11px;
   font-weight: 820;
-  transition: background var(--hk-fade) ease, color var(--hk-fade) ease;
+  transition:
+    background var(--hk-fade) ease,
+    color var(--hk-fade) ease;
 }
 
 .array-canvas.hk-board .hk-bucket > div {
@@ -637,14 +689,22 @@
   border-color: color-mix(in srgb, var(--hk-now) 70%, var(--edge));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--hk-now) 16%, transparent);
 }
-.array-canvas.hk-board .hk-bucket.is-now > small { background: var(--hk-now); color: var(--hk-ink); }
+.array-canvas.hk-board .hk-bucket.is-now > small {
+  background: var(--hk-now);
+  color: var(--hk-ink);
+}
 .array-canvas.hk-board .hk-bucket.is-look {
   border-color: color-mix(in srgb, var(--hk-look) 75%, var(--edge));
   background: color-mix(in srgb, var(--hk-look) 10%, transparent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--hk-look) 18%, transparent);
 }
-.array-canvas.hk-board .hk-bucket.is-look > small { background: var(--hk-look); color: var(--hk-ink); }
-.array-canvas.hk-board .hk-bucket.is-done { opacity: 0.5; }
+.array-canvas.hk-board .hk-bucket.is-look > small {
+  background: var(--hk-look);
+  color: var(--hk-ink);
+}
+.array-canvas.hk-board .hk-bucket.is-done {
+  opacity: 0.5;
+}
 
 .array-canvas.hk-board .hk-chip {
   --tone: var(--hk-mem);
@@ -662,16 +722,39 @@
   font-size: 12px;
   font-style: normal;
   font-weight: 800;
-  transition: border-color var(--hk-fade) ease, background var(--hk-fade) ease, opacity var(--hk-fade) ease;
+  transition:
+    border-color var(--hk-fade) ease,
+    background var(--hk-fade) ease,
+    opacity var(--hk-fade) ease;
   animation: hk-tile-in 480ms var(--hk-ease) backwards;
 }
-.array-canvas.hk-board .hk-chip.is-new { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hk-mem) 22%, transparent); }
-.array-canvas.hk-board .hk-chip.is-hit { --tone: var(--hk-good); animation: hk-tile-in 480ms var(--hk-ease) backwards, hk-hit 640ms var(--hk-ease); box-shadow: 0 0 14px color-mix(in srgb, var(--hk-good) 40%, transparent); }
-.array-canvas.hk-board .hk-chip.is-pick { --tone: var(--hk-good); }
-.array-canvas.hk-board .hk-chip.is-dim { opacity: 0.45; }
-.array-canvas.hk-board .hk-chip.is-bump { --tone: var(--hk-now); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hk-now) 20%, transparent); }
-.array-canvas.hk-board .hk-chip.is-look { --tone: var(--hk-look); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hk-look) 20%, transparent); }
-.array-canvas.hk-board .hk-chip.is-miss { --tone: var(--hk-bad); }
+.array-canvas.hk-board .hk-chip.is-new {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hk-mem) 22%, transparent);
+}
+.array-canvas.hk-board .hk-chip.is-hit {
+  --tone: var(--hk-good);
+  animation:
+    hk-tile-in 480ms var(--hk-ease) backwards,
+    hk-hit 640ms var(--hk-ease);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--hk-good) 40%, transparent);
+}
+.array-canvas.hk-board .hk-chip.is-pick {
+  --tone: var(--hk-good);
+}
+.array-canvas.hk-board .hk-chip.is-dim {
+  opacity: 0.45;
+}
+.array-canvas.hk-board .hk-chip.is-bump {
+  --tone: var(--hk-now);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hk-now) 20%, transparent);
+}
+.array-canvas.hk-board .hk-chip.is-look {
+  --tone: var(--hk-look);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hk-look) 20%, transparent);
+}
+.array-canvas.hk-board .hk-chip.is-miss {
+  --tone: var(--hk-bad);
+}
 
 /* In a tree board's side column the label sits above its chips. */
 .array-canvas.hk-board .hk-side .hk-buckets {
@@ -737,23 +820,46 @@
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tone) 70%, transparent));
-  transition: stroke var(--hk-fade) ease, stroke-width var(--hk-fade) ease;
+  transition:
+    stroke var(--hk-fade) ease,
+    stroke-width var(--hk-fade) ease;
   animation: hk-edge-draw 560ms var(--hk-ease) backwards;
 }
-.hk-tree .hk-edge-hot.is-live { --tone: var(--hk-now); stroke-width: 4.5; }
-.hk-tree .hk-edge-hot.is-look { --tone: var(--hk-look); }
-.hk-tree .hk-edge-hot.is-good { --tone: var(--hk-good); stroke-width: 5; }
-.hk-tree .hk-edge-hot.is-done { --tone: color-mix(in srgb, var(--hk-good) 45%, var(--text-3, #86a698)); stroke-width: 3; filter: none; }
-.hk-tree .hk-edge-hot.is-leaving { animation: hk-edge-leave 520ms var(--hk-ease) both; }
+.hk-tree .hk-edge-hot.is-live {
+  --tone: var(--hk-now);
+  stroke-width: 4.5;
+}
+.hk-tree .hk-edge-hot.is-look {
+  --tone: var(--hk-look);
+}
+.hk-tree .hk-edge-hot.is-good {
+  --tone: var(--hk-good);
+  stroke-width: 5;
+}
+.hk-tree .hk-edge-hot.is-done {
+  --tone: color-mix(in srgb, var(--hk-good) 45%, var(--text-3, #86a698));
+  stroke-width: 3;
+  filter: none;
+}
+.hk-tree .hk-edge-hot.is-leaving {
+  animation: hk-edge-leave 520ms var(--hk-ease) both;
+}
 
 .hk-tree .hk-node .hk-disc {
   fill: color-mix(in srgb, var(--panel, #0a1712) 78%, var(--text, #e9f5ee) 9%);
   stroke: color-mix(in srgb, var(--text-3, #86a698) 52%, transparent);
   stroke-width: 1.6;
-  transition: fill var(--hk-fade) ease, stroke var(--hk-fade) ease, stroke-width var(--hk-fade) ease;
+  transition:
+    fill var(--hk-fade) ease,
+    stroke var(--hk-fade) ease,
+    stroke-width var(--hk-fade) ease;
 }
 
-.hk-tree .hk-node .hk-gloss { pointer-events: none; opacity: 0.55; transition: opacity var(--hk-fade) ease; }
+.hk-tree .hk-node .hk-gloss {
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity var(--hk-fade) ease;
+}
 
 .hk-tree .hk-node .hk-halo {
   fill: none;
@@ -782,7 +888,9 @@
   stroke: var(--hk-mem);
   stroke-width: 2.4;
 }
-.hk-tree .hk-node.is-path .hk-val { fill: color-mix(in srgb, var(--hk-mem) 30%, var(--text, #e9f5ee)); }
+.hk-tree .hk-node.is-path .hk-val {
+  fill: color-mix(in srgb, var(--hk-mem) 30%, var(--text, #e9f5ee));
+}
 
 .hk-tree .hk-node.is-now .hk-disc {
   fill: var(--hk-now);
@@ -790,7 +898,9 @@
   stroke-width: 2.4;
   filter: drop-shadow(0 0 9px color-mix(in srgb, var(--hk-now) 70%, transparent));
 }
-.hk-tree .hk-node.is-now .hk-val { fill: var(--hk-ink); }
+.hk-tree .hk-node.is-now .hk-val {
+  fill: var(--hk-ink);
+}
 .hk-tree .hk-node.is-now .hk-halo {
   stroke: color-mix(in srgb, var(--hk-now) 60%, transparent);
   animation: hk-halo 1.6s ease-out infinite;
@@ -814,7 +924,9 @@
   stroke-width: 2.4;
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--hk-good) 60%, transparent));
 }
-.hk-tree .hk-node.is-good .hk-val { fill: var(--hk-ink); }
+.hk-tree .hk-node.is-good .hk-val {
+  fill: var(--hk-ink);
+}
 
 .hk-tree .hk-node.is-bad .hk-disc {
   fill: color-mix(in srgb, var(--hk-bad) 30%, var(--panel, #0a1712));
@@ -825,8 +937,12 @@
   fill: color-mix(in srgb, var(--hk-good) 12%, var(--panel, #0a1712));
   stroke: color-mix(in srgb, var(--hk-good) 34%, transparent);
 }
-.hk-tree .hk-node.is-done { opacity: 0.72; }
-.hk-tree .hk-node.is-done .hk-gloss { opacity: 0.2; }
+.hk-tree .hk-node.is-done {
+  opacity: 0.72;
+}
+.hk-tree .hk-node.is-done .hk-gloss {
+  opacity: 0.2;
+}
 
 .hk-tree .hk-ring {
   fill: none;
@@ -870,7 +986,9 @@
   fill: color-mix(in srgb, var(--tone) 24%, var(--panel, #0a1712));
   stroke: color-mix(in srgb, var(--tone) 70%, transparent);
   stroke-width: 1.2;
-  transition: fill var(--hk-fade) ease, stroke var(--hk-fade) ease;
+  transition:
+    fill var(--hk-fade) ease,
+    stroke var(--hk-fade) ease;
 }
 .hk-tree .hk-badge text {
   fill: color-mix(in srgb, var(--tone) 40%, var(--text, #e9f5ee));
@@ -880,19 +998,35 @@
   text-anchor: middle;
   transition: fill var(--hk-fade) ease;
 }
-.hk-tree .hk-badge.is-now { --tone: var(--hk-now); }
-.hk-tree .hk-badge.is-look { --tone: var(--hk-look); }
-.hk-tree .hk-badge.is-good { --tone: var(--hk-good); }
-.hk-tree .hk-badge.is-dim { --tone: var(--text-3, #86a698); }
-.hk-tree .hk-badge.is-leaving { animation: hk-badge-out 520ms var(--hk-ease) both; }
+.hk-tree .hk-badge.is-now {
+  --tone: var(--hk-now);
+}
+.hk-tree .hk-badge.is-look {
+  --tone: var(--hk-look);
+}
+.hk-tree .hk-badge.is-good {
+  --tone: var(--hk-good);
+}
+.hk-tree .hk-badge.is-dim {
+  --tone: var(--text-3, #86a698);
+}
+.hk-tree .hk-badge.is-leaving {
+  animation: hk-badge-out 520ms var(--hk-ease) both;
+}
 
 .hk-tree .hk-bubble {
   --tone: var(--hk-good);
   animation: hk-bubble-rise 760ms var(--hk-ease) both;
 }
-.hk-tree .hk-bubble.is-dim { --tone: var(--text-3, #86a698); }
-.hk-tree .hk-bubble.is-now { --tone: var(--hk-now); }
-.hk-tree .hk-bubble.is-look { --tone: var(--hk-look); }
+.hk-tree .hk-bubble.is-dim {
+  --tone: var(--text-3, #86a698);
+}
+.hk-tree .hk-bubble.is-now {
+  --tone: var(--hk-now);
+}
+.hk-tree .hk-bubble.is-look {
+  --tone: var(--hk-look);
+}
 .hk-tree .hk-bubble rect {
   fill: var(--tone);
   filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--tone) 50%, transparent));
@@ -943,112 +1077,242 @@
 /* ── Keyframes ─────────────────────────────────────────────────────────── */
 
 @keyframes hk-tile-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.82); filter: blur(2px); }
-  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.82);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
 }
 
 @keyframes hk-tile-out {
-  0% { opacity: 1; transform: scale(1); max-width: 12rem; }
-  55% { opacity: 0; transform: scale(0.7); max-width: 12rem; }
-  100% { opacity: 0; transform: scale(0.6); max-width: 0; padding: 0; margin: 0 -3px; border-width: 0; }
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    max-width: 12rem;
+  }
+  55% {
+    opacity: 0;
+    transform: scale(0.7);
+    max-width: 12rem;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
+    max-width: 0;
+    padding: 0;
+    margin: 0 -3px;
+    border-width: 0;
+  }
 }
 
 @keyframes hk-value-in {
-  from { opacity: 0; transform: translateY(-7px) scale(1.25); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-7px) scale(1.25);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes hk-was-out {
-  0% { opacity: 1; }
-  60% { opacity: 0.9; }
-  100% { opacity: 0.55; }
+  0% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.55;
+  }
 }
 
 @keyframes hk-pip-in {
-  from { transform: scale(0); opacity: 0; }
-  60% { transform: scale(1.6); opacity: 1; }
-  to { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.6);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @keyframes hk-hit {
-  0% { transform: translateY(0) scale(1); }
-  40% { transform: translateY(-4px) scale(1.08); }
-  100% { transform: translateY(-2px) scale(1); }
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-4px) scale(1.08);
+  }
+  100% {
+    transform: translateY(-2px) scale(1);
+  }
 }
 
 @keyframes hk-probe-in {
-  from { opacity: 0; transform: translateX(-8px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes hk-ask {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.18); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
 }
 
 @keyframes hk-rise-in {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes hk-pop-in {
-  from { opacity: 0; transform: scale(0.6); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes hk-span-in {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes hk-draw-right {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 -12px 0); }
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 -12px 0);
+  }
 }
 
 @keyframes hk-draw-left {
-  from { clip-path: inset(0 0 0 100%); }
-  to { clip-path: inset(0 0 -12px 0); }
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 -12px 0);
+  }
 }
 
 @keyframes hk-edge-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 @keyframes hk-edge-leave {
-  from { stroke-dashoffset: 0; opacity: 1; }
-  to { stroke-dashoffset: 1; opacity: 0; }
+  from {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
 }
 
 @keyframes hk-halo {
-  0% { transform: scale(0.82); opacity: 0.9; }
-  100% { transform: scale(1.28); opacity: 0; }
+  0% {
+    transform: scale(0.82);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
 }
 
 @keyframes hk-ring-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes hk-ring-in {
-  from { transform: scale(0.6); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @keyframes hk-badge-in {
-  from { opacity: 0; transform: translateY(-10px) scale(0.6); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes hk-badge-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes hk-bubble-rise {
-  0% { opacity: 0; transform: translate(var(--fx), calc(var(--fy) + 10px)) scale(0.6); }
-  25% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1); }
-  100% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1); }
+  0% {
+    opacity: 0;
+    transform: translate(var(--fx), calc(var(--fy) + 10px)) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(var(--fx), var(--fy)) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty)) scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

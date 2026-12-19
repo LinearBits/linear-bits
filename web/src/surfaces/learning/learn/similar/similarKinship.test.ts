@@ -5,6 +5,7 @@ import {
   difficultyStep,
   doorForItem,
   fillByTags,
+  hasTagMatch,
   kinTags,
   recipeSteps,
   relationCounts,
@@ -188,6 +189,18 @@ describe('fillByTags', () => {
     expect(
       fillByTags([problem('b', ['two-pointers'])], problem('s', ['two-pointers']), full, 1),
     ).toEqual(full);
+  });
+
+  it('answers hasTagMatch consistently with fillByTags(..., 1)', () => {
+    const specific = problem('src', ['graph', 'dijkstra']);
+    const catalog = [
+      specific,
+      problem('plain', ['graph']),
+      problem('match', ['dijkstra', 'graph']),
+    ];
+    expect(hasTagMatch(catalog, specific)).toBe(true);
+    expect(hasTagMatch([specific, problem('plain', ['graph'])], specific)).toBe(false);
+    expect(hasTagMatch(catalog, problem('empty', []))).toBe(false);
   });
 });
 

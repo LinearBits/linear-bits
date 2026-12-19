@@ -11,12 +11,13 @@ export default defineRoute({
   label: 'Pricing',
   title: 'Pricing — plans & billing',
   load: () => prefetchPricingPage().then((m) => ({ default: m.PricingPage })),
+  redirects: [{ from: '/store' }],
   flags: { keys: ['billing'], feature: 'Pricing' },
   catalog: true,
   core: 'billing',
   analytics: 'pricing',
   chrome: { sidebar: false, tabs: false, marketing: true },
-  nav: { items: ['pricing'], navigators: { enterPricing: '' } },
+  nav: { items: ['pricing'], navigators: { enterPricing: '', enterStore: '' } },
   seo: {
     index: {
       key: 'pricing',
@@ -28,6 +29,7 @@ export default defineRoute({
       priority: 0.8,
       section: 'product',
     },
+    disallow: [{ path: '/store', reason: 'legacy alias of /pricing, which is the indexable one' }],
   },
   prefetch: { boot: 'pricing' },
 });

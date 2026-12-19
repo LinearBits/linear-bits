@@ -83,30 +83,37 @@ export function PlanDetailView({
   return (
     <div className="flex h-full flex-col">
       {/* Header */}
-      <header className="flex h-11 shrink-0 items-center gap-2.5 border-b border-edge bg-panel/90 px-3 backdrop-blur">
+      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-edge bg-panel px-4 sm:px-6">
         <Tooltip label="Back to Practice" side="bottom">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to Practice"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-edge text-ink3 transition hover:bg-panel2 hover:text-ink"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-[var(--radius)] border border-edge bg-panel2 text-ink3 transition-colors hover:text-ink"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </Tooltip>
 
         <span
-          aria-hidden
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent text-[var(--accent-contrast)] shadow-theme-sm [&>svg]:h-3.5 [&>svg]:w-3.5"
+          aria-hidden="true"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-[var(--radius)] border border-edge bg-panel2 text-accent [&>svg]:h-3.5 [&>svg]:w-3.5"
         >
           <BookMarked />
         </span>
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-ink">{activePlan.title}</h2>
+          <h1
+            id="plan-detail-title"
+            className="truncate text-base font-semibold leading-tight text-ink"
+          >
+            {activePlan.title}
+          </h1>
           <span className={cn('block truncate', studioChrome.metaLabel)}>
             Practice
-            {saving && <Loader2 className="ml-1 inline h-2.5 w-2.5 animate-spin" />}
+            {saving && (
+              <Loader2 className="ml-1 inline h-2.5 w-2.5 animate-spin" aria-hidden="true" />
+            )}
           </span>
         </div>
 
@@ -131,9 +138,6 @@ export function PlanDetailView({
         aria-labelledby="plan-detail-title"
         className="flex min-h-0 flex-1 flex-col overflow-auto"
       >
-        <h1 id="plan-detail-title" className="sr-only">
-          {activePlan.title}
-        </h1>
         <div className="plan-detail__body mx-auto flex w-full max-w-3xl flex-col gap-2.5 px-3 py-3">
           {deviceOnly ? (
             <LocalSaveNotice feature="your plan" className="!px-0 !py-0" />

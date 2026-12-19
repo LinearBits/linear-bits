@@ -25,14 +25,39 @@ export interface CalendlyHashTarget {
 const LEARN_SCHEDULING_HEADS = new Set(['scheduling', 'schedule', 'calendly']);
 const LEARN_SCHEDULING_TAB = 'scheduling';
 
+const INTERVIEWS_SCHEDULING_SUBPATH = '/scheduling';
+
+/** The Scheduling sub-route inside Collaboration (`/interviews/scheduling`). */
+export function interviewsSchedulingPath(): string {
+  return `${pagePath('interviews')}${INTERVIEWS_SCHEDULING_SUBPATH}`;
+}
+
+export function isInterviewsSchedulingPath(pathname?: string): boolean {
+  const path = (pathname ?? (typeof location === 'undefined' ? '' : location.pathname)).replace(
+    /\/+$/,
+    '',
+  );
+  const schedulingPath = interviewsSchedulingPath();
+  return path === schedulingPath || path.startsWith(`${schedulingPath}/`);
+}
+
+function isLegacyCalendlyPath(pathname?: string): boolean {
+  const path = (pathname ?? (typeof location === 'undefined' ? '' : location.pathname)).replace(
+    /\/+$/,
+    '',
+  );
+  return path === '/calendly' || path.startsWith('/calendly/');
+}
+
 /**
- * The Scheduling sub-route body. Scheduling renders embedded in My Learning at
- * `/learn#scheduling/{tab}`; the standalone `/calendly#{tab}` page still parses
- * for old links. A bare `/learn#availability` is the legacy tab-less form.
+ * The Scheduling sub-route body. Scheduling renders at `/interviews/scheduling`
+ * (or `/learn#scheduling/{tab}` / `/jobs/pipeline/scheduler`); legacy `/calendly#{tab}`
+ * still parses for old links. A bare `/learn#availability` is the legacy tab-less form.
  */
 function calendlyRouteBody(hash: string, pathname?: string): string | null {
+  if (isLegacyCalendlyPath(pathname)) return getHashBody(hash);
   const page = pathname !== undefined ? readCurrentPage(pathname) : readCurrentPage();
-  if (page === 'calendly') return getHashBody(hash);
+  if (page === 'interviews') return isInterviewsSchedulingPath(pathname) ? getHashBody(hash) : null;
   if (page === 'jobs') return isJobsSchedulerPath(pathname) ? getHashBody(hash) : null;
   if (page !== 'learn') return null;
   const body = getHashBody(hash);
@@ -114,11 +139,16 @@ export function writeCalendlyHash(
   if (typeof location === 'undefined') return;
   const page = readCurrentPage();
   const replace = opts?.replace !== false;
-  if (page === 'calendly') {
-    writeAppUrl('calendly', calendlyHashBody(target), {
-      replace,
-      search: opts?.search ?? location.search,
-    });
+  if (
+    isInterviewsSchedulingPath(location.pathname) ||
+    isLegacyCalendlyPath(location.pathname) ||
+    page === 'interviews'
+  ) {
+    if (page === 'interviews' && !isInterviewsSchedulingPath(location.pathname)) return;
+    const body = calendlyHashBody(target);
+    const url = `${interviewsSchedulingPath()}${opts?.search ?? location.search}#${body}`;
+    if (replace) replaceAppUrl(url);
+    else pushAppUrl(url);
     return;
   }
   if (page === 'jobs') {

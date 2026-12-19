@@ -173,10 +173,6 @@ vi.mock('../dashboard/cloud/DashboardTagCloudWidget', () => ({
   ),
 }));
 
-vi.mock('../dashboard/DashboardCertificates', () => ({
-  DashboardCertificates: () => <div data-testid="mock-certificates">Certificates Content</div>,
-}));
-
 describe('AnalyticsPage', () => {
   beforeAll(() => {
     setLiveCatalog(
@@ -287,7 +283,7 @@ describe('AnalyticsPage', () => {
 
   it('expands the seven-day details without changing the selected analytics section', async () => {
     render(<AnalyticsPage />);
-    fireEvent.click(screen.getByRole('tab', { name: /Credentials & Certificates/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Ecosystem Pulse/i }));
     const toggle = screen.getByRole('button', { name: /Show daily detail/ });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(toggle);
@@ -299,20 +295,19 @@ describe('AnalyticsPage', () => {
     );
     fireEvent.click(toggle);
     expect(screen.queryByRole('list', { name: 'Activity by day' })).toBeNull();
-    expect(await screen.findByTestId('mock-certificates')).toBeTruthy();
+    expect(await screen.findByText(/Ecosystem Pulse/i)).toBeTruthy();
   });
 
-  it('switches between visualizer suite, certificates, and pulse tabs', async () => {
+  it('switches between visualizer suite and pulse tabs and links to certifications', async () => {
+    enterLearn.mockClear();
     render(<AnalyticsPage />);
 
-    // Default is visualizer suite
     expect(screen.getByRole('region', { name: 'Learning Analytics Suite' })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /Credentials & Certificates/i })).toBeNull();
 
-    // Click certificates tab
-    fireEvent.click(screen.getByRole('tab', { name: /Credentials & Certificates/i }));
-    expect(await screen.findByTestId('mock-certificates')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('open-verified-credentials-tab-btn'));
+    expect(enterLearn).toHaveBeenCalledWith('certifications');
 
-    // Click pulse tab
     fireEvent.click(screen.getByRole('tab', { name: /Ecosystem Pulse/i }));
     expect(await screen.findByText(/Ecosystem Pulse/i)).toBeTruthy();
   });
@@ -334,7 +329,7 @@ describe('AnalyticsPage', () => {
     expect(enterLearn).toHaveBeenCalledWith('scheduling');
 
     fireEvent.click(screen.getByRole('button', { name: /View Tracks/i }));
-    expect(await screen.findByTestId('mock-certificates')).toBeTruthy();
+    expect(enterLearn).toHaveBeenCalledWith('certifications');
   });
 
   it('withholds review numbers until the memorization entitlement allows them', () => {
@@ -406,15 +401,14 @@ describe('AnalyticsPage', () => {
     const suite = activeSection('Deep Visualizers');
 
     fireEvent.keyDown(suite, { key: 'ArrowRight' });
-    const certificates = activeSection('Credentials & Certificates');
-    expect(document.activeElement).toBe(certificates);
-    expect(suite.tabIndex).toBe(-1);
-    expect(await screen.findByTestId('mock-certificates')).toBeTruthy();
-
-    fireEvent.keyDown(certificates, { key: 'End' });
     const pulse = activeSection('Ecosystem Pulse');
     expect(document.activeElement).toBe(pulse);
-    expect(certificates.tabIndex).toBe(-1);
+    expect(suite.tabIndex).toBe(-1);
+
+    fireEvent.keyDown(pulse, { key: 'Home' });
+    const suiteAgain = activeSection('Deep Visualizers');
+    expect(document.activeElement).toBe(suiteAgain);
+    expect(pulse.tabIndex).toBe(-1);
   });
 
   it('renders ML & AI Coach Intelligence cards and Saved Guidance Library', async () => {

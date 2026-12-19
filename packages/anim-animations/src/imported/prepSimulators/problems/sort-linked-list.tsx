@@ -293,15 +293,6 @@ function Inspector({ frame }: InspectorProps<SortListState>) {
 export const manifestId = 'prep-linked-lists-sort-linked-list';
 export const title = 'Sort linked list';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-sort-linked-list');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

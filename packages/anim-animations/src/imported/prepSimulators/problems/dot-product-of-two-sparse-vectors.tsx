@@ -8,11 +8,7 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { Pane, TokenRow, type TokenSpec } from './hash-family-kit';
@@ -81,18 +77,28 @@ function record({ nums1, nums2 }: SparseInput): Frame<SparseState>[] {
       i++;
       j++;
     } else if (i1 < i2) {
-      emit('SKIP', `skip v1 @${i1}`, `Index ${i1} < ${i2}: index ${i1} is only in vec1 (vec2's cursor is already past it), so advance i.`, {
-        op: `skip v1 @${i1}`,
-        i,
-        j,
-      });
+      emit(
+        'SKIP',
+        `skip v1 @${i1}`,
+        `Index ${i1} < ${i2}: index ${i1} is only in vec1 (vec2's cursor is already past it), so advance i.`,
+        {
+          op: `skip v1 @${i1}`,
+          i,
+          j,
+        },
+      );
       i++;
     } else {
-      emit('SKIP', `skip v2 @${i2}`, `Index ${i2} < ${i1}: index ${i2} is only in vec2 (vec1's cursor is already past it), so advance j.`, {
-        op: `skip v2 @${i2}`,
-        i,
-        j,
-      });
+      emit(
+        'SKIP',
+        `skip v2 @${i2}`,
+        `Index ${i2} < ${i1}: index ${i2} is only in vec2 (vec1's cursor is already past it), so advance j.`,
+        {
+          op: `skip v2 @${i2}`,
+          i,
+          j,
+        },
+      );
       j++;
     }
   }
@@ -142,10 +148,12 @@ function View({ frame }: PluginViewProps<SparseState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('compress nonzero entries to (idx, val) pairs',
+      steps={dkSteps(
+        'compress nonzero entries to (idx, val) pairs',
         'compare i1 = p1[i].idx vs i2 = p2[j].idx',
         'if i1 == i2: acc += v1 * v2, step both',
-        'else advance smaller index cursor only',)}
+        'else advance smaller index cursor only',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([

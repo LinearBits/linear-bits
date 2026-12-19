@@ -11,12 +11,7 @@ import { normalizeUiTone, TONE_BAR, type UiTone } from './tone';
 import { nodeText } from './typography';
 
 export { Chip } from './Chip';
-export {
-  GenericSkeletonLoader,
-  ShimmeringLoader,
-  Skeleton,
-  SkeletonText,
-} from './Skeleton';
+export { GenericSkeletonLoader, ShimmeringLoader, Skeleton, SkeletonText } from './Skeleton';
 export { SpotIllustration, type SpotIllustrationName, type SpotIllustrationProps };
 
 export interface SparklineSvgProps {

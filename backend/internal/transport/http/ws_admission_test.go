@@ -9,6 +9,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/realtime/hub"
+	"github.com/LinearBits/linear-bits/shared/clientip"
 )
 
 // stalledAdmission answers like a database whose pool is exhausted: every
@@ -90,5 +91,33 @@ func TestWSHandlerRefusesForbiddenAndServerErrorProfiles(t *testing.T) {
 				t.Fatalf("status = %d, want %d (body=%s)", rec.Code, tc.wantStatus, rec.Body.String())
 			}
 		})
+	}
+}
+
+func TestWSHandlerValidatesMethodAndMultiOriginBeforeSessionLookup(t *testing.T) {
+	sessionCalled := false
+	withSession := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			sessionCalled = true
+			next.ServeHTTP(w, r)
+		})
+	}
+	handler := wsHandlerWithSession(hub.New(), []string{"https://app.example"}, nil, true, clientip.Resolver{}, withSession)
+
+	req := httptest.NewRequest(http.MethodPost, "/ws?room=ABCDEFGHJK23", nil)
+	req.Header.Set("Origin", "https://app.example")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusMethodNotAllowed || sessionCalled {
+		t.Fatalf("POST /ws: code=%d sessionCalled=%v, want 405,false", rec.Code, sessionCalled)
+	}
+
+	req2 := httptest.NewRequest(http.MethodGet, "/ws?room=ABCDEFGHJK23", nil)
+	req2.Header.Add("Origin", "https://app.example")
+	req2.Header.Add("Origin", "https://evil.example")
+	rec2 := httptest.NewRecorder()
+	handler.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusForbidden || sessionCalled {
+		t.Fatalf("multi-Origin /ws: code=%d sessionCalled=%v, want 403,false", rec2.Code, sessionCalled)
 	}
 }

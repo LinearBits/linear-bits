@@ -119,8 +119,17 @@ const TASK_STEPS = [
   { id: 'slots', label: 'Slots' },
 ] as const;
 
-function scheduleSlots(tasks: string[], n: number, freq: [string, number][], maxF: number, cntMax: number): string[] {
-  const tied = freq.filter(([, count]) => count === maxF).map(([name]) => name).slice(0, cntMax);
+function scheduleSlots(
+  tasks: string[],
+  n: number,
+  freq: [string, number][],
+  maxF: number,
+  cntMax: number,
+): string[] {
+  const tied = freq
+    .filter(([, count]) => count === maxF)
+    .map(([name]) => name)
+    .slice(0, cntMax);
   if (tied.length === 0 || maxF <= 0) return [];
   const width = n + 1;
   const slots: string[] = [];
@@ -135,15 +144,19 @@ function scheduleSlots(tasks: string[], n: number, freq: [string, number][], max
 function View({ frame }: PluginViewProps<TaskSchedulerState>) {
   const s = frame.state;
   const step = s.result !== null ? 2 : s.frame !== null || s.cntMax !== null ? 1 : 0;
-  const slots = s.frame !== null && s.cntMax !== null ? scheduleSlots(s.tasks, s.n, s.freq, s.maxF, s.cntMax) : [];
+  const slots =
+    s.frame !== null && s.cntMax !== null
+      ? scheduleSlots(s.tasks, s.n, s.freq, s.maxF, s.cntMax)
+      : [];
   const reading = s.i;
-  const story = s.result !== null
-    ? `${s.result} slots`
-    : s.frame !== null
-      ? `frame ${s.frame}`
-      : reading === null
-        ? `cooldown ${s.n}`
-        : `${s.tasks[reading]} × ${s.freq.find(([name]) => name === s.tasks[reading])?.[1] ?? 1}`;
+  const story =
+    s.result !== null
+      ? `${s.result} slots`
+      : s.frame !== null
+        ? `frame ${s.frame}`
+        : reading === null
+          ? `cooldown ${s.n}`
+          : `${s.tasks[reading]} × ${s.freq.find(([name]) => name === s.tasks[reading])?.[1] ?? 1}`;
   return (
     <ArrayCanvas
       steps={TASK_STEPS}
@@ -152,23 +165,34 @@ function View({ frame }: PluginViewProps<TaskSchedulerState>) {
       meta={[
         { k: 'cooldown', v: String(s.n) },
         { k: 'max', v: String(s.maxF) },
-        { k: 'answer', v: s.result == null ? '…' : String(s.result), ...(s.result !== null ? { tone: 'yes' as const } : {}) },
+        {
+          k: 'answer',
+          v: s.result == null ? '…' : String(s.result),
+          ...(s.result !== null ? { tone: 'yes' as const } : {}),
+        },
       ]}
     >
       <Track n={s.tasks.length}>
         <Cells n={s.tasks.length}>
           {s.tasks.map((task, index) => (
-            <Cell key={index} i={index} value={task} tone={index === s.i ? 'is-now' : s.i !== null && index < s.i ? 'is-dim' : ''} />
+            <Cell
+              key={index}
+              i={index}
+              value={task}
+              tone={index === s.i ? 'is-now' : s.i !== null && index < s.i ? 'is-dim' : ''}
+            />
           ))}
         </Cells>
         <Hopper at={s.i} label="i" />
       </Track>
       <div className="ac-chips">
-        {(slots.length ? slots : s.freq.map(([name, count]) => `${name}:${count}`)).map((slot, index) => (
-          <i key={`${slot}-${index}`} className={slot === '·' ? undefined : 'is-good'}>
-            {slot}
-          </i>
-        ))}
+        {(slots.length ? slots : s.freq.map(([name, count]) => `${name}:${count}`)).map(
+          (slot, index) => (
+            <i key={`${slot}-${index}`} className={slot === '·' ? undefined : 'is-good'}>
+              {slot}
+            </i>
+          ),
+        )}
         {slots.length === 0 && s.freq.length === 0 ? <i>no counts yet</i> : null}
       </div>
     </ArrayCanvas>
@@ -208,15 +232,6 @@ function computeAnswer(tasks: string[], n: number): number {
   const frame = (maxF - 1) * (n + 1) + cntMax;
   return frame < tasks.length ? tasks.length : frame;
 }
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-task-scheduler');
 export const simulator: ProblemSimulator = {

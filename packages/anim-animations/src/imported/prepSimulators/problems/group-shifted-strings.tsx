@@ -199,15 +199,6 @@ function Inspector({ frame }: InspectorProps<GroupShiftedState>) {
 export const manifestId = 'prep-strings-group-shifted-strings';
 export const title = 'Group Shifted Strings';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-group-shifted-strings');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

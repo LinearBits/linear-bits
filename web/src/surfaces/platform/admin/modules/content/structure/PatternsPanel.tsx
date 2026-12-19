@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import {
   archivePatternCard,
   createPatternCard,
@@ -274,11 +275,13 @@ export function PatternsPanel() {
           </EntityColumn>
           <div className="min-h-0 space-y-2 overflow-y-auto rounded-lg border border-edge p-3">
             {!selectedId ? (
-              <p className="text-[11px] text-ink3">
-                {canCreate
-                  ? 'Select a card or fill the form and create a new one.'
-                  : 'Select a card to view.'}
-              </p>
+              <EmptyState
+                layout="inline"
+                title={canCreate ? 'No card selected' : 'Select a card to view.'}
+                {...(canCreate
+                  ? { hint: 'Select a card or fill the form and create a new one.' }
+                  : {})}
+              />
             ) : null}
             {selectedId || canCreate ? (
               <>

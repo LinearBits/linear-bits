@@ -247,7 +247,19 @@ function View({ frame }: PluginViewProps<FindXState>) {
               : [
                   { id: 'lo', v: `lo ${s.lo}`, tone: s.done ? 'dim' : undefined },
                   ...(x !== null
-                    ? [{ id: `x${x}`, v: `x ${x}`, tone: (s.done ? (failed ? 'miss' : 'hit') : reached ? 'pick' : 'miss') as TileTone }]
+                    ? [
+                        {
+                          id: `x${x}`,
+                          v: `x ${x}`,
+                          tone: (s.done
+                            ? failed
+                              ? 'miss'
+                              : 'hit'
+                            : reached
+                              ? 'pick'
+                              : 'miss') as TileTone,
+                        },
+                      ]
                     : []),
                   { id: 'hi', v: `hi ${s.hi}`, tone: s.done ? 'dim' : undefined },
                 ]
@@ -276,15 +288,9 @@ function Inspector({ frame }: InspectorProps<FindXState>) {
 export const manifestId = 'prep-hash-maps-find-x-to-make-array-sum-to-k';
 export const title = 'Find X to make array sum to K';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-hash-maps-find-x-to-make-array-sum-to-k');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-hash-maps-find-x-to-make-array-sum-to-k',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

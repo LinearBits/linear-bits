@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  OutputPill,
-  type OutputItem,
-  Pane,
-  TokenRow,
-  type TokenSpec,
-} from './hash-family-kit';
+import { OutputPill, type OutputItem, Pane, TokenRow, type TokenSpec } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 interface Read4Input {
@@ -153,7 +143,7 @@ function View({ frame, previousFrame }: PluginViewProps<Read4State>) {
   }));
 
   const buf4Tokens: TokenSpec[] = [0, 1, 2, 3].map((slot) => {
-    const ch = slot < s.n4 ? s.buf4[slot] ?? '·' : '∅';
+    const ch = slot < s.n4 ? (s.buf4[slot] ?? '·') : '∅';
     const isDrained = slot < s.i4 && slot < s.n4;
     const isUnread = slot >= s.i4 && slot < s.n4;
     return {
@@ -168,7 +158,8 @@ function View({ frame, previousFrame }: PluginViewProps<Read4State>) {
             : isUnread
               ? 'queued'
               : 'empty',
-      state: slot === s.i4 && slot < s.n4 ? 'hit' : isUnread ? 'active' : isDrained ? 'visited' : 'idle',
+      state:
+        slot === s.i4 && slot < s.n4 ? 'hit' : isUnread ? 'active' : isDrained ? 'visited' : 'idle',
     };
   });
 
@@ -180,10 +171,12 @@ function View({ frame, previousFrame }: PluginViewProps<Read4State>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('drain leftover buf4[i4..n4)',
+      steps={dkSteps(
+        'drain leftover buf4[i4..n4)',
         'if i4 == n4: call read4() to refill buf4',
         'copy min(need, n4 - i4) chars & advance i4',
-        'return total chars read',)}
+        'return total chars read',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -194,7 +187,17 @@ function View({ frame, previousFrame }: PluginViewProps<Read4State>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : isRefill ? 'READ4 REFILL' : isCopy ? 'COPY BUF4' : s.op ? 'READ' : 'INIT'}
+          badge={
+            s.done
+              ? 'DONE'
+              : isRefill
+                ? 'READ4 REFILL'
+                : isCopy
+                  ? 'COPY BUF4'
+                  : s.op
+                    ? 'READ'
+                    : 'INIT'
+          }
           sig={s.op ? `${s.op} → out="${s.out}"` : `Solution(file = "${s.file}")`}
           tone={s.done || frame.move.type === 'READ' ? 'good' : 'now'}
           pills={[
@@ -248,15 +251,9 @@ function Inspector({ frame }: InspectorProps<Read4State>) {
 export const manifestId = 'prep-design-read-n-characters-given-read4-ii-call-multiple-times';
 export const title = 'Read N Characters Given read4 II Call Multiple Times';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = designPracticeQuiz('read-n-characters-given-read4-ii-call-multiple-times');
+const practiceQuiz: QuizQuestion[] = designPracticeQuiz(
+  'read-n-characters-given-read4-ii-call-multiple-times',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [
@@ -283,7 +280,10 @@ export const simulator: ProblemSimulator = {
   verdict: (frames) => {
     const s = frames[frames.length - 1]?.state as Read4State | undefined;
     return s?.done
-      ? { ok: true, label: `[${s.outs.map(([count, text]) => `[${count}, "${text}"]`).join(', ')}]` }
+      ? {
+          ok: true,
+          label: `[${s.outs.map(([count, text]) => `[${count}, "${text}"]`).join(', ')}]`,
+        }
       : { ok: false, label: 'incomplete' };
   },
 };

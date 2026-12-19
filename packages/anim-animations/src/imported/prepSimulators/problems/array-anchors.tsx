@@ -112,7 +112,9 @@ function sameMetrics(prev: RowMetrics, next: RowMetrics): boolean {
     prev.left === next.left &&
     prev.width === next.width &&
     prev.centers.length === next.centers.length &&
-    prev.centers.every((value, index) => value === next.centers[index] && prev.widths[index] === next.widths[index])
+    prev.centers.every(
+      (value, index) => value === next.centers[index] && prev.widths[index] === next.widths[index],
+    )
   );
 }
 

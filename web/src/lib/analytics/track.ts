@@ -173,33 +173,9 @@ export type AnalyticsEvent =
 
 export type AnalyticsLanguage = 'go' | 'java' | 'javascript' | 'python' | 'rust' | 'typescript';
 
-export type AnalyticsFeature =
-  | 'auto_apply'
-  | 'canvas'
-  | 'code_execution'
-  | 'code_run'
-  | 'course_start'
-  | 'debug_trace'
-  | 'dojo'
-  | 'dojo_start'
-  | 'extra_solutions'
-  | 'games'
-  | 'learn'
-  | 'memorization'
-  | 'memory_start'
-  | 'new_features'
-  | 'plans'
-  | 'personalization'
-  | 'premium_content'
-  | 'printable_packs'
-  | 'priority_support'
-  | 'problem_scenes'
-  | 'scheduling'
-  | 'resumes'
-  | 'jobtrace'
-  | 'timed_assessments'
-  | 'unlimited_ai'
-  | 'video_creatives';
+import { ANALYTICS_FEATURES, type AnalyticsFeature } from './analyticsFeatures';
+
+export type { AnalyticsFeature };
 
 export type AnalyticsPlan =
   | 'credits'
@@ -448,34 +424,7 @@ const ALLOWED_VALUES = {
   action: new Set(['dismissed', 'feedback']),
   context: new Set(['recommendation']),
   currency: new Set(['usd']),
-  feature: new Set([
-    'auto_apply',
-    'canvas',
-    'code_execution',
-    'code_run',
-    'course_start',
-    'debug_trace',
-    'dojo',
-    'dojo_start',
-    'extra_solutions',
-    'games',
-    'learn',
-    'memorization',
-    'memory_start',
-    'new_features',
-    'plans',
-    'personalization',
-    'premium_content',
-    'printable_packs',
-    'priority_support',
-    'problem_scenes',
-    'scheduling',
-    'resumes',
-    'jobtrace',
-    'timed_assessments',
-    'unlimited_ai',
-    'video_creatives',
-  ]),
+  feature: new Set<string>(ANALYTICS_FEATURES),
   feedback: new Set(['helpful', 'not_helpful', 'too_easy', 'too_hard']),
   goal: new Set(['loop', 'first', 'sharp', 'curious']),
   language: new Set(['go', 'java', 'javascript', 'python', 'rust', 'typescript']),

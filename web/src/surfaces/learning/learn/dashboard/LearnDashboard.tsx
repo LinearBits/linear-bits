@@ -1,10 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { ChevronDown, Terminal } from 'lucide-react';
-import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useWorkspaceNavigation } from '@/store/workspace';
+import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { LearnArcade } from './arcade/LearnArcade';
 import { ArcadeSaveStrip } from './arcade/ArcadeSaveStrip';
+import { LocalLearningHub } from './LocalLearningHub';
 // Loaded after the studio base so the console shell wins over the rules it narrows.
 import './dashboard-console.css';
 // After the console file: the widget deck narrows what the console leaves, and
@@ -17,6 +19,8 @@ const LearnDashboardContent = lazy(() =>
 
 export function LearnDashboard() {
   useDocumentTitle('My Learning Studio · LinearBits');
+  const nav = useWorkspaceNavigation();
+  const dojoOn = useFeatureFlag('dojo');
 
   const { canMark, needsSignIn, pending, planUnresolved, requireAccount } =
     usePersonalizationAccess({
@@ -31,8 +35,6 @@ export function LearnDashboard() {
       data-canvas="arcade"
       aria-labelledby="learning-dashboard-title"
     >
-      <LearnClusterBar cluster="today" activeTab="dashboard" />
-
       {pending || (!canMark && planUnresolved) ? (
         <>
           <LearnArcade guest={needsSignIn} />
@@ -41,10 +43,56 @@ export function LearnDashboard() {
           </p>
         </>
       ) : !canMark ? (
-        <>
-          <LearnArcade guest={needsSignIn} />
-          <ArcadeSaveStrip needsSignIn={needsSignIn} onPersonalize={requireAccount} />
-        </>
+        needsSignIn ? (
+          <>
+            <LearnArcade guest />
+            <ArcadeSaveStrip needsSignIn onPersonalize={requireAccount} />
+            <footer className="study-footer">
+              <span>Every example runs in your browser. No account required to explore.</span>
+              <div className="study-footer__links">
+                <button
+                  type="button"
+                  className="study-link"
+                  onClick={() => nav.enterBrowse(null, null)}
+                >
+                  Problem library
+                </button>
+                <button type="button" className="study-link" onClick={() => nav.enterCourseMap()}>
+                  Courses
+                </button>
+                {dojoOn && (
+                  <button type="button" className="study-link" onClick={() => nav.enterDojo()}>
+                    Games
+                  </button>
+                )}
+              </div>
+            </footer>
+          </>
+        ) : (
+          <>
+            <LocalLearningHub />
+            <ArcadeSaveStrip needsSignIn={false} onPersonalize={requireAccount} />
+            <div className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
+              <details className="group rounded-lg border border-edge bg-panel">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-ink2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex items-center gap-2">
+                    <Terminal className="size-3.5 text-accent" aria-hidden="true" />
+                    <span className="font-semibold text-ink">
+                      Interactive Warm-Up Lab &amp; Binary Search Sandbox
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className="size-3.5 shrink-0 text-ink3 transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="border-t border-edge">
+                  <LearnArcade guest={false} />
+                </div>
+              </details>
+            </div>
+          </>
+        )
       ) : (
         <>
           <div

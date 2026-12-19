@@ -182,16 +182,9 @@ function Inspector({ frame }: InspectorProps<MovingAvgState>) {
 export const manifestId = 'prep-stacks-queues-find-moving-average-in-sliding';
 export const title = 'Find moving average in sliding';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-stacks-queues-find-moving-average-in-sliding');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-stacks-queues-find-moving-average-in-sliding',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -24,7 +24,8 @@ export const bundle: PracticeBundle = {
         { label: 'Take 12 inside the "a" path, producing "al"' },
         { label: 'Reject 2. A digit used in a pair cannot be a single key' },
       ],
-      explain: 'From the remaining 2, the one-digit key finishes ab. The root also tries 12 on its own.',
+      explain:
+        'From the remaining 2, the one-digit key finishes ab. The root also tries 12 on its own.',
     },
     {
       id: 'medium-core',
@@ -36,14 +37,18 @@ export const bundle: PracticeBundle = {
         { label: '"l" is already recorded' },
         { label: 'The 1 was dropped. Only the last digit is decoded' },
       ],
-      explain: 'The one-digit branch writes a and leaves index 1. The two-digit branch is a separate call.',
+      explain:
+        'The one-digit branch writes a and leaves index 1. The two-digit branch is a separate call.',
     },
     {
       id: 'hard-pitfall',
       difficulty: 'Hard',
       prompt: 'The digits are "106". A branch also tries a key that starts with 0. What is missed?',
       choices: [
-        { label: 'Only "jf" (10, 6); "0" and "06" are invalid keys, and "30" yields []', correct: true },
+        {
+          label: 'Only "jf" (10, 6); "0" and "06" are invalid keys, and "30" yields []',
+          correct: true,
+        },
         { label: 'Nothing. "af" is also valid from 1, then 0, then 6' },
         { label: '"j" and "f" are two separate decodings' },
         { label: '"30" is a letter when the digits are "30"' },
@@ -53,14 +58,16 @@ export const bundle: PracticeBundle = {
     {
       id: 'hard-complexity',
       difficulty: 'Hard',
-      prompt: 'Each call consumes one digit or two, and every finished decoding is stored. What is the cost?',
+      prompt:
+        'Each call consumes one digit or two, and every finished decoding is stored. What is the cost?',
       choices: [
         { label: 'O(s * 2^s) time and O(s * 2^s) space', correct: true },
         { label: 'O(s) time and O(s) space — the digits are scanned once' },
         { label: 'O(s * 2^s) time and O(1) space — only the current path is stored' },
         { label: 'O(1) time and O(1) space — there are only 26 keys' },
       ],
-      explain: 'A position can branch to one digit or two. The stored decodings can grow with that branching.',
+      explain:
+        'A position can branch to one digit or two. The stored decodings can grow with that branching.',
     },
   ],
 };

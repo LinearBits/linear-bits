@@ -46,7 +46,9 @@ export function loadVariants() {
   }
   for (const [problemId, spec] of Object.entries(courseAnimationVariants())) {
     if (!isDeepStrictEqual(raw.variants[problemId], spec)) {
-      throw new Error(`Course replay projection is stale for ${problemId}; run npm run sync:alternatives`);
+      throw new Error(
+        `Course replay projection is stale for ${problemId}; run npm run sync:alternatives`,
+      );
     }
   }
   const merged = { ...raw.variants };
@@ -60,15 +62,19 @@ export function loadVariants() {
     try {
       parsed = JSON.parse(fs.readFileSync(dropInPath, 'utf8'));
     } catch (error) {
-      throw new Error(`Invalid drop-in variant file ${path.relative(ROOT, dropInPath)}: ${error.message}`, {
-        cause: error,
-      });
+      throw new Error(
+        `Invalid drop-in variant file ${path.relative(ROOT, dropInPath)}: ${error.message}`,
+        {
+          cause: error,
+        },
+      );
     }
-    const entries = parsed?.variants && typeof parsed.variants === 'object'
-      ? parsed.variants
-      : parsed?.problemId
-        ? { [parsed.problemId]: parsed }
-        : { [ent.name]: parsed };
+    const entries =
+      parsed?.variants && typeof parsed.variants === 'object'
+        ? parsed.variants
+        : parsed?.problemId
+          ? { [parsed.problemId]: parsed }
+          : { [ent.name]: parsed };
     for (const [pid, spec] of Object.entries(entries)) {
       if (Object.prototype.hasOwnProperty.call(merged, pid)) {
         throw new Error(
@@ -278,9 +284,7 @@ function extractMetaBlock(source) {
     const difficulty = block.match(/difficulty:\s*['"]([^'"]+)['"]/);
     const summary = block.match(/summary:\s*['"]([^'"]*)['"]/);
     const tagsMatch = block.match(/tags:\s*\[([^\]]*)\]/);
-    const tags = tagsMatch
-      ? [...tagsMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1])
-      : [];
+    const tags = tagsMatch ? [...tagsMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]) : [];
     return {
       id: id[1],
       title: title?.[1] ?? id[1],
@@ -543,8 +547,7 @@ function previousManifest() {
   }
 }
 
-const isMain =
-  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
   const variants = loadVariants();
@@ -618,38 +621,40 @@ if (isMain) {
     const currentBarrel = fs.existsSync(CURATED_BARREL)
       ? fs.readFileSync(CURATED_BARREL, 'utf8')
       : '';
-      const currentPublicLoaders = fs.existsSync(PUBLIC_CURATED_LOADERS)
-        ? fs.readFileSync(PUBLIC_CURATED_LOADERS, 'utf8')
-        : '';
-      if (
-        currentManifest !== json ||
-        currentBarrel !== curatedBarrel ||
-        currentPublicLoaders !== publicCuratedLoaders
-      ) {
-        console.error(
-          'Animation manifest or generated curated registries are out of date — run `npm --workspace @linear-anim/animations run build:manifest`.',
-        );
-        process.exit(1);
-      }
-      console.log(`Animation manifest and curated registries are up to date (${unique.length} animations).`);
-      process.exit(0);
-    }
-
-    fs.writeFileSync(OUT, json);
-    fs.writeFileSync(CURATED_BARREL, curatedBarrel);
-    fs.writeFileSync(PUBLIC_CURATED_LOADERS, publicCuratedLoaders);
-    // Keep served CDN copy in sync when dist/ already exists (local publish / Docker).
-
-    console.log(
-      `Wrote ${unique.length} animations · ${problems.length} problems → ${path.relative(ROOT, OUT)}`,
-    );
-    const byTier = {};
-    for (const a of unique) byTier[a.tier] = (byTier[a.tier] ?? 0) + 1;
-    console.log('By tier:', byTier);
-    const multi = problems.filter((p) => p.animations.length > 1);
-    if (multi.length) {
-      console.log(
-        `Multi-animation problems: ${multi.map((p) => `${p.id}(${p.animations.length})`).join(', ')}`,
+    const currentPublicLoaders = fs.existsSync(PUBLIC_CURATED_LOADERS)
+      ? fs.readFileSync(PUBLIC_CURATED_LOADERS, 'utf8')
+      : '';
+    if (
+      currentManifest !== json ||
+      currentBarrel !== curatedBarrel ||
+      currentPublicLoaders !== publicCuratedLoaders
+    ) {
+      console.error(
+        'Animation manifest or generated curated registries are out of date — run `npm --workspace @linear-anim/animations run build:manifest`.',
       );
+      process.exit(1);
     }
+    console.log(
+      `Animation manifest and curated registries are up to date (${unique.length} animations).`,
+    );
+    process.exit(0);
   }
+
+  fs.writeFileSync(OUT, json);
+  fs.writeFileSync(CURATED_BARREL, curatedBarrel);
+  fs.writeFileSync(PUBLIC_CURATED_LOADERS, publicCuratedLoaders);
+  // Keep served CDN copy in sync when dist/ already exists (local publish / Docker).
+
+  console.log(
+    `Wrote ${unique.length} animations · ${problems.length} problems → ${path.relative(ROOT, OUT)}`,
+  );
+  const byTier = {};
+  for (const a of unique) byTier[a.tier] = (byTier[a.tier] ?? 0) + 1;
+  console.log('By tier:', byTier);
+  const multi = problems.filter((p) => p.animations.length > 1);
+  if (multi.length) {
+    console.log(
+      `Multi-animation problems: ${multi.map((p) => `${p.id}(${p.animations.length})`).join(', ')}`,
+    );
+  }
+}

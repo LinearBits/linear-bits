@@ -8,7 +8,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -81,6 +80,13 @@ type Mailer interface {
 	Available() bool
 	AppBaseURL() string
 	SendNotification(ctx context.Context, to, title, message, actionURL, actionText, unsubscribeURL string) error
+}
+
+// RichMailer is an optional extension of Mailer that lets the adapter tailor
+// hero art, problem sets, preheaders, and secondary links to each drip step
+// without breaking simpler test doubles.
+type RichMailer interface {
+	SendDrip(ctx context.Context, to, step string, ranCode bool, title, message, actionURL, actionText, unsubscribeURL string) error
 }
 
 // Worker schedules the Learn onboarding drip and delivers due steps.
@@ -316,70 +322,6 @@ func (w *Worker) withSendLock(ctx context.Context, fn func(context.Context)) (ra
 	return true, nil
 }
 
-// sendFailure is what the worker remembers about a recipient it could not reach.
-type sendFailure struct {
-	attempts int
-	retryAt  time.Time
-}
-
-// failureBook remembers recipients whose sends failed. A send that failed for
-// one address (a mailbox the provider refuses) used to be retried on every tick
-// with nothing to stop it, and because a page is the OLDEST due rows, enough of
-// them at the head starved everyone behind. A failed recipient now waits out a
-// doubling delay, and after maxSendAttempts is left alone.
-//
-// It lives in memory: a restart forgives and each recipient gets one more round
-// of attempts. The sent columns stay the only durable record that a mail went
-// out, so nothing here can mark a mail sent that was not. The zero value is
-// ready to use.
-type failureBook struct {
-	mu      sync.Mutex
-	entries map[string]sendFailure
-}
-
-func failureKey(step, profileID string) string { return step + ":" + profileID }
-
-// held lists the profiles of step that this pass must leave out of its page:
-// those still waiting out a retry delay and those given up on. The slice is never
-// nil, because the query treats a NULL array as excluding every row.
-func (b *failureBook) held(step string, now time.Time) []string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	held := []string{}
-	prefix := step + ":"
-	for key, failure := range b.entries {
-		if !strings.HasPrefix(key, prefix) {
-			continue
-		}
-		if failure.attempts >= maxSendAttempts || failure.retryAt.After(now) {
-			held = append(held, strings.TrimPrefix(key, prefix))
-		}
-	}
-	return held
-}
-
-// failed records one more failed send and reports how many there have been and
-// whether the recipient is now given up on.
-func (b *failureBook) failed(step, profileID string, now time.Time) (attempts int, givenUp bool) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if b.entries == nil {
-		b.entries = map[string]sendFailure{}
-	}
-	key := failureKey(step, profileID)
-	failure := b.entries[key]
-	failure.attempts++
-	failure.retryAt = now.Add(retryDelay(failure.attempts))
-	b.entries[key] = failure
-	return failure.attempts, failure.attempts >= maxSendAttempts
-}
-
-func (b *failureBook) delivered(step, profileID string) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	delete(b.entries, failureKey(step, profileID))
-}
-
 // retryDelay is how long to wait after the attempt-th failure: two ticks, then
 // doubling, capped at maxRetryDelay. The first delay must outlast the NEXT tick,
 // or a failed row is back at the head of the very next page and the rows behind
@@ -463,7 +405,7 @@ where d.%s is null
   and d.%s is not null
   and d.%s <= $1
   and d.%s > $3
-  and d.profile_id::text <> all(coalesce($2::text[], '{}'::text[]))
+  and d.profile_id <> all(coalesce($2::uuid[], '{}'::uuid[]))
   and not p.is_anonymous and p.account_status = 'active'
   and nullif(btrim(p.email), '') is not null
   %s
@@ -523,8 +465,14 @@ func (w *Worker) deliver(
 				continue
 			}
 		}
-		if err := w.mail.SendNotification(ctx, rec.Email, title, message, actionURL, actionText, unsubscribe); err != nil {
-			w.noteSendFailure(ctx, step, rec.ProfileID, now, err)
+		var sendErr error
+		if rich, ok := w.mail.(RichMailer); ok {
+			sendErr = rich.SendDrip(ctx, rec.Email, step, rec.RanCode, title, message, actionURL, actionText, unsubscribe)
+		} else {
+			sendErr = w.mail.SendNotification(ctx, rec.Email, title, message, actionURL, actionText, unsubscribe)
+		}
+		if sendErr != nil {
+			w.noteSendFailure(ctx, step, rec.ProfileID, now, sendErr)
 			continue
 		}
 		w.failures.delivered(step, rec.ProfileID)
@@ -560,42 +508,45 @@ func dripCopy(step, displayName string, ranCode bool) (title, message, path, act
 		if ranCode {
 			return "A week in: keep the runs coming",
 				greeting + "\n\n" +
-					"You have tried running code against the tests. Keep practicing with browser-local JavaScript on supported problems.\n\n" +
+					"You have already tested code against the suite — **that active feedback loop is where real interview confidence comes from.** Keep practicing with browser-local JavaScript on supported problems.\n\n" +
 					"Pro includes a daily allowance for hosted runs and verified submissions, plus a separate allowance for hosted debugging. See current allowances on Pricing.",
 				mail.WithCampaign("/pricing", mail.EmailDripCampaign),
 				"Compare Free and Pro"
 		}
 		return "A week in: try one run",
 			greeting + "\n\n" +
-				"Try browser-local JavaScript on a supported problem. Choose an approach and test your solution.\n\n- Clarify the inputs and constraints.\n- Test an edge case.\n- Explain time and space complexity as you would to an interviewer.",
+				"Reading a solution feels productive, **running your own code against edge cases is what makes it stick.** Try browser-local JavaScript on a supported problem — zero install, instant feedback.\n\n- **Clarify the inputs** and constraints first.\n- **Test an edge case** before reading the reference.\n- **Explain time and space complexity** as you would to an interviewer.",
 			mail.WithCampaign("/learn/problems", mail.EmailDripCampaign),
 			"Run your first problem"
 	case "day14":
 		if ranCode {
 			return "Two weeks in: explain your solution with confidence",
 				greeting + "\n\n" +
-					"Practice the full interview conversation: explain your approach, write the solution, test edge cases, and discuss the trade-offs.\n\n" +
+					"Strong candidates do more than pass test cases — **they narrate the invariant, catch edge cases early, and compare trade-offs calmly.**\n\n" +
 					"Pro adds hosted verification and debugging for the supported languages. Compare the current allowances on Pricing.",
 				mail.WithCampaign("/pricing", mail.EmailDripCampaign),
 				"Compare Free and Pro"
 		}
 		return "Two weeks in: your next coding challenge",
 			greeting + "\n\n" +
-				"Build confidence one problem at a time. Start with the requirements, write a solution, then run it against the tests. Use the practice set below to choose your next topic.",
+				"Build confidence **one focused problem at a time.** Start with the requirements, watch a quick visual replay if you want the intuition, write a solution, then run it against the tests.",
 			mail.WithCampaign("/learn/problems", mail.EmailDripCampaign),
 			"Choose a practice problem"
 	case "timeline":
 		return "Keep your progress through your interview window",
 			greeting + "\n\n" +
 				"Your Free account saves practice across visits and supports browser-local JavaScript on supported problems.\n\n" +
-				"If you need hosted runs, verified submissions, or more live collaboration for your interview prep, compare weekly, monthly, and yearly Pro on Pricing.",
+				"If you need **hosted runs, verified submissions, or more live collaboration** for your interview prep, compare weekly, monthly, and yearly Pro on Pricing.",
 			mail.WithCampaign("/pricing", mail.EmailDripCampaign),
 			"Compare Free and Pro"
 	default:
 		return "Your next interview practice session",
 			greeting + "\n\n" +
-				"Pick a problem below and work through it like a technical interview. " +
-				"\n\n- Ask clarifying questions.\n- Compare a simple approach with an efficient one.\n- Walk the interviewer through your tests and complexity.\n\nCareer step: choose a target role and connect this practice to a skill in its job description.",
+				"Pick one problem below and **work through it like a live technical interview:**\n\n" +
+				"- **Ask clarifying questions** about inputs and bounds.\n" +
+				"- **Compare a simple approach** with an efficient one.\n" +
+				"- **Walk the interviewer** through your tests and complexity.\n\n" +
+				"**Career step:** choose a target role and connect this practice to a skill in its job description.",
 			mail.WithCampaign("/learn/problems", mail.EmailDripCampaign),
 			"Explore practice problems"
 	}
@@ -634,7 +585,7 @@ where o.profile_id is null
   and not p.is_anonymous and p.account_status = 'active'
   and nullif(btrim(p.email), '') is not null
   `+verifiedRecipientSQL+notOptedOutSQL+`
-  and p.id::text <> all(coalesce($3::text[], '{}'::text[]))
+  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
   and p.current_period_end is not null
   and p.current_period_end - interval '2 days' <= $1
   and p.current_period_end > $1

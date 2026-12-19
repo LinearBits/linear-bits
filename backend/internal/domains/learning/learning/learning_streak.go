@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -107,7 +108,9 @@ func streakFromDays(days, freezes []time.Time, today time.Time) (current, best i
 }
 
 // streakFreezeAllowance is the learner's monthly freeze allowance and the
-// source a freeze they spend is recorded under.
+// source a freeze they spend is recorded under. Reads the DB-driven
+// `streak_freezes` meter when configured, falling back to 1 (Free/Starter) or
+// 4 (Pro) if the registry predates the meter rule.
 func (h *Handler) streakFreezeAllowance(ctx context.Context, p *identitykit.Profile) (int, string, error) {
 	if h.engine == nil {
 		return freeMonthlyStreakFreezes, "starter", nil
@@ -116,8 +119,22 @@ func (h *Handler) streakFreezeAllowance(ctx context.Context, p *identitykit.Prof
 	if err != nil {
 		return 0, "", err
 	}
-	if resolved != nil && (resolved.EffectivePlan == "pro" || p.HasStaffEntitlements()) {
-		return paidMonthlyStreakFreezes, "pro_monthly", nil
+	if resolved != nil {
+		if lim, ok := resolved.Limits[entitlementkit.MeterStreakFreezes]; ok {
+			if lim == entitlementkit.Unlimited {
+				return 31, "pro_monthly", nil
+			}
+			if lim >= 0 {
+				source := "starter"
+				if resolved.EffectivePlan == "pro" || p.HasStaffEntitlements() || lim > freeMonthlyStreakFreezes {
+					source = "pro_monthly"
+				}
+				return lim, source, nil
+			}
+		}
+		if resolved.EffectivePlan == "pro" || p.HasStaffEntitlements() {
+			return paidMonthlyStreakFreezes, "pro_monthly", nil
+		}
 	}
 	return freeMonthlyStreakFreezes, "starter", nil
 }

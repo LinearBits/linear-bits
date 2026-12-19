@@ -1,8 +1,4 @@
-export {
-  ReactCanvasSurface,
-  canvasifyPlugin,
-  makeAlgorithmCanvasView,
-} from './AlgorithmCanvas';
+export { ReactCanvasSurface, canvasifyPlugin, makeAlgorithmCanvasView } from './AlgorithmCanvas';
 export { isAlgorithmCanvasView, markAlgorithmCanvasView } from './marker';
 export {
   deriveAlgorithmScene,

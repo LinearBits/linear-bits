@@ -109,7 +109,8 @@ function computePreferredLayout(meta: AlgorithmCanvasMeta): AlgorithmScene['layo
       : 'sequence';
   }
   if (category === 'streams-io') {
-    return words('tree', 'trie', 'heap') || includes('kth largest', 'median in stream', 'merge k sorted')
+    return words('tree', 'trie', 'heap') ||
+      includes('kth largest', 'median in stream', 'merge k sorted')
       ? 'tree'
       : 'sequence';
   }
@@ -117,7 +118,11 @@ function computePreferredLayout(meta: AlgorithmCanvasMeta): AlgorithmScene['layo
     if (includes('detect squares')) return 'geometry';
     if (includes('lru cache')) return 'list';
     if (includes('meeting room')) return 'timeline';
-    if (words('tree', 'trie', 'heap', 'dictionary') || includes('server', 'stock price fluctuation')) return 'tree';
+    if (
+      words('tree', 'trie', 'heap', 'dictionary') ||
+      includes('server', 'stock price fluctuation')
+    )
+      return 'tree';
     return 'sequence';
   }
   if (includes('interval', 'meeting', 'calendar', 'range module', 'skyline', 'painted area')) {
@@ -166,7 +171,6 @@ function computePreferredLayout(meta: AlgorithmCanvasMeta): AlgorithmScene['layo
   return 'sequence';
 }
 
-
 export function deriveAlgorithmScene(
   meta: AlgorithmCanvasMeta,
   stateValue: unknown,
@@ -212,7 +216,8 @@ export function deriveAlgorithmScene(
   }
   if (preferred === 'list') {
     return (
-      linkedStructureScene(meta, state, moveType) ?? frameStructureScene(meta, state, moveType, 'list')
+      linkedStructureScene(meta, state, moveType) ??
+      frameStructureScene(meta, state, moveType, 'list')
     );
   }
   if (preferred === 'timeline') {
@@ -223,7 +228,10 @@ export function deriveAlgorithmScene(
     );
   }
   if (preferred === 'recursion') {
-    return recursionScene(meta, state, moveType) ?? frameStructureScene(meta, state, moveType, 'recursion');
+    return (
+      recursionScene(meta, state, moveType) ??
+      frameStructureScene(meta, state, moveType, 'recursion')
+    );
   }
   if (preferred === 'geometry') {
     return (

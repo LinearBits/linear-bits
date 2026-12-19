@@ -161,7 +161,11 @@ function View({ frame }: PluginViewProps<KahnState>) {
         <RailStat k="processed" v={`${s.processed} / ${s.adj.length}`} />
       </RailGroup>
       {s.cycle !== null && (
-        <RailResult label="cycle?" value={s.cycle ? 'true' : 'false'} tone={s.cycle ? 'good' : 'bad'} />
+        <RailResult
+          label="cycle?"
+          value={s.cycle ? 'true' : 'false'}
+          tone={s.cycle ? 'good' : 'bad'}
+        />
       )}
     </>
   );

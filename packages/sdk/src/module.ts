@@ -484,7 +484,10 @@ export interface ModuleNotificationEvent {
 export interface PlatformEventMap {
   'route.changed': { readonly route: string; readonly path: string };
   'viewer.changed': { readonly signedIn: boolean };
-  'workspace.changed': { readonly tenantId: string | null; readonly companyId?: string | undefined };
+  'workspace.changed': {
+    readonly tenantId: string | null;
+    readonly companyId?: string | undefined;
+  };
   'problem.opened': { readonly problemId: string; readonly courseId?: string | null | undefined };
   'problem.solved': { readonly problemId: string };
   'lesson.completed': { readonly lessonId: string; readonly courseId?: string | null | undefined };
@@ -527,7 +530,10 @@ export interface ModuleLanguageAdapter {
   readonly featureFlag?: string | undefined;
   readonly loadLanguageSupport: () => Promise<unknown>;
   readonly executeScratch?:
-    | ((source: string, stdin?: string) => Promise<{ readonly stdout: string; readonly stderr: string; readonly ok: boolean }>)
+    | ((
+        source: string,
+        stdin?: string,
+      ) => Promise<{ readonly stdout: string; readonly stderr: string; readonly ok: boolean }>)
     | undefined;
 }
 

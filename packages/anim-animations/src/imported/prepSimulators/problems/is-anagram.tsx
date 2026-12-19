@@ -159,7 +159,8 @@ function View({ frame, previousFrame }: PluginViewProps<AnagramState>) {
       if (s.result === true) tone = 'good';
       else if (lenFail) tone = index >= shorter ? 'bad' : 'dim';
       else if (failKey !== null) tone = c === failKey ? 'bad' : 'dim';
-      else if (checking) tone = c === s.checkKey ? 'look' : keys.indexOf(c) < checkAt ? 'dim' : 'mem';
+      else if (checking)
+        tone = c === s.checkKey ? 'look' : keys.indexOf(c) < checkAt ? 'dim' : 'mem';
       else if (tallying) tone = index === s.i ? 'now' : index < s.i! ? 'mem' : '';
       return {
         value: c,
@@ -233,12 +234,24 @@ function View({ frame, previousFrame }: PluginViewProps<AnagramState>) {
         {
           k: 'anagram',
           v: s.result === null ? '…' : String(s.result),
-          ...(s.result === true ? { tone: 'yes' as const } : s.result === false ? { tone: 'no' as const } : {}),
+          ...(s.result === true
+            ? { tone: 'yes' as const }
+            : s.result === false
+              ? { tone: 'no' as const }
+              : {}),
         },
       ]}
     >
-      <HashRow label="s ++" cells={lane(s.s, '+1')} pointers={[{ at: tallying ? s.i : null, label: 'i' }]} />
-      <HashRow label="t −−" cells={lane(s.t, '−1')} pointers={[{ at: tallying ? s.i : null, label: 'i' }]} />
+      <HashRow
+        label="s ++"
+        cells={lane(s.s, '+1')}
+        pointers={[{ at: tallying ? s.i : null, label: 'i' }]}
+      />
+      <HashRow
+        label="t −−"
+        cells={lane(s.t, '−1')}
+        pointers={[{ at: tallying ? s.i : null, label: 'i' }]}
+      />
       <MapShelf
         label="tally"
         kv="char → s − t"
@@ -270,15 +283,6 @@ function Inspector({ frame }: InspectorProps<AnagramState>) {
 
 export const manifestId = 'prep-strings-is-anagram';
 export const title = 'Is anagram';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-is-anagram');
 export const simulator: ProblemSimulator = {

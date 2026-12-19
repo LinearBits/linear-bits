@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Bug, ChevronDown, ChevronRight, Download, Loader2, RefreshCw } from 'lucide-react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { StatusCode } from '@linearbits/design/ui/TelemetryPrimitives';
 import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
@@ -7,7 +8,7 @@ import { stampedTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
-import { AdminDisclosure, InfoButton } from '@admin/shell/InfoPopover';
+import { AdminDisclosure, AdminJsonDisclosure, InfoButton } from '@admin/shell/InfoPopover';
 import {
   btnCls,
   Field,
@@ -723,9 +724,10 @@ function LatestReport({ latest, count }: { latest: ClientErrorReport; count: num
         {latest.url || 'no url'}
       </p>
       {latest.stack ? (
-        <pre className="max-h-40 overflow-auto rounded bg-[color:color-mix(in_srgb,var(--surface-2)_60%,transparent)] p-1.5 text-[10px] leading-4 text-ink2">
-          {latest.symbolicatedStack || latest.stack}
-        </pre>
+        <CodeBlock
+          code={latest.symbolicatedStack || latest.stack}
+          preClassName="max-h-40 overflow-auto p-1.5 text-[10px] leading-4"
+        />
       ) : (
         <p className="text-[11px] text-ink3">No stack captured.</p>
       )}
@@ -857,18 +859,15 @@ function ClientErrorDetail({
               ]}
             />
             {latest.stack ? (
-              <pre className="max-h-64 overflow-auto rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_60%,transparent)] p-2 text-[10px] leading-4 text-ink2">
-                {latest.symbolicatedStack || latest.stack}
-              </pre>
+              <CodeBlock
+                code={latest.symbolicatedStack || latest.stack}
+                preClassName="max-h-64 overflow-auto p-2 text-[10px] leading-4"
+              />
             ) : (
               <p className="text-[11px] text-ink3">No stack captured.</p>
             )}
             {Object.keys(extras).length > 0 ? (
-              <AdminDisclosure summary="Tags and extra fields">
-                <pre className="max-h-48 overflow-auto rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_60%,transparent)] p-2 text-[10px] leading-4 text-ink2">
-                  {JSON.stringify(extras, null, 2)}
-                </pre>
-              </AdminDisclosure>
+              <AdminJsonDisclosure summary="Tags and extra fields" value={extras} />
             ) : null}
             {reports.length > 1 ? (
               <AdminDisclosure summary={`${reports.length} recent reports`}>

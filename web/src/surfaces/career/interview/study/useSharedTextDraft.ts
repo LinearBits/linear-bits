@@ -59,8 +59,10 @@ export function useSharedTextDraft<T extends SharedTextElement = HTMLTextAreaEle
     if (!dirty.current) return;
     dirty.current = false;
     const merged = mergeTextEdits(baseRef.current, draftRef.current, valueRef.current);
-    // Until the merged text is adopted, the field keeps editing its own draft.
-    baseRef.current = draftRef.current;
+    // Align base and draft to the merged text so concurrent remote edits do not snap back.
+    baseRef.current = merged;
+    draftRef.current = merged;
+    setDraft(merged);
     commitRef.current(merged);
     setFlushed((count) => count + 1);
   }, []);

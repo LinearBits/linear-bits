@@ -166,15 +166,6 @@ function Inspector({ frame }: InspectorProps<KthLargestState>) {
 export const manifestId = 'prep-trees-find-kth-largest-in-bst';
 export const title = 'Find Kth largest in BST';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -227,14 +218,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'The walk stops after k counts, and the call stack follows the height. What is the cost?',
+    prompt:
+      'The walk stops after k counts, and the call stack follows the height. What is the cost?',
     choices: [
       { label: 'O(h+k) time and O(h) space', correct: true },
       { label: 'O(h) time and O(1) space — every node is visited with no stack' },
       { label: 'O(h+k) time and O(n) space — the whole descending list is stored' },
       { label: 'O(n log n) time and O(n) space — the values are copied and sorted' },
     ],
-    explain: 'Only the path to the kth descending node is walked, and that path fits in O(h) stack space.',
+    explain:
+      'Only the path to the kth descending node is walked, and that path fits in O(h) stack space.',
   },
 ];
 export const simulator: ProblemSimulator = {

@@ -31,11 +31,7 @@
 }
 
 .lesson-editor .codex-editor {
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
   color: var(--le-ink);
 }
 

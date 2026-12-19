@@ -6,10 +6,7 @@
   "description": "Enter the foyer, walk into the Ripple Gallery, and explore Gigabyte’s hedge maze one BFS wave at a time.",
   "atmosphere": {
     "background": "#d6e3df",
-    "fog": [
-      3.4,
-      7.5
-    ],
+    "fog": [3.4, 7.5],
     "daylight": "afternoon"
   },
   "floors": [
@@ -32,12 +29,7 @@
           "locusId": "graph-manor-bfs-shortest-reach",
           "name": "The Ripple Gallery",
           "archetype": "gallery",
-          "windowlessSides": [
-            "north",
-            "east",
-            "south",
-            "west"
-          ],
+          "windowlessSides": ["north", "east", "south", "west"],
           "plinth": false,
           "column": 0,
           "row": 0
@@ -80,11 +72,7 @@
       "archetype": "hall",
       "floorId": "graph-manor-ground",
       "floor": "Graph Manor",
-      "position": [
-        0,
-        0,
-        3.3
-      ]
+      "position": [0, 0, 3.3]
     },
     {
       "id": "graph-manor-bfs-shortest-reach",
@@ -140,11 +128,7 @@
       "archetype": "gallery",
       "floorId": "graph-manor-ground",
       "floor": "Graph Manor",
-      "position": [
-        0,
-        0,
-        -3.3
-      ]
+      "position": [0, 0, -3.3]
     }
   ],
   "contentVersion": "graph-manor-v1",
@@ -163,9 +147,7 @@
       "side": "south",
       "column": 0
     },
-    "cutawaySides": [
-      "south"
-    ],
+    "cutawaySides": ["south"],
     "roof": {
       "style": "hip",
       "rise": 2.1,

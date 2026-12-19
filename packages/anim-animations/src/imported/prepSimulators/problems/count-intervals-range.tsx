@@ -205,21 +205,16 @@ function Inspector({ frame }: InspectorProps<CountRangeState>) {
 export const manifestId = 'prep-intervals-count-intervals-range';
 export const title = 'Count intervals range';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
     prompt: 'The intervals are [1,3] [2,6] [8,10] [9,11]. How many integers are covered?',
     choices: [
-      { label: '10. [1,3] and [2,6] become [1,6], then [8,10] and [9,11] become [8,11]', correct: true },
+      {
+        label: '10. [1,3] and [2,6] become [1,6], then [8,10] and [9,11] become [8,11]',
+        correct: true,
+      },
       { label: '14. Each interval length is added, including the overlap' },
       { label: '4. Only the gaps between intervals are counted' },
       { label: '11. The covered set runs from 1 through 11 with no gap' },
@@ -236,7 +231,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '6 only. A later overlap is discarded' },
       { label: '4 for [8,11], forgetting the first group' },
     ],
-    explain: 'Each finished group contributes end - start + 1 once. [9,11] extends 10 to 11 before that addition.',
+    explain:
+      'Each finished group contributes end - start + 1 once. [9,11] extends 10 to 11 before that addition.',
   },
   {
     id: 'medium-core',
@@ -248,19 +244,25 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'No, and [2,6] should have stayed separate because it only overlaps' },
       { label: 'The sweep is finished. Two intervals are the whole input' },
     ],
-    explain: 'A neighbor joins only when its start is at most one past the running end. 8 is two past 6.',
+    explain:
+      'A neighbor joins only when its start is at most one past the running end. 8 is two past 6.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The intervals are [5,5] [1,6] [2,3] [10,12], and each length is added. What is missed?',
+    prompt:
+      'The intervals are [5,5] [1,6] [2,3] [10,12], and each length is added. What is missed?',
     choices: [
-      { label: 'After sorting, [1,6] absorbs [2,3] and [5,5]; [10,12] adds 3 -> total 9', correct: true },
+      {
+        label: 'After sorting, [1,6] absorbs [2,3] and [5,5]; [10,12] adds 3 -> total 9',
+        correct: true,
+      },
       { label: 'Nothing. The lengths 1 + 6 + 2 + 3 = 12 are the covered count' },
       { label: 'The scan can open on [5,5] and still cover 1 through 6' },
       { label: '[10,12] should be discarded because it follows a nested span' },
     ],
-    explain: 'Sort by start first. A span that ends inside the open group does not extend it and is not counted twice.',
+    explain:
+      'Sort by start first. A span that ends inside the open group does not extend it and is not counted twice.',
   },
   {
     id: 'hard-complexity',

@@ -30,9 +30,13 @@ export const bundle: PracticeBundle = {
     {
       id: 'medium-core',
       difficulty: 'Medium',
-      prompt: 'A 1D row places the weight-1 value-1 item while scanning capacity left to right. What breaks?',
+      prompt:
+        'A 1D row places the weight-1 value-1 item while scanning capacity left to right. What breaks?',
       choices: [
-        { label: 'Later cells read the value just written, so the item is counted again', correct: true },
+        {
+          label: 'Later cells read the value just written, so the item is counted again',
+          correct: true,
+        },
         { label: 'The row stays all zeros' },
         { label: 'Only capacity 0 changes' },
         { label: 'The scan is the same as reading the previous row' },
@@ -42,7 +46,8 @@ export const bundle: PracticeBundle = {
     {
       id: 'hard-pitfall',
       difficulty: 'Hard',
-      prompt: 'Weights 1 and 0, values 5 and 7, capacity 1. A search stops when the bag is full. What is lost?',
+      prompt:
+        'Weights 1 and 0, values 5 and 7, capacity 1. A search stops when the bag is full. What is lost?',
       choices: [
         { label: 'The weight-0 item. Both fit, so the answer is 12, not 7', correct: true },
         { label: 'Nothing. A full bag cannot take another item' },

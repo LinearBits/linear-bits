@@ -12,6 +12,7 @@
     "packages/*",
     "extensions/*"
   ],
+  "packageManager": "npm@11.17.0",
   "engines": {
     "node": "24.19.0"
   },
@@ -95,6 +96,20 @@
     "contributor:check": "node scripts/contributor-preflight.mjs",
     "source-export:prepare-repo": "node scripts/source-export-push.mjs",
     "check:retired-hosts": "node scripts/check-retired-hosts.mjs && node --test scripts/check-retired-hosts.test.mjs",
+    "check:case-hazards": "node scripts/check-case-hazards.mjs && node --test scripts/check-case-hazards.test.mjs",
+    "check:workspace-deps": "node scripts/check-workspace-deps.mjs && node --test scripts/check-workspace-deps.test.mjs",
+    "gen:route-requirements": "node scripts/gen-route-requirements.mjs",
+    "check:route-requirements": "node scripts/gen-route-requirements.mjs --check",
+    "check:openapi": "node scripts/check-openapi-drift.mjs",
+    "oxlint": "oxlint -c oxlint.config.mjs web/src packages",
+    "lint:ratchet": "node packages/arch-tools/src/gates/ratchet-rules.mjs --metadata .github/oxlint-rule-baselines.json --rules-file packages/oxlint-config/ratchet-rules.json --oxlint-bin node_modules/.bin/oxlint --oxlint-args \"-c oxlint.config.mjs web/src packages\"",
+    "lint:ratchet:erp": "node packages/arch-tools/src/gates/ratchet-rules.mjs --cwd ../linear-erp --metadata ../linear-erp/.github/oxlint-rule-baselines.json --rules-file packages/oxlint-config/ratchet-rules.json --oxlint-bin \"$PWD/node_modules/.bin/oxlint\" --oxlint-args \"-c oxlint.config.mjs web\"",
+    "lint:ratchet:jobs": "node packages/arch-tools/src/gates/ratchet-rules.mjs --cwd ../linear-job --metadata ../linear-job/.github/oxlint-rule-baselines.json --rules-file packages/oxlint-config/ratchet-rules.json --oxlint-bin \"$PWD/node_modules/.bin/oxlint\" --oxlint-args \"-c oxlint.config.mjs web\"",
+    "format": "ROOT=\"$PWD\" && oxfmt -c .oxfmtrc.jsonc web/src packages && (cd ../linear-erp && \"$ROOT/node_modules/.bin/oxfmt\" -c .oxfmtrc.jsonc web) && (cd ../linear-job && \"$ROOT/node_modules/.bin/oxfmt\" -c .oxfmtrc.jsonc web)",
+    "format:check": "ROOT=\"$PWD\" && oxfmt -c .oxfmtrc.jsonc --check web/src packages && (cd ../linear-erp && \"$ROOT/node_modules/.bin/oxfmt\" -c .oxfmtrc.jsonc --check web) && (cd ../linear-job && \"$ROOT/node_modules/.bin/oxfmt\" -c .oxfmtrc.jsonc --check web)",
+    "turbo:build": "turbo run build",
+    "turbo:typecheck": "turbo run typecheck",
+    "turbo:lint": "turbo run lint",
     "smoke:anim": "echo 'Animations ship inside Learn. Use the Learn checks.'",
     "sync:content": "npm --workspace @linear-anim/animations run build:manifest && npm --prefix web run build-plugin-meta",
     "new-migration": "node scripts/scaffold/new-migration.mjs",
@@ -106,8 +121,12 @@
     "@linearbits/credentials-contracts": "*"
   },
   "devDependencies": {
+    "@linearbits/arch-tools": "*",
     "@vitest/coverage-v8": "^4.1.12",
+    "msw": "2.15.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "railway": "3.22.0",
-    "@linearbits/arch-tools": "*"
+    "turbo": "2.11.17"
   }
 }

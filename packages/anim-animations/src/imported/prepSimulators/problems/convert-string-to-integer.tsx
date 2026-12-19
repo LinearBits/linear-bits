@@ -154,13 +154,7 @@ function record({ s }: AtoiInput): Frame<AtoiState>[] {
       : i < n
         ? `'${chars[i]!}' at index ${i} is not a digit, so the number ends here. Apply the sign to get the final answer ${answer}.`
         : `The string ends here. Apply the sign to get the final answer ${answer}.`;
-  emit(
-    'DONE',
-    `return ${answer}`,
-    stop,
-    { i, answer, done: true },
-    'good',
-  );
+  emit('DONE', `return ${answer}`, stop, { i, answer, done: true }, 'good');
   return frames;
 }
 
@@ -227,14 +221,6 @@ function Inspector({ frame }: InspectorProps<AtoiState>) {
 export const manifestId = 'prep-math-convert-string-to-integer';
 export const title = 'Convert string to integer';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -246,7 +232,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '0. A leading zero ends the number' },
       { label: '-34. A leading zero is an octal prefix' },
     ],
-    explain: 'Spaces and one sign come first. Digits include the zero. The sign is applied at the end.',
+    explain:
+      'Spaces and one sign come first. Digits include the zero. The sign is applied at the end.',
   },
   {
     id: 'easy-goal',
@@ -258,43 +245,54 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Skip the zero and return -4' },
       { label: 'Fold 4 and 2 but drop the sign, returning 42' },
     ],
-    explain: 'Each digit does accumulator * 10 + digit. Zero is a digit, and the sign is applied after the digits end.',
+    explain:
+      'Each digit does accumulator * 10 + digit. Zero is a digit, and the sign is applied after the digits end.',
   },
   {
     id: 'medium-core',
     difficulty: 'Medium',
     prompt: 'Just after the minus in "   -042", what is true?',
     choices: [
-      { label: 'The sign is negative, the accumulator is 0, and the next character is 0', correct: true },
+      {
+        label: 'The sign is negative, the accumulator is 0, and the next character is 0',
+        correct: true,
+      },
       { label: 'The parse has already returned -42' },
       { label: 'The spaces were dropped, so the minus was never read' },
       { label: 'The zero digit is already the final answer' },
     ],
-    explain: 'The sign is recorded before any digit. The accumulator stays 0 until a digit is folded in.',
+    explain:
+      'The sign is recorded before any digit. The accumulator stays 0 until a digit is folded in.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
     prompt: 'The text is "91283472332". What is missed if every digit is folded?',
     choices: [
-      { label: 'Clamp to 2147483647 and -2147483648; "words and 987" stops and returns 0', correct: true },
+      {
+        label: 'Clamp to 2147483647 and -2147483648; "words and 987" stops and returns 0',
+        correct: true,
+      },
       { label: 'Nothing. Wrap past the limit and keep every digit' },
       { label: 'Only positive overflow clamps, so the negative twin stays exact' },
       { label: '"words and 987" should return 987' },
     ],
-    explain: 'The guard fires before the next digit is folded. A letter before any digit means no number was read.',
+    explain:
+      'The guard fires before the next digit is folded. A letter before any digit means no number was read.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each character is visited at most once, and only the accumulator is kept. What is the cost?',
+    prompt:
+      'Each character is visited at most once, and only the accumulator is kept. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n^2) time and O(1) space — the text is retried after every digit' },
       { label: 'O(n) time and O(n) space — every prefix is stored' },
       { label: 'O(1) time and O(1) space — overflow makes the length irrelevant' },
     ],
-    explain: 'The scan stops at the first non-digit or at the clamp. The accumulator is a single value.',
+    explain:
+      'The scan stops at the first non-digit or at the clamp. The accumulator is a single value.',
   },
 ];
 export const simulator: ProblemSimulator = {

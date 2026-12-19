@@ -287,7 +287,14 @@ function View({ frame }: PluginViewProps<BiState>) {
           const d = s.depth[node];
           if (d === undefined || d <= 0) return null;
           const tag = s.side[node] === 2 ? 'end' : 'step';
-          const tone = node === s.meet ? 'good' : next.has(node) ? 'warn' : front.has(node) ? 'accent' : 'muted';
+          const tone =
+            node === s.meet
+              ? 'good'
+              : next.has(node)
+                ? 'warn'
+                : front.has(node)
+                  ? 'accent'
+                  : 'muted';
           return { text: `${tag} ${d}`, tone };
         }}
         label={(node) => s.labels[node]!}
@@ -303,7 +310,8 @@ function View({ frame }: PluginViewProps<BiState>) {
 function Inspector({ frame }: InspectorProps<BiState>) {
   if (!frame) return <VizEmpty />;
   const s = frame.state;
-  const names = (nodes: number[]) => (nodes.length ? `{${nodes.map((v) => s.labels[v]).join(', ')}}` : '∅');
+  const names = (nodes: number[]) =>
+    nodes.length ? `{${nodes.map((v) => s.labels[v]).join(', ')}}` : '∅';
   return (
     <VizInspector>
       <VizStatRow k="current" v={s.active !== null ? s.labels[s.active] : '—'} />

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ArrowLeft, Check, Copy, Eye, Gamepad2, KeyRound, Loader2, Wrench } from 'lucide-react';
 import { PageStack } from '@linearbits/sdk/ui';
 import { announce, focusRing } from '@linearbits/sdk/ui';
+import { copyText } from '@/platform/clipboard';
 import { cn } from '../../lib/utils/cn';
 import { useGamesNav } from '../../lib/navigation/GamesNav';
 import { readLobbyPlayerName, writeLobbyPlayerName } from '../../store/games/lobbyPrefs';
@@ -112,17 +113,8 @@ export function Lobby({
       markCopiedCode();
       announce(t.lobby.codeCopied);
     };
-    try {
-      await navigator.clipboard.writeText(nav.roomUrl(code));
-      copied();
-    } catch {
-      try {
-        await navigator.clipboard.writeText(code);
-        copied();
-      } catch {
-        // ignore clipboard failures
-      }
-    }
+    if (await copyText(nav.roomUrl(code))) copied();
+    else if (await copyText(code)) copied();
   };
 
   const joinRoom = async (asSpectator = false) => {

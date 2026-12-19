@@ -20,13 +20,19 @@ it('returns the authored hit index and -1 miss for both binary search implementa
     for (const [index, answer] of [5, -1].entries()) {
       const input = plugin.inputs[index]!;
       const frames = plugin.record(input.value);
-      expect(frames[frames.length - 1]?.state.found ?? -1, `${plugin.meta.id} case ${index + 1}`).toBe(answer);
+      expect(
+        frames[frames.length - 1]?.state.found ?? -1,
+        `${plugin.meta.id} case ${index + 1}`,
+      ).toBe(answer);
     }
   }
 });
 
 it('returns both authored N-Queens boards and rejects n=3', () => {
-  for (const [index, answer] of [[1, 3, 0, 2], [1, 3, 5, 0, 2, 4]].entries()) {
+  for (const [index, answer] of [
+    [1, 3, 0, 2],
+    [1, 3, 5, 0, 2, 4],
+  ].entries()) {
     const input = nQueensPlugin.inputs[index]!;
     const frames = nQueensPlugin.record(input.value);
     expect(frames[frames.length - 1]?.state.queens).toEqual(answer);

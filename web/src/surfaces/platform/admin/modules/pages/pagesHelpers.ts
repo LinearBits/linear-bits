@@ -147,4 +147,10 @@ export const HERO_NOTICE =
   'The landing hero points at this page — the public homepage hero band goes blank until Config points somewhere else.';
 
 export type PageOperation =
-  'refresh' | 'open' | 'create' | 'save' | 'publish' | 'unpublish' | 'delete';
+  | 'refresh'
+  | 'open'
+  | 'create'
+  | 'save'
+  | 'publish'
+  | 'unpublish'
+  | 'delete';

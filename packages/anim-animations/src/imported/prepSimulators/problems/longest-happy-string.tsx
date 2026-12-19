@@ -213,15 +213,6 @@ function solve(a: number, b: number, c: number): string {
 export const manifestId = 'prep-strings-longest-happy-string';
 export const title = 'Longest Happy String';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-longest-happy-string');
 /**
  * Every happy string of maximum length for these counts. Many answers are valid,

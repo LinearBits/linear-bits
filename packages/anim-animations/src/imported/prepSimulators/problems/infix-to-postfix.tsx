@@ -129,7 +129,13 @@ function View({ frame, compact }: PluginViewProps<InfixState>) {
   const opsItems = s.ops.map((op, i) => {
     const live = i === s.ops.length - 1;
     const kind =
-      live && move === 'PUSH' ? 'good' : live && move === 'POP' ? 'warn' : live ? 'accent' : undefined;
+      live && move === 'PUSH'
+        ? 'good'
+        : live && move === 'POP'
+          ? 'warn'
+          : live
+            ? 'accent'
+            : undefined;
     return { label: op, ...(kind ? { tone: kind as 'accent' | 'good' | 'warn' } : {}) };
   });
 
@@ -174,15 +180,6 @@ function Inspector({ frame }: InspectorProps<InfixState>) {
 
 export const manifestId = 'prep-stacks-queues-infix-to-postfix';
 export const title = 'Infix to postfix';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-stacks-queues-infix-to-postfix');
 export const simulator: ProblemSimulator = {

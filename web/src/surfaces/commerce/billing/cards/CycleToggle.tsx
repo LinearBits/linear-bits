@@ -15,10 +15,10 @@ import './cycleToggle.css';
  * three cards (plus Free) reads as a pricing supermarket, which is the opposite
  * of the premium positioning; one card behind a toggle keeps the page to two.
  *
- * Weekly sits first and is the default on every pricing surface (see
- * `defaultCycle`): one week is the lowest commitment. While a `?promo=` code is
- * parked the surfaces open on monthly instead, because promo codes do not cover
- * weekly. Monthly and yearly follow with their computed savings badges.
+ * Every pricing surface opens on yearly by default (see `defaultCycle`) to
+ * surface the best value and 7-day trial on first paint. While a `?promo=` code
+ * is parked the surfaces open on monthly instead, because promo codes do not
+ * cover weekly. Monthly and weekly stay one click away on the pill.
  */
 export function CycleToggle({
   cycles,

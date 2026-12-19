@@ -232,8 +232,9 @@ type SceneProps = {
   rooms: RoomSceneRooms;
   active: boolean;
   focusObject: boolean;
-  /** Changes with the owner and the room, so a failed renderer is tried again for either. */
+  /** Changes with the owner, the room, and each retry so failed boundaries remount. */
   attempt: string;
+  retryCount: number;
   onReady: (key: string) => void;
   onError: (key: string, failure: SceneFailure) => void;
 };
@@ -350,6 +351,7 @@ function RoomCanvasContent({
   rooms,
   active,
   focusObject,
+  retryCount,
   onReady,
   onError,
   onResourcesReady,
@@ -357,7 +359,7 @@ function RoomCanvasContent({
   const roomKey = `${palace.id}:${room.id}`;
   return (
     <RoomLoadBoundary
-      key={roomKey}
+      key={`${roomKey}|${retryCount}`}
       roomKey={roomKey}
       onError={onError}
       onResourcesReady={onResourcesReady}
@@ -585,10 +587,12 @@ export function RoomScene({
   const sceneId = useId();
   const [readyRoomKey, setReadyRoomKey] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ key: string; failure: SceneFailure } | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [focusedRoomKey, setFocusedRoomKey] = useState<string | null>(null);
   const focusObject = focusedRoomKey === roomKey;
   useEffect(() => setFocusedRoomKey(null), [roomKey]);
   const owner = useRef(Symbol('rooms-3d'));
+  const attachedHostRef = useRef<HTMLDivElement | null>(null);
   const handleReady = useCallback(
     (key: string) => {
       if (canvasPool?.owner !== owner.current) return;
@@ -605,6 +609,7 @@ export function RoomScene({
   const canvasRootClass = classNames.canvasRoot;
   const attachCanvas = useCallback(
     (host: HTMLDivElement | null) => {
+      attachedHostRef.current = host;
       const pool = host ? getCanvasPool() : canvasPool;
       if (!pool) return;
       if (host) {
@@ -619,7 +624,10 @@ export function RoomScene({
   );
 
   useLayoutEffect(() => {
+    if (!attachedHostRef.current) return;
     const pool = getCanvasPool();
+    // Do not let an outgoing scene's prop update steal the canvas from a newer mount.
+    if (pool.owner !== null && pool.owner !== owner.current) return;
     pool.owner = owner.current;
     pool.root.render(
       <PooledCanvas
@@ -629,13 +637,14 @@ export function RoomScene({
           rooms,
           active,
           focusObject,
-          attempt: `${sceneId}|${palace.id}:${room.id}`,
+          attempt: `${sceneId}|${palace.id}:${room.id}|${retryCount}`,
+          retryCount,
           onReady: handleReady,
           onError: handleError,
         }}
       />,
     );
-  }, [room, palace, rooms, active, focusObject, sceneId, handleReady, handleError]);
+  }, [room, palace, rooms, active, focusObject, sceneId, retryCount, handleReady, handleError]);
 
   useLayoutEffect(
     () => () => {
@@ -648,7 +657,6 @@ export function RoomScene({
     [],
   );
 
-  const [retryCount, setRetryCount] = useState(0);
   const failed = failure?.key === roomKey ? failure.failure : null;
   return (
     <div className={classNames.host} ref={attachCanvas} data-retry={retryCount}>

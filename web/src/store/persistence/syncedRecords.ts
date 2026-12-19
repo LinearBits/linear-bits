@@ -49,13 +49,15 @@ import { pushRowsInChunksOrPending, utf8Bytes } from './sync/requestBudget';
  * learner's existing pads would be replaced by the account's empty set on the
  * first load after this shipped.
  */
-interface SyncedRecord {
-  readonly v: unknown;
-  /** Epoch ms of this record's last change, at least 1. */
-  readonly t: number;
-}
-
-type SyncedRecordSet = Readonly<Record<string, SyncedRecord>>;
+import {
+  mergeTimedLists,
+  patchSyncedRecordMap,
+  recordSingleStorageWrite,
+  type SyncedRecordEntry as SyncedRecord,
+  type SyncedRecordMap as SyncedRecordSet,
+  type SyncedRecordPatch,
+} from './syncedRecordsPatch';
+export { mergeTimedLists };
 
 /** Mirrors the server's per-record and per-key caps (synced_records.go). */
 const MAX_RECORD_BYTES = 512 << 10;
@@ -72,8 +74,8 @@ interface SyncedRecordSource {
   write(records: SyncedRecordSet): void;
   /** Sign-out leaves the browser copy alone (pads live under the account's own scope). */
   keepOnReset: boolean;
-  /** `local`: this tab changed records. `loaded`: storage changed under it (another tab, a scope switch). */
-  watch(onLocal: () => void, onLoaded: () => void): void;
+  /** `local`: this tab changed records (optionally naming one changed key). `loaded`: storage changed under it. */
+  watch(onLocal: (patch?: SyncedRecordPatch) => void, onLoaded: () => void): void;
   /** Combine two versions of one record; `newer` has the later time. Default: newer wins. */
   mergeValue?(key: string, newer: unknown, older: unknown): unknown;
 }
@@ -287,8 +289,13 @@ function createRecordCollectionSync(
     },
     onReset: () => {
       deletedElsewhere = new Set();
+      sourceHydrated = false;
     },
   });
+
+  // Tracks whether `store` has been seeded from `source.read()` since boot/reset
+  // so subsequent single-key writes can patch O(1) without rescanning storage.
+  let sourceHydrated = false;
 
   // Starts empty: the first pull (or the first local edit) reads the browser
   // copy, under the account scope it belongs to. Reading at module load would
@@ -302,6 +309,7 @@ function createRecordCollectionSync(
   /** Adopt storage that changed under the store without counting it as an edit. */
   function refreshFromSource(): void {
     const next = source.read();
+    sourceHydrated = true;
     if (sameStamps(next, store.get())) return;
     fromSource = true;
     try {
@@ -314,11 +322,19 @@ function createRecordCollectionSync(
   // These run inside storage events and other stores' emits: a failure here
   // is reported, never thrown into the code that wrote the key.
   source.watch(
-    () => {
+    (patch) => {
       if (writing) return;
       try {
-        const next = source.read();
-        if (sameStamps(next, store.get())) return;
+        let next: SyncedRecordSet | null;
+        if (patch && sourceHydrated) {
+          next = patchSyncedRecordMap(store.get(), patch);
+          if (!next) return;
+        } else {
+          const full = source.read();
+          sourceHydrated = true;
+          if (sameStamps(full, store.get())) return;
+          next = full;
+        }
         fromSource = true;
         try {
           store.set(next);
@@ -344,21 +360,6 @@ function createRecordCollectionSync(
 
 /* ---------------------------------------------------------------- merge helpers */
 
-interface Timed {
-  at: number;
-  id?: unknown;
-}
-
-function isTimedList(value: unknown): value is Timed[] {
-  return (
-    Array.isArray(value) && value.every((entry) => isRecord(entry) && typeof entry.at === 'number')
-  );
-}
-
-function timedIdentity(entry: Timed): string {
-  return typeof entry.id === 'string' ? `id:${entry.id}` : `at:${entry.at}`;
-}
-
 /**
  * Each ring's own cap, as its writer applies it. Pinned to the writers'
  * constants by syncedRecords.test.ts.
@@ -369,22 +370,6 @@ export const SYNCED_RING_LIMITS = {
   lessonRunSnapshots: 3, // lessonRunnerModel.ts SNAPSHOT_LIMIT
   typeAlongHistory: 12, // typeAlongStats.ts HISTORY_LIMIT
 } as const;
-
-/**
- * Union two rings of `{ at }` entries (run history, snapshots, type-along runs),
- * keeping the newer side's copy of a shared entry, its order (newest first or
- * last), and at most `cap` entries.
- */
-export function mergeTimedLists(newer: unknown, older: unknown, cap: number): unknown {
-  if (!isTimedList(newer) || !isTimedList(older)) return newer;
-  const byId = new Map<string, Timed>();
-  for (const entry of older) byId.set(timedIdentity(entry), entry);
-  for (const entry of newer) byId.set(timedIdentity(entry), entry);
-  const sample = newer.length >= 2 ? newer : older;
-  const newestFirst = sample.length >= 2 && sample[0]!.at > sample[sample.length - 1]!.at;
-  const all = [...byId.values()].sort((a, b) => a.at - b.at);
-  return newestFirst ? all.reverse().slice(0, cap) : all.slice(-cap);
-}
 
 /* ------------------------------------------------------- storage-backed sources */
 
@@ -480,24 +465,21 @@ function createStorageCollectionSource(spec: StorageCollectionSpec): SyncedRecor
     writeTimes(times);
   };
 
-  const watch = (onLocal: () => void, onLoaded: () => void): void => {
+  const watch = (onLocal: (patch?: SyncedRecordPatch) => void, onLoaded: () => void): void => {
     onStorageKeyWrite((storageKey) => {
-      if (applying || storageKey === timesKey || !spec.recordKeyFor(storageKey)) return;
-      if (!learningEventQueueIsAccountScope()) return;
-      const storage = safeLocalStorage();
-      let raw: string | null = null;
-      try {
-        raw = storage?.getItem(storageKey) ?? null;
-      } catch {
-        return;
-      }
-      if (lastRaw.has(storageKey) && lastRaw.get(storageKey) === raw) return;
-      lastRaw.set(storageKey, raw);
-      const times = readTimes();
-      if (raw === null) delete times[storageKey];
-      else times[storageKey] = Date.now();
-      writeTimes(times);
-      onLocal();
+      if (applying || storageKey === timesKey || !learningEventQueueIsAccountScope()) return;
+      const recordKey = spec.recordKeyFor(storageKey);
+      if (!recordKey) return;
+      const patch = recordSingleStorageWrite({
+        storage: safeLocalStorage(),
+        storageKey,
+        recordKey,
+        lastRaw,
+        readTimes,
+        writeTimes,
+        stampOf,
+      });
+      if (patch) onLocal(patch);
     });
     if (typeof window === 'undefined') return;
     window.addEventListener('storage', (event) => {

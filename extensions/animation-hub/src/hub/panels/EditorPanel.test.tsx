@@ -54,6 +54,7 @@ vi.mock('../model/HubProvider', () => ({
     dirty: hub.dirty,
     sourceLoading: hub.sourceLoading,
     sourceReadOnly: hub.sourceReadOnly,
+    serverStatus: 'online',
     saving: hub.saving,
     save: hub.save,
     saveConflict: hub.saveConflict,

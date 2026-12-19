@@ -77,7 +77,12 @@ function record({ coins, amount }: CoinInput): Frame<MemoState>[] {
     }
     const hit = known.get(a);
     if (hit !== undefined) {
-      emit('HIT', `memo[${a}]`, `f(${a}) is already in memo: ${show(hit)}. Return it without recursing.`, {});
+      emit(
+        'HIT',
+        `memo[${a}]`,
+        `f(${a}) is already in memo: ${show(hit)}. Return it without recursing.`,
+        {},
+      );
       stack.pop();
       return hit;
     }
@@ -95,7 +100,12 @@ function record({ coins, amount }: CoinInput): Frame<MemoState>[] {
       best = localBest;
       if (c > a) {
         child = null;
-        emit('SKIP', `${c} > ${a}`, `Coin ${c} is bigger than ${a} (${a} − ${c} < 0), so it cannot be the last coin — it gives inf and is skipped.`, {});
+        emit(
+          'SKIP',
+          `${c} > ${a}`,
+          `Coin ${c} is bigger than ${a} (${a} − ${c} < 0), so it cannot be the last coin — it gives inf and is skipped.`,
+          {},
+        );
         continue;
       }
       child = a - c;
@@ -175,8 +185,20 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
   const s = frame.state;
   const type = frame.move.type;
   const values = shown(s.memo);
-  const replaced = useReplacedValues(values, previousFrame ? shown(previousFrame.state.memo) : null);
-  const step = s.answer !== null ? 2 : type === 'STORE' || type === 'HIT' || type === 'BASE' || type === 'BETTER' || type === 'NOGAIN' ? 1 : 0;
+  const replaced = useReplacedValues(
+    values,
+    previousFrame ? shown(previousFrame.state.memo) : null,
+  );
+  const step =
+    s.answer !== null
+      ? 2
+      : type === 'STORE' ||
+          type === 'HIT' ||
+          type === 'BASE' ||
+          type === 'BETTER' ||
+          type === 'NOGAIN'
+        ? 1
+        : 0;
   const story =
     s.answer !== null
       ? s.answer < 0
@@ -230,11 +252,25 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
                         : value === '∞'
                           ? 'is-bad'
                           : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.k} label="a" />
-        <Hopper at={s.child} label={s.coin === null ? 'a−c' : `a−${s.coin}`} tone="good" side="left" />
+        <Hopper
+          at={s.child}
+          label={s.coin === null ? 'a−c' : `a−${s.coin}`}
+          tone="good"
+          side="left"
+        />
       </Track>
       <div className="ac-chips" aria-label="call stack">
         <em>calls</em>
@@ -263,7 +299,10 @@ function Inspector({ frame }: InspectorProps<MemoState>) {
       <VizStatRow k="best so far" v={show(s.best)} />
       <VizStatRow k="open calls" v={s.stack.map((call) => `f(${call})`).join(' → ') || '—'} />
       <VizStatRow k="calls made" v={s.calls} />
-      <VizStatRow k="answer" v={s.answer === null ? '…' : s.answer < 0 ? '−1' : coinsLabel(s.answer)} />
+      <VizStatRow
+        k="answer"
+        v={s.answer === null ? '…' : s.answer < 0 ? '−1' : coinsLabel(s.answer)}
+      />
     </VizInspector>
   );
 }

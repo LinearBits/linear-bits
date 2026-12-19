@@ -159,8 +159,10 @@ function View({ frame }: PluginViewProps<DistanceState>) {
     return '';
   };
   const pointers: ArrayPointer[] = [];
-  if (s.distance !== null && !s.done) pointers.push({ i: s.distance, label: 'd', tone: 'accent', place: 'above' });
-  if (s.reuse !== null && !s.done) pointers.push({ i: s.reuse, label: 'reuse', tone: 'good', place: 'below' });
+  if (s.distance !== null && !s.done)
+    pointers.push({ i: s.distance, label: 'd', tone: 'accent', place: 'above' });
+  if (s.reuse !== null && !s.done)
+    pointers.push({ i: s.reuse, label: 'reuse', tone: 'good', place: 'below' });
   const rail = (
     <>
       <RailGroup label="distance">

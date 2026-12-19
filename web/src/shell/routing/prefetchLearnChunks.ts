@@ -23,13 +23,11 @@ import {
   prefetchWorkspace,
   type LearnBootTarget,
 } from '@/shell/prefetchRouteChunks';
-import { readSignedInHint } from '@/store/auth/signedInHint';
 
-// Chrome that AppFrame mounts beside the route (sidebar, tab strip, sync hooks),
+// Chrome that AppFrame mounts beside the route (sidebar, sync hooks),
 // plus the Scene Book leaf. main.tsx calls prefetchLearnBoot
 // before React's first render, so catalog and workspace start immediately;
 // signed-in chrome and sync wait for idle so they do not contend with the leaf.
-const prefetchAppTabStrip = memoizedImport(() => import('@/shell/chrome/tabs/AppTabStrip'));
 const prefetchProductSyncHooks = memoizedImport(() => import('@/shell/ProductSyncHooks'));
 const prefetchAppearanceSyncHooks = memoizedImport(() => import('@/shell/AppearanceSyncHooks'));
 
@@ -89,18 +87,12 @@ export function prefetchLearnBoot(target: LearnBootTarget = 'learn') {
   if (idleChromeScheduled) return;
   idleChromeScheduled = true;
   scheduleIdleLearnChrome(() => {
-    // The rail and the tab strip are signed-in chrome (App.tsx gates them on the
-    // verified viewer); a guest never mounts either, so only warm them when the
-    // last verified session was an account.
-    if (readSignedInHint()) {
-      void prefetchAppTabStrip();
-    }
     void prefetchProductSyncHooks();
     void prefetchAppearanceSyncHooks();
   });
 }
 
-let warmedStudioItemId: string | null = null;
+let warmedDeepLinkKey: string | null = null;
 
 /**
  * A pasted studio link names its item before the hub can render it. Warm that
@@ -110,13 +102,29 @@ let warmedStudioItemId: string | null = null;
 function warmStudioDeepLinkItem(): void {
   if (typeof location === 'undefined') return;
   const params = new URLSearchParams(location.search);
-  const itemId = params.get('item')?.trim();
-  if (!itemId || itemId === warmedStudioItemId) return;
-  warmedStudioItemId = itemId;
-  const knownProblem = params.get('focus') === 'problem';
-  void import('@/surfaces/learning/learn/studio/prefetchStudioSurfaces')
-    .then((surfaces) => surfaces.prefetchStudioDeepLinkItem(itemId, knownProblem))
-    .catch(() => undefined);
+  const itemId = params.get('item')?.trim() || '';
+  const similarId = params.get('similar')?.trim() || '';
+  if (!itemId && !similarId) return;
+  const nextKey = `${itemId}\0${similarId}`;
+  if (nextKey === warmedDeepLinkKey) return;
+  const [prevItem = '', prevSimilar = ''] = (warmedDeepLinkKey ?? '').split('\0');
+  warmedDeepLinkKey = nextKey;
+  if (itemId && itemId !== prevItem) {
+    const knownProblem = params.get('focus') === 'problem';
+    void import('@/surfaces/learning/learn/studio/prefetchStudioSurfaces')
+      .then((surfaces) => surfaces.prefetchStudioDeepLinkItem(itemId, knownProblem))
+      .catch(() => undefined);
+  }
+  if (similarId && similarId !== prevSimilar) {
+    // Dynamic imports keep the dialog and 128 KB index off non-similar boots;
+    // evaluating the dialog module also kicks off its default CodeSplit chunk.
+    void import('@/shell/memoryLanguageChunks')
+      .then((chunks) => chunks.loadProblemSimilarDialog())
+      .catch(() => undefined);
+    void import('@/content/similarProblems')
+      .then((similar) => similar.ensureSimilarProblemsIndex())
+      .catch(() => undefined);
+  }
 }
 
 function scheduleIdleLearnChrome(task: () => void): void {

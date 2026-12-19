@@ -18,7 +18,8 @@ export const quiz: QuizQuestion[] = [
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: '[1,2] is kept, so the last end is 2. The next interval by finish time is [0,3]. What happens?',
+    prompt:
+      '[1,2] is kept, so the last end is 2. The next interval by finish time is [0,3]. What happens?',
     choices: [
       { label: 'Keep [0,3]. It ends later, so it replaces [1,2]' },
       { label: 'Reject [0,3]. It starts at 0, before 2', correct: true },
@@ -42,37 +43,38 @@ export const quiz: QuizQuestion[] = [
   {
     id: 'medium-edge',
     difficulty: 'Medium',
-    prompt: 'The intervals are [[1,10],[2,3],[4,5]]. What does sorting by start keep, and what does finish order keep?',
+    prompt:
+      'The intervals are [[1,10],[2,3],[4,5]]. What does sorting by start keep, and what does finish order keep?',
     choices: [
       { label: 'Both orders keep [1,10] only' },
       { label: 'Start order keeps [1,10]. Finish order keeps [2,3] and [4,5]', correct: true },
       { label: 'Start order keeps [2,3] and [4,5]. Finish order keeps [1,10]' },
       { label: 'Finish order keeps all three, because they were sorted' },
     ],
-    explain: '[1,10] starts first and blocks both short jobs. Finish order takes [2,3], then [4,5].',
+    explain:
+      '[1,10] starts first and blocks both short jobs. Finish order takes [2,3], then [4,5].',
   },
 ];
 
-
 export const codePieces: CodePiece[] = [
   {
-    id: "sig",
-    code: "func schedule(intervals [][]int) int {\n\tsort.Slice(intervals, func(i, j int) bool {\n\t\treturn intervals[i][1] < intervals[j][1]\n\t})",
-    role: "maximum number of non-overlapping intervals",
+    id: 'sig',
+    code: 'func schedule(intervals [][]int) int {\n\tsort.Slice(intervals, func(i, j int) bool {\n\t\treturn intervals[i][1] < intervals[j][1]\n\t})',
+    role: 'maximum number of non-overlapping intervals',
   },
   {
-    id: "core-a",
-    code: "\tcount, end := 0, math.MinInt\n\tfor _, iv := range intervals {",
-    role: "greedy scan: take non-overlapping intervals in end-time order",
+    id: 'core-a',
+    code: '\tcount, end := 0, math.MinInt\n\tfor _, iv := range intervals {',
+    role: 'greedy scan: take non-overlapping intervals in end-time order',
   },
   {
-    id: "core-b",
-    code: "\t\tif iv[0] >= end {\n\t\t\tcount++\n\t\t\tend = iv[1]\n\t\t}",
-    role: "keep the interval when it starts after the last chosen end",
+    id: 'core-b',
+    code: '\t\tif iv[0] >= end {\n\t\t\tcount++\n\t\t\tend = iv[1]\n\t\t}',
+    role: 'keep the interval when it starts after the last chosen end',
   },
   {
-    id: "close",
-    code: "\t}\n\treturn count\n}",
-    role: "return job count",
+    id: 'close',
+    code: '\t}\n\treturn count\n}',
+    role: 'return job count',
   },
 ];

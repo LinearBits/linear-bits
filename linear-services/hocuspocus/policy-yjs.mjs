@@ -9,13 +9,14 @@ import { clientAddress } from './policy-admission.mjs';
 /** Hocuspocus `MessageType.BroadcastStateless`; the provider never sends it. */
 const MESSAGE_BROADCAST_STATELESS = 6;
 
-/** A lib0 varUint at `offset`: [value, next offset], or [undefined] when cut short. */
+/** A lib0 varUint at `offset`: [value, next offset], or [undefined] when cut short or unsafe. */
 function readVarUint(bytes, offset) {
   let value = 0;
   let multiplier = 1;
   for (let pos = offset; pos < bytes.length && multiplier <= 2 ** 49; pos += 1) {
     const byte = bytes[pos];
     value += (byte & 0x7f) * multiplier;
+    if (value > Number.MAX_SAFE_INTEGER) return [undefined, bytes.length];
     if (byte < 0x80) return [value, pos + 1];
     multiplier *= 128;
   }
@@ -106,10 +107,165 @@ const SYNC_UPDATE = 2;
 const awarenessJsonDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 /**
- * Decodes `[clientID, nonNullState]` pairs from a client Awareness frame,
- * `'too-many'` when the frame declares more than `maxEntries` clients, or
- * `null` when the frame is malformed/truncated. Returns `undefined` when the
- * frame is not `MESSAGE_AWARENESS`.
+ * Scans a Yjs V1 update's client struct blocks to detect duplicate `client`
+ * headers (including trailing `numberOfStructs === 0` blocks), empty blocks,
+ * or non-monotonic/overlapping clocks within a block. Yjs's `decodeUpdate`
+ * flattens duplicate blocks while `applyUpdate`'s `readClientsStructRefs`
+ * overwrites earlier blocks via `clientRefs.set(client, ...)`, which would
+ * otherwise let a restricted guest pass `writtenDeniedRoots` and plant a
+ * `pendingDs` tombstone.
+ */
+export function hasUnsafeClientBlocksV1(update) {
+  let pos = 0;
+  const u8 = () => {
+    if (pos >= update.length) throw new Error('eof');
+    return update[pos++];
+  };
+  const skip = (n) => {
+    if (!Number.isSafeInteger(n) || n < 0 || pos + n > update.length) throw new Error('eof');
+    pos += n;
+  };
+  const rVarUint = () => {
+    const [val, next] = readVarUint(update, pos);
+    if (val === undefined) throw new Error('varuint');
+    pos = next;
+    return val;
+  };
+  const rVarInt = () => {
+    let seen = 0;
+    while (seen < 10) {
+      const b = u8();
+      seen += 1;
+      if ((b & 0x80) === 0) return;
+    }
+    throw new Error('varint');
+  };
+  const rVarBytes = () => skip(rVarUint());
+  const rID = () => {
+    rVarUint(); // client
+    rVarUint(); // clock
+  };
+  const skipAny = (depth = 0) => {
+    if (depth > 128) throw new Error('depth');
+    const tag = u8();
+    switch (tag) {
+      case 127:
+      case 126:
+      case 121:
+      case 120:
+        return;
+      case 125:
+        return rVarInt();
+      case 124:
+        return skip(4);
+      case 123:
+      case 122:
+        return skip(8);
+      case 119:
+      case 116:
+        return rVarBytes();
+      case 118: {
+        const len = rVarUint();
+        for (let i = 0; i < len; i += 1) {
+          rVarBytes();
+          skipAny(depth + 1);
+        }
+        return;
+      }
+      case 117: {
+        const len = rVarUint();
+        for (let i = 0; i < len; i += 1) skipAny(depth + 1);
+        return;
+      }
+      default:
+        throw new Error('any-tag');
+    }
+  };
+  const skipContent = (info) => {
+    switch (info & 0x1f) {
+      case 1: // Deleted
+        rVarUint();
+        return;
+      case 2: { // JSON
+        const len = rVarUint();
+        for (let i = 0; i < len; i += 1) rVarBytes();
+        return;
+      }
+      case 3: // Binary
+      case 4: // String
+      case 5: // Embed (JSON string)
+        rVarBytes();
+        return;
+      case 6: // Format (key + JSON string)
+        rVarBytes();
+        rVarBytes();
+        return;
+      case 7: { // Type
+        const ref = rVarUint();
+        if (ref === 3 || ref === 5) rVarBytes(); // YXmlElement / YXmlHook nodeName
+        else if (ref > 6) throw new Error('type-ref');
+        return;
+      }
+      case 8: { // Any
+        const len = rVarUint();
+        for (let i = 0; i < len; i += 1) skipAny(0);
+        return;
+      }
+      case 9: // Doc (guid + opts)
+        rVarBytes();
+        skipAny(0);
+        return;
+      default:
+        throw new Error('content-tag');
+    }
+  };
+
+  try {
+    const numStateUpdates = rVarUint();
+    const seenClients = new Set();
+    for (let i = 0; i < numStateUpdates; i += 1) {
+      const numStructs = rVarUint();
+      const client = rVarUint();
+      let clock = rVarUint();
+      if (numStructs === 0 || seenClients.has(client)) return true;
+      seenClients.add(client);
+      for (let j = 0; j < numStructs; j += 1) {
+        const info = u8();
+        const kind = info & 0x1f;
+        if (kind === 0) { // GC
+          const len = rVarUint();
+          if (len === 0) return true;
+          clock += len;
+        } else if (kind === 10) { // Skip
+          const len = rVarUint();
+          if (len === 0) return true;
+          clock += len;
+        } else {
+          const cantCopyParentInfo = (info & 0xc0) === 0;
+          if (info & 0x80) rID(); // origin
+          if (info & 0x40) rID(); // rightOrigin
+          if (cantCopyParentInfo) {
+            const hasParentYKey = u8() === 1;
+            if (hasParentYKey) rVarBytes();
+            else rID();
+          }
+          if (cantCopyParentInfo && (info & 0x20)) rVarBytes(); // parentSub
+          skipContent(info);
+          clock += 1;
+        }
+        if (!Number.isSafeInteger(clock)) return true;
+      }
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Decodes `[clientID, clock, nonNullState]` entries from a client Awareness
+ * frame, `'too-many'` when the frame declares more than `maxEntries` clients,
+ * or `null` when malformed/truncated. Returns `undefined` when not awareness.
  */
 function awarenessClientsOf(frame, maxEntries = 32) {
   const [nameLength, afterLength] = readVarUint(frame, 0);
@@ -138,7 +294,7 @@ function awarenessClientsOf(frame, maxEntries = 32) {
     } catch {
       return null;
     }
-    clients.push({ clientID, nonNull: parsed !== null });
+    clients.push({ clientID, clock, nonNull: parsed !== null });
   }
   return clients;
 }
@@ -239,6 +395,10 @@ function rootNamesOf(doc) {
 export function writtenDeniedRoots(doc, update, roots, preDecoded = null) {
   const violated = new Set();
   if (roots.size === 0) return violated;
+  if (hasUnsafeClientBlocksV1(update)) {
+    violated.add('*');
+    return violated;
+  }
   let decoded = preDecoded;
   if (!decoded) {
     try {
@@ -276,6 +436,12 @@ export function writtenDeniedRoots(doc, update, roots, preDecoded = null) {
   }
   for (const ranges of inserted.values()) {
     if (ranges.length > 1) ranges.sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < ranges.length; i += 1) {
+      if (ranges[i][0] < ranges[i - 1][1]) {
+        violated.add('*');
+        return violated;
+      }
+    }
   }
   /** Whether this update's own structs insert every clock of [from, to). */
   const insertsAll = (client, from, to) => {
@@ -498,6 +664,9 @@ export function createClientOwnership({
   /** Unloaded documents, oldest unload first. */
   /** @type {Map<string, { owners: Map<number, string>, at: number }>} */
   const retained = new Map();
+  /** Bounded awareness-only clientIDs tracked for read-only spectators (never ownership claims). */
+  /** @type {Map<string, Map<string, Map<number, number>>>} */
+  const readOnlyAwareness = new Map();
   let retainedClients = 0;
 
   const buildByOwner = (owners) => {
@@ -565,14 +734,20 @@ export function createClientOwnership({
     }
     return free;
   };
-  const trimForRetention = (owners) => {
+  const trimForRetention = (state) => {
     const cap = Math.min(maxRetainedPerDocument, maxRetainedClients);
     if (cap <= 0) return new Map();
-    if (owners.size <= cap) return owners;
+    if (state.owners.size <= cap) return state.owners;
+    // Keep the most recently active client IDs rather than oldest insertion order.
+    const ranked = [];
+    for (const [client, owner] of state.owners) {
+      const seen = state.byOwner.get(owner)?.get(client) ?? 0;
+      ranked.push([client, owner, seen]);
+    }
+    ranked.sort((a, b) => b[2] - a[2]);
     const trimmed = new Map();
-    for (const [client, owner] of owners) {
-      trimmed.set(client, owner);
-      if (trimmed.size >= cap) break;
+    for (let i = 0; i < cap && i < ranked.length; i += 1) {
+      trimmed.set(ranked[i][0], ranked[i][1]);
     }
     return trimmed;
   };
@@ -632,8 +807,9 @@ export function createClientOwnership({
     },
     /**
      * Binds unowned non-null Awareness clientIDs to `owner` before any Yjs edit
-     * lands, and blocks restricted peers (read-only spectators or guests with
-     * denied roots) from spoofing another owner's or non-adoptable clientID.
+     * lands, blocks peers (including read-only spectators) from spoofing
+     * another owner's clientID or poisoning clocks, and caps clientIDs claimed
+     * per owner so `document.awareness.meta` cannot grow unboundedly.
      */
     recordAwareness(document, frame, { owner, deny = new Set(), readOnly = false } = {}) {
       const clients = awarenessClientsOf(frame, maxAwarenessEntries);
@@ -644,18 +820,55 @@ export function createClientOwnership({
         if (restricted || owner) throw refusal('invalid-awareness');
         return;
       }
+      const MAX_AWARENESS_CLOCK = 1_000_000_000;
       prune();
       let state = docStateOf(document.name);
       const owners = state?.owners;
       const claims = new Set();
-      for (const { clientID, nonNull } of clients) {
+      for (const { clientID, clock, nonNull } of clients) {
+        if (clock > MAX_AWARENESS_CLOCK) {
+          throw refusal('invalid-awareness-clock');
+        }
         const current = owners?.get(clientID);
         if (current !== undefined && current !== owner) {
-          if (restricted) throw refusal('awareness-client-mismatch');
+          if (restricted || owner) throw refusal('awareness-client-mismatch');
           continue;
         }
-        if (current !== undefined) touch(state, clientID, owner);
-        if (current === undefined && nonNull && owner && !readOnly) {
+        if (current !== undefined) {
+          touch(state, clientID, owner);
+          continue;
+        }
+        // Read-only peers may only emit non-null presence under bounded
+        // per-owner clientIDs (tracked separately so ownerOf stays undefined)
+        // and may not emit null tombstones for unowned IDs.
+        if (readOnly) {
+          let byOwner = readOnlyAwareness.get(document.name);
+          let seen = owner ? byOwner?.get(owner) : undefined;
+          if (!nonNull) {
+            if (!seen?.has(clientID)) throw refusal('awareness-client-mismatch');
+            seen.delete(clientID);
+            if (seen.size === 0) byOwner.delete(owner);
+            continue;
+          }
+          if (owner) {
+            if (!byOwner) readOnlyAwareness.set(document.name, (byOwner = new Map()));
+            if (!seen) byOwner.set(owner, (seen = new Map()));
+            if (seen.has(clientID)) {
+              seen.delete(clientID);
+              seen.set(clientID, now());
+            } else {
+              const t = now();
+              for (const [id, last] of seen) {
+                if (seen.size < maxClientsPerOwner || t - last < releaseIdleMs) break;
+                seen.delete(id);
+              }
+              if (seen.size >= maxClientsPerOwner) throw refusal('awareness-client-limit');
+              seen.set(clientID, t);
+            }
+          }
+          continue;
+        }
+        if (nonNull && owner) {
           if (deny.size > 0 && !adoptable(document, clientID, deny)) {
             throw refusal('awareness-client-mismatch');
           }
@@ -671,8 +884,9 @@ export function createClientOwnership({
     unloaded(name) {
       const state = docStateOf(name);
       live.delete(name);
+      readOnlyAwareness.delete(name);
       if (state?.owners.size) {
-        const kept = trimForRetention(state.owners);
+        const kept = trimForRetention(state);
         if (kept.size) {
           retained.set(name, { owners: kept, at: now() });
           retainedClients += kept.size;
@@ -819,6 +1033,7 @@ export function createAuthRateLimit({
   const sockets = new WeakMap();
   /** @type {Map<string, { take: (cost: number) => boolean, at: number }>} */
   const addresses = new Map();
+  const UNKNOWN_ADDRESS_KEY = '__unknown__';
   const refillMs = (addressBurst / addressPerSecond) * 1000;
   const prune = () => {
     const t = now();
@@ -841,19 +1056,44 @@ export function createAuthRateLimit({
         }
         if (!take(1)) throw refusal('rate-limited');
       }
-      const address = addressOf(request);
-      if (!address) return;
+      const rawAddress = addressOf(request);
+      const address = rawAddress || UNKNOWN_ADDRESS_KEY;
       let entry = addresses.get(address);
       if (!entry) {
         if (addresses.size >= maxAddresses) prune();
-        entry = { take: createTokenBucket(addressBurst, addressPerSecond, now), at: 0 };
-        addresses.set(address, entry);
+        const burst = rawAddress ? addressBurst : addressBurst * 4;
+        const rate = rawAddress ? addressPerSecond : addressPerSecond * 4;
+        entry = { take: createTokenBucket(burst, rate, now), at: 0 };
+      } else {
+        // Refresh insertion order for true LRU eviction.
+        addresses.delete(address);
       }
       entry.at = now();
+      addresses.set(address, entry);
       if (!entry.take(1)) throw refusal('rate-limited');
     },
     get addressCount() {
       return addresses.size;
     },
   };
+}
+
+/**
+ * Removes expired entries from Yjs Awareness's `meta` map (Yjs deletes stale
+ * clients from `states` after 30s, never from `meta`), preventing unbounded
+ * memory growth on long-lived rooms.
+ */
+export function pruneAwarenessMeta(document, { maxEntries = 256, maxIdleMs = 5 * 60_000, now = Date.now } = {}) {
+  const awareness = document?.awareness;
+  if (!awareness?.meta || !awareness?.states || awareness.meta.size <= maxEntries) return 0;
+  const cutoff = now() - maxIdleMs;
+  let removed = 0;
+  for (const [clientID, meta] of awareness.meta) {
+    if (awareness.states.has(clientID)) continue;
+    if ((meta?.lastUpdated ?? 0) < cutoff) {
+      awareness.meta.delete(clientID);
+      removed += 1;
+    }
+  }
+  return removed;
 }

@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { replaceAppUrl } from '@/lib/navigation/appRoute';
+import { resolveProfileOriginMode, type ActiveProductMode } from '@/lib/navigation/productMode';
 import { searchForAppPage } from '@/lib/navigation/shareQuery';
 import type { FeatureFlagKey } from '@/lib/siteConfig';
 import { STORAGE_OAUTH_RETURN_KEYS } from '@/surfaces/account/settings/storageOAuthReturn';
@@ -163,6 +164,25 @@ export const PROFILE_SECTIONS: readonly {
   },
 ];
 
+export function isProfileSectionInMode(id: ProfileSectionId, mode: ActiveProductMode): boolean {
+  switch (mode) {
+    case 'erp':
+      return id === 'account' || id === 'billing' || id === 'support' || id === 'integrations';
+    case 'jobs':
+      return (
+        id === 'account' ||
+        id === 'notifications' ||
+        id === 'jobs' ||
+        id === 'scheduling' ||
+        id === 'billing' ||
+        id === 'support' ||
+        id === 'integrations'
+      );
+    case 'learn':
+      return id !== 'jobs' && id !== 'scheduling';
+  }
+}
+
 export function initialProfileView(): ProfileView {
   if (typeof window === 'undefined') return 'account';
   const params = new URLSearchParams(window.location.search);
@@ -176,11 +196,17 @@ export function initialProfileView(): ProfileView {
   return 'account';
 }
 
-export function syncProfileViewUrl(view: ProfileView): void {
+export function syncProfileViewUrl(
+  view: ProfileView,
+  mode: ActiveProductMode = resolveProfileOriginMode(),
+): void {
   if (typeof window === 'undefined') return;
   const url = new URL(window.location.href);
   const cleaned = searchForAppPage(url.search, 'profile');
   url.search = cleaned;
+  if (mode !== 'learn') {
+    url.searchParams.set('mode', mode);
+  }
   if (view === 'billing-usage') {
     url.searchParams.set('tab', 'billing-usage');
     url.searchParams.delete('billing');

@@ -15,7 +15,7 @@ export function MemorizationUpsell({ className }: { className?: string }) {
       <LocalSaveNotice
         feature="spaced review"
         dismissible={false}
-        {...(className ? { className } : {})}
+        className={className ?? '!px-0 !py-0'}
       />
     );
   }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MailOpen } from 'lucide-react';
+import { z } from 'zod';
+import { useZodForm } from '@/lib/forms/useZodForm';
 import { isPlatformOwner } from '@linearbits/shared/permissions';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
@@ -19,15 +21,22 @@ type Settings = {
   lastSentAt?: string;
 };
 
+const digestScheduleSchema = z.object({
+  weeklyEnabled: z.boolean(),
+  monthlyEnabled: z.boolean(),
+});
+
 export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
   const { profile } = useAuth();
   const owner = isPlatformOwner(profile);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [weekly, setWeekly] = useState(false);
-  const [monthly, setMonthly] = useState(false);
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const form = useZodForm(digestScheduleSchema, {
+    defaultValues: { weeklyEnabled: false, monthlyEnabled: false },
+  });
+  const { reset: resetForm } = form;
+  const saving = form.formState.isSubmitting;
 
   useEffect(() => {
     if (!owner) return;
@@ -41,28 +50,33 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
         return;
       }
       setSettings(result.data);
-      setWeekly(result.data.weeklyEnabled);
-      setMonthly(result.data.monthlyEnabled);
+      resetForm({
+        weeklyEnabled: result.data.weeklyEnabled,
+        monthlyEnabled: result.data.monthlyEnabled,
+      });
       setError('');
     });
     return () => controller.abort();
-  }, [owner, reload, attempt]);
+  }, [owner, reload, attempt, resetForm]);
 
   if (!owner) return null;
 
-  const save = async () => {
-    if (!settings || saving) return;
-    setSaving(true);
+  const save = form.handleSubmit(async (values) => {
+    if (!settings) return;
     const result = await platformFetchStatus<Settings>('/api/admin/engagement/feedback-digest', {
       method: 'PUT',
       body: JSON.stringify({
-        weeklyEnabled: weekly,
-        monthlyEnabled: monthly,
+        weeklyEnabled: values.weeklyEnabled,
+        monthlyEnabled: values.monthlyEnabled,
         expectedUpdatedAt: settings.updatedAt,
       }),
     });
     if (result.ok) {
       setSettings(result.data);
+      resetForm({
+        weeklyEnabled: result.data.weeklyEnabled,
+        monthlyEnabled: result.data.monthlyEnabled,
+      });
       setError('');
     } else if (result.status === 409) {
       // Saved elsewhere since this page loaded: every retry against the old
@@ -70,15 +84,16 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
       const fresh = await platformFetchStatus<Settings>('/api/admin/engagement/feedback-digest');
       if (fresh.ok) {
         setSettings(fresh.data);
-        setWeekly(fresh.data.weeklyEnabled);
-        setMonthly(fresh.data.monthlyEnabled);
+        resetForm({
+          weeklyEnabled: fresh.data.weeklyEnabled,
+          monthlyEnabled: fresh.data.monthlyEnabled,
+        });
         setError(
           'The digest schedule was changed elsewhere. It has been reloaded — review it and save again.',
         );
       } else setError(result.error);
     } else setError(result.error);
-    setSaving(false);
-  };
+  });
 
   return (
     <section className="space-y-2 rounded-xl border border-edge bg-panel p-4">
@@ -129,34 +144,27 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
               ) : null}
             </dd>
           </dl>
-          <div className="flex flex-wrap items-center gap-4 text-xs text-ink">
+          <form
+            className="flex flex-wrap items-center gap-4 text-xs text-ink"
+            onSubmit={(e) => void save(e)}
+          >
             <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={weekly}
-                onChange={(event) => setWeekly(event.target.checked)}
-              />
+              <input type="checkbox" {...form.register('weeklyEnabled')} />
               Weekly
             </label>
             <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={monthly}
-                onChange={(event) => setMonthly(event.target.checked)}
-              />
+              <input type="checkbox" {...form.register('monthlyEnabled')} />
               Monthly
             </label>
             <button
-              type="button"
+              type="submit"
+              tabIndex={0}
               className={btnCls}
-              disabled={
-                saving || (weekly === settings.weeklyEnabled && monthly === settings.monthlyEnabled)
-              }
-              onClick={() => void save()}
+              disabled={saving || !form.formState.isDirty}
             >
               {saving ? 'Saving…' : 'Save digest schedule'}
             </button>
-          </div>
+          </form>
         </>
       ) : error ? (
         <ErrorRetry

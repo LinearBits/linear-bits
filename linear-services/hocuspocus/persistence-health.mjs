@@ -14,12 +14,12 @@ export function createPersistenceHealthCheck({
 
   function probeDatabase() {
     probeInFlight ??= withTimeout(
-      Promise.resolve().then(() => pool.query('SELECT 1')),
+      Promise.resolve().then(() => pool.query('SELECT NOT pg_is_in_recovery() AS writable')),
       timeoutMs,
       'Postgres health probe',
     )
       .then(
-        () => true,
+        (res) => (res?.rows?.[0]?.writable === false ? false : true),
         () => false,
       )
       .then((ok) => {

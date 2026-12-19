@@ -144,15 +144,6 @@ function Inspector({ frame }: InspectorProps<FindNodeState>) {
 export const manifestId = 'prep-linked-lists-find-node';
 export const title = 'Find node';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-find-node');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

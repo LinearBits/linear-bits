@@ -105,20 +105,17 @@ export function StreakFreezeShieldCard({
     <section
       data-testid="streak-freeze-shield-card"
       aria-label="Streak Freeze Shield"
-      className={cn(
-        'rounded-xl border border-edge bg-panel2/60 p-3.5 text-xs space-y-2.5',
-        className,
-      )}
+      className={cn('rounded-lg border border-edge bg-panel p-3.5 text-xs space-y-2.5', className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-400/10 text-amber-400">
+          <span className="flex h-7 w-7 items-center justify-center rounded-md border border-edge bg-panel2 text-warn">
             <ShieldCheck className="h-4 w-4" aria-hidden />
           </span>
           <div>
             <h3 className="font-semibold text-ink flex items-center gap-1.5">
               <span>Streak Freeze Shield</span>
-              <span className="rounded bg-panel px-1.5 py-0.5 font-mono text-2xs text-ink2">
+              <span className="rounded bg-panel2 px-1.5 py-0.5 font-mono text-xs text-ink2">
                 {available}/{allowance} left this month
               </span>
             </h3>
@@ -134,7 +131,7 @@ export function StreakFreezeShieldCard({
             aria-label="Freeze date (optional, within last 14 days)"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="h-7 rounded border border-edge bg-panel px-2 font-mono text-2xs text-ink"
+            className="h-7 rounded border border-edge bg-bg px-2 font-mono text-xs text-ink"
           />
           <button
             type="button"
@@ -143,7 +140,7 @@ export function StreakFreezeShieldCard({
             onClick={() => void handleActivate()}
             className="inline-flex items-center gap-1 rounded-lg border border-edge bg-panel px-2.5 py-1 font-semibold text-ink transition hover:border-accent/50 disabled:opacity-50"
           >
-            <Flame className="h-3.5 w-3.5 text-amber-400" aria-hidden />
+            <Flame className="h-3.5 w-3.5 text-warn" aria-hidden />
             {busy ? 'Applying…' : available > 0 ? 'Activate Shield' : '0 shields left this month'}
           </button>
           {!isProAllowance && upgrade ? (

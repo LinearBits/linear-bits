@@ -1,0 +1,709 @@
+/*
+ * Tactile Diorama Gallery & Mint Studio showcase stylesheet.
+ * Uses only semantic Studio tokens (`--studio`, `--surface-*`, `--text*`,
+ * `--accent`, `--code-block-*`, `--good`, `--warn`, `--bad`) so Light and Dark
+ * themes stay razor-sharp without raw color literals (`check:tokens`).
+ */
+
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20-7e, U+a0-a3, U+a5-a6, U+a8-ab, U+ad-b1, U+b4, U+b6-b8, U+ba-ff, U+131, U+152-153, U+2bc,
+    U+2c6, U+2da, U+2dc, U+304, U+308, U+2013-2014, U+2018-201a, U+201c-201e, U+2020, U+2022,
+    U+2024-2026, U+2030, U+2039-203a, U+20ac, U+2122, U+2212;
+}
+
+.lb-landing {
+  --lb-hand: 'Excalifont', 'Bradley Hand', 'Chalkboard SE', cursive;
+  --lb-cyan: var(--code-block-1, var(--accent));
+  --lb-amber: var(--code-block-2, var(--warn));
+  --lb-lime: var(--code-block-3, var(--good));
+  --lb-violet: var(--code-block-4, var(--secondary-default));
+  --lb-coral: var(--code-block-5, var(--bad));
+}
+
+/* ── Handwritten Excalifont Annotations & Hero Atmosphere ───────────────── */
+
+.lb-hand-note {
+  font-family: var(--lb-hand);
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+}
+
+.lb-hero-backdrop-glow {
+  position: relative;
+}
+
+.lb-hero-backdrop-glow::before {
+  content: '';
+  position: absolute;
+  inset: -0.75rem -0.5rem;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 1rem;
+  background:
+    radial-gradient(
+      34rem 16rem at 18% 8%,
+      color-mix(in oklab, var(--lp-accent) 13%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      26rem 14rem at 86% 18%,
+      color-mix(in oklab, var(--lb-cyan) 7%, transparent),
+      transparent 72%
+    );
+}
+
+.lb-hero-backdrop-glow > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Museum-Plate Diorama Framing ───────────────────────────────────────── */
+
+.lb-diorama-plate {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in oklab, var(--border-stronger) 78%, var(--lp-accent) 22%);
+  background: var(--surface-75);
+  box-shadow: var(--surface-rim), var(--shadow-md);
+}
+
+/* Gallery exhibition mat for studio-lit white/light Professor Quest figures so
+   they read as crisp mounted prints in dark mode instead of blinding white boxes. */
+.lb-stair-mat {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-default);
+  background: var(--surface-200);
+  padding: 0.5rem;
+  box-shadow: var(--surface-rim);
+}
+
+.lb-stair-mat__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.4375rem;
+  border: 1px solid color-mix(in oklab, var(--border-stronger) 55%, transparent);
+  background: color-mix(in oklab, var(--surface-200) 92%, var(--text));
+}
+
+.lb-stair-mat__img {
+  transform: scale(1.09);
+  transform-origin: top left;
+}
+
+:root.dark .lb-stair-mat__img {
+  filter: brightness(0.92) contrast(1.03);
+}
+
+.lb-diorama-plate__caption {
+  position: relative;
+  border-top: 1px solid var(--border-muted);
+  background: color-mix(in oklab, var(--studio) 94%, transparent);
+  padding: 0.5rem 0.75rem;
+}
+
+.lb-museum-mat {
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-default);
+  background: var(--surface-75);
+  padding: 0.3125rem;
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--surface-100) 70%, transparent);
+}
+
+.lb-3d-stage-host {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  max-height: 36rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-brand);
+  background: var(--studio);
+}
+
+.lb-3d-stage-host section[aria-label^='3D view'] {
+  min-height: 13.5rem;
+  height: 13.5rem;
+  flex: none;
+}
+
+.lb-3d-stage-host aside[aria-label='District guide'] {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+@media (min-width: 768px) {
+  .lb-3d-stage-host {
+    height: 28rem;
+    max-height: 28rem;
+  }
+
+  .lb-3d-stage-host section[aria-label^='3D view'] {
+    min-height: 18rem;
+    height: auto;
+    flex: 1 1 0%;
+  }
+
+  .lb-3d-stage-host aside[aria-label='District guide'] {
+    max-height: 100%;
+  }
+}
+
+.lb-diorama-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--lp-accent) 40%, var(--border-default));
+  background: color-mix(in oklab, var(--studio) 88%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 0.2rem 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ── Synchronized Triptych Stage ────────────────────────────────────────── */
+
+.lb-hero-editorial {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.lb-hero-intro {
+  display: grid;
+  gap: 1.25rem;
+  align-items: end;
+}
+
+@media (min-width: 1024px) {
+  .lb-hero-intro {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: 2rem;
+  }
+}
+
+.lb-triptych-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 768px) {
+  .lb-triptych-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1080px) {
+  .lb-triptych-grid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.92fr) minmax(0, 1.28fr);
+    align-items: stretch;
+  }
+}
+
+.lb-code-panel {
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-default);
+  background: var(--code-bg);
+  color: var(--code-foreground);
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.71875rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--text-3) 35%, transparent) transparent;
+}
+
+.lb-code-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  min-width: max-content;
+  padding: 0.125rem 0.625rem;
+  border-inline-start: 2px solid transparent;
+  color: var(--code-foreground);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.lb-code-line.is-active {
+  border-inline-start-color: var(--lp-accent);
+  background: var(--code-highlight-bg);
+}
+
+.lb-code-line__num {
+  width: 1.15rem;
+  flex-shrink: 0;
+  text-align: end;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--code-line-num);
+  user-select: none;
+}
+
+.lb-code-panel > code,
+.lb-code-line > code {
+  white-space: pre;
+}
+
+/* ── Scoped @linear-anim/runtime/board Styling ──────────────────────────── */
+
+.lb-viz-frame {
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-default);
+  background: var(--surface-75);
+  padding: 0.75rem;
+}
+
+.lb-viz-frame .lb-btn--sm {
+  padding-inline: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.lb-landing .arow {
+  display: grid;
+  gap: 0.375rem;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.lb-landing .arow-slot {
+  min-height: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.lb-landing .arow-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.25rem 0.35rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.45rem;
+  background: var(--surface-100);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.lb-landing .arow-val {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lb-landing .arow-idx {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  color: var(--text-3);
+}
+
+.lb-landing .arow-cell.lo {
+  border-color: var(--lp-accent);
+  background: color-mix(in oklab, var(--lp-accent) 16%, var(--surface-100));
+}
+
+.lb-landing .arow-cell.hi {
+  border-color: var(--lb-violet);
+  background: color-mix(in oklab, var(--lb-violet) 16%, var(--surface-100));
+}
+
+.lb-landing .arow-cell.mid {
+  border-color: var(--lb-amber);
+  background: color-mix(in oklab, var(--lb-amber) 18%, var(--surface-100));
+}
+
+.lb-landing .arow-cell.found,
+.lb-landing .arow-cell.match {
+  border-color: var(--good);
+  background: color-mix(in oklab, var(--good) 20%, var(--surface-100));
+}
+
+.lb-landing .arow-cell.dead {
+  opacity: 0.42;
+}
+
+.lb-landing .arow-cell.bad {
+  border-color: var(--bad);
+  background: color-mix(in oklab, var(--bad) 16%, var(--surface-100));
+}
+
+.lb-landing .arow-cell.in-window {
+  box-shadow: inset 0 0 0 2px var(--lp-accent);
+}
+
+.lb-landing .arow-ptr {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--lp-accent);
+}
+
+.lb-landing .arow-ptr.ptr-good {
+  color: var(--good);
+}
+
+.lb-landing .arow-ptr.ptr-warn {
+  color: var(--lb-amber);
+}
+
+.lb-landing .arow-ptr.ptr-bad {
+  color: var(--bad);
+}
+
+.lb-landing .bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.375rem;
+  width: 100%;
+  padding-top: 0.25rem;
+}
+
+.lb-landing .bar-col {
+  flex: 1 1 0;
+  min-width: 1.25rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.lb-landing .bar {
+  width: 100%;
+  border-radius: 0.375rem 0.375rem 0.125rem 0.125rem;
+  background: var(--surface-200);
+  border: 1px solid var(--border-default);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  transition:
+    height 200ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.lb-landing .bar-val {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--text);
+  padding-top: 0.15rem;
+}
+
+.lb-landing .bar-idx {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  color: var(--text-3);
+}
+
+.lb-landing .bar-compare {
+  background: color-mix(in oklab, var(--lp-accent) 22%, var(--surface-100));
+  border-color: var(--lp-accent);
+}
+
+.lb-landing .bar-swap {
+  background: color-mix(in oklab, var(--lb-amber) 24%, var(--surface-100));
+  border-color: var(--lb-amber);
+}
+
+.lb-landing .bar-pivot {
+  background: color-mix(in oklab, var(--lb-violet) 22%, var(--surface-100));
+  border-color: var(--lb-violet);
+}
+
+.lb-landing .bar-sorted,
+.lb-landing .bar-done {
+  background: color-mix(in oklab, var(--good) 24%, var(--surface-100));
+  border-color: var(--good);
+}
+
+.lb-landing .queue-tape {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.lb-landing .queue-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.lb-landing .queue-empty {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+
+.lb-landing .queue-row {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.lb-landing .queue-cell {
+  min-width: 1.625rem;
+  height: 1.625rem;
+  padding-inline: 0.375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-brand);
+  border-radius: 0.375rem;
+  background: var(--surface-100);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lb-landing .node-label {
+  fill: var(--text);
+  font-family: var(--sans, system-ui, sans-serif);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.lb-landing .node-label--edge {
+  font-size: 0.5625rem;
+  font-weight: 600;
+}
+
+.lb-landing .node-subtitle {
+  fill: var(--text-2);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.5625rem;
+}
+
+.lb-landing .graph-edge-label-box {
+  fill: var(--surface-100);
+  stroke: var(--border-default);
+}
+
+.lb-landing .graph-node-badge rect {
+  fill: var(--surface-100);
+  stroke: var(--border-brand);
+  stroke-width: 1.25;
+}
+
+.lb-landing .graph-node-badge text {
+  fill: var(--text);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.lb-landing .team-0 circle {
+  fill: var(--surface-200);
+  stroke: var(--border-stronger);
+  stroke-width: 1.5;
+}
+
+.lb-landing .team-1 circle {
+  fill: var(--lp-accent);
+  stroke: var(--lp-accent);
+  stroke-width: 1.5;
+}
+
+.lb-landing .team-1 .node-label {
+  fill: var(--accent-contrast);
+}
+
+.lb-landing .team-2 circle {
+  fill: var(--good);
+  stroke: var(--good);
+  stroke-width: 1.5;
+}
+
+.lb-landing .team-2 .node-label {
+  fill: var(--good-contrast);
+}
+
+.lb-landing .team-3 circle {
+  fill: var(--lb-amber);
+  stroke: var(--lb-amber);
+  stroke-width: 1.5;
+}
+
+.lb-landing .team-3 .node-label {
+  fill: var(--text);
+}
+
+.lb-landing .team-4 circle {
+  fill: var(--bad);
+  stroke: var(--bad);
+  stroke-width: 1.5;
+}
+
+.lb-landing .team-4 .node-label {
+  fill: var(--bad-contrast);
+}
+
+/* ── Complexity Staircase & Retention Curves ────────────────────────────── */
+
+.lb-stair-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.35rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-default);
+  background: var(--surface-100);
+  padding: 0.65rem 0.75rem;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.lb-stair-btn:hover {
+  border-color: var(--border-control-hover);
+  background: var(--surface-200);
+}
+
+.lb-stair-btn[aria-pressed='true'] {
+  border-color: var(--lp-accent);
+  background: color-mix(in oklab, var(--lp-accent) 12%, var(--surface-100));
+  box-shadow: 0 8px 20px -16px color-mix(in oklab, var(--lp-accent) 60%, transparent);
+}
+
+.lb-stair-btn:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 2px;
+}
+
+.lb-curve-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.lb-curve-path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lb-curve-path--memory {
+  stroke: var(--tint-emerald);
+}
+
+.lb-curve-path--cram {
+  stroke: var(--tint-coral);
+  stroke-dasharray: 6 5;
+}
+
+.lb-curve-grid {
+  stroke: var(--border-muted);
+  stroke-width: 1;
+}
+
+.lb-curve-label {
+  fill: var(--text-3);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10px;
+}
+
+/* ── Bento & Progressive Scroll Entry ───────────────────────────────────── */
+
+.lb-bento-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-default);
+  background: var(--surface-100);
+  box-shadow: var(--surface-rim);
+  transition:
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-bento-card:hover {
+    border-color: color-mix(in oklab, var(--lp-accent) 42%, var(--border-default));
+    box-shadow: var(--surface-rim), var(--shadow-lg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    .lb-bento-card:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  .lb-pulse-dot {
+    animation: lb-dot-breathe 2.4s ease-in-out infinite;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .lb-reveal-card {
+      animation: lb-plate-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+  }
+}
+
+@keyframes lb-dot-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes lb-plate-enter {
+  from {
+    transform: translateY(14px);
+    opacity: 0.82;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-bento-card,
+  .lb-stair-btn,
+  .lb-code-line,
+  .lb-landing .arow-cell,
+  .lb-landing .bar {
+    transition: none;
+  }
+}

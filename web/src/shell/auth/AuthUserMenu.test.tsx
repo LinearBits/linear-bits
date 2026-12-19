@@ -158,6 +158,7 @@ vi.mock('@/platform/config/useSiteConfigFeatures', () => ({
 import { AuthUserMenu } from './AuthUserMenu';
 import { useAuth } from '@/platform/session/authContext';
 import { setHeaderNavHidden } from '@/lib/chrome/unifiedRail';
+import { resolveProfileOriginMode } from '@/lib/navigation/productMode';
 
 function renderMenu(open: boolean, props: Partial<Parameters<typeof AuthUserMenu>[0]> = {}) {
   const anchorRef = createRef<HTMLElement>();
@@ -329,6 +330,51 @@ describe('AuthUserMenu account destinations', () => {
     expect(paletteSwitch.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(paletteSwitch);
     expect(mocks.setPalette).toHaveBeenCalledWith('cb');
+  });
+
+  it('scopes the account menu to ERP and carries mode=erp to Profile without Learn items', () => {
+    window.history.replaceState({}, '', '/erp/workspace');
+    sessionStorage.clear();
+    mocks.isAdmin = true;
+    tokens.available = true;
+    try {
+      renderMenu(true);
+      expect(screen.queryByRole('button', { name: 'Study tools' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Explore' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Become Pro/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Invite friends/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Pricing' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Admin console' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Profile' })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Profile' }));
+      expect(window.location.pathname + window.location.search).toBe('/profile?mode=erp');
+      expect(resolveProfileOriginMode('')).toBe('erp');
+    } finally {
+      window.history.replaceState({}, '', '/');
+      sessionStorage.clear();
+    }
+  });
+
+  it('scopes the account menu to Jobs and carries mode=jobs to Profile without Learn items', () => {
+    window.history.replaceState({}, '', '/jobs/pipeline');
+    sessionStorage.clear();
+    tokens.available = true;
+    try {
+      renderMenu(true);
+      expect(screen.queryByRole('button', { name: 'Study tools' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Become Pro/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Invite friends/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Pricing' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Profile' })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Profile' }));
+      expect(window.location.pathname + window.location.search).toBe('/profile?mode=jobs');
+      expect(resolveProfileOriginMode('')).toBe('jobs');
+    } finally {
+      window.history.replaceState({}, '', '/');
+      sessionStorage.clear();
+    }
   });
 
   it('lets a signed-in member pick a system character for their profile image', async () => {

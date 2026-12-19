@@ -33,7 +33,10 @@ function stubBrowser(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
   vi.stubGlobal('window', win);
-  vi.stubGlobal('document', { title: 'Two Sum — LinearBits', referrer: 'https://news.example/story/42' });
+  vi.stubGlobal('document', {
+    title: 'Two Sum — LinearBits',
+    referrer: 'https://news.example/story/42',
+  });
   vi.stubGlobal('navigator', {
     language: 'en-GB',
     languages: ['en-GB', 'en'],

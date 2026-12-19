@@ -69,7 +69,7 @@ var featureSurfaces = map[string]FeatureSurface{
 	entitlementkit.FlagPremiumContent: {
 		Module: "library", Order: 1, Enforcement: "api+app", OffMeans: "closed",
 		ActiveLocked: "Switching it off would take Pro problems away from paying members and open every memory room; mark problems free in Content access instead.",
-		Surface:      "Pro problems: full practice, official solutions, quizzes and hidden tests on every problem Content access marks Pro. Guests and Free keep a read preview. The app also opens the code insight tools with it on every problem: 3D code shape, in-code notes, line explanations, code map, concepts, code echoes and the pattern library.",
+		Surface:      "Problem library access for signed-in accounts (Easy, Medium & Hard; guests get Easy + the Free Practice Plan and read previews elsewhere), official solutions, quizzes, and Code Insights. Mid/Senior company loops use Company loops, and Depth Rooms use Depth rooms.",
 	},
 	entitlementkit.FlagExtraSolutions: {
 		Module: "library", Order: 2, Enforcement: "api+app", OffMeans: "closed",
@@ -77,10 +77,14 @@ var featureSurfaces = map[string]FeatureSurface{
 	},
 	entitlementkit.FlagProblemScenes: {
 		Module: "library", Order: 3, Enforcement: "app", OffMeans: "closed",
-		Surface: "The Memory House walk and the Scene Book. The app walls both pages; a room of a Pro problem also needs the Full Problem Library, and the API serves a problem's room whenever the problem itself is open.",
+		Surface: "The Memory House walk and the Scene Book. Regular Memory Rooms stay open under this flag; Depth Rooms require the separate Depth rooms flag.",
+	},
+	entitlementkit.FlagDepthRooms: {
+		Module: "library", Order: 4, Enforcement: "api+app", OffMeans: "closed",
+		Surface: "Depth Rooms: the deep interactive half of Memory House with layered code overlays, facts, causal probes, and standalone comparison solutions.",
 	},
 	"problem_videos": {
-		Module: "library", Order: 4, Enforcement: "none", OffMeans: "closed",
+		Module: "library", Order: 5, Enforcement: "none", OffMeans: "closed",
 		Surface: "Retired by migration 167. Walkthrough videos are public assets and no gate reads this.",
 	},
 	entitlementkit.FlagCodeExecution: {
@@ -111,11 +115,15 @@ var featureSurfaces = map[string]FeatureSurface{
 		Meters:  []string{entitlementkit.MeterTimedAssessments},
 		Surface: "Timed mock assessments, capped by the Timed assessments allowance.",
 	},
+	entitlementkit.FlagCompanyLoops: {
+		Module: "study", Order: 4, Enforcement: "api+app", OffMeans: "closed",
+		Surface: "Mid and Senior company interview loop playbooks (rubrics, high-cut rationales, candidate tips, prep links), exact company frequency/recency analytics, and Tech Prep timed interview drills & incident rubrics. Junior loops and basic company counts stay free.",
+	},
 	entitlementkit.FlagPersonalization: {
 		Module: "saved", Order: 0, Enforcement: "api+app", OffMeans: "open",
 		ActiveLocked: "This row is the free-learning policy switch: off would bring back guest sign-in walls, token spends and owner-only routes across Learn.",
-		Meters:       []string{entitlementkit.MeterCertificateClaims},
-		Surface:      "Saves notes, progress, drafts, plans, review history, preferences, and basic insights to the account. Without it, guests and Free accounts keep learning in their browser; bookmarks, tags, and appearance follow every account. Pro learners can still keep learning on one device. Verified credentials are a separate paid operation.",
+		Meters:       []string{entitlementkit.MeterCertificateClaims, entitlementkit.MeterStreakFreezes},
+		Surface:      "Saves notes, progress, drafts, plans, review history, Mistake Journal, ML insights, Tech Prep progress sync, preferences, and basic insights to the account. Without it, guests and Free accounts keep learning in their browser; bookmarks, tags, and appearance follow every account. Pro learners can still keep learning on one device. Verified credentials are a separate paid operation.",
 	},
 	entitlementkit.FlagDojo: {
 		Module: "practice", Order: 0, Enforcement: "app", OffMeans: "closed",

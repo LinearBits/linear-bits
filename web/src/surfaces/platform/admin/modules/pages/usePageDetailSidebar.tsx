@@ -1,12 +1,11 @@
 import { useEffect, useId, useRef } from 'react';
-import { Copy, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { useAdminDetail } from '@admin/shell/detail/adminDetailContext';
 import { READABLE_DATE_TIME, formatDateTime } from '@admin/lib/format';
-import { btnCls } from '@admin/shell/forms/adminFormUi';
-import { useToast } from '@admin/shell/ToastProvider';
 
 interface UsePageDetailSidebarArgs {
   draft: PageRecord | null;
@@ -23,7 +22,6 @@ export function usePageDetailSidebar({
   isDirty,
   blockCount,
 }: UsePageDetailSidebarArgs) {
-  const { toast } = useToast();
   const detailHost = useAdminDetail();
   const detailOwner = useId();
   const savedPage = draft ? (pages.find((page) => page.id === draft.id) ?? null) : null;
@@ -95,20 +93,7 @@ export function usePageDetailSidebar({
           />
         </>
       ),
-      actions: (
-        <button
-          type="button"
-          className={btnCls}
-          onClick={() => {
-            void navigator.clipboard?.writeText(record.id).then(
-              () => toast('Page id copied', 'good'),
-              () => toast('Could not copy the page id', 'bad'),
-            );
-          }}
-        >
-          <Copy className="h-3.5 w-3.5" /> Copy id
-        </button>
-      ),
+      actions: <CopyTextButton label="Copy id" text={record.id} />,
     };
   };
 

@@ -137,7 +137,13 @@ function View({ frame, compact }: PluginViewProps<MinRemoveState>) {
   const stackItems = s.stack.map((at, i) => {
     const live = i === s.stack.length - 1;
     const kind =
-      live && move === 'DROP' ? 'bad' : live && move === 'PUSH' ? 'good' : live ? 'accent' : undefined;
+      live && move === 'DROP'
+        ? 'bad'
+        : live && move === 'PUSH'
+          ? 'good'
+          : live
+            ? 'accent'
+            : undefined;
     return { label: `( @${at}`, ...(kind ? { tone: kind as 'accent' | 'good' | 'bad' } : {}) };
   });
 
@@ -175,16 +181,9 @@ function Inspector({ frame }: InspectorProps<MinRemoveState>) {
 export const manifestId = 'prep-strings-minimum-remove-to-make-valid-parentheses';
 export const title = 'Minimum Remove to Make Valid Parentheses';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-minimum-remove-to-make-valid-parentheses');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-minimum-remove-to-make-valid-parentheses',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

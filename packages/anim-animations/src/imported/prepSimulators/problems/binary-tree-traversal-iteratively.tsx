@@ -166,15 +166,6 @@ function Inspector({ frame }: InspectorProps<TraversalState>) {
 export const manifestId = 'prep-trees-binary-tree-traversal-iteratively';
 export const title = 'Binary tree traversal iteratively';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -206,16 +197,18 @@ const practiceQuiz: QuizQuestion[] = [
     prompt: '2 was just visited. Its right child is 5. What is pushed next?',
     choices: [
       { label: '5, then it is popped before 1', correct: true },
-      { label: '3. The root\'s right child comes before 5' },
+      { label: "3. The root's right child comes before 5" },
       { label: 'Nothing. A right child is visited without a push' },
       { label: '1 again. The root goes back on the stack' },
     ],
-    explain: 'After a visit, cur becomes the right child and that node\'s left spine is pushed. 5 is a leaf, so the next pop is 5.',
+    explain:
+      "After a visit, cur becomes the right child and that node's left spine is pushed. 5 is a leaf, so the next pop is 5.",
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: '1 is pushed, and its left child 2 is still unvisited. The code appends 1 immediately. What does the list start with?',
+    prompt:
+      '1 is pushed, and its left child 2 is still unvisited. The code appends 1 immediately. What does the list start with?',
     choices: [
       { label: '1, but the inorder list must start with 4', correct: true },
       { label: '4. Visiting on the push still walks left first' },
@@ -227,14 +220,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each node is pushed and popped once. The stack holds one spine. An empty tree starts with cur null. What is true?',
+    prompt:
+      'Each node is pushed and popped once. The stack holds one spine. An empty tree starts with cur null. What is true?',
     choices: [
       { label: 'O(n) time and O(h) space, and the empty tree returns []', correct: true },
       { label: 'O(n^2) time — the walk restarts at the root' },
       { label: 'O(n) time and O(1) space — the stack is not stored' },
       { label: 'The empty tree returns null' },
     ],
-    explain: 'The loop never runs when cur and the stack are both empty. A non-empty tree uses one spine of stack.',
+    explain:
+      'The loop never runs when cur and the stack are both empty. A non-empty tree uses one spine of stack.',
   },
 ];
 export const simulator: ProblemSimulator = {

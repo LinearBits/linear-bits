@@ -90,10 +90,29 @@ export function useEscape(
  * caller guard, so protecting an in-progress form is a prop rather than
  * something each module has to remember to re-implement around `onClose`.
  */
-function useDismiss(onClose: () => void, confirmDismiss?: () => boolean) {
+function useDismiss(onClose: () => void, confirmDismiss?: () => boolean | Promise<boolean>) {
+  const pendingRef = useRef(false);
   return useCallback(() => {
-    if (confirmDismiss && !confirmDismiss()) return;
-    onClose();
+    if (pendingRef.current) return;
+    if (!confirmDismiss) {
+      onClose();
+      return;
+    }
+    const allowed = confirmDismiss();
+    if (typeof allowed === 'boolean') {
+      if (allowed) onClose();
+      return;
+    }
+    pendingRef.current = true;
+    void allowed.then(
+      (ok) => {
+        pendingRef.current = false;
+        if (ok) onClose();
+      },
+      () => {
+        pendingRef.current = false;
+      },
+    );
   }, [confirmDismiss, onClose]);
 }
 
@@ -184,12 +203,16 @@ type OverlayProps = {
   children?: ReactNode;
   footer?: ReactNode;
   width?: string;
-  /** Return false to keep the overlay open — e.g. an unsaved form. */
-  confirmDismiss?: () => boolean;
+  /** Return false (or resolve false) to keep the overlay open — e.g. an unsaved form. */
+  confirmDismiss?: () => boolean | Promise<boolean>;
 };
 
 /** Ids, panel ref and guarded dismiss, plus Escape, scroll lock and focus trap while open. */
-function useOverlayShell(open: boolean, onClose: () => void, confirmDismiss?: () => boolean) {
+function useOverlayShell(
+  open: boolean,
+  onClose: () => void,
+  confirmDismiss?: () => boolean | Promise<boolean>,
+) {
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);

@@ -358,9 +358,15 @@
   background: color-mix(in srgb, var(--lane) 16%, transparent);
 }
 
-.jump-game-board .jg-meta > div:nth-child(1) { --lane: var(--warn, #f3c469); }
-.jump-game-board .jg-meta > div:nth-child(2) { --lane: var(--team2-stroke, #a98bff); }
-.jump-game-board .jg-meta > div:nth-child(3) { --lane: #7ec8e3; }
+.jump-game-board .jg-meta > div:nth-child(1) {
+  --lane: var(--warn, #f3c469);
+}
+.jump-game-board .jg-meta > div:nth-child(2) {
+  --lane: var(--team2-stroke, #a98bff);
+}
+.jump-game-board .jg-meta > div:nth-child(3) {
+  --lane: #7ec8e3;
+}
 
 .jump-game-board .jg-meta > div::before {
   position: absolute;

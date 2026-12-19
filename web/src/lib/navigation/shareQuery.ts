@@ -38,7 +38,7 @@ const PAGE_SCOPED_QUERY_KEYS: Readonly<Record<string, readonly string[]>> = {
   tool: ['interview'],
   pattern: ['onboarding'],
   addProblem: ['workspace'],
-  view: ['interview', 'learn-memory'],
+  view: ['interview', 'learn-memory', 'workspace'],
 };
 
 /**
@@ -92,13 +92,35 @@ const GLOBAL_OVERLAY_KEY_SET = new Set<string>(GLOBAL_OVERLAY_KEYS);
 /** Non-share query params preserved across share rewrites (e.g. project snapshots). */
 const PRESERVED_SEARCH_KEYS = new Set(['state', 'embed', 'ro', 'frame']);
 
+/** Studio Library gallery filter/view params preserved across in-place rewrites (e.g. theme toggle). */
+const STUDIO_LIBRARY_QUERY_KEYS = new Set([
+  'view',
+  'blind',
+  'sheet',
+  'list',
+  'diff',
+  'status',
+  'access',
+  'q',
+  'pattern',
+  'company',
+]);
+
 /**
  * Whether a share rewrite keeps `key`: snapshot/embed flags and chrome overlays
- * always, page overlays only while the rewrite stays on the same page.
+ * always, page overlays only while the rewrite stays on the same page, and
+ * Studio Library filter/view params while staying in the gallery view.
  */
-export function shareRewriteKeeps(key: string, samePage: boolean, page?: string): boolean {
+export function shareRewriteKeeps(
+  key: string,
+  samePage: boolean,
+  page?: string,
+  galleryOpen = false,
+): boolean {
   if (PRESERVED_SEARCH_KEYS.has(key) || GLOBAL_OVERLAY_KEY_SET.has(key)) return true;
   if (samePage && page === 'tech' && key === 'tab') return true;
+  if (samePage && galleryOpen && page === 'workspace' && STUDIO_LIBRARY_QUERY_KEYS.has(key))
+    return true;
   if (samePage && page !== undefined && hasOwn(PAGE_STATE_KEYS, key))
     return PAGE_STATE_KEYS[key] === page;
   return samePage && PAGE_OVERLAY_KEY_SET.has(key);
@@ -147,6 +169,10 @@ function dropPageScopedKeys(params: URLSearchParams, page: string, fromPage?: st
   };
   for (const [key, owners] of Object.entries(PAGE_SCOPED_QUERY_KEYS)) {
     if (!owners.includes(page)) drop(key);
+  }
+  // Studio Library owns only `view=grouped`; drop other pages' `view` values on hops in.
+  if (page === 'workspace' && fromPage !== 'workspace' && params.get('view') !== 'grouped') {
+    drop('view');
   }
   const hadCompany = params.has('company');
   for (const [key, owner] of Object.entries(PAGE_STATE_KEYS)) {

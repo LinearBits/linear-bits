@@ -173,7 +173,9 @@ function pickerFailure(err: unknown): ScreenshotFailure {
  */
 function isCurrentTabSurface(track: GrabbableTrack): boolean {
   try {
-    return typeof track.getSettings === 'function' && track.getSettings().displaySurface === 'browser';
+    return (
+      typeof track.getSettings === 'function' && track.getSettings().displaySurface === 'browser'
+    );
   } catch {
     return false;
   }
@@ -189,7 +191,8 @@ function waitForEvent(target: EventTarget, type: string, signal?: AbortSignal): 
       fn();
     };
     const onEvent = () => done(resolve);
-    const onAbort = () => done(() => reject(new ScreenshotError('failed', 'Screenshot capture was cancelled.')));
+    const onAbort = () =>
+      done(() => reject(new ScreenshotError('failed', 'Screenshot capture was cancelled.')));
     timer = setTimeout(
       () => done(() => reject(new ScreenshotError('failed', `Timed out waiting for ${type}.`))),
       FRAME_TIMEOUT_MS,
@@ -232,7 +235,8 @@ function waitForPaintedFrame(video: HTMLVideoElement, signal?: AbortSignal): Pro
     // promise pending forever — with the screen-share indicator still lit,
     // because the caller's `finally` never runs.
     const timer = setTimeout(
-      () => done(() => reject(new ScreenshotError('failed', 'The shared tab never painted a frame.'))),
+      () =>
+        done(() => reject(new ScreenshotError('failed', 'The shared tab never painted a frame.'))),
       FRAME_TIMEOUT_MS,
     );
     signal?.addEventListener('abort', onAbort, { once: true });
@@ -288,7 +292,10 @@ async function grabViaImageCapture(track: GrabbableTrack): Promise<FrameSource |
   }
 }
 
-async function grabViaVideoElement(stream: MediaStream, signal?: AbortSignal): Promise<FrameSource> {
+async function grabViaVideoElement(
+  stream: MediaStream,
+  signal?: AbortSignal,
+): Promise<FrameSource> {
   if (typeof document === 'undefined') {
     throw new ScreenshotError('failed', 'No document available to read a frame from.');
   }
@@ -338,21 +345,30 @@ async function resizeBitmap(
   width: number,
   height: number,
 ): Promise<ImageBitmap | null> {
-  const create = globalOf<
-    (
-      source: CanvasImageSource,
-      options: { resizeWidth: number; resizeHeight: number; resizeQuality: 'high' },
-    ) => Promise<ImageBitmap>
-  >('createImageBitmap');
+  const create =
+    globalOf<
+      (
+        source: CanvasImageSource,
+        options: { resizeWidth: number; resizeHeight: number; resizeQuality: 'high' },
+      ) => Promise<ImageBitmap>
+    >('createImageBitmap');
   if (typeof create !== 'function') return null;
   try {
-    return await create(source, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' });
+    return await create(source, {
+      resizeWidth: width,
+      resizeHeight: height,
+      resizeQuality: 'high',
+    });
   } catch {
     return null;
   }
 }
 
-async function encodeCanvas(canvas: CanvasLike, type: string, quality?: number): Promise<Blob | null> {
+async function encodeCanvas(
+  canvas: CanvasLike,
+  type: string,
+  quality?: number,
+): Promise<Blob | null> {
   const offscreen = canvas as OffscreenCanvas;
   if (typeof offscreen.convertToBlob === 'function') {
     try {
@@ -409,7 +425,10 @@ async function encodeUnderCap(
     }
   }
 
-  throw new ScreenshotError('too-large', 'The capture stayed above the size limit at every quality.');
+  throw new ScreenshotError(
+    'too-large',
+    'The capture stayed above the size limit at every quality.',
+  );
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -439,7 +458,8 @@ async function blobToBase64(blob: Blob, signal?: AbortSignal): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new Reader();
     reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(new ScreenshotError('failed', 'Could not read the encoded image.'));
+    reader.onerror = () =>
+      reject(new ScreenshotError('failed', 'Could not read the encoded image.'));
     reader.readAsDataURL(blob);
   });
   throwIfAborted(signal);
@@ -470,10 +490,7 @@ export async function captureViewportScreenshot(options?: {
   const maxEdge = Math.max(1, Math.round(options?.maxEdge ?? DEFAULT_MAX_EDGE));
   const maxBytes = Math.max(
     1,
-    Math.min(
-      FEEDBACK_SCREENSHOT_MAX_BYTES,
-      Math.round(options?.maxBytes ?? DEFAULT_MAX_BYTES),
-    ),
+    Math.min(FEEDBACK_SCREENSHOT_MAX_BYTES, Math.round(options?.maxBytes ?? DEFAULT_MAX_BYTES)),
   );
   const signal = options?.signal;
 
@@ -517,8 +534,11 @@ export async function captureViewportScreenshot(options?: {
 
     const canvas = createCanvas(width, height);
     if (!canvas) throw new ScreenshotError('failed', 'No canvas available to encode the capture.');
-    const context = (canvas as HTMLCanvasElement).getContext('2d') as CanvasRenderingContext2D | null;
-    if (!context) throw new ScreenshotError('failed', 'No 2d context available to encode the capture.');
+    const context = (canvas as HTMLCanvasElement).getContext(
+      '2d',
+    ) as CanvasRenderingContext2D | null;
+    if (!context)
+      throw new ScreenshotError('failed', 'No 2d context available to encode the capture.');
     context.drawImage(resized ?? frame.source, 0, 0, width, height);
     // The outer finally covers the exits between the resize and here (an
     // abort, no canvas, no 2d context), which used to leak the bitmap.
@@ -532,7 +552,10 @@ export async function captureViewportScreenshot(options?: {
   } catch (err) {
     throw err instanceof ScreenshotError
       ? err
-      : new ScreenshotError('failed', err instanceof Error ? err.message : 'Screenshot capture failed.');
+      : new ScreenshotError(
+          'failed',
+          err instanceof Error ? err.message : 'Screenshot capture failed.',
+        );
   } finally {
     resized?.close?.();
     frame?.release();
@@ -545,7 +568,8 @@ export function revokeScreenshot(shot: CapturedScreenshot | null | undefined): v
   const url = shot?.previewUrl;
   if (!url || !url.startsWith('blob:')) return;
   try {
-    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function')
+      URL.revokeObjectURL(url);
   } catch {
     /* ignore */
   }

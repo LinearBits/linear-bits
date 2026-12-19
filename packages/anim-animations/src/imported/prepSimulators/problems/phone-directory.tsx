@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  OutputPill,
-  type OutputItem,
-  Pane,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, OutputPill, type OutputItem, Pane } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 type PhoneOp =
@@ -189,10 +179,12 @@ function View({ frame, previousFrame }: PluginViewProps<PhoneState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('addContact updates map & digit trie path',
+      steps={dkSteps(
+        'addContact updates map & digit trie path',
         'lookup(num) reads contacts[num] O(1)',
         'suggest(prefix) walks digits & returns node.names',
-        'preserve insertion order',)}
+        'preserve insertion order',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -222,7 +214,13 @@ function View({ frame, previousFrame }: PluginViewProps<PhoneState>) {
                 ]
               : []),
             ...(isSuggest
-              ? [{ label: 'suggestions', value: `[${s.suggestions.join(', ')}]`, tone: 'good' as const }]
+              ? [
+                  {
+                    label: 'suggestions',
+                    value: `[${s.suggestions.join(', ')}]`,
+                    tone: 'good' as const,
+                  },
+                ]
               : []),
           ]}
         />
@@ -271,14 +269,6 @@ function Inspector({ frame }: InspectorProps<PhoneState>) {
 export const manifestId = 'prep-design-phone-directory';
 export const title = 'Phone directory';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('phone-directory');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
@@ -319,8 +309,6 @@ export const simulator: ProblemSimulator = {
   Inspector,
   verdict: (frames) => {
     const s = frames[frames.length - 1]?.state as PhoneState | undefined;
-    return s?.done
-      ? { ok: true, label: s.answers.join('; ') }
-      : { ok: false, label: 'incomplete' };
+    return s?.done ? { ok: true, label: s.answers.join('; ') } : { ok: false, label: 'incomplete' };
   },
 };

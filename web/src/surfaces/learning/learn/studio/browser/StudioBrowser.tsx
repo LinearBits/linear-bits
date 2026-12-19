@@ -1,4 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Code2 } from 'lucide-react';
+import { WorkspacePageHeader } from '@linearbits/design';
 import { writeStudioGalleryHash } from '@/lib/navigation/studioGalleryRoute';
 import { browseBreadcrumbForItem } from '@/content/browse';
 import { useCatalog } from '@/content/catalogLive';
@@ -29,17 +31,12 @@ import {
   useLibraryUrlSync,
   useStudioGalleryProblemId,
 } from './libraryDiscoveryHelpers';
-import {
-  libraryGameFor,
-  libraryGameShare,
-  type LibraryGameProgress,
-} from '@/store/study/libraryGames';
+import { libraryGameFor, libraryGameShare } from '@/store/study/libraryGames';
 import {
   StudioGalleryChrome,
   trackIdForTopic,
   type LibraryActiveChip,
 } from './StudioGalleryChrome';
-import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { StudioLibraryFilterRail } from './StudioLibraryFilterRail';
 import { StudioLibraryTable } from './StudioLibraryTable';
 import { EMPTY_GALLERY_FACETS, type GalleryFacets } from '@/store/study/studioGalleryFacets';
@@ -76,7 +73,7 @@ import {
   recordGalleryPagerSession,
 } from '@/store/study/galleryPagerSession';
 import { useLibraryGameProgress } from '@/hooks/useLibraryGameProgress';
-import { taggedItemsMatching } from './studioGalleryModel';
+import { NO_GAME, ROW_NOUN, STATUS_RANK, taggedItemsMatching } from './studioGalleryModel';
 import './studio-gallery.css';
 
 export interface StudioGalleryProps {
@@ -84,22 +81,6 @@ export interface StudioGalleryProps {
   query?: string;
   onQueryChange?: (query: string) => void;
 }
-
-const STATUS_RANK = {
-  'not-started': 0,
-  'in-progress': 1,
-  completed: 2,
-  mastered: 3,
-} as const;
-
-const NO_GAME = (): LibraryGameProgress | null => null;
-
-const ROW_NOUN: Readonly<Record<string, readonly [one: string, many: string]>> = {
-  problem: ['problem', 'problems'],
-  reading: ['lesson', 'lessons'],
-  quiz: ['quiz', 'quizzes'],
-  all: ['item', 'items'],
-};
 
 /**
  * Learning Studio library: compact filters over a paginated problem table.
@@ -477,8 +458,12 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
 
   return (
     <div className="studio-gallery-body relative flex h-full w-full min-h-0 flex-col overflow-clip bg-studio">
-      <LearnClusterBar cluster="courses" activeTab="library" />
-      <h1 className="sr-only">Studio library</h1>
+      <WorkspacePageHeader
+        containerSize="full"
+        icon={<Code2 className="h-4 w-4" aria-hidden />}
+        title="Studio library"
+        subtitle="Browse coding problems, system design drills, and topic tracks"
+      />
       <div className={cn('studio-gallery-shell', railCollapsed && 'is-rail-collapsed')}>
         <StudioLibraryFilterRail
           hasQuery={query.trim() !== ''}

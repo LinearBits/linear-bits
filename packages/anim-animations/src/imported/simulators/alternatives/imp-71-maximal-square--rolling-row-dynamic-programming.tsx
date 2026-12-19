@@ -180,7 +180,9 @@ function View({ frame }: PluginViewProps<RollState>) {
           <div className="flex" style={{ gap: GRID_GAP }}>
             {lanes.map((k) => (
               <DpHeader key={k} width={CELL}>
-                <span className={s.column === k ? 'text-accent' : k === 0 ? 'text-ink3' : undefined}>
+                <span
+                  className={s.column === k ? 'text-accent' : k === 0 ? 'text-ink3' : undefined}
+                >
                   {s.column === k && s.overwritten !== null && s.overwritten !== s.dp[k] ? (
                     <>
                       <s className="text-ink3">{s.overwritten}</s> {s.dp[k]}

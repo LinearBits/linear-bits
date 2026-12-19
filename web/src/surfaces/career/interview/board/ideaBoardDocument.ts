@@ -8,7 +8,6 @@ import {
   color,
   finite,
   IDEA_NOTE_LIMIT,
-  IDEA_PAGE_LIMIT,
   IDEA_RICH_LIMIT,
   IDEA_SECTION_LIMIT,
   IDEA_STROKE_LIMIT,
@@ -48,7 +47,6 @@ export {
   IDEA_META_VALUE_LIMIT,
   IDEA_MEDIA_LIMIT,
   IDEA_NOTE_LIMIT,
-  IDEA_PAGE_LIMIT,
   IDEA_RICH_LIMIT,
   IDEA_ROW_KEYS,
   IDEA_SECTION_LABEL_LIMIT,
@@ -334,13 +332,14 @@ export function updateIdeaNoteRich(doc: Y.Doc, id: string, rawJson: string): voi
   });
 }
 
-/**
- * What the room server keeps per board document (`HOCUSPOCUS_MAX_DOCUMENT_BYTES`,
- * 8 MiB by default), less headroom: past it the room stops saving the board.
- */
-export const IDEA_BOARD_BYTES_LIMIT = 7_500_000;
-/** Below this a page edit is too small to need the size checks. */
-const PAGE_CHECK_FROM = 64_000;
+import {
+  IDEA_BOARD_BYTES_LIMIT,
+  boardHasRoom,
+  ideaPageFits as pageFitsInDoc,
+} from './ideaBoardSize';
+
+export { IDEA_BOARD_BYTES_LIMIT };
+export { IDEA_PAGE_LIMIT } from './ideaBoardDocumentModel';
 
 /**
  * Whether page `json` may replace card `id`'s page. Growing a page past its
@@ -348,18 +347,7 @@ const PAGE_CHECK_FROM = 64_000;
  * that keeps or shrinks a page (a deletion) always fits.
  */
 export function ideaPageFits(doc: Y.Doc, id: string, json: string, baseJson?: string): boolean {
-  if (json.length <= PAGE_CHECK_FROM) return true;
-  const note = ideaBoardMaps(doc).notes.get(id);
-  if (!note) return true;
-  const previous = Math.max(baseJson?.length ?? 0, JSON.stringify(noteBlocks(note, id, '')).length);
-  if (json.length <= previous) return true;
-  if (json.length > IDEA_PAGE_LIMIT) return false;
-  return boardHasRoom(doc, json.length - previous);
-}
-
-/** Whether the board stays under what the room keeps after growing by `grow` bytes. */
-function boardHasRoom(doc: Y.Doc, grow: number): boolean {
-  return grow <= 0 || Y.encodeStateAsUpdate(doc).byteLength + grow <= IDEA_BOARD_BYTES_LIMIT;
+  return pageFitsInDoc(doc, ideaBoardMaps(doc).notes, id, json, baseJson);
 }
 
 /**

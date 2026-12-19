@@ -19,27 +19,50 @@ describe('deriveAlgorithmScene', () => {
       pattern: 'LEFT JOIN plus COUNT of right-side ID',
     };
     const input = {
-      customers: [{ id: 1, name: 'Ava' }, { id: 2, name: 'Ben' }],
+      customers: [
+        { id: 1, name: 'Ava' },
+        { id: 2, name: 'Ben' },
+      ],
       orders: [{ id: 10, customerId: 1 }],
     };
-    const source = deriveAlgorithmScene(databaseMeta, { input, phase: 'source', results: [] }, 'SOURCE');
+    const source = deriveAlgorithmScene(
+      databaseMeta,
+      { input, phase: 'source', results: [] },
+      'SOURCE',
+    );
     const result = deriveAlgorithmScene(
       databaseMeta,
-      { input, phase: 'result', results: [{ Customer: 'Ava', OrderCount: 1 }, { Customer: 'Ben', OrderCount: 0 }] },
+      {
+        input,
+        phase: 'result',
+        results: [
+          { Customer: 'Ava', OrderCount: 1 },
+          { Customer: 'Ben', OrderCount: 0 },
+        ],
+      },
       'RESULT',
     );
 
     expect(source.layout).toBe('sequence');
     expect(result.layout).toBe('sequence');
     expect(source.nodes.map((item) => item.id)).toEqual([
-      'database-table-customers', 'database-table-orders', 'database-operation', 'database-result',
+      'database-table-customers',
+      'database-table-orders',
+      'database-operation',
+      'database-result',
     ]);
     expect(source.nodes.find((item) => item.id === 'database-result')?.data.value).toBe('pending');
     expect(result.nodes.find((item) => item.id === 'database-result')?.data.value).toBe('2 rows');
-    expect(result.nodes.find((item) => item.id === 'database-result')?.data.details).toContain('Customer:Ben · OrderCount:0');
-    expect(result.edges.every((item) =>
-      result.nodes.some((node) => node.id === item.source) && result.nodes.some((node) => node.id === item.target),
-    )).toBe(true);
+    expect(result.nodes.find((item) => item.id === 'database-result')?.data.details).toContain(
+      'Customer:Ben · OrderCount:0',
+    );
+    expect(
+      result.edges.every(
+        (item) =>
+          result.nodes.some((node) => node.id === item.source) &&
+          result.nodes.some((node) => node.id === item.target),
+      ),
+    ).toBe(true);
   });
 
   it('turns sequence state into connected, pointer-aware nodes', () => {
@@ -105,7 +128,9 @@ describe('deriveAlgorithmScene', () => {
     expect(scene.nodes.find((node) => node.id === 'live-state')?.data.tone).toBe('idle');
     expect(scene.nodes.find((node) => node.id === 'item-2')?.data.pointers).toEqual([]);
     expect(
-      scene.edges.filter((edge) => String(edge.className).includes('is-active')).map((edge) => edge.id),
+      scene.edges
+        .filter((edge) => String(edge.className).includes('is-active'))
+        .map((edge) => edge.id),
     ).toEqual(['state-edge']);
   });
 

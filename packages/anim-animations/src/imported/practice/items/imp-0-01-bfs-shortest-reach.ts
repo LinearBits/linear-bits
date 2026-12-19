@@ -12,7 +12,8 @@ export const bundle: PracticeBundle = {
         { label: '[1, 1, 2, 3, -1]. Distances count hops' },
         { label: '[6, 6, 6, 6, 6]. The isolated node is reached' },
       ],
-      explain: 'Each edge counts 6. Nodes 2 and 3 are 6, node 4 is 12, node 5 is 18, and node 6 stays -1. The start is omitted.',
+      explain:
+        'Each edge counts 6. Nodes 2 and 3 are 6, node 4 is 12, node 5 is 18, and node 6 stays -1. The start is omitted.',
     },
     {
       id: 'easy-goal',
@@ -29,14 +30,16 @@ export const bundle: PracticeBundle = {
     {
       id: 'medium-core',
       difficulty: 'Medium',
-      prompt: 'Node 2 discovers node 4 and sets dist[4] = 12. Node 3 also has an edge to node 4. What happens?',
+      prompt:
+        'Node 2 discovers node 4 and sets dist[4] = 12. Node 3 also has an edge to node 4. What happens?',
       choices: [
         { label: 'Node 4 stays 12 and is not enqueued again', correct: true },
         { label: 'Node 4 is set to 6 because node 3 is closer to the start' },
         { label: 'Node 4 is pushed a second time' },
         { label: 'Node 4 is reset to -1' },
       ],
-      explain: 'The distance is written on discovery. The later edge sees a distance that is no longer -1.',
+      explain:
+        'The distance is written on discovery. The later edge sees a distance that is no longer -1.',
     },
     {
       id: 'hard-pitfall',
@@ -48,7 +51,8 @@ export const bundle: PracticeBundle = {
         { label: '[6, 12, 0, 6, 12]. The isolated node is dropped' },
         { label: '[-1, -1, -1, -1, -1]. Edges are followed only from the lower end' },
       ],
-      explain: 'The omitted slot is the start, wherever it sits. From node 3, nodes 1 and 4 are one edge away.',
+      explain:
+        'The omitted slot is the start, wherever it sits. From node 3, nodes 1 and 4 are one edge away.',
     },
     {
       id: 'hard-complexity',

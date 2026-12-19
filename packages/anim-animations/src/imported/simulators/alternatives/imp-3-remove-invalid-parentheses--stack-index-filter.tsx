@@ -67,14 +67,26 @@ function record({ s }: ParenInput): Frame<SearchState>[] {
     const ch = s[i];
     if (ch === '(') {
       removeLeft++;
-      emit('OPEN', `'(' → removeLeft ${removeLeft}`, `s[${i}] = '(' opens: removeLeft = ${removeLeft} (unmatched openers so far).`);
+      emit(
+        'OPEN',
+        `'(' → removeLeft ${removeLeft}`,
+        `s[${i}] = '(' opens: removeLeft = ${removeLeft} (unmatched openers so far).`,
+      );
     } else if (ch === ')') {
       if (removeLeft > 0) {
         removeLeft--;
-        emit('MATCH', `')' matches → ${removeLeft}`, `s[${i}] = ')' closes an open '(': removeLeft drops to ${removeLeft}.`);
+        emit(
+          'MATCH',
+          `')' matches → ${removeLeft}`,
+          `s[${i}] = ')' closes an open '(': removeLeft drops to ${removeLeft}.`,
+        );
       } else {
         removeRight++;
-        emit('EXTRA', `')' extra → removeRight ${removeRight}`, `s[${i}] = ')' has no open '(' before it, so it must be deleted: removeRight = ${removeRight}.`);
+        emit(
+          'EXTRA',
+          `')' extra → removeRight ${removeRight}`,
+          `s[${i}] = ')' has no open '(' before it, so it must be deleted: removeRight = ${removeRight}.`,
+        );
       }
     }
   }
@@ -87,7 +99,11 @@ function record({ s }: ParenInput): Frame<SearchState>[] {
     `The scan says the fewest deletions are ${removeLeft} '(' and ${removeRight} ')'. Start search at index 0 with balance 0 and that budget; every finished path that spends it exactly is an answer.`,
   );
 
-  const path = () => s.split('').filter((_, i) => choice[i] === 'keep').join('');
+  const path = () =>
+    s
+      .split('')
+      .filter((_, i) => choice[i] === 'keep')
+      .join('');
   const search = (at: number, bal: number, l: number, r: number): void => {
     calls++;
     index = at < n ? at : null;
@@ -131,7 +147,11 @@ function record({ s }: ParenInput): Frame<SearchState>[] {
     if (ch === '(') {
       if (l > 0) {
         choice[at] = 'drop';
-        emit('DROP', `drop '(' at ${at}`, `s[${at}] = '(' and removeLeft = ${l} > 0: try deleting it — recurse with removeLeft ${l - 1}.`);
+        emit(
+          'DROP',
+          `drop '(' at ${at}`,
+          `s[${at}] = '(' and removeLeft = ${l} > 0: try deleting it — recurse with removeLeft ${l - 1}.`,
+        );
         search(at + 1, bal, l - 1, r);
       }
       choice[at] = 'keep';
@@ -139,7 +159,11 @@ function record({ s }: ParenInput): Frame<SearchState>[] {
       balance = bal;
       left = l;
       right = r;
-      emit('KEEP', `keep '(' at ${at}`, `Keep s[${at}] = '(' on the path: balance ${bal} → ${bal + 1}.`);
+      emit(
+        'KEEP',
+        `keep '(' at ${at}`,
+        `Keep s[${at}] = '(' on the path: balance ${bal} → ${bal + 1}.`,
+      );
       search(at + 1, bal + 1, l, r);
       choice[at] = null;
       return;
@@ -147,7 +171,11 @@ function record({ s }: ParenInput): Frame<SearchState>[] {
     if (ch === ')') {
       if (r > 0) {
         choice[at] = 'drop';
-        emit('DROP', `drop ')' at ${at}`, `s[${at}] = ')' and removeRight = ${r} > 0: try deleting it — recurse with removeRight ${r - 1}.`);
+        emit(
+          'DROP',
+          `drop ')' at ${at}`,
+          `s[${at}] = ')' and removeRight = ${r} > 0: try deleting it — recurse with removeRight ${r - 1}.`,
+        );
         search(at + 1, bal, l, r - 1);
       }
       choice[at] = null;
@@ -157,7 +185,11 @@ function record({ s }: ParenInput): Frame<SearchState>[] {
       right = r;
       if (bal > 0) {
         choice[at] = 'keep';
-        emit('KEEP', `keep ')' at ${at}`, `balance ${bal} > 0, so s[${at}] = ')' can close an open '(': keep it, balance ${bal} → ${bal - 1}.`);
+        emit(
+          'KEEP',
+          `keep ')' at ${at}`,
+          `balance ${bal} > 0, so s[${at}] = ')' can close an open '(': keep it, balance ${bal} → ${bal - 1}.`,
+        );
         search(at + 1, bal - 1, l, r);
         choice[at] = null;
       } else {
@@ -172,7 +204,11 @@ function record({ s }: ParenInput): Frame<SearchState>[] {
       return;
     }
     choice[at] = 'keep';
-    emit('KEEP', `keep letter '${ch}'`, `s[${at}] = '${ch}' is a letter — letters always stay. Append it and move on.`);
+    emit(
+      'KEEP',
+      `keep letter '${ch}'`,
+      `s[${at}] = '${ch}' is a letter — letters always stay. Append it and move on.`,
+    );
     search(at + 1, bal, l, r);
     choice[at] = null;
   };
@@ -239,8 +275,9 @@ function View({ frame }: PluginViewProps<SearchState>) {
         })}
       </div>
       <div className={cn(vizText.sm, 'text-ink3')}>
-        budget from the scan: removeLeft = <span className="font-mono text-ink">{s.removeLeft}</span>,
-        removeRight = <span className="font-mono text-ink">{s.removeRight}</span>
+        budget from the scan: removeLeft ={' '}
+        <span className="font-mono text-ink">{s.removeLeft}</span>, removeRight ={' '}
+        <span className="font-mono text-ink">{s.removeRight}</span>
       </div>
       <div className={cn(vizText.sm, 'text-ink3')}>
         {s.answer ? 'answer' : 'results'} = <span className="font-mono text-ink">{ansLine}</span>

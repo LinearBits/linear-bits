@@ -92,7 +92,7 @@ describe('LandingPricing', () => {
       cards.map((card) => [card.getAttribute('data-plan'), card.getAttribute('data-cycle')]),
     ).toEqual([
       ['free', null],
-      ['pro', 'week'],
+      ['pro', 'year'],
     ]);
     expect(within(cards[1]!).getByText('Managed AI Apply')).toBeTruthy();
     expect(within(cards[1]!).queryByText('Job tracking')).toBeNull();
@@ -124,7 +124,7 @@ describe('LandingPricing', () => {
     }
   });
 
-  it('prices Pro on the cycle toggle, opening on weekly', () => {
+  it('prices Pro on the cycle toggle, opening on yearly', () => {
     view();
 
     expect(
@@ -136,19 +136,18 @@ describe('LandingPricing', () => {
       ),
     ).toBeTruthy();
 
-    // One Pro card priced by the toggle, opening on weekly like every surface.
+    // One Pro card priced by the toggle, opening on yearly like every surface.
     const pro = screen.getAllByRole('article')[1]!;
-    expect(pro.getAttribute('data-cycle')).toBe('week');
-    expect(within(pro).getByText('$7')).toBeTruthy();
-    expect(within(pro).getByText('Billed weekly · cancel anytime')).toBeTruthy();
-
-    // Yearly still states its real saving, with no struck-through list price.
-    fireEvent.click(screen.getByRole('radio', { name: /Yearly/ }));
-    const yearly = screen.getAllByRole('article')[1]!;
-    expect(within(yearly).getByText('$79')).toBeTruthy();
-    expect(within(yearly).getByText('Save 61%')).toBeTruthy();
-    expect(within(yearly).getByText('$6.58/mo billed yearly · save 61%')).toBeTruthy();
+    expect(pro.getAttribute('data-cycle')).toBe('year');
+    expect(within(pro).getByText('$79')).toBeTruthy();
+    expect(within(pro).getByText('Save 61%')).toBeTruthy();
+    expect(within(pro).getByText('$6.58/mo billed yearly · save 61%')).toBeTruthy();
     expect(screen.queryByText('$228')).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: /Weekly/ }));
+    const weekly = screen.getAllByRole('article')[1]!;
+    expect(within(weekly).getByText('$7')).toBeTruthy();
+    expect(within(weekly).getByText('Billed weekly · cancel anytime')).toBeTruthy();
 
     const cycles = screen.getByRole('radiogroup', { name: 'Billing cycle' });
     expect(
@@ -196,7 +195,7 @@ describe('LandingPricing', () => {
 
   it('prompts sign-in in place for guests instead of routing to the profile', () => {
     view();
-    fireEvent.click(screen.getByRole('button', { name: 'Become Pro weekly' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Become Pro yearly' }));
 
     expect(promptSignIn).toHaveBeenCalledOnce();
     expect(onManagePlan).not.toHaveBeenCalled();
@@ -215,18 +214,18 @@ describe('LandingPricing', () => {
     });
     view();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Become Pro weekly' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Become Pro yearly' }));
 
     await waitFor(() =>
       expect(startCheckout).toHaveBeenCalledWith(
         'pro',
-        'week',
+        'year',
         undefined,
         expect.any(String),
         'standard',
         undefined,
         undefined,
-        { priceCents: 700, currency: 'usd' },
+        { priceCents: 7900, currency: 'usd' },
       ),
     );
     expect(await screen.findByTestId('stripe-embedded')).toBeTruthy();

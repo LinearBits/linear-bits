@@ -196,14 +196,6 @@ function fib(n: number): number {
   return cur;
 }
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -251,12 +243,14 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Return 0 for both n = 0 and n = 1' },
       { label: 'Still loop when n is 0. The pair must slide once' },
     ],
-    explain: 'The base case returns n before any pair is seeded. The seeds 0 and 1 make index 7 land on 13.',
+    explain:
+      'The base case returns n before any pair is seeded. The seeds 0 and 1 make index 7 land on 13.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each index from 2 through n is added once, and only the pair is stored. What is the cost?',
+    prompt:
+      'Each index from 2 through n is added once, and only the pair is stored. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n) time and O(n) space — the whole sequence is stored' },

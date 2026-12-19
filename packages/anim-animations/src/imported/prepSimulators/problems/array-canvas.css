@@ -207,7 +207,9 @@
   white-space: nowrap;
 }
 
-.ac-cell.is-dim { opacity: 0.42; }
+.ac-cell.is-dim {
+  opacity: 0.42;
+}
 .ac-cell.is-window {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
   background: color-mix(in srgb, var(--accent) 8%, var(--panel));
@@ -223,14 +225,18 @@
   opacity: 1;
 }
 .ac-cell.is-good strong,
-.ac-cell.is-good span { color: var(--good); }
+.ac-cell.is-good span {
+  color: var(--good);
+}
 .ac-cell.is-bad {
   border-color: color-mix(in srgb, var(--bad) 70%, var(--edge));
   background: color-mix(in srgb, var(--bad) 12%, var(--panel));
   opacity: 1;
 }
 .ac-cell.is-bad strong,
-.ac-cell.is-bad span { color: var(--bad); }
+.ac-cell.is-bad span {
+  color: var(--bad);
+}
 .ac-cell.is-pick {
   border-style: dashed;
   border-color: color-mix(in srgb, var(--accent) 70%, var(--edge));
@@ -259,9 +265,15 @@
   background: none;
 }
 
-.ac-runner.is-left { translate: calc(-50% - 12px) 0; }
-.ac-runner.is-right { translate: calc(-50% + 12px) 0; }
-.ac-runner.is-still { transition: none; }
+.ac-runner.is-left {
+  translate: calc(-50% - 12px) 0;
+}
+.ac-runner.is-right {
+  translate: calc(-50% + 12px) 0;
+}
+.ac-runner.is-still {
+  transition: none;
+}
 
 .ac-runner__pill {
   display: grid;
@@ -273,9 +285,17 @@
   color: var(--accent-contrast, #102);
 }
 
-.ac-runner.is-good .ac-runner__pill { background: var(--good); color: var(--bg, #102); }
-.ac-runner.is-bad .ac-runner__pill { background: var(--bad); color: var(--bg, #102); }
-.ac-runner.is-air .ac-runner__pill { animation: array-arc 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ac-runner.is-good .ac-runner__pill {
+  background: var(--good);
+  color: var(--bg, #102);
+}
+.ac-runner.is-bad .ac-runner__pill {
+  background: var(--bad);
+  color: var(--bg, #102);
+}
+.ac-runner.is-air .ac-runner__pill {
+  animation: array-arc 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 .ac-lane {
   display: grid;
@@ -382,11 +402,21 @@
   background: color-mix(in srgb, var(--text-2, var(--ink3)) 55%, var(--panel));
 }
 
-.ac-col.is-now .shaft b { background: var(--accent); }
-.ac-col.is-good .shaft b { background: var(--good); }
-.ac-col.is-bad .shaft b { background: var(--bad); }
-.ac-col.is-window .shaft b { background: color-mix(in srgb, var(--accent) 55%, var(--panel)); }
-.ac-col.is-dim { opacity: 0.4; }
+.ac-col.is-now .shaft b {
+  background: var(--accent);
+}
+.ac-col.is-good .shaft b {
+  background: var(--good);
+}
+.ac-col.is-bad .shaft b {
+  background: var(--bad);
+}
+.ac-col.is-window .shaft b {
+  background: color-mix(in srgb, var(--accent) 55%, var(--panel));
+}
+.ac-col.is-dim {
+  opacity: 0.4;
+}
 
 .ac-col small {
   color: var(--text-2, var(--ink3));
@@ -435,9 +465,15 @@
   background: color-mix(in srgb, var(--lane) 16%, transparent);
 }
 
-.ac-meta > div:nth-child(3n + 1) { --lane: var(--warn, #f3c469); }
-.ac-meta > div:nth-child(3n + 2) { --lane: var(--team2-stroke, #a98bff); }
-.ac-meta > div:nth-child(3n) { --lane: #7ec8e3; }
+.ac-meta > div:nth-child(3n + 1) {
+  --lane: var(--warn, #f3c469);
+}
+.ac-meta > div:nth-child(3n + 2) {
+  --lane: var(--team2-stroke, #a98bff);
+}
+.ac-meta > div:nth-child(3n) {
+  --lane: #7ec8e3;
+}
 
 .ac-meta > div::before {
   position: absolute;
@@ -485,15 +521,30 @@
 }
 
 @keyframes ac-arc {
-  0% { transform: translateY(0); }
-  46% { transform: translateY(-36px); }
-  100% { transform: translateY(0); }
+  0% {
+    transform: translateY(0);
+  }
+  46% {
+    transform: translateY(-36px);
+  }
+  100% {
+    transform: translateY(0);
+  }
 }
 
 @keyframes array-lane-grow {
-  0% { transform: scale(0.35); opacity: 0; }
-  46% { transform: scale(1.85); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  46% {
+    transform: scale(1.85);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

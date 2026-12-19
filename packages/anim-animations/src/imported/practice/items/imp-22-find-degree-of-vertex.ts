@@ -17,7 +17,8 @@ export const bundle: PracticeBundle = {
     {
       id: 'easy-goal',
       difficulty: 'Easy',
-      prompt: 'Three neighbors of vertex 2 have been counted, and the last entry is 4. What is the degree?',
+      prompt:
+        'Three neighbors of vertex 2 have been counted, and the last entry is 4. What is the degree?',
       choices: [
         { label: '4. The 2 stored in row 0 is not added', correct: true },
         { label: '5. Add the 2 from row 0 as well' },
@@ -36,7 +37,8 @@ export const bundle: PracticeBundle = {
         { label: 'A visited mark on 2. A degree count is a graph search' },
         { label: 'The answer 4. It is known before the row is read' },
       ],
-      explain: 'Each edge is stored in this row once. The matching entry in the neighbor row is the same edge.',
+      explain:
+        'Each edge is stored in this row once. The matching entry in the neighbor row is the same edge.',
     },
     {
       id: 'hard-pitfall',

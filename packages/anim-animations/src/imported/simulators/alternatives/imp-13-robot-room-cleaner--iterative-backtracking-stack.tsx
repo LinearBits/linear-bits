@@ -202,9 +202,7 @@ function View({ frame }: PluginViewProps<StackRobotState>) {
       </RailGroup>
       <RailStack
         label="stack"
-        items={s.stack.map(
-          (f) => `(${f.row},${f.column}) ${ARROW[f.direction]} b${f.nextBranch}`,
-        )}
+        items={s.stack.map((f) => `(${f.row},${f.column}) ${ARROW[f.direction]} b${f.nextBranch}`)}
         topLabel="top"
       />
       {s.done && <RailResult label="total" value={s.count} tone="good" />}
@@ -226,7 +224,10 @@ function Inspector({ frame }: InspectorProps<StackRobotState>) {
       <VizStatRow k="position" v={`(${s.pos[0]}, ${s.pos[1]})`} />
       <VizStatRow k="facing" v={ARROW[s.dir]} />
       <VizStatRow k="stack depth" v={s.stack.length} />
-      <VizStatRow k="top frame" v={top ? `(${top.row}, ${top.column}) next ${top.nextBranch}` : '—'} />
+      <VizStatRow
+        k="top frame"
+        v={top ? `(${top.row}, ${top.column}) next ${top.nextBranch}` : '—'}
+      />
       <VizStatRow k="visited offsets" v={s.visited} />
       <VizStatRow k="cells cleaned" v={s.count} />
     </VizInspector>

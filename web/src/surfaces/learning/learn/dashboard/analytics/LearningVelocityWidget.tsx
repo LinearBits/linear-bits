@@ -27,7 +27,7 @@ export function LearningVelocityWidget({
     <div className="da-card" role="region" aria-label="Learning Velocity and Pace">
       <div className="da-head">
         <span className="da-title">
-          <Gauge size={16} className="text-emerald-400" aria-hidden="true" />
+          <Gauge size={16} className="text-accent" aria-hidden="true" />
           Learning Velocity
         </span>
         {accelerationPct !== undefined ? (
@@ -43,9 +43,9 @@ export function LearningVelocityWidget({
           <svg viewBox="0 0 100 60" className="da-velocity-svg">
             <defs>
               <linearGradient id="velocityGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#3b82f6" />
-                <stop offset="50%" stopColor="#10b981" />
-                <stop offset="100%" stopColor="#f59e0b" />
+                <stop offset="0%" stopColor="var(--text-3)" />
+                <stop offset="50%" stopColor="var(--accent)" />
+                <stop offset="100%" stopColor="var(--good)" />
               </linearGradient>
             </defs>
 
@@ -97,7 +97,7 @@ export function LearningVelocityWidget({
 
       <div className="flex items-center justify-between text-xs pt-1 border-t border-edge text-ink3">
         <span className="flex items-center gap-1.5">
-          <Sparkles size={12} className="text-emerald-400" />
+          <Sparkles size={12} className="text-accent" aria-hidden="true" />
           {projectedDate
             ? 'On track for curriculum finish'
             : 'Keep the weekly goal to stay on pace'}

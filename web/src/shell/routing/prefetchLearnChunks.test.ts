@@ -115,6 +115,8 @@ describe('studio deep link warm', () => {
     vi.resetModules();
     vi.doUnmock('@/shell/prefetchRouteChunks');
     vi.doUnmock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces');
+    vi.doUnmock('@/shell/memoryLanguageChunks');
+    vi.doUnmock('@/content/similarProblems');
   });
 
   async function bootStudio(search: string) {
@@ -123,7 +125,11 @@ describe('studio deep link warm', () => {
     // Keeps the idle chrome warm-up out of the run.
     vi.stubGlobal('requestIdleCallback', vi.fn());
     const surfaces = { prefetchStudioDeepLinkItem: vi.fn() };
+    const memoryChunks = { loadProblemSimilarDialog: vi.fn(async () => ({})) };
+    const similar = { ensureSimilarProblemsIndex: vi.fn(async () => true) };
     vi.doMock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces', () => surfaces);
+    vi.doMock('@/shell/memoryLanguageChunks', () => memoryChunks);
+    vi.doMock('@/content/similarProblems', () => similar);
     vi.doMock('@/shell/prefetchRouteChunks', async (importOriginal) => ({
       ...(await importOriginal<typeof import('@/shell/prefetchRouteChunks')>()),
       prefetchCatalogProvider: vi.fn(async () => ({})),
@@ -133,20 +139,32 @@ describe('studio deep link warm', () => {
     // StudioRoute calls this from its render body, so repeats must not re-warm.
     prefetchLearnBoot('workspace');
     prefetchLearnBoot('workspace');
-    return surfaces;
+    return { surfaces, memoryChunks, similar };
   }
 
   it('hands a pasted problem link to the studio warmer before the hub renders', async () => {
-    const surfaces = await bootStudio('?item=two-sum&focus=problem');
+    const { surfaces, memoryChunks, similar } = await bootStudio('?item=two-sum&focus=problem');
 
     await vi.waitFor(() =>
       expect(surfaces.prefetchStudioDeepLinkItem).toHaveBeenCalledWith('two-sum', true),
     );
     expect(surfaces.prefetchStudioDeepLinkItem).toHaveBeenCalledTimes(1);
+    expect(memoryChunks.loadProblemSimilarDialog).not.toHaveBeenCalled();
+    expect(similar.ensureSimilarProblemsIndex).not.toHaveBeenCalled();
+  });
+
+  it('warms the similar dialog and index alongside a pasted similar deep link', async () => {
+    const { surfaces, memoryChunks, similar } = await bootStudio('?item=two-sum&similar=two-sum');
+
+    await vi.waitFor(() => {
+      expect(surfaces.prefetchStudioDeepLinkItem).toHaveBeenCalledWith('two-sum', false);
+      expect(memoryChunks.loadProblemSimilarDialog).toHaveBeenCalledTimes(1);
+      expect(similar.ensureSimilarProblemsIndex).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('passes an unfocused item through without claiming its kind', async () => {
-    const surfaces = await bootStudio('?item=arrays-intro');
+    const { surfaces } = await bootStudio('?item=arrays-intro');
 
     await vi.waitFor(() =>
       expect(surfaces.prefetchStudioDeepLinkItem).toHaveBeenCalledWith('arrays-intro', false),
@@ -154,9 +172,11 @@ describe('studio deep link warm', () => {
   });
 
   it('does nothing for a studio entry that names no item', async () => {
-    const surfaces = await bootStudio('?page=gallery');
+    const { surfaces, memoryChunks, similar } = await bootStudio('?page=gallery');
 
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(surfaces.prefetchStudioDeepLinkItem).not.toHaveBeenCalled();
+    expect(memoryChunks.loadProblemSimilarDialog).not.toHaveBeenCalled();
+    expect(similar.ensureSimilarProblemsIndex).not.toHaveBeenCalled();
   });
 });

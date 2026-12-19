@@ -143,7 +143,13 @@ const SUBSET_STEPS = [
 function View({ frame }: PluginViewProps<SubsetWordsState>) {
   const s = frame.state;
   const move = frame.move.type;
-  const step = s.done ? 3 : move === 'ACCEPT' || move === 'OVER' ? 2 : move === 'WORD' || move === 'FIT' ? 1 : 0;
+  const step = s.done
+    ? 3
+    : move === 'ACCEPT' || move === 'OVER'
+      ? 2
+      : move === 'WORD' || move === 'FIT'
+        ? 1
+        : 0;
   // Between words (start and end) the row shows the text the pile was built from.
   const testing = s.word !== '';
   const letters = (testing ? s.word : s.text).split('');
@@ -177,7 +183,10 @@ function View({ frame }: PluginViewProps<SubsetWordsState>) {
       value: c,
       tone,
       ...(at
-        ? { sub: `${s.used} ${over ? '>' : '≤'} ${s.avail}`, subTone: over ? ('bad' as const) : ('good' as const) }
+        ? {
+            sub: `${s.used} ${over ? '>' : '≤'} ${s.avail}`,
+            subTone: over ? ('bad' as const) : ('good' as const),
+          }
         : {}),
     };
   });
@@ -220,7 +229,14 @@ function View({ frame }: PluginViewProps<SubsetWordsState>) {
       step={step}
       story={story}
       meta={[
-        { k: 'word', v: s.done ? `${total}/${total}` : s.wIdx === null ? `0/${total}` : `${s.wIdx + 1}/${total}` },
+        {
+          k: 'word',
+          v: s.done
+            ? `${total}/${total}`
+            : s.wIdx === null
+              ? `0/${total}`
+              : `${s.wIdx + 1}/${total}`,
+        },
         { k: 'need', v: checking ? `'${s.ch!}' ×${s.used}` : '—' },
         { k: 'has', v: checking ? String(s.avail) : '—' },
         {
@@ -234,7 +250,9 @@ function View({ frame }: PluginViewProps<SubsetWordsState>) {
         label={testing ? 'word' : 'text'}
         cells={cells}
         linkGutter
-        pointers={[{ at: checking ? s.i : null, label: 'i', ...(over ? { tone: 'bad' as const } : {}) }]}
+        pointers={[
+          { at: checking ? s.i : null, label: 'i', ...(over ? { tone: 'bad' as const } : {}) },
+        ]}
         links={
           twin !== null && s.i !== null
             ? [{ from: s.i, to: twin, tone: over ? 'bad' : 'look', label: `×${s.used}` }]
@@ -273,15 +291,6 @@ function Inspector({ frame }: InspectorProps<SubsetWordsState>) {
 
 export const manifestId = 'prep-strings-find-all-subset-words';
 export const title = 'Find all subset words';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = [
   {
@@ -323,7 +332,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The text is codebase and the words are code, base, cab, ace, and bad. What is returned?',
+    prompt:
+      'The text is codebase and the words are code, base, cab, ace, and bad. What is returned?',
     choices: [
       { label: 'All five. Accepting code leaves the c that cab still needs', correct: true },
       { label: 'Only code. The later words share one pile and run out of letters' },
@@ -342,7 +352,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'O(n) time and O(words) space — a tally is stored per word' },
       { label: 'O(n log n) time and O(1) space — the letters are sorted first' },
     ],
-    explain: 'The text is tallied once and each word is checked once. The tally size is the fixed alphabet.',
+    explain:
+      'The text is tallied once and each word is checked once. The tally size is the fixed alphabet.',
   },
 ];
 export const simulator: ProblemSimulator = {

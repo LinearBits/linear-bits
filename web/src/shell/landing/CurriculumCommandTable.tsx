@@ -221,6 +221,13 @@ const ROUND_FILTERS: readonly { id: RoundFilter; label: string }[] = [
   { id: 'math', label: 'Math & Foundations' },
 ];
 
+const ROUND_TINT_CLASS: Readonly<Record<Exclude<RoundFilter, 'all'>, string>> = {
+  coding: 'lb-tint-pill--emerald',
+  systems: 'lb-tint-pill--sky',
+  languages: 'lb-tint-pill--violet',
+  math: 'lb-tint-pill--amber',
+};
+
 const LEVEL_FILTERS: readonly { id: TargetLevel; label: string }[] = [
   { id: 'all', label: 'All Bars' },
   { id: 'swe', label: 'SWE' },
@@ -331,6 +338,8 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                 aria-hidden="true"
               />
               <input
+                id="curriculum-filter-search"
+                name="curriculumQuery"
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -356,7 +365,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                 <th scope="col">Interview Round</th>
                 <th scope="col">Target Bar</th>
                 <th scope="col">Core Invariants &amp; Scope</th>
-                <th scope="col" className="text-end">
+                <th scope="col" className="text-end pe-5">
                   Action
                 </th>
               </tr>
@@ -388,8 +397,8 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                   return (
                     <Fragment key={row.id}>
                       <tr className="lb-deck-row">
-                        <th scope="row" className="font-semibold text-foreground">
-                          <div className="flex items-center gap-2.5">
+                        <th scope="row" className="text-start font-semibold text-foreground">
+                          <div className="flex items-center gap-2.5 text-start">
                             <button
                               type="button"
                               aria-expanded={expanded}
@@ -405,7 +414,12 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                                 aria-hidden="true"
                               />
                             </button>
-                            <span className="grid size-7 shrink-0 place-items-center rounded-md border border-border-default bg-surface-75 text-accent">
+                            <span
+                              className={cn(
+                                'grid size-7 shrink-0 place-items-center rounded-md border',
+                                ROUND_TINT_CLASS[row.round],
+                              )}
+                            >
                               <Icon className="size-3.5" aria-hidden="true" />
                             </span>
                             <div>
@@ -419,7 +433,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                           </div>
                         </th>
                         <td data-col-label="Round" className="whitespace-nowrap">
-                          <span className="inline-flex items-center rounded border border-border-default bg-surface-75 px-2 py-0.5 text-xs font-medium text-foreground">
+                          <span className={cn('lb-tint-pill', ROUND_TINT_CLASS[row.round])}>
                             {row.roundLabel}
                           </span>
                         </td>
@@ -455,7 +469,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                       {expanded && (
                         <tr className="lb-deck-detail">
                           <td colSpan={5}>
-                            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="lb-syllabus-reveal flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                               <div className="space-y-1.5">
                                 <p className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground-lighter">
                                   Syllabus modules &amp; interview patterns
