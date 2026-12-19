@@ -146,6 +146,43 @@ export function createErpSuiteViteHelpers(
   );
   const { active, restricted } = parseErpSuitesProfile(rawSuites);
 
+  function rewriteManifestGlob(code: string, id: string, normalized: string): string {
+    const manifestPaths = [
+      ...platformContributionModules.map((modId) => path.join(modulesDir, modId, 'module.ts')),
+      ...extraPlatformContributionManifests,
+    ];
+    const relPaths = manifestPaths.map((manifestPath) => {
+      const rel = path.relative(path.dirname(id), manifestPath).replace(/\\/g, '/');
+      return rel.startsWith('.') ? rel : `./${rel}`;
+    });
+    if (normalized.endsWith('/src/lib/extensions/inTreeModules.ts')) {
+      const eagerTarget =
+        "import.meta.glob<ModuleManifest>(\n  ['../../modules/*/*/module.ts', '!../../modules/*/_*/module.ts'],\n  { eager: true },\n)";
+      if (!code.includes(eagerTarget)) {
+        throw new Error(`Expected ${eagerTarget} in ${normalized}`);
+      }
+      // Emit explicit static imports instead of import.meta.glob([...]) with
+      // relative sibling paths: in Docker builds (/app/web + /linear-job),
+      // Rolldown's native viteImportGlobPlugin silently drops literal paths
+      // that traverse to the filesystem root (`/`).
+      const imports = relPaths.map(
+        (rel, index) => `import * as __lbPlatformModule_${index} from ${JSON.stringify(rel)};`,
+      );
+      const entries = relPaths.map(
+        (rel, index) => `  ${JSON.stringify(rel)}: __lbPlatformModule_${index},`,
+      );
+      const objectExpr = `/* #__PURE__ */ Object.assign({\n${entries.join('\n')}\n})`;
+      return `${imports.join('\n')}\n${code.replace(eagerTarget, objectExpr)}`;
+    }
+    const keysTarget =
+      "import.meta.glob(['../../modules/*/*/module.ts', '!../../modules/*/_*/module.ts'])";
+    if (!code.includes(keysTarget)) {
+      throw new Error(`Expected ${keysTarget} in ${normalized}`);
+    }
+    const entries = relPaths.map((rel) => `  ${JSON.stringify(rel)}: 0,`);
+    return code.replace(keysTarget, `{\n${entries.join('\n')}\n}`);
+  }
+
   function bundlePlugin(): Plugin {
     return {
       name: 'linear-erp-suite-profile',
@@ -156,19 +193,8 @@ export function createErpSuiteViteHelpers(
           normalized.endsWith('/src/lib/extensions/inTreeModules.ts') ||
           normalized.endsWith('/src/lib/extensions/presence.ts')
         ) {
-          const globTarget = "['../../modules/*/*/module.ts', '!../../modules/*/_*/module.ts']";
-          if (!code.includes(globTarget)) {
-            throw new Error(`Expected ${globTarget} in ${normalized}`);
-          }
-          const selected = [
-            ...platformContributionModules.map((modId) => `'../../modules/${modId}/module.ts'`),
-            ...extraPlatformContributionManifests.map((manifestPath) => {
-              const rel = path.relative(path.dirname(id), manifestPath).replace(/\\/g, '/');
-              return `'${rel.startsWith('.') ? rel : `./${rel}`}'`;
-            }),
-          ];
           return {
-            code: code.replace(globTarget, `[\n  ${selected.join(',\n  ')},\n]`),
+            code: rewriteManifestGlob(code, id, normalized),
             map: null,
           };
         }
