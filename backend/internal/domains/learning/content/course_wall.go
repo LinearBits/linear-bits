@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
@@ -27,32 +26,31 @@ import (
 // placements to courses could not be read. Callers fail CLOSED on it: the
 // returned paywall is a non-preview premium_content wall, so only an entitled
 // viewer passes.
-func (h *Handler) proCourseWall(ctx context.Context, problemID string) (pw entitlement.Paywall, walled, known bool) {
-	if h == nil || h.engine == nil || h.engine.Registry == nil {
-		return entitlement.Paywall{}, false, true
+func (h *Handler) proCourseWall(ctx context.Context, problemID string) (pw entitlementkit.Paywall, walled, known bool) {
+	if h == nil || h.engine == nil || !h.engine.HasPaywallRegistry() {
+		return entitlementkit.Paywall{}, false, true
 	}
-	reg := h.engine.Registry
-	if !reg.HasPaywallRefType(ctx, "course") {
-		return entitlement.Paywall{}, false, true
+	if !h.engine.HasPaywallRefType(ctx, "course") {
+		return entitlementkit.Paywall{}, false, true
 	}
 	problemID = strings.TrimSpace(problemID)
 	if problemID == "" {
-		return entitlement.Paywall{}, false, true
+		return entitlementkit.Paywall{}, false, true
 	}
 	snap, ok := h.loadCatalogSnapshot(ctx)
 	if !ok || snap == nil {
-		return entitlement.Paywall{
+		return entitlementkit.Paywall{
 			RefType: "course", RequiredEntitlement: entitlementkit.FlagPremiumContent,
 		}, false, false
 	}
 	placements := snap.itemsByProblem[problemID]
-	var wall entitlement.Paywall
+	var wall entitlementkit.Paywall
 	for _, itemID := range placements {
 		courseID := snap.courseByItem[itemID]
 		if courseID == "" {
 			continue
 		}
-		if cpw, ok := reg.PaywallFor(ctx, "course", courseID); ok && isEntitlementWall(cpw) {
+		if cpw, ok := h.engine.PaywallFor(ctx, "course", courseID); ok && isEntitlementWall(cpw) {
 			wall, walled = cpw, true
 			break
 		}
@@ -60,11 +58,11 @@ func (h *Handler) proCourseWall(ctx context.Context, problemID string) (pw entit
 	// The free-set lookups run only for a walled problem: every catalog
 	// card asks this, and most problems sit in no Pro course.
 	if !walled {
-		return entitlement.Paywall{}, false, true
+		return entitlementkit.Paywall{}, false, true
 	}
 	for _, itemID := range placements {
 		if h.freeSetPracticeable(ctx, accessTierProbe, itemID, snap) {
-			return entitlement.Paywall{}, false, true
+			return entitlementkit.Paywall{}, false, true
 		}
 	}
 	return wall, true, true
@@ -90,12 +88,12 @@ func (h *Handler) problemPlanWalls(
 	res *entitlementkit.Resolved,
 	offerCache map[string]bool,
 	problemID string,
-) []entitlement.Paywall {
-	if h == nil || h.engine == nil || h.engine.Registry == nil {
+) []entitlementkit.Paywall {
+	if h == nil || h.engine == nil || !h.engine.HasPaywallRegistry() {
 		return nil
 	}
-	var walls []entitlement.Paywall
-	if pw, ok := h.engine.Registry.PaywallFor(ctx, "problem", problemID); ok {
+	var walls []entitlementkit.Paywall
+	if pw, ok := h.engine.PaywallFor(ctx, "problem", problemID); ok {
 		if h.offerRowHeld(ctx, opts, res, offerCache, pw) {
 			return nil
 		}
@@ -116,7 +114,7 @@ func (h *Handler) problemPlanWalls(
 // (accountHoldsProblem), so the token spend asks this before it debits: a
 // problem only a plan opens is not for sale for tokens.
 func (h *Handler) ProblemPlanWalledForProfile(ctx context.Context, p *identitykit.Profile, problemID string) bool {
-	if h == nil || h.engine == nil || h.engine.Registry == nil {
+	if h == nil || h.engine == nil || !h.engine.HasPaywallRegistry() {
 		return false
 	}
 	opts := resolveOpts(p)
@@ -133,7 +131,7 @@ func (h *Handler) ProblemPlanWalledForProfile(ctx context.Context, p *identityki
 		if !isEntitlementWall(pw) && !isStandaloneOfferWall(pw) {
 			continue
 		}
-		if allowed, _ := entitlement.ContentAccessResolved(ctx, h.engine, opts, res, pw, offerCache); !allowed {
+		if allowed, _ := h.engine.ContentAccessResolved(ctx, opts, res, pw, offerCache); !allowed {
 			return true
 		}
 	}
@@ -142,7 +140,7 @@ func (h *Handler) ProblemPlanWalledForProfile(ctx context.Context, p *identityki
 
 // isStandaloneOfferWall reports whether pw sells content strictly through an
 // offer purchase (with no plan entitlement fallback).
-func isStandaloneOfferWall(pw entitlement.Paywall) bool {
+func isStandaloneOfferWall(pw entitlementkit.Paywall) bool {
 	return pw.RequiredEntitlement == "" && pw.RequiredOfferID != ""
 }
 
@@ -158,15 +156,14 @@ func (h *Handler) heldProblemOffer(
 	offerCache map[string]bool,
 	problemID string,
 ) bool {
-	if h == nil || h.engine == nil || h.engine.Registry == nil || opts.ProfileID == "" {
+	if h == nil || h.engine == nil || !h.engine.HasPaywallRegistry() || opts.ProfileID == "" {
 		return false
 	}
 	problemID = strings.TrimSpace(problemID)
 	if problemID == "" {
 		return false
 	}
-	reg := h.engine.Registry
-	if pw, ok := reg.PaywallFor(ctx, "problem", problemID); ok && h.offerRowHeld(ctx, opts, res, offerCache, pw) {
+	if pw, ok := h.engine.PaywallFor(ctx, "problem", problemID); ok && h.offerRowHeld(ctx, opts, res, offerCache, pw) {
 		return true
 	}
 	snap, ok := h.loadCatalogSnapshot(ctx)
@@ -174,7 +171,7 @@ func (h *Handler) heldProblemOffer(
 		return false
 	}
 	for _, itemID := range snap.itemsByProblem[problemID] {
-		if pw, ok := reg.PaywallFor(ctx, "item", itemID); ok && h.offerRowHeld(ctx, opts, res, offerCache, pw) {
+		if pw, ok := h.engine.PaywallFor(ctx, "item", itemID); ok && h.offerRowHeld(ctx, opts, res, offerCache, pw) {
 			return true
 		}
 	}
@@ -187,18 +184,18 @@ func (h *Handler) offerRowHeld(
 	opts entitlementkit.ResolveOptions,
 	res *entitlementkit.Resolved,
 	offerCache map[string]bool,
-	pw entitlement.Paywall,
+	pw entitlementkit.Paywall,
 ) bool {
 	if pw.RequiredOfferID == "" || opts.ProfileID == "" {
 		return false
 	}
-	held, _ := entitlement.ContentAccessResolved(ctx, h.engine, opts, res, pw, offerCache)
+	held, _ := h.engine.ContentAccessResolved(ctx, opts, res, pw, offerCache)
 	return held
 }
 
 // isEntitlementWall is a paywall a plan satisfies: it requires an entitlement
 // and names no offer. Offer walls are purchases with their own checks.
-func isEntitlementWall(pw entitlement.Paywall) bool {
+func isEntitlementWall(pw entitlementkit.Paywall) bool {
 	return pw.RequiredOfferID == "" && pw.RequiredEntitlement != ""
 }
 

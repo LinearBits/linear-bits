@@ -1,6 +1,10 @@
 package entitlement
 
-import "time"
+import (
+	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
+)
 
 // Offer kinds.
 const (
@@ -177,14 +181,7 @@ type GrantRule struct {
 	ContentRefID   string `json:"content_ref_id"`
 }
 
-type Paywall struct {
-	ID                  int64  `json:"id"`
-	RefType             string `json:"ref_type"`
-	RefID               string `json:"ref_id"`
-	RequiredEntitlement string `json:"required_entitlement,omitempty"`
-	RequiredOfferID     string `json:"required_offer_id,omitempty"`
-	Preview             bool   `json:"preview"`
-}
+type Paywall = entitlementkit.Paywall
 
 type SubscriptionItem struct {
 	ID                       string     `json:"id"`

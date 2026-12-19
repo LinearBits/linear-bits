@@ -3,7 +3,6 @@ package content
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
@@ -238,8 +237,8 @@ func (h *Handler) loadCatalogSnapshot(ctx context.Context) (*catalogSnapshot, bo
 // ContentAccessResolved path as real billing.paywalls rows, so admin bypass,
 // premium_content flag holders, content grants, and offer purchases all keep
 // unlocking, and UnlockHint carries min_plan.
-func (h *Handler) positionalPremiumPaywall(itemID string) entitlement.Paywall {
-	return entitlement.Paywall{
+func (h *Handler) positionalPremiumPaywall(itemID string) entitlementkit.Paywall {
+	return entitlementkit.Paywall{
 		RefType:             "item",
 		RefID:               itemID,
 		RequiredEntitlement: entitlementkit.FlagPremiumContent,
@@ -280,20 +279,20 @@ func (h *Handler) positionalPremiumPaywall(itemID string) entitlement.Paywall {
 //     that fan-out can only make FEWER items practiceable. Nothing leaks.
 func (h *Handler) positionalPaywallFor(
 	ctx context.Context, opts entitlementkit.ResolveOptions, itemID string,
-) (entitlement.Paywall, bool) {
+) (entitlementkit.Paywall, bool) {
 	snap, loaded := h.loadCatalogSnapshot(ctx)
 	if h.freeSetActive(ctx) {
 		if !loaded {
 			snap = nil
 		}
 		if h.freeSetPracticeable(ctx, opts, itemID, snap) {
-			return entitlement.Paywall{}, false
+			return entitlementkit.Paywall{}, false
 		}
 		return h.positionalPremiumPaywall(itemID), true
 	}
 	if !config.IsDevelopment() || config.IsProduction() {
 		if h.explicitStarterPracticeable(ctx, itemID, snap) {
-			return entitlement.Paywall{}, false
+			return entitlementkit.Paywall{}, false
 		}
 		return h.positionalPremiumPaywall(itemID), true
 	}
@@ -302,7 +301,7 @@ func (h *Handler) positionalPaywallFor(
 	}
 	rank, ok := snap.itemRanks[itemID]
 	if !ok {
-		return entitlement.Paywall{}, false
+		return entitlementkit.Paywall{}, false
 	}
 	if pid, linked := snap.problemIDByItem[itemID]; linked {
 		if min, ok := snap.minRankByProblem[pid]; ok {
@@ -310,7 +309,7 @@ func (h *Handler) positionalPaywallFor(
 		}
 	}
 	if rank < freeProblemsPerTopic {
-		return entitlement.Paywall{}, false
+		return entitlementkit.Paywall{}, false
 	}
 	return h.positionalPremiumPaywall(itemID), true
 }

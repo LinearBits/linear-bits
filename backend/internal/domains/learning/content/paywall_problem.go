@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
@@ -83,8 +82,8 @@ func (h *Handler) evaluateProblemAccess(ctx context.Context, p *identitykit.Prof
 	}
 	if h.freeLearningPolicy(ctx) {
 		hasPaywall := false
-		if h.engine != nil && h.engine.Registry != nil {
-			if _, ok := h.engine.Registry.PaywallFor(ctx, "problem", problemID); ok {
+		if h.engine != nil && h.engine.HasPaywallRegistry() {
+			if _, ok := h.engine.PaywallFor(ctx, "problem", problemID); ok {
 				hasPaywall = true
 			} else if h.proCourseWallApplies(ctx, problemID) {
 				// A Pro course, or an unreadable snapshot while course walls
@@ -149,11 +148,11 @@ func (h *Handler) evaluateProblemAccess(ctx context.Context, p *identitykit.Prof
 // a guest, while accountHoldsItem opens them for a signed-in member. Without
 // this the page's free-learning shortcut opened a problem its card locked.
 func (h *Handler) guestItemRowApplies(ctx context.Context, opts entitlementkit.ResolveOptions, placements []string) bool {
-	if opts.ProfileID != "" || h.engine == nil || h.engine.Registry == nil {
+	if opts.ProfileID != "" || h.engine == nil || !h.engine.HasPaywallRegistry() {
 		return false
 	}
 	for _, id := range placements {
-		if _, ok := h.engine.Registry.PaywallFor(ctx, "item", id); ok {
+		if _, ok := h.engine.PaywallFor(ctx, "item", id); ok {
 			return true
 		}
 	}
@@ -179,7 +178,7 @@ func (h *Handler) finishProblemAccess(
 	placementsOK bool,
 ) problemAccess {
 	res := access.res
-	if h == nil || h.engine == nil || h.engine.Registry == nil {
+	if h == nil || h.engine == nil || !h.engine.HasPaywallRegistry() {
 		access.locked = true
 		access.includeSecrets = false
 		return access
@@ -200,8 +199,8 @@ func (h *Handler) finishProblemAccess(
 		return access
 	}
 	hasPaywall := false
-	if h.engine != nil && h.engine.Registry != nil {
-		if _, ok := h.engine.Registry.PaywallFor(ctx, "problem", problemID); ok {
+	if h.engine != nil && h.engine.HasPaywallRegistry() {
+		if _, ok := h.engine.PaywallFor(ctx, "problem", problemID); ok {
 			hasPaywall = true
 		} else if h.proCourseWallApplies(ctx, problemID) {
 			hasPaywall = true
@@ -260,27 +259,27 @@ func (h *Handler) finishProblemAccess(
 		// are withheld below regardless of outcome, and the denial keeps the
 		// plain MinPlanFor hint — this is a fail-closed stand-in, not a
 		// proven positional lock, so no guest sign-in hint.
-		pw, explicit := h.engine.Registry.PaywallFor(ctx, "item", clientItemID)
+		pw, explicit := h.engine.PaywallFor(ctx, "item", clientItemID)
 		if !explicit {
 			pw = h.positionalPremiumPaywall(clientItemID)
 		}
-		if allowed, hint := entitlement.ContentAccessResolved(ctx, h.engine, access.opts, res, pw, access.offerCache); !allowed {
+		if allowed, hint := h.engine.ContentAccessResolved(ctx, access.opts, res, pw, access.offerCache); !allowed {
 			deny("", hint, false)
 		}
 	} else {
 		type placementRow struct {
 			itemID string
-			pw     entitlement.Paywall
+			pw     entitlementkit.Paywall
 		}
 		var explicit []placementRow
 		for _, id := range placements {
-			if pw, ok := h.engine.Registry.PaywallFor(ctx, "item", id); ok {
+			if pw, ok := h.engine.PaywallFor(ctx, "item", id); ok {
 				explicit = append(explicit, placementRow{itemID: id, pw: pw})
 			}
 		}
 		if len(explicit) > 0 {
 			for _, row := range explicit {
-				allowed, hint := entitlement.ContentAccessResolved(ctx, h.engine, access.opts, res, row.pw, access.offerCache)
+				allowed, hint := h.engine.ContentAccessResolved(ctx, access.opts, res, row.pw, access.offerCache)
 				if !allowed {
 					deny(row.itemID, hint, false)
 				}
@@ -298,7 +297,7 @@ func (h *Handler) finishProblemAccess(
 					allGatedDenied = false
 					break
 				}
-				allowed, hint := entitlement.ContentAccessResolved(ctx, h.engine, access.opts, res, pw, access.offerCache)
+				allowed, hint := h.engine.ContentAccessResolved(ctx, access.opts, res, pw, access.offerCache)
 				if allowed {
 					allGatedDenied = false
 					break
@@ -334,7 +333,7 @@ func (h *Handler) finishProblemAccess(
 	// walls; both keep the read tier on a preview wall and name the plan that
 	// opens them (never problemSignInHint's "free").
 	for _, pw := range h.problemPlanWalls(ctx, access.opts, res, access.offerCache, problemID) {
-		allowed, hint := entitlement.ContentAccessResolved(ctx, h.engine, access.opts, res, pw, access.offerCache)
+		allowed, hint := h.engine.ContentAccessResolved(ctx, access.opts, res, pw, access.offerCache)
 		if !allowed {
 			if !hint.Preview {
 				withhold = true
@@ -397,7 +396,7 @@ func (h *Handler) gateProblemAccess(ctx context.Context, access problemAccess, p
 		}
 		return
 	}
-	if pw, ok := h.engine.Registry.PaywallFor(ctx, "problem", prob.ID); ok && access.opts.ProfileID == "" {
+	if pw, ok := h.engine.PaywallFor(ctx, "problem", prob.ID); ok && access.opts.ProfileID == "" {
 		h.applyProblemPaywallResolved(ctx, access.opts, access.res, access.offerCache, prob, pw)
 	}
 	// Alternative solution approaches need either the Pro flag or a live
@@ -452,9 +451,9 @@ func (h *Handler) applyProblemPaywallResolved(
 	res *entitlementkit.Resolved,
 	offerCache map[string]bool,
 	prob *ContentProblem,
-	pw entitlement.Paywall,
+	pw entitlementkit.Paywall,
 ) {
-	allowed, hint := entitlement.ContentAccessResolved(ctx, h.engine, opts, res, pw, offerCache)
+	allowed, hint := h.engine.ContentAccessResolved(ctx, opts, res, pw, offerCache)
 	if allowed {
 		return
 	}

@@ -5,12 +5,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 func (h *Handler) freeLearningPolicy(ctx context.Context) bool {
-	return h != nil && entitlement.FreeLearningPolicy(ctx, h.engine)
+	return h != nil && h.engine != nil && h.engine.FreeLearningPolicy(ctx)
 }
 
 // Whether a signed-in account opens a problem for free, or spends a token.
@@ -101,17 +100,17 @@ func (h *Handler) resolveAccount(ctx context.Context, opts entitlementkit.Resolv
 // "not metered"; a wired registry that cannot be read (cold start during a
 // database outage) reads as metered, so an outage never opens the catalogue.
 func (h *Handler) problemMeterActive(ctx context.Context) bool {
-	if h == nil || h.engine == nil || h.engine.Registry == nil {
+	if h == nil || h.engine == nil || !h.engine.HasPaywallRegistry() {
 		return false
 	}
-	price, ok, err := h.engine.Registry.TokenPriceForE(ctx, entitlementkit.TokenActionProblemUnlock)
+	cost, ok, err := h.engine.TokenPriceCredits(ctx, entitlementkit.TokenActionProblemUnlock)
 	if err != nil {
 		return true
 	}
 	if !ok {
 		return false
 	}
-	return price.Cost > 0
+	return cost > 0
 }
 
 // accountHoldsProblem reports whether a SIGNED-IN viewer may open this problem
@@ -141,8 +140,8 @@ func (h *Handler) accountHoldsProblem(
 	if res.HasContent(entitlementkit.TokenTargetProblem, problemID) {
 		return true
 	}
-	if h.engine != nil && h.engine.Registry != nil {
-		if pw, ok := h.engine.Registry.PaywallFor(ctx, "problem", problemID); ok {
+	if h.engine != nil && h.engine.HasPaywallRegistry() {
+		if pw, ok := h.engine.PaywallFor(ctx, "problem", problemID); ok {
 			if isStandaloneOfferWall(pw) {
 				if !h.offerRowHeld(ctx, opts, res, offerCache, pw) {
 					return false

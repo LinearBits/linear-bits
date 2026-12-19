@@ -79,7 +79,7 @@ func optionalDifficultyValue(difficulty *string) string {
 // invalidatePaywalls makes a create's paywall row visible to this replica's
 // gates now rather than after the registry TTL.
 func (h *Handler) invalidatePaywalls() {
-	if h != nil && h.engine != nil && h.engine.Registry != nil {
-		h.engine.Registry.Invalidate()
+	if h != nil && h.engine != nil && h.engine.HasPaywallRegistry() {
+		h.engine.InvalidatePaywallCatalog()
 	}
 }
