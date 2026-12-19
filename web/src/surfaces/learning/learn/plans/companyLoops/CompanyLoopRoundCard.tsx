@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -9,11 +10,14 @@ import {
   Flame,
   Layers,
   Lock,
+  MessageSquareText,
   Sparkles,
   Users,
 } from 'lucide-react';
+import { useLiveTechSkills } from '@/content/techSkillsLive';
 import { pagePath } from '@/lib/navigation/appRoute';
 import type { CompanyInterviewRound, CompanyRoundKind } from '@/platform/api/companyLoopsApi';
+import { TechSkillHoverTrigger } from '@/components/shared/TechSkillHoverCard';
 
 const ROUND_KIND_LABEL: Record<CompanyRoundKind, string> = {
   coding: 'Coding & Algorithms',
@@ -96,6 +100,15 @@ export function CompanyLoopRoundCard({
   onNavigateUrl: (url: string) => void;
   onToggleComplete: () => void;
 }) {
+  const { skills: liveSkills } = useLiveTechSkills();
+  const skillById = useMemo(
+    () => new Map(liveSkills.map((skill) => [skill.id, skill])),
+    [liveSkills],
+  );
+  const drillAllHref =
+    round.skillIds.length > 0
+      ? `${pagePath('tech')}?mode=questions&skills=${encodeURIComponent(round.skillIds.join(','))}`
+      : null;
   return (
     <li
       className={`company-round-card ${completed ? 'is-completed' : ''} ${round.locked ? 'is-locked' : ''}`}
@@ -200,19 +213,48 @@ export function CompanyLoopRoundCard({
                   {COURSE_LABELS[slug] ?? slug}
                 </button>
               ))}
-              {round.skillIds.map((skillId) => (
+              {round.skillIds.map((skillId) => {
+                const href = `${pagePath('tech')}/${encodeURIComponent(skillId)}`;
+                const liveSkill = skillById.get(skillId);
+                const chip = (
+                  <button
+                    type="button"
+                    className="company-round-bridge-chip"
+                    onClick={() => onNavigateUrl(href)}
+                  >
+                    <BookOpen className="h-3 w-3" aria-hidden />
+                    {formatSkillLabel(skillId)}
+                  </button>
+                );
+                if (!liveSkill) {
+                  return <span key={skillId}>{chip}</span>;
+                }
+                return (
+                  <TechSkillHoverTrigger
+                    key={skillId}
+                    skill={liveSkill}
+                    href={href}
+                    onNavigate={(id) =>
+                      onNavigateUrl(`${pagePath('tech')}/${encodeURIComponent(id)}`)
+                    }
+                    onOpenQuestions={(id) =>
+                      onNavigateUrl(`${pagePath('tech')}/${encodeURIComponent(id)}?tab=theory`)
+                    }
+                  >
+                    {chip}
+                  </TechSkillHoverTrigger>
+                );
+              })}
+              {drillAllHref ? (
                 <button
-                  key={skillId}
                   type="button"
-                  className="company-round-bridge-chip"
-                  onClick={() =>
-                    onNavigateUrl(`${pagePath('tech')}/${encodeURIComponent(skillId)}`)
-                  }
+                  className="company-round-bridge-chip company-round-bridge-chip--course"
+                  onClick={() => onNavigateUrl(drillAllHref)}
                 >
-                  <BookOpen className="h-3 w-3" aria-hidden />
-                  {formatSkillLabel(skillId)}
+                  <MessageSquareText className="h-3 w-3" aria-hidden />
+                  Drill all round skills in Interview Bank →
                 </button>
-              ))}
+              ) : null}
             </div>
           ) : null}
         </>

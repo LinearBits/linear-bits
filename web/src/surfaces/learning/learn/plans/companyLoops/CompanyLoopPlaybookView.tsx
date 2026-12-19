@@ -5,6 +5,7 @@ import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { getInterviewCompany } from '@/content/interviewCompanies';
 import { pushAppUrl } from '@/lib/navigation/appRoute';
 import { freeRoomEntryHref } from '@/lib/navigation/walkRoomHref';
+import { pagePath } from '@/lib/navigation/appRoute';
 import { useCollabBridgeStore } from '@/store/collab';
 import type { CompanyInterviewPlaybook, CompanyLoopLevel } from '@/platform/api/companyLoopsApi';
 import { PremiumFeatureUpsell } from '@/surfaces/learning/learn/premium/PremiumFeatureUpsell';
@@ -95,6 +96,10 @@ export function CompanyLoopPlaybookView({
   const totalMinutes = levelRounds.reduce((acc, r) => acc + r.durationMinutes, 0);
   const highCutCount = levelRounds.filter((r) => r.highCut).length;
   const levelLocked = levelRounds.length > 0 && levelRounds.every((r) => r.locked);
+  const levelSkillIds = useMemo(
+    () => [...new Set(levelRounds.filter((r) => !r.locked).flatMap((r) => r.skillIds))],
+    [levelRounds],
+  );
 
   const handleLevelChange = (level: CompanyLoopLevel) => {
     onSelectLevel(level);
@@ -266,10 +271,25 @@ export function CompanyLoopPlaybookView({
             <span className="font-semibold text-ink">
               Loop readiness: {completedInLevel} / {levelRounds.length} rounds checked
             </span>
-            <span className="font-mono text-ink3">
-              ~{totalMinutes} min loop · {highCutCount} high-cut round
-              {highCutCount === 1 ? '' : 's'}
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              {levelSkillIds.length > 0 ? (
+                <button
+                  type="button"
+                  className="font-medium text-accent hover:underline"
+                  onClick={() =>
+                    navigateTo(
+                      `${pagePath('tech')}?mode=questions&skills=${encodeURIComponent(levelSkillIds.join(','))}`,
+                    )
+                  }
+                >
+                  Drill {levelSkillIds.length} level skills in Interview Bank →
+                </button>
+              ) : null}
+              <span className="font-mono text-ink3">
+                ~{totalMinutes} min loop · {highCutCount} high-cut round
+                {highCutCount === 1 ? '' : 's'}
+              </span>
+            </div>
           </div>
           <div className="company-loop-progress-track" aria-hidden>
             <div

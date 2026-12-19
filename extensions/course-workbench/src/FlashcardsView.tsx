@@ -6,10 +6,10 @@ import {
   type CourseStudyFlashcard,
   type CourseStudyKitInfo,
 } from '@linearbits/sdk';
-import { Badge, Button, Card, cn, EmptyState, Select, useModuleScreen } from '@linearbits/sdk/ui';
-import { PrefSwitch } from './controls';
+import { Badge, Button, cn, EmptyState, useModuleScreen } from '@linearbits/sdk/ui';
+import { FieldSelect, PrefSwitch } from './controls';
 import { countOf } from './format';
-import { ITEM_GAP, PANEL_PAD, Toolbar, useHeadingLevel, usePref } from './layout';
+import { Toolbar, useHeadingLevel, usePref } from './layout';
 import { ReviewSession, type StudyCard } from './ReviewSession';
 import { NotReady } from './studyUi';
 import { useLoad } from './useLoad';
@@ -39,7 +39,7 @@ const fromEncyclopedia = (cards: readonly CourseStudyEncyclopediaCard[]): readon
 export function FlashcardsView({ kit }: { readonly kit: CourseStudyKitInfo }) {
   const { courseStudy } = usePlatformHost();
   const onModulePage = useModuleScreen() !== null;
-  const headingLevel = useHeadingLevel(3);
+  const Heading = `h${useHeadingLevel(3)}` as const;
   const [deck, setDeck] = useState<DeckChoice>('course');
   const [showStats, setShowStats] = usePref(SESSION_STATS_KEY, true);
   const deckId = useId();
@@ -54,38 +54,48 @@ export function FlashcardsView({ kit }: { readonly kit: CourseStudyKitInfo }) {
   const [cards, retry] = useLoad(deck === 'course' ? loadCourse : loadEncyclopedia);
 
   return (
-    <Card
-      className={PANEL_PAD}
-      title="Flashcards"
-      headingLevel={headingLevel}
-      subtitle="Spaced repetition: a card you know comes back after a longer gap each time, up to a month; a card you miss comes back this session."
-      actions={
-        cards.status === 'ready' ? (
-          <Badge className="tabular-nums">{countOf(cards.data.length, 'card')}</Badge>
-        ) : null
-      }
+    <section
+      className={cn(
+        'min-w-0 overflow-hidden border border-edge bg-panel text-ink',
+        onModulePage ? 'rounded-2xl shadow-xs' : 'rounded-xl',
+      )}
     >
-      <div className={cn('flex flex-col', ITEM_GAP)}>
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-edge/80 px-4 py-3.5 sm:px-5">
+        <div className="min-w-0 space-y-0.5">
+          <Heading className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+            Flashcards
+          </Heading>
+          <p className="max-w-[74ch] text-xs leading-relaxed text-ink3">
+            Spaced repetition: a card you know comes back after a longer gap each time, up to a
+            month; a card you miss comes back this session.
+          </p>
+        </div>
+        {cards.status === 'ready' ? (
+          <Badge className="tabular-nums">{countOf(cards.data.length, 'card')}</Badge>
+        ) : null}
+      </header>
+
+      <div className="flex flex-col gap-5 p-4 sm:p-6">
         <Toolbar
           label="Flashcard options"
           start={
-            <div className="w-full @md:w-72">
-              <Select
-                id={deckId}
-                label="Deck"
-                value={deck}
-                options={[
-                  { value: 'course', label: `${kit.title} flashcards` },
-                  { value: 'encyclopedia', label: 'Tech Encyclopedia flashcards' },
-                ]}
-                onChange={(event) =>
-                  setDeck(event.target.value === 'encyclopedia' ? 'encyclopedia' : 'course')
-                }
-              />
-            </div>
+            <FieldSelect
+              id={deckId}
+              label="Deck"
+              value={deck}
+              options={[
+                { value: 'course', label: `${kit.title} flashcards` },
+                { value: 'encyclopedia', label: 'Tech Encyclopedia flashcards' },
+              ]}
+              onChange={(event) =>
+                setDeck(event.target.value === 'encyclopedia' ? 'encyclopedia' : 'course')
+              }
+              wrapperClassName="w-full max-w-xs"
+            />
           }
           end={<PrefSwitch label="Session stats" checked={showStats} onChange={setShowStats} />}
         />
+
         {cards.status !== 'ready' ? (
           <NotReady loaded={cards} what="flashcards" onRetry={retry} />
         ) : cards.data.length === 0 ? (
@@ -119,6 +129,6 @@ export function FlashcardsView({ kit }: { readonly kit: CourseStudyKitInfo }) {
           />
         )}
       </div>
-    </Card>
+    </section>
   );
 }

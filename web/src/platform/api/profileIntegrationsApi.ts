@@ -3,7 +3,7 @@ import { timeoutSignal } from '@linearbits/shared/api';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 import { reportBackendFailure } from '@/lib/network/backendStatus';
 import { currentAccountSession } from '@/lib/session/accountSession';
-import { AI_PROVIDER_LABELS, type AIProviderId } from '@/lib/integrations/aiProviderLabels';
+import type { AIProviderId } from '@/lib/integrations/aiProviderLabels';
 export type { AIProviderId } from '@/lib/integrations/aiProviderLabels';
 
 /**
@@ -18,112 +18,37 @@ export type { AIProviderId } from '@/lib/integrations/aiProviderLabels';
  * server's own sentence when it wrote one, never copy invented here.
  */
 
-export type StorageProviderId = 'google_drive' | 'onedrive' | 'dropbox' | 's3';
+import {
+  AI_PROVIDER_CATALOG,
+  DEFAULT_CUSTOM_ENDPOINT_PRESETS,
+  STORAGE_PROVIDER_CATALOG,
+  isCustomEndpointProvider,
+  isKeyOptionalProvider,
+  type AIProviderCategory,
+  type AIProviderDefinition,
+  type AIProviderIntegrationStatus,
+  type CustomEndpointPreset,
+  type OpenAIIntegrationStatus,
+  type StorageIntegrationStatus,
+  type StorageProviderDefinition,
+  type StorageProviderId,
+} from './profileIntegrationsCatalog';
+export {
+  AI_PROVIDER_CATALOG,
+  DEFAULT_CUSTOM_ENDPOINT_PRESETS,
+  STORAGE_PROVIDER_CATALOG,
+  isCustomEndpointProvider,
+  isKeyOptionalProvider,
+  type AIProviderCategory,
+  type AIProviderDefinition,
+  type AIProviderIntegrationStatus,
+  type CustomEndpointPreset,
+  type StorageIntegrationStatus,
+  type StorageProviderDefinition,
+  type StorageProviderId,
+};
 
 type OAuthStorageProviderId = Exclude<StorageProviderId, 's3'>;
-
-export interface AIProviderDefinition {
-  id: AIProviderId;
-  label: string;
-  defaultModel: string;
-  keyPlaceholder: string;
-  description: string;
-}
-
-export interface StorageProviderDefinition {
-  id: StorageProviderId;
-  label: string;
-  authKind: 'oauth' | 's3';
-  description: string;
-  available: boolean;
-}
-
-export const AI_PROVIDER_CATALOG: readonly [AIProviderDefinition, ...AIProviderDefinition[]] = [
-  {
-    id: 'openai',
-    label: AI_PROVIDER_LABELS.openai,
-    defaultModel: 'gpt-4o',
-    keyPlaceholder: 'sk-…',
-    description: 'OpenAI chat and structured-output models.',
-  },
-  {
-    id: 'anthropic',
-    label: AI_PROVIDER_LABELS.anthropic,
-    defaultModel: 'claude-sonnet-4-6',
-    keyPlaceholder: 'sk-ant-…',
-    description: 'Claude models through Anthropic’s native Messages API.',
-  },
-  {
-    id: 'gemini',
-    label: AI_PROVIDER_LABELS.gemini,
-    defaultModel: 'gemini-3.5-flash',
-    keyPlaceholder: 'AIza…',
-    description: 'Gemini models through Google’s compatibility API.',
-  },
-  {
-    id: 'xai',
-    label: AI_PROVIDER_LABELS.xai,
-    defaultModel: 'grok-4',
-    keyPlaceholder: 'xai-…',
-    description: 'Grok chat-completion models.',
-  },
-  {
-    id: 'mistral',
-    label: AI_PROVIDER_LABELS.mistral,
-    defaultModel: 'mistral-small-latest',
-    keyPlaceholder: 'API key',
-    description: 'Mistral chat-completion models.',
-  },
-  {
-    id: 'groq',
-    label: AI_PROVIDER_LABELS.groq,
-    defaultModel: 'openai/gpt-oss-20b',
-    keyPlaceholder: 'gsk_…',
-    description: 'Low-latency models through GroqCloud.',
-  },
-  {
-    id: 'openrouter',
-    label: AI_PROVIDER_LABELS.openrouter,
-    defaultModel: 'openai/gpt-5.2',
-    keyPlaceholder: 'sk-or-…',
-    description: 'OpenRouter’s normalized multi-provider API.',
-  },
-];
-
-/** `available` is false until the server catalog says the provider is configured. */
-export const STORAGE_PROVIDER_CATALOG: readonly [
-  StorageProviderDefinition,
-  ...StorageProviderDefinition[],
-] = [
-  {
-    id: 'google_drive',
-    label: 'Google Drive',
-    authKind: 'oauth',
-    description: 'Save exports to files created by LinearBits in Google Drive.',
-    available: false,
-  },
-  {
-    id: 'onedrive',
-    label: 'Microsoft OneDrive',
-    authKind: 'oauth',
-    description: 'Save exports to a LinearBits app folder in OneDrive.',
-    available: false,
-  },
-  {
-    id: 'dropbox',
-    label: 'Dropbox',
-    authKind: 'oauth',
-    description: 'Save exports to a LinearBits app folder in Dropbox.',
-    available: false,
-  },
-  {
-    id: 's3',
-    label: 'S3-compatible',
-    authKind: 's3',
-    description: 'Save exports to a private HTTPS S3-compatible bucket.',
-    available: false,
-  },
-];
 
 const AI_PROVIDER_IDS = new Set<string>(AI_PROVIDER_CATALOG.map(({ id }) => id));
 const STORAGE_PROVIDER_IDS = new Set<string>(STORAGE_PROVIDER_CATALOG.map(({ id }) => id));
@@ -134,31 +59,6 @@ function isAIProviderId(value: unknown): value is AIProviderId {
 
 export function isStorageProviderId(value: unknown): value is StorageProviderId {
   return typeof value === 'string' && STORAGE_PROVIDER_IDS.has(value);
-}
-
-interface OpenAIIntegrationStatus {
-  configured: boolean;
-  hint?: string;
-}
-
-export interface AIProviderIntegrationStatus extends OpenAIIntegrationStatus {
-  provider: AIProviderId;
-  model: string;
-  active: boolean;
-  updatedAt?: string;
-}
-
-export interface StorageIntegrationStatus {
-  provider: StorageProviderId;
-  configured: boolean;
-  authKind: 'oauth' | 's3';
-  active: boolean;
-  hint?: string;
-  accountLabel?: string;
-  config?: { endpoint?: string; region?: string; bucket?: string; prefix?: string };
-  scopes?: string[];
-  tokenExpiresAt?: string;
-  updatedAt?: string;
 }
 
 export interface AIFeatureRouteConfig {
@@ -179,6 +79,8 @@ export interface ProfileIntegrations {
 
 export interface IntegrationCatalog {
   aiProviders: AIProviderDefinition[];
+  customPresets?: CustomEndpointPreset[];
+  localEndpointsAllowed?: boolean;
   storageProviders: StorageProviderDefinition[];
 }
 
@@ -227,19 +129,27 @@ function pickOptionalStrings<K extends string>(
 
 function normalizeAIStatus(raw: unknown): AIProviderIntegrationStatus | null {
   if (!isRecord(raw)) return null;
-  const { provider, configured, model, active } = raw;
-  const opt = pickOptionalStrings(raw, ['hint', 'updatedAt'] as const);
+  const { provider, configured, model, active, hasKey } = raw;
+  const opt = pickOptionalStrings(raw, ['hint', 'updatedAt', 'baseUrl', 'label'] as const);
   if (
     !opt ||
     !isAIProviderId(provider) ||
     typeof configured !== 'boolean' ||
     typeof model !== 'string' ||
     !model.trim() ||
-    typeof active !== 'boolean'
+    typeof active !== 'boolean' ||
+    (hasKey !== undefined && typeof hasKey !== 'boolean')
   ) {
     return null;
   }
-  return { provider, configured, model: model.trim(), active, ...opt };
+  return {
+    provider,
+    configured,
+    ...(typeof hasKey === 'boolean' ? { hasKey } : {}),
+    model: model.trim(),
+    active,
+    ...opt,
+  };
 }
 
 function normalizeStorageStatus(raw: unknown): StorageIntegrationStatus | null {
@@ -412,13 +322,56 @@ function normalizeCatalog(value: unknown): IntegrationCatalog | null {
     ) {
       return null;
     }
+    const category =
+      raw.category === 'cloud' || raw.category === 'local' || raw.category === 'custom'
+        ? raw.category
+        : undefined;
+    const suggestedModels = Array.isArray(raw.suggestedModels)
+      ? raw.suggestedModels.filter((m): m is string => typeof m === 'string')
+      : undefined;
+    const keyPrefixes = Array.isArray(raw.keyPrefixes)
+      ? raw.keyPrefixes.filter((p): p is string => typeof p === 'string')
+      : undefined;
     aiProviders.push({
       id: raw.id,
       label: raw.label,
+      ...(category !== undefined ? { category } : {}),
       defaultModel: raw.defaultModel,
+      ...(suggestedModels !== undefined ? { suggestedModels } : {}),
       keyPlaceholder: raw.keyPlaceholder,
+      ...(keyPrefixes !== undefined ? { keyPrefixes } : {}),
+      ...(typeof raw.requiresKey === 'boolean' ? { requiresKey: raw.requiresKey } : {}),
+      ...(typeof raw.requiresBaseUrl === 'boolean' ? { requiresBaseUrl: raw.requiresBaseUrl } : {}),
+      ...(typeof raw.defaultBaseUrl === 'string' ? { defaultBaseUrl: raw.defaultBaseUrl } : {}),
+      ...(typeof raw.createKeyUrl === 'string' ? { createKeyUrl: raw.createKeyUrl } : {}),
       description: raw.description,
     });
+  }
+  const customPresets: CustomEndpointPreset[] = [];
+  if (Array.isArray(value.customPresets)) {
+    for (const preset of value.customPresets) {
+      if (
+        isRecord(preset) &&
+        typeof preset.id === 'string' &&
+        typeof preset.label === 'string' &&
+        typeof preset.baseUrl === 'string' &&
+        typeof preset.defaultModel === 'string' &&
+        typeof preset.description === 'string'
+      ) {
+        const presetModels = Array.isArray(preset.suggestedModels)
+          ? preset.suggestedModels.filter((m): m is string => typeof m === 'string')
+          : undefined;
+        customPresets.push({
+          id: preset.id,
+          label: preset.label,
+          baseUrl: preset.baseUrl,
+          defaultModel: preset.defaultModel,
+          ...(presetModels !== undefined ? { suggestedModels: presetModels } : {}),
+          ...(typeof preset.createKeyUrl === 'string' ? { createKeyUrl: preset.createKeyUrl } : {}),
+          description: preset.description,
+        });
+      }
+    }
   }
   const storageProviders: StorageProviderDefinition[] = [];
   for (const raw of value.storageProviders) {
@@ -440,7 +393,13 @@ function normalizeCatalog(value: unknown): IntegrationCatalog | null {
       available: raw.available,
     });
   }
-  return { aiProviders, storageProviders };
+  return {
+    aiProviders,
+    customPresets: customPresets.length > 0 ? customPresets : [...DEFAULT_CUSTOM_ENDPOINT_PRESETS],
+    localEndpointsAllowed:
+      typeof value.localEndpointsAllowed === 'boolean' ? value.localEndpointsAllowed : false,
+    storageProviders,
+  };
 }
 
 /** The server's provider catalog (which storage providers are configured); null when unreadable. */
@@ -460,16 +419,32 @@ export function connectAIProvider(input: {
   provider: AIProviderId;
   apiKey: string;
   model: string;
+  baseUrl?: string;
+  label?: string;
   activate?: boolean;
 }): Promise<ProfileIntegrationsResult> {
   const apiKey = input.apiKey.trim();
   const model = input.model.trim();
+  const baseUrl = input.baseUrl?.trim() ?? '';
+  const label = input.label?.trim() ?? '';
   if (!isAIProviderId(input.provider)) return invalid('Unsupported AI provider.');
-  if (!apiKey) return invalid('Enter an API key.');
+  if (!apiKey && !isKeyOptionalProvider(input.provider)) return invalid('Enter an API key.');
+  if (input.provider === 'custom' && !baseUrl) return invalid('Enter a base URL.');
   if (!model) return invalid('Enter a model.');
+  const body: Record<string, unknown> = {
+    apiKey,
+    model,
+    activate: input.activate ?? false,
+  };
+  if (isCustomEndpointProvider(input.provider) && baseUrl) {
+    body.baseUrl = baseUrl;
+  }
+  if (label) {
+    body.label = label;
+  }
   return integrationsCall(`${INTEGRATIONS_PATH}/ai/${encodeURIComponent(input.provider)}`, {
     method: 'PUT',
-    body: { apiKey, model, activate: input.activate ?? false },
+    body,
     timeoutMs: AI_PROVIDER_VALIDATION_TIMEOUT_MS,
   }).then(emitAIProviderChanged);
 }
@@ -477,14 +452,18 @@ export function connectAIProvider(input: {
 export function updateAIProviderModel(
   provider: AIProviderId,
   model: string,
+  extra?: { baseUrl?: string; label?: string },
 ): Promise<ProfileIntegrationsResult> {
   const trimmed = model.trim();
   if (!trimmed) return invalid('Enter a model.');
+  const body: Record<string, unknown> = { model: trimmed };
+  if (extra?.baseUrl !== undefined) body.baseUrl = extra.baseUrl.trim();
+  if (extra?.label !== undefined) body.label = extra.label.trim();
   return integrationsCall(`${INTEGRATIONS_PATH}/ai/${encodeURIComponent(provider)}`, {
     method: 'PATCH',
-    body: { model: trimmed },
+    body,
     timeoutMs: AI_PROVIDER_VALIDATION_TIMEOUT_MS,
-  });
+  }).then(emitAIProviderChanged);
 }
 
 export function verifyAIProvider(provider: AIProviderId): Promise<ProfileIntegrationsResult> {
@@ -492,7 +471,7 @@ export function verifyAIProvider(provider: AIProviderId): Promise<ProfileIntegra
   return integrationsCall(`${INTEGRATIONS_PATH}/ai/${encodeURIComponent(provider)}/verify`, {
     method: 'POST',
     timeoutMs: AI_PROVIDER_VALIDATION_TIMEOUT_MS,
-  });
+  }).then(emitAIProviderChanged);
 }
 
 export function disconnectAIProvider(provider: AIProviderId): Promise<ProfileIntegrationsResult> {
@@ -507,7 +486,7 @@ export function activateAIProvider(
   return integrationsCall(`${INTEGRATIONS_PATH}/ai/runtime`, {
     method: 'PATCH',
     body: { provider },
-  });
+  }).then(emitAIProviderChanged);
 }
 
 export function updateAIFeatureRoutes(
@@ -516,7 +495,7 @@ export function updateAIFeatureRoutes(
   return integrationsCall(`${INTEGRATIONS_PATH}/ai/routes`, {
     method: 'PUT',
     body: { routes },
-  });
+  }).then(emitAIProviderChanged);
 }
 
 const OAUTH_HOSTS: Record<OAuthStorageProviderId, string> = {

@@ -21,9 +21,10 @@ describe('aiKeyProviders', () => {
     expect(normalizePastedApiKey('Bearer sk-or-v1-xyz123456789')).toBe('sk-or-v1-xyz123456789');
   });
 
-  it('detects provider from key prefix including OpenAI sk-proj- and sk-', () => {
+  it('detects unambiguous provider prefixes without misclassifying DeepSeek sk- keys', () => {
     expect(detectProviderFromKey('sk-proj-1234567890')).toBe('openai');
-    expect(detectProviderFromKey('sk-1234567890')).toBe('openai');
+    expect(detectProviderFromKey('sk-1234567890')).toBeNull();
+    expect(validateKeyFormatHint('deepseek', 'sk-1234567890abcdef')).toBeNull();
     expect(detectProviderFromKey('sk-ant-api03-1234567890')).toBe('anthropic');
     expect(detectProviderFromKey('sk-or-v1-1234567890')).toBe('openrouter');
     expect(detectProviderFromKey('AIzaSy1234567890')).toBe('gemini');

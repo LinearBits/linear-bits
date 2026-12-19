@@ -21,10 +21,11 @@ import { ProblemBoundPopoverContent } from './ProblemBoundPopoverContent';
 import './ProblemBoundPopover.css';
 
 const HOVER_CLOSE_MS = 160;
-const DEFAULT_POPOVER_WIDTH_PX = 432; // 27rem
-const DEFAULT_POPOVER_HEIGHT_PX = 360;
+const DEFAULT_POPOVER_WIDTH_PX = 376; // 23.5rem
+const DEFAULT_POPOVER_HEIGHT_PX = 310;
 
 export type BoundAnchorRect = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+export type BoundPopoverSide = 'right' | 'left';
 
 /**
  * Computes fixed positioning anchored to the **right side** of the bound chip
@@ -43,7 +44,7 @@ export function computeBoundPopoverStyle({
   panelHeight?: number | undefined;
   viewportWidth: number;
   viewportHeight: number;
-}): CSSProperties & { top: number; left: number } {
+}): CSSProperties & { top: number; left: number; side: BoundPopoverSide } {
   const margin = 10;
   const gap = 10;
   const effectiveWidth = Math.min(
@@ -69,6 +70,7 @@ export function computeBoundPopoverStyle({
     top,
     left,
     maxHeight: Math.max(220, viewportHeight - top - margin),
+    side: placeRight ? 'right' : 'left',
   };
 }
 
@@ -111,7 +113,7 @@ export function ProblemBoundChip({
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [panelStyle, setPanelStyle] = useState<
-    (CSSProperties & { top: number; left: number }) | null
+    (CSSProperties & { top: number; left: number; side: BoundPopoverSide }) | null
   >(null);
 
   const clearCloseTimer = useCallback(() => {
@@ -168,7 +170,8 @@ export function ProblemBoundChip({
       current &&
       current.top === next.top &&
       current.left === next.left &&
-      current.maxHeight === next.maxHeight
+      current.maxHeight === next.maxHeight &&
+      current.side === next.side
         ? current
         : next,
     );
@@ -312,8 +315,17 @@ export function ProblemBoundChip({
             role="dialog"
             tabIndex={-1}
             aria-label={`Integer limits for ${constraint}`}
-            data-side="right"
-            style={panelStyle ?? { position: 'fixed', top: 0, left: 0 }}
+            data-side={panelStyle?.side ?? 'right'}
+            style={
+              panelStyle
+                ? {
+                    position: panelStyle.position,
+                    top: panelStyle.top,
+                    left: panelStyle.left,
+                    maxHeight: panelStyle.maxHeight,
+                  }
+                : { position: 'fixed', top: 0, left: 0 }
+            }
             className={cn(
               'problem-bound-popover nodrag nowheel fixed z-[400]',
               !panelStyle && 'invisible',
@@ -321,6 +333,7 @@ export function ProblemBoundChip({
             )}
             onMouseEnter={openNow}
             onMouseLeave={scheduleClose}
+            onClick={(event) => event.stopPropagation()}
             onKeyDownCapture={onKeyDown}
           >
             <ProblemBoundPopoverContent

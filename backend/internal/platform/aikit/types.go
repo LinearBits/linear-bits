@@ -6,22 +6,205 @@ import (
 )
 
 type AIProviderDefinition struct {
-	ID             string `json:"id"`
-	Label          string `json:"label"`
-	DefaultModel   string `json:"defaultModel"`
-	KeyPlaceholder string `json:"keyPlaceholder"`
-	Description    string `json:"description"`
-	CreateKeyURL   string `json:"createKeyUrl"`
+	ID              string   `json:"id"`
+	Label           string   `json:"label"`
+	Category        string   `json:"category"` // "cloud", "local", or "custom"
+	DefaultModel    string   `json:"defaultModel"`
+	SuggestedModels []string `json:"suggestedModels,omitempty"`
+	KeyPlaceholder  string   `json:"keyPlaceholder"`
+	KeyPrefixes     []string `json:"keyPrefixes,omitempty"`
+	RequiresKey     bool     `json:"requiresKey"`
+	RequiresBaseURL bool     `json:"requiresBaseUrl,omitempty"`
+	DefaultBaseURL  string   `json:"defaultBaseUrl,omitempty"`
+	Description     string   `json:"description"`
+	CreateKeyURL    string   `json:"createKeyUrl,omitempty"`
+}
+
+// CustomEndpointPreset gives users one-click base URL presets for popular
+// OpenAI-compatible services without needing another database enum value.
+type CustomEndpointPreset struct {
+	ID              string   `json:"id"`
+	Label           string   `json:"label"`
+	BaseURL         string   `json:"baseUrl"`
+	DefaultModel    string   `json:"defaultModel"`
+	SuggestedModels []string `json:"suggestedModels,omitempty"`
+	CreateKeyURL    string   `json:"createKeyUrl,omitempty"`
+	Description     string   `json:"description"`
 }
 
 var aiProviderCatalog = []AIProviderDefinition{
-	{ID: "openai", Label: "OpenAI", DefaultModel: "gpt-4o", KeyPlaceholder: "sk-…", Description: "OpenAI chat and structured-output models.", CreateKeyURL: "https://platform.openai.com/api-keys"},
-	{ID: "anthropic", Label: "Anthropic", DefaultModel: "claude-sonnet-4-6", KeyPlaceholder: "sk-ant-…", Description: "Claude models through Anthropic's native Messages API.", CreateKeyURL: "https://console.anthropic.com/settings/keys"},
-	{ID: "gemini", Label: "Google Gemini", DefaultModel: "gemini-3.5-flash", KeyPlaceholder: "AIza…", Description: "Gemini models through Google's compatibility API.", CreateKeyURL: "https://aistudio.google.com/app/apikey"},
-	{ID: "xai", Label: "xAI", DefaultModel: "grok-4", KeyPlaceholder: "xai-…", Description: "Grok chat-completion models.", CreateKeyURL: "https://console.x.ai"},
-	{ID: "mistral", Label: "Mistral", DefaultModel: "mistral-small-latest", KeyPlaceholder: "API key", Description: "Mistral chat-completion models.", CreateKeyURL: "https://console.mistral.ai/api-keys"},
-	{ID: "groq", Label: "Groq", DefaultModel: "openai/gpt-oss-20b", KeyPlaceholder: "gsk_…", Description: "Low-latency models through GroqCloud.", CreateKeyURL: "https://console.groq.com/keys"},
-	{ID: "openrouter", Label: "OpenRouter", DefaultModel: "openai/gpt-5.2", KeyPlaceholder: "sk-or-…", Description: "OpenRouter's normalized multi-provider API.", CreateKeyURL: "https://openrouter.ai/keys"},
+	{
+		ID:              "anthropic",
+		Label:           "Claude (Anthropic)",
+		Category:        "cloud",
+		DefaultModel:    "claude-sonnet-4-6",
+		SuggestedModels: []string{"claude-sonnet-4-6", "claude-opus-4-6", "claude-haiku-4-5-20251001"},
+		KeyPlaceholder:  "sk-ant-…",
+		KeyPrefixes:     []string{"sk-ant-"},
+		RequiresKey:     true,
+		Description:     "Claude models via Anthropic's native Messages API with prompt caching.",
+		CreateKeyURL:    "https://console.anthropic.com/settings/keys",
+	},
+	{
+		ID:              "openai",
+		Label:           "ChatGPT (OpenAI)",
+		Category:        "cloud",
+		DefaultModel:    "gpt-4o",
+		SuggestedModels: []string{"gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini", "o4-mini"},
+		KeyPlaceholder:  "sk-proj-…",
+		KeyPrefixes:     []string{"sk-proj-", "sk-"},
+		RequiresKey:     true,
+		Description:     "OpenAI chat, strict JSON schema, prompt caching, and embeddings.",
+		CreateKeyURL:    "https://platform.openai.com/api-keys",
+	},
+	{
+		ID:              "gemini",
+		Label:           "Google Gemini",
+		Category:        "cloud",
+		DefaultModel:    "gemini-2.5-flash",
+		SuggestedModels: []string{"gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"},
+		KeyPlaceholder:  "AIza…",
+		KeyPrefixes:     []string{"AIza"},
+		RequiresKey:     true,
+		Description:     "Gemini models through Google's OpenAI-compatible API.",
+		CreateKeyURL:    "https://aistudio.google.com/app/apikey",
+	},
+	{
+		ID:              "deepseek",
+		Label:           "DeepSeek",
+		Category:        "cloud",
+		DefaultModel:    "deepseek-chat",
+		SuggestedModels: []string{"deepseek-chat", "deepseek-reasoner"},
+		KeyPlaceholder:  "sk-…",
+		KeyPrefixes:     []string{"sk-"},
+		RequiresKey:     true,
+		Description:     "Cost-effective DeepSeek models via OpenAI-compatible API.",
+		CreateKeyURL:    "https://platform.deepseek.com/api_keys",
+	},
+	{
+		ID:              "openrouter",
+		Label:           "OpenRouter",
+		Category:        "cloud",
+		DefaultModel:    "openai/gpt-4o-mini",
+		SuggestedModels: []string{"anthropic/claude-sonnet-4", "openai/gpt-4o-mini", "google/gemini-2.5-flash", "deepseek/deepseek-chat"},
+		KeyPlaceholder:  "sk-or-…",
+		KeyPrefixes:     []string{"sk-or-"},
+		RequiresKey:     true,
+		Description:     "One key for Claude, GPT, Gemini, Llama, DeepSeek, and 100+ models.",
+		CreateKeyURL:    "https://openrouter.ai/keys",
+	},
+	{
+		ID:              "groq",
+		Label:           "Groq",
+		Category:        "cloud",
+		DefaultModel:    "llama-3.3-70b-versatile",
+		SuggestedModels: []string{"llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-20b"},
+		KeyPlaceholder:  "gsk_…",
+		KeyPrefixes:     []string{"gsk_"},
+		RequiresKey:     true,
+		Description:     "Ultra-fast open-weight models through GroqCloud.",
+		CreateKeyURL:    "https://console.groq.com/keys",
+	},
+	{
+		ID:              "mistral",
+		Label:           "Mistral",
+		Category:        "cloud",
+		DefaultModel:    "mistral-small-latest",
+		SuggestedModels: []string{"mistral-small-latest", "mistral-large-latest"},
+		KeyPlaceholder:  "API key",
+		RequiresKey:     true,
+		Description:     "Mistral chat-completion models.",
+		CreateKeyURL:    "https://console.mistral.ai/api-keys",
+	},
+	{
+		ID:              "xai",
+		Label:           "xAI (Grok)",
+		Category:        "cloud",
+		DefaultModel:    "grok-3-mini",
+		SuggestedModels: []string{"grok-3-mini", "grok-3"},
+		KeyPlaceholder:  "xai-…",
+		KeyPrefixes:     []string{"xai-"},
+		RequiresKey:     true,
+		Description:     "Grok chat-completion models.",
+		CreateKeyURL:    "https://console.x.ai",
+	},
+	{
+		ID:              "ollama",
+		Label:           "Ollama (Local)",
+		Category:        "local",
+		DefaultModel:    "llama3.2",
+		SuggestedModels: []string{"llama3.2", "qwen2.5:14b", "mistral", "gemma3"},
+		KeyPlaceholder:  "Optional (usually blank)",
+		RequiresKey:     false,
+		RequiresBaseURL: true,
+		DefaultBaseURL:  "http://localhost:11434",
+		Description:     "Run open models locally or on your self-hosted server via Ollama.",
+	},
+	{
+		ID:              "lmstudio",
+		Label:           "LM Studio (Local)",
+		Category:        "local",
+		DefaultModel:    "local-model",
+		SuggestedModels: []string{"local-model"},
+		KeyPlaceholder:  "Optional (usually blank)",
+		RequiresKey:     false,
+		RequiresBaseURL: true,
+		DefaultBaseURL:  "http://localhost:1234",
+		Description:     "Connect to a local LM Studio server with OpenAI-compatible API.",
+	},
+	{
+		ID:              "custom",
+		Label:           "Custom OpenAI-Compatible",
+		Category:        "custom",
+		DefaultModel:    "default",
+		KeyPlaceholder:  "API key (optional for local)",
+		RequiresKey:     false,
+		RequiresBaseURL: true,
+		Description:     "Together, Fireworks, Perplexity, Azure, vLLM, or any OpenAI-compatible endpoint.",
+	},
+}
+
+var customEndpointPresets = []CustomEndpointPreset{
+	{
+		ID:              "together",
+		Label:           "Together AI",
+		BaseURL:         "https://api.together.xyz/v1",
+		DefaultModel:    "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+		SuggestedModels: []string{"meta-llama/Llama-3.3-70B-Instruct-Turbo", "deepseek-ai/DeepSeek-V3"},
+		CreateKeyURL:    "https://api.together.ai/settings/api-keys",
+		Description:     "Fast hosted open-weight models.",
+	},
+	{
+		ID:              "fireworks",
+		Label:           "Fireworks AI",
+		BaseURL:         "https://api.fireworks.ai/inference/v1",
+		DefaultModel:    "accounts/fireworks/models/llama-v3p3-70b-instruct",
+		CreateKeyURL:    "https://fireworks.ai/account/api-keys",
+		Description:     "Low-latency open model inference.",
+	},
+	{
+		ID:              "perplexity",
+		Label:           "Perplexity",
+		BaseURL:         "https://api.perplexity.ai",
+		DefaultModel:    "sonar",
+		SuggestedModels: []string{"sonar", "sonar-pro"},
+		CreateKeyURL:    "https://www.perplexity.ai/settings/api",
+		Description:     "Perplexity Sonar chat API.",
+	},
+	{
+		ID:              "cerebras",
+		Label:           "Cerebras",
+		BaseURL:         "https://api.cerebras.ai/v1",
+		DefaultModel:    "llama3.3-70b",
+		CreateKeyURL:    "https://cloud.cerebras.ai/",
+		Description:     "Ultra-fast wafer-scale inference.",
+	},
+}
+
+func CustomEndpointPresets() []CustomEndpointPreset {
+	out := make([]CustomEndpointPreset, len(customEndpointPresets))
+	copy(out, customEndpointPresets)
+	return out
 }
 
 func AIProviderCatalog() []AIProviderDefinition {
@@ -43,16 +226,22 @@ func AIProviderByID(id string) (AIProviderDefinition, bool) {
 type AIProviderIntegrationStatus struct {
 	Provider   string     `json:"provider"`
 	Configured bool       `json:"configured"`
+	HasKey     bool       `json:"hasKey"`
 	Hint       string     `json:"hint,omitempty"`
 	Model      string     `json:"model"`
+	BaseURL    string     `json:"baseUrl,omitempty"`
+	Label      string     `json:"label,omitempty"`
 	Active     bool       `json:"active"`
 	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
 }
 
 type AIProviderCredential struct {
-	Provider string
-	APIKey   string
-	Model    string
+	Provider  string
+	APIKey    string
+	Model     string
+	BaseURL   string
+	Label     string
+	HasAPIKey bool
 }
 
 // AIFeatureRoute represents an override for a specific AI-assisted feature.

@@ -26,6 +26,8 @@ const (
 	maxTechPrepIncidentsCount  = 10_000
 	maxTechPrepAttemptTotal    = 1000
 	maxTechPrepAttemptDuration = 86_400
+	maxTechPrepPracticedIDs    = 200
+	maxTechPrepQuestionIDLen   = 180
 )
 
 const (
@@ -62,13 +64,14 @@ type TechPrepProfileDTO struct {
 // TechPrepSkillStateDTO is one learner's mastery, star bookmark, drill counts,
 // and private notes for a single Tech Encyclopedia skill.
 type TechPrepSkillStateDTO struct {
-	SkillID            string    `json:"skillId"`
-	Mastery            string    `json:"mastery"`
-	Starred            bool      `json:"starred"`
-	FlashcardsReviewed int       `json:"flashcardsReviewed"`
-	IncidentsSolved    int       `json:"incidentsSolved"`
-	Notes              string    `json:"notes"`
-	UpdatedAt          time.Time `json:"updatedAt"`
+	SkillID              string    `json:"skillId"`
+	Mastery              string    `json:"mastery"`
+	Starred              bool      `json:"starred"`
+	FlashcardsReviewed   int       `json:"flashcardsReviewed"`
+	IncidentsSolved      int       `json:"incidentsSolved"`
+	PracticedQuestionIDs []string  `json:"practicedQuestionIds"`
+	Notes                string    `json:"notes"`
+	UpdatedAt            time.Time `json:"updatedAt"`
 }
 
 // TechPrepAttemptDTO is a single completed quiz, flashcard, timed drill, or
@@ -123,6 +126,7 @@ type TechPrepStore interface {
 	GetTechPrepState(ctx context.Context, ownerID string) (TechPrepStateResponse, error)
 	UpsertTechPrepProfile(ctx context.Context, ownerID string, profile TechPrepProfileDTO) (TechPrepProfileDTO, error)
 	UpsertTechPrepSkillState(ctx context.Context, ownerID string, state TechPrepSkillStateDTO) (TechPrepSkillStateDTO, error)
+	SaveTechPrepQuestionPracticed(ctx context.Context, ownerID, skillID, questionID string, practiced bool) (TechPrepSkillStateDTO, error)
 	InsertTechPrepAttempt(ctx context.Context, ownerID string, attempt TechPrepAttemptDTO) (TechPrepAttemptDTO, TechPrepSkillStatsDTO, *TechPrepSkillStateDTO, error)
 }
 
@@ -131,6 +135,7 @@ func (h *Handler) registerTechPrepRoutes(mux httproute.Router) {
 	saved.HandleFunc("GET /api/learning/tech-prep/state", h.learnGated(h.handleGetTechPrepState))
 	saved.HandleFunc("PUT /api/learning/tech-prep/profile", h.learnGated(h.handlePutTechPrepProfile))
 	saved.HandleFunc("PUT /api/learning/tech-prep/skills/{skillId}", h.learnGated(h.handlePutTechPrepSkillState))
+	saved.HandleFunc("POST /api/learning/tech-prep/questions", h.learnGated(h.handleToggleTechPrepQuestion))
 	saved.HandleFunc("POST /api/learning/tech-prep/attempts", h.learnGated(h.handlePostTechPrepAttempt))
 }
 
@@ -304,11 +309,12 @@ func (h *Handler) handlePutTechPrepSkillState(w http.ResponseWriter, r *http.Req
 		return
 	}
 	var body struct {
-		Mastery            string `json:"mastery"`
-		Starred            bool   `json:"starred"`
-		FlashcardsReviewed int    `json:"flashcardsReviewed"`
-		IncidentsSolved    int    `json:"incidentsSolved"`
-		Notes              string `json:"notes"`
+		Mastery              string   `json:"mastery"`
+		Starred              bool     `json:"starred"`
+		FlashcardsReviewed   int      `json:"flashcardsReviewed"`
+		IncidentsSolved      int      `json:"incidentsSolved"`
+		PracticedQuestionIDs []string `json:"practicedQuestionIds"`
+		Notes                string   `json:"notes"`
 	}
 	if !decode(w, r, &body) {
 		return
@@ -328,22 +334,74 @@ func (h *Handler) handlePutTechPrepSkillState(w http.ResponseWriter, r *http.Req
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid incidentsSolved count")
 		return
 	}
+	if len(body.PracticedQuestionIDs) > maxTechPrepPracticedIDs {
+		httputil.WriteErr(w, http.StatusBadRequest, "too many practiced question ids")
+		return
+	}
+	cleanPracticed := make([]string, 0, len(body.PracticedQuestionIDs))
+	seenPracticed := make(map[string]struct{}, len(body.PracticedQuestionIDs))
+	for _, raw := range body.PracticedQuestionIDs {
+		qid, okQ := validTechPrepID(raw, maxTechPrepQuestionIDLen)
+		if !okQ {
+			httputil.WriteErr(w, http.StatusBadRequest, "invalid practiced question id")
+			return
+		}
+		if _, dup := seenPracticed[qid]; dup {
+			continue
+		}
+		seenPracticed[qid] = struct{}{}
+		cleanPracticed = append(cleanPracticed, qid)
+	}
 	if strings.ContainsRune(body.Notes, 0) || utf8.RuneCountInString(body.Notes) > maxTechPrepNoteRunes {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid notes")
 		return
 	}
 	saved, err := store.UpsertTechPrepSkillState(r.Context(), owner, TechPrepSkillStateDTO{
-		SkillID:            skillID,
-		Mastery:            body.Mastery,
-		Starred:            body.Starred,
-		FlashcardsReviewed: body.FlashcardsReviewed,
-		IncidentsSolved:    body.IncidentsSolved,
-		Notes:              body.Notes,
+		SkillID:              skillID,
+		Mastery:              body.Mastery,
+		Starred:              body.Starred,
+		FlashcardsReviewed:   body.FlashcardsReviewed,
+		IncidentsSolved:      body.IncidentsSolved,
+		PracticedQuestionIDs: cleanPracticed,
+		Notes:                body.Notes,
 	})
 	if err != nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "tech prep skill save failed")
 		return
 	}
+	httputil.WriteJSON(w, http.StatusOK, TechPrepSkillResponse{Skill: saved})
+}
+
+func (h *Handler) handleToggleTechPrepQuestion(w http.ResponseWriter, r *http.Request) {
+	owner, ok := h.owner(w, r)
+	if !ok {
+		return
+	}
+	store, ok := h.techPrepStore(w)
+	if !ok {
+		return
+	}
+	var body struct {
+		SkillID    string `json:"skillId"`
+		QuestionID string `json:"questionId"`
+		Practiced  bool   `json:"practiced"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	skillID, okSkill := validTechPrepID(body.SkillID, maxTechPrepSkillID)
+	questionID, okQ := validTechPrepID(body.QuestionID, maxTechPrepQuestionIDLen)
+	if !okSkill || !okQ {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid skillId or questionId")
+		return
+	}
+	saved, err := store.SaveTechPrepQuestionPracticed(r.Context(), owner, skillID, questionID, body.Practiced)
+	if err != nil {
+		h.writeErr(w, r, err, http.StatusInternalServerError, "tech prep question update failed")
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Add("Vary", "Cookie")
 	httputil.WriteJSON(w, http.StatusOK, TechPrepSkillResponse{Skill: saved})
 }
 

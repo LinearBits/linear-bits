@@ -173,6 +173,8 @@ function IntegrationsBody({
           <AiProvidersPanel
             status={status}
             catalog={catalog?.aiProviders ?? null}
+            customPresets={catalog?.customPresets ?? null}
+            localEndpointsAllowed={catalog?.localEndpointsAllowed ?? false}
             locked={false}
             requirePro={requirePro}
             onChange={setStatus}

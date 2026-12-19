@@ -39,17 +39,22 @@ type ResumeSkillEvidence struct {
 // SkillInterviewQuestion is a structured interview prep question grounded in the
 // Tech Encyclopedia and (when available) the candidate's own resume evidence.
 type SkillInterviewQuestion struct {
-	ID          string   `json:"id"`
-	SkillID     string   `json:"skillId"`
-	SkillName   string   `json:"skillName"`
-	Kind        string   `json:"kind"`       // "concept" | "pitfall" | "tradeoff" | "resume_experience"
-	Difficulty  string   `json:"difficulty"` // "core" | "production" | "staff"
-	Question    string   `json:"question"`
-	WhyAsked    string   `json:"whyAsked"`
-	ResumeHook  string   `json:"resumeHook,omitempty"`
-	KeyPoints   []string `json:"keyPoints"`
-	ModelAnswer string   `json:"modelAnswer"`
-	FollowUps   []string `json:"followUps"`
+	ID            string   `json:"id"`
+	SkillID       string   `json:"skillId"`
+	SkillName     string   `json:"skillName"`
+	Kind          string   `json:"kind"`       // "concept" | "pitfall" | "tradeoff" | "debugging" | "system_design" | "resume_experience"
+	Difficulty    string   `json:"difficulty"` // "core" | "production" | "staff"
+	Question      string   `json:"question"`
+	WhyAsked      string   `json:"whyAsked"`
+	ResumeHook    string   `json:"resumeHook,omitempty"`
+	KeyPoints     []string `json:"keyPoints"`
+	ModelAnswer   string   `json:"modelAnswer"`
+	ConciseAnswer string   `json:"conciseAnswer,omitempty"`
+	DeepAnswer    string   `json:"deepAnswer,omitempty"`
+	RedFlags      []string `json:"redFlags,omitempty"`
+	FollowUps     []string `json:"followUps"`
+	Roles         []string `json:"roles,omitempty"`
+	Source        string   `json:"source,omitempty"`
 }
 
 // ResumeSkillPrepItem pairs a matched Encyclopedia skill with resume provenance

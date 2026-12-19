@@ -400,14 +400,14 @@ describe('course-workbench platform module', () => {
     expect(screen.getByText('Full-slice expression')).toBeTruthy();
     expect(screen.getByText('s[:n:n]').tagName).toBe('CODE');
     expect(screen.getByText('s[:n:n]').getAttribute('dir')).toBe('ltr');
-    fireEvent.click(screen.getByRole('button', { name: 'go-tiny-full-slice-capacity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Full slice capacity' }));
     expect(harness.navigations).toEqual(['/learn/studio?item=go-tiny-full-slice-capacity']);
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     expect(screen.getByText('Do you append to a shared slice?')).toBeTruthy();
 
     choose('Tool', 'calculator:growth');
     expect(screen.getByText('len=20, cap=32')).toBeTruthy();
-    expect(screen.getByText('6 allocs')).toBeTruthy();
+    expect(screen.getAllByText('6 allocs').length).toBeGreaterThanOrEqual(1);
     fireEvent.change(screen.getByLabelText(/^Appends/), { target: { value: '1' } });
     expect(screen.getByText('len=1, cap=1')).toBeTruthy();
 
@@ -577,10 +577,10 @@ describe('course-workbench platform module', () => {
       screen.getByRole('switch', { name: 'Group by topic' }).getAttribute('aria-checked'),
     ).toBe('true');
     const concurrency = screen.getByRole('region', { name: 'Concurrency' });
-    expect(within(concurrency).getByText('GOROUTINE')).toBeTruthy();
+    expect(within(concurrency).getByText('Goroutine')).toBeTruthy();
     expect(within(concurrency).getByText('1 term')).toBeTruthy();
     expect(
-      within(screen.getByRole('region', { name: 'Strings' })).getByText('BUILDER'),
+      within(screen.getByRole('region', { name: 'Strings' })).getByText('Builder'),
     ).toBeTruthy();
     expect(harness.host.state.getLocal('pref.glossary-by-topic', false)).toBe(true);
   });
@@ -824,7 +824,7 @@ describe('course-workbench platform module', () => {
       'true',
     );
     expect(harness.host.state.getLocal('pref.glossary-layout', '')).toBe('list');
-    expect(screen.getByText('GOROUTINE')).toBeTruthy();
+    expect(screen.getByText('Goroutine')).toBeTruthy();
 
     const search = screen.getByLabelText('Search the glossary');
     fireEvent.keyDown(document.body, { key: '/' });

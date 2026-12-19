@@ -411,6 +411,7 @@
 @container problem-book (min-width: 761px) {
   .overview-book-spread .problem-panel__columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     /* Match the binding so the crease sits in the channel, not on the type. */
     column-gap: var(--book-gutter-w, 1.75rem);
     align-items: stretch;
@@ -425,7 +426,11 @@
     padding-left: 0;
   }
 
-  .overview-book-spread .problem-panel__column--brief,
+  .overview-book-spread .problem-panel--columns .problem-panel__column--brief {
+    min-height: 0;
+    overflow: hidden;
+  }
+
   .overview-book-spread .problem-panel__brief-scroll {
     min-height: 0;
   }
@@ -498,7 +503,7 @@
 
 .overview-book-spread .problem-panel__brief-scroll {
   gap: 0.22rem;
-  padding-bottom: 0.1rem;
+  padding-bottom: 0.75rem;
 }
 
 .overview-book-spread .problem-panel__brief-scroll > .problem-tree {

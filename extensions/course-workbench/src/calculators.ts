@@ -1,26 +1,46 @@
 import { countOf, formatFixed, formatNumber } from './format';
 
-interface CalculatorMetric {
+export type MetricTone = 'neutral' | 'accent' | 'good' | 'warn' | 'bad';
+
+export interface CalculatorMetric {
   readonly label: string;
   readonly value: string;
   readonly sub: string;
+  readonly tone?: MetricTone | undefined;
 }
 
-interface CalculatorBar {
+export interface CalculatorBar {
   readonly label: string;
+  readonly valueLabel?: string | undefined;
   readonly ratio: number;
   readonly ok: boolean;
+  readonly tone?: Exclude<MetricTone, 'neutral'> | undefined;
 }
 
-interface CalculatorResult {
+export interface CalculatorResult {
   readonly metrics: readonly CalculatorMetric[];
   readonly bars: readonly CalculatorBar[];
 }
 
-type CalculatorValues = Readonly<Record<string, number | string>>;
+export type CalculatorValues = Readonly<Record<string, number | string>>;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const clamp01 = (value: number) => clamp(Number.isFinite(value) ? value : 0, 0, 1);
+
+const formatCompact = (value: number): string => {
+  if (!Number.isFinite(value)) return '∞';
+  if (value >= 1e9) return `${formatFixed(value / 1e9, 1)}B`;
+  if (value >= 1e6) return `${formatFixed(value / 1e6, 1)}M`;
+  if (value >= 1e3) return `${formatFixed(value / 1e3, 1)}K`;
+  return formatNumber(Math.round(value));
+};
+
+const JAVA_LABELS: Readonly<Record<string, string>> = {
+  'int-array': 'int[] (unboxed)',
+  'integer-list': 'ArrayList<Integer>',
+  'linked-list': 'LinkedList<Integer>',
+  'array-deque': 'ArrayDeque<Integer>',
+};
 
 /**
  * Live figures for a toolkit calculator preset; the inputs come from the
@@ -51,15 +71,21 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
         ['O(2^N)', n <= 40 ? 2 ** n : Infinity],
       ];
       return {
-        metrics: classes.map(([label, ops]) => ({
-          label,
-          value: ops <= limit ? 'Fits (<1s)' : ops <= limit * 5 ? 'Borderline' : 'Too slow',
-          sub: Number.isFinite(ops) ? `${ops.toExponential(2)} ops` : 'astronomical',
-        })),
+        metrics: classes.map(([label, ops]) => {
+          const tone: MetricTone = ops <= limit ? 'good' : ops <= limit * 5 ? 'warn' : 'bad';
+          return {
+            label,
+            value: ops <= limit ? 'Fits (<1s)' : ops <= limit * 5 ? 'Borderline' : 'Too slow',
+            sub: Number.isFinite(ops) ? `${ops.toExponential(2)} ops` : 'astronomical',
+            tone,
+          };
+        }),
         bars: classes.slice(0, 6).map(([label, ops]) => ({
           label,
+          valueLabel: `${formatCompact(ops)} ops`,
           ratio: clamp01(Math.log10(Math.max(1, ops)) / Math.log10(limit * 10)),
           ok: ops <= limit,
+          tone: ops <= limit ? 'good' : ops <= limit * 5 ? 'warn' : 'bad',
         })),
       };
     }
@@ -70,17 +96,20 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
       const alpha = count / buckets;
       const probes = 0.5 * (1 + 1 / Math.max(0.05, 1 - alpha));
       const heap = clamp(Math.trunc(num('heapNode', 3)), 0, count - 1);
+      const bstLevels = Math.ceil(Math.log2(count + 1));
       return {
         metrics: [
           {
             label: 'Hash buckets (pow2)',
             value: formatNumber(buckets),
             sub: `Load α = ${formatFixed(alpha, 2)}`,
+            tone: alpha > 0.8 ? 'warn' : 'accent',
           },
           {
             label: 'Linear-probe avg lookups',
             value: `${formatFixed(probes, 2)} probes`,
             sub: alpha > 0.8 ? 'High clustering risk' : 'Healthy cache-line probe',
+            tone: alpha > 0.8 ? 'bad' : 'good',
           },
           {
             label: `Heap node [${heap}] family`,
@@ -89,15 +118,33 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
           },
           {
             label: 'Balanced BST levels',
-            value: formatNumber(Math.ceil(Math.log2(count + 1))),
+            value: formatNumber(bstLevels),
             sub: `Worst skewed list: ${formatNumber(count)}`,
           },
         ],
         bars: [
-          { label: 'Array index O(1)', ratio: 0.08, ok: true },
-          { label: 'Hash lookup', ratio: clamp01(probes / 10), ok: alpha <= 0.78 },
-          { label: 'BST / heap O(log N)', ratio: clamp01(Math.log2(count + 1) / 24), ok: true },
-          { label: 'Linked scan O(N)', ratio: 0.95, ok: false },
+          { label: 'Array index O(1)', valueLabel: '1 step', ratio: 0.08, ok: true, tone: 'good' },
+          {
+            label: 'Hash lookup',
+            valueLabel: `${formatFixed(probes, 2)} probes (α = ${formatFixed(alpha, 2)})`,
+            ratio: clamp01(probes / 10),
+            ok: alpha <= 0.78,
+            tone: alpha <= 0.78 ? 'good' : 'warn',
+          },
+          {
+            label: 'BST / heap O(log N)',
+            valueLabel: `${formatNumber(bstLevels)} levels`,
+            ratio: clamp01(Math.log2(count + 1) / 24),
+            ok: true,
+            tone: 'accent',
+          },
+          {
+            label: 'Linked scan O(N)',
+            valueLabel: `${formatCompact(count)} steps`,
+            ratio: 0.95,
+            ok: false,
+            tone: 'bad',
+          },
         ],
       };
     }
@@ -117,16 +164,19 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
             label: 'Avg / peak read QPS',
             value: `${formatNumber(readQps)} / ${formatNumber(peakReadQps)}`,
             sub: `Read:write = ${Math.round(reads / Math.max(1, writes))}:1`,
+            tone: peakReadQps >= 80_000 ? 'warn' : 'accent',
           },
           {
             label: 'Avg write QPS',
             value: `${formatNumber(writeQps)} writes/s`,
             sub: writeQps > 5000 ? 'Partition or shard writes' : 'Single primary viable',
+            tone: writeQps > 5000 ? 'warn' : 'good',
           },
           {
             label: 'New storage / year',
             value: `${formatFixed(yearlyTb, 1)} TB/yr`,
             sub: `${formatFixed(dailyTb, 2)} TB/day raw`,
+            tone: yearlyTb >= 200 ? 'warn' : 'neutral',
           },
           {
             label: '20% hot cache RAM',
@@ -136,12 +186,26 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
         ],
         bars: [
           {
-            label: 'Read QPS load',
+            label: 'Peak read QPS load',
+            valueLabel: `${formatNumber(peakReadQps)} / 200,000 req/s`,
             ratio: clamp01(peakReadQps / 200_000),
             ok: peakReadQps < 80_000,
+            tone: peakReadQps < 80_000 ? 'good' : peakReadQps < 150_000 ? 'warn' : 'bad',
           },
-          { label: 'Write QPS load', ratio: clamp01(writeQps / 30_000), ok: writeQps < 10_000 },
-          { label: 'Annual storage', ratio: clamp01(yearlyTb / 500), ok: yearlyTb < 200 },
+          {
+            label: 'Write QPS load',
+            valueLabel: `${formatNumber(writeQps)} / 30,000 writes/s`,
+            ratio: clamp01(writeQps / 30_000),
+            ok: writeQps < 10_000,
+            tone: writeQps < 10_000 ? 'good' : writeQps < 20_000 ? 'warn' : 'bad',
+          },
+          {
+            label: 'Annual storage growth',
+            valueLabel: `${formatFixed(yearlyTb, 1)} / 500 TB/yr`,
+            ratio: clamp01(yearlyTb / 500),
+            ok: yearlyTb < 200,
+            tone: yearlyTb < 200 ? 'good' : yearlyTb < 400 ? 'warn' : 'bad',
+          },
         ],
       };
     }
@@ -158,11 +222,13 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
             label: 'Composite SLA',
             value: `${formatFixed(composite * 100, 4)}%`,
             sub: countOf(hops, 'serial critical dependency', 'serial critical dependencies'),
+            tone: composite >= 0.999 ? 'good' : composite >= 0.995 ? 'warn' : 'bad',
           },
           {
             label: 'Allowed downtime / year',
             value: `${formatFixed(downMinutes, 1)} min/yr`,
             sub: `${formatFixed(downMinutes / 12, 1)} min/month`,
+            tone: downMinutes <= 52.6 ? 'good' : downMinutes <= 526 ? 'warn' : 'bad',
           },
           {
             label: 'Topology',
@@ -175,14 +241,18 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
         ],
         bars: [
           {
-            label: 'Availability',
+            label: 'Composite availability (98%–100% scale)',
+            valueLabel: `${formatFixed(composite * 100, 4)}%`,
             ratio: clamp01(Math.max(0.05, (composite - 0.98) / 0.02)),
             ok: composite >= 0.999,
+            tone: composite >= 0.999 ? 'good' : composite >= 0.995 ? 'warn' : 'bad',
           },
           {
-            label: 'Error budget burn',
+            label: 'Annual error budget burn',
+            valueLabel: `${formatFixed(downMinutes, 1)} min/yr`,
             ratio: clamp01(downMinutes / 600),
             ok: downMinutes <= 52.6,
+            tone: downMinutes <= 52.6 ? 'good' : downMinutes <= 240 ? 'warn' : 'bad',
           },
         ],
       };
@@ -201,27 +271,43 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
         }
         len += 1;
       }
+      const utilPct = cap ? Math.round((len / cap) * 100) : 0;
       return {
         metrics: [
           {
             label: 'Final slice header',
             value: `len=${len}, cap=${cap}`,
             sub: `Slack slots: ${formatNumber(cap - len)}`,
+            tone: 'accent',
           },
           {
             label: 'Backing reallocations',
             value: countOf(allocs, 'alloc'),
             sub: copied === 0 ? 'No elements copied' : `${countOf(copied, 'element')} copied`,
+            tone: allocs <= 2 ? 'good' : allocs <= 5 ? 'warn' : 'bad',
           },
           {
             label: 'Slice aliasing risk',
             value: cap > len ? 'High (shared spare cap)' : 'Safe (next append allocates)',
             sub: 'Use s[:len:len] to isolate',
+            tone: cap > len ? 'warn' : 'good',
           },
         ],
         bars: [
-          { label: 'Capacity utilization', ratio: cap ? clamp01(len / cap) : 0, ok: true },
-          { label: 'Realloc overhead', ratio: clamp01(allocs / 8), ok: allocs <= 2 },
+          {
+            label: 'Capacity utilization',
+            valueLabel: `${utilPct}% (${formatNumber(len)} / ${formatNumber(cap)} slots)`,
+            ratio: cap ? clamp01(len / cap) : 0,
+            ok: true,
+            tone: 'accent',
+          },
+          {
+            label: 'Reallocation overhead',
+            valueLabel: countOf(allocs, 'alloc'),
+            ratio: clamp01(allocs / 8),
+            ok: allocs <= 2,
+            tone: allocs <= 2 ? 'good' : allocs <= 5 ? 'warn' : 'bad',
+          },
         ],
       };
     }
@@ -236,12 +322,14 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
       };
       const base = bytes['int-array']!;
       const chosen = bytes[container] ?? base;
+      const maxBytes = bytes['linked-list']!;
       return {
         metrics: [
           {
             label: 'Total heap footprint',
             value: `${formatFixed(chosen / 1024, 1)} KB`,
             sub: `${formatNumber(chosen)} bytes for ${countOf(count, 'int')}`,
+            tone: container === 'int-array' ? 'good' : container === 'linked-list' ? 'bad' : 'accent',
           },
           {
             label: 'Overhead vs int[]',
@@ -250,6 +338,7 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
               container === 'int-array'
                 ? 'Contiguous unboxed primitives'
                 : 'Includes 12–16 B object headers and references',
+            tone: chosen / base <= 1.1 ? 'good' : chosen / base >= 8 ? 'bad' : 'warn',
           },
           {
             label: 'Integer cache [-128..127]',
@@ -257,10 +346,13 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
             sub: 'Compare boxed values with .equals()',
           },
         ],
-        bars: Object.entries(bytes).map(([label, size]) => ({
-          label,
-          ratio: clamp01(size / bytes['linked-list']!),
+        bars: Object.entries(bytes).map(([id, size]) => ({
+          label: JAVA_LABELS[id] ?? id,
+          valueLabel: `${formatFixed(size / 1024, 1)} KB (${formatFixed(size / base, 1)}×)`,
+          ratio: clamp01(size / maxBytes),
           ok: size <= bytes['integer-list']!,
+          tone:
+            size === base ? 'good' : size <= bytes['integer-list']! ? 'accent' : size >= maxBytes ? 'bad' : 'warn',
         })),
       };
     }
@@ -281,13 +373,20 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
       const dx = 2 / bars;
       let riemann = 0;
       for (let i = 0; i < bars; i += 1) riemann += chosen.f((i + 0.5) * dx) * dx;
+      const err = Math.abs(secant - exact);
       return {
         metrics: [
-          { label: 'Secant slope Δy/Δx', value: formatFixed(secant, 4), sub: `h = ${h}` },
+          {
+            label: 'Secant slope Δy/Δx',
+            value: formatFixed(secant, 4),
+            sub: `h = ${h}`,
+            tone: 'accent',
+          },
           {
             label: "Exact derivative f'(x₀)",
             value: formatFixed(exact, 4),
-            sub: `|error| = ${formatFixed(Math.abs(secant - exact), 4)}`,
+            sub: `|error| = ${formatFixed(err, 4)}`,
+            tone: err < 0.15 ? 'good' : err < 0.6 ? 'warn' : 'bad',
           },
           {
             label: `Midpoint Riemann sum on [0, 2] (${countOf(bars, 'bar')})`,
@@ -311,24 +410,35 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
             label: 'list.pop(0) + `x in list`',
             value: countOf(Math.round(listSteps), 'op'),
             sub: 'O(N) pointer memmove + linear scan',
+            tone: speedup > 50 ? 'bad' : 'warn',
           },
           {
             label: 'deque.popleft() + `x in set`',
             value: countOf(dequeSetSteps, 'op'),
             sub: 'O(1) block deque + hash table',
+            tone: 'good',
           },
           {
             label: 'Algorithmic speedup',
             value: `${formatNumber(speedup)}x faster`,
             sub: speedup > 50 ? 'Critical bottleneck removed' : 'Small-N regime',
+            tone: speedup > 50 ? 'good' : 'accent',
           },
         ],
         bars: [
-          { label: 'deque + set O(1)', ratio: 0.08, ok: true },
+          {
+            label: 'deque + set O(1)',
+            valueLabel: countOf(dequeSetSteps, 'op'),
+            ratio: 0.08,
+            ok: true,
+            tone: 'good',
+          },
           {
             label: 'list O(N) shifts/scans',
+            valueLabel: countOf(Math.round(listSteps), 'op'),
             ratio: clamp01(Math.log10(listSteps + 1) / 8),
             ok: speedup < 20,
+            tone: speedup < 20 ? 'accent' : 'bad',
           },
         ],
       };

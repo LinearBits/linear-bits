@@ -39,6 +39,15 @@ export const AI_PROVIDER_KEY_GUIDES: Record<AIProviderId, AIProviderKeyGuide> = 
       'Paste the key below to verify and activate Gemini models.',
     ],
   },
+  deepseek: {
+    createKeyUrl: 'https://platform.deepseek.com/api_keys',
+    appName: 'DeepSeek Platform',
+    steps: [
+      'Sign in to DeepSeek Platform (opens API Keys).',
+      'Click "Create new API key", name it, and copy the sk-… token.',
+      'Paste the key below to verify and activate DeepSeek models.',
+    ],
+  },
   xai: {
     createKeyUrl: 'https://console.x.ai/team/default/api-keys',
     appName: 'xAI Console',
@@ -75,6 +84,33 @@ export const AI_PROVIDER_KEY_GUIDES: Record<AIProviderId, AIProviderKeyGuide> = 
       'Paste the key below to verify and route across OpenRouter models.',
     ],
   },
+  ollama: {
+    createKeyUrl: 'https://ollama.com/download',
+    appName: 'Ollama',
+    steps: [
+      'Start Ollama locally (for example: ollama serve and ollama pull llama3.2).',
+      'Confirm the base URL (default http://localhost:11434) and pick a pulled model.',
+      'Leave API key blank unless your reverse proxy requires one, then connect.',
+    ],
+  },
+  lmstudio: {
+    createKeyUrl: 'https://lmstudio.ai/',
+    appName: 'LM Studio',
+    steps: [
+      'Open LM Studio and load any chat model in the Developer / Local Server tab.',
+      'Start the local server (default http://localhost:1234) and copy the model ID.',
+      'Leave API key blank unless auth is enabled, then connect.',
+    ],
+  },
+  custom: {
+    createKeyUrl: '',
+    appName: 'OpenAI-Compatible Server',
+    steps: [
+      'Pick a preset (Together, Fireworks, Perplexity, Cerebras) or enter your HTTPS base URL.',
+      'Enter the exact model ID served by that endpoint.',
+      'Paste the API key (leave blank only for keyless local/self-hosted servers).',
+    ],
+  },
 };
 
 const KEY_PREFIXES: readonly (readonly [string, AIProviderId])[] = [
@@ -84,7 +120,8 @@ const KEY_PREFIXES: readonly (readonly [string, AIProviderId])[] = [
   ['xai-', 'xai'],
   ['gsk_', 'groq'],
   ['sk-proj-', 'openai'],
-  ['sk-', 'openai'],
+  ['sk-svcacct-', 'openai'],
+  ['sk-admin-', 'openai'],
 ];
 
 /** Trims whitespace, matching surrounding quotes, and an accidental `Bearer ` prefix. */
@@ -112,11 +149,12 @@ export function detectProviderFromKey(raw: string): AIProviderId | null {
 /** Lightweight client-side sanity hint before sending a key to the server. */
 export function validateKeyFormatHint(provider: AIProviderId, raw: string): string | null {
   const key = normalizePastedApiKey(raw);
+  const optional = provider === 'ollama' || provider === 'lmstudio' || provider === 'custom';
   if (!key) return null;
   if (/\s/.test(key)) {
     return 'API keys cannot contain spaces or line breaks.';
   }
-  if (key.length < 12) {
+  if (!optional && key.length < 12) {
     return 'That looks too short to be a valid API key.';
   }
   const owner = detectProviderFromKey(key);
@@ -132,7 +170,7 @@ export function validateKeyFormatHint(provider: AIProviderId, raw: string): stri
  */
 export function openProviderKeyWindow(provider: AIProviderId): Window | null {
   const guide = AI_PROVIDER_KEY_GUIDES[provider];
-  if (!guide || typeof window === 'undefined') return null;
+  if (!guide || !guide.createKeyUrl || typeof window === 'undefined') return null;
   const win = window.open(guide.createKeyUrl, `linearbits_ai_key_${provider}`);
   try {
     // The provider page must not be able to navigate this tab back (reverse tabnabbing).
@@ -157,6 +195,11 @@ export function apiKeyFromClipboardText(
   if (key.length < 20 || key.length > 400 || /\s/.test(key)) return null;
   const owner = detectProviderFromKey(key);
   if (owner) return owner === provider ? key : null;
+  // OpenAI and DeepSeek both accept generic `sk-...` keys, so allow them when
+  // no unambiguous prefix (sk-ant-, sk-or-, etc.) matched.
+  if (provider === 'openai' || provider === 'deepseek') {
+    return key.startsWith('sk-') && /^[A-Za-z0-9._-]+$/.test(key) ? key : null;
+  }
   const prefixed = KEY_PREFIXES.some(([, id]) => id === provider);
   return !prefixed && /^[A-Za-z0-9._-]+$/.test(key) ? key : null;
 }

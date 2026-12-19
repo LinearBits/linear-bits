@@ -4,13 +4,7 @@ import type { TechPrepMastery, TechPrepSkillState } from '@/platform/api/techPre
 export { buildTechStudyPackMarkdown, buildTechStudyPackPrintHtml } from './techStudyPackPrint';
 
 export type TechDomainPresetId =
-  | 'all'
-  | 'full-stack'
-  | 'frontend'
-  | 'backend'
-  | 'data'
-  | 'infra'
-  | 'ai-ml';
+  'all' | 'full-stack' | 'frontend' | 'backend' | 'data' | 'infra' | 'ai-ml';
 
 export interface TechDomainPreset {
   readonly id: TechDomainPresetId;
@@ -65,21 +59,27 @@ export const TECH_DOMAIN_PRESETS: readonly TechDomainPreset[] = [
   },
 ];
 
-export type TechSkillTabId = 'guide' | 'theory' | 'drill' | 'practice';
+export type TechSkillTabId = 'guide' | 'resume' | 'theory' | 'drill' | 'practice' | 'deep';
 
 export const TECH_SKILL_TABS: readonly { id: TechSkillTabId; label: string }[] = [
-  { id: 'guide', label: 'Guide' },
-  { id: 'theory', label: 'Theory Q&A' },
+  { id: 'guide', label: 'Overview' },
+  { id: 'resume', label: 'Resume Signals' },
+  { id: 'theory', label: 'Interview Qs' },
   { id: 'drill', label: 'Quiz & Cards' },
   { id: 'practice', label: 'Code & Incidents' },
+  { id: 'deep', label: 'Deep Dive' },
 ];
 
 export function normalizeTechSkillTab(raw: string | null | undefined): TechSkillTabId {
   switch (raw) {
+    case 'resume':
     case 'theory':
     case 'drill':
     case 'practice':
+    case 'deep':
       return raw;
+    case 'interview':
+      return 'theory';
     default:
       return 'guide';
   }

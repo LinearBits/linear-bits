@@ -85,9 +85,11 @@ func (r *Repository) querySkills(ctx context.Context, includeArchived bool, only
 	q := `
 		select id, name, coalesce(lexicon_name, ''), kind, aliases, summary,
 		       coalesce(description, ''),
-		       when_to_use, when_not, pitfalls, interview_angles, cheat_sheet,
+		       when_to_use, when_not, pitfalls, interview_angles,
+		       interview_questions, resume_signals, cheat_sheet,
 		       coalesce(docs_url, ''),
-		       usage_examples, review_points, production_checklist, metadata,
+		       usage_examples, review_points, production_checklist,
+		       scale_profile, incident_playbooks, course_links, metadata,
 		       coalesce(icon, ''), sort_order, (archived_at is not null)
 		from public.tech_skills`
 	args := []any{}
@@ -115,13 +117,16 @@ func (r *Repository) querySkills(ctx context.Context, includeArchived bool, only
 	for rows.Next() {
 		var s Skill
 		var whenToUseRaw, whenNotRaw, pitfallsRaw, interviewRaw, cheatRaw []byte
+		var interviewQsRaw, resumeSignalsRaw, scaleRaw, incidentsRaw, courseLinksRaw []byte
 		var usageRaw, reviewRaw, checklistRaw, metaRaw []byte
 		if err := rows.Scan(
 			&s.ID, &s.Name, &s.LexiconName, &s.Kind, &s.Aliases, &s.Summary,
 			&s.Description,
-			&whenToUseRaw, &whenNotRaw, &pitfallsRaw, &interviewRaw, &cheatRaw,
+			&whenToUseRaw, &whenNotRaw, &pitfallsRaw, &interviewRaw,
+			&interviewQsRaw, &resumeSignalsRaw, &cheatRaw,
 			&s.DocsURL,
-			&usageRaw, &reviewRaw, &checklistRaw, &metaRaw, &s.Icon, &s.SortOrder, &s.Archived,
+			&usageRaw, &reviewRaw, &checklistRaw,
+			&scaleRaw, &incidentsRaw, &courseLinksRaw, &metaRaw, &s.Icon, &s.SortOrder, &s.Archived,
 		); err != nil {
 			return nil, err
 		}
@@ -137,6 +142,18 @@ func (r *Repository) querySkills(ctx context.Context, includeArchived bool, only
 		if err := unmarshalJSONSlice(interviewRaw, &s.InterviewAngles); err != nil {
 			return nil, err
 		}
+		if err := unmarshalJSONSlice(interviewQsRaw, &s.InterviewQuestions); err != nil {
+			return nil, err
+		}
+		if len(resumeSignalsRaw) > 0 && string(resumeSignalsRaw) != "{}" && string(resumeSignalsRaw) != "null" {
+			var rs ResumeSignals
+			if err := json.Unmarshal(resumeSignalsRaw, &rs); err != nil {
+				return nil, err
+			}
+			if rs.CanonicalCategory != "" || len(rs.ExpertiseLevels) > 0 || len(rs.StrongBulletPatterns) > 0 {
+				s.ResumeSignals = &rs
+			}
+		}
 		if err := unmarshalJSONSlice(cheatRaw, &s.CheatSheet); err != nil {
 			return nil, err
 		}
@@ -147,6 +164,21 @@ func (r *Repository) querySkills(ctx context.Context, includeArchived bool, only
 			return nil, err
 		}
 		if err := unmarshalJSONSlice(checklistRaw, &s.ProductionChecklist); err != nil {
+			return nil, err
+		}
+		if len(scaleRaw) > 0 && string(scaleRaw) != "{}" && string(scaleRaw) != "null" {
+			var sp ScaleProfile
+			if err := json.Unmarshal(scaleRaw, &sp); err != nil {
+				return nil, err
+			}
+			if sp.LatencyTier != "" || sp.OpsComplexity != "" || sp.BestForWorkload != "" {
+				s.ScaleProfile = &sp
+			}
+		}
+		if err := unmarshalJSONSlice(incidentsRaw, &s.IncidentPlaybooks); err != nil {
+			return nil, err
+		}
+		if err := unmarshalJSONSlice(courseLinksRaw, &s.CourseLinks); err != nil {
 			return nil, err
 		}
 		if len(metaRaw) > 0 {

@@ -52,6 +52,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/httproute"
+	"github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/mail"
 )
 
@@ -142,6 +143,7 @@ const CloseTimeout = WorkerDrainTimeout +
 // Open connects optional Postgres persistence, domain subsystems, and
 // registered /api/ext/* modules.
 func Open(ctx context.Context, cfg config.Config) (*Service, error) {
+	llm.ConfigureLocalEndpoints(cfg.AllowLocalLLMEndpoints)
 	if err := validateEmbeddedCatalogs(); err != nil {
 		return nil, err
 	}

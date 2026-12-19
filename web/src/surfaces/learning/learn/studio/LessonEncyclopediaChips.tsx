@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Library } from 'lucide-react';
 import type { EncyclopediaEntryName } from '@/content/encyclopediaLessonLinks';
+import { useLiveTechSkills } from '@/content/techSkillsLive';
 import { navigateToAppUrl, pagePath } from '@/lib/navigation/appRoute';
 import { cn } from '@/lib/utils/cn';
+import { TechSkillHoverTrigger } from '@/components/shared/TechSkillHoverCard';
 
 const NO_ENTRIES: readonly EncyclopediaEntryName[] = [];
 
 /**
  * The Tech Encyclopedia entries that link to this lesson. The link table and
  * the entry names load after the lesson paints, so the lesson route's bundle
- * carries neither.
+ * carries neither. Hovering a chip surfaces the rich Encyclopedia hover card
+ * whenever live skill data is already loaded in the session.
  */
 export function LessonEncyclopediaChips({
   lessonId,
@@ -24,6 +27,11 @@ export function LessonEncyclopediaChips({
     readonly lessonId: string;
     readonly entries: readonly EncyclopediaEntryName[];
   } | null>(null);
+  const { skills: liveSkills } = useLiveTechSkills();
+  const skillById = useMemo(
+    () => new Map(liveSkills.map((skill) => [skill.id, skill])),
+    [liveSkills],
+  );
 
   useEffect(() => {
     let live = true;
@@ -51,9 +59,9 @@ export function LessonEncyclopediaChips({
       <Library className="size-3.5" aria-hidden="true" />
       {entries.map((entry) => {
         const href = `${pagePath('tech')}/${encodeURIComponent(entry.id)}`;
-        return (
+        const liveSkill = skillById.get(entry.id);
+        const link = (
           <a
-            key={entry.id}
             href={href}
             onClick={(event) => {
               if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -64,6 +72,24 @@ export function LessonEncyclopediaChips({
           >
             {entry.name}
           </a>
+        );
+        if (!liveSkill) {
+          return <span key={entry.id}>{link}</span>;
+        }
+        return (
+          <TechSkillHoverTrigger
+            key={entry.id}
+            skill={liveSkill}
+            href={href}
+            onNavigate={(skillId) =>
+              navigateToAppUrl(`${pagePath('tech')}/${encodeURIComponent(skillId)}`)
+            }
+            onOpenQuestions={(skillId) =>
+              navigateToAppUrl(`${pagePath('tech')}/${encodeURIComponent(skillId)}?tab=theory`)
+            }
+          >
+            {link}
+          </TechSkillHoverTrigger>
         );
       })}
     </nav>

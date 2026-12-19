@@ -32,14 +32,19 @@ type SkillInput struct {
 	Description         string            `json:"description"`
 	WhenToUse           []string          `json:"whenToUse"`
 	WhenNot             []string          `json:"whenNot"`
-	Pitfalls            []Pitfall         `json:"pitfalls"`
-	InterviewAngles     []InterviewAngle  `json:"interviewAngles"`
-	CheatSheet          []CheatSheetEntry `json:"cheatSheet"`
-	DocsURL             string            `json:"docsUrl"`
-	UsageExamples       []UsageExample    `json:"usageExamples"`
-	ReviewPoints        []ReviewPoint     `json:"reviewPoints"`
-	ProductionChecklist []string          `json:"productionChecklist"`
-	Related             []Relation        `json:"related"`
+	Pitfalls            []Pitfall                  `json:"pitfalls"`
+	InterviewAngles     []InterviewAngle           `json:"interviewAngles"`
+	InterviewQuestions  []CuratedInterviewQuestion `json:"interviewQuestions"`
+	ResumeSignals       *ResumeSignals             `json:"resumeSignals,omitempty"`
+	CheatSheet          []CheatSheetEntry          `json:"cheatSheet"`
+	DocsURL             string                     `json:"docsUrl"`
+	UsageExamples       []UsageExample             `json:"usageExamples"`
+	ReviewPoints        []ReviewPoint              `json:"reviewPoints"`
+	ProductionChecklist []string                   `json:"productionChecklist"`
+	ScaleProfile        *ScaleProfile              `json:"scaleProfile,omitempty"`
+	IncidentPlaybooks   []IncidentPlaybook         `json:"incidentPlaybooks"`
+	CourseLinks         []CourseBridge             `json:"courseLinks"`
+	Related             []Relation                 `json:"related"`
 	Icon                string            `json:"icon"`
 	SortOrder           *int              `json:"sortOrder"`
 	Metadata            json.RawMessage   `json:"metadata"`
@@ -123,9 +128,14 @@ func (r *Repository) SeedCatalogIfEmpty(ctx context.Context, catalog *Catalog) e
 			ID: s.ID, Name: s.Name, LexiconName: s.LexiconName, Kind: s.Kind,
 			CategoryIDs: s.CategoryIDs, Aliases: s.Aliases, Summary: s.Summary,
 			Description: s.Description, WhenToUse: s.WhenToUse, WhenNot: s.WhenNot,
-			Pitfalls: s.Pitfalls, InterviewAngles: s.InterviewAngles, CheatSheet: s.CheatSheet,
-			DocsURL: s.DocsURL, UsageExamples: s.UsageExamples, ReviewPoints: s.ReviewPoints,
+			Pitfalls: s.Pitfalls, InterviewAngles: s.InterviewAngles,
+			InterviewQuestions: s.InterviewQuestions, ResumeSignals: s.ResumeSignals,
+			CheatSheet: s.CheatSheet, DocsURL: s.DocsURL,
+			UsageExamples: s.UsageExamples, ReviewPoints: s.ReviewPoints,
 			ProductionChecklist: s.ProductionChecklist,
+			ScaleProfile:        s.ScaleProfile,
+			IncidentPlaybooks:   s.IncidentPlaybooks,
+			CourseLinks:         s.CourseLinks,
 			Related:             s.Related, Icon: s.Icon, SortOrder: &order, Metadata: s.Metadata,
 		}
 		prepared[i], err = prepareSkill(in)
@@ -186,18 +196,23 @@ const (
 )
 
 type preparedSkill struct {
-	input        SkillInput
-	usage        []byte
-	review       []byte
-	whenToUse    []byte
-	whenNot      []byte
-	pitfalls     []byte
-	interview    []byte
-	cheat        []byte
-	checklistArg any
-	kind         string
-	sortOrder    int
-	metadataArg  any
+	input            SkillInput
+	usage            []byte
+	review           []byte
+	whenToUse        []byte
+	whenNot          []byte
+	pitfalls         []byte
+	interview        []byte
+	interviewQsArg   any
+	resumeSignalsArg any
+	cheat            []byte
+	checklistArg     any
+	scaleProfileArg  any
+	incidentsArg     any
+	courseLinksArg   any
+	kind             string
+	sortOrder        int
+	metadataArg      any
 }
 
 func prepareSkill(in SkillInput) (preparedSkill, error) {
@@ -228,6 +243,20 @@ func prepareSkill(in SkillInput) (preparedSkill, error) {
 	if err != nil {
 		return preparedSkill{}, err
 	}
+	if in.InterviewQuestions != nil {
+		b, err := json.Marshal(in.InterviewQuestions)
+		if err != nil {
+			return preparedSkill{}, err
+		}
+		out.interviewQsArg = string(b)
+	}
+	if in.ResumeSignals != nil {
+		b, err := json.Marshal(in.ResumeSignals)
+		if err != nil {
+			return preparedSkill{}, err
+		}
+		out.resumeSignalsArg = string(b)
+	}
 	out.cheat, err = json.Marshal(nonNil(in.CheatSheet))
 	if err != nil {
 		return preparedSkill{}, err
@@ -238,6 +267,27 @@ func prepareSkill(in SkillInput) (preparedSkill, error) {
 			return preparedSkill{}, err
 		}
 		out.checklistArg = string(b)
+	}
+	if in.ScaleProfile != nil {
+		b, err := json.Marshal(in.ScaleProfile)
+		if err != nil {
+			return preparedSkill{}, err
+		}
+		out.scaleProfileArg = string(b)
+	}
+	if in.IncidentPlaybooks != nil {
+		b, err := json.Marshal(in.IncidentPlaybooks)
+		if err != nil {
+			return preparedSkill{}, err
+		}
+		out.incidentsArg = string(b)
+	}
+	if in.CourseLinks != nil {
+		b, err := json.Marshal(in.CourseLinks)
+		if err != nil {
+			return preparedSkill{}, err
+		}
+		out.courseLinksArg = string(b)
 	}
 	if len(in.Metadata) > 0 {
 		if !json.Valid(in.Metadata) {
@@ -258,11 +308,16 @@ func prepareSkill(in SkillInput) (preparedSkill, error) {
 const skillInsertSQL = `
 	insert into public.tech_skills
 	  (id, name, lexicon_name, kind, aliases, summary, description,
-	   when_to_use, when_not, pitfalls, interview_angles, cheat_sheet, docs_url,
-	   usage_examples, review_points, production_checklist, metadata, icon, sort_order)
+	   when_to_use, when_not, pitfalls, interview_angles,
+	   interview_questions, resume_signals, cheat_sheet, docs_url,
+	   usage_examples, review_points, production_checklist,
+	   scale_profile, incident_playbooks, course_links, metadata, icon, sort_order)
 	values ($1, $2, nullif($3, ''), $4, $5, $6, nullif($7, ''),
-	        $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, coalesce($13, ''),
-	        $14::jsonb, $15::jsonb, coalesce($19::jsonb, '[]'::jsonb), coalesce($16::jsonb, '{}'::jsonb), nullif($17, ''), $18)`
+	        $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb,
+	        coalesce($20::jsonb, '[]'::jsonb), coalesce($21::jsonb, '{}'::jsonb), $12::jsonb, coalesce($13, ''),
+	        $14::jsonb, $15::jsonb, coalesce($19::jsonb, '[]'::jsonb),
+	        coalesce($22::jsonb, '{}'::jsonb), coalesce($23::jsonb, '[]'::jsonb), coalesce($24::jsonb, '[]'::jsonb),
+	        coalesce($16::jsonb, '{}'::jsonb), nullif($17, ''), $18)`
 
 const skillUpsertSQL = skillInsertSQL + `
 	on conflict (id) do update set
@@ -276,11 +331,16 @@ const skillUpsertSQL = skillInsertSQL + `
 	  when_not = excluded.when_not,
 	  pitfalls = excluded.pitfalls,
 	  interview_angles = excluded.interview_angles,
+	  interview_questions = case when $20::jsonb is null then tech_skills.interview_questions else excluded.interview_questions end,
+	  resume_signals = case when $21::jsonb is null then tech_skills.resume_signals else excluded.resume_signals end,
 	  cheat_sheet = excluded.cheat_sheet,
 	  docs_url = excluded.docs_url,
 	  usage_examples = excluded.usage_examples,
 	  review_points = excluded.review_points,
 	  production_checklist = case when $19::jsonb is null then tech_skills.production_checklist else excluded.production_checklist end,
+	  scale_profile = case when $22::jsonb is null then tech_skills.scale_profile else excluded.scale_profile end,
+	  incident_playbooks = case when $23::jsonb is null then tech_skills.incident_playbooks else excluded.incident_playbooks end,
+	  course_links = case when $24::jsonb is null then tech_skills.course_links else excluded.course_links end,
 	  metadata = case when $16::jsonb is null then tech_skills.metadata else excluded.metadata end,
 	  icon = excluded.icon,
 	  sort_order = excluded.sort_order,
@@ -298,11 +358,16 @@ const skillUpdateSQL = `
 	  when_not = $9::jsonb,
 	  pitfalls = $10::jsonb,
 	  interview_angles = $11::jsonb,
+	  interview_questions = coalesce($20::jsonb, interview_questions),
+	  resume_signals = coalesce($21::jsonb, resume_signals),
 	  cheat_sheet = $12::jsonb,
 	  docs_url = coalesce($13, ''),
 	  usage_examples = $14::jsonb,
 	  review_points = $15::jsonb,
 	  production_checklist = coalesce($19::jsonb, production_checklist),
+	  scale_profile = coalesce($22::jsonb, scale_profile),
+	  incident_playbooks = coalesce($23::jsonb, incident_playbooks),
+	  course_links = coalesce($24::jsonb, course_links),
 	  metadata = coalesce($16::jsonb, metadata),
 	  icon = nullif($17, ''),
 	  sort_order = $18,
@@ -323,7 +388,8 @@ func writeSkillRow(ctx context.Context, tx pgx.Tx, in preparedSkill, mode skillW
 		string(in.whenToUse), string(in.whenNot), string(in.pitfalls),
 		string(in.interview), string(in.cheat), in.input.DocsURL,
 		string(in.usage), string(in.review), in.metadataArg, in.input.Icon, in.sortOrder,
-		in.checklistArg,
+		in.checklistArg, in.interviewQsArg, in.resumeSignalsArg,
+		in.scaleProfileArg, in.incidentsArg, in.courseLinksArg,
 	)
 	if err != nil {
 		return false, err

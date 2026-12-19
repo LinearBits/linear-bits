@@ -80,8 +80,46 @@ func (f *fakeTechPrepStore) UpsertTechPrepSkillState(
 		f.skills[ownerID] = map[string]TechPrepSkillStateDTO{}
 	}
 	state.UpdatedAt = time.Now().UTC()
+	if state.PracticedQuestionIDs == nil {
+		state.PracticedQuestionIDs = []string{}
+	}
 	f.skills[ownerID][state.SkillID] = state
 	return state, nil
+}
+
+func (f *fakeTechPrepStore) SaveTechPrepQuestionPracticed(
+	_ context.Context, ownerID, skillID, questionID string, practiced bool,
+) (TechPrepSkillStateDTO, error) {
+	if f.skills[ownerID] == nil {
+		f.skills[ownerID] = map[string]TechPrepSkillStateDTO{}
+	}
+	cur := f.skills[ownerID][skillID]
+	cur.SkillID = skillID
+	if cur.Mastery == "" {
+		cur.Mastery = techPrepMasteryNotStarted
+	}
+	if practiced && cur.Mastery == techPrepMasteryNotStarted {
+		cur.Mastery = techPrepMasteryStudying
+	}
+	next := make([]string, 0, len(cur.PracticedQuestionIDs)+1)
+	found := false
+	for _, id := range cur.PracticedQuestionIDs {
+		if id == questionID {
+			found = true
+			if practiced {
+				next = append(next, id)
+			}
+			continue
+		}
+		next = append(next, id)
+	}
+	if practiced && !found {
+		next = append(next, questionID)
+	}
+	cur.PracticedQuestionIDs = next
+	cur.UpdatedAt = time.Now().UTC()
+	f.skills[ownerID][skillID] = cur
+	return cur, nil
 }
 
 func (f *fakeTechPrepStore) InsertTechPrepAttempt(
@@ -261,5 +299,40 @@ func TestTechPrepValidationRejectsBadPayloads(t *testing.T) {
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/learning/tech-prep/attempts", bytes.NewBufferString(`{"skillId":"react","mode":"quiz","score":5,"total":3}`)))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("score > total status=%d want 400", rec.Code)
+	}
+}
+
+func TestToggleTechPrepQuestionSyncsPracticedIDs(t *testing.T) {
+	store := newFakeTechPrepStore()
+	pro := memoryRoomBookAuth{profile: &identitykit.Profile{
+		ID: "22222222-2222-4222-8222-222222222222", PlanID: "pro", SubscriptionStatus: "active",
+	}}
+	mux := techPrepMux(store, pro)
+
+	body := `{"skillId":"postgresql","questionId":"postgresql-mvcc-vacuum-core","practiced":true}`
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/learning/tech-prep/questions", bytes.NewBufferString(body)))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST toggle on status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var res TechPrepSkillResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if res.Skill.Mastery != techPrepMasteryStudying || len(res.Skill.PracticedQuestionIDs) != 1 {
+		t.Fatalf("unexpected skill after mark practiced: %+v", res.Skill)
+	}
+
+	off := `{"skillId":"postgresql","questionId":"postgresql-mvcc-vacuum-core","practiced":false}`
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/learning/tech-prep/questions", bytes.NewBufferString(off)))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST toggle off status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		t.Fatalf("decode off: %v", err)
+	}
+	if len(res.Skill.PracticedQuestionIDs) != 0 {
+		t.Fatalf("expected empty practiced list after toggle off, got %+v", res.Skill.PracticedQuestionIDs)
 	}
 }

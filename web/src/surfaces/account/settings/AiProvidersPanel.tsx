@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, LockKeyhole, Sparkles, Trash2 } from 'lucide-react';
+import { LockKeyhole, Sparkles } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { DataInput } from '@linearbits/design/ui/DataInput';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
@@ -12,13 +12,17 @@ import {
   activateAIProvider,
   AI_PROVIDER_CATALOG,
   connectAIProvider,
+  DEFAULT_CUSTOM_ENDPOINT_PRESETS,
   disconnectAIProvider,
+  isCustomEndpointProvider,
+  isKeyOptionalProvider,
   updateAIFeatureRoutes,
   updateAIProviderModel,
   verifyAIProvider,
   type AIFeatureRouteConfig,
   type AIProviderDefinition,
   type AIProviderId,
+  type CustomEndpointPreset,
   type ProfileIntegrations,
   type ProfileIntegrationsResult,
 } from '@/platform/api/profileIntegrationsApi';
@@ -37,27 +41,10 @@ import {
   integrationInputClass,
 } from './integrationsUi';
 import { providerStatusFor } from './aiProviderStatus';
+import { AiProviderActionBar, AiProvidersFeatureRouting } from './AiProvidersFeatureRouting';
 
 const SAVE_FAILED = 'Could not save that change. Try again.';
 type ProviderAction = 'connect' | 'verify' | 'model' | 'activate' | 'platform' | 'remove';
-
-const FEATURE_OPTIONS = [
-  {
-    id: 'resume',
-    label: 'Résumé Studio',
-    description: 'Powers Polish with AI, Edit with AI, and Tailoring.',
-  },
-  {
-    id: 'apply',
-    label: 'AI Apply',
-    description: 'Powers autonomous and guided application submissions.',
-  },
-  {
-    id: 'writing',
-    label: 'Writing & Letters',
-    description: 'Powers cover letter drafting and bullet rewriting.',
-  },
-] as const;
 
 /**
  * Bring-your-own-key AI providers. The active provider runs AI Coach and the
@@ -66,18 +53,23 @@ const FEATURE_OPTIONS = [
 export function AiProvidersPanel({
   status,
   catalog,
+  customPresets,
+  localEndpointsAllowed = false,
   locked,
   requirePro,
   onChange,
 }: {
   status: ProfileIntegrations | null;
   catalog: AIProviderDefinition[] | null;
+  customPresets?: CustomEndpointPreset[] | null;
+  localEndpointsAllowed?: boolean;
   locked: boolean;
   requirePro: () => boolean;
   onChange: (next: ProfileIntegrations) => void;
 }) {
   const ids = useId().replace(/:/g, '');
   const providers = catalog?.length ? catalog : AI_PROVIDER_CATALOG;
+  const presets = customPresets?.length ? customPresets : DEFAULT_CUSTOM_ENDPOINT_PRESETS;
   // Pro's managed AI allowance from the billing catalog (Usage limits), never a
   // hand-typed number; without one the card names the feature alone.
   const proAi = resolvePlanAllowance(
@@ -106,8 +98,15 @@ export function AiProvidersPanel({
   const current = useMemo(() => providerStatusFor(status, selected), [selected, status]);
   const [apiKey, setApiKey] = useState('');
   const [model, setModel] = useState(current.model);
+  const [baseUrl, setBaseUrl] = useState('');
+  const [label, setLabel] = useState('');
   const selectedEditor = useRef(selected.id);
   const modelEdited = useRef(false);
+  const urlEdited = useRef(false);
+  const labelEdited = useRef(false);
+  const isCustomOrLocal = isCustomEndpointProvider(selected.id);
+  const keyOptional = isKeyOptionalProvider(selected.id);
+  const localBlocked = selected.category === 'local' && !localEndpointsAllowed;
   const [busyAction, setBusyAction] = useState<ProviderAction | null>(null);
   const busy = busyAction !== null;
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -160,17 +159,24 @@ export function AiProvidersPanel({
   };
 
   useEffect(() => {
+    const savedRow = status?.ai?.providers.find((p) => p.provider === selected.id);
     if (selectedEditor.current !== selected.id) {
       selectedEditor.current = selected.id;
       modelEdited.current = false;
+      urlEdited.current = false;
+      labelEdited.current = false;
       setApiKey('');
       setModel(current.model);
+      setBaseUrl(savedRow?.baseUrl || selected.defaultBaseUrl || '');
+      setLabel(savedRow?.label || '');
       setConfirmRemove(false);
       setManageOpen(false);
-    } else if (!modelEdited.current) {
-      setModel(current.model);
+    } else {
+      if (!modelEdited.current) setModel(current.model);
+      if (!urlEdited.current) setBaseUrl(savedRow?.baseUrl || selected.defaultBaseUrl || '');
+      if (!labelEdited.current) setLabel(savedRow?.label || '');
     }
-  }, [current.model, selected.id]);
+  }, [current.model, selected.defaultBaseUrl, selected.id, status?.ai?.providers]);
 
   const trimmedModel = model.trim();
   const modelValid = trimmedModel.length > 0 && !/\s/.test(trimmedModel);
@@ -317,8 +323,8 @@ export function AiProvidersPanel({
           <div>
             <strong className="text-good">Open-Source BYOK (Always Free)</strong>
             <p className="text-ink3">
-              Your own OpenAI, Gemini, Anthropic, or Grok keys run directly without consuming
-              LinearBits daily quotas.
+              Your own Claude, ChatGPT, Gemini, DeepSeek, Ollama, LM Studio, or any
+              OpenAI-compatible endpoint runs directly without consuming LinearBits daily quotas.
             </p>
           </div>
           <div>
@@ -361,12 +367,9 @@ export function AiProvidersPanel({
                 setManageOpen(false);
                 setError('');
                 setSuccess('');
-                const off = status?.ai?.disabledProviders?.includes(definition.id);
-                if (!providerStatus.configured && !off && !locked) {
-                  handoff.start(definition.id);
-                } else {
-                  handoff.reset();
-                }
+                // Never pop open an external browser tab unexpectedly on tile click;
+                // users click "Open key page" inside the guide steps.
+                handoff.reset();
               }}
             />
           );
@@ -385,9 +388,18 @@ export function AiProvidersPanel({
             return;
           }
           void run(
-            () => connectAIProvider({ provider: selected.id, apiKey, model: trimmedModel }),
+            () =>
+              connectAIProvider({
+                provider: selected.id,
+                apiKey,
+                model: trimmedModel,
+                ...(isCustomOrLocal
+                  ? { baseUrl: baseUrl.trim() || selected.defaultBaseUrl || '' }
+                  : {}),
+                ...(isCustomOrLocal ? { label: label.trim() } : {}),
+              }),
             current.configured
-              ? `${selected.label} key replaced. Your active provider is unchanged.`
+              ? `${selected.label} connection updated. Your active provider is unchanged.`
               : `${selected.label} connected. Select Use for AI to run on this provider.`,
             'connect',
           );
@@ -400,10 +412,16 @@ export function AiProvidersPanel({
             </h4>
             <p className={cn('text-ink3', chromeText.xs)}>
               {current.configured
-                ? `Saved key ${hint ? `ending ${hint}` : '(hidden)'} · model ${current.model}${
-                    current.active ? ' · active' : ''
-                  }`
-                : 'No key saved for this provider.'}
+                ? `${
+                    hint
+                      ? `Saved key ending ${hint}`
+                      : isCustomOrLocal
+                        ? 'Saved endpoint'
+                        : 'Saved key (hidden)'
+                  } · model ${current.model}${current.active ? ' · active' : ''}`
+                : isCustomOrLocal
+                  ? 'No endpoint saved for this provider.'
+                  : 'No key saved for this provider.'}
             </p>
           </div>
           {current.configured ? (
@@ -431,43 +449,126 @@ export function AiProvidersPanel({
         ) : null}
         {showEditor && !isSelectedDisabled ? (
           <div id={`${ids}-editor`} className="space-y-3.5">
-            <ProviderKeyHandoffSteps
-              provider={selected.id}
-              label={selected.label}
-              handoff={handoff}
-              configured={current.configured}
-              connecting={busyAction === 'connect'}
-              disabled={busy}
-              onPasteFromClipboard={locked ? undefined : pasteFromClipboard}
-            >
-              <div className="grid min-w-0 gap-1.5">
-                <label htmlFor={`${ids}-api-key`} className="text-xs font-semibold text-ink2">
-                  {selected.label} API key
+            {localBlocked ? (
+              <Admonition
+                type="note"
+                layout="vertical"
+                description="This hosted server cannot reach localhost on your machine. Use a public HTTPS tunnel URL, or run locally with ALLOW_LOCAL_LLM_ENDPOINTS=true."
+              />
+            ) : null}
+            {isCustomOrLocal ? (
+              <div className="space-y-2.5">
+                {selected.id === 'custom' && presets.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {presets.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          urlEdited.current = true;
+                          modelEdited.current = true;
+                          labelEdited.current = true;
+                          setBaseUrl(preset.baseUrl);
+                          setModel(preset.defaultModel);
+                          setLabel(preset.label);
+                        }}
+                        className="rounded-md border border-edge bg-panel2 px-2 py-1 text-2xs font-medium text-ink hover:bg-panel"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink2">
+                  Base URL (OpenAI-compatible)
+                  <input
+                    className={integrationInputClass}
+                    type="url"
+                    value={baseUrl}
+                    placeholder={selected.defaultBaseUrl || 'https://api.together.xyz/v1'}
+                    spellCheck={false}
+                    disabled={busy}
+                    onChange={(event) => {
+                      urlEdited.current = true;
+                      setBaseUrl(event.target.value);
+                    }}
+                  />
                 </label>
-                <DataInput
-                  id={`${ids}-api-key`}
-                  reveal
-                  mono
-                  value={apiKey}
-                  placeholder={
-                    current.configured ? 'Paste a new key to replace' : selected.keyPlaceholder
-                  }
-                  autoComplete="new-password"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  disabled={busy}
-                  onChange={(event) => setApiKey(event.target.value)}
-                  onPaste={(event) => {
-                    if (locked) return;
-                    const text = event.clipboardData.getData('text');
-                    if (connectKey(text, selected.id)) {
-                      event.preventDefault();
-                      setApiKey(normalizePastedApiKey(text));
+                {selected.id === 'custom' ? (
+                  <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink2">
+                    Display name (optional)
+                    <input
+                      className={integrationInputClass}
+                      value={label}
+                      placeholder="e.g. Together AI, Azure Gateway, Home vLLM"
+                      disabled={busy}
+                      onChange={(event) => {
+                        labelEdited.current = true;
+                        setLabel(event.target.value);
+                      }}
+                    />
+                  </label>
+                ) : null}
+                <div className="grid min-w-0 gap-1.5">
+                  <label htmlFor={`${ids}-api-key`} className="text-xs font-semibold text-ink2">
+                    {selected.label} API key{keyOptional ? ' (optional)' : ''}
+                  </label>
+                  <DataInput
+                    id={`${ids}-api-key`}
+                    reveal
+                    mono
+                    value={apiKey}
+                    placeholder={
+                      current.configured ? 'Paste a new key to replace' : selected.keyPlaceholder
                     }
-                  }}
-                />
+                    autoComplete="new-password"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    disabled={busy}
+                    onChange={(event) => setApiKey(event.target.value)}
+                  />
+                </div>
               </div>
-            </ProviderKeyHandoffSteps>
+            ) : (
+              <ProviderKeyHandoffSteps
+                provider={selected.id}
+                label={selected.label}
+                handoff={handoff}
+                configured={current.configured}
+                connecting={busyAction === 'connect'}
+                disabled={busy}
+                onPasteFromClipboard={locked ? undefined : pasteFromClipboard}
+              >
+                <div className="grid min-w-0 gap-1.5">
+                  <label htmlFor={`${ids}-api-key`} className="text-xs font-semibold text-ink2">
+                    {selected.label} API key
+                  </label>
+                  <DataInput
+                    id={`${ids}-api-key`}
+                    reveal
+                    mono
+                    value={apiKey}
+                    placeholder={
+                      current.configured ? 'Paste a new key to replace' : selected.keyPlaceholder
+                    }
+                    autoComplete="new-password"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    disabled={busy}
+                    onChange={(event) => setApiKey(event.target.value)}
+                    onPaste={(event) => {
+                      if (locked) return;
+                      const text = event.clipboardData.getData('text');
+                      if (connectKey(text, selected.id)) {
+                        event.preventDefault();
+                        setApiKey(normalizePastedApiKey(text));
+                      }
+                    }}
+                  />
+                </div>
+              </ProviderKeyHandoffSteps>
+            )}
             <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink2 max-w-80">
               Model
               <input
@@ -485,7 +586,12 @@ export function AiProvidersPanel({
                 }}
               />
               <datalist id={`${ids}-models`}>
-                <option value={selected.defaultModel} />
+                {(selected.suggestedModels?.length
+                  ? selected.suggestedModels
+                  : [selected.defaultModel]
+                ).map((candidate) => (
+                  <option key={candidate} value={candidate} />
+                ))}
               </datalist>
             </label>
             <p id={`${ids}-model-hint`} className={cn('text-ink3', chromeText.xs)}>
@@ -501,191 +607,70 @@ export function AiProvidersPanel({
           </div>
         ) : null}
         <IntegrationMessage error={error} success={success} />
-        <div className="-mx-3.5 -mb-3.5 flex flex-wrap gap-2 border-t border-border-default bg-surface-75 px-3.5 py-2.5 rounded-b-[var(--pf-radius)]">
-          {showEditor ? (
-            <ProActionButton
-              type="submit"
-              variant="primary"
-              locked={locked}
-              requirePro={requirePro}
-              loading={busyAction === 'connect'}
-              disabled={busy || isSelectedDisabled || (!locked && (!apiKey.trim() || !modelValid))}
-            >
-              {current.configured ? 'Replace key' : 'Connect key'}
-            </ProActionButton>
-          ) : null}
-          {current.configured && manageOpen ? (
-            <ProActionButton
-              locked={locked}
-              requirePro={requirePro}
-              disabled={busy || (!locked && (!modelValid || trimmedModel === current.model))}
-              onClick={() =>
-                void run(
-                  () => updateAIProviderModel(selected.id, trimmedModel),
-                  `${selected.label} now uses ${trimmedModel}.`,
-                  'model',
-                )
-              }
-            >
-              Update model
-            </ProActionButton>
-          ) : null}
-          {current.configured ? (
-            <ProActionButton
-              locked={locked}
-              requirePro={requirePro}
-              loading={busyAction === 'verify'}
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  () => verifyAIProvider(selected.id),
-                  `${selected.label} saved key and model verified.`,
-                  'verify',
-                )
-              }
-            >
-              Verify saved connection
-            </ProActionButton>
-          ) : null}
-          {current.configured && !current.active ? (
-            <ProActionButton
-              locked={locked}
-              requirePro={requirePro}
-              disabled={busy || isSelectedDisabled}
-              onClick={() =>
-                void run(
-                  () => activateAIProvider(selected.id),
-                  `${selected.label} is now the active provider.`,
-                  'activate',
-                )
-              }
-            >
-              Use for AI
-            </ProActionButton>
-          ) : null}
-          {current.configured && manageOpen ? (
-            <Button variant="danger" disabled={busy} onClick={remove}>
-              <Trash2 className="size-3.5" aria-hidden />
-              {confirmRemove ? 'Confirm remove' : 'Remove key'}
-            </Button>
-          ) : null}
-        </div>
+        <AiProviderActionBar
+          showEditor={showEditor}
+          locked={locked}
+          requirePro={requirePro}
+          busy={busy}
+          busyAction={busyAction}
+          isSelectedDisabled={isSelectedDisabled}
+          keyOptional={keyOptional}
+          apiKey={apiKey}
+          modelValid={modelValid}
+          isCustomOrLocal={isCustomOrLocal}
+          baseUrl={baseUrl}
+          defaultBaseUrl={selected.defaultBaseUrl}
+          configured={current.configured}
+          active={current.active}
+          manageOpen={manageOpen}
+          confirmRemove={confirmRemove}
+          onSaveSettings={() =>
+            void run(
+              () =>
+                updateAIProviderModel(
+                  selected.id,
+                  trimmedModel,
+                  isCustomOrLocal ? { baseUrl: baseUrl.trim(), label: label.trim() } : undefined,
+                ),
+              `${selected.label} now uses ${trimmedModel}.`,
+              'model',
+            )
+          }
+          onVerify={() =>
+            void run(
+              () => verifyAIProvider(selected.id),
+              `${selected.label} saved key and model verified.`,
+              'verify',
+            )
+          }
+          onActivate={() =>
+            void run(
+              () => activateAIProvider(selected.id),
+              `${selected.label} is now the active provider.`,
+              'activate',
+            )
+          }
+          onRemove={remove}
+        />
       </form>
 
-      {/* Feature Routing Section */}
-      <div className="pf-inset space-y-3.5 border-t border-edge pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-2">
-          <div>
-            <h4 className="pf-card__title flex items-center gap-1.5">
-              <Sparkles className="size-3.5 text-brand" />
-              Per-feature AI routing
-            </h4>
-            <p className={cn('text-ink3', chromeText.xs)}>
-              Optionally route specific features to different providers or models. Unset features
-              follow your default provider.
-            </p>
-          </div>
-          {routeDirty ? (
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={routeSaving}
-              onClick={() => void saveRoutes()}
-            >
-              {routeSaving ? 'Saving…' : 'Save routes'}
-            </Button>
-          ) : null}
-        </div>
-
-        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
-          {FEATURE_OPTIONS.map((feat) => {
-            const currentRoute = routes[feat.id] ?? { provider: '', model: '' };
-            const defaultLabel = status?.ai?.activeProvider
-              ? (providers.find((p) => p.id === status?.ai?.activeProvider)?.label ??
-                status?.ai?.activeProvider)
-              : 'Platform';
-            return (
-              <div
-                key={feat.id}
-                className="min-w-0 rounded-md border border-border-default bg-surface-100 p-3 space-y-2"
-              >
-                <div className="font-semibold text-xs text-ink">{feat.label}</div>
-                <p className={cn('text-ink3', chromeText.xs)}>{feat.description}</p>
-                <div className="space-y-1 pt-1">
-                  <label
-                    htmlFor={`${ids}-route-${feat.id}-provider`}
-                    className={cn('font-medium text-ink2 block', chromeText.xs)}
-                  >
-                    Provider
-                  </label>
-                  <select
-                    id={`${ids}-route-${feat.id}-provider`}
-                    className={cn(integrationInputClass, 'w-full text-xs')}
-                    value={currentRoute.provider}
-                    disabled={locked}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setRoutes((prev) => ({
-                        ...prev,
-                        [feat.id]: {
-                          provider: val,
-                          model: val ? (prev[feat.id]?.model ?? '') : '',
-                        },
-                      }));
-                      setRouteDirty(true);
-                    }}
-                  >
-                    <option value="">Follow Default ({defaultLabel})</option>
-                    {connectedProviders.map((cp) => (
-                      <option key={cp.id} value={cp.id}>
-                        {cp.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {currentRoute.provider &&
-                status?.ai?.disabledProviders?.includes(currentRoute.provider) ? (
-                  <p className={cn('text-warn font-medium flex items-center gap-1', chromeText.xs)}>
-                    <AlertTriangle className="size-3 shrink-0" />
-                    Provider disabled by admin.
-                  </p>
-                ) : null}
-                {currentRoute.provider ? (
-                  <div className="space-y-1 pt-1">
-                    <label
-                      htmlFor={`${ids}-route-${feat.id}-model`}
-                      className={cn('font-medium text-ink2 block', chromeText.xs)}
-                    >
-                      Model override (optional)
-                    </label>
-                    <input
-                      id={`${ids}-route-${feat.id}-model`}
-                      className={cn(integrationInputClass, 'w-full text-xs')}
-                      value={currentRoute.model}
-                      placeholder={
-                        providers.find((p) => p.id === currentRoute.provider)?.defaultModel
-                      }
-                      disabled={locked}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setRoutes((prev) => ({
-                          ...prev,
-                          [feat.id]: {
-                            provider: currentRoute.provider,
-                            model: val,
-                          },
-                        }));
-                        setRouteDirty(true);
-                      }}
-                    />
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-        <IntegrationMessage error={routeError} success={routeSuccess} />
-      </div>
+      <AiProvidersFeatureRouting
+        ids={ids}
+        status={status}
+        providers={providers}
+        connectedProviders={connectedProviders}
+        routes={routes}
+        locked={locked}
+        routeDirty={routeDirty}
+        routeSaving={routeSaving}
+        routeError={routeError}
+        routeSuccess={routeSuccess}
+        onSaveRoutes={() => void saveRoutes()}
+        onChangeRoutes={(updater) => {
+          setRoutes(updater);
+          setRouteDirty(true);
+        }}
+      />
     </IntegrationPanel>
   );
 }

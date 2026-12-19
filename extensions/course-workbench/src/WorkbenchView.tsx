@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { BookOpen, FileText, Layers, Map as MapIcon, Wrench } from 'lucide-react';
+import { useCallback, useEffect, useId, useState } from 'react';
+import { BookOpen, Cpu, FileText, Layers, Map as MapIcon, Wrench } from 'lucide-react';
 import {
   usePlatformContext,
   usePlatformHost,
@@ -9,18 +9,17 @@ import {
 import {
   Badge,
   Button,
-  Card,
   cn,
   EmptyState,
-  Select,
   tabPanelProps,
   Tabs,
   useModuleScreen,
 } from '@linearbits/sdk/ui';
 import { CheatsheetView } from './CheatsheetView';
+import { FieldSelect } from './controls';
 import { FlashcardsView } from './FlashcardsView';
 import { GlossaryView } from './GlossaryView';
-import { PANEL_PAD, SECTION_GAP, Toolbar, usePref } from './layout';
+import { readUrlParam, replaceUrlParams, SECTION_GAP, usePref } from './layout';
 import { StudyBoundary } from './studyUi';
 import { ToolkitView } from './ToolkitView';
 
@@ -35,9 +34,9 @@ type WorkbenchTab = (typeof TABS)[number]['id'];
 const TAB_ITEMS = TABS.map(({ id, label, icon: Icon }) => ({
   id,
   label: (
-    <span className="flex items-center gap-1">
+    <span className="flex items-center gap-1.5">
       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-      {label}
+      <span>{label}</span>
     </span>
   ),
 }));
@@ -64,98 +63,200 @@ export default function WorkbenchView() {
   const host = usePlatformHost();
   const context = usePlatformContext();
   const { kits } = host.courseStudy;
+  const onModulePage = useModuleScreen() !== null;
+
   const [kitId, setKitId] = useState(() => {
+    if (onModulePage) {
+      const fromUrl = readUrlParam('kit');
+      if (fromUrl && kits.some((kit) => kit.id === fromUrl)) return fromUrl;
+    }
     const remembered = host.state.getLocal<string>(LAST_KIT_KEY, '');
     const preferred =
       contextKit(kits, context) ?? kits.find((kit) => kit.id === remembered) ?? kits[0];
     return preferred?.id ?? '';
   });
-  const [tab, setTab] = usePref<WorkbenchTab>(LAST_TAB_KEY, 'tools', TAB_IDS);
+
+  const [storedTab, setStoredTab] = usePref<WorkbenchTab>(LAST_TAB_KEY, 'tools', TAB_IDS);
+  const [urlTab, setUrlTab] = useState<WorkbenchTab | null>(() => {
+    if (!onModulePage) return null;
+    const raw = readUrlParam('tab');
+    return raw && (TAB_IDS as readonly string[]).includes(raw) ? (raw as WorkbenchTab) : null;
+  });
+
+  const tab = urlTab ?? storedTab;
+  const setTab = useCallback(
+    (next: WorkbenchTab) => {
+      setUrlTab(null);
+      setStoredTab(next);
+      if (onModulePage) replaceUrlParams({ tab: next, tool: next === 'tools' ? readUrlParam('tool') : null });
+    },
+    [onModulePage, setStoredTab],
+  );
+
   const tabsId = useId();
-  const onModulePage = useModuleScreen() !== null;
   const kit = kits.find((candidate) => candidate.id === kitId) ?? kits[0];
   const current = TABS.find((item) => item.id === tab) ?? TABS[0];
 
+  const selectKit = useCallback(
+    (nextId: string) => {
+      setKitId(nextId);
+      host.state.setLocal(LAST_KIT_KEY, nextId);
+      if (onModulePage) replaceUrlParams({ kit: nextId, tool: null });
+    },
+    [host.state, onModulePage],
+  );
+
+  useEffect(() => {
+    if (!onModulePage || !kit) return;
+    if (readUrlParam('kit') || readUrlParam('tab')) {
+      replaceUrlParams({ kit: kit.id, tab });
+    }
+  }, [onModulePage, kit, tab]);
+
   if (!kit) {
     return (
-      <EmptyState
-        illustration="empty-extensions"
-        title="No course study kits installed"
-        hint="Course packs that export ./toolkit, ./flashcards, ./glossary and ./cheatsheet appear here."
-      />
+      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+        <EmptyState
+          illustration="empty-extensions"
+          title="No course study kits installed"
+          hint="Course packs that export ./toolkit, ./flashcards, ./glossary and ./cheatsheet appear here."
+        />
+      </div>
+    );
+  }
+
+  const courseOptions = kits.map((candidate) => ({
+    value: candidate.id,
+    label: candidate.title,
+  }));
+
+  const tabBody = (
+    <div {...tabPanelProps(tabsId, tab)} className="min-w-0">
+      <StudyBoundary what={current?.what ?? 'this tab'} resetKey={`${kit.id}:${tab}`}>
+        {tab === 'tools' ? <ToolkitView key={kit.id} kitId={kit.id} /> : null}
+        {tab === 'flashcards' ? <FlashcardsView key={kit.id} kit={kit} /> : null}
+        {tab === 'glossary' ? <GlossaryView key={kit.id} kitId={kit.id} /> : null}
+        {tab === 'cheatsheet' ? <CheatsheetView key={kit.id} kitId={kit.id} /> : null}
+      </StudyBoundary>
+    </div>
+  );
+
+  if (onModulePage) {
+    return (
+      <div className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-bg">
+        <header className="sticky top-0 z-10 border-b border-edge bg-panel/95 backdrop-blur-md">
+          <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-2.5 px-4 pt-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="grid size-8 shrink-0 place-items-center rounded-lg border border-edge bg-panel2/80 text-[var(--accent)]"
+                >
+                  <Cpu className="size-4" strokeWidth={2} />
+                </span>
+                <h1 className="truncate text-[17px] font-semibold tracking-[-0.02em] text-ink">
+                  Course Workbench
+                </h1>
+                <span
+                  aria-hidden="true"
+                  className="hidden h-4 w-px bg-edge sm:inline-block"
+                />
+                <FieldSelect
+                  label="Course"
+                  hideLabel
+                  value={kit.id}
+                  options={courseOptions}
+                  onChange={(event) => selectKit(event.target.value)}
+                  wrapperClassName="w-48 sm:w-56"
+                  className="h-8 bg-panel2/45 text-[13px]"
+                />
+                <Badge tone="neutral" className="hidden tabular-nums md:inline-flex">
+                  {kits.length} {kits.length === 1 ? 'kit' : 'kits'}
+                </Badge>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5" data-print="hide">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8"
+                  onClick={() => host.navigate(kit.path)}
+                >
+                  <MapIcon className="size-3.5" aria-hidden="true" />
+                  <span>Course map</span>
+                </Button>
+              </div>
+            </div>
+            <div className="min-w-0" data-print="hide">
+              <Tabs
+                className="w-full flex-nowrap gap-1 overflow-x-auto border-b-0 [&>[role=tab]]:shrink-0 [&>[role=tab]]:whitespace-nowrap [&>[role=tab]]:px-3 [&>[role=tab]]:py-2"
+                idPrefix={tabsId}
+                aria-label="Workbench views"
+                items={TAB_ITEMS}
+                value={tab}
+                onChange={setTab}
+              />
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 pt-5 pb-24 sm:px-6 print:max-w-none print:p-0">
+          {tabBody}
+        </main>
+      </div>
     );
   }
 
   return (
     <div
       className={cn(
-        '@container flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain p-[var(--hpad,0.75rem)]',
+        '@container flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain p-[var(--hpad,0.75rem)] pb-16',
         SECTION_GAP,
       )}
     >
-      <Card
-        className={PANEL_PAD}
-        title="Course Workbench"
-        headingLevel={onModulePage ? 1 : 3}
-        summary={
-          <span className="hidden items-center gap-1.5 sm:inline-flex">
-            <Badge tone="neutral">
+      <section className="min-w-0 rounded-xl border border-edge bg-panel p-3 text-ink">
+        <header className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="grid size-6 shrink-0 place-items-center rounded-md border border-edge bg-panel2/80 text-[var(--accent)]"
+            >
+              <Cpu className="size-3.5" />
+            </span>
+            <h3 className="truncate text-sm font-semibold text-ink">Course Workbench</h3>
+            <Badge tone="neutral" className="hidden tabular-nums sm:inline-flex">
               {kits.length} {kits.length === 1 ? 'kit' : 'kits'}
             </Badge>
-          </span>
-        }
-        actions={
+          </div>
           <Button
             size="xs"
             variant="quiet"
             data-print="hide"
             onClick={() => host.navigate(kit.path)}
           >
-            <MapIcon className="size-3.5" aria-hidden />
+            <MapIcon className="size-3.5" aria-hidden="true" />
             Course map
           </Button>
-        }
-      >
-        <Toolbar
-          label="Workbench view"
-          start={
-            <div className="flex w-full flex-wrap items-end justify-between gap-2">
-              <div className="w-full @md:w-56">
-                <Select
-                  label="Course"
-                  value={kit.id}
-                  options={kits.map((candidate) => ({
-                    value: candidate.id,
-                    label: candidate.title,
-                  }))}
-                  onChange={(event) => {
-                    setKitId(event.target.value);
-                    host.state.setLocal(LAST_KIT_KEY, event.target.value);
-                  }}
-                />
-              </div>
-              <div className="min-w-0 @max-[26rem]:w-full" data-print="hide">
-                <Tabs
-                  className="@max-[26rem]:grid @max-[26rem]:grid-cols-2"
-                  idPrefix={tabsId}
-                  aria-label="Workbench views"
-                  items={TAB_ITEMS}
-                  value={tab}
-                  onChange={setTab}
-                />
-              </div>
-            </div>
-          }
-        />
-      </Card>
-      <div {...tabPanelProps(tabsId, tab)}>
-        <StudyBoundary what={current?.what ?? 'this tab'} resetKey={`${kit.id}:${tab}`}>
-          {tab === 'tools' ? <ToolkitView key={kit.id} kitId={kit.id} /> : null}
-          {tab === 'flashcards' ? <FlashcardsView key={kit.id} kit={kit} /> : null}
-          {tab === 'glossary' ? <GlossaryView key={kit.id} kitId={kit.id} /> : null}
-          {tab === 'cheatsheet' ? <CheatsheetView key={kit.id} kitId={kit.id} /> : null}
-        </StudyBoundary>
-      </div>
+        </header>
+        <div className="flex w-full flex-wrap items-end justify-between gap-2">
+          <FieldSelect
+            label="Course"
+            value={kit.id}
+            options={courseOptions}
+            onChange={(event) => selectKit(event.target.value)}
+            wrapperClassName="w-full @md:w-56"
+          />
+          <div className="min-w-0 @max-[26rem]:w-full" data-print="hide">
+            <Tabs
+              className="@max-[26rem]:grid @max-[26rem]:grid-cols-2"
+              idPrefix={tabsId}
+              aria-label="Workbench views"
+              items={TAB_ITEMS}
+              value={tab}
+              onChange={setTab}
+            />
+          </div>
+        </div>
+      </section>
+      {tabBody}
     </div>
   );
 }

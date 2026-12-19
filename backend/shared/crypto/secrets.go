@@ -338,8 +338,11 @@ func equalBytes(left, right []byte) bool {
 func SecretHint(key string) string {
 	key = strings.TrimSpace(key)
 	runes := []rune(key)
+	if len(runes) == 0 {
+		return ""
+	}
 	if len(runes) <= 4 {
-		return string(runes)
+		return "••••"
 	}
 	return string(runes[len(runes)-4:])
 }
@@ -350,9 +353,22 @@ func OpenAIKeyHint(key string) string { return SecretHint(key) }
 // ValidateProviderAPIKey performs provider-neutral safety checks before a
 // credential is encrypted. Provider keys are opaque and their prefixes can
 // change, so validation deliberately avoids brittle vendor-specific formats.
-func ValidateProviderAPIKey(_ string, key string) error {
+// Local/custom OpenAI-compatible providers may omit the key or use short tokens.
+func ValidateProviderAPIKey(provider string, key string) error {
 	key = strings.TrimSpace(key)
-	if len(key) < 16 || len(key) > 512 {
+	provider = strings.ToLower(strings.TrimSpace(provider))
+	optionalKey := provider == "ollama" || provider == "lmstudio" || provider == "custom"
+	if key == "" {
+		if optionalKey {
+			return nil
+		}
+		return errors.New("API key length invalid")
+	}
+	minLen := 16
+	if optionalKey {
+		minLen = 1
+	}
+	if len(key) < minLen || len(key) > 512 {
 		return errors.New("API key length invalid")
 	}
 	if strings.IndexFunc(key, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) >= 0 {

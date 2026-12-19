@@ -183,16 +183,43 @@ func TestSkillPrepTradeoffNamesAlternativesByDisplayName(t *testing.T) {
 	if len(plan.Items) != 1 {
 		t.Fatalf("items = %d, want 1", len(plan.Items))
 	}
-	for _, q := range plan.Items[0].Questions {
+	item := plan.Items[0]
+	if item.Skill.ResumeSignals == nil || len(item.Skill.ResumeSignals.StrongBulletPatterns) == 0 {
+		t.Fatalf("expected PostgreSQL resumeSignals to be populated, got %+v", item.Skill.ResumeSignals)
+	}
+	var foundCuratedTradeoff bool
+	for _, q := range item.Questions {
+		if q.Kind != "tradeoff" {
+			continue
+		}
+		if q.Source != "curated" || q.ConciseAnswer == "" || q.DeepAnswer == "" || len(q.RedFlags) == 0 {
+			t.Fatalf("expected curated tradeoff question with rich fields, got %+v", q)
+		}
+		foundCuratedTradeoff = true
+	}
+	if !foundCuratedTradeoff {
+		t.Fatal("no tradeoff question for PostgreSQL")
+	}
+
+	// Verify fallback synthesis still names only 'alternative' relations by display name.
+	fallbackSkill := item.Skill
+	fallbackSkill.InterviewQuestions = nil
+	fallbackQs := buildQuestionsForSkill(&fallbackSkill, nil, "", "", func(id string) string {
+		if id == "mysql" {
+			return "MySQL"
+		}
+		return id
+	})
+	for _, q := range fallbackQs {
 		if q.Kind != "tradeoff" {
 			continue
 		}
 		if !strings.Contains(q.Question, "choose MySQL instead") {
-			t.Fatalf("tradeoff question should name only the alternative MySQL, got %q", q.Question)
+			t.Fatalf("fallback tradeoff question should name only the alternative MySQL, got %q", q.Question)
 		}
 		return
 	}
-	t.Fatal("no tradeoff question for PostgreSQL")
+	t.Fatal("no fallback tradeoff question for PostgreSQL")
 }
 
 func TestEvaluateSkillAnswerCapsCallerKeyPoints(t *testing.T) {

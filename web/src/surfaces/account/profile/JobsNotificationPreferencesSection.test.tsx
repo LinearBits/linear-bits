@@ -103,7 +103,7 @@ describe('JobsNotificationPreferencesSection', () => {
     expect(platformFetchStatus).not.toHaveBeenCalled();
   });
 
-  it('renders a friendly label for ai_apply_needs_you', async () => {
+  it('renders a friendly label for ai_apply_needs_you and in_progress_reminder', async () => {
     platformFetchStatus.mockResolvedValueOnce({
       ok: true,
       data: {
@@ -116,11 +116,21 @@ describe('JobsNotificationPreferencesSection', () => {
             enabled: true,
             timezone: 'America/Chicago',
           },
+          {
+            workspace: 'candidate',
+            event: 'in_progress_reminder',
+            channel: 'email',
+            cadence: 'daily',
+            enabled: true,
+            timezone: 'America/Chicago',
+          },
         ],
       },
     });
     render(<JobsNotificationPreferencesSection />);
     expect(await screen.findByLabelText('AI Apply needs your attention, Email')).toBeTruthy();
+    expect(screen.getByLabelText('Incomplete applications, Email')).toBeTruthy();
     expect(screen.queryByText('ai_apply_needs_you')).toBeNull();
+    expect(screen.queryByText('in_progress_reminder')).toBeNull();
   });
 });

@@ -1,23 +1,34 @@
 import {
   ArrowLeft,
   BookOpen,
+  FileText,
   LayoutGrid,
   List,
   PanelLeftClose,
   PanelLeftOpen,
   Printer,
+  Search,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import type { ResumeSummary } from '@/platform/api/resumesApi';
 
 export function TechReaderToolbar({
   title,
   skillSelected,
   skillCount,
   categoryCount,
+  questionCount,
   filteredSkillCount,
   compactReader,
   railCollapsed,
   studyPackCount,
+  resumeLensActive,
+  resumeMatchCount,
+  resumes,
+  selectedResumeId,
+  onSelectResume,
+  onToggleResumeLens,
+  onOpenCommandPalette,
   onClearSelection,
   onShowIndex,
   onShowReader,
@@ -28,10 +39,18 @@ export function TechReaderToolbar({
   skillSelected: boolean;
   skillCount: number;
   categoryCount: number;
+  questionCount: number;
   filteredSkillCount: number;
   compactReader: boolean;
   railCollapsed: boolean;
   studyPackCount: number;
+  resumeLensActive: boolean;
+  resumeMatchCount: number;
+  resumes: readonly ResumeSummary[];
+  selectedResumeId: string | null;
+  onSelectResume: (id: string) => void;
+  onToggleResumeLens: () => void;
+  onOpenCommandPalette: () => void;
   onClearSelection: () => void;
   onShowIndex: () => void;
   onShowReader: () => void;
@@ -41,8 +60,8 @@ export function TechReaderToolbar({
   const IndexIcon = railCollapsed ? PanelLeftOpen : PanelLeftClose;
   return (
     <header
-      className="tech-page-bar border-b border-edge bg-panel px-3 py-1.5"
-      aria-label="Full-Stack Hub toolbar"
+      className="tech-page-bar border-b border-edge bg-panel px-3 py-1"
+      aria-label="Tech Encyclopedia toolbar"
     >
       <div className="tech-reader-chrome">
         {skillSelected ? (
@@ -91,9 +110,51 @@ export function TechReaderToolbar({
           aria-label="Reader controls"
         >
           {!skillSelected ? (
-            <span className="tech-reader-controls__summary">
-              {skillCount} skills · {categoryCount} categories
+            <span className="tech-reader-controls__summary max-xl:hidden">
+              {skillCount} skills · {categoryCount} categories · {questionCount} Qs
             </span>
+          ) : null}
+          <button
+            type="button"
+            className="tech-cmdk-trigger"
+            onClick={onOpenCommandPalette}
+            aria-label="Quick search encyclopedia (Command K)"
+          >
+            <Search className="size-3.5 text-ink3" aria-hidden />
+            <span className="max-sm:hidden">Search skills &amp; Qs…</span>
+            <kbd className="max-md:hidden">⌘K</kbd>
+          </button>
+          {resumeMatchCount > 0 ? (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={resumeLensActive}
+                onClick={onToggleResumeLens}
+                className={cn(
+                  'tech-reader-action whitespace-nowrap',
+                  resumeLensActive && 'is-accent-active',
+                )}
+                title="Filter index to skills matched on your parsed resume"
+              >
+                <FileText className="size-3.5" aria-hidden />
+                <span className="max-md:sr-only">My Resume</span>
+                <span className="font-mono text-2xs tabular-nums">({resumeMatchCount})</span>
+              </button>
+              {resumes.length > 1 ? (
+                <select
+                  aria-label="Active resume for skill overlay"
+                  value={selectedResumeId ?? ''}
+                  onChange={(e) => onSelectResume(e.target.value)}
+                  className="tech-filter-select max-w-[140px] max-lg:hidden"
+                >
+                  {resumes.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.title || 'Untitled resume'}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </div>
           ) : null}
           <button
             type="button"
@@ -101,23 +162,21 @@ export function TechReaderToolbar({
             aria-controls="tech-skill-index"
             aria-expanded={!railCollapsed}
             onClick={onToggleIndex}
-            title={railCollapsed ? 'Show skill tree index' : 'Expand notebook width'}
+            title={railCollapsed ? 'Show skill tree index' : 'Expand workbench width'}
           >
             <IndexIcon className="size-4" aria-hidden />
-            {railCollapsed ? 'Show index' : 'Wide view'}
+            <span className="max-lg:hidden">{railCollapsed ? 'Show index' : 'Wide view'}</span>
           </button>
-          {skillSelected && (
-            <button
-              type="button"
-              className={cn('tech-reader-action', studyPackCount > 0 && 'is-accent-active')}
-              aria-haspopup="dialog"
-              title={`Study Pack (${studyPackCount})`}
-              onClick={onOpenStudyPack}
-            >
-              <Printer className="size-4" aria-hidden />
-              <span className="max-sm:sr-only">Study Pack ({studyPackCount})</span>
-            </button>
-          )}
+          <button
+            type="button"
+            className={cn('tech-reader-action', studyPackCount > 0 && 'is-accent-active')}
+            aria-haspopup="dialog"
+            title={`Study Pack (${studyPackCount})`}
+            onClick={onOpenStudyPack}
+          >
+            <Printer className="size-4" aria-hidden />
+            <span className="max-sm:sr-only">Pack ({studyPackCount})</span>
+          </button>
         </div>
       </div>
     </header>

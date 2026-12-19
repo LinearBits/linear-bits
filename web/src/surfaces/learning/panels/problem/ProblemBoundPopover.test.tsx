@@ -10,7 +10,7 @@ describe('ProblemBoundPopover', () => {
     setProgrammingLanguage('java');
   });
 
-  it('opens the compact bound popover on hover with SVG icons, Scale & Meter tab, and hover-switched 3 Languages tab', () => {
+  it('opens the simplified bound popover on hover and drills into per-language specs', () => {
     const allConstraints = ['2 ≤ n ≤ 10⁵', '−10⁹ ≤ nums[i] ≤ 10⁹'];
     render(
       <ul>
@@ -31,44 +31,52 @@ describe('ProblemBoundPopover', () => {
       name: 'Integer limits for −10⁹ ≤ nums[i] ≤ 10⁹',
     });
     expect(dialog).toBeTruthy();
-    expect(within(dialog).getByText('Value Range Bound')).toBeTruthy();
+    expect(within(dialog).getByText('Value bound')).toBeTruthy();
     expect(within(dialog).getByText('[−1,000,000,000, 1,000,000,000]')).toBeTruthy();
     expect(within(dialog).getByText('31 bits (signed)')).toBeTruthy();
 
-    // Check custom SVG language emblems exist
+    // Custom SVG language emblems are present in the inline summary row
     expect(dialog.querySelector('[data-lang-icon="java"]')).toBeTruthy();
     expect(dialog.querySelector('[data-lang-icon="go"]')).toBeTruthy();
     expect(dialog.querySelector('[data-lang-icon="python"]')).toBeTruthy();
 
-    // Check Sense of Scale cards & Bit-Width meter on default Scale & Meter tab
-    expect(within(dialog).getByText('Single Value')).toBeTruthy();
-    expect(within(dialog).getByText('Sum Σ (n=10⁵ (100K))')).toBeTruthy();
-    expect(within(dialog).getByText('Product (x × y)')).toBeTruthy();
-    expect(within(dialog).getByText('Bit-Width & Overflow Scale')).toBeTruthy();
-    expect(within(dialog).getAllByText('Overflows 32b → 64-bit').length).toBeGreaterThanOrEqual(2);
+    // Value bounds skip the redundant stats strip — overflow scale is the single hero
+    expect(within(dialog).queryByLabelText('Sense of scale')).toBeNull();
+    expect(within(dialog).getByText('Single')).toBeTruthy();
+    expect(within(dialog).getByText('Sum')).toBeTruthy();
+    expect(within(dialog).getByText('Product')).toBeTruthy();
+    expect(within(dialog).getByText('Overflow scale')).toBeTruthy();
+    expect(within(dialog).getAllByText('→ 64b').length).toBeGreaterThanOrEqual(2);
 
-    // Quick 3-language summary pills are visible on the Scale & Meter tab
-    expect(within(dialog).getByText('Use long for Σ / ×')).toBeTruthy();
-    expect(within(dialog).getByText('int64 for Σ / ×')).toBeTruthy();
-    expect(within(dialog).getByText('Auto BigInt (No overflow)')).toBeTruthy();
+    // Compact 3-language summary strip (no redundant tab bar)
+    expect(within(dialog).queryByRole('tab', { name: /3 Languages/i })).toBeNull();
+    expect(within(dialog).getByText('long for Σ/×')).toBeTruthy();
+    expect(within(dialog).getByText('int64 for Σ/×')).toBeTruthy();
+    expect(within(dialog).getByText('No overflow')).toBeTruthy();
 
-    // Hover the "3 Languages" mode tab — switches automatically on hover
-    const langModeTab = within(dialog).getByRole('tab', { name: /3 Languages/i });
-    fireEvent.mouseEnter(langModeTab);
-    expect(langModeTab.getAttribute('aria-selected')).toBe('true');
-    expect(dialog.querySelectorAll('.problem-bound-lang-card')).toHaveLength(3);
-
-    // Hover the "Go" language sub-tab — switches to single-language spotlight on hover
-    const goSubTab = within(dialog).getByRole('tab', { name: 'Go' });
-    fireEvent.mouseEnter(goSubTab);
-    expect(goSubTab.getAttribute('aria-selected')).toBe('true');
-    const singleCards = dialog.querySelectorAll('.problem-bound-lang-card');
-    expect(singleCards).toHaveLength(1);
-    expect(singleCards[0]?.getAttribute('data-lang')).toBe('go');
+    // Clicking a language opens the focused detail view
+    fireEvent.click(dialog.querySelector('[data-quick-lang="go"]')!);
+    expect(within(dialog).getByRole('button', { name: /Overview/i })).toBeTruthy();
+    const goTab = within(dialog).getByRole('tab', { name: 'Go' });
+    expect(goTab.getAttribute('aria-selected')).toBe('true');
+    expect(dialog.querySelectorAll('.problem-bound-lang-card')).toHaveLength(1);
     expect(within(dialog).getByText('math.MaxInt64')).toBeTruthy();
+
+    // Hovering another language tab switches detail spotlight immediately
+    const javaTab = within(dialog).getByRole('tab', { name: 'Java' });
+    fireEvent.mouseEnter(javaTab);
+    expect(javaTab.getAttribute('aria-selected')).toBe('true');
+    expect(within(dialog).getByText('Long.MAX_VALUE')).toBeTruthy();
+
+    // Returning to Overview restores the compact summary and keeps the dialog mounted & open
+    fireEvent.click(within(dialog).getByRole('button', { name: /Overview/i }));
+    const reopened = screen.getByRole('dialog', {
+      name: 'Integer limits for −10⁹ ≤ nums[i] ≤ 10⁹',
+    });
+    expect(within(reopened).getByText('Overflow scale')).toBeTruthy();
   });
 
-  it('orders the active studio language first and marks it active in the 3 Languages tab', () => {
+  it('orders the active studio language first and marks it active in detail view', () => {
     setProgrammingLanguage('go');
     render(
       <ul>
@@ -80,40 +88,62 @@ describe('ProblemBoundPopover', () => {
     fireEvent.mouseEnter(chip);
 
     const dialog = screen.getByRole('dialog', { name: 'Integer limits for 1 ≤ n ≤ 10⁴' });
-    fireEvent.mouseEnter(within(dialog).getByRole('tab', { name: /3 Languages/i }));
+    const pills = dialog.querySelectorAll('[data-quick-lang]');
+    expect(pills[0]?.getAttribute('data-quick-lang')).toBe('go');
 
-    const cards = dialog.querySelectorAll('.problem-bound-lang-card');
-    expect(cards).toHaveLength(3);
-    expect(cards[0]?.getAttribute('data-lang')).toBe('go');
-    expect(cards[0]?.getAttribute('data-active')).toBe('true');
-    // All 3 cards render their full gotcha text even in "All 3" view
-    expect(dialog.querySelectorAll('.problem-bound-lang-card__gotcha')).toHaveLength(3);
+    fireEvent.click(pills[0]!);
+    const card = dialog.querySelector('.problem-bound-lang-card');
+    expect(card?.getAttribute('data-lang')).toBe('go');
+    expect(card?.getAttribute('data-active')).toBe('true');
+    expect(dialog.querySelector('.problem-bound-lang-card__gotcha')).toBeTruthy();
   });
 
-  it('positions the popover to the right side of the bound chip and vertically clamps so the full dialog is visible', () => {
+  it('positions the popover right/left with matching side metadata and clamps vertically', () => {
     const rightSide = computeBoundPopoverStyle({
       anchor: { left: 40, right: 200, top: 620, bottom: 648 },
-      panelWidth: 432,
-      panelHeight: 380,
+      panelWidth: 376,
+      panelHeight: 320,
       viewportWidth: 1280,
       viewportHeight: 800,
     });
-    // Placed to the right of anchor.right (200 + 10 = 210)
+    expect(rightSide.side).toBe('right');
     expect(rightSide.left).toBe(210);
-    // Clamped vertically so the entire 380px dialog fits inside the 800px viewport (800 - 380 - 10 = 410)
-    expect(rightSide.top).toBe(410);
-    expect(rightSide.maxHeight).toBe(380);
+    expect(rightSide.top).toBe(470);
+    expect(rightSide.maxHeight).toBe(320);
 
-    // Falls back to the left side when the trigger is near the right edge of the viewport
     const leftFallback = computeBoundPopoverStyle({
       anchor: { left: 980, right: 1120, top: 120, bottom: 148 },
-      panelWidth: 432,
-      panelHeight: 340,
+      panelWidth: 376,
+      panelHeight: 300,
       viewportWidth: 1280,
       viewportHeight: 800,
     });
-    expect(leftFallback.left).toBe(980 - 432 - 10);
+    expect(leftFallback.side).toBe('left');
+    expect(leftFallback.left).toBe(980 - 376 - 10);
     expect(leftFallback.top).toBe(112);
+  });
+
+  it('renders clean size stats without duplicate parentheticals in the meter', () => {
+    render(
+      <ul>
+        <ProblemBoundChip
+          constraint="1 ≤ |ransom|, |magazine| ≤ 10⁵"
+          allConstraints={['1 ≤ |ransom|, |magazine| ≤ 10⁵', 'a–z only']}
+        />
+      </ul>,
+    );
+
+    const chip = screen.getByText('1 ≤ |ransom|, |magazine| ≤ 10⁵').closest('li')!;
+    fireEvent.mouseEnter(chip);
+    const dialog = screen.getByRole('dialog');
+
+    expect(within(dialog).getByText('Size bound')).toBeTruthy();
+    expect(within(dialog).getByText('100K')).toBeTruthy();
+    expect(within(dialog).getByText('~391 KB')).toBeTruthy();
+    expect(within(dialog).getByText('O(n log n)')).toBeTruthy();
+    expect(within(dialog).getByText('n²')).toBeTruthy();
+    expect(within(dialog).getByText('→ 64b')).toBeTruthy();
+    expect(dialog.textContent).not.toContain('(100K)²');
   });
 
   it('renders charset bitmask register for alphabet bounds and skips popover for plain prose', () => {

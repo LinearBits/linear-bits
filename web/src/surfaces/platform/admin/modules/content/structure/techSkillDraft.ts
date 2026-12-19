@@ -29,6 +29,12 @@ export const emptySkillDraft = {
   interviewAngles: [] as Row[],
   cheatSheet: [] as Row[],
   related: [] as Row[],
+  interviewQuestionsJson: '',
+  resumeSignalsJson: '',
+  scaleProfileJson: '',
+  incidentPlaybooksJson: '',
+  courseLinksJson: '',
+  productionChecklistJson: '',
   metadata: '',
 };
 
@@ -129,6 +135,22 @@ export function skillToDraft(skill: AdminTechSkill): SkillDraft {
     interviewAngles: toRows(skill.interviewAngles, SKILL_ROW_FIELDS.interviewAngles),
     cheatSheet: toRows(skill.cheatSheet, SKILL_ROW_FIELDS.cheatSheet),
     related: toRows(skill.related, SKILL_ROW_FIELDS.related),
+    interviewQuestionsJson:
+      skill.interviewQuestions !== undefined
+        ? JSON.stringify(skill.interviewQuestions, null, 2)
+        : '',
+    resumeSignalsJson:
+      skill.resumeSignals !== undefined ? JSON.stringify(skill.resumeSignals, null, 2) : '',
+    scaleProfileJson:
+      skill.scaleProfile !== undefined ? JSON.stringify(skill.scaleProfile, null, 2) : '',
+    incidentPlaybooksJson:
+      skill.incidentPlaybooks !== undefined ? JSON.stringify(skill.incidentPlaybooks, null, 2) : '',
+    courseLinksJson:
+      skill.courseLinks !== undefined ? JSON.stringify(skill.courseLinks, null, 2) : '',
+    productionChecklistJson:
+      skill.productionChecklist !== undefined
+        ? JSON.stringify(skill.productionChecklist, null, 2)
+        : '',
     // Round-tripped rather than dropped: the column is opaque to this panel, and
     // an edit that omitted it would leave the operator no way to see or fix it.
     metadata: skill.metadata === undefined ? '' : JSON.stringify(skill.metadata, null, 2),
@@ -168,7 +190,7 @@ export function draftToWrite(
   id: string,
   fallbackSortOrder: number,
 ): TechSkillWrite {
-  return {
+  const write: TechSkillWrite = {
     id,
     name: draft.name.trim(),
     lexiconName: draft.lexiconName.trim(),
@@ -194,6 +216,25 @@ export function draftToWrite(
     // An emptied box is sent as {}: an omitted key leaves the stored metadata as it was.
     metadata: draft.metadata.trim() ? (JSON.parse(draft.metadata) as unknown) : {},
   };
+  if (draft.interviewQuestionsJson.trim()) {
+    write.interviewQuestions = JSON.parse(draft.interviewQuestionsJson) as unknown[];
+  }
+  if (draft.resumeSignalsJson.trim()) {
+    write.resumeSignals = JSON.parse(draft.resumeSignalsJson) as Record<string, unknown>;
+  }
+  if (draft.scaleProfileJson.trim()) {
+    write.scaleProfile = JSON.parse(draft.scaleProfileJson) as Record<string, unknown>;
+  }
+  if (draft.incidentPlaybooksJson.trim()) {
+    write.incidentPlaybooks = JSON.parse(draft.incidentPlaybooksJson) as unknown[];
+  }
+  if (draft.courseLinksJson.trim()) {
+    write.courseLinks = JSON.parse(draft.courseLinksJson) as unknown[];
+  }
+  if (draft.productionChecklistJson.trim()) {
+    write.productionChecklist = JSON.parse(draft.productionChecklistJson) as string[];
+  }
+  return write;
 }
 
 /**
@@ -221,4 +262,47 @@ export function metadataError(draft: SkillDraft): string | null {
   } catch {
     return 'Metadata must be valid JSON.';
   }
+}
+
+const EXTENDED_JSON_FIELDS: ReadonlyArray<
+  readonly [
+    key: keyof Pick<
+      SkillDraft,
+      | 'interviewQuestionsJson'
+      | 'resumeSignalsJson'
+      | 'scaleProfileJson'
+      | 'incidentPlaybooksJson'
+      | 'courseLinksJson'
+      | 'productionChecklistJson'
+    >,
+    label: string,
+    shape: 'array' | 'object',
+  ]
+> = [
+  ['interviewQuestionsJson', 'Interview questions', 'array'],
+  ['resumeSignalsJson', 'Resume signals', 'object'],
+  ['scaleProfileJson', 'Scale profile', 'object'],
+  ['incidentPlaybooksJson', 'Incident playbooks', 'array'],
+  ['courseLinksJson', 'Course links', 'array'],
+  ['productionChecklistJson', 'Production checklist', 'array'],
+];
+
+export function extendedFieldsError(draft: SkillDraft): string | null {
+  for (const [key, label, shape] of EXTENDED_JSON_FIELDS) {
+    const raw = draft[key].trim();
+    if (!raw) continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return `${label} must be valid JSON.`;
+    }
+    if (shape === 'array' && !Array.isArray(parsed)) {
+      return `${label} must be a JSON array.`;
+    }
+    if (shape === 'object' && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) {
+      return `${label} must be a JSON object.`;
+    }
+  }
+  return null;
 }

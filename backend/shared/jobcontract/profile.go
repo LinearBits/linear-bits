@@ -138,17 +138,23 @@ type AIProviderDefinition struct {
 
 // AIProviderCredential holds a decrypted per-profile BYOK provider credential.
 type AIProviderCredential struct {
-	Provider string
-	APIKey   string
-	Model    string
+	Provider  string
+	APIKey    string
+	Model     string
+	BaseURL   string
+	Label     string
+	HasAPIKey bool
 }
 
 // AIProviderIntegrationStatus reports whether a profile configured a provider.
 type AIProviderIntegrationStatus struct {
 	Provider   string `json:"provider"`
 	Configured bool   `json:"configured"`
+	HasKey     bool   `json:"hasKey"`
 	Active     bool   `json:"active"`
 	Model      string `json:"model,omitempty"`
+	BaseURL    string `json:"baseUrl,omitempty"`
+	Label      string `json:"label,omitempty"`
 }
 
 // AIFeatureRoute maps a feature ('resume', 'writing', 'apply') to a provider/model.
@@ -206,14 +212,17 @@ type ProfileStore interface {
 }
 
 var aiProviderCatalog = []AIProviderDefinition{
-	{ID: "openai", Label: "OpenAI", DefaultModel: "gpt-4o-mini"},
-	{ID: "anthropic", Label: "Anthropic (Claude)", DefaultModel: "claude-haiku-4-5-20251001"},
+	{ID: "anthropic", Label: "Claude (Anthropic)", DefaultModel: "claude-sonnet-4-6"},
+	{ID: "openai", Label: "ChatGPT (OpenAI)", DefaultModel: "gpt-4o"},
 	{ID: "gemini", Label: "Google Gemini", DefaultModel: "gemini-2.5-flash"},
-	{ID: "groq", Label: "Groq", DefaultModel: "llama-3.3-70b-versatile"},
 	{ID: "deepseek", Label: "DeepSeek", DefaultModel: "deepseek-chat"},
 	{ID: "openrouter", Label: "OpenRouter", DefaultModel: "openai/gpt-4o-mini"},
-	{ID: "mistral", Label: "Mistral AI", DefaultModel: "mistral-small-latest"},
+	{ID: "groq", Label: "Groq", DefaultModel: "llama-3.3-70b-versatile"},
+	{ID: "mistral", Label: "Mistral", DefaultModel: "mistral-small-latest"},
 	{ID: "xai", Label: "xAI (Grok)", DefaultModel: "grok-3-mini"},
+	{ID: "ollama", Label: "Ollama (Local)", DefaultModel: "llama3.2"},
+	{ID: "lmstudio", Label: "LM Studio (Local)", DefaultModel: "local-model"},
+	{ID: "custom", Label: "Custom OpenAI-Compatible", DefaultModel: "default"},
 }
 
 // AIProviderByID returns metadata for a supported BYOK AI provider ID.
@@ -250,6 +259,26 @@ type aiLegacyKeyLookupStore interface {
 
 type aiPlatformEligibilityStore interface {
 	IsAIPlatformEligible(ctx context.Context, profileID string) (bool, error)
+}
+
+func credentialUsable(cred AIProviderCredential) bool {
+	if strings.TrimSpace(cred.APIKey) != "" {
+		return true
+	}
+	return llm.IsKeyOptionalProvider(cred.Provider)
+}
+
+func clientFromCredential(cred AIProviderCredential, model string) (*llm.Client, error) {
+	if strings.TrimSpace(model) == "" {
+		model = cred.Model
+	}
+	return llm.NewClientForProviderWithConfig(llm.ProviderConfig{
+		Provider:   cred.Provider,
+		APIKey:     cred.APIKey,
+		Model:      model,
+		BaseURL:    cred.BaseURL,
+		AllowLocal: llm.LocalEndpointsAllowed(),
+	})
 }
 
 // ResolveAIFeatureClient mirrors profile.ResolveAIFeatureClient over the
@@ -307,14 +336,10 @@ func ResolveAIFeatureClient(
 					return nil, err
 				}
 				if configured {
-					if strings.TrimSpace(cred.APIKey) == "" {
+					if !credentialUsable(cred) {
 						return nil, errors.New("feature AI provider key unavailable")
 					}
-					model := strings.TrimSpace(route.Model)
-					if model == "" {
-						model = cred.Model
-					}
-					return llm.NewClientForProvider(cred.Provider, cred.APIKey, model)
+					return clientFromCredential(cred, route.Model)
 				}
 			}
 		}
@@ -330,10 +355,10 @@ func ResolveAIFeatureClient(
 				if isProviderDisabled(credential.Provider) {
 					return nil, fmt.Errorf("AI provider %q is disabled by the platform administrator", credential.Provider)
 				}
-				if strings.TrimSpace(credential.APIKey) == "" {
+				if !credentialUsable(credential) {
 					return nil, errors.New("active AI provider key unavailable")
 				}
-				return llm.NewClientForProvider(credential.Provider, credential.APIKey, credential.Model)
+				return clientFromCredential(credential, credential.Model)
 			}
 			if listStore, ok := profiles.(aiProviderListLookupStore); ok {
 				providers, err := listStore.ListAIProviderIntegrations(ctx, profileID)
@@ -373,12 +398,8 @@ func ResolveAIFeatureClient(
 							continue
 						}
 						cred, configured, err := routeStore.GetAIProviderForProfile(ctx, profileID, route.Provider)
-						if err == nil && configured && strings.TrimSpace(cred.APIKey) != "" {
-							model := strings.TrimSpace(route.Model)
-							if model == "" {
-								model = cred.Model
-							}
-							return llm.NewClientForProvider(cred.Provider, cred.APIKey, model)
+						if err == nil && configured && credentialUsable(cred) {
+							return clientFromCredential(cred, route.Model)
 						}
 					}
 				}
@@ -387,8 +408,8 @@ func ResolveAIFeatureClient(
 						continue
 					}
 					cred, configured, err := routeStore.GetAIProviderForProfile(ctx, profileID, entry.Provider)
-					if err == nil && configured && strings.TrimSpace(cred.APIKey) != "" {
-						return llm.NewClientForProvider(cred.Provider, cred.APIKey, cred.Model)
+					if err == nil && configured && credentialUsable(cred) {
+						return clientFromCredential(cred, cred.Model)
 					}
 				}
 			}

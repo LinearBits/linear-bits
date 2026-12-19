@@ -134,11 +134,53 @@ func (h *Handler) resolveCatalog(ctx context.Context) (*Catalog, error) {
 			if data.Skills == nil {
 				data.Skills = []Skill{}
 			}
+			hydrateMissingStructuredDefaults(data)
 			return data, nil
 		}
 	}
 	// Fresh database bootstrap, before any content editor writes.
 	return loadEmbedded()
+}
+
+// hydrateMissingStructuredDefaults fills newly introduced structured fields
+// (interviewQuestions, resumeSignals, scaleProfile, incidentPlaybooks,
+// courseLinks) from the embedded catalog only when an existing database row
+// has not stored values yet, preserving all admin edits.
+func hydrateMissingStructuredDefaults(catalog *Catalog) {
+	if catalog == nil || len(catalog.Skills) == 0 {
+		return
+	}
+	embedded, err := loadEmbedded()
+	if err != nil || embedded == nil {
+		return
+	}
+	byID := make(map[string]*Skill, len(embedded.Skills))
+	for i := range embedded.Skills {
+		byID[embedded.Skills[i].ID] = &embedded.Skills[i]
+	}
+	for i := range catalog.Skills {
+		dst := &catalog.Skills[i]
+		src := byID[dst.ID]
+		if src == nil {
+			continue
+		}
+		if len(dst.InterviewQuestions) == 0 && len(src.InterviewQuestions) > 0 {
+			dst.InterviewQuestions = src.InterviewQuestions
+		}
+		if dst.ResumeSignals == nil && src.ResumeSignals != nil {
+			dst.ResumeSignals = src.ResumeSignals
+		}
+		if dst.ScaleProfile == nil && src.ScaleProfile != nil {
+			dst.ScaleProfile = src.ScaleProfile
+		}
+		if len(dst.IncidentPlaybooks) == 0 && len(src.IncidentPlaybooks) > 0 {
+			dst.IncidentPlaybooks = src.IncidentPlaybooks
+		}
+		if len(dst.CourseLinks) == 0 && len(src.CourseLinks) > 0 {
+			dst.CourseLinks = src.CourseLinks
+		}
+		dst.normalize()
+	}
 }
 
 func setCatalogNoStore(w http.ResponseWriter) {
@@ -393,10 +435,45 @@ func cloneSkill(src *Skill) *Skill {
 	out.WhenNot = append([]string(nil), src.WhenNot...)
 	out.Pitfalls = append([]Pitfall(nil), src.Pitfalls...)
 	out.InterviewAngles = append([]InterviewAngle(nil), src.InterviewAngles...)
+	if src.InterviewQuestions != nil {
+		out.InterviewQuestions = make([]CuratedInterviewQuestion, len(src.InterviewQuestions))
+		for i, q := range src.InterviewQuestions {
+			q.KeyPoints = append([]string(nil), q.KeyPoints...)
+			q.RedFlags = append([]string(nil), q.RedFlags...)
+			q.FollowUps = append([]string(nil), q.FollowUps...)
+			if q.Roles != nil {
+				q.Roles = append([]string(nil), q.Roles...)
+			}
+			out.InterviewQuestions[i] = q
+		}
+	}
+	if src.ResumeSignals != nil {
+		rs := *src.ResumeSignals
+		rs.TypicalRoles = append([]string(nil), rs.TypicalRoles...)
+		rs.StrongBulletPatterns = append([]string(nil), rs.StrongBulletPatterns...)
+		rs.WeakBulletFlags = append([]string(nil), rs.WeakBulletFlags...)
+		rs.VerificationHints = append([]string(nil), rs.VerificationHints...)
+		rs.ATSAliases = append([]string(nil), rs.ATSAliases...)
+		if rs.ExpertiseLevels != nil {
+			levels := make([]ExpertiseLevel, len(rs.ExpertiseLevels))
+			for i, lvl := range rs.ExpertiseLevels {
+				lvl.Signals = append([]string(nil), lvl.Signals...)
+				levels[i] = lvl
+			}
+			rs.ExpertiseLevels = levels
+		}
+		out.ResumeSignals = &rs
+	}
 	out.CheatSheet = append([]CheatSheetEntry(nil), src.CheatSheet...)
 	out.UsageExamples = append([]UsageExample(nil), src.UsageExamples...)
 	out.ReviewPoints = append([]ReviewPoint(nil), src.ReviewPoints...)
 	out.ProductionChecklist = append([]string(nil), src.ProductionChecklist...)
+	if src.ScaleProfile != nil {
+		sp := *src.ScaleProfile
+		out.ScaleProfile = &sp
+	}
+	out.IncidentPlaybooks = append([]IncidentPlaybook(nil), src.IncidentPlaybooks...)
+	out.CourseLinks = append([]CourseBridge(nil), src.CourseLinks...)
 	out.Related = append([]Relation(nil), src.Related...)
 	out.Metadata = append(json.RawMessage(nil), src.Metadata...)
 	out.normalize()

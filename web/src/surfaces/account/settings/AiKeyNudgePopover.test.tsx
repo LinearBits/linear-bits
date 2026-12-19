@@ -150,7 +150,7 @@ describe('AiKeyNudgePopover', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
     const keyInput = screen.getByLabelText(/^API Key$/i);
     fireEvent.change(keyInput, { target: { value: 'sk-ant-api03-test-key-1234567890' } });
-    expect(screen.getByText(/Detected Anthropic/i)).toBeTruthy();
+    expect(screen.getByText(/Detected Claude \(Anthropic\)/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Test & Connect/i }));
     await waitFor(() =>

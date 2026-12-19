@@ -14,12 +14,7 @@ import {
   type TechSkillsPayload,
 } from '@/content/techSkillsLive';
 import { enrichTechSkillWithAuthoredExtras } from '@/content/techSkillExtras';
-import type {
-  TechSkillCategoryDef,
-  TechSkillDef,
-  TechSkillKind,
-  TechSkillRelationKind,
-} from '@/content/techSkills.data';
+import type { TechSkillDef, TechSkillKind, TechSkillRelationKind } from '@/content/techSkills.data';
 import {
   decodeRoutePart,
   pagePath,
@@ -33,17 +28,15 @@ import { cn } from '@/lib/utils/cn';
 import { searchSkills } from './techSearch';
 import { TechSkillTree, type TechKindFilter } from './TechSkillTree';
 import { useTechReaderNavigation } from './useTechReaderNavigation';
-import {
-  TechHubModeBar,
-  TechHubToolPanel,
-  type EncyclopediaHubMode,
-} from './TechEncyclopediaTools';
-import { TechCommandGrid } from './TechCommandGrid';
+import { type EncyclopediaHubMode } from './TechEncyclopediaTools';
+import { EncyclopediaHubHome, groupByCategory } from './EncyclopediaHubHome';
 import { TechReaderToolbar } from './TechReaderToolbar';
 import { TechSkillDetail, useTechCopy } from './TechSkillDetail';
 import { TechStudyPackDrawer } from './TechStudyPackDrawer';
+import { TechCommandPalette } from './TechCommandPalette';
+import { useResumeSkillOverlay } from './useResumeSkillOverlay';
 import { normalizeTechSkillTab, type TechSkillTabId } from './techPrepModel';
-import { useTechPrepController, type TechPrepController } from './useTechPrepController';
+import { useTechPrepController } from './useTechPrepController';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './techEncyclopedia.css';
@@ -86,11 +79,16 @@ function apiToPayload(api: ApiTechSkillCatalog): TechSkillsPayload {
         whenNot: s.whenNot ?? [],
         pitfalls: s.pitfalls ?? [],
         interviewAngles: s.interviewAngles ?? [],
+        ...(s.interviewQuestions?.length ? { interviewQuestions: s.interviewQuestions } : {}),
+        ...(s.resumeSignals ? { resumeSignals: s.resumeSignals } : {}),
         cheatSheet: s.cheatSheet ?? [],
         docsUrl: webDocsUrl(s.docsUrl),
         usageExamples: s.usageExamples ?? [],
         reviewPoints: s.reviewPoints ?? [],
         productionChecklist: s.productionChecklist ?? [],
+        ...(s.scaleProfile ? { scaleProfile: s.scaleProfile } : {}),
+        ...(s.incidentPlaybooks?.length ? { incidentPlaybooks: s.incidentPlaybooks } : {}),
+        ...(s.courseLinks?.length ? { courseLinks: s.courseLinks } : {}),
         related: (s.related ?? []).map((r) => ({
           toId: r.toId,
           kind: r.kind as TechSkillRelationKind,
@@ -159,19 +157,70 @@ function detailDepth(): number {
   return typeof depth === 'number' && Number.isSafeInteger(depth) && depth > 0 ? depth : 0;
 }
 
+function readHubMode(): EncyclopediaHubMode {
+  if (typeof location === 'undefined') return 'browse';
+  const raw = new URLSearchParams(location.search).get('mode');
+  if (
+    raw === 'questions' ||
+    raw === 'compare' ||
+    raw === 'stacks' ||
+    raw === 'roadmaps' ||
+    raw === 'adr'
+  ) {
+    return raw;
+  }
+  return 'browse';
+}
+
+function readModeSkillsParam(): string[] {
+  if (typeof location === 'undefined') return [];
+  const raw = (new URLSearchParams(location.search).get('skills') ?? '').trim();
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+}
+
+function readFocusQuestionParam(): string | undefined {
+  if (typeof location === 'undefined') return undefined;
+  return (new URLSearchParams(location.search).get('question') ?? '').trim() || undefined;
+}
+
 export function TechEncyclopediaPage() {
   const { payload, catalogError, hydrating } = useTechSkillsCatalog();
   const { skills, categories } = payload;
   const controller = useTechPrepController();
+  const resumeOverlay = useResumeSkillOverlay(skills);
   const { copy } = useTechCopy();
   const [query, setQuery] = useState(readTechSearchQuery);
   const [kindFilter, setKindFilter] = useState<TechKindFilter>('all');
+  const [resumeLensActive, setResumeLensActive] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null | undefined>(readTechSkillId);
   const [activeTab, setActiveTab] = useState<TechSkillTabId>(readTechSkillTab);
+  const [hubMode, setHubMode] = useState<EncyclopediaHubMode>(readHubMode);
+  const [initialBankSkills, setInitialBankSkills] = useState<string[]>(readModeSkillsParam);
+  const [focusQuestionId, setFocusQuestionId] = useState<string | undefined>(
+    readFocusQuestionParam,
+  );
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [compactHub, setCompactHub] = useState(false);
   const [compactIndexFor, setCompactIndexFor] = useState<string>();
   const [studyPackOpen, setStudyPackOpen] = useState(false);
+  const resumeSkillIds = useMemo(
+    () => new Set(resumeOverlay.matchedBySkillId.keys()),
+    [resumeOverlay.matchedBySkillId],
+  );
+  const totalQuestions = useMemo(
+    () =>
+      skills.reduce(
+        (sum, s) => sum + (s.interviewQuestions?.length ?? s.interviewAngles?.length ?? 0),
+        0,
+      ),
+    [skills],
+  );
   const lastViewerScopeRef = useRef(controller.viewerScope);
   useEffect(() => {
     if (lastViewerScopeRef.current !== controller.viewerScope) {
@@ -227,9 +276,23 @@ export function TechEncyclopediaPage() {
   );
 
   useEffect(() => {
+    const onGlobalKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKey);
+    return () => window.removeEventListener('keydown', onGlobalKey);
+  }, []);
+
+  useEffect(() => {
     const sync = () => {
       setSelectedId(readTechSkillId());
       setActiveTab(readTechSkillTab());
+      setHubMode(readHubMode());
+      setInitialBankSkills(readModeSkillsParam());
+      setFocusQuestionId(readFocusQuestionParam());
       const nextQuery = readTechSearchQuery();
       setQuery((current) => (current.trim() === nextQuery ? current : nextQuery));
     };
@@ -242,10 +305,13 @@ export function TechEncyclopediaPage() {
   }, []);
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
-  const filtered = useMemo(
-    () => searchSkills(skills, query, kindFilter),
-    [skills, query, kindFilter],
-  );
+  const filtered = useMemo(() => {
+    const base = searchSkills(skills, query, kindFilter);
+    if (resumeLensActive && resumeSkillIds.size > 0) {
+      return base.filter((s) => resumeSkillIds.has(s.id));
+    }
+    return base;
+  }, [skills, query, kindFilter, resumeLensActive, resumeSkillIds]);
   const grouped = useMemo(() => groupByCategory(filtered, categories), [filtered, categories]);
 
   const readingOrder = useMemo(() => {
@@ -317,9 +383,39 @@ export function TechEncyclopediaPage() {
     }
   };
 
+  const openHubMode = useCallback((mode: EncyclopediaHubMode, filterSkills?: string[]) => {
+    setSelectedId(null);
+    setHubMode(mode);
+    setFocusQuestionId(undefined);
+    if (filterSkills) setInitialBankSkills(filterSkills);
+    if (typeof location === 'undefined') return;
+    const params = new URLSearchParams(searchWithoutShareParams(location.search));
+    params.delete('tab');
+    params.delete('question');
+    if (mode === 'browse') params.delete('mode');
+    else params.set('mode', mode);
+    if (filterSkills?.length) params.set('skills', filterSkills.join(','));
+    else if (mode !== 'questions') params.delete('skills');
+    const search = params.toString();
+    pushAppUrl(`${pagePath('tech')}${search ? `?${search}` : ''}`);
+  }, []);
+
+  const openQuestionInSkill = useCallback((skillId: string, questionId: string) => {
+    setCompactIndexFor(undefined);
+    setSelectedId(skillId);
+    setActiveTab('theory');
+    setFocusQuestionId(questionId);
+    const params = new URLSearchParams(location.search);
+    params.set('tab', 'theory');
+    params.set('question', questionId);
+    const search = params.toString();
+    pushAppUrl(`${pagePath('tech')}/${encodeURIComponent(skillId)}?${search}`);
+  }, []);
+
   const resetFilters = () => {
     updateQuery('');
     setKindFilter('all');
+    setResumeLensActive(false);
     searchRef.current?.focus?.();
   };
 
@@ -354,14 +450,22 @@ export function TechEncyclopediaPage() {
           </p>
         ) : null}
         <TechReaderToolbar
-          title="Full-Stack Hub"
+          title="Encyclopedia"
           skillSelected={Boolean(selected)}
           skillCount={skills.length}
           categoryCount={categories.length}
+          questionCount={totalQuestions}
           filteredSkillCount={filtered.length}
           compactReader={compactReader}
           railCollapsed={railCollapsed}
           studyPackCount={controller.studyPackItems.length}
+          resumeLensActive={resumeLensActive}
+          resumeMatchCount={resumeSkillIds.size}
+          resumes={resumeOverlay.resumes}
+          selectedResumeId={resumeOverlay.selectedResumeId}
+          onSelectResume={resumeOverlay.setSelectedResumeId}
+          onToggleResumeLens={() => setResumeLensActive((v) => !v)}
+          onOpenCommandPalette={() => setPaletteOpen(true)}
           onClearSelection={clearSelection}
           onShowIndex={() => (selected ? setCompactIndexFor(selected.id) : setCompactHub(false))}
           onShowReader={() => (selected ? setCompactIndexFor(undefined) : setCompactHub(true))}
@@ -390,6 +494,7 @@ export function TechEncyclopediaPage() {
             onSelect={select}
             onResetFilters={resetFilters}
             searchRef={searchRef}
+            resumeSkillIds={resumeSkillIds}
           />
           <div
             id="tech-skill-reader"
@@ -416,15 +521,26 @@ export function TechEncyclopediaPage() {
                     activeTab={activeTab}
                     onTabChange={updateTab}
                     controller={controller}
+                    resumeMatch={resumeOverlay.matchedBySkillId.get(selected.id)}
+                    focusQuestionId={focusQuestionId}
                     onSelectRelated={select}
+                    onOpenHubMode={(mode) => openHubMode(mode)}
                   />
                 ) : (
                   <EncyclopediaHubHome
                     skills={skills}
                     categories={categories}
+                    questionCount={totalQuestions}
+                    hubMode={hubMode}
+                    onHubModeChange={(next) => openHubMode(next)}
                     controller={controller}
+                    resumeMatches={resumeOverlay.matchedBySkillId}
+                    resumeSkillIds={resumeSkillIds}
+                    initialBankSkills={initialBankSkills}
+                    initialQuestionId={focusQuestionId}
                     onSelect={select}
                     onOpenStudyPack={() => setStudyPackOpen(true)}
+                    onOpenInterviewBank={(skillIds) => openHubMode('questions', skillIds)}
                   />
                 )}
               </div>
@@ -440,78 +556,15 @@ export function TechEncyclopediaPage() {
         onCopy={copy}
         onSelectSkill={select}
       />
-    </div>
-  );
-}
-
-/** Place a skill under every category it belongs to (not just the primary). */
-function groupByCategory(
-  skills: readonly TechSkillDef[],
-  categories: readonly TechSkillCategoryDef[],
-): { category: TechSkillCategoryDef | undefined; items: TechSkillDef[] }[] {
-  const byCat = new Map<string, TechSkillDef[]>();
-  const other: TechSkillDef[] = [];
-  const seenInCat = new Map<string, Set<string>>();
-  for (const s of skills) {
-    if (!s.categoryIds.length) {
-      other.push(s);
-      continue;
-    }
-    for (const cat of s.categoryIds) {
-      const seen = seenInCat.get(cat) ?? new Set<string>();
-      if (seen.has(s.id)) continue;
-      seen.add(s.id);
-      seenInCat.set(cat, seen);
-      const list = byCat.get(cat) ?? [];
-      list.push(s);
-      byCat.set(cat, list);
-    }
-  }
-  const out: { category: TechSkillCategoryDef | undefined; items: TechSkillDef[] }[] = [];
-  for (const category of categories) {
-    const items = byCat.get(category.id);
-    if (items && items.length) out.push({ category, items });
-  }
-  if (other.length) out.push({ category: undefined, items: other });
-  return out;
-}
-
-function EncyclopediaHubHome({
-  skills,
-  categories,
-  controller,
-  onSelect,
-  onOpenStudyPack,
-}: {
-  skills: readonly TechSkillDef[];
-  categories: readonly TechSkillCategoryDef[];
-  controller: TechPrepController;
-  onSelect: (id: string) => void;
-  onOpenStudyPack: () => void;
-}) {
-  const [hubMode, setHubMode] = useState<EncyclopediaHubMode>('browse');
-  const { copied, copy } = useTechCopy();
-
-  return (
-    <div className="w-full">
-      <TechHubModeBar mode={hubMode} onModeChange={setHubMode} />
-      {hubMode !== 'browse' ? (
-        <TechHubToolPanel
-          mode={hubMode}
-          skills={skills}
-          onSelectSkill={onSelect}
-          onCopyText={copy}
-          copied={copied}
-        />
-      ) : (
-        <TechCommandGrid
-          skills={skills}
-          categories={categories}
-          controller={controller}
-          onSelectSkill={onSelect}
-          onOpenStudyPack={onOpenStudyPack}
-        />
-      )}
+      <TechCommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        skills={skills}
+        resumeSkillIds={resumeSkillIds}
+        onSelectSkill={select}
+        onOpenQuestion={openQuestionInSkill}
+        onSwitchMode={(mode) => openHubMode(mode)}
+      />
     </div>
   );
 }

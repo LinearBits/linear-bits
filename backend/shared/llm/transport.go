@@ -166,7 +166,7 @@ func (c *Client) doPost(ctx context.Context, url string, body []byte) ([]byte, e
 		if c.provider == "anthropic" {
 			req.Header.Set("x-api-key", c.apiKey)
 			req.Header.Set("anthropic-version", "2023-06-01")
-		} else {
+		} else if c.apiKey != "" {
 			req.Header.Set("Authorization", "Bearer "+c.apiKey)
 		}
 

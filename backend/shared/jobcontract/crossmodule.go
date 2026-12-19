@@ -125,30 +125,92 @@ type SkillRelation struct {
 	Kind string `json:"kind"`
 }
 
+// SkillScaleProfile summarizes a technology's operational envelope.
+type SkillScaleProfile struct {
+	LatencyTier     string `json:"latencyTier"`
+	OpsComplexity   string `json:"opsComplexity"`
+	LearningCurve   string `json:"learningCurve"`
+	Maturity        string `json:"maturity"`
+	BestForWorkload string `json:"bestForWorkload"`
+}
+
+// SkillIncidentPlaybook documents a production symptom, root cause, and mitigation.
+type SkillIncidentPlaybook struct {
+	Symptom    string `json:"symptom"`
+	RootCause  string `json:"rootCause"`
+	Mitigation string `json:"mitigation"`
+}
+
+// SkillCourseBridge links a skill to a hands-on LinearBits course map.
+type SkillCourseBridge struct {
+	CourseSlug string `json:"courseSlug"`
+	Title      string `json:"title"`
+	Path       string `json:"path"`
+	Focus      string `json:"focus"`
+}
+
+// SkillCuratedQuestion is a structured multi-tier interview question stored on a skill.
+type SkillCuratedQuestion struct {
+	ID            string   `json:"id"`
+	Kind          string   `json:"kind"`
+	Difficulty    string   `json:"difficulty"`
+	Question      string   `json:"question"`
+	WhyAsked      string   `json:"whyAsked"`
+	KeyPoints     []string `json:"keyPoints"`
+	ConciseAnswer string   `json:"conciseAnswer"`
+	DeepAnswer    string   `json:"deepAnswer"`
+	RedFlags      []string `json:"redFlags"`
+	FollowUps     []string `json:"followUps"`
+	Roles         []string `json:"roles,omitempty"`
+	Source        string   `json:"source"`
+}
+
+// SkillExpertiseLevel groups resume/interview expertise signals by seniority tier.
+type SkillExpertiseLevel struct {
+	Level   string   `json:"level"`
+	Signals []string `json:"signals"`
+}
+
+// SkillResumeSignals backs resume hover cards and Resume Signals tabs.
+type SkillResumeSignals struct {
+	CanonicalCategory    string                `json:"canonicalCategory"`
+	TypicalRoles         []string              `json:"typicalRoles"`
+	ExpertiseLevels      []SkillExpertiseLevel `json:"expertiseLevels"`
+	StrongBulletPatterns []string              `json:"strongBulletPatterns"`
+	WeakBulletFlags      []string              `json:"weakBulletFlags"`
+	VerificationHints    []string              `json:"verificationHints"`
+	ATSAliases           []string              `json:"atsAliases"`
+}
+
 // Skill is a Tech Encyclopedia knowledge-base entry mirrored across the Jobs boundary.
 type Skill struct {
-	ID                  string                 `json:"id"`
-	Name                string                 `json:"name"`
-	LexiconName         string                 `json:"lexiconName"`
-	Kind                string                 `json:"kind"`
-	CategoryIDs         []string               `json:"categoryIds"`
-	Aliases             []string               `json:"aliases"`
-	Summary             string                 `json:"summary"`
-	Description         string                 `json:"description"`
-	WhenToUse           []string               `json:"whenToUse"`
-	WhenNot             []string               `json:"whenNot"`
-	Pitfalls            []SkillPitfall         `json:"pitfalls"`
-	InterviewAngles     []SkillInterviewAngle  `json:"interviewAngles"`
-	CheatSheet          []SkillCheatSheetEntry `json:"cheatSheet"`
-	DocsURL             string                 `json:"docsUrl"`
-	UsageExamples       []SkillUsageExample    `json:"usageExamples"`
-	ReviewPoints        []SkillReviewPoint     `json:"reviewPoints"`
-	ProductionChecklist []string               `json:"productionChecklist"`
-	Related             []SkillRelation        `json:"related"`
-	Icon                string                 `json:"icon"`
-	SortOrder           int                    `json:"sortOrder"`
-	Metadata            json.RawMessage        `json:"metadata"`
-	Archived            bool                   `json:"archived,omitempty"`
+	ID                  string                  `json:"id"`
+	Name                string                  `json:"name"`
+	LexiconName         string                  `json:"lexiconName"`
+	Kind                string                  `json:"kind"`
+	CategoryIDs         []string                `json:"categoryIds"`
+	Aliases             []string                `json:"aliases"`
+	Summary             string                  `json:"summary"`
+	Description         string                  `json:"description"`
+	WhenToUse           []string                `json:"whenToUse"`
+	WhenNot             []string                `json:"whenNot"`
+	Pitfalls            []SkillPitfall          `json:"pitfalls"`
+	InterviewAngles     []SkillInterviewAngle   `json:"interviewAngles"`
+	InterviewQuestions  []SkillCuratedQuestion  `json:"interviewQuestions,omitempty"`
+	ResumeSignals       *SkillResumeSignals     `json:"resumeSignals,omitempty"`
+	CheatSheet          []SkillCheatSheetEntry  `json:"cheatSheet"`
+	DocsURL             string                  `json:"docsUrl"`
+	UsageExamples       []SkillUsageExample     `json:"usageExamples"`
+	ReviewPoints        []SkillReviewPoint      `json:"reviewPoints"`
+	ProductionChecklist []string                `json:"productionChecklist"`
+	ScaleProfile        *SkillScaleProfile      `json:"scaleProfile,omitempty"`
+	IncidentPlaybooks   []SkillIncidentPlaybook `json:"incidentPlaybooks,omitempty"`
+	CourseLinks         []SkillCourseBridge     `json:"courseLinks,omitempty"`
+	Related             []SkillRelation         `json:"related"`
+	Icon                string                  `json:"icon"`
+	SortOrder           int                     `json:"sortOrder"`
+	Metadata            json.RawMessage         `json:"metadata"`
+	Archived            bool                    `json:"archived,omitempty"`
 }
 
 // ResumeSkillEvidence records where on a candidate's resume a matched skill appears.
@@ -163,17 +225,22 @@ type ResumeSkillEvidence struct {
 // SkillInterviewQuestion is a structured interview prep question grounded in the
 // Tech Encyclopedia and resume evidence.
 type SkillInterviewQuestion struct {
-	ID          string   `json:"id"`
-	SkillID     string   `json:"skillId"`
-	SkillName   string   `json:"skillName"`
-	Kind        string   `json:"kind"`
-	Difficulty  string   `json:"difficulty"`
-	Question    string   `json:"question"`
-	WhyAsked    string   `json:"whyAsked"`
-	ResumeHook  string   `json:"resumeHook,omitempty"`
-	KeyPoints   []string `json:"keyPoints"`
-	ModelAnswer string   `json:"modelAnswer"`
-	FollowUps   []string `json:"followUps"`
+	ID            string   `json:"id"`
+	SkillID       string   `json:"skillId"`
+	SkillName     string   `json:"skillName"`
+	Kind          string   `json:"kind"`
+	Difficulty    string   `json:"difficulty"`
+	Question      string   `json:"question"`
+	WhyAsked      string   `json:"whyAsked"`
+	ResumeHook    string   `json:"resumeHook,omitempty"`
+	KeyPoints     []string `json:"keyPoints"`
+	ModelAnswer   string   `json:"modelAnswer"`
+	ConciseAnswer string   `json:"conciseAnswer,omitempty"`
+	DeepAnswer    string   `json:"deepAnswer,omitempty"`
+	RedFlags      []string `json:"redFlags,omitempty"`
+	FollowUps     []string `json:"followUps"`
+	Roles         []string `json:"roles,omitempty"`
+	Source        string   `json:"source,omitempty"`
 }
 
 // ResumeSkillPrepItem pairs a matched Encyclopedia skill with resume provenance

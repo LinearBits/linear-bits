@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Lightbulb, RotateCcw } from 'lucide-react';
 import type { CourseStudyCalculator, CourseStudyCalculatorInput } from '@linearbits/sdk';
-import { Button, Callout, cn, Meter, Select, StatCard, TextInput } from '@linearbits/sdk/ui';
+import { Button, Callout, cn, SparkBar, StatCard, TextInput } from '@linearbits/sdk/ui';
+import { CalculatorChart } from './calculatorCharts';
 import { evaluateCalculator } from './calculators';
+import { FieldSelect } from './controls';
 import { formatNumber } from './format';
 import { CardGrid, ITEM_GAP } from './layout';
 import { StudyText } from './studyUi';
@@ -33,9 +36,12 @@ function CalculatorField({
   readonly value: number | string;
   readonly onChange: (value: number | string) => void;
 }) {
+  const fieldId = useId();
   if (input.kind === 'select') {
     return (
-      <Select
+      <FieldSelect
+        id={fieldId}
+        name={input.id}
         label={input.label}
         value={String(value)}
         options={input.options ?? []}
@@ -44,37 +50,54 @@ function CalculatorField({
     );
   }
   const unit = input.unit ? ` ${input.unit}` : '';
+  const displayVal = typeof value === 'number' ? formatNumber(value) : value;
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-ink2">
-      <span>
-        {input.label}
+    <label htmlFor={fieldId} className="flex flex-col gap-2 text-xs font-medium text-ink2">
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="min-w-0 leading-snug">{input.label}</span>
         {input.kind === 'range' ? (
-          <span className="ms-1 font-semibold tabular-nums text-ink">
-            {typeof value === 'number' ? formatNumber(value) : value}
+          <span className="shrink-0 rounded-md border border-edge/70 bg-panel px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-ink">
+            {displayVal}
             {unit}
           </span>
         ) : input.unit ? (
-          <span className="ms-1 text-ink3">({input.unit})</span>
+          <span className="shrink-0 text-[11px] text-ink3">({input.unit})</span>
         ) : null}
       </span>
       {input.kind === 'range' ? (
-        <input
-          type="range"
-          className="w-full accent-[var(--accent)]"
-          min={input.min}
-          max={input.max}
-          step={input.step}
-          value={value}
-          aria-valuetext={`${typeof value === 'number' ? formatNumber(value) : value}${unit}`}
-          onChange={(event) => onChange(clampInputValue(input, Number(event.target.value)))}
-        />
+        <div className="flex flex-col gap-1">
+          <input
+            id={fieldId}
+            name={input.id}
+            type="range"
+            className="h-2 w-full cursor-pointer accent-[var(--accent)]"
+            min={input.min}
+            max={input.max}
+            step={input.step}
+            value={value}
+            aria-valuetext={`${displayVal}${unit}`}
+            onChange={(event) => onChange(clampInputValue(input, Number(event.target.value)))}
+          />
+          {input.min !== undefined && input.max !== undefined ? (
+            <div
+              aria-hidden="true"
+              className="flex justify-between font-mono text-[10px] tabular-nums text-ink3"
+            >
+              <span>{formatNumber(input.min)}</span>
+              <span>{formatNumber(input.max)}</span>
+            </div>
+          ) : null}
+        </div>
       ) : (
         <TextInput
+          id={fieldId}
+          name={input.id}
           type="number"
           min={input.min}
           max={input.max}
           step={input.step}
           value={value}
+          className="h-9 bg-panel font-mono text-[13px] tabular-nums"
           onChange={(event) => onChange(event.target.value)}
           onBlur={() => onChange(clampInputValue(input, value))}
         />
@@ -83,7 +106,13 @@ function CalculatorField({
   );
 }
 
-export function CalculatorTool({ spec }: { readonly spec: CourseStudyCalculator }) {
+export function CalculatorTool({
+  spec,
+  hideSummary = false,
+}: {
+  readonly spec: CourseStudyCalculator;
+  readonly hideSummary?: boolean | undefined;
+}) {
   const [values, setValues] = useState<Readonly<Record<string, number | string>>>(() =>
     Object.fromEntries(spec.inputs.map((input) => [input.id, input.defaultValue])),
   );
@@ -94,67 +123,107 @@ export function CalculatorTool({ spec }: { readonly spec: CourseStudyCalculator 
     ]),
   );
   const { metrics, bars } = evaluateCalculator(spec.preset, clampedValues);
+  const hasChanges = spec.inputs.some((input) => values[input.id] !== input.defaultValue);
 
   return (
-    <div className={cn('flex flex-col', ITEM_GAP)}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-ink3">{spec.summary}</p>
-        <Button
-          size="xs"
-          variant="quiet"
-          onClick={() =>
-            setValues(Object.fromEntries(spec.inputs.map((input) => [input.id, input.defaultValue])))
-          }
-        >
-          Reset defaults
-        </Button>
-      </div>
-      <CardGrid min="12rem" fit>
-        {spec.inputs.map((input) => (
-          <CalculatorField
-            key={input.id}
-            input={input}
-            value={values[input.id] ?? input.defaultValue}
-            onChange={(value) => setValues({ ...values, [input.id]: value })}
-          />
-        ))}
-      </CardGrid>
-      {metrics.length ? (
-        <CardGrid min="10rem" fit>
-          {metrics.map((metric) => (
-            <StatCard
-              key={metric.label}
-              className="tabular-nums"
-              label={metric.label}
-              value={metric.value}
-              hint={metric.sub}
-            />
-          ))}
-        </CardGrid>
-      ) : (
-        <Callout tone="warn">
-          This version of the Workbench has no formula for “{spec.preset}”.
-        </Callout>
-      )}
-      {bars.length ? (
-        <div className="flex flex-col gap-2">
-          {bars.map((bar) => (
-            <div key={bar.label} className="flex flex-col gap-1">
-              <span className="text-xs text-ink2">{bar.label}</span>
-              <Meter value={bar.ratio} tone={bar.ok ? 'good' : 'bad'} label={bar.label} />
+    <div className="flex min-w-0 flex-col gap-5">
+      {!hideSummary ? <p className="max-w-[70ch] text-xs leading-relaxed text-ink3">{spec.summary}</p> : null}
+
+      <div className="grid min-w-0 gap-5 @3xl:grid-cols-[minmax(16rem,19.5rem)_minmax(0,1fr)]">
+        {/* Control well */}
+        <aside className="flex h-fit flex-col gap-4 rounded-xl border border-edge/80 bg-panel2/30 p-4">
+          <div className="flex items-center justify-between gap-2 border-b border-edge/60 pb-2.5">
+            <span className="text-xs font-semibold text-ink">Parameters</span>
+            <Button
+              size="xs"
+              variant="quiet"
+              disabled={!hasChanges}
+              onClick={() =>
+                setValues(
+                  Object.fromEntries(spec.inputs.map((input) => [input.id, input.defaultValue])),
+                )
+              }
+            >
+              <RotateCcw className="size-3" aria-hidden="true" />
+              Reset defaults
+            </Button>
+          </div>
+          <div className="flex flex-col gap-4">
+            {spec.inputs.map((input) => (
+              <CalculatorField
+                key={input.id}
+                input={input}
+                value={values[input.id] ?? input.defaultValue}
+                onChange={(value) => setValues({ ...values, [input.id]: value })}
+              />
+            ))}
+          </div>
+        </aside>
+
+        {/* Live telemetry output */}
+        <div className={cn('flex min-w-0 flex-col gap-4', ITEM_GAP)}>
+          {metrics.length ? (
+            <CardGrid min="11rem" fit>
+              {metrics.map((metric) => (
+                <StatCard
+                  key={metric.label}
+                  className={cn(
+                    'tabular-nums',
+                    metric.tone === 'good' && 'border-good/35 bg-[var(--tint-emerald-bg,var(--surface))]',
+                    metric.tone === 'warn' && 'border-warn/35 bg-[var(--tint-amber-bg,var(--surface))]',
+                    metric.tone === 'bad' && 'border-bad/35 bg-[var(--tint-coral-bg,var(--surface))]',
+                    metric.tone === 'accent' && 'border-[var(--accent)]/35',
+                  )}
+                  label={metric.label}
+                  value={metric.value}
+                  hint={metric.sub}
+                  tone={metric.tone ?? 'neutral'}
+                />
+              ))}
+            </CardGrid>
+          ) : (
+            <Callout tone="warn">
+              This version of the Workbench has no formula for “{spec.preset}”.
+            </Callout>
+          )}
+
+          <CalculatorChart preset={spec.preset} values={clampedValues} />
+
+          {bars.length && spec.preset !== 'complexity-budget' && spec.preset !== 'java-memory-layout' ? (
+            <div className="flex flex-col gap-3 rounded-xl border border-edge/80 bg-panel2/20 p-4">
+              <p className="text-xs font-semibold text-ink">Comparison breakdown</p>
+              <div className="flex flex-col gap-3">
+                {bars.map((bar) => (
+                  <SparkBar
+                    key={bar.label}
+                    value={bar.ratio}
+                    max={1}
+                    label={bar.label}
+                    valueLabel={bar.valueLabel ?? `${Math.round(bar.ratio * 100)}%`}
+                    tone={bar.tone ?? (bar.ok ? 'good' : 'bad')}
+                  />
+                ))}
+              </div>
             </div>
-          ))}
+          ) : null}
+
+          {spec.notes?.length ? (
+            <div className="flex flex-col gap-2 rounded-xl border border-edge/70 bg-panel2/20 p-4">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                <Lightbulb className="size-3.5 text-[var(--accent)]" aria-hidden="true" />
+                Engineering notes
+              </p>
+              <ul className="max-w-[72ch] list-disc space-y-1.5 ps-4 text-xs leading-relaxed text-ink2">
+                {spec.notes.map((note, index) => (
+                  <li key={index}>
+                    <StudyText text={note} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
-      ) : null}
-      {spec.notes?.length ? (
-        <ul className="list-disc ps-4 text-xs leading-relaxed text-ink2">
-          {spec.notes.map((note, index) => (
-            <li key={index}>
-              <StudyText text={note} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      </div>
     </div>
   );
 }

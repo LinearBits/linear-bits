@@ -180,7 +180,7 @@ describe('ProfileIntegrationsSection', () => {
     expect(screen.getByRole('heading', { name: 'Export storage' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Anthropic/ }));
-    fireEvent.change(screen.getByLabelText('Anthropic API key'), {
+    fireEvent.change(screen.getByLabelText('Claude (Anthropic) API key'), {
       target: { value: 'sk-ant-1' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Connect key' }));
@@ -193,7 +193,9 @@ describe('ProfileIntegrationsSection', () => {
       }),
     );
     expect(
-      await screen.findByText('Anthropic connected. Select Use for AI to run on this provider.'),
+      await screen.findByText(
+        'Claude (Anthropic) connected. Select Use for AI to run on this provider.',
+      ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Use for AI' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Use platform AI' })).toBeTruthy();
@@ -255,7 +257,7 @@ describe('ProfileIntegrationsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm remove' }));
     await waitFor(() => expect(api.disconnectAIProvider).toHaveBeenCalledWith('openai'));
     expect(
-      await screen.findByText('OpenAI key removed. Your own AI is no longer active.'),
+      await screen.findByText('ChatGPT (OpenAI) key removed. Your own AI is no longer active.'),
     ).toBeTruthy();
   });
 

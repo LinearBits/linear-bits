@@ -7,6 +7,7 @@ import {
   recordTechPrepAttempt,
   saveTechPrepProfile,
   saveTechPrepSkillState,
+  toggleTechPrepQuestion,
   type RecordTechPrepAttemptInput,
   type TechPrepMastery,
   type TechPrepProfile,
@@ -103,6 +104,9 @@ export interface TechPrepController {
   readonly setSkillMastery: (skillId: string, mastery: TechPrepMastery) => void;
   readonly toggleSkillStar: (skillId: string) => void;
   readonly saveSkillNotes: (skillId: string, notes: string) => void;
+  readonly practicedQuestionIds: ReadonlySet<string>;
+  readonly isQuestionPracticed: (skillId: string, questionId: string) => boolean;
+  readonly toggleQuestionPracticed: (skillId: string, questionId: string) => void;
   readonly toggleStudyPackItem: (item: TechStudyPackItem) => boolean;
   readonly removeStudyPackItem: (itemId: string) => void;
   readonly clearStudyPack: () => void;
@@ -228,13 +232,36 @@ export function useTechPrepController(): TechPrepController {
     [canSyncCloud, updateLocal],
   );
 
+  const practicedQuestionIds = useMemo(() => {
+    const out = new Set<string>();
+    for (const st of skillStateById.values()) {
+      for (const qid of st.practicedQuestionIds ?? []) {
+        if (qid) out.add(qid);
+      }
+    }
+    return out;
+  }, [skillStateById]);
+
+  const isQuestionPracticed = useCallback(
+    (skillId: string, questionId: string) => {
+      const st = skillStateById.get(skillId);
+      return Boolean(st?.practicedQuestionIds?.includes(questionId));
+    },
+    [skillStateById],
+  );
+
   const persistSkill = useCallback(
     (
       skillId: string,
       patch: Partial<
         Pick<
           TechPrepSkillState,
-          'mastery' | 'starred' | 'flashcardsReviewed' | 'incidentsSolved' | 'notes'
+          | 'mastery'
+          | 'starred'
+          | 'flashcardsReviewed'
+          | 'incidentsSolved'
+          | 'practicedQuestionIds'
+          | 'notes'
         >
       >,
     ) => {
@@ -245,6 +272,7 @@ export function useTechPrepController(): TechPrepController {
         starred: patch.starred ?? existing?.starred ?? false,
         flashcardsReviewed: patch.flashcardsReviewed ?? existing?.flashcardsReviewed ?? 0,
         incidentsSolved: patch.incidentsSolved ?? existing?.incidentsSolved ?? 0,
+        practicedQuestionIds: patch.practicedQuestionIds ?? existing?.practicedQuestionIds ?? [],
         notes: patch.notes ?? existing?.notes ?? '',
         updatedAt: new Date().toISOString(),
       };
@@ -268,8 +296,64 @@ export function useTechPrepController(): TechPrepController {
         starred: next.starred,
         flashcardsReviewed: next.flashcardsReviewed,
         incidentsSolved: next.incidentsSolved,
+        practicedQuestionIds: next.practicedQuestionIds ?? [],
         notes: next.notes,
       }).then((res) => {
+        if (!res.ok || !res.data) {
+          if (identity === currentAccountSession().identity) {
+            void invalidateAccountQueries(['learning', 'tech-prep']);
+          }
+          return;
+        }
+        const savedSkill = res.data.skill;
+        setAccountQueryData<TechPrepStatePayload>(identity, q, (prev) => {
+          const base = prev ?? EMPTY_SERVER_PAYLOAD;
+          const others = base.skills.filter((s) => s.skillId !== skillId);
+          return { ...base, skills: [savedSkill, ...others] };
+        });
+      });
+    },
+    [canSyncCloud, skillStateById, updateLocal],
+  );
+
+  const toggleQuestionPracticed = useCallback(
+    (skillId: string, questionId: string) => {
+      const existing = skillStateById.get(skillId);
+      const current = existing?.practicedQuestionIds ?? [];
+      const already = current.includes(questionId);
+      const nextPracticed = !already;
+      const nextIds = nextPracticed
+        ? [...current, questionId]
+        : current.filter((id) => id !== questionId);
+      const nextSkill: TechPrepSkillState = {
+        skillId,
+        mastery:
+          nextPracticed && (!existing || existing.mastery === 'not_started')
+            ? 'studying'
+            : (existing?.mastery ?? 'not_started'),
+        starred: existing?.starred ?? false,
+        flashcardsReviewed: existing?.flashcardsReviewed ?? 0,
+        incidentsSolved: existing?.incidentsSolved ?? 0,
+        practicedQuestionIds: nextIds,
+        notes: existing?.notes ?? '',
+        updatedAt: new Date().toISOString(),
+      };
+      if (!canSyncCloud) {
+        updateLocal((prev) => ({
+          ...prev,
+          skills: { ...prev.skills, [skillId]: nextSkill },
+        }));
+        return;
+      }
+      const identity = currentAccountSession().identity;
+      const q = techPrepStateQuery();
+      void cancelAccountQuery(identity, q);
+      setAccountQueryData<TechPrepStatePayload>(identity, q, (prev) => {
+        const base = prev ?? EMPTY_SERVER_PAYLOAD;
+        const others = base.skills.filter((s) => s.skillId !== skillId);
+        return { ...base, skills: [nextSkill, ...others] };
+      });
+      void toggleTechPrepQuestion({ skillId, questionId, practiced: nextPracticed }).then((res) => {
         if (!res.ok || !res.data) {
           if (identity === currentAccountSession().identity) {
             void invalidateAccountQueries(['learning', 'tech-prep']);
@@ -357,6 +441,7 @@ export function useTechPrepController(): TechPrepController {
           (prevSkill?.flashcardsReviewed ?? 0) + (input.mode === 'flashcard' ? input.total : 0),
         incidentsSolved:
           (prevSkill?.incidentsSolved ?? 0) + (input.mode === 'incident' ? input.score : 0),
+        practicedQuestionIds: prevSkill?.practicedQuestionIds ?? [],
         notes: prevSkill?.notes ?? '',
         updatedAt: now,
       });
@@ -444,6 +529,9 @@ export function useTechPrepController(): TechPrepController {
     setSkillMastery,
     toggleSkillStar,
     saveSkillNotes,
+    practicedQuestionIds,
+    isQuestionPracticed,
+    toggleQuestionPracticed,
     toggleStudyPackItem,
     removeStudyPackItem,
     clearStudyPack,

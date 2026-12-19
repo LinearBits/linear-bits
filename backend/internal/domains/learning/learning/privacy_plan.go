@@ -266,7 +266,7 @@ func PrivacyPlan() privacy.Plan {
 			{
 				Key: "tech_prep_skills", Table: "public.tech_prep_skill_state",
 				SQL: `select skill_id, mastery, starred, flashcards_reviewed, incidents_solved,
-		                     notes, updated_at
+		                     practiced_question_ids, notes, updated_at
 		                from public.tech_prep_skill_state where profile_id = $1
 		                order by updated_at desc`,
 			},

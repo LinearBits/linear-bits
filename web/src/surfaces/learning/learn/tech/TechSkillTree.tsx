@@ -62,6 +62,7 @@ export function TechSkillTree({
   onSelect,
   onResetFilters,
   searchRef,
+  resumeSkillIds,
   className,
 }: {
   groups: readonly TechTreeGroup[];
@@ -75,6 +76,7 @@ export function TechSkillTree({
   onSelect: (id: string) => void;
   onResetFilters: () => void;
   searchRef: RefObject<HTMLInputElement | null>;
+  resumeSkillIds?: ReadonlySet<string> | undefined;
   className?: string | undefined;
 }) {
   const treeRef = useRef<HTMLDivElement>(null);
@@ -354,6 +356,18 @@ export function TechSkillTree({
                       <span className="tech-tree__leaf-name">
                         <Highlight text={s.name} query={query} />
                       </span>
+                      {resumeSkillIds?.has(s.id) ? (
+                        <span
+                          className="tech-tree__resume-dot"
+                          title="Matched on your parsed resume"
+                          aria-label="On resume"
+                        />
+                      ) : null}
+                      {(s.interviewQuestions?.length ?? 0) > 0 ? (
+                        <span className="tech-tree__q-pill" aria-hidden>
+                          {s.interviewQuestions!.length}
+                        </span>
+                      ) : null}
                     </button>
                   </li>
                 ))}

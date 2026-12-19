@@ -418,9 +418,11 @@ export function CatalogItemGate({
   if (access.read && !requirePractice) {
     return (
       <PracticeAccessContext.Provider value={access}>
-        <div className="catalog-item-gate__read flex h-full min-h-0 w-full flex-1 flex-col gap-3">
+        <div className="catalog-item-gate__read flex h-full min-h-0 w-full flex-1 flex-col gap-3 overflow-hidden">
           <LockedRibbon title={item.title} />
-          {children}
+          <div className="catalog-item-gate__body relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+            {children}
+          </div>
         </div>
       </PracticeAccessContext.Provider>
     );

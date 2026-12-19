@@ -1,23 +1,19 @@
 import {
   Binary,
-  CheckCircle2,
-  Cpu,
+  Check,
   Gauge,
-  Hash,
-  Layers,
   OctagonAlert,
   Ruler,
   ShieldCheck,
-  Sigma,
   TriangleAlert,
-  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import type {
+  BoundCapacityCheckpoint,
   BoundCapacityStatus,
   BoundCategory,
   BoundLimitsAnalysis,
-} from '@/lib/problem/boundLimitsMeta';
+} from '@/lib/problem/boundLimitsFormat';
 import type { ProgrammingLanguage } from '@/lib/programmingLanguage';
 import { cn } from '@/lib/utils/cn';
 
@@ -34,24 +30,75 @@ export const CATEGORY_ICONS: Readonly<Record<BoundCategory, LucideIcon>> = {
   charset: Binary,
 };
 
-export function scaleCardIcon(category: BoundCategory, index: number): LucideIcon {
+export const CATEGORY_LABELS: Readonly<Record<BoundCategory, string>> = {
+  size: 'Size bound',
+  value: 'Value bound',
+  bitwidth: 'Bit-width',
+  charset: 'Charset',
+};
+
+/** Remove trailing parenthetical duplications like `(100K)`, `(2³¹−1)`, `(10B)`. */
+export function stripParens(text: string): string {
+  return text.replace(/\s*\([^)]*\)/g, '').trim();
+}
+
+/** Concise checkpoint peak value: `10⁵ (100K)` → `10⁵`, `9.22E18 (2⁶³−1)` → `9.22e18`. */
+function compactPeak(raw: string): string {
+  return stripParens(raw).replace(/E(\d)/g, 'e$1');
+}
+
+/** Concise checkpoint row label + minimal formula without broken nested parens. */
+function formatCheckpointMeta(
+  cp: BoundCapacityCheckpoint,
+  category: BoundCategory,
+): { label: string; formula: string } {
   if (category === 'size') {
-    if (index === 0) return Hash;
-    if (index === 1) return Cpu;
-    return Zap;
+    if (cp.id === 'single') return { label: 'Index', formula: '' };
+    if (cp.id === 'sum') {
+      if (/midpoint/i.test(cp.label)) return { label: 'Midpoint', formula: 'lo + hi' };
+      return { label: 'Sum', formula: 'n · val' };
+    }
+    if (/grid/i.test(cp.label)) return { label: 'Grid', formula: 'R × C' };
+    return { label: 'Pairs', formula: 'n²' };
   }
-  if (category === 'charset') {
-    if (index === 0) return Hash;
-    if (index === 1) return Layers;
-    return Binary;
+  if (category === 'value') {
+    if (cp.id === 'single') return { label: 'Single', formula: '' };
+    if (cp.id === 'sum') {
+      return {
+        label: /pair/i.test(cp.label) ? 'Pair sum' : 'Sum',
+        formula: /pair/i.test(cp.label) ? 'x + y' : 'n · val',
+      };
+    }
+    return { label: 'Product', formula: 'x · y' };
   }
-  if (index === 0) return Gauge;
-  if (index === 1) return Sigma;
-  return Layers;
+  if (category === 'bitwidth') {
+    if (cp.id === 'single') return { label: stripParens(cp.label), formula: '' };
+    if (cp.id === 'sum') {
+      return {
+        label: /unclamped/i.test(cp.label) ? 'a + b' : 'Add',
+        formula: /add/i.test(cp.label) ? '2M − 2' : '',
+      };
+    }
+    return {
+      label: /unclamped/i.test(cp.label) ? 'a × b' : 'Multiply',
+      formula: /mul/i.test(cp.label) ? '(M − 1)²' : '',
+    };
+  }
+  // charset
+  return { label: stripParens(cp.label), formula: '' };
+}
+
+function shortStatusLabel(status: BoundCapacityStatus, fullLabel: string): string {
+  if (status === 'safe-32') return '32b OK';
+  if (status === 'tight-32') {
+    return /−x/.test(fullLabel) ? '−x edge' : '32b tight';
+  }
+  if (status === 'needs-64') return '→ 64b';
+  return '→ BigInt';
 }
 
 function statusIconFor(status: BoundCapacityStatus): LucideIcon {
-  if (status === 'safe-32') return CheckCircle2;
+  if (status === 'safe-32') return Check;
   if (status === 'needs-bigint') return OctagonAlert;
   return TriangleAlert;
 }
@@ -170,22 +217,17 @@ export function BoundCapacityMeter({
       aria-label={`Integer bit-width capacity meter for ${analysis.subject}`}
     >
       <div className="problem-bound-meter__header">
-        <span className="problem-bound-meter__title">
-          <Ruler className="problem-bound-meter__title-icon" aria-hidden />
-          <span>Bit-Width & Overflow Scale</span>
-        </span>
-        <span className="problem-bound-meter__walls" aria-hidden>
-          <span>8b</span>
-          <span>16b</span>
-          <span className="problem-bound-meter__wall-tag--32">32b (2.15B)</span>
-          <span className="problem-bound-meter__wall-tag--64">64b (9.22E18)</span>
-        </span>
+        <span className="problem-bound-meter__title">Overflow scale</span>
       </div>
 
       <div className="problem-bound-meter__rows">
         {analysis.checkpoints.map((cp) => {
           const widthPct = bitPct(cp.bits);
           const StatusIcon = statusIconFor(cp.status);
+          const meta = formatCheckpointMeta(cp, analysis.category);
+          const peak = compactPeak(cp.peakFormatted);
+          const badge = shortStatusLabel(cp.status, cp.statusLabel);
+
           return (
             <div
               key={cp.id}
@@ -195,14 +237,18 @@ export function BoundCapacityMeter({
             >
               <div className="problem-bound-meter__row-meta">
                 <span className="problem-bound-meter__row-label">
-                  <span>{cp.label}</span>
-                  <span className="problem-bound-meter__row-formula">{cp.formula}</span>
+                  <span>{meta.label}</span>
+                  {meta.formula ? (
+                    <span className="problem-bound-meter__row-formula">{meta.formula}</span>
+                  ) : null}
                 </span>
                 <span className="problem-bound-meter__row-right">
-                  <span className="problem-bound-meter__peak">{cp.peakFormatted}</span>
+                  <span className="problem-bound-meter__peak">{peak}</span>
                   <span className="problem-bound-meter__status" data-status={cp.status}>
-                    <StatusIcon className="problem-bound-meter__status-icon" aria-hidden />
-                    <span>{cp.statusLabel}</span>
+                    {cp.status !== 'safe-32' ? (
+                      <StatusIcon className="problem-bound-meter__status-icon" aria-hidden />
+                    ) : null}
+                    <span>{badge}</span>
                   </span>
                 </span>
               </div>
@@ -249,20 +295,20 @@ export function BoundCapacityMeter({
           className="problem-bound-meter__axis-tick problem-bound-meter__axis-tick--32"
           style={{ left: `${pct32}%` }}
         >
-          32-bit (2³¹−1)
+          32b · 2.15B
         </span>
         <span
           className="problem-bound-meter__axis-tick problem-bound-meter__axis-tick--64"
           style={{ left: `${pct64}%` }}
         >
-          64-bit (2⁶³−1)
+          64b · 9.22e18
         </span>
       </div>
 
       {reg ? (
         <div className="problem-bound-register" data-testid="bound-charset-register">
           <div className="problem-bound-register__meta">
-            <span>Bitmask / Fixed-Slot Register</span>
+            <span>Bitmask register</span>
             <span>{reg.slotLabel}</span>
           </div>
           <div className="problem-bound-register__cells" role="img" aria-label={reg.slotLabel}>
