@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryHouseIcon } from './HeaderWayfindingIcons';
 import { HeaderSplitNav } from './HeaderSplitNav';
 import type { NavItem } from './navItems';
@@ -23,6 +23,10 @@ const item: NavItem = {
 };
 
 describe('HeaderSplitNav', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('moves focus into the menu when the caret opens it from the keyboard', async () => {
     render(<HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />);
     const caret = screen.getByRole('button', { name: 'More Interviews pages' });
@@ -38,5 +42,72 @@ describe('HeaderSplitNav', () => {
     fireEvent.click(caret);
     await screen.findAllByRole('menuitem');
     expect(document.activeElement).toBe(caret);
+  });
+
+  it('expands on mouse hover and stays open when moving into the panel', () => {
+    vi.useFakeTimers();
+    const { container } = render(
+      <HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />,
+    );
+    const shell = container.querySelector('.app-header-split-nav')!;
+
+    fireEvent.pointerEnter(shell, { pointerType: 'mouse' });
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    const menu = screen.getByRole('menu', { name: 'More Interviews pages' });
+    expect(menu).toBeTruthy();
+
+    fireEvent.pointerLeave(shell, { pointerType: 'mouse' });
+    fireEvent.pointerEnter(menu, { pointerType: 'mouse' });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.getByRole('menu', { name: 'More Interviews pages' })).toBeTruthy();
+
+    fireEvent.pointerLeave(menu, { pointerType: 'mouse' });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('pins a hover-opened menu open when the caret is clicked', () => {
+    vi.useFakeTimers();
+    const { container } = render(
+      <HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />,
+    );
+    const shell = container.querySelector('.app-header-split-nav')!;
+    const caret = screen.getByRole('button', { name: 'More Interviews pages' });
+
+    fireEvent.pointerEnter(shell, { pointerType: 'mouse' });
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(screen.getByRole('menu')).toBeTruthy();
+
+    fireEvent.click(caret);
+    fireEvent.pointerLeave(shell, { pointerType: 'mouse' });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.getByRole('menu')).toBeTruthy();
+
+    fireEvent.click(caret);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('ignores touch pointer enter so taps rely on click', () => {
+    vi.useFakeTimers();
+    const { container } = render(
+      <HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />,
+    );
+    const shell = container.querySelector('.app-header-split-nav')!;
+
+    fireEvent.pointerEnter(shell, { pointerType: 'touch' });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

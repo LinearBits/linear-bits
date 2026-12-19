@@ -15,7 +15,9 @@ export function HeaderSplitNav({ item, trigger }: { item: NavItem; trigger: Reac
   const {
     open,
     close,
-    openMenu,
+    onCaretClick,
+    onHoverEnter,
+    onHoverLeave,
     shellRef,
     caretRef,
     panelRef,
@@ -35,6 +37,8 @@ export function HeaderSplitNav({ item, trigger }: { item: NavItem; trigger: Reac
       data-family-active={item.active || menuActive ? '' : undefined}
       ref={shellRef}
       onBlur={onMenuBlur}
+      onPointerEnter={onHoverEnter}
+      onPointerLeave={onHoverLeave}
     >
       {trigger}
       <span className="app-header-split-nav__divider" aria-hidden />
@@ -46,7 +50,7 @@ export function HeaderSplitNav({ item, trigger }: { item: NavItem; trigger: Reac
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        onClick={() => (open ? close() : openMenu(0))}
+        onClick={onCaretClick}
         onKeyDown={onCaretKeyDown}
       >
         <ChevronDown className="app-header-split-nav__caret-icon" aria-hidden />
@@ -60,6 +64,8 @@ export function HeaderSplitNav({ item, trigger }: { item: NavItem; trigger: Reac
         className="app-header-memory-menu"
         style={panelStyle}
         onKeyDown={onMenuKeyDown}
+        onPointerEnter={onHoverEnter}
+        onPointerLeave={onHoverLeave}
       >
         {menu.map((entry, index) => {
           const Icon = entry.icon;

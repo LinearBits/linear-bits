@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { BookOpen, BriefcaseBusiness, Check, ChevronDown, Layers, Shield } from 'lucide-react';
 import { BrandWordmark } from './BrandLogo';
 import { EagleMark } from './EagleMark';
@@ -33,6 +33,9 @@ const MODES = [
   },
 ] as const;
 
+const HOVER_OPEN_DELAY_MS = 80;
+const HOVER_CLOSE_DELAY_MS = 150;
+
 export function ModeSwitcher({
   mode,
   showErp = false,
@@ -53,10 +56,28 @@ export function ModeSwitcher({
   >(null);
   const [open, setOpen] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const loadMenu = () => {
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const openedByHoverRef = useRef(false);
+
+  const clearTimers = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearTimers, [clearTimers]);
+
+  const loadMenu = useCallback((fromHover = false) => {
     setLoadFailed(false);
     void import('@radix-ui/react-dropdown-menu')
       .then((menu) => {
+        openedByHoverRef.current = fromHover;
         setDropdownMenu(menu);
         setOpen(true);
       })
@@ -64,7 +85,60 @@ export function ModeSwitcher({
         console.error('Unable to load workspace menu', error);
         setLoadFailed(true);
       });
-  };
+  }, []);
+
+  const onHoverEnter = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      if (event.pointerType === 'touch') return;
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      if (open || openTimerRef.current !== null) return;
+      openTimerRef.current = window.setTimeout(() => {
+        openTimerRef.current = null;
+        if (!DropdownMenu) {
+          loadMenu(true);
+          return;
+        }
+        openedByHoverRef.current = true;
+        setOpen(true);
+      }, HOVER_OPEN_DELAY_MS);
+    },
+    [DropdownMenu, loadMenu, open],
+  );
+
+  const onHoverLeave = useCallback((event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType === 'touch') return;
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (!openedByHoverRef.current) return;
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      openedByHoverRef.current = false;
+      setOpen(false);
+    }, HOVER_CLOSE_DELAY_MS);
+  }, []);
+
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      clearTimers();
+      if (!next) {
+        openedByHoverRef.current = false;
+        setOpen(false);
+        return;
+      }
+      openedByHoverRef.current = false;
+      setOpen(true);
+    },
+    [clearTimers],
+  );
+
   const trigger = (
     <button
       type="button"
@@ -74,14 +148,26 @@ export function ModeSwitcher({
       aria-label={`Switch mode, current: ${MODES.find((entry) => entry.id === mode)?.name}${loadFailed ? ' (menu failed to load, click to retry)' : ''}`}
       aria-haspopup="menu"
       aria-expanded={open}
-      onClick={DropdownMenu ? undefined : loadMenu}
+      onPointerEnter={onHoverEnter}
+      onPointerLeave={onHoverLeave}
+      onClick={
+        DropdownMenu
+          ? (event) => {
+              clearTimers();
+              if (open && openedByHoverRef.current) {
+                event.preventDefault();
+                openedByHoverRef.current = false;
+              }
+            }
+          : () => loadMenu(false)
+      }
       onKeyDown={
         DropdownMenu
           ? undefined
           : (event) => {
               if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
-                loadMenu();
+                loadMenu(false);
               }
             }
       }
@@ -98,7 +184,7 @@ export function ModeSwitcher({
   );
   if (!DropdownMenu) return trigger;
   return (
-    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
+    <DropdownMenu.Root open={open} onOpenChange={handleOpenChange} modal={false}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -106,6 +192,8 @@ export function ModeSwitcher({
           align="start"
           sideOffset={8}
           collisionPadding={12}
+          onPointerEnter={onHoverEnter}
+          onPointerLeave={onHoverLeave}
         >
           <DropdownMenu.Label className="mode-switcher__label">Switch workspace</DropdownMenu.Label>
           {MODES.filter(

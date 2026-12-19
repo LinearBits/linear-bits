@@ -26,7 +26,9 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
   const {
     open,
     close,
-    openMenu,
+    onCaretClick,
+    onHoverEnter,
+    onHoverLeave,
     shellRef,
     caretRef,
     panelRef,
@@ -50,7 +52,7 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
       data-skin="memory"
       data-active={item.active || item.activeArea ? '' : undefined}
       aria-label={item.planLocked ? `${item.label}${PRO_LOCK_SR_SUFFIX}` : item.label}
-      title={item.label}
+      title={open ? undefined : iconOnly ? item.label : undefined}
       aria-current={item.active ? 'page' : undefined}
     >
       <span
@@ -73,6 +75,8 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
       className="app-header-memory-nav"
       ref={shellRef}
       onBlur={onMenuBlur}
+      onPointerEnter={onHoverEnter}
+      onPointerLeave={onHoverLeave}
       // The pass reads as "you are somewhere in Memory" while a companion page
       // is open, even though the House button itself is not the current page.
       data-family-active={familyActive ? '' : undefined}
@@ -89,7 +93,7 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        onClick={() => (open ? close() : openMenu(0))}
+        onClick={onCaretClick}
         onKeyDown={onCaretKeyDown}
       >
         <ChevronDown className="app-header-memory-nav__caret-icon" aria-hidden />
@@ -103,6 +107,8 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
         className="app-header-memory-menu"
         style={panelStyle}
         onKeyDown={onMenuKeyDown}
+        onPointerEnter={onHoverEnter}
+        onPointerLeave={onHoverLeave}
       >
         {menu.map((entry, index) => {
           const Icon = entry.icon;

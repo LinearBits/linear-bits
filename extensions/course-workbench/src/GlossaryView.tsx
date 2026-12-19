@@ -170,9 +170,10 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
     if (glossary.status !== 'ready') return [];
     const counts = new Map<string, { label: string; count: number }>();
     for (const term of glossary.data) {
-      const existing = counts.get(term.topicId);
+      const key = normalizeName(term.topicTitle);
+      const existing = counts.get(key);
       if (existing) existing.count += 1;
-      else counts.set(term.topicId, { label: term.topicTitle, count: 1 });
+      else counts.set(key, { label: term.topicTitle, count: 1 });
     }
     return [...counts.entries()].map(([value, meta]) => ({ value, label: meta.label, count: meta.count }));
   }, [glossary]);
@@ -180,7 +181,9 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
   const terms = useMemo(() => {
     if (glossary.status !== 'ready') return [];
     const filtered = filterTerms(glossary.data, searchedFor);
-    return topicFilter === ALL ? filtered : filtered.filter((term) => term.topicId === topicFilter);
+    return topicFilter === ALL
+      ? filtered
+      : filtered.filter((term) => normalizeName(term.topicTitle) === topicFilter);
   }, [glossary, searchedFor, topicFilter]);
 
   const topics = useMemo(() => (byTopic ? groupByTopic(terms) : null), [byTopic, terms]);
@@ -193,7 +196,12 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
   const headerNode = (total?: number) => (
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-edge/80 px-4 py-3.5 sm:px-5">
       <div className="min-w-0 space-y-0.5">
-        <CardHeading className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+        <CardHeading
+          className={cn(
+            'font-semibold leading-snug tracking-[-0.015em] text-ink',
+            onModulePage ? 'text-[17px]' : 'text-[15px]',
+          )}
+        >
           Glossary
         </CardHeading>
         <p className="max-w-[74ch] text-xs leading-relaxed text-ink3">

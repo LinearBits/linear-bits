@@ -112,7 +112,7 @@ function CalculusChart({ values }: { readonly values: CalculatorValues }) {
         <>
           <LegendItem color="var(--text)" label="f(x)" />
           <LegendItem color="var(--good)" label="Tangent f'(x₀)" />
-          <LegendItem color="var(--accent)" label="Secant Δy/Δx" dashed />
+          <LegendItem color="var(--tint-coral,var(--bad))" label="Secant Δy/Δx" dashed />
         </>
       }
     >
@@ -168,9 +168,9 @@ function CalculusChart({ values }: { readonly values: CalculatorValues }) {
               y1={sy(y0)}
               x2={sx(x1)}
               y2={sy(y1)}
-              stroke="var(--accent)"
-              strokeWidth={1.7}
-              strokeDasharray="5 3"
+              stroke="var(--tint-coral,var(--bad))"
+              strokeWidth={1.9}
+              strokeDasharray="6 3"
             />
           ) : null}
           {/* Curve */}
@@ -179,7 +179,7 @@ function CalculusChart({ values }: { readonly values: CalculatorValues }) {
         {/* Points */}
         <circle cx={sx(x0)} cy={sy(y0)} r={4.5} fill="var(--good)" stroke="var(--code-bg,var(--bg))" strokeWidth={1.8} />
         {Math.abs(x1 - x0) > 1e-4 ? (
-          <circle cx={sx(x1)} cy={sy(y1)} r={4} fill="var(--accent)" stroke="var(--code-bg,var(--bg))" strokeWidth={1.8} />
+          <circle cx={sx(x1)} cy={sy(y1)} r={4.5} fill="var(--tint-coral,var(--bad))" stroke="var(--code-bg,var(--bg))" strokeWidth={1.8} />
         ) : null}
         {/* Axis labels */}
         {[0, 1, 2].map((tick) => (
@@ -345,6 +345,9 @@ function ComplexityBudgetChart({ values }: { readonly values: CalculatorValues }
             </div>
           );
         })}
+        <p className="pt-1 text-[10.5px] text-ink3">
+          Exponential O(2^N) is omitted from the log chart because it exceeds the scale ceiling beyond N = 40.
+        </p>
       </div>
     </ChartFrame>
   );
@@ -371,9 +374,9 @@ function JavaMemoryChart({ values }: { readonly values: CalculatorValues }) {
       title={`HotSpot heap anatomy (${formatNumber(count)} ints)`}
       legend={
         <>
-          <LegendItem color="var(--bad)" label="Object / node headers" />
-          <LegendItem color="var(--warn)" label="Reference slots" />
           <LegendItem color="var(--good)" label="Int payload" />
+          <LegendItem color="var(--warn)" label="Reference slots" />
+          <LegendItem color="var(--bad)" label="Object / node headers" />
         </>
       }
     >
@@ -404,6 +407,9 @@ function JavaMemoryChart({ values }: { readonly values: CalculatorValues }) {
             </div>
           );
         })}
+        <p className="pt-1 text-[10.5px] text-ink3">
+          Exponential O(2^N) is omitted from the log chart because it exceeds the scale ceiling beyond N = 40.
+        </p>
       </div>
     </ChartFrame>
   );

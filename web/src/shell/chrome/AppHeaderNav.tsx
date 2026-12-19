@@ -32,7 +32,7 @@ function NavPill({ item, split = false }: { item: NavItem; split?: boolean }) {
     'data-skin': item.skin,
     'aria-current': item.active ? ('page' as const) : undefined,
     'aria-label': item.label,
-    title: item.planLocked ? `${item.label} — Pro` : item.label,
+    title: item.planLocked ? `${item.label} — Pro` : compact ? item.label : undefined,
     onMouseEnter: () => item.onWarm?.(),
     onFocus: () => item.onWarm?.(),
   };

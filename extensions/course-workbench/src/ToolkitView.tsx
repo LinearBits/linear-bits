@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useId, useMemo, useRef, useState, type ReactElement } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -171,7 +171,7 @@ function ToolRail({
       className={cn(
         'hidden flex-col gap-4 self-start border-e border-edge/70 bg-panel2/18 p-3 @3xl:sticky @3xl:flex',
         onModulePage
-          ? '@3xl:top-[6.75rem] @3xl:max-h-[calc(100dvh-7.5rem)] @3xl:overflow-y-auto'
+          ? '@3xl:top-[6.25rem] @3xl:max-h-[calc(100dvh-7rem)] @3xl:overflow-y-auto @3xl:rounded-es-2xl'
           : '@3xl:top-0',
       )}
     >
@@ -240,10 +240,15 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
   const KitHeading = `h${headingLevel}` as const;
   const StageHeading = `h${useHeadingLevel(4)}` as const;
 
+  const sectionRef = useRef<HTMLElement>(null);
   const selectTool = useCallback(
     (key: string) => {
       setToolKey(key);
       if (onModulePage) replaceUrlParams({ tool: key });
+      const scroller = sectionRef.current?.closest('.overflow-y-auto');
+      if (scroller && scroller.scrollTop > 120) {
+        scroller.scrollTo({ top: 0, behavior: 'auto' });
+      }
     },
     [onModulePage],
   );
@@ -253,17 +258,23 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
 
   return (
     <section
+      ref={sectionRef}
       className={cn(
-        'min-w-0 overflow-hidden border border-edge bg-panel text-ink',
+        'min-w-0 overflow-x-clip border border-edge bg-panel text-ink',
         onModulePage ? 'rounded-2xl shadow-xs' : 'rounded-xl',
       )}
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-edge/80 px-4 py-3.5 sm:px-5">
-        <div className="min-w-0 space-y-0.5">
-          <KitHeading className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <KitHeading
+            className={cn(
+              'font-semibold leading-snug tracking-[-0.015em] text-ink',
+              onModulePage ? 'text-[17px]' : 'text-[15px]',
+            )}
+          >
             {toolkit.title}
           </KitHeading>
-          <p className="max-w-[76ch] text-xs leading-relaxed text-ink3">{toolkit.subtitle}</p>
+          <p className="max-w-[96ch] text-xs leading-relaxed text-ink3">{toolkit.subtitle}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Badge className="tabular-nums">{countOf(tools.length, 'tool')}</Badge>
@@ -328,7 +339,12 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
                     </span>
                   </div>
                 ) : null}
-                <StageHeading className="text-balance text-lg font-semibold leading-snug tracking-[-0.015em] text-ink @2xl:text-[1.25rem]">
+                <StageHeading
+                  className={cn(
+                    'text-balance font-semibold leading-snug tracking-[-0.015em] text-ink',
+                    onModulePage ? 'text-[16px]' : 'text-[15px]',
+                  )}
+                >
                   {current.title}
                 </StageHeading>
                 {current.summary ? (

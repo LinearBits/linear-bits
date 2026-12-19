@@ -62,7 +62,12 @@ export function FlashcardsView({ kit }: { readonly kit: CourseStudyKitInfo }) {
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-edge/80 px-4 py-3.5 sm:px-5">
         <div className="min-w-0 space-y-0.5">
-          <Heading className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+          <Heading
+            className={cn(
+              'font-semibold leading-snug tracking-[-0.015em] text-ink',
+              onModulePage ? 'text-[17px]' : 'text-[15px]',
+            )}
+          >
             Flashcards
           </Heading>
           <p className="max-w-[74ch] text-xs leading-relaxed text-ink3">

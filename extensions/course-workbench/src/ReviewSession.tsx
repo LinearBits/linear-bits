@@ -6,7 +6,6 @@ import {
   Button,
   EmptyState,
   Meter,
-  SegmentedBarSvg,
   SuccessCheck,
 } from '@linearbits/sdk/ui';
 import { usePageKeys } from './controls';
@@ -205,34 +204,59 @@ export function ReviewSession({
           {ids.length > 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-ink3">
               <div className="flex flex-wrap items-center gap-2.5 tabular-nums">
-                <span className="inline-flex items-center gap-1">
-                  <span className="size-2 rounded-full bg-edge" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-ink3/55" aria-hidden="true" />
                   New {formatNumber(unseen)}
                 </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-warn" aria-hidden="true" />
                   Learning {formatNumber((boxCounts[0] ?? 0) + (boxCounts[1] ?? 0))}
                 </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
                   Reviewing {formatNumber((boxCounts[2] ?? 0) + (boxCounts[3] ?? 0))}
                 </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-good" aria-hidden="true" />
                   Mastered {formatNumber((boxCounts[4] ?? 0) + (boxCounts[5] ?? 0))}
                 </span>
               </div>
-              <SegmentedBarSvg
-                width={108}
-                height={5}
-                title="Deck mastery distribution"
-                segments={[
-                  { value: unseen, tone: 'default', label: 'New' },
-                  { value: (boxCounts[0] ?? 0) + (boxCounts[1] ?? 0), tone: 'warn', label: 'Learning' },
-                  { value: (boxCounts[2] ?? 0) + (boxCounts[3] ?? 0), tone: 'accent', label: 'Reviewing' },
-                  { value: (boxCounts[4] ?? 0) + (boxCounts[5] ?? 0), tone: 'good', label: 'Mastered' },
-                ]}
-              />
+              <div
+                role="img"
+                aria-label="Deck mastery distribution"
+                className="flex h-1.5 w-28 overflow-hidden rounded-full bg-panel2"
+              >
+                {unseen > 0 ? (
+                  <div
+                    className="h-full bg-ink3/35"
+                    style={{ width: `${(unseen / ids.length) * 100}%` }}
+                  />
+                ) : null}
+                {(boxCounts[0] ?? 0) + (boxCounts[1] ?? 0) > 0 ? (
+                  <div
+                    className="h-full bg-warn"
+                    style={{
+                      width: `${(((boxCounts[0] ?? 0) + (boxCounts[1] ?? 0)) / ids.length) * 100}%`,
+                    }}
+                  />
+                ) : null}
+                {(boxCounts[2] ?? 0) + (boxCounts[3] ?? 0) > 0 ? (
+                  <div
+                    className="h-full bg-[var(--accent)]"
+                    style={{
+                      width: `${(((boxCounts[2] ?? 0) + (boxCounts[3] ?? 0)) / ids.length) * 100}%`,
+                    }}
+                  />
+                ) : null}
+                {(boxCounts[4] ?? 0) + (boxCounts[5] ?? 0) > 0 ? (
+                  <div
+                    className="h-full bg-good"
+                    style={{
+                      width: `${(((boxCounts[4] ?? 0) + (boxCounts[5] ?? 0)) / ids.length) * 100}%`,
+                    }}
+                  />
+                ) : null}
+              </div>
             </div>
           ) : null}
         </div>

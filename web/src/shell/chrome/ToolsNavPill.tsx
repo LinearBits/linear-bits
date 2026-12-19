@@ -32,7 +32,9 @@ export function ToolsNavPill({ item, iconOnly = false }: { item: NavItem; iconOn
   const {
     open,
     close,
-    openMenu,
+    onCaretClick,
+    onHoverEnter,
+    onHoverLeave,
     shellRef,
     caretRef,
     panelRef,
@@ -50,6 +52,8 @@ export function ToolsNavPill({ item, iconOnly = false }: { item: NavItem; iconOn
       data-open={open ? '' : undefined}
       ref={shellRef}
       onBlur={onMenuBlur}
+      onPointerEnter={onHoverEnter}
+      onPointerLeave={onHoverLeave}
     >
       <button
         ref={caretRef}
@@ -59,8 +63,7 @@ export function ToolsNavPill({ item, iconOnly = false }: { item: NavItem; iconOn
             item.onSelect();
             return;
           }
-          if (open) close();
-          else openMenu();
+          onCaretClick();
         }}
         onKeyDown={entries.length ? onCaretKeyDown : undefined}
         className={`app-header-nav__pill app-header-tools-pill ${
@@ -73,7 +76,7 @@ export function ToolsNavPill({ item, iconOnly = false }: { item: NavItem; iconOn
         aria-haspopup={entries.length ? 'menu' : undefined}
         aria-expanded={entries.length ? open : undefined}
         aria-controls={mounted && entries.length ? menuId : undefined}
-        title={item.label}
+        title={open ? undefined : iconOnly ? item.label : undefined}
       >
         <Icon className="app-header-nav__leading-icon h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {!iconOnly && <span className="app-header-nav__label">{item.label}</span>}
@@ -92,6 +95,8 @@ export function ToolsNavPill({ item, iconOnly = false }: { item: NavItem; iconOn
           id={menuId}
           aria-label={item.menuLabel ?? item.label}
           onKeyDown={onMenuKeyDown}
+          onPointerEnter={onHoverEnter}
+          onPointerLeave={onHoverLeave}
           className="app-header-tools-pill__menu"
           style={panelStyle}
         >

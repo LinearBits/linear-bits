@@ -34,8 +34,8 @@ type WorkbenchTab = (typeof TABS)[number]['id'];
 const TAB_ITEMS = TABS.map(({ id, label, icon: Icon }) => ({
   id,
   label: (
-    <span className="flex items-center gap-1.5">
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+    <span className="flex items-center gap-1 sm:gap-1.5">
+      <Icon className="hidden size-3.5 shrink-0 sm:inline-block" aria-hidden="true" />
       <span>{label}</span>
     </span>
   ),
@@ -145,16 +145,16 @@ export default function WorkbenchView() {
     return (
       <div className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-bg">
         <header className="sticky top-0 z-10 border-b border-edge bg-panel/95 backdrop-blur-md">
-          <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-2.5 px-4 pt-3 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-2 px-3 pt-2.5 sm:gap-2.5 sm:px-6 sm:pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="grid size-8 shrink-0 place-items-center rounded-lg border border-edge bg-panel2/80 text-[var(--accent)]"
+                  className="grid size-7 shrink-0 place-items-center rounded-lg border border-edge bg-panel2/80 text-[var(--accent)] sm:size-8"
                 >
                   <Cpu className="size-4" strokeWidth={2} />
                 </span>
-                <h1 className="truncate text-[17px] font-semibold tracking-[-0.02em] text-ink">
+                <h1 className="truncate text-[17px] font-semibold tracking-[-0.02em] text-ink sm:text-[19px]">
                   Course Workbench
                 </h1>
                 <span
@@ -167,7 +167,7 @@ export default function WorkbenchView() {
                   value={kit.id}
                   options={courseOptions}
                   onChange={(event) => selectKit(event.target.value)}
-                  wrapperClassName="w-48 sm:w-56"
+                  wrapperClassName="hidden w-56 sm:block"
                   className="h-8 bg-panel2/45 text-[13px]"
                 />
                 <Badge tone="neutral" className="hidden tabular-nums md:inline-flex">
@@ -178,17 +178,29 @@ export default function WorkbenchView() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-8"
+                  className="h-8 px-2.5 sm:px-3"
                   onClick={() => host.navigate(kit.path)}
                 >
                   <MapIcon className="size-3.5" aria-hidden="true" />
-                  <span>Course map</span>
+                  <span className="hidden sm:inline">Course map</span>
+                  <span className="sr-only sm:hidden">Course map</span>
                 </Button>
               </div>
             </div>
+            <div className="sm:hidden">
+              <FieldSelect
+                label="Course"
+                hideLabel
+                value={kit.id}
+                options={courseOptions}
+                onChange={(event) => selectKit(event.target.value)}
+                wrapperClassName="w-full"
+                className="h-9 bg-panel2/45 text-[13px]"
+              />
+            </div>
             <div className="min-w-0" data-print="hide">
               <Tabs
-                className="w-full flex-nowrap gap-1 overflow-x-auto border-b-0 [&>[role=tab]]:shrink-0 [&>[role=tab]]:whitespace-nowrap [&>[role=tab]]:px-3 [&>[role=tab]]:py-2"
+                className="grid w-full grid-cols-4 gap-0.5 border-b-0 sm:flex sm:flex-nowrap sm:gap-1 [&>[role=tab]]:justify-center [&>[role=tab]]:whitespace-nowrap [&>[role=tab]]:px-1.5 [&>[role=tab]]:py-2 [&>[role=tab]]:text-[11.5px] sm:[&>[role=tab]]:shrink-0 sm:[&>[role=tab]]:px-3 sm:[&>[role=tab]]:text-xs"
                 idPrefix={tabsId}
                 aria-label="Workbench views"
                 items={TAB_ITEMS}
@@ -198,9 +210,9 @@ export default function WorkbenchView() {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 pt-5 pb-24 sm:px-6 print:max-w-none print:p-0">
+        <div className="mx-auto w-full max-w-[1480px] flex-1 px-3 pt-4 pb-24 sm:px-6 sm:pt-5 print:max-w-none print:p-0">
           {tabBody}
-        </main>
+        </div>
       </div>
     );
   }
