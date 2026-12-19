@@ -75,7 +75,7 @@ func (r *Repository) ListAIProviderIntegrations(ctx context.Context, profileID s
 		return nil, err
 	}
 	rows, err := r.db.Pool().Query(ctx, `
-		select provider, secret_hint, model, active, updated_at
+		select provider, secret_hint, model, base_url, label, has_api_key, active, updated_at
 		from public.profile_ai_integrations
 		where profile_id = $1
 		order by provider
@@ -88,7 +88,16 @@ func (r *Repository) ListAIProviderIntegrations(ctx context.Context, profileID s
 	for rows.Next() {
 		var status aikit.AIProviderIntegrationStatus
 		var updatedAt time.Time
-		if err := rows.Scan(&status.Provider, &status.Hint, &status.Model, &status.Active, &updatedAt); err != nil {
+		if err := rows.Scan(
+			&status.Provider,
+			&status.Hint,
+			&status.Model,
+			&status.BaseURL,
+			&status.Label,
+			&status.HasKey,
+			&status.Active,
+			&updatedAt,
+		); err != nil {
 			return nil, fmt.Errorf("scan AI integration: %w", err)
 		}
 		status.Configured = true
@@ -107,14 +116,15 @@ func (r *Repository) GetActiveAIProviderForProfile(ctx context.Context, profileI
 	if err != nil {
 		return aikit.AIProviderCredential{}, false, err
 	}
-	var provider, model string
+	var provider, model, baseURL, label string
+	var hasAPIKey bool
 	var encrypted []byte
 	err = r.db.Pool().QueryRow(ctx, `
-		select provider, api_key_enc, model
+		select provider, api_key_enc, model, base_url, label, has_api_key
 		from public.profile_ai_integrations
 		where profile_id = $1 and active
 		limit 1
-	`, uid).Scan(&provider, &encrypted, &model)
+	`, uid).Scan(&provider, &encrypted, &model, &baseURL, &label, &hasAPIKey)
 	if database.IsNoRows(err) {
 		return aikit.AIProviderCredential{}, false, nil
 	}
@@ -125,7 +135,14 @@ func (r *Repository) GetActiveAIProviderForProfile(ctx context.Context, profileI
 	if err != nil {
 		return aikit.AIProviderCredential{}, false, err
 	}
-	return aikit.AIProviderCredential{Provider: provider, APIKey: key, Model: resolveStoredAIModel(provider, model)}, true, nil
+	return aikit.AIProviderCredential{
+		Provider:  provider,
+		APIKey:    key,
+		Model:     resolveStoredAIModel(provider, model),
+		BaseURL:   baseURL,
+		Label:     label,
+		HasAPIKey: hasAPIKey,
+	}, true, nil
 }
 
 func (r *Repository) GetAIProviderForProfile(ctx context.Context, profileID, provider string) (aikit.AIProviderCredential, bool, error) {
@@ -137,13 +154,14 @@ func (r *Repository) GetAIProviderForProfile(ctx context.Context, profileID, pro
 	if _, ok := aikit.AIProviderByID(provider); !ok {
 		return aikit.AIProviderCredential{}, false, fmt.Errorf("unsupported AI provider")
 	}
-	var model string
+	var model, baseURL, label string
+	var hasAPIKey bool
 	var encrypted []byte
 	err = r.db.Pool().QueryRow(ctx, `
-		select api_key_enc, model
+		select api_key_enc, model, base_url, label, has_api_key
 		from public.profile_ai_integrations
 		where profile_id = $1 and provider = $2
-	`, uid, provider).Scan(&encrypted, &model)
+	`, uid, provider).Scan(&encrypted, &model, &baseURL, &label, &hasAPIKey)
 	if database.IsNoRows(err) {
 		return aikit.AIProviderCredential{}, false, nil
 	}
@@ -154,25 +172,59 @@ func (r *Repository) GetAIProviderForProfile(ctx context.Context, profileID, pro
 	if err != nil {
 		return aikit.AIProviderCredential{}, false, err
 	}
-	return aikit.AIProviderCredential{Provider: provider, APIKey: key, Model: resolveStoredAIModel(provider, model)}, true, nil
+	return aikit.AIProviderCredential{
+		Provider:  provider,
+		APIKey:    key,
+		Model:     resolveStoredAIModel(provider, model),
+		BaseURL:   baseURL,
+		Label:     label,
+		HasAPIKey: hasAPIKey,
+	}, true, nil
+}
+
+// AIProviderSaveInput holds all fields persisted for a user's BYOK AI provider.
+type AIProviderSaveInput struct {
+	Provider string
+	APIKey   string
+	Model    string
+	BaseURL  string
+	Label    string
+	Activate bool
 }
 
 func (r *Repository) SetAIProviderForProfile(ctx context.Context, profileID, provider, apiKey, model string, activate bool) error {
+	return r.SaveAIProviderConfigForProfile(ctx, profileID, AIProviderSaveInput{
+		Provider: provider,
+		APIKey:   apiKey,
+		Model:    model,
+		Activate: activate,
+	})
+}
+
+func (r *Repository) SaveAIProviderConfigForProfile(ctx context.Context, profileID string, input AIProviderSaveInput) error {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
 	}
-	provider = strings.ToLower(strings.TrimSpace(provider))
+	provider := strings.ToLower(strings.TrimSpace(input.Provider))
 	if _, ok := aikit.AIProviderByID(provider); !ok {
 		return fmt.Errorf("unsupported AI provider")
 	}
-	apiKey = strings.TrimSpace(apiKey)
+	apiKey := strings.TrimSpace(input.APIKey)
 	if err := crypto.ValidateProviderAPIKey(provider, apiKey); err != nil {
 		return err
 	}
-	model, err = normalizeAIModel(provider, model)
+	model, err := normalizeAIModel(provider, input.Model)
 	if err != nil {
 		return err
+	}
+	baseURL := strings.TrimSpace(input.BaseURL)
+	if len(baseURL) > 500 || strings.IndexFunc(baseURL, unicode.IsControl) >= 0 {
+		return fmt.Errorf("invalid base URL")
+	}
+	label := strings.TrimSpace(input.Label)
+	if len(label) > 80 || strings.IndexFunc(label, unicode.IsControl) >= 0 {
+		return fmt.Errorf("invalid provider label")
 	}
 	if !crypto.SecretsEncryptionConfigured() {
 		return errSecretsEncryptionUnavailable
@@ -180,6 +232,11 @@ func (r *Repository) SetAIProviderForProfile(ctx context.Context, profileID, pro
 	encrypted, err := crypto.EncryptSecret(apiKey)
 	if err != nil {
 		return err
+	}
+	hasKey := apiKey != ""
+	hint := ""
+	if hasKey {
+		hint = crypto.SecretHint(apiKey)
 	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
@@ -189,7 +246,7 @@ func (r *Repository) SetAIProviderForProfile(ctx context.Context, profileID, pro
 	if err := lockProfileForAIIntegration(ctx, tx, uid); err != nil {
 		return err
 	}
-	if activate {
+	if input.Activate {
 		if _, err := tx.Exec(ctx, `
 			update public.profile_ai_integrations set active = false, updated_at = now()
 			where profile_id = $1 and active
@@ -200,16 +257,19 @@ func (r *Repository) SetAIProviderForProfile(ctx context.Context, profileID, pro
 	var selectedAfterSave bool
 	if err := tx.QueryRow(ctx, `
 		insert into public.profile_ai_integrations (
-			profile_id, provider, api_key_enc, secret_hint, model, active
-		) values ($1, $2, $3, $4, $5, $6)
+			profile_id, provider, api_key_enc, secret_hint, model, base_url, label, has_api_key, active
+		) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		on conflict (profile_id, provider) do update set
 			api_key_enc = excluded.api_key_enc,
 			secret_hint = excluded.secret_hint,
 			model = excluded.model,
+			base_url = excluded.base_url,
+			label = excluded.label,
+			has_api_key = excluded.has_api_key,
 			active = case when excluded.active then true else public.profile_ai_integrations.active end,
 			updated_at = now()
 		returning active
-	`, uid, provider, encrypted, crypto.SecretHint(apiKey), model, activate).Scan(&selectedAfterSave); err != nil {
+	`, uid, provider, encrypted, hint, model, baseURL, label, hasKey, input.Activate).Scan(&selectedAfterSave); err != nil {
 		return fmt.Errorf("save AI integration: %w", err)
 	}
 	if provider == "openai" {
@@ -290,6 +350,19 @@ func (r *Repository) SetActiveAIProviderForProfile(ctx context.Context, profileI
 }
 
 func (r *Repository) UpdateAIProviderModelForProfile(ctx context.Context, profileID, provider, model, checkedAPIKey string) error {
+	return r.updateAIProviderConfigForProfile(ctx, profileID, provider, model, "", "", false, checkedAPIKey)
+}
+
+func (r *Repository) UpdateAIProviderConfigForProfile(ctx context.Context, profileID, provider, model, baseURL, label, checkedAPIKey string) error {
+	return r.updateAIProviderConfigForProfile(ctx, profileID, provider, model, baseURL, label, true, checkedAPIKey)
+}
+
+func (r *Repository) updateAIProviderConfigForProfile(
+	ctx context.Context,
+	profileID, provider, model, baseURL, label string,
+	updateEndpoint bool,
+	checkedAPIKey string,
+) error {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
@@ -298,6 +371,14 @@ func (r *Repository) UpdateAIProviderModelForProfile(ctx context.Context, profil
 	model, err = normalizeAIModel(provider, model)
 	if err != nil {
 		return err
+	}
+	baseURL = strings.TrimSpace(baseURL)
+	label = strings.TrimSpace(label)
+	if len(baseURL) > 500 || strings.IndexFunc(baseURL, unicode.IsControl) >= 0 {
+		return fmt.Errorf("invalid base URL")
+	}
+	if len(label) > 80 || strings.IndexFunc(label, unicode.IsControl) >= 0 {
+		return fmt.Errorf("invalid provider label")
 	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
@@ -326,11 +407,19 @@ func (r *Repository) UpdateAIProviderModelForProfile(ctx context.Context, profil
 	if subtle.ConstantTimeCompare([]byte(currentKey), []byte(checkedAPIKey)) != 1 {
 		return errAIProviderChanged
 	}
-	_, err = tx.Exec(ctx, `
-		update public.profile_ai_integrations
-		set model = $3, updated_at = now()
-		where profile_id = $1 and provider = $2
-	`, uid, provider, model)
+	if updateEndpoint {
+		_, err = tx.Exec(ctx, `
+			update public.profile_ai_integrations
+			set model = $3, base_url = $4, label = $5, updated_at = now()
+			where profile_id = $1 and provider = $2
+		`, uid, provider, model, baseURL, label)
+	} else {
+		_, err = tx.Exec(ctx, `
+			update public.profile_ai_integrations
+			set model = $3, updated_at = now()
+			where profile_id = $1 and provider = $2
+		`, uid, provider, model)
+	}
 	if err != nil {
 		return fmt.Errorf("update AI model: %w", err)
 	}

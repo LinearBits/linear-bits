@@ -304,7 +304,11 @@ function ProblemHubStage({
     // preserveWhileResolving keeps this book mounted when the entitlement
     // check finishes. A separate fallback would mount it twice.
     <CatalogItemGate item={item} preserveWhileResolving>
-      <div className={runtimeError ? 'flex h-full min-h-0 flex-col' : 'relative h-full min-h-0'}>
+      <div
+        className={
+          runtimeError ? 'flex h-full min-h-0 flex-1 flex-col' : 'relative h-full min-h-0 flex-1'
+        }
+      >
         {/* One CodeStudio + Recall Dojo state for the book and the Run canvas
             above it: each used to hold its own, so a method picked in Run was
             not the one Understand showed (and could erase the saved pick). */}

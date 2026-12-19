@@ -44,6 +44,65 @@ type CheatSheetEntry struct {
 	Meaning string `json:"meaning"`
 }
 
+// ScaleProfile summarizes a technology's operational envelope.
+type ScaleProfile struct {
+	LatencyTier     string `json:"latencyTier"`
+	OpsComplexity   string `json:"opsComplexity"`
+	LearningCurve   string `json:"learningCurve"`
+	Maturity        string `json:"maturity"`
+	BestForWorkload string `json:"bestForWorkload"`
+}
+
+// IncidentPlaybook documents a production failure symptom, root cause, and mitigation.
+type IncidentPlaybook struct {
+	Symptom    string `json:"symptom"`
+	RootCause  string `json:"rootCause"`
+	Mitigation string `json:"mitigation"`
+}
+
+// CourseBridge links a skill to a hands-on LinearBits course map.
+type CourseBridge struct {
+	CourseSlug string `json:"courseSlug"`
+	Title      string `json:"title"`
+	Path       string `json:"path"`
+	Focus      string `json:"focus"`
+}
+
+// CuratedInterviewQuestion is a structured, multi-tier interview question stored
+// on a skill entry (backing both /learn/tech and Jobs skill-prep).
+type CuratedInterviewQuestion struct {
+	ID            string   `json:"id"`
+	Kind          string   `json:"kind"`
+	Difficulty    string   `json:"difficulty"`
+	Question      string   `json:"question"`
+	WhyAsked      string   `json:"whyAsked"`
+	KeyPoints     []string `json:"keyPoints"`
+	ConciseAnswer string   `json:"conciseAnswer"`
+	DeepAnswer    string   `json:"deepAnswer"`
+	RedFlags      []string `json:"redFlags"`
+	FollowUps     []string `json:"followUps"`
+	Roles         []string `json:"roles,omitempty"`
+	Source        string   `json:"source"`
+}
+
+// ExpertiseLevel groups observable resume/interview signals by seniority tier.
+type ExpertiseLevel struct {
+	Level   string   `json:"level"`
+	Signals []string `json:"signals"`
+}
+
+// ResumeSignals backs resume hover cards and Resume Signals tabs with structured
+// expertise tiers, strong/weak bullet cues, verification hints, and ATS aliases.
+type ResumeSignals struct {
+	CanonicalCategory    string           `json:"canonicalCategory"`
+	TypicalRoles         []string         `json:"typicalRoles"`
+	ExpertiseLevels      []ExpertiseLevel `json:"expertiseLevels"`
+	StrongBulletPatterns []string         `json:"strongBulletPatterns"`
+	WeakBulletFlags      []string         `json:"weakBulletFlags"`
+	VerificationHints    []string         `json:"verificationHints"`
+	ATSAliases           []string         `json:"atsAliases"`
+}
+
 // Relation is a directed edge in the related-tech graph.
 type Relation struct {
 	ToID string `json:"toId"`
@@ -62,28 +121,33 @@ type Category struct {
 
 // Skill is a single knowledge-base entry.
 type Skill struct {
-	ID                  string            `json:"id"`
-	Name                string            `json:"name"`
-	LexiconName         string            `json:"lexiconName"`
-	Kind                string            `json:"kind"`
-	CategoryIDs         []string          `json:"categoryIds"`
-	Aliases             []string          `json:"aliases"`
-	Summary             string            `json:"summary"`
-	Description         string            `json:"description"`
-	WhenToUse           []string          `json:"whenToUse"`
-	WhenNot             []string          `json:"whenNot"`
-	Pitfalls            []Pitfall         `json:"pitfalls"`
-	InterviewAngles     []InterviewAngle  `json:"interviewAngles"`
-	CheatSheet          []CheatSheetEntry `json:"cheatSheet"`
-	DocsURL             string            `json:"docsUrl"`
-	UsageExamples       []UsageExample    `json:"usageExamples"`
-	ReviewPoints        []ReviewPoint     `json:"reviewPoints"`
-	ProductionChecklist []string          `json:"productionChecklist"`
-	Related             []Relation        `json:"related"`
-	Icon                string            `json:"icon"`
-	SortOrder           int               `json:"sortOrder"`
-	Metadata            json.RawMessage   `json:"metadata"`
-	Archived            bool              `json:"archived,omitempty"`
+	ID                  string                     `json:"id"`
+	Name                string                     `json:"name"`
+	LexiconName         string                     `json:"lexiconName"`
+	Kind                string                     `json:"kind"`
+	CategoryIDs         []string                   `json:"categoryIds"`
+	Aliases             []string                   `json:"aliases"`
+	Summary             string                     `json:"summary"`
+	Description         string                     `json:"description"`
+	WhenToUse           []string                   `json:"whenToUse"`
+	WhenNot             []string                   `json:"whenNot"`
+	Pitfalls            []Pitfall                  `json:"pitfalls"`
+	InterviewAngles     []InterviewAngle           `json:"interviewAngles"`
+	InterviewQuestions  []CuratedInterviewQuestion `json:"interviewQuestions"`
+	ResumeSignals       *ResumeSignals             `json:"resumeSignals,omitempty"`
+	CheatSheet          []CheatSheetEntry          `json:"cheatSheet"`
+	DocsURL             string                     `json:"docsUrl"`
+	UsageExamples       []UsageExample             `json:"usageExamples"`
+	ReviewPoints        []ReviewPoint              `json:"reviewPoints"`
+	ProductionChecklist []string                   `json:"productionChecklist"`
+	ScaleProfile        *ScaleProfile              `json:"scaleProfile,omitempty"`
+	IncidentPlaybooks   []IncidentPlaybook         `json:"incidentPlaybooks"`
+	CourseLinks         []CourseBridge             `json:"courseLinks"`
+	Related             []Relation                 `json:"related"`
+	Icon                string                     `json:"icon"`
+	SortOrder           int                        `json:"sortOrder"`
+	Metadata            json.RawMessage            `json:"metadata"`
+	Archived            bool                       `json:"archived,omitempty"`
 }
 
 // Catalog is the GET /api/tech-skills payload.
@@ -118,6 +182,46 @@ func (s *Skill) normalize() {
 	if s.InterviewAngles == nil {
 		s.InterviewAngles = []InterviewAngle{}
 	}
+	if s.InterviewQuestions == nil {
+		s.InterviewQuestions = []CuratedInterviewQuestion{}
+	}
+	for i := range s.InterviewQuestions {
+		q := &s.InterviewQuestions[i]
+		if q.KeyPoints == nil {
+			q.KeyPoints = []string{}
+		}
+		if q.RedFlags == nil {
+			q.RedFlags = []string{}
+		}
+		if q.FollowUps == nil {
+			q.FollowUps = []string{}
+		}
+	}
+	if s.ResumeSignals != nil {
+		if s.ResumeSignals.TypicalRoles == nil {
+			s.ResumeSignals.TypicalRoles = []string{}
+		}
+		if s.ResumeSignals.ExpertiseLevels == nil {
+			s.ResumeSignals.ExpertiseLevels = []ExpertiseLevel{}
+		}
+		for i := range s.ResumeSignals.ExpertiseLevels {
+			if s.ResumeSignals.ExpertiseLevels[i].Signals == nil {
+				s.ResumeSignals.ExpertiseLevels[i].Signals = []string{}
+			}
+		}
+		if s.ResumeSignals.StrongBulletPatterns == nil {
+			s.ResumeSignals.StrongBulletPatterns = []string{}
+		}
+		if s.ResumeSignals.WeakBulletFlags == nil {
+			s.ResumeSignals.WeakBulletFlags = []string{}
+		}
+		if s.ResumeSignals.VerificationHints == nil {
+			s.ResumeSignals.VerificationHints = []string{}
+		}
+		if s.ResumeSignals.ATSAliases == nil {
+			s.ResumeSignals.ATSAliases = []string{}
+		}
+	}
 	if s.CheatSheet == nil {
 		s.CheatSheet = []CheatSheetEntry{}
 	}
@@ -129,6 +233,12 @@ func (s *Skill) normalize() {
 	}
 	if s.ProductionChecklist == nil {
 		s.ProductionChecklist = []string{}
+	}
+	if s.IncidentPlaybooks == nil {
+		s.IncidentPlaybooks = []IncidentPlaybook{}
+	}
+	if s.CourseLinks == nil {
+		s.CourseLinks = []CourseBridge{}
 	}
 	if s.Related == nil {
 		s.Related = []Relation{}

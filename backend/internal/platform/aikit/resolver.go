@@ -45,6 +45,26 @@ type aiPlatformEligibilityStore interface {
 	IsAIPlatformEligible(ctx context.Context, profileID string) (bool, error)
 }
 
+func credentialUsable(cred AIProviderCredential) bool {
+	if strings.TrimSpace(cred.APIKey) != "" {
+		return true
+	}
+	return resumeopenai.IsKeyOptionalProvider(cred.Provider)
+}
+
+func clientFromCredential(cred AIProviderCredential, model string) (*resumeopenai.Client, error) {
+	if strings.TrimSpace(model) == "" {
+		model = cred.Model
+	}
+	return resumeopenai.NewClientForProviderWithConfig(resumeopenai.ProviderConfig{
+		Provider:   cred.Provider,
+		APIKey:     cred.APIKey,
+		Model:      model,
+		BaseURL:    cred.BaseURL,
+		AllowLocal: resumeopenai.LocalEndpointsAllowed(),
+	})
+}
+
 // ResolveAIFeatureClient resolves the AI client for a given feature ('resume', 'writing', 'apply')
 // and mode ('user' or 'background'). Lookup order: the feature route, the
 // active provider, the legacy personal OpenAI key, then the platform client.
@@ -108,14 +128,10 @@ func ResolveAIFeatureClient(
 					return nil, err
 				}
 				if configured {
-					if strings.TrimSpace(cred.APIKey) == "" {
+					if !credentialUsable(cred) {
 						return nil, errors.New("feature AI provider key unavailable")
 					}
-					model := strings.TrimSpace(route.Model)
-					if model == "" {
-						model = cred.Model
-					}
-					return resumeopenai.NewClientForProvider(cred.Provider, cred.APIKey, model)
+					return clientFromCredential(cred, route.Model)
 				}
 			}
 		}
@@ -132,14 +148,10 @@ func ResolveAIFeatureClient(
 				if isProviderDisabled(credential.Provider) {
 					return nil, fmt.Errorf("AI provider %q is disabled by the platform administrator", credential.Provider)
 				}
-				if strings.TrimSpace(credential.APIKey) == "" {
+				if !credentialUsable(credential) {
 					return nil, errors.New("active AI provider key unavailable")
 				}
-				return resumeopenai.NewClientForProvider(
-					credential.Provider,
-					credential.APIKey,
-					credential.Model,
-				)
+				return clientFromCredential(credential, credential.Model)
 			}
 			if listStore, ok := profiles.(aiProviderListLookupStore); ok {
 				providers, err := listStore.ListAIProviderIntegrations(ctx, profileID)
@@ -182,12 +194,8 @@ func ResolveAIFeatureClient(
 							continue
 						}
 						cred, configured, err := routeStore.GetAIProviderForProfile(ctx, profileID, route.Provider)
-						if err == nil && configured && strings.TrimSpace(cred.APIKey) != "" {
-							model := strings.TrimSpace(route.Model)
-							if model == "" {
-								model = cred.Model
-							}
-							return resumeopenai.NewClientForProvider(cred.Provider, cred.APIKey, model)
+						if err == nil && configured && credentialUsable(cred) {
+							return clientFromCredential(cred, route.Model)
 						}
 					}
 				}
@@ -196,8 +204,8 @@ func ResolveAIFeatureClient(
 						continue
 					}
 					cred, configured, err := routeStore.GetAIProviderForProfile(ctx, profileID, entry.Provider)
-					if err == nil && configured && strings.TrimSpace(cred.APIKey) != "" {
-						return resumeopenai.NewClientForProvider(cred.Provider, cred.APIKey, cred.Model)
+					if err == nil && configured && credentialUsable(cred) {
+						return clientFromCredential(cred, cred.Model)
 					}
 				}
 			}

@@ -1342,16 +1342,6 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "imp-28-combination-of-subset-strings",
     "familyId": "backtracking"
   },
-  "imp-32-generate-binary-strings": {
-    "source": "algorithm",
-    "sourceId": "imp-32-generate-binary-strings",
-    "familyId": "backtracking"
-  },
-  "imp-38-nested-list-weight-sum": {
-    "source": "algorithm",
-    "sourceId": "imp-38-nested-list-weight-sum",
-    "familyId": "backtracking"
-  },
   "imp-42-cartesian-product-of-multiple-arrays": {
     "source": "algorithm",
     "sourceId": "imp-42-cartesian-product-of-multiple-arrays",
@@ -1382,6 +1372,11 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "imp-31-expression-add-operators",
     "familyId": "backtracking"
   },
+  "imp-32-generate-binary-strings": {
+    "source": "algorithm",
+    "sourceId": "imp-32-generate-binary-strings",
+    "familyId": "backtracking"
+  },
   "imp-34-generate-parentheses": {
     "source": "algorithm",
     "sourceId": "imp-34-generate-parentheses",
@@ -1400,6 +1395,11 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
   "n-queens": {
     "source": "algorithm",
     "sourceId": "n-queens",
+    "familyId": "backtracking"
+  },
+  "imp-38-nested-list-weight-sum": {
+    "source": "algorithm",
+    "sourceId": "imp-38-nested-list-weight-sum",
     "familyId": "backtracking"
   },
   "imp-41-permutations": {
@@ -1447,26 +1447,6 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "binary-search-recursive",
     "familyId": "binary-search"
   },
-  "imp-48-find-smallest-letter-greater-than-target": {
-    "source": "algorithm",
-    "sourceId": "imp-48-find-smallest-letter-greater-than-target",
-    "familyId": "binary-search"
-  },
-  "imp-52-missing-number": {
-    "source": "algorithm",
-    "sourceId": "imp-52-missing-number",
-    "familyId": "binary-search"
-  },
-  "imp-51-missing-number-in-arithmetic-progression": {
-    "source": "algorithm",
-    "sourceId": "imp-51-missing-number-in-arithmetic-progression",
-    "familyId": "binary-search"
-  },
-  "imp-56-squares-of-a-sorted-array": {
-    "source": "algorithm",
-    "sourceId": "imp-56-squares-of-a-sorted-array",
-    "familyId": "binary-search"
-  },
   "imp-53-find-first-and-last-position-of-element-in-sorte": {
     "source": "algorithm",
     "sourceId": "imp-53-find-first-and-last-position-of-element-in-sorte",
@@ -1480,6 +1460,11 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
   "imp-50-find-right-interval": {
     "source": "algorithm",
     "sourceId": "imp-50-find-right-interval",
+    "familyId": "binary-search"
+  },
+  "imp-48-find-smallest-letter-greater-than-target": {
+    "source": "algorithm",
+    "sourceId": "imp-48-find-smallest-letter-greater-than-target",
     "familyId": "binary-search"
   },
   "imp-49-kth-largest-element-in-an-array": {
@@ -1497,9 +1482,24 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "imp-47-maximum-length-of-ribbon-cut",
     "familyId": "binary-search"
   },
+  "imp-52-missing-number": {
+    "source": "algorithm",
+    "sourceId": "imp-52-missing-number",
+    "familyId": "binary-search"
+  },
+  "imp-51-missing-number-in-arithmetic-progression": {
+    "source": "algorithm",
+    "sourceId": "imp-51-missing-number-in-arithmetic-progression",
+    "familyId": "binary-search"
+  },
   "imp-46-search-in-rotated-sorted-array": {
     "source": "algorithm",
     "sourceId": "imp-46-search-in-rotated-sorted-array",
+    "familyId": "binary-search"
+  },
+  "imp-56-squares-of-a-sorted-array": {
+    "source": "algorithm",
+    "sourceId": "imp-56-squares-of-a-sorted-array",
     "familyId": "binary-search"
   },
   "prep-sorting-equal-sum-arrays-with-minimum-number-of-operations": {
@@ -1577,24 +1577,14 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "prep-sorting-top-k-frequent-elements",
     "familyId": "sorting"
   },
-  "prep-intervals-distance-of-nearest-stores": {
-    "source": "algorithm",
-    "sourceId": "prep-intervals-distance-of-nearest-stores",
-    "familyId": "intervals"
-  },
-  "prep-intervals-is-overlapped": {
-    "source": "algorithm",
-    "sourceId": "prep-intervals-is-overlapped",
-    "familyId": "intervals"
-  },
-  "prep-intervals-schedule-meetings": {
-    "source": "algorithm",
-    "sourceId": "prep-intervals-schedule-meetings",
-    "familyId": "intervals"
-  },
   "prep-intervals-count-intervals-range": {
     "source": "algorithm",
     "sourceId": "prep-intervals-count-intervals-range",
+    "familyId": "intervals"
+  },
+  "prep-intervals-distance-of-nearest-stores": {
+    "source": "algorithm",
+    "sourceId": "prep-intervals-distance-of-nearest-stores",
     "familyId": "intervals"
   },
   "prep-intervals-draw-skyline": {
@@ -1605,6 +1595,11 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
   "prep-intervals-insert-interval": {
     "source": "algorithm",
     "sourceId": "prep-intervals-insert-interval",
+    "familyId": "intervals"
+  },
+  "prep-intervals-is-overlapped": {
+    "source": "algorithm",
+    "sourceId": "prep-intervals-is-overlapped",
     "familyId": "intervals"
   },
   "prep-intervals-is-square": {
@@ -1620,6 +1615,11 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
   "merge-intervals-core": {
     "source": "algorithm",
     "sourceId": "merge-intervals-core",
+    "familyId": "intervals"
+  },
+  "prep-intervals-schedule-meetings": {
+    "source": "algorithm",
+    "sourceId": "prep-intervals-schedule-meetings",
     "familyId": "intervals"
   },
   "prep-intervals-weighted-job-scheduler": {
@@ -1667,9 +1667,29 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "prep-math-base-26-encoding",
     "familyId": "math"
   },
+  "prep-math-basic-calculator-ii": {
+    "source": "algorithm",
+    "sourceId": "prep-math-basic-calculator-ii",
+    "familyId": "math"
+  },
+  "prep-math-cinema-seat-allocation": {
+    "source": "algorithm",
+    "sourceId": "prep-math-cinema-seat-allocation",
+    "familyId": "math"
+  },
   "prep-math-convert-decimal-to-base-n": {
     "source": "algorithm",
     "sourceId": "prep-math-convert-decimal-to-base-n",
+    "familyId": "math"
+  },
+  "prep-math-convert-integer-to-roman-numeral": {
+    "source": "algorithm",
+    "sourceId": "prep-math-convert-integer-to-roman-numeral",
+    "familyId": "math"
+  },
+  "prep-math-convert-string-to-integer": {
+    "source": "algorithm",
+    "sourceId": "prep-math-convert-string-to-integer",
     "familyId": "math"
   },
   "prep-math-count-set-bits-in-number": {
@@ -1707,6 +1727,11 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "prep-math-power-x-of-y",
     "familyId": "math"
   },
+  "prep-math-integer-to-english-words": {
+    "source": "algorithm",
+    "sourceId": "prep-math-integer-to-english-words",
+    "familyId": "math"
+  },
   "prep-math-is-odd-number": {
     "source": "algorithm",
     "sourceId": "prep-math-is-odd-number",
@@ -1722,74 +1747,14 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "prep-math-is-strobogrammatic-number",
     "familyId": "math"
   },
-  "prep-math-log-two": {
-    "source": "algorithm",
-    "sourceId": "prep-math-log-two",
-    "familyId": "math"
-  },
-  "prep-math-find-missing-number": {
-    "source": "algorithm",
-    "sourceId": "prep-math-find-missing-number",
-    "familyId": "math"
-  },
-  "prep-math-power-two": {
-    "source": "algorithm",
-    "sourceId": "prep-math-power-two",
-    "familyId": "math"
-  },
-  "prep-math-prime-number": {
-    "source": "algorithm",
-    "sourceId": "prep-math-prime-number",
-    "familyId": "math"
-  },
-  "prep-math-random-number": {
-    "source": "algorithm",
-    "sourceId": "prep-math-random-number",
-    "familyId": "math"
-  },
-  "prep-math-reverse-number": {
-    "source": "algorithm",
-    "sourceId": "prep-math-reverse-number",
-    "familyId": "math"
-  },
-  "prep-math-square-root": {
-    "source": "algorithm",
-    "sourceId": "prep-math-square-root",
-    "familyId": "math"
-  },
-  "prep-math-sum-of-digits": {
-    "source": "algorithm",
-    "sourceId": "prep-math-sum-of-digits",
-    "familyId": "math"
-  },
-  "prep-math-basic-calculator-ii": {
-    "source": "algorithm",
-    "sourceId": "prep-math-basic-calculator-ii",
-    "familyId": "math"
-  },
-  "prep-math-cinema-seat-allocation": {
-    "source": "algorithm",
-    "sourceId": "prep-math-cinema-seat-allocation",
-    "familyId": "math"
-  },
-  "prep-math-convert-integer-to-roman-numeral": {
-    "source": "algorithm",
-    "sourceId": "prep-math-convert-integer-to-roman-numeral",
-    "familyId": "math"
-  },
-  "prep-math-convert-string-to-integer": {
-    "source": "algorithm",
-    "sourceId": "prep-math-convert-string-to-integer",
-    "familyId": "math"
-  },
-  "prep-math-integer-to-english-words": {
-    "source": "algorithm",
-    "sourceId": "prep-math-integer-to-english-words",
-    "familyId": "math"
-  },
   "prep-math-k-closest-points-to-origin": {
     "source": "algorithm",
     "sourceId": "prep-math-k-closest-points-to-origin",
+    "familyId": "math"
+  },
+  "prep-math-log-two": {
+    "source": "algorithm",
+    "sourceId": "prep-math-log-two",
     "familyId": "math"
   },
   "prep-math-maximum-number-of-visible-points": {
@@ -1817,6 +1782,11 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "prep-math-minimum-moves-to-equal-array-elements",
     "familyId": "math"
   },
+  "prep-math-find-missing-number": {
+    "source": "algorithm",
+    "sourceId": "prep-math-find-missing-number",
+    "familyId": "math"
+  },
   "prep-math-multiply-strings": {
     "source": "algorithm",
     "sourceId": "prep-math-multiply-strings",
@@ -1832,9 +1802,39 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "powx-n-core",
     "familyId": "math"
   },
+  "prep-math-power-two": {
+    "source": "algorithm",
+    "sourceId": "prep-math-power-two",
+    "familyId": "math"
+  },
+  "prep-math-prime-number": {
+    "source": "algorithm",
+    "sourceId": "prep-math-prime-number",
+    "familyId": "math"
+  },
+  "prep-math-random-number": {
+    "source": "algorithm",
+    "sourceId": "prep-math-random-number",
+    "familyId": "math"
+  },
   "prep-math-random-number-not-in-array": {
     "source": "algorithm",
     "sourceId": "prep-math-random-number-not-in-array",
+    "familyId": "math"
+  },
+  "prep-math-reverse-number": {
+    "source": "algorithm",
+    "sourceId": "prep-math-reverse-number",
+    "familyId": "math"
+  },
+  "prep-math-square-root": {
+    "source": "algorithm",
+    "sourceId": "prep-math-square-root",
+    "familyId": "math"
+  },
+  "prep-math-sum-of-digits": {
+    "source": "algorithm",
+    "sourceId": "prep-math-sum-of-digits",
     "familyId": "math"
   },
   "prep-streams-io-add-spaces-around-parentheses-in": {
@@ -1842,34 +1842,24 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
     "sourceId": "prep-streams-io-add-spaces-around-parentheses-in",
     "familyId": "streams-io"
   },
-  "prep-streams-io-check-palindrome-in-stream": {
-    "source": "algorithm",
-    "sourceId": "prep-streams-io-check-palindrome-in-stream",
-    "familyId": "streams-io"
-  },
-  "prep-streams-io-count-words-in-file": {
-    "source": "algorithm",
-    "sourceId": "prep-streams-io-count-words-in-file",
-    "familyId": "streams-io"
-  },
-  "prep-streams-io-find-kth-largest-in-stream": {
-    "source": "algorithm",
-    "sourceId": "prep-streams-io-find-kth-largest-in-stream",
-    "familyId": "streams-io"
-  },
-  "prep-streams-io-reverse-content-of-file-in-place": {
-    "source": "algorithm",
-    "sourceId": "prep-streams-io-reverse-content-of-file-in-place",
-    "familyId": "streams-io"
-  },
   "prep-streams-io-binary-tree-in-order-iterator": {
     "source": "algorithm",
     "sourceId": "prep-streams-io-binary-tree-in-order-iterator",
     "familyId": "streams-io"
   },
+  "prep-streams-io-check-palindrome-in-stream": {
+    "source": "algorithm",
+    "sourceId": "prep-streams-io-check-palindrome-in-stream",
+    "familyId": "streams-io"
+  },
   "prep-streams-io-clean-directories-recursively": {
     "source": "algorithm",
     "sourceId": "prep-streams-io-clean-directories-recursively",
+    "familyId": "streams-io"
+  },
+  "prep-streams-io-count-words-in-file": {
+    "source": "algorithm",
+    "sourceId": "prep-streams-io-count-words-in-file",
     "familyId": "streams-io"
   },
   "file-line-iterator-core": {
@@ -1880,6 +1870,11 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
   "prep-streams-io-find-files-size-larger-than-5m": {
     "source": "algorithm",
     "sourceId": "prep-streams-io-find-files-size-larger-than-5m",
+    "familyId": "streams-io"
+  },
+  "prep-streams-io-find-kth-largest-in-stream": {
+    "source": "algorithm",
+    "sourceId": "prep-streams-io-find-kth-largest-in-stream",
     "familyId": "streams-io"
   },
   "prep-streams-io-find-median-in-stream": {
@@ -1895,6 +1890,11 @@ export const GENERATED_PROBLEM_MEMORY_INDEX: Readonly<Record<string, GeneratedPr
   "prep-streams-io-rate-limiter-iterator": {
     "source": "algorithm",
     "sourceId": "prep-streams-io-rate-limiter-iterator",
+    "familyId": "streams-io"
+  },
+  "prep-streams-io-reverse-content-of-file-in-place": {
+    "source": "algorithm",
+    "sourceId": "prep-streams-io-reverse-content-of-file-in-place",
     "familyId": "streams-io"
   }
 };

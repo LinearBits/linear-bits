@@ -16,6 +16,7 @@ import type { TechSkillDef, TechSkillRelationKind } from '@/content/techSkills.d
 import { createScratch, getMultiScratches } from '@/store/persistence/multiScratchStore';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
 import { TechSkillIcon } from './TechSkillIcon';
+import { TechSkillHoverTrigger } from '@/components/shared/TechSkillHoverCard';
 import { TechInterviewQuestion, type TheoryDepthMode } from './TechInterviewQuestion';
 import {
   TechSkillCourseBridges,
@@ -342,21 +343,31 @@ export function TechSkillGuideBody({
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {related.map(({ kind, target }) => (
-              <button
+              <TechSkillHoverTrigger
                 key={`${target.id}:${kind}`}
-                type="button"
-                onClick={() => onSelectRelated(target.id)}
-                className="tech-related-chip"
+                skill={target}
+                icon={<TechSkillIcon skillId={target.id} lucideName={target.icon} size="xs" />}
+                onNavigate={onSelectRelated}
+                onOpenQuestions={() => {
+                  onSelectRelated(target.id);
+                  onOpenTab('theory');
+                }}
               >
-                <TechSkillIcon
-                  skillId={target.id}
-                  lucideName={target.icon}
-                  size="xs"
-                  className="!h-4 !w-4 !rounded"
-                />
-                {target.name}
-                <span className="text-2xs text-ink3">· {kind.replace('_', ' ')}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectRelated(target.id)}
+                  className="tech-related-chip"
+                >
+                  <TechSkillIcon
+                    skillId={target.id}
+                    lucideName={target.icon}
+                    size="xs"
+                    className="!h-4 !w-4 !rounded"
+                  />
+                  {target.name}
+                  <span className="text-2xs text-ink3">· {kind.replace('_', ' ')}</span>
+                </button>
+              </TechSkillHoverTrigger>
             ))}
           </div>
         </section>

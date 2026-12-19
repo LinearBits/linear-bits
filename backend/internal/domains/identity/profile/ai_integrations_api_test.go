@@ -285,7 +285,7 @@ func TestFirstSavedAIKeyKeepsPlatformSelectedUntilActivated(t *testing.T) {
 	if err := json.Unmarshal(connected.Body.Bytes(), &before); err != nil {
 		t.Fatal(err)
 	}
-	if before.AI.ActiveProvider != "" || !before.AI.Providers[1].Configured || before.AI.Providers[1].Active {
+	if before.AI.ActiveProvider != "" || !before.AI.Providers[0].Configured || before.AI.Providers[0].Active {
 		t.Fatalf("first key should be saved but inactive: %+v", before.AI)
 	}
 	selected := serveIntegrationRequest(t, handler, http.MethodPatch, "/api/profiles/me/integrations/ai/runtime", `{"provider":"anthropic"}`)
@@ -296,7 +296,7 @@ func TestFirstSavedAIKeyKeepsPlatformSelectedUntilActivated(t *testing.T) {
 	if err := json.Unmarshal(selected.Body.Bytes(), &after); err != nil {
 		t.Fatal(err)
 	}
-	if after.AI.ActiveProvider != "anthropic" || !after.AI.Providers[1].Active {
+	if after.AI.ActiveProvider != "anthropic" || !after.AI.Providers[0].Active {
 		t.Fatalf("saved key was not activated: %+v", after.AI)
 	}
 }
@@ -320,7 +320,7 @@ func TestRemovingActiveAIKeyDoesNotSelectAnotherSavedProvider(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload.AI.ActiveProvider != "" || !payload.AI.Providers[0].Configured || payload.AI.Providers[0].Active {
+	if payload.AI.ActiveProvider != "" || !payload.AI.Providers[1].Configured || payload.AI.Providers[1].Active {
 		t.Fatalf("another saved provider was silently selected: %+v", payload.AI)
 	}
 }
@@ -523,7 +523,16 @@ func TestEmptyStoredAIModelUsesPersonalProviderDefault(t *testing.T) {
 		if got := resolveStoredAIModel(provider.ID, ""); got != provider.DefaultModel {
 			t.Errorf("provider %s default = %q, want %q", provider.ID, got, provider.DefaultModel)
 		}
-		client, err := resumeopenai.NewClientForProvider(provider.ID, "test-key", "")
+		baseURL := provider.DefaultBaseURL
+		if provider.ID == "custom" {
+			baseURL = "https://1.1.1.1/v1"
+		}
+		client, err := resumeopenai.NewClientForProviderWithConfig(resumeopenai.ProviderConfig{
+			Provider:   provider.ID,
+			APIKey:     "test-key",
+			BaseURL:    baseURL,
+			AllowLocal: provider.Category == "local",
+		})
 		if err != nil || client.Model() != provider.DefaultModel {
 			t.Errorf("provider %s runtime default = %q, error = %v", provider.ID, client.Model(), err)
 		}
@@ -605,7 +614,7 @@ func TestNormalizeAPIKeyInputAndCreateKeyURLs(t *testing.T) {
 		}
 	}
 	for _, def := range aikit.AIProviderCatalog() {
-		if !strings.HasPrefix(def.CreateKeyURL, "https://") {
+		if def.RequiresKey && !strings.HasPrefix(def.CreateKeyURL, "https://") {
 			t.Errorf("provider %s has invalid CreateKeyURL %q", def.ID, def.CreateKeyURL)
 		}
 	}

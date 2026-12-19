@@ -5,12 +5,14 @@ import {
   BookmarkPlus,
   Check,
   ChevronRight,
+  FileText,
   GripVertical,
   LayoutGrid,
   List,
   Printer,
   Search,
   Star,
+  Table2,
   X,
 } from 'lucide-react';
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
@@ -27,46 +29,29 @@ import { TechCategoryIcon, TechSkillIcon, techSkillBrandColor } from './TechSkil
 import { searchSkills } from './techSearch';
 import { countLabel } from '@/lib/utils/plural';
 
-type GridViewMode = 'grouped' | 'flat' | 'starred' | 'progress';
-type FlatSortMode = 'az' | 'za' | 'practiced';
-
-function MasteryRing({ percent, mastered }: { percent: number; mastered: boolean }) {
-  const radius = 10;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (Math.max(0, Math.min(100, percent)) / 100) * circumference;
-  return (
-    <svg
-      className={`tech-mastery-ring ${mastered ? 'is-mastered' : ''}`}
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      aria-hidden
-    >
-      <circle className="tech-mastery-ring__track" cx="12" cy="12" r={radius} />
-      <circle
-        className="tech-mastery-ring__fill"
-        cx="12"
-        cy="12"
-        r={radius}
-        strokeDasharray={circumference}
-        strokeDashoffset={offset}
-      />
-    </svg>
-  );
-}
+import {
+  MasteryRing,
+  TechCommandTable,
+  type FlatSortMode,
+  type GridViewMode,
+} from './TechCommandParts';
 
 export function TechCommandGrid({
   skills,
   categories,
   controller,
+  resumeSkillIds,
   onSelectSkill,
   onOpenStudyPack,
+  onOpenInterviewBank,
 }: {
   skills: readonly TechSkillDef[];
   categories: readonly TechSkillCategoryDef[];
   controller: TechPrepController;
+  resumeSkillIds?: ReadonlySet<string> | undefined;
   onSelectSkill: (skillId: string) => void;
   onOpenStudyPack: () => void;
+  onOpenInterviewBank?: ((skillIds?: string[]) => void) | undefined;
 }) {
   const [domain, setDomain] = useState<TechDomainPresetId>('full-stack');
   const [viewMode, setViewMode] = useState<GridViewMode>('grouped');
@@ -87,15 +72,18 @@ export function TechCommandGrid({
 
   const matches = useMemo(() => {
     const all = inlineQuery.trim() ? searchSkills(domainSkills, inlineQuery, 'all') : domainSkills;
+    const resume = all.filter((skill) => resumeSkillIds?.has(skill.id));
     const starred = all.filter((skill) => controller.skillStateById.get(skill.id)?.starred);
     const progress = all.filter((skill) => {
       const state = controller.skillStateById.get(skill.id);
       return state?.mastery === 'studying' || state?.mastery === 'mastered';
     });
-    return { all, starred, progress };
-  }, [domainSkills, inlineQuery, controller.skillStateById]);
+    return { all, resume, starred, progress };
+  }, [domainSkills, inlineQuery, controller.skillStateById, resumeSkillIds]);
   const filteredSkills =
-    viewMode === 'starred' || viewMode === 'progress' ? matches[viewMode] : matches.all;
+    viewMode === 'starred' || viewMode === 'progress' || viewMode === 'resume'
+      ? matches[viewMode]
+      : matches.all;
 
   const orderedGroups = useMemo(() => {
     const allowedCatIds = TECH_DOMAIN_PRESETS.find((p) => p.id === domain)?.categoryIds;
@@ -143,14 +131,22 @@ export function TechCommandGrid({
     let mastered = 0;
     let studying = 0;
     let totalQuestions = 0;
+    let curatedQuestions = 0;
+    let resumeMatched = 0;
     for (const skill of skills) {
-      totalQuestions += skill.interviewAngles?.length ?? 0;
+      if (skill.interviewQuestions?.length) {
+        totalQuestions += skill.interviewQuestions.length;
+        curatedQuestions += skill.interviewQuestions.filter((q) => q.source === 'curated').length;
+      } else {
+        totalQuestions += skill.interviewAngles?.length ?? 0;
+      }
+      if (resumeSkillIds?.has(skill.id)) resumeMatched += 1;
       const st = controller.skillStateById.get(skill.id);
       if (st?.mastery === 'mastered') mastered += 1;
       else if (st?.mastery === 'studying') studying += 1;
     }
-    return { mastered, studying, totalQuestions };
-  }, [skills, controller.skillStateById]);
+    return { mastered, studying, totalQuestions, curatedQuestions, resumeMatched };
+  }, [skills, controller.skillStateById, resumeSkillIds]);
 
   const moveCategory = (catId: string, delta: -1 | 1) => {
     const currentIds = orderedGroups
@@ -185,13 +181,14 @@ export function TechCommandGrid({
     const starred = st?.starred ?? false;
     const inPack = studyPackSkillIds.has(skill.id);
     const brand = techSkillBrandColor(skill.id);
-    const qCount = skill.interviewAngles?.length ?? 0;
+    const qCount = skill.interviewQuestions?.length ?? skill.interviewAngles?.length ?? 0;
     const codeCount = skill.usageExamples?.length ?? 0;
+    const onResume = Boolean(resumeSkillIds?.has(skill.id));
 
     return (
       <div
         key={skill.id}
-        className={`tech-topic-card ${mastered ? 'is-mastered' : ''}`}
+        className={`tech-topic-card ${mastered ? 'is-mastered' : ''} ${onResume ? 'is-on-resume' : ''}`}
         style={{ '--tech-brand': brand ?? 'var(--accent)' } as CSSProperties}
       >
         <button
@@ -203,11 +200,13 @@ export function TechCommandGrid({
           <div className="tech-topic-card__top">
             <TechSkillIcon skillId={skill.id} lucideName={skill.icon} size="sm" />
             <span className="tech-topic-card__name">{skill.name}</span>
+            {onResume ? <span className="tech-cmdk-badge is-accent shrink-0">CV</span> : null}
             <ChevronRight className="tech-topic-card__chevron h-3.5 w-3.5 text-ink3" aria-hidden />
           </div>
           <p className="tech-topic-card__summary">{skill.summary}</p>
           <div className="tech-topic-card__meta">
-            <span>{qCount} Q&amp;As</span>
+            <span>{qCount} Qs</span>
+            {skill.scaleProfile ? <span>· {skill.scaleProfile.latencyTier}</span> : null}
             {codeCount > 0 ? <span>· {codeCount} Code</span> : null}
             {stats?.bestScorePct ? <span>· Best {stats.bestScorePct}%</span> : null}
           </div>
@@ -265,32 +264,46 @@ export function TechCommandGrid({
 
   return (
     <div className="tech-command-grid">
-      <header className="tech-command-hero">
-        <div className="tech-command-hero__copy">
-          <span className="tech-command-hero__eyebrow">LinearBits Notebook · Tech Prep Hub</span>
-          <h2 className="tech-command-hero__title">Full-Stack &amp; Engineering Command Grid</h2>
-          <p className="tech-command-hero__lede">
-            Pick a skill to study decision guides, 30-second interview drills, keyboard quizzes with
-            instant explanations, 800 flashcards, and production incident runbooks.{' '}
-            {activePreset.description}
+      <header className="tech-wb-header">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="m-0 text-base font-semibold tracking-tight text-ink">
+              Engineering Encyclopedia
+            </h2>
+            <span className="tech-facet tech-facet--compact">{activePreset.label}</span>
+          </div>
+          <p className="mt-0.5 text-xs text-ink3">
+            Resume-hover expertise profiles, structured interview rubrics, production runbooks &amp;
+            decision guides.
           </p>
         </div>
-        <div className="tech-command-hero__stats" role="group" aria-label="Your Tech Hub progress">
-          <div className="tech-stat-pill">
-            <span className="tech-stat-pill__num">{skills.length}</span>
-            <span className="tech-stat-pill__label">Topics</span>
+        <div className="tech-telemetry-strip" role="group" aria-label="Your Tech Hub progress">
+          <div className="tech-telemetry-item">
+            <span className="tech-telemetry-item__label">Topics</span>
+            <span className="tech-telemetry-item__val">{skills.length}</span>
           </div>
-          <div className="tech-stat-pill">
-            <span className="tech-stat-pill__num">{totals.totalQuestions}</span>
-            <span className="tech-stat-pill__label">Prompts</span>
+          <div className="tech-telemetry-item">
+            <span className="tech-telemetry-item__label">Interview Qs</span>
+            <span className="tech-telemetry-item__val">
+              {totals.totalQuestions}
+              {totals.curatedQuestions > 0 ? (
+                <span className="ml-1 font-normal text-accent">({totals.curatedQuestions}★)</span>
+              ) : null}
+            </span>
           </div>
-          <div className="tech-stat-pill tech-stat-pill--accent">
-            <span className="tech-stat-pill__num">{totals.mastered}</span>
-            <span className="tech-stat-pill__label">Mastered</span>
+          {totals.resumeMatched > 0 ? (
+            <div className="tech-telemetry-item">
+              <span className="tech-telemetry-item__label">On Resume</span>
+              <span className="tech-telemetry-item__val text-accent">{totals.resumeMatched}</span>
+            </div>
+          ) : null}
+          <div className="tech-telemetry-item">
+            <span className="tech-telemetry-item__label">Mastered</span>
+            <span className="tech-telemetry-item__val">{totals.mastered}</span>
           </div>
-          <div className="tech-stat-pill">
-            <span className="tech-stat-pill__num">{totals.studying}</span>
-            <span className="tech-stat-pill__label">Studying</span>
+          <div className="tech-telemetry-item">
+            <span className="tech-telemetry-item__label">Practiced Qs</span>
+            <span className="tech-telemetry-item__val">{controller.practicedQuestionIds.size}</span>
           </div>
         </div>
       </header>
@@ -352,6 +365,16 @@ export function TechCommandGrid({
             </button>
             <button
               type="button"
+              className={viewMode === 'table' ? 'is-active' : undefined}
+              aria-pressed={viewMode === 'table'}
+              onClick={() => setViewMode('table')}
+              title="High-density telemetry table"
+            >
+              <Table2 className="h-3.5 w-3.5" aria-hidden />
+              Table
+            </button>
+            <button
+              type="button"
               className={viewMode === 'flat' ? 'is-active' : undefined}
               aria-pressed={viewMode === 'flat'}
               onClick={() => setViewMode('flat')}
@@ -360,6 +383,17 @@ export function TechCommandGrid({
               <List className="h-3.5 w-3.5" aria-hidden />
               A–Z
             </button>
+            {(resumeSkillIds?.size ?? 0) > 0 ? (
+              <button
+                type="button"
+                className={viewMode === 'resume' ? 'is-active' : undefined}
+                aria-pressed={viewMode === 'resume'}
+                onClick={() => setViewMode('resume')}
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden />
+                On Resume ({matches.resume.length})
+              </button>
+            ) : null}
             <button
               type="button"
               className={viewMode === 'starred' ? 'is-active' : undefined}
@@ -379,7 +413,7 @@ export function TechCommandGrid({
             </button>
           </div>
 
-          {viewMode === 'flat' ? (
+          {viewMode === 'flat' || viewMode === 'table' ? (
             <select
               aria-label="Sort flat topics"
               value={flatSort}
@@ -485,6 +519,14 @@ export function TechCommandGrid({
             );
           })}
         </div>
+      ) : viewMode === 'table' ? (
+        <TechCommandTable
+          skills={flatSkills}
+          controller={controller}
+          resumeSkillIds={resumeSkillIds}
+          onSelectSkill={onSelectSkill}
+          onOpenInterviewBank={onOpenInterviewBank}
+        />
       ) : (
         <div className="tech-topic-grid">{flatSkills.map(renderCard)}</div>
       )}

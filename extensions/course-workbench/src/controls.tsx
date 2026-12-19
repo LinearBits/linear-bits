@@ -1,6 +1,87 @@
-import { useEffect, useRef, type RefObject } from 'react';
-import { Search, type LucideIcon } from 'lucide-react';
-import { cn, focusRing, INPUT_CLS } from '@linearbits/sdk/ui';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type RefObject,
+  type SelectHTMLAttributes,
+} from 'react';
+import { ChevronDown, Search, X, type LucideIcon } from 'lucide-react';
+import { cn, focusRing, INPUT_CLS, RADIUS_CTRL } from '@linearbits/sdk/ui';
+import { formatNumber } from './format';
+
+export interface FieldSelectOption {
+  readonly value: string;
+  readonly label: string;
+}
+
+export interface FieldSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'children'> {
+  readonly label?: string | undefined;
+  readonly hideLabel?: boolean | undefined;
+  readonly options: readonly FieldSelectOption[];
+  readonly wrapperClassName?: string | undefined;
+}
+
+/**
+ * Custom-styled accessible native `<select>` with automatic `id` and `name`
+ * (preventing browser form-field warnings) and a crisp theme-aware chevron.
+ */
+export function FieldSelect({
+  label,
+  hideLabel = false,
+  options,
+  id,
+  name,
+  className,
+  wrapperClassName,
+  ...rest
+}: FieldSelectProps) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  const fieldName = name ?? fieldId;
+  const control = (
+    <div className="relative min-w-0">
+      <select
+        id={fieldId}
+        name={fieldName}
+        aria-label={hideLabel ? label : undefined}
+        className={cn(
+          focusRing,
+          RADIUS_CTRL,
+          'h-9 w-full min-w-0 cursor-pointer appearance-none border border-edge bg-panel px-2.5 pe-8 text-[13px] font-medium text-ink transition-[border-color,background-color] duration-150 hover:border-border-control-hover hover:bg-panel2/40 disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11',
+          className,
+        )}
+        {...rest}
+      >
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value} className="bg-panel text-ink">
+            {opt.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-ink3"
+      />
+    </div>
+  );
+
+  if (!label || hideLabel) {
+    return wrapperClassName ? <div className={cn('min-w-0', wrapperClassName)}>{control}</div> : control;
+  }
+
+  return (
+    <label
+      htmlFor={fieldId}
+      className={cn(
+        'flex min-w-0 flex-col gap-1 text-[11px] font-medium text-ink3',
+        wrapperClassName,
+      )}
+    >
+      <span className="truncate">{label}</span>
+      {control}
+    </label>
+  );
+}
 
 /** Compact labelled on/off switch for a toolbar. */
 export function PrefSwitch({
@@ -20,21 +101,21 @@ export function PrefSwitch({
       onClick={() => onChange(!checked)}
       className={cn(
         focusRing,
-        'inline-flex h-9 items-center gap-2 rounded-lg px-1 text-xs font-medium text-ink2 hover:text-ink',
+        'inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-1.5 text-xs font-medium text-ink2 transition-colors duration-150 hover:text-ink active:scale-[0.97] motion-reduce:transition-none pointer-coarse:h-11',
       )}
     >
       <span
-        aria-hidden
+        aria-hidden="true"
         className={cn(
-          'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors motion-reduce:transition-none',
+          'relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full border transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
           checked ? 'border-transparent bg-[var(--accent)]' : 'border-edge bg-panel2',
         )}
       >
         <span
           className={cn(
-            'inline-block size-3.5 rounded-full shadow transition-transform motion-reduce:transition-none',
+            'inline-block size-3 rounded-full shadow-xs transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
             checked
-              ? 'translate-x-[1.1rem] bg-[var(--accent-contrast)] rtl:-translate-x-[1.1rem]'
+              ? 'translate-x-[0.95rem] bg-[var(--accent-contrast)] rtl:-translate-x-[0.95rem]'
               : 'translate-x-0.5 bg-ink3 rtl:-translate-x-0.5',
           )}
         />
@@ -63,24 +144,91 @@ export function ViewToggle<T extends string>({
   readonly onChange: (next: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-lg bg-panel2 p-0.5">
-      {options.map(({ id, label: optionLabel, icon: Icon }) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={id === value}
-          aria-label={optionLabel}
-          title={optionLabel}
-          onClick={() => onChange(id)}
-          className={cn(
-            focusRing,
-            'inline-flex size-8 items-center justify-center rounded-md transition-colors motion-reduce:transition-none',
-            id === value ? 'bg-panel text-ink shadow-sm' : 'text-ink3 hover:text-ink',
-          )}
-        >
-          <Icon className="size-4" aria-hidden />
-        </button>
-      ))}
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-edge/80 bg-panel2/80 p-0.5"
+    >
+      {options.map(({ id, label: optionLabel, icon: Icon }) => {
+        const active = id === value;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={active}
+            aria-label={optionLabel}
+            title={optionLabel}
+            onClick={() => onChange(id)}
+            className={cn(
+              focusRing,
+              'inline-flex size-7 items-center justify-center rounded-md transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95] motion-reduce:transition-none pointer-coarse:size-10',
+              active ? 'bg-panel text-ink shadow-xs' : 'text-ink3 hover:text-ink',
+            )}
+          >
+            <Icon className="size-3.5" aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface FilterChipOption {
+  readonly value: string;
+  readonly label: string;
+  readonly count?: number | undefined;
+}
+
+/** Horizontally scrollable filter pills with tabular counts. */
+export function FilterChips({
+  label,
+  options,
+  value,
+  onChange,
+  className,
+}: {
+  readonly label: string;
+  readonly options: readonly FilterChipOption[];
+  readonly value: string;
+  readonly onChange: (next: string) => void;
+  readonly className?: string | undefined;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={cn('flex min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5', className)}
+    >
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              focusRing,
+              'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none pointer-coarse:h-9',
+              active
+                ? 'border-[var(--accent)]/45 bg-[var(--accent)]/12 text-ink'
+                : 'border-edge/70 bg-panel2/35 text-ink2 hover:border-border-control hover:bg-panel2/80 hover:text-ink',
+            )}
+          >
+            <span>{option.label}</span>
+            {option.count !== undefined ? (
+              <span
+                className={cn(
+                  'tabular-nums text-[10px]',
+                  active ? 'text-[var(--accent)]' : 'text-ink3',
+                )}
+              >
+                {formatNumber(option.count)}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -168,6 +316,7 @@ export function SearchField({
   readonly slashFocus?: boolean;
   readonly className?: string;
 }) {
+  const autoId = useId();
   const ownRef = useRef<HTMLInputElement>(null);
   const ref = inputRef ?? ownRef;
   usePageKeys({ '/': () => ref.current?.focus() }, slashFocus);
@@ -175,23 +324,45 @@ export function SearchField({
   return (
     <div className={cn('relative min-w-0', className)}>
       <Search
-        aria-hidden
+        aria-hidden="true"
         className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink3"
       />
       <input
         ref={ref}
+        id={autoId}
+        name={autoId}
         type="search"
+        autoComplete="off"
+        spellCheck={false}
         aria-label={label}
         aria-keyshortcuts={slashFocus ? '/' : undefined}
-        placeholder={placeholder ?? label}
+        placeholder={placeholder ?? `${label}…`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(INPUT_CLS, 'shared-text-input ps-8', slashFocus && 'pe-8')}
+        className={cn(
+          INPUT_CLS,
+          'shared-text-input h-9 bg-panel ps-8 pe-9 text-[13px] [&::-webkit-search-cancel-button]:hidden',
+        )}
       />
-      {slashFocus && !value ? (
+      {value ? (
+        <button
+          type="button"
+          aria-label="Clear search query"
+          onClick={() => {
+            onChange('');
+            ref.current?.focus();
+          }}
+          className={cn(
+            focusRing,
+            'absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
+          )}
+        >
+          <X className="size-3.5" aria-hidden="true" />
+        </button>
+      ) : slashFocus ? (
         <kbd
-          aria-hidden
-          className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-b-2 border-edge bg-panel2 px-1 font-mono text-[0.7rem] text-ink2"
+          aria-hidden="true"
+          className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-b-2 border-edge bg-panel2 px-1.5 py-px font-mono text-[10px] font-medium text-ink3"
         >
           /
         </kbd>

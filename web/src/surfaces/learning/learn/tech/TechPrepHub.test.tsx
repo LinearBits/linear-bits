@@ -28,6 +28,10 @@ vi.mock('@/store/workspace', () => ({
 vi.mock('@/platform/session/authContext', () => ({
   useAuthOptional: () => mockAuthState.value,
 }));
+vi.mock('@/platform/api/resumesApi', () => ({
+  listResumeRecords: () => Promise.resolve({ ok: true, data: [] }),
+  getResumeRecord: () => Promise.resolve({ ok: false, error: 'not found' }),
+}));
 vi.mock('@/platform/api/contentApi', () => ({
   pullTechSkills: (...args: unknown[]) => pullTechSkills(...args),
 }));
@@ -72,7 +76,7 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     window.history.replaceState(null, '', '/learn/tech');
     render(<TechEncyclopediaPage />);
 
-    expect(screen.getByText('Full-Stack & Engineering Command Grid')).toBeTruthy();
+    expect(screen.getByText('Engineering Encyclopedia')).toBeTruthy();
 
     // Star TypeScript and add it to the cross-topic Study Pack
     fireEvent.click(screen.getAllByRole('button', { name: 'Star TypeScript' })[0]!);
@@ -121,8 +125,8 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     window.history.replaceState(null, '', '/learn/tech/react');
     render(<TechEncyclopediaPage />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Theory Q&A' }));
-    fireEvent.click(screen.getByRole('button', { name: /Timed rubric drill/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Interview Qs/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Timed drill/ }));
     expect(screen.getByText('Unlock Timed Interview Drills & Rubric History')).toBeTruthy();
   });
 
@@ -157,6 +161,33 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     expect(screen.queryByRole('dialog', { name: 'Study Pack cart' })).toBeNull();
     expect(screen.getByRole('button', { name: /Study Pack \(0\)/ })).toBeTruthy();
     expect(screen.queryAllByRole('button', { name: 'Unstar TypeScript' })).toHaveLength(0);
+  });
+
+  it('opens the Interview Bank, Resume Signals tab, Dense Table view, and Command Palette', () => {
+    window.history.replaceState(null, '', '/learn/tech');
+    render(<TechEncyclopediaPage />);
+
+    // Dense table view
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+    expect(screen.getByRole('table')).toBeTruthy();
+
+    // Interview Bank mode
+    fireEvent.click(screen.getByRole('tab', { name: /^Interview Bank/ }));
+    expect(screen.getByRole('listbox', { name: 'Interview questions' })).toBeTruthy();
+
+    // Command palette (Cmd+K)
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    expect(screen.getByRole('dialog', { name: 'Search Encyclopedia' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Search Encyclopedia' })).toBeNull();
+
+    // Resume Signals tab on a skill entry
+    cleanup();
+    window.history.replaceState(null, '', '/learn/tech/react');
+    render(<TechEncyclopediaPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Resume Signals' }));
+    expect(screen.getByText('Expertise Bar by Seniority')).toBeTruthy();
+    expect(screen.getByText('Strong Resume Bullet Patterns')).toBeTruthy();
   });
 
   it('authorizes Study Pack PDF export with server printable-packs gate before rendering print sheet', async () => {

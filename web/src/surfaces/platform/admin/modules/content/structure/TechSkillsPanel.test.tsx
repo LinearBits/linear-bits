@@ -382,4 +382,54 @@ describe('TechSkillsPanel', () => {
     expect(screen.getByLabelText('Summary')).toBeTruthy();
     release();
   });
+
+  it('round-trips extended Encyclopedia JSON fields and rejects invalid JSON before save', async () => {
+    const richSkill: AdminTechSkill = {
+      ...skill,
+      interviewQuestions: [{ id: 'go-1', question: 'Explain GMP' }],
+      resumeSignals: { canonicalCategory: 'Languages' },
+      scaleProfile: { latencyTier: 'sub-ms' },
+      incidentPlaybooks: [{ symptom: 'goroutine leak' }],
+      courseLinks: [{ courseSlug: 'golang-tiny' }],
+      productionChecklist: ['Set GOMAXPROCS'],
+    };
+    vi.mocked(fetchTechSkillsCatalog).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: {
+        categories: [{ id: 'backend', title: 'Backend', summary: '', icon: '', sortOrder: 2 }],
+        skills: [richSkill],
+      },
+    });
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: /Go/ }));
+    fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'Compiled Go.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save skill' }));
+
+    await waitFor(() =>
+      expect(updateTechSkill).toHaveBeenCalledWith(
+        'go',
+        expect.objectContaining({
+          interviewQuestions: [{ id: 'go-1', question: 'Explain GMP' }],
+          resumeSignals: { canonicalCategory: 'Languages' },
+          scaleProfile: { latencyTier: 'sub-ms' },
+          incidentPlaybooks: [{ symptom: 'goroutine leak' }],
+          courseLinks: [{ courseSlug: 'golang-tiny' }],
+          productionChecklist: ['Set GOMAXPROCS'],
+        }),
+      ),
+    );
+
+    vi.mocked(updateTechSkill).mockClear();
+    fireEvent.change(screen.getByLabelText('Interview questions (JSON array)'), {
+      target: { value: '{}' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save skill' }));
+    expect(updateTechSkill).not.toHaveBeenCalled();
+    expect(
+      screen
+        .getAllByRole('alert')
+        .some((node) => node.textContent?.includes('Interview questions must be a JSON array.')),
+    ).toBe(true);
+  });
 });

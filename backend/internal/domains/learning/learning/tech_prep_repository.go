@@ -66,7 +66,7 @@ where profile_id = $1`, uid).Scan(&catOrderRaw, &studyPackRaw, &profileUpdated)
 	}
 
 	skillRows, err := tx.Query(ctx, `
-select skill_id, mastery, starred, flashcards_reviewed, incidents_solved, notes, updated_at
+select skill_id, mastery, starred, flashcards_reviewed, incidents_solved, practiced_question_ids, notes, updated_at
 from public.tech_prep_skill_state
 where profile_id = $1
 order by updated_at desc, skill_id
@@ -76,13 +76,20 @@ limit $2`, uid, maxTechPrepSkillRows)
 	}
 	for skillRows.Next() {
 		var row TechPrepSkillStateDTO
+		var practicedRaw []byte
 		var updatedAt time.Time
 		if err := skillRows.Scan(
 			&row.SkillID, &row.Mastery, &row.Starred,
-			&row.FlashcardsReviewed, &row.IncidentsSolved, &row.Notes, &updatedAt,
+			&row.FlashcardsReviewed, &row.IncidentsSolved, &practicedRaw, &row.Notes, &updatedAt,
 		); err != nil {
 			skillRows.Close()
 			return TechPrepStateResponse{}, err
+		}
+		if len(practicedRaw) > 0 {
+			_ = json.Unmarshal(practicedRaw, &row.PracticedQuestionIDs)
+		}
+		if row.PracticedQuestionIDs == nil {
+			row.PracticedQuestionIDs = []string{}
 		}
 		row.UpdatedAt = updatedAt.UTC()
 		out.Skills = append(out.Skills, row)
@@ -186,25 +193,123 @@ func (r *Repository) UpsertTechPrepSkillState(
 	if err != nil {
 		return TechPrepSkillStateDTO{}, err
 	}
+	if state.PracticedQuestionIDs == nil {
+		state.PracticedQuestionIDs = []string{}
+	}
+	practicedJSON, err := json.Marshal(state.PracticedQuestionIDs)
+	if err != nil {
+		return TechPrepSkillStateDTO{}, err
+	}
 	var updatedAt time.Time
+	var practicedOut []byte
 	err = r.db.Pool().QueryRow(ctx, `
 insert into public.tech_prep_skill_state (
-    profile_id, skill_id, mastery, starred, flashcards_reviewed, incidents_solved, notes, updated_at
-) values ($1, $2, $3, $4, $5, $6, $7, now())
+    profile_id, skill_id, mastery, starred, flashcards_reviewed, incidents_solved, practiced_question_ids, notes, updated_at
+) values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, now())
 on conflict (profile_id, skill_id) do update set
     mastery = excluded.mastery,
     starred = excluded.starred,
     flashcards_reviewed = greatest(public.tech_prep_skill_state.flashcards_reviewed, excluded.flashcards_reviewed),
     incidents_solved = greatest(public.tech_prep_skill_state.incidents_solved, excluded.incidents_solved),
+    practiced_question_ids = case
+        when jsonb_array_length(excluded.practiced_question_ids) = 0 then public.tech_prep_skill_state.practiced_question_ids
+        else (
+            select coalesce(jsonb_agg(distinct qid), '[]'::jsonb)
+            from (
+                select jsonb_array_elements_text(public.tech_prep_skill_state.practiced_question_ids) as qid
+                union
+                select jsonb_array_elements_text(excluded.practiced_question_ids) as qid
+            ) merged
+        )
+    end,
     notes = excluded.notes,
     updated_at = now()
-returning flashcards_reviewed, incidents_solved, updated_at`,
+returning flashcards_reviewed, incidents_solved, practiced_question_ids, updated_at`,
 		uid, state.SkillID, state.Mastery, state.Starred,
-		state.FlashcardsReviewed, state.IncidentsSolved, state.Notes,
-	).Scan(&state.FlashcardsReviewed, &state.IncidentsSolved, &updatedAt)
+		state.FlashcardsReviewed, state.IncidentsSolved, practicedJSON, state.Notes,
+	).Scan(&state.FlashcardsReviewed, &state.IncidentsSolved, &practicedOut, &updatedAt)
 	if err != nil {
 		return TechPrepSkillStateDTO{}, err
 	}
+	state.PracticedQuestionIDs = []string{}
+	if len(practicedOut) > 0 {
+		_ = json.Unmarshal(practicedOut, &state.PracticedQuestionIDs)
+	}
+	state.UpdatedAt = updatedAt.UTC()
+	return state, nil
+}
+
+func (r *Repository) SaveTechPrepQuestionPracticed(
+	ctx context.Context, ownerID, skillID, questionID string, practiced bool,
+) (TechPrepSkillStateDTO, error) {
+	uid, err := database.ParseUUID(ownerID)
+	if err != nil {
+		return TechPrepSkillStateDTO{}, err
+	}
+	tx, err := r.db.Pool().BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return TechPrepSkillStateDTO{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	var state TechPrepSkillStateDTO
+	var practicedRaw []byte
+	var updatedAt time.Time
+	err = tx.QueryRow(ctx, `
+insert into public.tech_prep_skill_state (
+    profile_id, skill_id, mastery, practiced_question_ids, updated_at
+) values ($1, $2, case when $3 then 'studying' else 'not_started' end, '[]'::jsonb, now())
+on conflict (profile_id, skill_id) do update set
+    mastery = case
+        when $3 and public.tech_prep_skill_state.mastery = 'not_started' then 'studying'
+        else public.tech_prep_skill_state.mastery
+    end,
+    updated_at = now()
+returning skill_id, mastery, starred, flashcards_reviewed, incidents_solved, practiced_question_ids, notes, updated_at`,
+		uid, skillID, practiced,
+	).Scan(
+		&state.SkillID, &state.Mastery, &state.Starred,
+		&state.FlashcardsReviewed, &state.IncidentsSolved,
+		&practicedRaw, &state.Notes, &updatedAt,
+	)
+	if err != nil {
+		return TechPrepSkillStateDTO{}, err
+	}
+	current := []string{}
+	if len(practicedRaw) > 0 {
+		_ = json.Unmarshal(practicedRaw, &current)
+	}
+	next := make([]string, 0, len(current)+1)
+	found := false
+	for _, id := range current {
+		if id == questionID {
+			found = true
+			if practiced {
+				next = append(next, id)
+			}
+			continue
+		}
+		next = append(next, id)
+	}
+	if practiced && !found && len(next) < maxTechPrepPracticedIDs {
+		next = append(next, questionID)
+	}
+	nextJSON, err := json.Marshal(next)
+	if err != nil {
+		return TechPrepSkillStateDTO{}, err
+	}
+	err = tx.QueryRow(ctx, `
+update public.tech_prep_skill_state
+set practiced_question_ids = $3::jsonb, updated_at = now()
+where profile_id = $1 and skill_id = $2
+returning updated_at`, uid, skillID, nextJSON).Scan(&updatedAt)
+	if err != nil {
+		return TechPrepSkillStateDTO{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return TechPrepSkillStateDTO{}, err
+	}
+	state.PracticedQuestionIDs = next
 	state.UpdatedAt = updatedAt.UTC()
 	return state, nil
 }
@@ -249,6 +354,7 @@ returning id::text, created_at`,
 	}
 
 	var updatedSkill TechPrepSkillStateDTO
+	var practicedRaw []byte
 	var skillUpdatedAt time.Time
 	err = tx.QueryRow(ctx, `
 insert into public.tech_prep_skill_state (
@@ -264,16 +370,20 @@ on conflict (profile_id, skill_id) do update set
     flashcards_reviewed = least($6, public.tech_prep_skill_state.flashcards_reviewed + excluded.flashcards_reviewed),
     incidents_solved = least($7, public.tech_prep_skill_state.incidents_solved + excluded.incidents_solved),
     updated_at = now()
-returning skill_id, mastery, starred, flashcards_reviewed, incidents_solved, notes, updated_at`,
+returning skill_id, mastery, starred, flashcards_reviewed, incidents_solved, practiced_question_ids, notes, updated_at`,
 		uid, attempt.SkillID, targetMastery, addCards, addIncidents,
 		maxTechPrepFlashcardsCount, maxTechPrepIncidentsCount,
 	).Scan(
 		&updatedSkill.SkillID, &updatedSkill.Mastery, &updatedSkill.Starred,
 		&updatedSkill.FlashcardsReviewed, &updatedSkill.IncidentsSolved,
-		&updatedSkill.Notes, &skillUpdatedAt,
+		&practicedRaw, &updatedSkill.Notes, &skillUpdatedAt,
 	)
 	if err != nil {
 		return TechPrepAttemptDTO{}, TechPrepSkillStatsDTO{}, nil, err
+	}
+	updatedSkill.PracticedQuestionIDs = []string{}
+	if len(practicedRaw) > 0 {
+		_ = json.Unmarshal(practicedRaw, &updatedSkill.PracticedQuestionIDs)
 	}
 	updatedSkill.UpdatedAt = skillUpdatedAt.UTC()
 

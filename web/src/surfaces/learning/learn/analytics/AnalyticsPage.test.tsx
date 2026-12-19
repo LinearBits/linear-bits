@@ -5,6 +5,7 @@ import { buildCatalog } from '@/content/catalog';
 import { resetLiveCatalogForTests, setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
 import { registerCoachHighlights } from '@/store/user-prefs/coachHighlights';
+import { useCollabBridgeStore } from '@/store/collab';
 import { AnalyticsPage } from './AnalyticsPage';
 
 const enterLearn = vi.hoisted(() => vi.fn());
@@ -323,13 +324,20 @@ describe('AnalyticsPage', () => {
 
   it('sends pulse card actions to their real destinations', async () => {
     enterLearn.mockClear();
-    render(<AnalyticsPage />);
-    fireEvent.click(screen.getByRole('tab', { name: /Ecosystem Pulse/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Manage/i }));
-    expect(enterLearn).toHaveBeenCalledWith('scheduling');
+    const openHubSpy = vi
+      .spyOn(useCollabBridgeStore.getState(), 'openHub')
+      .mockImplementation(() => {});
+    try {
+      render(<AnalyticsPage />);
+      fireEvent.click(screen.getByRole('tab', { name: /Ecosystem Pulse/i }));
+      fireEvent.click(await screen.findByRole('button', { name: /Manage/i }));
+      expect(openHubSpy).toHaveBeenCalledWith('scheduling');
 
-    fireEvent.click(screen.getByRole('button', { name: /View Tracks/i }));
-    expect(enterLearn).toHaveBeenCalledWith('certifications');
+      fireEvent.click(screen.getByRole('button', { name: /View Tracks/i }));
+      expect(enterLearn).toHaveBeenCalledWith('certifications');
+    } finally {
+      openHubSpy.mockRestore();
+    }
   });
 
   it('withholds review numbers until the memorization entitlement allows them', () => {

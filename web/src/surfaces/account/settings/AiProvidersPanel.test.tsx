@@ -40,14 +40,19 @@ describe('AiProvidersPanel', () => {
     const props = { status, locked: false, requirePro: () => true, onChange: () => {} };
     const view = render(<AiProvidersPanel {...props} catalog={null} />);
     const model = screen.getByLabelText('Model') as HTMLInputElement;
-    const key = screen.getByLabelText('OpenAI API key') as HTMLInputElement;
+    const key = screen.getByLabelText('ChatGPT (OpenAI) API key') as HTMLInputElement;
     fireEvent.change(model, { target: { value: 'gpt-customer-model' } });
     fireEvent.change(key, { target: { value: 'unsaved-customer-key' } });
 
     view.rerender(
       <AiProvidersPanel
         {...props}
-        catalog={[{ ...AI_PROVIDER_CATALOG[0], defaultModel: 'gpt-new-default' }]}
+        catalog={[
+          {
+            ...AI_PROVIDER_CATALOG.find((p) => p.id === 'openai')!,
+            defaultModel: 'gpt-new-default',
+          },
+        ]}
       />,
     );
     expect(model.value).toBe('gpt-customer-model');
@@ -76,7 +81,7 @@ describe('AiProvidersPanel', () => {
     expect(screen.getByText(/Saved key \(hidden\) · model gemini-test/)).toBeTruthy();
     const editor = screen.getByRole('form', { name: 'Google Gemini' });
     expect(providerTile(/Google Gemini/).getAttribute('aria-controls')).toBe(editor.id);
-    fireEvent.click(providerTile(/OpenAI/));
+    fireEvent.click(providerTile(/ChatGPT \(OpenAI\)/));
     rerender(
       <AiProvidersPanel
         {...props}
@@ -91,7 +96,7 @@ describe('AiProvidersPanel', () => {
         }}
       />,
     );
-    expect(providerTile(/OpenAI/).getAttribute('aria-pressed')).toBe('true');
+    expect(providerTile(/ChatGPT \(OpenAI\)/).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('keeps provider results on the same card while a request is pending', async () => {
@@ -124,7 +129,7 @@ describe('AiProvidersPanel', () => {
     expect(replace.disabled).toBe(true);
     fireEvent.submit(replace.closest('form')!);
     expect(api.connectAIProvider).not.toHaveBeenCalled();
-    const openai = providerTile(/OpenAI/) as HTMLButtonElement;
+    const openai = providerTile(/ChatGPT \(OpenAI\)/) as HTMLButtonElement;
     expect(openai.disabled).toBe(true);
     fireEvent.click(openai);
     expect(providerTile(/Google Gemini/).getAttribute('aria-pressed')).toBe('true');
@@ -159,7 +164,7 @@ describe('AiProvidersPanel', () => {
     expect(providerTile(/Google Gemini/).getAttribute('aria-controls')).toBe(editor.id);
     fireEvent.click(screen.getByRole('button', { name: 'Manage connection' }));
     expect(screen.getByLabelText('Google Gemini API key')).toBeTruthy();
-    fireEvent.click(providerTile(/OpenAI/));
+    fireEvent.click(providerTile(/ChatGPT \(OpenAI\)/));
     fireEvent.click(providerTile(/Google Gemini/));
     expect(screen.queryByLabelText('Google Gemini API key')).toBeNull();
   });
@@ -183,16 +188,16 @@ describe('AiProvidersPanel', () => {
         onChange={onChange}
       />,
     );
-    expect(screen.queryByLabelText('OpenAI API key')).toBeNull();
+    expect(screen.queryByLabelText('ChatGPT (OpenAI) API key')).toBeNull();
     expect(screen.getByRole('button', { name: 'Verify saved connection' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Manage connection' }));
-    const keyInput = screen.getByLabelText('OpenAI API key') as HTMLInputElement;
+    const keyInput = screen.getByLabelText('ChatGPT (OpenAI) API key') as HTMLInputElement;
     fireEvent.change(keyInput, { target: { value: 'unsaved-replacement-key' } });
     fireEvent.click(screen.getByRole('button', { name: 'Verify saved connection' }));
     await waitFor(() => expect(api.verifyAIProvider).toHaveBeenCalledWith('openai'));
     expect(keyInput.value).toBe('unsaved-replacement-key');
     expect(onChange).toHaveBeenCalledWith(status);
-    expect(await screen.findByText('OpenAI saved key and model verified.')).toBeTruthy();
+    expect(await screen.findByText('ChatGPT (OpenAI) saved key and model verified.')).toBeTruthy();
   });
 
   it('opens the upgrade prompt once for a locked submit action', () => {

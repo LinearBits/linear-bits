@@ -152,6 +152,7 @@ export function SkillFields({
   unknownCategoryIds,
   relationProblem,
   metadataProblem,
+  extendedProblem,
 }: {
   draft: SkillDraft;
   setDraft: SetDraft<SkillDraft>;
@@ -160,6 +161,7 @@ export function SkillFields({
   unknownCategoryIds: string[];
   relationProblem: string | null;
   metadataProblem: string | null;
+  extendedProblem?: string | null;
 }) {
   const bind = (key: TextKey) => ({
     value: draft[key],
@@ -233,6 +235,52 @@ export function SkillFields({
           onChange={(next) => setDraft((d) => ({ ...d, [list.key]: next }))}
         />
       ))}
+      <details
+        className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_24%,transparent)] p-2"
+        open={Boolean(extendedProblem)}
+      >
+        <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-[0.14em] text-ink2">
+          Extended Encyclopedia &amp; Interview Data (JSON)
+        </summary>
+        <div className="mt-2 space-y-2">
+          {extendedProblem ? (
+            <p role="alert" className="text-[11px] text-bad">
+              {extendedProblem}
+            </p>
+          ) : (
+            <p className="text-[11px] text-ink3">
+              Leave blank to keep the stored database value unchanged on save.
+            </p>
+          )}
+          <Field label="Interview questions (JSON array)">
+            <textarea
+              className={cn(textareaCls, 'min-h-[84px] font-mono')}
+              {...bind('interviewQuestionsJson')}
+            />
+          </Field>
+          <Field label="Resume signals (JSON object)">
+            <textarea
+              className={cn(textareaCls, 'min-h-[84px] font-mono')}
+              {...bind('resumeSignalsJson')}
+            />
+          </Field>
+          <Field label="Scale profile (JSON object)">
+            <textarea className={cn(textareaCls, 'font-mono')} {...bind('scaleProfileJson')} />
+          </Field>
+          <Field label="Incident playbooks (JSON array)">
+            <textarea className={cn(textareaCls, 'font-mono')} {...bind('incidentPlaybooksJson')} />
+          </Field>
+          <Field label="Course links (JSON array)">
+            <textarea className={cn(textareaCls, 'font-mono')} {...bind('courseLinksJson')} />
+          </Field>
+          <Field label="Production checklist (JSON array)">
+            <textarea
+              className={cn(textareaCls, 'font-mono')}
+              {...bind('productionChecklistJson')}
+            />
+          </Field>
+        </div>
+      </details>
       <Field
         label="Metadata (JSON)"
         hint="Opaque to this panel. Left as it was stored unless you edit it."

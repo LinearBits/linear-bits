@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countOf, formatFixed, formatNumber } from './format';
+import { countOf, formatFixed, formatItemLabel, formatNumber, formatTermTitle } from './format';
 
 describe('workbench number formatting', () => {
   it('groups digits like toLocaleString and pads fixed decimals', () => {
@@ -26,5 +26,21 @@ describe('workbench number formatting', () => {
     expect(countOf(0, 'card')).toBe('0 cards');
     expect(countOf(2, 'reference deck')).toBe('2 reference decks');
     expect(countOf(3, 'person', 'people')).toBe('3 people');
+  });
+
+  it('humanizes catalog item slugs and softens screaming ALL-CAPS terms', () => {
+    expect(formatItemLabel('java-micro-safe-comparator-chaining')).toBe(
+      'Safe comparator chaining',
+    );
+    expect(formatItemLabel('go-tiny-full-slice-capacity')).toBe('Full slice capacity');
+    expect(formatItemLabel('dp-2d-reconstruction')).toBe('DP 2D reconstruction');
+    expect(formatItemLabel('pattern-bfs')).toBe('Pattern BFS');
+
+    expect(formatTermTitle('BARE NODE')).toBe('Bare node');
+    expect(formatTermTitle('CHOOSE, THEN UNDO')).toBe('Choose, then undo');
+    expect(formatTermTitle('FIFO / LIFO')).toBe('FIFO / LIFO');
+    expect(formatTermTitle('ArrayDeque: Safe Null-Returning vs Throwing Methods')).toBe(
+      'ArrayDeque: Safe Null-Returning vs Throwing Methods',
+    );
   });
 });

@@ -4,6 +4,7 @@ import {
   BellRing,
   BriefcaseBusiness,
   CalendarCheck,
+  Clock,
   Globe2,
   MessageSquareReply,
   MoonStar,
@@ -42,6 +43,7 @@ const EVENT_LABELS: Record<string, string> = {
   interview: 'Interview requests',
   stage_change: 'Application stage changes',
   job_match: 'New matching roles',
+  in_progress_reminder: 'Incomplete applications',
   ai_apply_needs_you: 'AI Apply needs your attention',
 };
 const EVENT_ICONS: Record<string, LucideIcon> = {
@@ -50,6 +52,7 @@ const EVENT_ICONS: Record<string, LucideIcon> = {
   interview: CalendarCheck,
   stage_change: ArrowRightLeft,
   job_match: Sparkles,
+  in_progress_reminder: Clock,
   ai_apply_needs_you: Sparkles,
 };
 const CHANNEL_LABELS: Record<string, string> = {

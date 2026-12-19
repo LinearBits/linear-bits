@@ -136,11 +136,12 @@ func TestEveryPersonalProviderValidatesOnItsOwnChatContract(t *testing.T) {
 	}{
 		{"openai", "https://api.openai.com", "/v1/chat/completions", "gpt-4o"},
 		{"anthropic", "https://api.anthropic.com", "/v1/messages", "claude-sonnet-4-6"},
-		{"gemini", "https://generativelanguage.googleapis.com", "/v1beta/openai/chat/completions", "gemini-3.5-flash"},
-		{"xai", "https://api.x.ai", "/v1/chat/completions", "grok-4"},
+		{"gemini", "https://generativelanguage.googleapis.com", "/v1beta/openai/chat/completions", "gemini-2.5-flash"},
+		{"deepseek", "https://api.deepseek.com", "/v1/chat/completions", "deepseek-chat"},
+		{"xai", "https://api.x.ai", "/v1/chat/completions", "grok-3-mini"},
 		{"mistral", "https://api.mistral.ai", "/v1/chat/completions", "mistral-small-latest"},
-		{"groq", "https://api.groq.com", "/openai/v1/chat/completions", "openai/gpt-oss-20b"},
-		{"openrouter", "https://openrouter.ai", "/api/v1/chat/completions", "openai/gpt-5.2"},
+		{"groq", "https://api.groq.com", "/openai/v1/chat/completions", "llama-3.3-70b-versatile"},
+		{"openrouter", "https://openrouter.ai", "/api/v1/chat/completions", "openai/gpt-4o-mini"},
 	} {
 		t.Run(tc.provider, func(t *testing.T) {
 			client, err := NewClientForProvider(tc.provider, "customer-key", "")
@@ -350,7 +351,11 @@ func TestOpenAIReasoningModelsGetCompletionBudgetAndDefaultTemperature(t *testin
 			if _, err := client.Complete(context.Background(), "system", "question"); err != nil {
 				t.Fatal(err)
 			}
-			for index, wantBudget := range []float64{1, openAIMaxTokens} {
+			wantValidateBudget := float64(16)
+			if tc.reasoning {
+				wantValidateBudget = 64
+			}
+			for index, wantBudget := range []float64{wantValidateBudget, openAIMaxTokens} {
 				body := bodies[index]
 				_, maxTokens := body["max_tokens"]
 				_, temperature := body["temperature"]

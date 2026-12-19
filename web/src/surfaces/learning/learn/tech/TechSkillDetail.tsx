@@ -1,26 +1,32 @@
 import { useEffect, useState, type CSSProperties, type RefObject } from 'react';
 import {
   BookmarkPlus,
+  Briefcase,
   Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  FileText,
   Link2,
   Star,
 } from 'lucide-react';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { useWorkspaceNavigation } from '@/store/workspace';
+import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { enrichTechSkillWithAuthoredExtras } from '@/content/techSkillExtras';
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
 import { TechSkillIcon, TechCategoryIcon, techSkillBrandColor } from './TechSkillIcon';
 import { TechSkillScaleStrip } from './TechEncyclopediaTools';
 import { TechTheoryPanel } from './TechTheoryPanel';
+import { TechResumeSignalsPanel } from './TechResumeSignalsPanel';
+import { TechSkillDeepDivePanel } from './TechSkillDeepDivePanel';
 import { TechQuizAndFlashcardsPanel } from './TechQuizAndFlashcardsPanel';
 import { TechCodeAndIncidentsPanel } from './TechCodeAndIncidentsPanel';
 import { TechSkillGuideBody } from './TechSkillGuideBody';
 import { useTechCopy } from './TechSkillDrills';
 import { TECH_SKILL_TABS, type TechSkillTabId } from './techPrepModel';
 import type { TechPrepController } from './useTechPrepController';
+import type { ResumeSkillMatch } from './useResumeSkillOverlay';
 import type { TechPrepMastery } from '@/platform/api/techPrepApi';
 import { AddToBoardButton } from '@/components/shared/surfaceSlots';
 
@@ -74,7 +80,10 @@ export function TechSkillDetail({
   activeTab,
   onTabChange,
   controller,
+  resumeMatch,
+  focusQuestionId,
   onSelectRelated,
+  onOpenHubMode,
 }: {
   skill: TechSkillDef;
   allSkills: readonly TechSkillDef[];
@@ -85,15 +94,23 @@ export function TechSkillDetail({
   activeTab: TechSkillTabId;
   onTabChange: (tab: TechSkillTabId) => void;
   controller: TechPrepController;
+  resumeMatch?: ResumeSkillMatch | undefined;
+  focusQuestionId?: string | undefined;
   onSelectRelated: (id: string) => void;
+  onOpenHubMode?: ((mode: 'compare' | 'stacks' | 'roadmaps' | 'questions') => void) | undefined;
 }) {
   const brand = techSkillBrandColor(skill.id);
   const { copied: linkCopied, copy: copyLink } = useTechCopy();
   const { navigateToAppUrl } = useWorkspaceNavigation();
+  const jobsEnabled = useFeatureFlag('jobs');
   const skillState = controller.skillStateById.get(skill.id);
   const mastery: TechPrepMastery = skillState?.mastery ?? 'not_started';
   const starred = skillState?.starred ?? false;
   const inSkillPack = controller.studyPackItems.some((item) => item.id === `skill:${skill.id}`);
+  const qCount = skill.interviewQuestions?.length ?? skill.interviewAngles?.length ?? 0;
+  const practicedQCount = (skill.interviewQuestions ?? []).filter((q) =>
+    controller.isQuestionPracticed(skill.id, q.id),
+  ).length;
   const related = (skill.related ?? []).flatMap((r) => {
     const target = skillById.get(r.toId);
     return target ? [{ kind: r.kind, target }] : [];
@@ -166,6 +183,18 @@ export function TechSkillDetail({
               {inSkillPack ? <Check className="h-3 w-3" /> : <BookmarkPlus className="h-3 w-3" />}
               {inSkillPack ? 'In pack' : '+ Pack'}
             </button>
+            {jobsEnabled ? (
+              <button
+                type="button"
+                className="tech-header-action"
+                onClick={() =>
+                  navigateToAppUrl(`/jobs/search?skills=${encodeURIComponent(skill.id)}`)
+                }
+              >
+                <Briefcase className="h-3 w-3" />
+                Jobs
+              </button>
+            ) : null}
             {skill.docsUrl ? (
               <a
                 href={skill.docsUrl}
@@ -192,6 +221,12 @@ export function TechSkillDetail({
         </div>
         <div className="tech-skill-detail-header__facets">
           <span className="tech-facet tech-facet--kind">{skill.kind}</span>
+          {resumeMatch ? (
+            <span className="tech-cmdk-badge is-accent inline-flex items-center gap-1">
+              <FileText className="h-2.5 w-2.5" aria-hidden />
+              On your resume
+            </span>
+          ) : null}
           {skill.categoryIds.map((cid) => {
             const cat = categoryById.get(cid);
             return (
@@ -242,6 +277,10 @@ export function TechSkillDetail({
       <div className="tech-folder-tabs" role="tablist" aria-label={`${skill.name} study modes`}>
         {TECH_SKILL_TABS.map((tab) => {
           const active = activeTab === tab.id;
+          const label =
+            tab.id === 'theory' && qCount > 0
+              ? `${tab.label} (${practicedQCount}/${qCount})`
+              : tab.label;
           return (
             <button
               key={tab.id}
@@ -251,15 +290,29 @@ export function TechSkillDetail({
               className={`tech-folder-tab ${active ? 'is-active' : ''}`}
               onClick={() => onTabChange(tab.id)}
             >
-              {tab.label}
+              {label}
             </button>
           );
         })}
       </div>
 
-      {activeTab === 'theory' ? (
+      {activeTab === 'resume' ? (
         <div className="mt-4">
-          <TechTheoryPanel skill={skill} controller={controller} />
+          <TechResumeSignalsPanel
+            skill={skill}
+            resumeMatch={resumeMatch}
+            jobsEnabled={jobsEnabled}
+            onNavigate={navigateToAppUrl}
+          />
+        </div>
+      ) : activeTab === 'theory' ? (
+        <div className="mt-4">
+          <TechTheoryPanel
+            skill={skill}
+            controller={controller}
+            resumeMatch={resumeMatch}
+            focusQuestionId={focusQuestionId}
+          />
         </div>
       ) : activeTab === 'drill' ? (
         <div className="mt-4">
@@ -278,6 +331,15 @@ export function TechSkillDetail({
             controller={controller}
             onCopy={copyLink}
             onNavigate={navigateToAppUrl}
+          />
+        </div>
+      ) : activeTab === 'deep' ? (
+        <div className="mt-4">
+          <TechSkillDeepDivePanel
+            skill={skill}
+            jobsEnabled={jobsEnabled}
+            onNavigate={navigateToAppUrl}
+            onOpenMode={(mode) => onOpenHubMode?.(mode)}
           />
         </div>
       ) : (

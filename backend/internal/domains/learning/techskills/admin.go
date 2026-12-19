@@ -25,6 +25,9 @@ const (
 	maxSkillAliasRunes   = 80
 	maxSkillCategories   = 20
 	maxSkillRelations    = 50
+	maxSkillQuestions    = 40
+	maxSkillIncidents    = 20
+	maxSkillCourseLinks  = 20
 )
 
 // writeStore is the admin write surface, type-asserted from the repository so
@@ -383,6 +386,23 @@ func validateSkill(w http.ResponseWriter, in SkillInput) bool {
 	if len(in.Aliases) > maxSkillAliases || len(in.CategoryIDs) > maxSkillCategories || len(in.Related) > maxSkillRelations {
 		httputil.WriteErr(w, http.StatusBadRequest, "too many aliases, categories, or relations")
 		return false
+	}
+	if len(in.InterviewQuestions) > maxSkillQuestions || len(in.IncidentPlaybooks) > maxSkillIncidents || len(in.CourseLinks) > maxSkillCourseLinks {
+		httputil.WriteErr(w, http.StatusBadRequest, "too many interview questions, incident playbooks, or course links")
+		return false
+	}
+	seenQuestionIDs := make(map[string]struct{}, len(in.InterviewQuestions))
+	for _, q := range in.InterviewQuestions {
+		qid := strings.TrimSpace(q.ID)
+		if qid == "" || strings.TrimSpace(q.Question) == "" {
+			httputil.WriteErr(w, http.StatusBadRequest, "interview questions require id and question text")
+			return false
+		}
+		if _, dup := seenQuestionIDs[qid]; dup {
+			httputil.WriteErr(w, http.StatusBadRequest, "duplicate interview question id")
+			return false
+		}
+		seenQuestionIDs[qid] = struct{}{}
 	}
 	for _, alias := range in.Aliases {
 		if utf8.RuneCountInString(alias) > maxSkillAliasRunes {

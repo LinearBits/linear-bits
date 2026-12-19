@@ -1,11 +1,15 @@
 export const AI_PROVIDER_LABELS = {
-  openai: 'OpenAI',
-  anthropic: 'Anthropic',
+  anthropic: 'Claude (Anthropic)',
+  openai: 'ChatGPT (OpenAI)',
   gemini: 'Google Gemini',
-  xai: 'xAI',
-  mistral: 'Mistral',
-  groq: 'Groq',
+  deepseek: 'DeepSeek',
   openrouter: 'OpenRouter',
+  groq: 'Groq',
+  mistral: 'Mistral',
+  xai: 'xAI (Grok)',
+  ollama: 'Ollama (Local)',
+  lmstudio: 'LM Studio (Local)',
+  custom: 'Custom OpenAI-Compatible',
 } as const;
 
 export type AIProviderId = keyof typeof AI_PROVIDER_LABELS;

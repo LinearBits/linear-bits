@@ -23,6 +23,7 @@ import {
   draftToWrite,
   emptyCategoryDraft,
   emptySkillDraft,
+  extendedFieldsError,
   metadataError,
   relationError,
   skillToDraft,
@@ -80,6 +81,7 @@ export function TechSkillsPanel() {
     [skill.draft, draftSkillId],
   );
   const metadataProblem = useMemo(() => metadataError(skill.draft), [skill.draft]);
+  const extendedProblem = useMemo(() => extendedFieldsError(skill.draft), [skill.draft]);
   // A typo here drops the skill out of its encyclopedia group, and the
   // categories it should match are already in state.
   const unknownCategoryIds = useMemo(() => {
@@ -162,7 +164,7 @@ export function TechSkillsPanel() {
     if (!id || !skill.draft.name.trim() || !skill.draft.summary.trim()) {
       return 'Skill id, name, and summary are required.';
     }
-    return relationProblem ?? metadataProblem;
+    return relationProblem ?? extendedProblem ?? metadataProblem;
   };
 
   const saveSkill = () => {
@@ -363,6 +365,7 @@ export function TechSkillsPanel() {
                   unknownCategoryIds={unknownCategoryIds}
                   relationProblem={relationProblem}
                   metadataProblem={metadataProblem}
+                  extendedProblem={extendedProblem}
                 />
                 <EditorActions
                   mode={selectedSkillId ? 'edit' : 'create'}

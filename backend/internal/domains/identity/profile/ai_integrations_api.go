@@ -25,7 +25,17 @@ type OpenAIKeyIntegrationStatus struct {
 const maxIntegrationBodyBytes = 16 * 1024
 
 func validateAIProviderCredential(ctx context.Context, provider, apiKey, model string) error {
-	client, err := resumeopenai.NewClientForProvider(provider, apiKey, model)
+	return validateAIProviderConfig(ctx, provider, apiKey, model, "")
+}
+
+func validateAIProviderConfig(ctx context.Context, provider, apiKey, model, baseURL string) error {
+	client, err := resumeopenai.NewClientForProviderWithConfig(resumeopenai.ProviderConfig{
+		Provider:   provider,
+		APIKey:     apiKey,
+		Model:      model,
+		BaseURL:    baseURL,
+		AllowLocal: resumeopenai.LocalEndpointsAllowed(),
+	})
 	if err != nil {
 		return err
 	}
@@ -50,6 +60,18 @@ func (h *Handler) validateAICredential(ctx context.Context, provider, apiKey, mo
 		return h.validateAIProvider(ctx, provider, apiKey, model)
 	}
 	return validateAIProviderCredential(ctx, provider, apiKey, model)
+}
+
+func (h *Handler) validateAICredentialWithConfig(ctx context.Context, provider, apiKey, model, baseURL string) error {
+	if h.validateAIProvider != nil {
+		return h.validateAIProvider(ctx, provider, apiKey, model)
+	}
+	return validateAIProviderConfig(ctx, provider, apiKey, model, baseURL)
+}
+
+type aiIntegrationConfigStore interface {
+	SaveAIProviderConfigForProfile(ctx context.Context, profileID string, input AIProviderSaveInput) error
+	UpdateAIProviderConfigForProfile(ctx context.Context, profileID, provider, model, baseURL, label, checkedAPIKey string) error
 }
 
 type aiIntegrationStore interface {
@@ -98,10 +120,12 @@ func (h *Handler) handleIntegrationCatalog(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"schemaVersion":     2,
-		"aiProviders":       aikit.AIProviderCatalog(),
-		"storageProviders":  StorageProviderCatalog(),
-		"disabledProviders": disabledProviders,
+		"schemaVersion":         2,
+		"aiProviders":           aikit.AIProviderCatalog(),
+		"customPresets":         aikit.CustomEndpointPresets(),
+		"localEndpointsAllowed": resumeopenai.LocalEndpointsAllowed(),
+		"storageProviders":      StorageProviderCatalog(),
+		"disabledProviders":     disabledProviders,
 	})
 }
 
@@ -291,7 +315,7 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 			httputil.WriteErr(w, http.StatusConflict, "AI provider is not configured")
 			return
 		}
-		if err := h.validateAICredential(r.Context(), provider, credential.APIKey, credential.Model); err != nil {
+		if err := h.validateAICredentialWithConfig(r.Context(), provider, credential.APIKey, credential.Model, credential.BaseURL); err != nil {
 			writeAICredentialErr(w, err)
 			return
 		}
@@ -300,7 +324,7 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID, "provider", provider)
 			return
 		}
-		if !stillConfigured || current.APIKey != credential.APIKey || current.Model != credential.Model {
+		if !stillConfigured || current.APIKey != credential.APIKey || current.Model != credential.Model || current.BaseURL != credential.BaseURL {
 			httputil.WriteErr(w, http.StatusConflict, "AI provider changed while verifying; try again")
 			return
 		}
@@ -308,6 +332,8 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 		var body struct {
 			APIKey   string `json:"apiKey"`
 			Model    string `json:"model"`
+			BaseURL  string `json:"baseUrl"`
+			Label    string `json:"label"`
 			Activate bool   `json:"activate"`
 		}
 		if err := decodeIntegrationJSON(w, r, &body); err != nil {
@@ -324,16 +350,48 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 			httputil.WriteClientErr(w, err, http.StatusBadRequest, "invalid model")
 			return
 		}
-		if err := h.validateAICredential(r.Context(), provider, body.APIKey, model); err != nil {
+		baseURL := strings.TrimSpace(body.BaseURL)
+		if resumeopenai.IsCustomEndpointProvider(provider) {
+			if baseURL == "" {
+				baseURL = definition.DefaultBaseURL
+			}
+			validatedBase, _, urlErr := resumeopenai.ValidateCustomBaseURL(baseURL, resumeopenai.LocalEndpointsAllowed())
+			if urlErr != nil {
+				httputil.WriteClientErr(w, urlErr, http.StatusBadRequest, "invalid base URL")
+				return
+			}
+			baseURL = validatedBase
+		} else {
+			baseURL = ""
+		}
+		label := strings.TrimSpace(body.Label)
+		if len(label) > 80 {
+			httputil.WriteErr(w, http.StatusBadRequest, "provider label must be 80 characters or fewer")
+			return
+		}
+		if err := h.validateAICredentialWithConfig(r.Context(), provider, body.APIKey, model, baseURL); err != nil {
 			writeAICredentialErr(w, err)
 			return
 		}
-		if err := store.SetAIProviderForProfile(r.Context(), p.ID, provider, body.APIKey, model, body.Activate); err != nil {
-			if IsSecretsEncryptionUnavailable(err) {
+		var saveErr error
+		if cfgStore, ok := h.repo.(aiIntegrationConfigStore); ok {
+			saveErr = cfgStore.SaveAIProviderConfigForProfile(r.Context(), p.ID, AIProviderSaveInput{
+				Provider: provider,
+				APIKey:   body.APIKey,
+				Model:    model,
+				BaseURL:  baseURL,
+				Label:    label,
+				Activate: body.Activate,
+			})
+		} else {
+			saveErr = store.SetAIProviderForProfile(r.Context(), p.ID, provider, body.APIKey, model, body.Activate)
+		}
+		if saveErr != nil {
+			if IsSecretsEncryptionUnavailable(saveErr) {
 				httputil.WriteErr(w, http.StatusServiceUnavailable, "secret encryption not configured")
 				return
 			}
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", definition.ID)
+			httputil.LogAndWriteErr(w, saveErr, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", definition.ID)
 			return
 		}
 	case http.MethodDelete:
@@ -343,7 +401,9 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 		}
 	case http.MethodPatch:
 		var body struct {
-			Model string `json:"model"`
+			Model   string  `json:"model"`
+			BaseURL *string `json:"baseUrl"`
+			Label   *string `json:"label"`
 		}
 		if err := decodeIntegrationJSON(w, r, &body); err != nil {
 			writeBodyDecodeError(w, err, "invalid JSON")
@@ -363,20 +423,54 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 			httputil.WriteErr(w, http.StatusConflict, "AI provider is not configured")
 			return
 		}
-		if err := h.validateAICredential(r.Context(), provider, credential.APIKey, model); err != nil {
+		baseURL := credential.BaseURL
+		if body.BaseURL != nil {
+			if !resumeopenai.IsCustomEndpointProvider(provider) {
+				if strings.TrimSpace(*body.BaseURL) != "" {
+					httputil.WriteErr(w, http.StatusBadRequest, "custom base URL is only supported for local or custom providers")
+					return
+				}
+			} else {
+				candidate := strings.TrimSpace(*body.BaseURL)
+				if candidate == "" {
+					candidate = definition.DefaultBaseURL
+				}
+				validatedBase, _, urlErr := resumeopenai.ValidateCustomBaseURL(candidate, resumeopenai.LocalEndpointsAllowed())
+				if urlErr != nil {
+					httputil.WriteClientErr(w, urlErr, http.StatusBadRequest, "invalid base URL")
+					return
+				}
+				baseURL = validatedBase
+			}
+		}
+		label := credential.Label
+		if body.Label != nil {
+			label = strings.TrimSpace(*body.Label)
+			if len(label) > 80 {
+				httputil.WriteErr(w, http.StatusBadRequest, "provider label must be 80 characters or fewer")
+				return
+			}
+		}
+		if err := h.validateAICredentialWithConfig(r.Context(), provider, credential.APIKey, model, baseURL); err != nil {
 			writeAICredentialErr(w, err)
 			return
 		}
-		if err := store.UpdateAIProviderModelForProfile(r.Context(), p.ID, provider, model, credential.APIKey); err != nil {
-			if errors.Is(err, errAIProviderNotConfigured) {
+		var updateErr error
+		if cfgStore, ok := h.repo.(aiIntegrationConfigStore); ok && (body.BaseURL != nil || body.Label != nil) {
+			updateErr = cfgStore.UpdateAIProviderConfigForProfile(r.Context(), p.ID, provider, model, baseURL, label, credential.APIKey)
+		} else {
+			updateErr = store.UpdateAIProviderModelForProfile(r.Context(), p.ID, provider, model, credential.APIKey)
+		}
+		if updateErr != nil {
+			if errors.Is(updateErr, errAIProviderNotConfigured) {
 				httputil.WriteErr(w, http.StatusConflict, "AI provider is not configured")
 				return
 			}
-			if errors.Is(err, errAIProviderChanged) {
+			if errors.Is(updateErr, errAIProviderChanged) {
 				httputil.WriteErr(w, http.StatusConflict, "AI provider key changed while checking the model; try again")
 				return
 			}
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed", "profile_id", p.ID, "provider", provider)
+			httputil.LogAndWriteErr(w, updateErr, http.StatusInternalServerError, "update failed", "profile_id", p.ID, "provider", provider)
 			return
 		}
 	default:

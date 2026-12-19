@@ -20,57 +20,122 @@ func buildQuestionsForSkill(skill *Skill, evidence []ResumeSkillEvidence, target
 		companyClause = " at " + strings.TrimSpace(targetCompany)
 	}
 
-	questions := make([]SkillInterviewQuestion, 0, 4)
+	questions := make([]SkillInterviewQuestion, 0, 6)
 
-	// 1. Concept & Internals question (from InterviewAngles + ReviewPoints).
-	conceptPrompt := fmt.Sprintf("How does %s work under the hood, and what core invariants must you keep in mind in production?", skill.Name)
-	conceptNotes := skill.Summary
-	if len(skill.InterviewAngles) > 0 && strings.TrimSpace(skill.InterviewAngles[0].Prompt) != "" {
-		conceptPrompt = skill.InterviewAngles[0].Prompt
-		if strings.TrimSpace(skill.InterviewAngles[0].Notes) != "" {
-			conceptNotes = skill.InterviewAngles[0].Notes
+	// Prefer structured curated/derived Encyclopedia questions when present so
+	// /learn/tech and Jobs skill-prep draw from one canonical question bank.
+	pickedKinds := map[string]bool{}
+	pickCurated := func(kinds ...string) *CuratedInterviewQuestion {
+		for _, want := range kinds {
+			for i := range skill.InterviewQuestions {
+				q := &skill.InterviewQuestions[i]
+				if q.Kind == want && strings.TrimSpace(q.Question) != "" {
+					return q
+				}
+			}
+		}
+		return nil
+	}
+	toPrepQuestion := func(q *CuratedInterviewQuestion, overrideKind string) SkillInterviewQuestion {
+		kind := q.Kind
+		if overrideKind != "" {
+			kind = overrideKind
+		}
+		model := strings.TrimSpace(q.DeepAnswer)
+		if model == "" {
+			model = strings.TrimSpace(q.ConciseAnswer)
+		}
+		return SkillInterviewQuestion{
+			ID:            q.ID,
+			SkillID:       skill.ID,
+			SkillName:     skill.Name,
+			Kind:          kind,
+			Difficulty:    q.Difficulty,
+			Question:      q.Question,
+			WhyAsked:      q.WhyAsked,
+			KeyPoints:     append([]string(nil), q.KeyPoints...),
+			ModelAnswer:   model,
+			ConciseAnswer: q.ConciseAnswer,
+			DeepAnswer:    q.DeepAnswer,
+			RedFlags:      append([]string(nil), q.RedFlags...),
+			FollowUps:     append([]string(nil), q.FollowUps...),
+			Roles:         append([]string(nil), q.Roles...),
+			Source:        q.Source,
 		}
 	}
-	conceptPoints := make([]string, 0, 4)
-	if conceptNotes != "" {
-		conceptPoints = append(conceptPoints, conceptNotes)
+
+	if q := pickCurated("concept"); q != nil {
+		questions = append(questions, toPrepQuestion(q, "concept"))
+		pickedKinds["concept"] = true
 	}
-	for _, rp := range skill.ReviewPoints {
-		if len(conceptPoints) >= 4 {
-			break
-		}
-		if rp.Detail != "" {
-			conceptPoints = append(conceptPoints, rp.Point+": "+rp.Detail)
-		} else {
-			conceptPoints = append(conceptPoints, rp.Point)
-		}
+	if q := pickCurated("pitfall", "debugging"); q != nil {
+		questions = append(questions, toPrepQuestion(q, "pitfall"))
+		pickedKinds["pitfall"] = true
 	}
-	if len(conceptPoints) == 0 {
-		conceptPoints = append(conceptPoints, skill.Summary)
+	if q := pickCurated("tradeoff"); q != nil {
+		questions = append(questions, toPrepQuestion(q, "tradeoff"))
+		pickedKinds["tradeoff"] = true
 	}
-	followUps := make([]string, 0, 2)
-	if len(skill.InterviewAngles) > 1 && strings.TrimSpace(skill.InterviewAngles[1].Prompt) != "" {
-		followUps = append(followUps, skill.InterviewAngles[1].Prompt)
-	}
-	if len(skill.CheatSheet) > 0 {
-		followUps = append(followUps, fmt.Sprintf("How would you explain `%s` (%s) to a teammate reviewing your code?", skill.CheatSheet[0].Term, skill.CheatSheet[0].Meaning))
+	if q := pickCurated("system_design"); q != nil {
+		questions = append(questions, toPrepQuestion(q, "system_design"))
+		pickedKinds["system_design"] = true
 	}
 
-	questions = append(questions, SkillInterviewQuestion{
-		ID:          fmt.Sprintf("tsq-%s-concept", skill.ID),
-		SkillID:     skill.ID,
-		SkillName:   skill.Name,
-		Kind:        "concept",
-		Difficulty:  "core",
-		Question:    conceptPrompt,
-		WhyAsked:    fmt.Sprintf("Tests whether your %s knowledge goes beyond syntax into runtime behavior and design invariants.", skill.Name),
-		KeyPoints:   conceptPoints,
-		ModelAnswer: buildConceptModelAnswer(skill, conceptNotes),
-		FollowUps:   followUps,
-	})
+	// 1. Concept & Internals question fallback (when no curated concept exists).
+	if !pickedKinds["concept"] {
+		conceptPrompt := fmt.Sprintf("How does %s work under the hood, and what core invariants must you keep in mind in production?", skill.Name)
+		conceptNotes := skill.Summary
+		if len(skill.InterviewAngles) > 0 && strings.TrimSpace(skill.InterviewAngles[0].Prompt) != "" {
+			conceptPrompt = skill.InterviewAngles[0].Prompt
+			if strings.TrimSpace(skill.InterviewAngles[0].Notes) != "" {
+				conceptNotes = skill.InterviewAngles[0].Notes
+			}
+		}
+		conceptPoints := make([]string, 0, 4)
+		if conceptNotes != "" {
+			conceptPoints = append(conceptPoints, conceptNotes)
+		}
+		for _, rp := range skill.ReviewPoints {
+			if len(conceptPoints) >= 4 {
+				break
+			}
+			if rp.Detail != "" {
+				conceptPoints = append(conceptPoints, rp.Point+": "+rp.Detail)
+			} else {
+				conceptPoints = append(conceptPoints, rp.Point)
+			}
+		}
+		if len(conceptPoints) == 0 {
+			conceptPoints = append(conceptPoints, skill.Summary)
+		}
+		followUps := make([]string, 0, 2)
+		if len(skill.InterviewAngles) > 1 && strings.TrimSpace(skill.InterviewAngles[1].Prompt) != "" {
+			followUps = append(followUps, skill.InterviewAngles[1].Prompt)
+		}
+		if len(skill.CheatSheet) > 0 {
+			followUps = append(followUps, fmt.Sprintf("How would you explain `%s` (%s) to a teammate reviewing your code?", skill.CheatSheet[0].Term, skill.CheatSheet[0].Meaning))
+		}
 
-	// 2. Production Pitfalls & Debugging question (from Pitfalls + ReviewPoints).
-	if len(skill.Pitfalls) > 0 {
+		model := buildConceptModelAnswer(skill, conceptNotes)
+		questions = append(questions, SkillInterviewQuestion{
+			ID:            fmt.Sprintf("tsq-%s-concept", skill.ID),
+			SkillID:       skill.ID,
+			SkillName:     skill.Name,
+			Kind:          "concept",
+			Difficulty:    "core",
+			Question:      conceptPrompt,
+			WhyAsked:      fmt.Sprintf("Tests whether your %s knowledge goes beyond syntax into runtime behavior and design invariants.", skill.Name),
+			KeyPoints:     conceptPoints,
+			ModelAnswer:   model,
+			ConciseAnswer: conceptNotes,
+			DeepAnswer:    model,
+			FollowUps:     followUps,
+			Source:        "derived",
+		})
+	}
+
+	// 2. Production Pitfalls & Debugging fallback.
+	if !pickedKinds["pitfall"] && len(skill.Pitfalls) > 0 {
 		pf0 := skill.Pitfalls[0]
 		pitfallPoints := make([]string, 0, len(skill.Pitfalls)+1)
 		for _, pf := range skill.Pitfalls {
@@ -86,28 +151,32 @@ func buildQuestionsForSkill(skill *Skill, evidence []ResumeSkillEvidence, target
 		pitfallFollowUps := []string{
 			fmt.Sprintf("What metrics, logs, or traces alert you earliest when %s hits this failure mode?", skill.Name),
 		}
+		model := fmt.Sprintf(
+			"In %s, \"%s\" occurs when %s. To diagnose and prevent it in production, I enforce %s and verify behavior under load with targeted instrumentation and regression checks.",
+			skill.Name,
+			pf0.Title,
+			lowerFirst(strings.TrimSuffix(pf0.Detail, ".")),
+			firstReviewPointSummary(skill),
+		)
 		questions = append(questions, SkillInterviewQuestion{
-			ID:         fmt.Sprintf("tsq-%s-pitfall", skill.ID),
-			SkillID:    skill.ID,
-			SkillName:  skill.Name,
-			Kind:       "pitfall",
-			Difficulty: "production",
-			Question:   fmt.Sprintf("In a production %s codebase, how does \"%s\" happen, how do you diagnose it under load, and what safeguards prevent it?", skill.Name, pf0.Title),
-			WhyAsked:   fmt.Sprintf("Separates engineers who have debugged real %s incidents in production from those who have only used happy-path tutorials.", skill.Name),
-			KeyPoints:  pitfallPoints,
-			ModelAnswer: fmt.Sprintf(
-				"In %s, \"%s\" occurs when %s. To diagnose and prevent it in production, I enforce %s and verify behavior under load with targeted instrumentation and regression checks.",
-				skill.Name,
-				pf0.Title,
-				lowerFirst(strings.TrimSuffix(pf0.Detail, ".")),
-				firstReviewPointSummary(skill),
-			),
-			FollowUps: pitfallFollowUps,
+			ID:            fmt.Sprintf("tsq-%s-pitfall", skill.ID),
+			SkillID:       skill.ID,
+			SkillName:     skill.Name,
+			Kind:          "pitfall",
+			Difficulty:    "production",
+			Question:      fmt.Sprintf("In a production %s codebase, how does \"%s\" happen, how do you diagnose it under load, and what safeguards prevent it?", skill.Name, pf0.Title),
+			WhyAsked:      fmt.Sprintf("Separates engineers who have debugged real %s incidents in production from those who have only used happy-path tutorials.", skill.Name),
+			KeyPoints:     pitfallPoints,
+			ModelAnswer:   model,
+			ConciseAnswer: pf0.Title + ": " + pf0.Detail,
+			DeepAnswer:    model,
+			FollowUps:     pitfallFollowUps,
+			Source:        "derived",
 		})
 	}
 
-	// 3. Architecture Trade-offs: When to use vs. When not.
-	if len(skill.WhenToUse) > 0 || len(skill.WhenNot) > 0 {
+	// 3. Architecture Trade-offs fallback.
+	if !pickedKinds["tradeoff"] && (len(skill.WhenToUse) > 0 || len(skill.WhenNot) > 0) {
 		tradeoffPoints := make([]string, 0, 4)
 		for i := 0; i < min(2, len(skill.WhenToUse)); i++ {
 			tradeoffPoints = append(tradeoffPoints, "Use when: "+skill.WhenToUse[i])
@@ -120,19 +189,23 @@ func buildQuestionsForSkill(skill *Skill, evidence []ResumeSkillEvidence, target
 		if len(altNames) > 0 {
 			altClause = strings.Join(altNames, " or ")
 		}
+		model := buildTradeoffModelAnswer(skill, altClause)
 		questions = append(questions, SkillInterviewQuestion{
-			ID:          fmt.Sprintf("tsq-%s-tradeoff", skill.ID),
-			SkillID:     skill.ID,
-			SkillName:   skill.Name,
-			Kind:        "tradeoff",
-			Difficulty:  "staff",
-			Question:    fmt.Sprintf("As a %s%s, when is %s the right architectural choice, and under what constraints would you choose %s instead?", roleLabel, companyClause, skill.Name, altClause),
-			WhyAsked:    "Evaluates pragmatic system design judgment and ability to justify technology choices by workload constraints.",
-			KeyPoints:   tradeoffPoints,
-			ModelAnswer: buildTradeoffModelAnswer(skill, altClause),
+			ID:            fmt.Sprintf("tsq-%s-tradeoff", skill.ID),
+			SkillID:       skill.ID,
+			SkillName:     skill.Name,
+			Kind:          "tradeoff",
+			Difficulty:    "staff",
+			Question:      fmt.Sprintf("As a %s%s, when is %s the right architectural choice, and under what constraints would you choose %s instead?", roleLabel, companyClause, skill.Name, altClause),
+			WhyAsked:      "Evaluates pragmatic system design judgment and ability to justify technology choices by workload constraints.",
+			KeyPoints:     tradeoffPoints,
+			ModelAnswer:   model,
+			ConciseAnswer: model,
+			DeepAnswer:    model,
 			FollowUps: []string{
 				fmt.Sprintf("If you inherited a system where %s was used in one of those 'when not to use' scenarios, how would you migrate or mitigate it incrementally?", skill.Name),
 			},
+			Source: "derived",
 		})
 	}
 

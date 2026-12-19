@@ -59,7 +59,14 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
       {
         path: '',
         title: 'Acme Home',
-        load: async () => ({ default: () => createElement('p', null, 'Acme page body') }),
+        load: async () => {
+          const { useModuleScreen } = await import('@linearbits/sdk/ui');
+          function AcmeHome() {
+            const screenInfo = useModuleScreen();
+            return createElement('p', null, `Acme page body (${screenInfo?.moduleId ?? 'none'})`);
+          }
+          return { default: AcmeHome };
+        },
       },
       {
         path: 'account',
@@ -143,9 +150,9 @@ describe('ExtensionPageRoute', () => {
     expect(screen.getByText(/acme · @linearbits\/sdk/i)).toBeTruthy();
   });
 
-  it('renders the owning page inside an extension frame', async () => {
+  it('renders the owning page inside an extension frame and module screen scope', async () => {
     renderAt('/ext/acme');
-    expect(await screen.findByText('Acme page body')).toBeTruthy();
+    expect(await screen.findByText('Acme page body (acme)')).toBeTruthy();
   });
 
   it('answers unknown extension paths with the not-found page', () => {

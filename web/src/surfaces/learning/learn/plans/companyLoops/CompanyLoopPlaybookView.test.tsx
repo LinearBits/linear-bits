@@ -8,7 +8,8 @@ import type { CompanyLoopsController } from './useCompanyLoopsController';
 
 const pushAppUrl = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/navigation/appRoute', () => ({
+vi.mock('@/lib/navigation/appRoute', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/navigation/appRoute')>()),
   pagePath: (id: string) => (id === 'tech' ? '/learn/tech' : `/${id}`),
   pushAppUrl: (...args: unknown[]) => pushAppUrl(...args),
 }));
@@ -127,6 +128,14 @@ describe('Wave 2 CompanyLoopPlaybookView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Algorithms Course Map/ }));
     expect(pushAppUrl).toHaveBeenCalledWith('/learn/map/algorithms');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Drill all round skills in Interview Bank/ }),
+    );
+    expect(pushAppUrl).toHaveBeenCalledWith('/learn/tech?mode=questions&skills=big-o%2Cpython');
+
+    fireEvent.click(screen.getByRole('button', { name: /Drill 2 level skills in Interview Bank/ }));
+    expect(pushAppUrl).toHaveBeenCalledWith('/learn/tech?mode=questions&skills=big-o%2Cpython');
   });
 
   it('renders an in-page company switcher and uses workspace navigation for bridge chips', () => {

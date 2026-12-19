@@ -16,7 +16,10 @@ import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
 import {
   AI_PROVIDER_CATALOG,
   connectAIProvider,
+  DEFAULT_CUSTOM_ENDPOINT_PRESETS,
   getProfileIntegrations,
+  isCustomEndpointProvider,
+  isKeyOptionalProvider,
   type AIProviderId,
 } from '@/platform/api/profileIntegrationsApi';
 import {
@@ -26,132 +29,24 @@ import {
   validateKeyFormatHint,
 } from '@/components/shared/aiKeyProviders';
 import { ProviderKeyHandoffSteps } from '@/components/shared/ProviderKeyHandoffSteps';
+import { AI_PROVIDER_CHANGED_EVENT, hasConfiguredAIProvider } from './aiProviderEvents';
+
 import {
-  AI_PROVIDER_CHANGED_EVENT,
-  hasConfiguredAIProvider,
-  notifyAIProviderChanged,
-} from './aiProviderEvents';
-
-const STORAGE_PREFIX = 'linearbits:ai-key-nudge:v1:';
-export const AI_KEY_NUDGE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
-
-type AiKeyNudgeSurfaceId = 'resumes' | 'apply' | 'jobs' | 'interview' | 'learn';
-
-export interface AiKeyNudgeSurface {
-  id: AiKeyNudgeSurfaceId;
-  title: string;
-  /** One line: what the key adds here. */
-  description: string;
-}
-
-const SURFACES: Record<AiKeyNudgeSurfaceId, AiKeyNudgeSurface> = {
-  resumes: {
-    id: 'resumes',
-    title: 'Add an AI key to unlock Résumé Intelligence',
-    description: 'Parse uploads once and fill your profile, answers and preferences from them.',
-  },
-  apply: {
-    id: 'apply',
-    title: 'Add an AI key for answers, letters and AI Apply',
-    description:
-      'Draft grounded cover letters and screening answers. You pay your provider directly.',
-  },
-  jobs: {
-    id: 'jobs',
-    title: 'Add an AI key to unlock Jobs AI',
-    description: 'Fit notes, gap analysis, inbox sorting and mock interviews across Jobs.',
-  },
-  interview: {
-    id: 'interview',
-    title: 'Add an AI key for tailored interview prep',
-    description: 'Questions grounded in your résumé, with STAR feedback on your answers.',
-  },
-  learn: {
-    id: 'learn',
-    title: 'Add an AI key to unlock AI Coach',
-    description: 'Hints and explanations grounded in the problem you are working on.',
-  },
+  AI_KEY_NUDGE_SNOOZE_MS,
+  dismissAiKeyNudge,
+  isAiKeyNudgeSuppressed,
+  resolveAiKeyNudgeSurface,
+  snoozeAiKeyNudge,
+  type AiKeyNudgeSurface,
+} from './aiKeyNudgeState';
+export {
+  AI_KEY_NUDGE_SNOOZE_MS,
+  dismissAiKeyNudge,
+  isAiKeyNudgeSuppressed,
+  resolveAiKeyNudgeSurface,
+  snoozeAiKeyNudge,
+  type AiKeyNudgeSurface,
 };
-
-/**
- * Maps the current pathname (and query) to an AI-enrichable surface, or null on
- * non-eligible routes. The résumé editor and AI Apply are skipped: both offer
- * their own AI setup, and the card would sit over their side panels.
- */
-export function resolveAiKeyNudgeSurface(pathname: string, search = ''): AiKeyNudgeSurface | null {
-  const path = pathname.toLowerCase();
-  if (path.startsWith('/jobs/resumes') && /[?&]view=editor\b/.test(search)) return null;
-  // AI Apply has its own AI connections in Setup, and the card would cover its inspector.
-  if (path.startsWith('/jobs/apply/ai')) return null;
-  if (
-    path === '/' ||
-    path.startsWith('/admin') ||
-    path.startsWith('/auth') ||
-    path.startsWith('/legal') ||
-    path.startsWith('/pricing') ||
-    path.startsWith('/settings') ||
-    path.startsWith('/profile')
-  ) {
-    return null;
-  }
-  if (path.startsWith('/jobs/resumes')) return SURFACES.resumes;
-  if (path.startsWith('/jobs/apply')) return SURFACES.apply;
-  if (path.startsWith('/jobs')) return SURFACES.jobs;
-  if (path.startsWith('/interview')) return SURFACES.interview;
-  if (
-    path.startsWith('/learn') ||
-    path.startsWith('/workspace') ||
-    path.startsWith('/problems') ||
-    path.startsWith('/plans')
-  ) {
-    return SURFACES.learn;
-  }
-  return null;
-}
-
-interface StoredNudgePref {
-  status: 'dismissed' | 'snoozed';
-  until?: number;
-}
-
-export function isAiKeyNudgeSuppressed(userId: string, now = Date.now()): boolean {
-  if (!userId || typeof window === 'undefined') return false;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_PREFIX + userId);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as StoredNudgePref;
-    if (parsed.status === 'dismissed') return true;
-    if (parsed.status === 'snoozed' && typeof parsed.until === 'number') {
-      return parsed.until > now;
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
-
-export function snoozeAiKeyNudge(userId: string, now = Date.now()): void {
-  if (!userId || typeof window === 'undefined') return;
-  try {
-    const payload: StoredNudgePref = {
-      status: 'snoozed',
-      until: now + AI_KEY_NUDGE_SNOOZE_MS,
-    };
-    window.localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify(payload));
-  } catch {
-    /* ignore storage quota errors */
-  }
-}
-
-export function dismissAiKeyNudge(userId: string): void {
-  if (!userId || typeof window === 'undefined') return;
-  try {
-    const payload: StoredNudgePref = { status: 'dismissed' };
-    window.localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify(payload));
-  } catch {
-    /* ignore storage quota errors */
-  }
-}
 
 // Per-session cache so route changes never spam `/api/profiles/me/integrations`.
 let cachedAccountKey = '';
@@ -223,6 +118,9 @@ export function AiKeyNudgePopover({
   const ids = useId().replace(/:/g, '');
   const [providerId, setProviderId] = useState<AIProviderId>('openai');
   const [apiKey, setApiKey] = useState('');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [label, setLabel] = useState('');
+  const [model, setModel] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -328,27 +226,38 @@ export function AiKeyNudgePopover({
 
   const connectWith = async (rawKey: string, targetId: AIProviderId) => {
     const key = normalizePastedApiKey(rawKey);
-    if (saving || !key) return;
     const target = AI_PROVIDER_CATALOG.find((p) => p.id === targetId) ?? provider;
+    const keyOptional = isKeyOptionalProvider(target.id);
+    const isCustom = isCustomEndpointProvider(target.id);
+    const effectiveBaseUrl = baseUrl.trim() || target.defaultBaseUrl || '';
+    if (saving || (!key && !keyOptional)) return;
+    if (isCustom && !effectiveBaseUrl) {
+      setError('Enter the OpenAI-compatible base URL first.');
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       const res = await connectAIProvider({
         provider: target.id,
         apiKey: key,
-        model: target.defaultModel,
+        model: model.trim() || target.defaultModel,
+        ...(isCustom ? { baseUrl: effectiveBaseUrl } : {}),
+        ...(label.trim() ? { label: label.trim() } : {}),
         activate: true,
       });
       if (!res.ok) {
         setError(
-          humanizeRequestError(res, 'Could not verify that API key. Check the key and try again.'),
+          humanizeRequestError(
+            res,
+            'Could not verify that provider. Check your settings and try again.',
+          ),
         );
         return;
       }
       setApiKey('');
       setView('done');
       cachedHasKey = true;
-      notifyAIProviderChanged();
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
       hideTimerRef.current = window.setTimeout(() => {
         setHasKey(true);
@@ -487,7 +396,13 @@ export function AiKeyNudgePopover({
                   id={`${ids}-provider`}
                   value={providerId}
                   onChange={(e) => {
-                    setProviderId(e.target.value as AIProviderId);
+                    const nextId = e.target.value as AIProviderId;
+                    const nextDef = AI_PROVIDER_CATALOG.find((p) => p.id === nextId);
+                    setProviderId(nextId);
+                    setBaseUrl(nextDef?.defaultBaseUrl || '');
+                    setModel(nextDef?.defaultModel || '');
+                    setLabel('');
+                    setApiKey('');
                     setSwitchNote('');
                     setError(null);
                     handoff.reset();
@@ -502,20 +417,57 @@ export function AiKeyNudgePopover({
                 </select>
               </div>
 
-              <ProviderKeyHandoffSteps
-                provider={provider.id}
-                label={provider.label}
-                handoff={handoff}
-                connecting={saving}
-                disabled={saving}
-                onPasteFromClipboard={() => void pasteFromClipboard()}
-              >
+              {isCustomEndpointProvider(provider.id) ? (
+                <div className="space-y-1.5">
+                  {provider.id === 'custom' ? (
+                    <div className="flex flex-wrap gap-1">
+                      {DEFAULT_CUSTOM_ENDPOINT_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            setBaseUrl(preset.baseUrl);
+                            setModel(preset.defaultModel);
+                            setLabel(preset.label);
+                            setError(null);
+                          }}
+                          className="rounded border border-border-control bg-control px-1.5 py-0.5 text-[10px] font-medium text-ink2 hover:text-ink"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  <input
+                    type="url"
+                    spellCheck={false}
+                    value={baseUrl}
+                    placeholder={provider.defaultBaseUrl || 'https://api.together.xyz/v1'}
+                    aria-label="Base URL"
+                    onChange={(e) => {
+                      setBaseUrl(e.target.value);
+                      setError(null);
+                    }}
+                    className="h-8 w-full rounded-md border border-border-control bg-field px-2.5 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
+                  />
+                  <input
+                    value={model}
+                    spellCheck={false}
+                    placeholder={provider.defaultModel}
+                    aria-label="Model ID"
+                    onChange={(e) => setModel(e.target.value)}
+                    className="h-8 w-full rounded-md border border-border-control bg-field px-2.5 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
+                  />
+                </div>
+              ) : null}
+
+              {isCustomEndpointProvider(provider.id) ? (
                 <div>
                   <label
                     htmlFor={`${ids}-key`}
                     className="block text-[length:var(--fs-tight,11px)] font-medium text-ink2"
                   >
-                    API Key
+                    API Key{isKeyOptionalProvider(provider.id) ? ' (optional)' : ''}
                   </label>
                   <div className="relative mt-1">
                     <input
@@ -527,11 +479,6 @@ export function AiKeyNudgePopover({
                       placeholder={provider.keyPlaceholder}
                       value={apiKey}
                       onChange={(e) => handleKeyChange(e.target.value)}
-                      onPaste={(e) => {
-                        if (adoptKey(e.clipboardData.getData('text'), provider.id)) {
-                          e.preventDefault();
-                        }
-                      }}
                       className="h-8 w-full rounded-md border border-border-control bg-field pl-2.5 pr-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
                     />
                     <button
@@ -547,17 +494,65 @@ export function AiKeyNudgePopover({
                       )}
                     </button>
                   </div>
-                  {switchNote ? (
-                    <p className="mt-1 text-[length:var(--fs-tight,11px)] text-accent">
-                      {switchNote}
-                    </p>
-                  ) : formatHint ? (
-                    <p className="mt-1 text-[length:var(--fs-tight,11px)] text-warn">
-                      {formatHint}
-                    </p>
-                  ) : null}
                 </div>
-              </ProviderKeyHandoffSteps>
+              ) : (
+                <ProviderKeyHandoffSteps
+                  provider={provider.id}
+                  label={provider.label}
+                  handoff={handoff}
+                  connecting={saving}
+                  disabled={saving}
+                  onPasteFromClipboard={() => void pasteFromClipboard()}
+                >
+                  <div>
+                    <label
+                      htmlFor={`${ids}-key`}
+                      className="block text-[length:var(--fs-tight,11px)] font-medium text-ink2"
+                    >
+                      API Key
+                    </label>
+                    <div className="relative mt-1">
+                      <input
+                        ref={keyInputRef}
+                        id={`${ids}-key`}
+                        type={showKey ? 'text' : 'password'}
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder={provider.keyPlaceholder}
+                        value={apiKey}
+                        onChange={(e) => handleKeyChange(e.target.value)}
+                        onPaste={(e) => {
+                          if (adoptKey(e.clipboardData.getData('text'), provider.id)) {
+                            e.preventDefault();
+                          }
+                        }}
+                        className="h-8 w-full rounded-md border border-border-control bg-field pl-2.5 pr-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowKey((s) => !s)}
+                        aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
+                      >
+                        {showKey ? (
+                          <EyeOff className="size-3.5" aria-hidden />
+                        ) : (
+                          <Eye className="size-3.5" aria-hidden />
+                        )}
+                      </button>
+                    </div>
+                    {switchNote ? (
+                      <p className="mt-1 text-[length:var(--fs-tight,11px)] text-accent">
+                        {switchNote}
+                      </p>
+                    ) : formatHint ? (
+                      <p className="mt-1 text-[length:var(--fs-tight,11px)] text-warn">
+                        {formatHint}
+                      </p>
+                    ) : null}
+                  </div>
+                </ProviderKeyHandoffSteps>
+              )}
 
               {error ? (
                 <p role="alert" className="text-[length:var(--fs-tight,11px)] text-bad">
@@ -568,7 +563,7 @@ export function AiKeyNudgePopover({
               <div className="flex items-center gap-2 pt-0.5">
                 <button
                   type="submit"
-                  disabled={saving || !apiKey.trim()}
+                  disabled={saving || (!apiKey.trim() && !isKeyOptionalProvider(provider.id))}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-brand bg-primary-solid px-3 text-xs font-semibold text-primary-solid-foreground shadow-sm transition-colors hover:bg-primary-solid-hover disabled:opacity-50"
                 >
                   {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}

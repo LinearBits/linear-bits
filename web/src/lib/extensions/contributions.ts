@@ -306,6 +306,11 @@ export function getExtensionModuleAccess(owner: string): ModuleAccess | undefine
   return MODULE_ACCESS.get(owner);
 }
 
+/** Platform module definition that owns `owner`, if installed. */
+export function getExtensionModule(owner: string): PlatformModule | undefined {
+  return inTreePlatformModules.find((mod) => mod.id === owner);
+}
+
 export function resolveExtensionPage(rest: string): OwnedPage | null {
   return matchExtensionPage(PAGES, rest);
 }

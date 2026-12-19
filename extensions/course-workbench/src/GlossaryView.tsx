@@ -7,20 +7,19 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { BookOpen, LayoutGrid, Library, List, RotateCcw, SearchX } from 'lucide-react';
+import { ArrowUpRight, BookOpen, LayoutGrid, Library, List, RotateCcw, SearchX } from 'lucide-react';
 import {
   usePlatformHost,
   type CourseStudyEncyclopediaEntry,
   type CourseStudyGlossaryTerm,
 } from '@linearbits/sdk';
-import { Badge, Button, Card, cn, EmptyState, useModuleScreen } from '@linearbits/sdk/ui';
-import { PrefSwitch, SearchField, ViewToggle, type ViewOption } from './controls';
-import { countOf, formatNumber } from './format';
+import { Badge, Button, cn, EmptyState, focusRing, useModuleScreen } from '@linearbits/sdk/ui';
+import { FilterChips, PrefSwitch, SearchField, ViewToggle, type ViewOption } from './controls';
+import { countOf, formatNumber, formatTermTitle } from './format';
 import { filterTerms, groupByTopic, indexEntries, normalizeName } from './glossaryTerms';
 import {
   CardGrid,
   ITEM_GAP,
-  PANEL_PAD,
   SECTION_GAP,
   Toolbar,
   useHeadingLevel,
@@ -31,6 +30,7 @@ import { useLoad } from './useLoad';
 
 const GROUP_BY_TOPIC_KEY = 'pref.glossary-by-topic';
 const LAYOUT_KEY = 'pref.glossary-layout';
+const ALL = 'all';
 
 type TermLayout = 'cards' | 'list';
 
@@ -57,61 +57,89 @@ function TermItem({
 }) {
   const host = usePlatformHost();
   const Heading = `h${useHeadingLevel(grouped ? 5 : 4)}` as const;
+  const displayTerm = formatTermTitle(term.term);
+
   const title = (
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <Heading className="text-sm font-semibold text-ink">{term.term}</Heading>
-      {grouped ? null : <Badge>{term.topicTitle}</Badge>}
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <Heading className="min-w-0 text-[14px] font-semibold leading-snug text-ink">
+        {displayTerm}
+      </Heading>
+      {grouped ? null : <Badge className="shrink-0">{term.topicTitle}</Badge>}
     </div>
   );
-  const details = (
+
+  const linkRow = (
+    <div
+      className={cn(
+        'flex flex-col items-start gap-1.5',
+        layout === 'cards' && 'mt-auto border-t border-edge/50 pt-2.5',
+        layout === 'list' && 'flex-row flex-wrap pt-0.5',
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => host.navigate(host.courseStudy.itemPath(term.lessonId))}
+        className={cn(
+          focusRing,
+          'inline-flex max-w-full items-start gap-1.5 rounded-lg border border-edge/60 bg-panel2/35 px-2 py-1 text-start text-[11px] font-medium leading-snug text-ink2 transition-[background-color,border-color,color,transform] duration-150 hover:border-border-control hover:bg-panel2 hover:text-ink active:scale-[0.98]',
+        )}
+      >
+        <BookOpen className="mt-0.5 size-3 shrink-0 text-ink3" aria-hidden="true" />
+        <span className="min-w-0 break-words">Lesson: {term.lessonTitle}</span>
+      </button>
+      {entry ? (
+        <button
+          type="button"
+          onClick={() => host.navigate(entry.path)}
+          className={cn(
+            focusRing,
+            'inline-flex max-w-full items-start gap-1.5 rounded-lg border border-[var(--accent)]/35 bg-[var(--accent)]/8 px-2 py-1 text-start text-[11px] font-medium leading-snug text-[var(--accent)] transition-[background-color,border-color,transform] duration-150 hover:bg-[var(--accent)]/14 active:scale-[0.98]',
+          )}
+        >
+          <Library className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">Tech Encyclopedia: {entry.name}</span>
+          <ArrowUpRight className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const body = (
     <>
-      <p className="text-xs leading-relaxed text-ink2">
+      <p className="max-w-[68ch] text-[12.5px] leading-relaxed text-ink2">
         <StudyText text={term.summary} />
       </p>
       {term.examples.length ? (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1.5">
           {term.examples.map((example, index) => (
             <code
               key={index}
               dir="ltr"
-              className="rounded bg-panel2 px-1.5 py-0.5 font-mono text-[11px] text-ink2"
+              translate="no"
+              className="rounded-md border border-edge/60 bg-[var(--code-bg,var(--surface-2))] px-1.5 py-0.5 font-mono text-[11px] text-[var(--code-foreground,var(--text-2))]"
             >
               {example}
             </code>
           ))}
         </div>
       ) : null}
-      <div className={cn('flex flex-wrap gap-1.5', layout === 'cards' && 'mt-auto')}>
-        <Button
-          size="xs"
-          variant="quiet"
-          onClick={() => host.navigate(host.courseStudy.itemPath(term.lessonId))}
-        >
-          <BookOpen className="size-3.5" aria-hidden />
-          Lesson: {term.lessonTitle}
-        </Button>
-        {entry ? (
-          <Button size="xs" variant="ghost" onClick={() => host.navigate(entry.path)}>
-            <Library className="size-3.5" aria-hidden />
-            Tech Encyclopedia: {entry.name}
-          </Button>
-        ) : null}
-      </div>
+      {linkRow}
     </>
   );
 
   if (layout === 'list') {
     return (
-      <li className="grid break-inside-avoid gap-x-4 gap-y-1.5 border-b border-edge/60 py-2.5 last:border-b-0 @2xl:grid-cols-[minmax(10rem,16rem)_minmax(0,1fr)]">
+      <li className="grid break-inside-avoid gap-x-6 gap-y-2 border-b border-edge/55 px-2 py-3.5 transition-colors last:border-b-0 hover:bg-panel2/25 @2xl:grid-cols-[minmax(12rem,17rem)_minmax(0,1fr)]">
         {title}
-        <div className="flex min-w-0 flex-col gap-1.5">{details}</div>
+        <div className="flex min-w-0 flex-col gap-2">{body}</div>
       </li>
     );
   }
+
   return (
-    <li className="flex h-full break-inside-avoid flex-col gap-2 rounded-xl border border-edge/70 p-3">
+    <li className="flex h-full break-inside-avoid flex-col gap-2.5 rounded-xl border border-edge/80 bg-panel2/20 p-4 transition-colors duration-150 hover:border-border-control">
       {title}
-      {details}
+      {body}
     </li>
   );
 }
@@ -124,49 +152,82 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
   const [glossary, retry] = useLoad(loadGlossary);
   const [entries, retryEntries] = useLoad(loadEntries);
   const [query, setQuery] = useState('');
+  const [topicFilter, setTopicFilter] = useState(ALL);
   const searchedFor = useDeferredValue(query);
   const searchRef = useRef<HTMLInputElement>(null);
   const [byTopic, setByTopic] = usePref(GROUP_BY_TOPIC_KEY, false);
   const [layout, setLayout] = usePref<TermLayout>(LAYOUT_KEY, 'cards', LAYOUT_IDS);
   const headingId = useId();
-  const cardLevel = useHeadingLevel(3);
+  const CardHeading = `h${useHeadingLevel(3)}` as const;
   const TopicHeading = `h${useHeadingLevel(4)}` as const;
+
   const entryByName = useMemo(
     () => (entries.status === 'ready' ? indexEntries(entries.data) : EMPTY_INDEX),
     [entries],
   );
-  const terms = useMemo(
-    () => (glossary.status === 'ready' ? filterTerms(glossary.data, searchedFor) : []),
-    [glossary, searchedFor],
-  );
+
+  const topicOptions = useMemo(() => {
+    if (glossary.status !== 'ready') return [];
+    const counts = new Map<string, { label: string; count: number }>();
+    for (const term of glossary.data) {
+      const existing = counts.get(term.topicId);
+      if (existing) existing.count += 1;
+      else counts.set(term.topicId, { label: term.topicTitle, count: 1 });
+    }
+    return [...counts.entries()].map(([value, meta]) => ({ value, label: meta.label, count: meta.count }));
+  }, [glossary]);
+
+  const terms = useMemo(() => {
+    if (glossary.status !== 'ready') return [];
+    const filtered = filterTerms(glossary.data, searchedFor);
+    return topicFilter === ALL ? filtered : filtered.filter((term) => term.topicId === topicFilter);
+  }, [glossary, searchedFor, topicFilter]);
+
   const topics = useMemo(() => (byTopic ? groupByTopic(terms) : null), [byTopic, terms]);
 
-  const header = {
-    className: PANEL_PAD,
-    title: 'Glossary',
-    headingLevel: cardLevel,
-    subtitle:
-      'Course terms with their lessons. A term that names a Tech Encyclopedia entry links to it.',
-  };
+  const shellClass = cn(
+    'min-w-0 overflow-hidden border border-edge bg-panel text-ink',
+    onModulePage ? 'rounded-2xl shadow-xs' : 'rounded-xl',
+  );
+
+  const headerNode = (total?: number) => (
+    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-edge/80 px-4 py-3.5 sm:px-5">
+      <div className="min-w-0 space-y-0.5">
+        <CardHeading className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+          Glossary
+        </CardHeading>
+        <p className="max-w-[74ch] text-xs leading-relaxed text-ink3">
+          Course terms with their lessons. A term that names a Tech Encyclopedia entry links to it.
+        </p>
+      </div>
+      {total !== undefined ? <Badge className="tabular-nums">{countOf(total, 'term')}</Badge> : null}
+    </header>
+  );
 
   if (glossary.status !== 'ready') {
     return (
-      <Card {...header}>
-        <NotReady loaded={glossary} what="glossary" onRetry={retry} />
-      </Card>
+      <section className={shellClass}>
+        {headerNode()}
+        <div className="p-4 sm:p-6">
+          <NotReady loaded={glossary} what="glossary" onRetry={retry} />
+        </div>
+      </section>
     );
   }
 
   const total = glossary.data.length;
   if (total === 0) {
     return (
-      <Card {...header}>
-        <EmptyState
-          icon={<Library />}
-          title="This course has no glossary yet"
-          hint="Terms appear here once the course pack exports ./glossary."
-        />
-      </Card>
+      <section className={shellClass}>
+        {headerNode(0)}
+        <div className="p-4 sm:p-6">
+          <EmptyState
+            icon={<Library />}
+            title="This course has no glossary yet"
+            hint="Terms appear here once the course pack exports ./glossary."
+          />
+        </div>
+      </section>
     );
   }
 
@@ -181,7 +242,9 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
       />
     ));
     return layout === 'list' ? (
-      <ul className="flex flex-col">{items}</ul>
+      <ul className="flex flex-col divide-y divide-edge/50 rounded-xl border border-edge/70 bg-panel2/10">
+        {items}
+      </ul>
     ) : (
       <CardGrid as="ul" min="20rem">
         {items}
@@ -190,8 +253,9 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
   };
 
   return (
-    <Card {...header}>
-      <div className={cn('flex flex-col', ITEM_GAP)}>
+    <section className={shellClass}>
+      {headerNode(total)}
+      <div className={cn('flex flex-col p-4 sm:p-6', ITEM_GAP)}>
         <Toolbar
           label="Glossary filters"
           sticky
@@ -201,7 +265,7 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
               value={query}
               onChange={setQuery}
               label="Search the glossary"
-              placeholder="Search terms, examples and lessons"
+              placeholder="Search terms, examples, or lessons…"
               slashFocus={onModulePage}
               className="w-full @md:max-w-md"
             />
@@ -223,10 +287,20 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
             </>
           }
         />
+
+        {topicOptions.length > 1 && total > 6 ? (
+          <FilterChips
+            label="Filter glossary by topic"
+            options={[{ value: ALL, label: 'All topics', count: total }, ...topicOptions]}
+            value={topicFilter}
+            onChange={setTopicFilter}
+          />
+        ) : null}
+
         {entries.status === 'error' ? (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-edge px-3 py-2 text-sm text-ink2"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-edge bg-panel2/30 px-3.5 py-2.5 text-xs text-ink2"
           >
             <p>Encyclopedia links couldn’t load. Course definitions and lessons are available.</p>
             <Button
@@ -237,21 +311,27 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
                 retryEntries();
               }}
             >
-              <RotateCcw className="size-4" aria-hidden />
+              <RotateCcw className="size-3.5" aria-hidden="true" />
               Retry encyclopedia
             </Button>
           </div>
         ) : null}
+
         {!terms.length ? (
           <EmptyState
             icon={<SearchX />}
             title="No matching terms"
-            hint={`Nothing matches “${searchedFor.trim()}”. Try a shorter search.`}
+            hint={
+              searchedFor.trim()
+                ? `Nothing matches “${searchedFor.trim()}”. Try a shorter search.`
+                : 'No terms match the selected topic filter.'
+            }
             action={
               <Button
                 size="sm"
                 onClick={() => {
                   setQuery('');
+                  setTopicFilter(ALL);
                   searchRef.current?.focus();
                 }}
               >
@@ -260,23 +340,21 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
             }
           />
         ) : topics ? (
-          <div className={cn('flex flex-col', SECTION_GAP)}>
+          <div className={cn('flex flex-col gap-6', SECTION_GAP)}>
             {topics.map((topic) => (
               <section
                 key={topic.topicId}
                 aria-labelledby={`${headingId}-${topic.topicId}`}
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-3"
               >
-                <div className="flex items-baseline gap-2">
+                <div className="flex items-center justify-between gap-2 border-b border-edge/60 pb-2">
                   <TopicHeading
                     id={`${headingId}-${topic.topicId}`}
-                    className="text-xs font-semibold uppercase tracking-wider text-ink3"
+                    className="text-[13px] font-semibold text-ink"
                   >
                     {topic.topicTitle}
                   </TopicHeading>
-                  <span className="text-xs tabular-nums text-ink3">
-                    {countOf(topic.terms.length, 'term')}
-                  </span>
+                  <Badge className="tabular-nums">{countOf(topic.terms.length, 'term')}</Badge>
                 </div>
                 {termList(topic.terms, true)}
               </section>
@@ -286,6 +364,6 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
           termList(terms, false)
         )}
       </div>
-    </Card>
+    </section>
   );
 }

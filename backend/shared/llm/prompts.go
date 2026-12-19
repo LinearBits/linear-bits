@@ -200,7 +200,7 @@ Rules:
 - awards, publications, languages: arrays of strings, one entry per item.
 - sectionTitles: each section's heading exactly as the resume prints it (for example summary "Professional Summary", projects "Selected Product Development", experience "Professional Experience", skills "Technical Skills"); empty string when the section has no heading or does not exist.
 - sectionOrder: the sections in the order the resume prints them, using these ids: summary, skills, experience, projects, education, certifications, awards, publications, languages (only sections that exist).
-- templateId: pick the single best clean template id for this resume's style from: "classic", "classic-serif", "ivy", "compact", "executive", "modern", "minimal", "faang", "academic", "product", "editorial", "swiss", "slate", "mono". Default to "classic" for traditional resumes or "modern" for contemporary tech/design resumes.
+- templateId: pick the single best clean template id for this resume's style from: "classic", "classic-serif", "ivy", "compact", "executive", "modern", "minimal", "faang", "academic", "product", "editorial", "swiss", "slate", "mono", "atlas", "horizon", "timeline", "bold", "elegant", "cascade". Default to "classic" for traditional resumes or "modern" for contemporary tech/design resumes.
 - bullet tags and skill tags (not project tags): lowercase technology/skill keywords inferred from the text (java, react, aws, kafka...).
 `
 
@@ -223,7 +223,7 @@ const resumeParseSchemaShape = `Output a single JSON object matching this exact 
 `
 
 func errNotConfigured() error {
-	return fmt.Errorf("AI client not configured (set OPENAI_API_KEY)")
+	return fmt.Errorf("AI client not configured (connect an LLM provider in Settings → AI)")
 }
 
 // NotConfigured is the error a prompt built outside this package returns for
@@ -234,15 +234,35 @@ func NotConfigured() error { return errNotConfigured() }
 // prompts outside this package that ask the model to return one.
 func ResumeMappingSchema() map[string]any { return resumeMappingSchema }
 
+const parseResumeMaxTokens = 8192
+
 // ParseResume turns raw resume text into a structured JSON mapping.
 func (c *Client) ParseResume(ctx context.Context, rawText string) (json.RawMessage, error) {
+	res, err := c.ParseResumeWithUsage(ctx, rawText)
+	if err != nil {
+		return nil, err
+	}
+	return res.Raw, nil
+}
+
+// ParseResumeWithUsage turns raw resume text into a structured JSON mapping
+// and returns the upstream provider's token usage for accurate telemetry.
+func (c *Client) ParseResumeWithUsage(ctx context.Context, rawText string) (JSONResult, error) {
 	if !c.Enabled() {
-		return nil, errNotConfigured()
+		return JSONResult{}, errNotConfigured()
 	}
 	shape := ""
 	if !c.structuredJSON {
 		shape = "\n" + resumeParseSchemaShape
 	}
 	prompt := resumeParseInstructions + shape + "\nResume text:\n\n" + truncate(rawText, 120_000)
-	return c.completeJSON(ctx, prompt, "resume_mapping", resumeParseSchema)
+	return c.completeJSONWithCache(
+		ctx,
+		ResumeCoachSystemPrompt,
+		prompt,
+		"resume_mapping",
+		resumeParseSchema,
+		parseResumeMaxTokens,
+		PromptCacheOptions{},
+	)
 }

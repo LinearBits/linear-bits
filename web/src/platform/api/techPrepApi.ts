@@ -23,6 +23,7 @@ export interface TechPrepSkillState {
   starred: boolean;
   flashcardsReviewed: number;
   incidentsSolved: number;
+  practicedQuestionIds?: string[];
   notes: string;
   updatedAt: string;
 }
@@ -62,7 +63,40 @@ export interface SaveTechPrepSkillInput {
   starred: boolean;
   flashcardsReviewed: number;
   incidentsSolved: number;
+  practicedQuestionIds?: string[];
   notes: string;
+}
+
+export interface ToggleTechPrepQuestionInput {
+  skillId: string;
+  questionId: string;
+  practiced: boolean;
+}
+
+export interface EvaluateSkillAnswerInput {
+  skillId: string;
+  questionId?: string;
+  kind?: string;
+  question: string;
+  keyPoints?: string[];
+  modelAnswer?: string;
+  answer: string;
+}
+
+export interface SkillAnswerEvaluationResult {
+  score: number;
+  verdict: 'Strong' | 'Solid' | 'Developing' | 'Needs Depth';
+  coveredPoints: string[];
+  missedPoints: string[];
+  matchedTerms: string[];
+  starPresent: {
+    situation: boolean;
+    task: boolean;
+    action: boolean;
+    result: boolean;
+  };
+  feedback: string;
+  improvedAnswer: string;
 }
 
 export interface RecordTechPrepAttemptInput {
@@ -116,5 +150,25 @@ export function recordTechPrepAttempt(
   return platformFetchResult<TechPrepAttemptResult>('/api/learning/tech-prep/attempts', {
     method: 'POST',
     body: JSON.stringify(input),
+  });
+}
+
+export function toggleTechPrepQuestion(
+  input: ToggleTechPrepQuestionInput,
+): Promise<PlatformResult<{ skill: TechPrepSkillState }>> {
+  return platformFetchResult<{ skill: TechPrepSkillState }>('/api/learning/tech-prep/questions', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function evaluateTechSkillAnswer(
+  input: EvaluateSkillAnswerInput,
+  signal?: AbortSignal,
+): Promise<PlatformResult<SkillAnswerEvaluationResult>> {
+  return platformFetchResult<SkillAnswerEvaluationResult>('/api/tech-skills/skill-prep/evaluate', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    ...(signal ? { signal } : {}),
   });
 }

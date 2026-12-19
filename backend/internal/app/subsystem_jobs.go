@@ -328,12 +328,26 @@ func (a jobsProfileStoreAdapter) RecordAIUsageEvent(ctx context.Context, event j
 
 func (a jobsProfileStoreAdapter) GetAIProviderForProfile(ctx context.Context, profileID, provider string) (jobcontract.AIProviderCredential, bool, error) {
 	c, ok, err := a.repo.GetAIProviderForProfile(ctx, profileID, provider)
-	return jobcontract.AIProviderCredential{Provider: c.Provider, APIKey: c.APIKey, Model: c.Model}, ok, err
+	return jobcontract.AIProviderCredential{
+		Provider:  c.Provider,
+		APIKey:    c.APIKey,
+		Model:     c.Model,
+		BaseURL:   c.BaseURL,
+		Label:     c.Label,
+		HasAPIKey: c.HasAPIKey,
+	}, ok, err
 }
 
 func (a jobsProfileStoreAdapter) GetActiveAIProviderForProfile(ctx context.Context, profileID string) (jobcontract.AIProviderCredential, bool, error) {
 	c, ok, err := a.repo.GetActiveAIProviderForProfile(ctx, profileID)
-	return jobcontract.AIProviderCredential{Provider: c.Provider, APIKey: c.APIKey, Model: c.Model}, ok, err
+	return jobcontract.AIProviderCredential{
+		Provider:  c.Provider,
+		APIKey:    c.APIKey,
+		Model:     c.Model,
+		BaseURL:   c.BaseURL,
+		Label:     c.Label,
+		HasAPIKey: c.HasAPIKey,
+	}, ok, err
 }
 
 func (a jobsProfileStoreAdapter) ListAIProviderIntegrations(ctx context.Context, profileID string) ([]jobcontract.AIProviderIntegrationStatus, error) {
@@ -346,8 +360,11 @@ func (a jobsProfileStoreAdapter) ListAIProviderIntegrations(ctx context.Context,
 		out = append(out, jobcontract.AIProviderIntegrationStatus{
 			Provider:   r.Provider,
 			Configured: r.Configured,
+			HasKey:     r.HasKey,
 			Active:     r.Active,
 			Model:      r.Model,
+			BaseURL:    r.BaseURL,
+			Label:      r.Label,
 		})
 	}
 	return out, nil
@@ -574,16 +591,76 @@ func (a jobsTechSkillsAdapter) BuildSkillPrep(ctx context.Context, req jobcontra
 			questions = append(questions, jobcontract.SkillInterviewQuestion{
 				ID: q.ID, SkillID: q.SkillID, SkillName: q.SkillName, Kind: q.Kind, Difficulty: q.Difficulty,
 				Question: q.Question, WhyAsked: q.WhyAsked, ResumeHook: q.ResumeHook,
-				KeyPoints: q.KeyPoints, ModelAnswer: q.ModelAnswer, FollowUps: q.FollowUps,
+				KeyPoints: q.KeyPoints, ModelAnswer: q.ModelAnswer,
+				ConciseAnswer: q.ConciseAnswer, DeepAnswer: q.DeepAnswer,
+				RedFlags: q.RedFlags, FollowUps: q.FollowUps, Roles: q.Roles, Source: q.Source,
 			})
+		}
+		var curatedQs []jobcontract.SkillCuratedQuestion
+		if len(it.Skill.InterviewQuestions) > 0 {
+			curatedQs = make([]jobcontract.SkillCuratedQuestion, 0, len(it.Skill.InterviewQuestions))
+			for _, q := range it.Skill.InterviewQuestions {
+				curatedQs = append(curatedQs, jobcontract.SkillCuratedQuestion{
+					ID: q.ID, Kind: q.Kind, Difficulty: q.Difficulty, Question: q.Question,
+					WhyAsked: q.WhyAsked, KeyPoints: q.KeyPoints, ConciseAnswer: q.ConciseAnswer,
+					DeepAnswer: q.DeepAnswer, RedFlags: q.RedFlags, FollowUps: q.FollowUps,
+					Roles: q.Roles, Source: q.Source,
+				})
+			}
+		}
+		var resumeSignals *jobcontract.SkillResumeSignals
+		if it.Skill.ResumeSignals != nil {
+			levels := make([]jobcontract.SkillExpertiseLevel, 0, len(it.Skill.ResumeSignals.ExpertiseLevels))
+			for _, lvl := range it.Skill.ResumeSignals.ExpertiseLevels {
+				levels = append(levels, jobcontract.SkillExpertiseLevel{Level: lvl.Level, Signals: lvl.Signals})
+			}
+			resumeSignals = &jobcontract.SkillResumeSignals{
+				CanonicalCategory:    it.Skill.ResumeSignals.CanonicalCategory,
+				TypicalRoles:         it.Skill.ResumeSignals.TypicalRoles,
+				ExpertiseLevels:      levels,
+				StrongBulletPatterns: it.Skill.ResumeSignals.StrongBulletPatterns,
+				WeakBulletFlags:      it.Skill.ResumeSignals.WeakBulletFlags,
+				VerificationHints:    it.Skill.ResumeSignals.VerificationHints,
+				ATSAliases:           it.Skill.ResumeSignals.ATSAliases,
+			}
+		}
+		var scaleProfile *jobcontract.SkillScaleProfile
+		if it.Skill.ScaleProfile != nil {
+			scaleProfile = &jobcontract.SkillScaleProfile{
+				LatencyTier:     it.Skill.ScaleProfile.LatencyTier,
+				OpsComplexity:   it.Skill.ScaleProfile.OpsComplexity,
+				LearningCurve:   it.Skill.ScaleProfile.LearningCurve,
+				Maturity:        it.Skill.ScaleProfile.Maturity,
+				BestForWorkload: it.Skill.ScaleProfile.BestForWorkload,
+			}
+		}
+		var incidents []jobcontract.SkillIncidentPlaybook
+		if len(it.Skill.IncidentPlaybooks) > 0 {
+			incidents = make([]jobcontract.SkillIncidentPlaybook, 0, len(it.Skill.IncidentPlaybooks))
+			for _, pb := range it.Skill.IncidentPlaybooks {
+				incidents = append(incidents, jobcontract.SkillIncidentPlaybook{
+					Symptom: pb.Symptom, RootCause: pb.RootCause, Mitigation: pb.Mitigation,
+				})
+			}
+		}
+		var courseLinks []jobcontract.SkillCourseBridge
+		if len(it.Skill.CourseLinks) > 0 {
+			courseLinks = make([]jobcontract.SkillCourseBridge, 0, len(it.Skill.CourseLinks))
+			for _, cl := range it.Skill.CourseLinks {
+				courseLinks = append(courseLinks, jobcontract.SkillCourseBridge{
+					CourseSlug: cl.CourseSlug, Title: cl.Title, Path: cl.Path, Focus: cl.Focus,
+				})
+			}
 		}
 		items = append(items, jobcontract.ResumeSkillPrepItem{
 			Skill: jobcontract.Skill{
 				ID: it.Skill.ID, Name: it.Skill.Name, LexiconName: it.Skill.LexiconName, Kind: it.Skill.Kind,
 				CategoryIDs: it.Skill.CategoryIDs, Aliases: it.Skill.Aliases, Summary: it.Skill.Summary,
 				Description: it.Skill.Description, WhenToUse: it.Skill.WhenToUse, WhenNot: it.Skill.WhenNot,
-				Pitfalls: pitfalls, InterviewAngles: angles, CheatSheet: cheat, DocsURL: it.Skill.DocsURL,
+				Pitfalls: pitfalls, InterviewAngles: angles, InterviewQuestions: curatedQs,
+				ResumeSignals: resumeSignals, CheatSheet: cheat, DocsURL: it.Skill.DocsURL,
 				UsageExamples: examples, ReviewPoints: reviews, ProductionChecklist: it.Skill.ProductionChecklist,
+				ScaleProfile: scaleProfile, IncidentPlaybooks: incidents, CourseLinks: courseLinks,
 				Related: related, Icon: it.Skill.Icon, SortOrder: it.Skill.SortOrder,
 				Metadata: it.Skill.Metadata, Archived: it.Skill.Archived,
 			},

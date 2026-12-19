@@ -1,17 +1,123 @@
-import { CheckCircle2, Columns3, Gauge, OctagonAlert, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ChevronRight, OctagonAlert, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { BoundLimitsAnalysis } from '@/lib/problem/boundLimitsMeta';
+import type { BoundCategory, BoundLimitsAnalysis } from '@/lib/problem/boundLimitsMeta';
 import type { ProgrammingLanguage } from '@/lib/programmingLanguage';
 import { cn } from '@/lib/utils/cn';
 import {
   BoundCapacityMeter,
   CATEGORY_ICONS,
+  CATEGORY_LABELS,
   LanguageSvgIcon,
-  scaleCardIcon,
+  stripParens,
 } from './BoundPopoverParts';
 
-type BoundPopoverModeTab = 'scale' | 'languages';
-type BoundLanguageSubTab = 'all' | ProgrammingLanguage;
+type BoundPopoverView = 'overview' | ProgrammingLanguage;
+
+function compactStatValue(
+  label: string,
+  value: string,
+  hint: string,
+  category: BoundCategory,
+): { label: string; value: string; hint: string } {
+  if (category === 'size') {
+    if (label === 'Input Count') {
+      const m = /^([\d,]+)\s+items$/i.exec(value);
+      const compactCount = m?.[1] ? formatShortCount(m[1]) : value;
+      return {
+        label: 'Count',
+        value: compactCount,
+        hint: hint.replace(/ needed for index$/i, '').replace(/(\d+) bits/i, '$1-bit index'),
+      };
+    }
+    if (label === '2D Grid Scale') {
+      const parts = value.split('=');
+      return {
+        label: 'Grid',
+        value: stripParens(parts[1]?.trim() ?? value).replace(/\s*cells$/i, ''),
+        hint: parts[0]?.trim() ?? 'cells',
+      };
+    }
+    if (label === 'RAM for Array') {
+      return {
+        label: 'RAM',
+        value: stripParens(value),
+        hint: stripParens(hint)
+          .replace(/\s+as\s+/i, ' ')
+          .replace(/\s+array$/i, ''),
+      };
+    }
+    if (label === 'Time Budget') {
+      const orSplit = value.split(/\s+(?:or|\/)\s+/i);
+      const primary = orSplit[0]?.trim() ?? value;
+      const alt = orSplit[1]?.trim();
+      const opsMatch = /(n[²³]?\s*=\s*[\d.¹⁰¹¹¹²¹³¹⁴¹⁵¹⁶¹⁷¹⁸·]+)/.exec(hint);
+      const shortOps = opsMatch?.[1]?.replace(/\s+/g, '') ?? '';
+      const isTle = /tle|over/i.test(hint);
+      return {
+        label: 'Time',
+        value: primary,
+        hint: shortOps && isTle ? `${shortOps} TLEs` : alt ? `or ${alt}` : stripParens(hint),
+      };
+    }
+  }
+
+  if (category === 'charset') {
+    return {
+      label: stripParens(label),
+      value: stripParens(value),
+      hint: stripParens(hint).split('—')[0]?.trim() ?? '',
+    };
+  }
+
+  return {
+    label: stripParens(label),
+    value: stripParens(value),
+    hint: stripParens(hint),
+  };
+}
+
+function formatShortCount(groupedDigits: string): string {
+  const n = Number(groupedDigits.replace(/,/g, ''));
+  if (!Number.isFinite(n)) return groupedDigits;
+  if (n < 1_000) return String(n);
+  if (n < 999_995) return `${Number((n / 1_000).toFixed(1))}K`;
+  if (n < 999_995_000) return `${Number((n / 1_000_000).toFixed(1))}M`;
+  return `${Number((n / 1_000_000_000).toFixed(1))}B`;
+}
+
+function compactLangBadge(badge: string): string {
+  if (/auto bigint/i.test(badge)) return 'No overflow';
+  if (/int64 for/i.test(badge)) return 'int64 for Σ/×';
+  if (/use long for/i.test(badge)) return 'long for Σ/×';
+  if (/must use long/i.test(badge)) return 'Use long';
+  if (/32-bit & int ok/i.test(badge)) return 'int32 OK';
+  if (/int \(32-bit\) ok/i.test(badge)) return 'int OK';
+  return stripParens(badge);
+}
+
+function conciseBannerText(analysis: BoundLimitsAnalysis): string {
+  const raw = analysis.smartBanner?.text ?? '';
+  if (!raw) return '';
+  // Trim repetitive lead-in when the meter already shows index fits in 32-bit
+  if (analysis.category === 'size') {
+    const pairsMatch = /total pairs n² = ([\d.¹⁰¹¹¹²¹³¹⁴¹⁵¹⁶¹⁷¹⁸]+)/.exec(raw);
+    if (pairsMatch?.[1]) {
+      return `Use int64 / long when counting pairs (n² = ${pairsMatch[1]} overflows 32-bit).`;
+    }
+    return stripParens(raw);
+  }
+  return raw;
+}
+
+function compactHeaderSub(analysis: BoundLimitsAnalysis): string | null {
+  if (analysis.category === 'charset') return null;
+  if (analysis.category === 'bitwidth') return stripParens(analysis.plainEnglishScale);
+  // Avoid repeating `100,000` right beneath `[1, 100,000]`
+  const m = /^Up to [\d,]+ \(([^)]+)\)$/.exec(analysis.plainEnglishScale);
+  if (m?.[1]) return `Up to ${m[1]}`;
+  if (analysis.signed) return null;
+  return stripParens(analysis.plainEnglishScale);
+}
 
 export function ProblemBoundPopoverContent({
   analysis,
@@ -22,8 +128,7 @@ export function ProblemBoundPopoverContent({
   activeLang?: ProgrammingLanguage | undefined;
   onInteractPin?: (() => void) | undefined;
 }) {
-  const [modeTab, setModeTab] = useState<BoundPopoverModeTab>('scale');
-  const [langSubTab, setLangSubTab] = useState<BoundLanguageSubTab>('all');
+  const [view, setView] = useState<BoundPopoverView>('overview');
 
   const orderedLanguages = useMemo(() => {
     if (!activeLang) return analysis.languages;
@@ -34,14 +139,9 @@ export function ProblemBoundPopoverContent({
     });
   }, [activeLang, analysis.languages]);
 
-  const visibleLanguages = useMemo(() => {
-    if (langSubTab === 'all') return orderedLanguages;
-    return orderedLanguages.filter((spec) => spec.lang === langSubTab);
-  }, [langSubTab, orderedLanguages]);
-
-  const anyNeedsUpgrade = useMemo(
-    () => analysis.languages.some((spec) => spec.fitStatus !== 'safe'),
-    [analysis.languages],
+  const selectedSpec = useMemo(
+    () => orderedLanguages.find((spec) => spec.lang === view) ?? orderedLanguages[0],
+    [orderedLanguages, view],
   );
 
   const CategoryIcon = CATEGORY_ICONS[analysis.category];
@@ -52,97 +152,64 @@ export function ProblemBoundPopoverContent({
         ? OctagonAlert
         : TriangleAlert;
 
+  const headerSub = compactHeaderSub(analysis);
+  const bannerText = conciseBannerText(analysis);
+
   return (
-    <>
+    <div className="problem-bound-shell">
       <header className="problem-bound-popover__head">
         <div className="problem-bound-popover__head-top">
           <span className="problem-bound-popover__kicker">
             <CategoryIcon className="problem-bound-popover__kicker-icon" aria-hidden />
-            <span>{analysis.badgeLabel}</span>
+            <span>{CATEGORY_LABELS[analysis.category]}</span>
+            <span className="problem-bound-popover__sep" aria-hidden>
+              ·
+            </span>
+            <span className="problem-bound-popover__bits">{analysis.bitsLabel}</span>
           </span>
-          <span className="problem-bound-popover__bits-pill">{analysis.bitsLabel}</span>
+          <span className="problem-bound-popover__range">{analysis.rangeLabel}</span>
         </div>
         <div className="problem-bound-popover__title-row">
           <span className="problem-bound-popover__subject">{analysis.subject}</span>
-          <span className="problem-bound-popover__range">{analysis.rangeLabel}</span>
+          {headerSub ? (
+            <span className="problem-bound-popover__plain-scale">{headerSub}</span>
+          ) : null}
         </div>
-        <p className="problem-bound-popover__plain-scale">{analysis.plainEnglishScale}</p>
       </header>
 
-      <div className="problem-bound-tabs" role="tablist" aria-label="Bound analysis view">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={modeTab === 'scale'}
-          className={cn('problem-bound-tab', modeTab === 'scale' && 'problem-bound-tab--active')}
-          onMouseEnter={() => setModeTab('scale')}
-          onClick={() => {
-            setModeTab('scale');
-            onInteractPin?.();
-          }}
-        >
-          <Gauge className="problem-bound-tab__icon" aria-hidden />
-          <span>Scale & Meter</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={modeTab === 'languages'}
-          className={cn(
-            'problem-bound-tab',
-            modeTab === 'languages' && 'problem-bound-tab--active',
-          )}
-          onMouseEnter={() => {
-            setModeTab('languages');
-            setLangSubTab('all');
-          }}
-          onClick={() => {
-            setModeTab('languages');
-            setLangSubTab('all');
-            onInteractPin?.();
-          }}
-        >
-          <span className="problem-bound-tab__lang-icons" aria-hidden>
-            <LanguageSvgIcon lang="java" />
-            <LanguageSvgIcon lang="go" />
-            <LanguageSvgIcon lang="python" />
-          </span>
-          <span>3 Languages</span>
-          {anyNeedsUpgrade ? (
-            <span
-              className="problem-bound-tab__warn-dot"
-              title="64-bit upgrade needed for sums or products"
-              aria-hidden
-            />
-          ) : null}
-        </button>
-      </div>
+      {view === 'overview' ? (
+        <div className="problem-bound-view" key="overview">
+          {analysis.category !== 'value' ? (
+            <>
+              <section className="problem-bound-stats" aria-label="Sense of scale">
+                {analysis.scaleCards.map((card) => {
+                  const stat = compactStatValue(
+                    card.label,
+                    card.value,
+                    card.hint,
+                    analysis.category,
+                  );
+                  return (
+                    <div key={card.label} className="problem-bound-stat" data-tone={card.tone}>
+                      <span className="problem-bound-stat__label">{stat.label}</span>
+                      <span className="problem-bound-stat__value">{stat.value}</span>
+                      <span className="problem-bound-stat__hint">{stat.hint}</span>
+                    </div>
+                  );
+                })}
+              </section>
 
-      {modeTab === 'scale' ? (
-        <>
-          <section className="problem-bound-popover__scale-grid" aria-label="Sense of scale">
-            {analysis.scaleCards.map((card, index) => {
-              const CardIcon = scaleCardIcon(analysis.category, index);
-              return (
-                <div
-                  key={card.label}
-                  className="problem-bound-popover__scale-card"
-                  data-tone={card.tone}
-                >
-                  <div className="problem-bound-popover__scale-head">
-                    <CardIcon className="problem-bound-popover__scale-icon" aria-hidden />
-                    <span className="problem-bound-popover__scale-label">{card.label}</span>
-                  </div>
-                  <span className="problem-bound-popover__scale-value">{card.value}</span>
-                  <span className="problem-bound-popover__scale-hint">{card.hint}</span>
-                </div>
-              );
-            })}
-          </section>
+              <div className="problem-bound-divider" role="separator" />
+            </>
+          ) : (
+            <div className="problem-bound-divider" role="separator" />
+          )}
 
           <BoundCapacityMeter analysis={analysis} />
 
-          <div className="problem-bound-quick-langs" aria-label="Quick 3-language fit summary">
+          <div className="problem-bound-divider" role="separator" />
+
+          <div className="problem-bound-quick-langs" aria-label="Language type summary">
             {orderedLanguages.map((spec) => {
               const isActive = spec.lang === activeLang;
               return (
@@ -155,144 +222,136 @@ export function ProblemBoundPopoverContent({
                   )}
                   data-quick-lang={spec.lang}
                   onClick={() => {
-                    setModeTab('languages');
-                    setLangSubTab(spec.lang);
+                    setView(spec.lang);
                     onInteractPin?.();
                   }}
                 >
-                  <span className="problem-bound-quick-pill__lang">
-                    <LanguageSvgIcon lang={spec.lang} />
-                    <span>{spec.label}</span>
+                  <span className="problem-bound-quick-pill__top">
+                    <span className="problem-bound-quick-pill__lang">
+                      <LanguageSvgIcon lang={spec.lang} />
+                      <span>{spec.label}</span>
+                    </span>
+                    <ChevronRight className="problem-bound-quick-pill__chev" aria-hidden />
                   </span>
                   <span className="problem-bound-quick-pill__badge" data-fit={spec.fitStatus}>
-                    {spec.fitBadge}
+                    {compactLangBadge(spec.fitBadge)}
                   </span>
                 </button>
               );
             })}
           </div>
 
-          {analysis.smartBanner ? (
+          {analysis.smartBanner && bannerText ? (
             <p
               className="problem-bound-popover__banner"
               data-tone={analysis.smartBanner.tone}
               role="note"
             >
               <BannerIcon className="problem-bound-popover__banner-icon" aria-hidden />
-              <span>{analysis.smartBanner.text}</span>
+              <span>{bannerText}</span>
             </p>
           ) : null}
-        </>
+        </div>
       ) : (
-        <section className="problem-bound-langs" aria-label="Data types in Go, Java, and Python">
-          <div
-            className="problem-bound-lang-subtabs"
-            role="tablist"
-            aria-label="Select programming language"
+        selectedSpec && (
+          <section
+            className="problem-bound-detail"
+            aria-label={`${selectedSpec.label} integer limits`}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={langSubTab === 'all'}
-              className={cn(
-                'problem-bound-lang-subtab',
-                langSubTab === 'all' && 'problem-bound-lang-subtab--active',
-              )}
-              onMouseEnter={() => setLangSubTab('all')}
-              onClick={() => {
-                setLangSubTab('all');
-                onInteractPin?.();
-              }}
-            >
-              <Columns3 className="problem-bound-tab__icon" aria-hidden />
-              <span>All 3</span>
-            </button>
-            {orderedLanguages.map((spec) => (
+            <div className="problem-bound-detail__bar">
               <button
-                key={spec.lang}
                 type="button"
-                role="tab"
-                aria-selected={langSubTab === spec.lang}
-                className={cn(
-                  'problem-bound-lang-subtab',
-                  langSubTab === spec.lang && 'problem-bound-lang-subtab--active',
-                )}
-                onMouseEnter={() => setLangSubTab(spec.lang)}
+                className="problem-bound-back"
                 onClick={() => {
-                  setLangSubTab(spec.lang);
+                  setView('overview');
                   onInteractPin?.();
                 }}
               >
-                <LanguageSvgIcon lang={spec.lang} />
-                <span>{spec.label}</span>
+                <ArrowLeft className="problem-bound-back__icon" aria-hidden />
+                <span>Overview</span>
               </button>
-            ))}
-          </div>
 
-          <div
-            className={cn(
-              'problem-bound-langs__grid',
-              visibleLanguages.length === 1 && 'problem-bound-langs__grid--single',
-            )}
-          >
-            {visibleLanguages.map((spec) => {
-              const isActive = spec.lang === activeLang;
-              return (
-                <div
-                  key={spec.lang}
-                  className={cn(
-                    'problem-bound-lang-card',
-                    isActive && 'problem-bound-lang-card--active',
-                  )}
-                  data-lang={spec.lang}
-                  data-active={isActive ? 'true' : undefined}
-                >
-                  <div className="problem-bound-lang-card__head">
-                    <span className="problem-bound-lang-card__name">
-                      <LanguageSvgIcon lang={spec.lang} />
-                      <span>{spec.label}</span>
-                      {isActive ? (
-                        <span
-                          className="problem-bound-lang-card__active-dot"
-                          title="Active studio language"
-                          aria-hidden
-                        />
-                      ) : null}
-                    </span>
-                    <span className="problem-bound-lang-card__badge" data-fit={spec.fitStatus}>
-                      {spec.fitBadge}
-                    </span>
-                  </div>
+              <div
+                className="problem-bound-lang-subtabs"
+                role="tablist"
+                aria-label="Select programming language"
+              >
+                {orderedLanguages.map((spec) => (
+                  <button
+                    key={spec.lang}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === spec.lang}
+                    className={cn(
+                      'problem-bound-lang-subtab',
+                      view === spec.lang && 'problem-bound-lang-subtab--active',
+                    )}
+                    onMouseEnter={() => setView(spec.lang)}
+                    onClick={() => {
+                      setView(spec.lang);
+                      onInteractPin?.();
+                    }}
+                  >
+                    <LanguageSvgIcon lang={spec.lang} />
+                    <span>{spec.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                  <div className="problem-bound-lang-card__rows">
-                    <div className="problem-bound-lang-card__kv">
-                      <span className="problem-bound-lang-card__k">Value</span>
-                      <code className="problem-bound-lang-card__v">{spec.singleType}</code>
-                    </div>
-                    <div className="problem-bound-lang-card__kv">
-                      <span className="problem-bound-lang-card__k">{spec.accumLabel}</span>
-                      <code
-                        className={cn(
-                          'problem-bound-lang-card__v',
-                          spec.fitStatus !== 'safe' && 'problem-bound-lang-card__v--upgrade',
-                        )}
-                      >
-                        {spec.accumType}
-                      </code>
-                    </div>
-                    <div className="problem-bound-lang-card__kv">
-                      <span className="problem-bound-lang-card__k">Limit</span>
-                      <code className="problem-bound-lang-card__v">{spec.limitConstant}</code>
-                    </div>
-                  </div>
+            <div
+              key={selectedSpec.lang}
+              className={cn(
+                'problem-bound-lang-card',
+                selectedSpec.lang === activeLang && 'problem-bound-lang-card--active',
+              )}
+              data-lang={selectedSpec.lang}
+              data-active={selectedSpec.lang === activeLang ? 'true' : undefined}
+            >
+              <div className="problem-bound-lang-card__head">
+                <span className="problem-bound-lang-card__name">
+                  <LanguageSvgIcon lang={selectedSpec.lang} />
+                  <span>{selectedSpec.label}</span>
+                  {selectedSpec.lang === activeLang ? (
+                    <span
+                      className="problem-bound-lang-card__active-dot"
+                      title="Active studio language"
+                      aria-hidden
+                    />
+                  ) : null}
+                </span>
+                <span className="problem-bound-lang-card__badge" data-fit={selectedSpec.fitStatus}>
+                  {compactLangBadge(selectedSpec.fitBadge)}
+                </span>
+              </div>
 
-                  <p className="problem-bound-lang-card__gotcha">{spec.gotcha}</p>
+              <dl className="problem-bound-lang-card__rows">
+                <div className="problem-bound-lang-card__kv">
+                  <dt className="problem-bound-lang-card__k">Value</dt>
+                  <dd className="problem-bound-lang-card__v">{selectedSpec.singleType}</dd>
                 </div>
-              );
-            })}
-          </div>
-        </section>
+                <div className="problem-bound-lang-card__kv">
+                  <dt className="problem-bound-lang-card__k">{selectedSpec.accumLabel}</dt>
+                  <dd
+                    className={cn(
+                      'problem-bound-lang-card__v',
+                      selectedSpec.fitStatus !== 'safe' && 'problem-bound-lang-card__v--upgrade',
+                    )}
+                  >
+                    {selectedSpec.accumType}
+                  </dd>
+                </div>
+                <div className="problem-bound-lang-card__kv">
+                  <dt className="problem-bound-lang-card__k">Limit</dt>
+                  <dd className="problem-bound-lang-card__v">{selectedSpec.limitConstant}</dd>
+                </div>
+              </dl>
+
+              <p className="problem-bound-lang-card__gotcha">{selectedSpec.gotcha}</p>
+            </div>
+          </section>
+        )
       )}
-    </>
+    </div>
   );
 }

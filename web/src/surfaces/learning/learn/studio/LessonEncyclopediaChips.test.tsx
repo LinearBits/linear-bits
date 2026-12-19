@@ -1,8 +1,9 @@
 /**
  * @vitest-environment happy-dom
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { setLiveTechSkills } from '@/content/techSkillsLive';
 import { LessonEncyclopediaChips } from './LessonEncyclopediaChips';
 
 const navigateToAppUrl = vi.hoisted(() => vi.fn());
@@ -12,6 +13,11 @@ vi.mock('@/lib/navigation/appRoute', async (importOriginal) => ({
 }));
 
 describe('LessonEncyclopediaChips', () => {
+  afterEach(() => {
+    setLiveTechSkills(null);
+    navigateToAppUrl.mockReset();
+  });
+
   it('links a lesson to the Tech Encyclopedia entries that cite it', async () => {
     render(<LessonEncyclopediaChips lessonId="database-joins-and-anti-joins" />);
     const sql = await screen.findByRole('link', { name: 'SQL' });
@@ -47,5 +53,37 @@ describe('LessonEncyclopediaChips', () => {
       await import('@/content/encyclopediaLessonLinks');
     });
     expect(container.innerHTML).toBe('');
+  });
+
+  it('shows the inline Encyclopedia hover card when live skill data is loaded', async () => {
+    setLiveTechSkills({
+      skills: [
+        {
+          id: 'sql',
+          name: 'SQL',
+          kind: 'language',
+          categoryIds: ['database'],
+          summary: 'Structured query language for relational data.',
+          resumeSignals: {
+            canonicalCategory: 'Databases',
+            typicalRoles: ['Backend Engineer'],
+            expertiseLevels: [],
+            strongBulletPatterns: ['Cut reporting query time 6x with covering indexes'],
+            weakBulletFlags: [],
+            verificationHints: [],
+            atsAliases: [],
+          },
+        },
+      ],
+      categories: [],
+    });
+    render(<LessonEncyclopediaChips lessonId="database-joins-and-anti-joins" />);
+    const sql = await screen.findByRole('link', { name: 'SQL' });
+    fireEvent.mouseEnter(sql);
+    expect(screen.getByRole('tooltip').textContent).toContain(
+      'Cut reporting query time 6x with covering indexes',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Practice Qs' }));
+    expect(navigateToAppUrl).toHaveBeenCalledWith('/learn/tech/sql?tab=theory');
   });
 });

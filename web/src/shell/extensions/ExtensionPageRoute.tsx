@@ -1,9 +1,12 @@
-import { lazy, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
+import { lazy, useMemo, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import { Route, Routes, useInRouterContext } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
+import { hueForCategory } from '@linearbits/sdk';
+import { ModuleScreenScope, type ModuleScreenInfo } from '@linearbits/sdk/ui';
 import { pageTitle, useDocumentTitle } from '@/hooks/usePageSeo';
 import { canAccessExtension } from '@/lib/extensions/access';
 import {
+  getExtensionModule,
   getExtensionModuleAccess,
   isExtensionEnabled,
   resolveExtensionPage,
@@ -94,6 +97,20 @@ export function ExtensionPageRoute({
   const inRouter = useInRouterContext();
   const visible = Boolean(match && isExtensionEnabled(match.owner, match.page.flag, services));
   const resolving = Boolean(match) && !settled;
+  const routePattern = match ? `${getAppBasePath()}/ext/${match.page.path}` : '';
+  const mod = match ? getExtensionModule(match.owner) : undefined;
+  const screenInfo = useMemo<ModuleScreenInfo | null>(() => {
+    if (!mod || !routePattern) return null;
+    return {
+      moduleId: mod.id,
+      moduleTitle: mod.title,
+      category: mod.category,
+      icon: mod.icon,
+      hue: hueForCategory(mod.category),
+      path: routePattern,
+      modulePath: `${getAppBasePath()}/ext/${mod.id}`,
+    };
+  }, [mod, routePattern]);
   useDocumentTitle(
     pageTitle(
       hub || resolving ? 'Extensions' : visible && match ? match.page.title : 'Page not found',
@@ -119,19 +136,19 @@ export function ExtensionPageRoute({
     }
     return authLoading ? <>{loading}</> : <>{notFound}</>;
   }
-  const routePattern = `${getAppBasePath()}/ext/${match.page.path}`;
   const Page = pageComponent(match);
+  const content = inRouter ? (
+    <Routes>
+      <Route path={routePattern} element={<Page />} />
+      <Route path={`${routePattern}/*`} element={<Page />} />
+      <Route path="*" element={<Page />} />
+    </Routes>
+  ) : (
+    <Page />
+  );
   return (
     <ExtensionFrame extensionId={match.owner} label={match.page.title}>
-      {inRouter ? (
-        <Routes>
-          <Route path={routePattern} element={<Page />} />
-          <Route path={`${routePattern}/*`} element={<Page />} />
-          <Route path="*" element={<Page />} />
-        </Routes>
-      ) : (
-        <Page />
-      )}
+      {screenInfo ? <ModuleScreenScope screen={screenInfo}>{content}</ModuleScreenScope> : content}
     </ExtensionFrame>
   );
 }
