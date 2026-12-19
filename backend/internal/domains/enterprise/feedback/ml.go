@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
+	"github.com/LinearBits/linear-bits/internal/platform/cache"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -89,11 +90,28 @@ func (h *Handler) SetMLPredictor(p MLPredictor) {
 // SetAIProvider wires LLM resolution (operator BYOK key or staff platform key)
 // for admin feedback triage and sentiment analysis.
 func (h *Handler) SetAIProvider(profiles any, fallback *resumeopenai.Client) {
+	h.aiMu.Lock()
+	defer h.aiMu.Unlock()
 	h.aiProfiles = profiles
 	h.aiFallback = fallback
 	if h.aiTriageCache == nil {
-		h.aiTriageCache = newTTLCache[TriageSuggestion](mlTriageTTL, mlCacheEntries)
+		h.aiTriageCache = cache.NewTTLCache[string, TriageSuggestion](mlCacheEntries)
 	}
+}
+
+func (h *Handler) triageCache() *cache.TTLCache[string, TriageSuggestion] {
+	h.aiMu.RLock()
+	c := h.aiTriageCache
+	h.aiMu.RUnlock()
+	if c != nil {
+		return c
+	}
+	h.aiMu.Lock()
+	defer h.aiMu.Unlock()
+	if h.aiTriageCache == nil {
+		h.aiTriageCache = cache.NewTTLCache[string, TriageSuggestion](mlCacheEntries)
+	}
+	return h.aiTriageCache
 }
 
 // MLText is the slice of a report the models read.
@@ -231,7 +249,11 @@ func (h *Handler) resolveTriageAIClient(ctx context.Context, operatorID string) 
 	if operatorID == "" {
 		return nil, nil
 	}
-	return aikit.ResolveAIFeatureClient(ctx, h.aiProfiles, h.aiFallback, operatorID, aikit.FeatureWriting, aikit.ModeUser)
+	h.aiMu.RLock()
+	profiles := h.aiProfiles
+	fallback := h.aiFallback
+	h.aiMu.RUnlock()
+	return aikit.ResolveAIFeatureClient(ctx, profiles, fallback, operatorID, aikit.FeatureWriting, aikit.ModeUser)
 }
 
 // handleAdminPossibleDuplicates answers {available, matches}: up to three
@@ -277,7 +299,7 @@ func (h *Handler) handleAdminPossibleDuplicates(w http.ResponseWriter, r *http.R
 type mlSuggester struct {
 	pad        MLPredictor
 	now        func() time.Time
-	duplicates *ttlCache[[]DuplicateSuggestion]
+	duplicates *cache.TTLCache[string, []DuplicateSuggestion]
 
 	mu    sync.Mutex
 	quiet map[string]mlQuiet
@@ -292,7 +314,7 @@ func newMLSuggester(pad MLPredictor, now func() time.Time) *mlSuggester {
 	return &mlSuggester{
 		pad:        pad,
 		now:        now,
-		duplicates: newTTLCache[[]DuplicateSuggestion](mlDuplicateTTL, mlCacheEntries),
+		duplicates: cache.NewTTLCacheWithOptions[string, []DuplicateSuggestion](cache.Option{MaxEntries: mlCacheEntries, Now: now}),
 		quiet:      map[string]mlQuiet{},
 	}
 }
@@ -307,10 +329,7 @@ type mlDoc struct {
 }
 
 func (h *Handler) suggestTriageWithLLM(ctx context.Context, client *resumeopenai.Client, docs []MLText) (map[string]TriageSuggestion, string) {
-	now := time.Now()
-	if h.aiTriageCache == nil {
-		h.aiTriageCache = newTTLCache[TriageSuggestion](mlTriageTTL, mlCacheEntries)
-	}
+	triageCache := h.triageCache()
 	rows := make(map[string]TriageSuggestion, len(docs))
 	var needTriage []mlDoc
 	for _, d := range docs {
@@ -319,7 +338,7 @@ func (h *Handler) suggestTriageWithLLM(ctx context.Context, client *resumeopenai
 			continue
 		}
 		doc := mlDoc{id: d.ID, key: d.ID + ":" + mlDigest(text), text: text}
-		if hit, ok := h.aiTriageCache.get(doc.key, now); ok {
+		if hit, ok := triageCache.Get(doc.key); ok {
 			rows[d.ID] = hit
 			continue
 		}
@@ -357,7 +376,7 @@ func (h *Handler) suggestTriageWithLLM(ctx context.Context, client *resumeopenai
 			}
 			for _, doc := range chunk {
 				if s, ok := results[doc.id]; ok {
-					h.aiTriageCache.put(doc.key, s, now)
+					triageCache.Set(doc.key, s, mlTriageTTL)
 					rows[doc.id] = s
 					answered = true
 				}
@@ -383,10 +402,14 @@ func triageChunk(ctx context.Context, client *resumeopenai.Client, system string
 		items[i] = map[string]string{"id": d.id, "text": d.text}
 		asked[d.id] = true
 	}
-	inputJSON, _ := json.Marshal(map[string]any{"items": items})
+	inputJSON, err := json.Marshal(map[string]any{"items": items})
+	if err != nil {
+		slog.WarnContext(ctx, "feedback ai: failed to encode triage request", "error", err)
+		return nil, err
+	}
 	raw, err := client.CompleteJSON(ctx, system, string(inputJSON), "feedback_triage", nil, 1500)
 	if err != nil {
-		slog.Warn("feedback ai: triage suggestion failed", "error", err)
+		slog.WarnContext(ctx, "feedback ai: triage suggestion failed", "error", err)
 		return nil, err
 	}
 	var body struct {
@@ -427,7 +450,7 @@ func (m *mlSuggester) suggestDuplicates(ctx context.Context, self MLText, candid
 	const module = "neardup"
 	now := m.now()
 	key := self.ID + "@" + self.UpdatedAt.UTC().Format(time.RFC3339Nano)
-	if hit, ok := m.duplicates.get(key, now); ok {
+	if hit, ok := m.duplicates.Get(key); ok {
 		return hit, ""
 	}
 	text := mlModelText(self.Subject, self.Message, mlDuplicateTextRunes)
@@ -455,7 +478,7 @@ func (m *mlSuggester) suggestDuplicates(ctx context.Context, self MLText, candid
 	}
 	raw, err := m.predict(ctx, module, map[string]any{"texts": texts})
 	if err != nil {
-		return nil, m.fail(module, err)
+		return nil, m.fail(ctx, module, err)
 	}
 	var body struct {
 		Pairs []struct {
@@ -465,7 +488,7 @@ func (m *mlSuggester) suggestDuplicates(ctx context.Context, self MLText, candid
 		} `json:"pairs"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil {
-		return nil, m.fail(module, errMLShape)
+		return nil, m.fail(ctx, module, errMLShape)
 	}
 	matches := []DuplicateSuggestion{}
 	for _, p := range body.Pairs {
@@ -495,7 +518,7 @@ func (m *mlSuggester) suggestDuplicates(ctx context.Context, self MLText, candid
 	if len(matches) > mlMaxDuplicateMatches {
 		matches = matches[:mlMaxDuplicateMatches]
 	}
-	m.duplicates.put(key, matches, now)
+	m.duplicates.Set(key, matches, mlDuplicateTTL)
 	return matches, ""
 }
 
@@ -518,7 +541,7 @@ func (m *mlSuggester) quieted(module string, now time.Time) (string, bool) {
 // fail logs a model failure, quiets the module for mlQuietFor, and returns the
 // public reason. padml errors name a status only, never a response body, so
 // the log line cannot carry report text.
-func (m *mlSuggester) fail(module string, err error) string {
+func (m *mlSuggester) fail(ctx context.Context, module string, err error) string {
 	reason := mlReason(err)
 	// An operator who navigated away cancelled their own request; that says
 	// nothing about the model, and quieting it would blank everyone's inbox.
@@ -530,7 +553,7 @@ func (m *mlSuggester) fail(module string, err error) string {
 	if errors.As(err, &status) && status.Status == http.StatusConflict {
 		level = slog.LevelDebug
 	}
-	slog.Log(context.Background(), level, "feedback ml: suggestion unavailable", "module", module, "error", err)
+	slog.Log(ctx, level, "feedback ml: suggestion unavailable", "module", module, "error", err)
 	m.mu.Lock()
 	m.quiet[module] = mlQuiet{until: m.now().Add(mlQuietFor), reason: reason}
 	m.mu.Unlock()
@@ -629,55 +652,4 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
-}
-
-// --- cache -------------------------------------------------------------------
-
-// ttlCache is a small in-process cache. Each replica keeps its own; a miss
-// costs one model call, never a wrong answer.
-type ttlCache[V any] struct {
-	mu      sync.Mutex
-	ttl     time.Duration
-	max     int
-	entries map[string]ttlEntry[V]
-}
-
-type ttlEntry[V any] struct {
-	value V
-	at    time.Time
-}
-
-func newTTLCache[V any](ttl time.Duration, max int) *ttlCache[V] {
-	return &ttlCache[V]{ttl: ttl, max: max, entries: map[string]ttlEntry[V]{}}
-}
-
-func (c *ttlCache[V]) get(key string, now time.Time) (V, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	e, ok := c.entries[key]
-	if !ok || now.Sub(e.at) >= c.ttl {
-		var zero V
-		return zero, false
-	}
-	return e.value, true
-}
-
-func (c *ttlCache[V]) put(key string, value V, now time.Time) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if _, exists := c.entries[key]; !exists && len(c.entries) >= c.max {
-		for k, e := range c.entries {
-			if now.Sub(e.at) >= c.ttl {
-				delete(c.entries, k)
-			}
-		}
-		// Still full of live entries: drop a quarter (map order is random).
-		for k := range c.entries {
-			if len(c.entries) < c.max*3/4 {
-				break
-			}
-			delete(c.entries, k)
-		}
-	}
-	c.entries[key] = ttlEntry[V]{value: value, at: now}
 }

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/cache"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/padml"
@@ -318,18 +319,50 @@ func TestMLModelTextIsWellFormedAndBounded(t *testing.T) {
 }
 
 func TestTTLCacheEvictsWhenFull(t *testing.T) {
-	c := newTTLCache[int](time.Minute, 4)
 	now := time.Unix(0, 0)
+	c := cache.NewTTLCacheWithOptions[string, int](cache.Option{
+		MaxEntries: 4,
+		Now:        func() time.Time { return now },
+	})
 	for i := range 10 {
-		c.put(padNumber(i), i, now)
+		c.Set(padNumber(i), i, time.Minute)
 	}
-	if len(c.entries) > 4 {
-		t.Fatalf("cache grew to %d", len(c.entries))
+	if got := c.Len(); got > 4 {
+		t.Fatalf("cache grew to %d", got)
 	}
-	if _, ok := c.get(padNumber(9), now); !ok {
+	if _, ok := c.Get(padNumber(9)); !ok {
 		t.Fatal("the newest entry was evicted")
 	}
-	if _, ok := c.get(padNumber(9), now.Add(time.Minute)); ok {
+	now = now.Add(time.Minute)
+	if _, ok := c.Get(padNumber(9)); ok {
 		t.Fatal("an expired entry was served")
 	}
+}
+
+func TestMLTriageConcurrentCacheInitAndProviderSwap(t *testing.T) {
+	llm := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"{\"results\":[{\"id\":\"` + mlReportA + `\",\"category\":\"bug\",\"confidence\":0.8,\"priority\":\"p2\",\"keywords\":[\"x\"]}]}"}}]}`))
+	}))
+	t.Cleanup(llm.Close)
+	t.Setenv("OPENAI_BASE_URL", llm.URL)
+
+	// Zero-value triage cache exercised concurrently with SetAIProvider.
+	h := &Handler{repo: twoReports(), auth: stubAuth{p: supportOperator()}, notifier: &capturingNotifier{}}
+	client := resumeopenai.NewServerClientWithModel("platform-key", "gpt-4o-mini")
+	docs := []MLText{{ID: mlReportA, Subject: "Crash", Message: "App crashes on open"}}
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			h.SetAIProvider(feedbackTriageProfiles{}, client)
+			rows, _ := h.suggestTriageWithLLM(context.Background(), client, docs)
+			if len(rows) != 1 {
+				t.Errorf("expected 1 triage row, got %d", len(rows))
+			}
+		}()
+	}
+	wg.Wait()
 }
