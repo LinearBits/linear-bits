@@ -242,6 +242,219 @@ export {
   type FeatureSelectorPopoverProps,
 } from './ui/FeatureSelectorPopover';
 export { copyToClipboard, type CopyToClipboardOptions } from './ui/copyToClipboard';
+export { prefersReducedMotion } from './ui/reducedMotion';
+/* ── Supabase Studio / ui-patterns adaptations (Apache-2.0, see ATTRIBUTIONS.md) ── */
+export { LiveButton, type LiveButtonProps } from './ui/LiveButton';
+export { SkipToContent, type SkipToContentProps } from './ui/SkipToContent';
+export { NoPermission, type NoPermissionProps } from './ui/NoPermission';
+export { NoSearchResults, type NoSearchResultsProps } from './ui/NoSearchResults';
+export { AlertError, formatAlertErrorDiagnostics, type AlertErrorProps } from './ui/AlertError';
+export {
+  BannerStack,
+  BannerStackCard,
+  BannerStackProvider,
+  useBannerStack,
+  type StackedBanner,
+} from './ui/BannerStack';
+export {
+  Dropzone,
+  formatDropzoneBytes,
+  validateDropzoneFile,
+  type DropzoneFileItem,
+  type DropzoneProps,
+} from './ui/Dropzone';
+export { MultiSelect, type MultiSelectOption, type MultiSelectProps } from './ui/MultiSelect';
+export {
+  flattenTreeNodes,
+  TreeView,
+  type FlattenedTreeNode,
+  type TreeNode,
+  type TreeViewProps,
+} from './ui/TreeView';
+export {
+  SteppedFlow,
+  SteppedFlowHeader,
+  type SteppedFlowFinalAction,
+  type SteppedFlowProps,
+  type SteppedFlowStep,
+} from './ui/SteppedFlow';
+export {
+  buildTraceRows,
+  formatTraceDuration,
+  TraceWaterfall,
+  type FlattenedTraceRow,
+  type TraceSpan,
+  type TraceSpanStatus,
+  type TraceWaterfallProps,
+} from './ui/TraceWaterfall';
+export {
+  AuditDiffViewer,
+  computeSimpleLineDiff,
+  formatDiffValue,
+  type AuditDiffLine,
+  type AuditDiffViewerProps,
+  type DiffFieldEntry,
+} from './ui/AuditDiffViewer';
+export {
+  ConfirmationModal,
+  type ConfirmationModalAlert,
+  type ConfirmationModalProps,
+  type ConfirmationModalVariant,
+} from './ui/ConfirmationModal';
+export {
+  DiscardChangesDialog,
+  useConfirmOnClose,
+  type ConfirmOnCloseModalProps,
+  type DiscardChangesDialogProps,
+  type UseConfirmOnCloseOptions,
+  type UseConfirmOnCloseResult,
+} from './ui/useConfirmOnClose';
+export {
+  ExpandingTextArea,
+  resizeTextArea,
+  type ExpandingTextAreaProps,
+} from './ui/ExpandingTextArea';
+export {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  type InputGroupAddonAlign,
+  type InputGroupAddonProps,
+  type InputGroupButtonProps,
+  type InputGroupInputProps,
+  type InputGroupProps,
+} from './ui/InputGroup';
+export {
+  InputOTP,
+  OTP_PATTERN_DIGITS,
+  OTP_PATTERN_DIGITS_AND_CHARS,
+  sanitizeOtp,
+  type InputOTPHandle,
+  type InputOTPProps,
+} from './ui/InputOTP';
+export {
+  createFieldRow,
+  createSingleValueRow,
+  findDuplicateKeys,
+  KeyValueFieldArray,
+  SingleValueFieldArray,
+  type FieldRow,
+  type KeyValueFieldArrayProps,
+  type SingleFieldRow,
+  type SingleValueFieldArrayProps,
+} from './ui/KeyValueFieldArray';
+export {
+  PASSWORD_STRENGTH_LABELS,
+  PasswordStrengthBar,
+  scorePasswordStrength,
+  type PasswordStrengthBarProps,
+  type PasswordStrengthResult,
+  type PasswordStrengthScore,
+} from './ui/PasswordStrengthBar';
+export {
+  ToggleGroup,
+  ToggleGroupItem,
+  useTabIndicator,
+  type TabIndicator,
+  type ToggleGroupItemProps,
+  type ToggleGroupMultipleProps,
+  type ToggleGroupProps,
+  type ToggleGroupSingleProps,
+} from './ui/ToggleGroup';
+export {
+  ButtonTooltip,
+  describeShortcut,
+  detectShortcutPlatform,
+  formatShortcutKeys,
+  ShortcutBadge,
+  ShortcutTooltip,
+  toAriaKeyShortcuts,
+  useShortcutPlatform,
+  type ButtonTooltipProps,
+  type ShortcutBadgeProps,
+  type ShortcutKeys,
+  type ShortcutPlatform,
+  type ShortcutTooltipProps,
+} from './ui/ShortcutTooltip';
+export { SuccessCheck, type SuccessCheckProps } from './ui/SuccessCheck';
+export {
+  AnimatedCounter,
+  interpolateCounter,
+  type AnimatedCounterFormat,
+  type AnimatedCounterProps,
+} from './ui/AnimatedCounter';
+export {
+  CrossfadeIcon,
+  type CrossfadeIconComponent,
+  type CrossfadeIconProps,
+  type CrossfadeIconSource,
+} from './ui/CrossfadeIcon';
+export {
+  CopyButton,
+  type CopyButtonProps,
+  type CopyButtonSize,
+  type CopyButtonVariant,
+} from './ui/CopyButton';
+export {
+  StateDot,
+  StatusIcon,
+  type StateDotProps,
+  type StateDotTone,
+  type StatusIconProps,
+  type StatusIconStatus,
+} from './ui/StateDot';
+export {
+  LoadingOpacity,
+  ShimmerLine,
+  type LoadingOpacityProps,
+  type ShimmerLineProps,
+} from './ui/LoadingOpacity';
+export {
+  CountdownTimer,
+  describeCountdown,
+  formatCountdownCompact,
+  getCountdownParts,
+  type CountdownParts,
+  type CountdownTimerLabels,
+  type CountdownTimerProps,
+} from './ui/CountdownTimer';
+export {
+  clampSparkValue,
+  SparkBar,
+  sparkBarTone,
+  type SparkBarLabelPosition,
+  type SparkBarProps,
+} from './ui/SparkBar';
+export {
+  ariaSortFor,
+  nextSortDirection,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableHeadSort,
+  TableRow,
+  TableRowEmpty,
+  type TableHeadSortProps,
+  type TableProps,
+  type TableRowEmptyProps,
+  type TableSortDirection,
+} from './ui/Table';
+export {
+  MultipleCodeBlock,
+  type MultipleCodeBlockFile,
+  type MultipleCodeBlockProps,
+} from './ui/MultipleCodeBlock';
+export {
+  SelectionListState,
+  type SelectionListStateKind,
+  type SelectionListStateProps,
+} from './ui/SelectionListState';
 export * from './tokens';
 export * from './easing';
 export * from './nodeScale';

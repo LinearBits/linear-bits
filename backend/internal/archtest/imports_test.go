@@ -136,8 +136,6 @@ var frozenDomainEdges = map[importEdge]string{
 		"admin grants (AdminCreateGrantWithAudit, plans, offers) through the engine that owns those ledgers",
 	{"domains/commerce/billing", "domains/commerce/entitlement"}: "Stripe fulfilment records purchases, " +
 		"subscription items and meter grants in the ledgers the engine owns",
-	{"domains/learning/content", "domains/commerce/entitlement"}: "paywall evaluation reads the engine's " +
-		"registry (PaywallFor, ContentAccessResolved, offer access) for every gated item",
 	{"domains/learning/learning", "domains/commerce/entitlement"}: "token unlocks and run allowances spend " +
 		"through the engine (SpendForUnlock, SpendForAction, TokenStateFor) and its price registry",
 }

@@ -139,9 +139,17 @@ describe('CollabHubModal', () => {
     });
   });
 
-  it('navigates all 5 organized sections, supports @mentions in chat, and posts comments', () => {
+  it('navigates all 8 unified sections, supports @mentions in chat, and posts comments', async () => {
     const sendChat = vi.fn();
     const addComment = vi.fn();
+    useCollabBridgeStore.setState({
+      toolkitPanelLoader: async () => ({
+        default: () => <div data-testid="toolkit-stub" />,
+        OverviewPanel: () => <div data-testid="overview-stub" />,
+        BoardsPanel: () => <div data-testid="boards-stub" />,
+        SchedulingPanel: () => <div data-testid="scheduling-stub" />,
+      }),
+    });
     const collab = makeCollab({
       addComment,
       comms: {
@@ -173,12 +181,21 @@ describe('CollabHubModal', () => {
       </CanvasCollabContext.Provider>,
     );
 
-    expect(screen.getByText('Collaboration Hub')).toBeTruthy();
+    expect(screen.getByText('Collaboration')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('tab', { name: /People & Access/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Overview/ }));
+    expect(await screen.findByTestId('overview-stub')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Boards & rooms/ }));
+    expect(await screen.findByTestId('boards-stub')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Scheduling/ }));
+    expect(await screen.findByTestId('scheduling-stub')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: /People & access/ }));
     expect(screen.getByText('Pull everyone to me')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('tab', { name: /Chat & Feed/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Chat & feed/ }));
     const chatInput = screen.getByLabelText('Message room');
     fireEvent.change(chatInput, { target: { value: 'Hi @Ada' } });
     fireEvent.mouseDown(screen.getByRole('option', { name: '@Ada Lovelace' }));
@@ -191,7 +208,7 @@ describe('CollabHubModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post' }));
     expect(addComment).toHaveBeenCalledWith(120, 120, 'Great O(n) pass');
 
-    fireEvent.click(screen.getByRole('tab', { name: /Toolkit & Boards/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Toolkit & saved/ }));
     expect(screen.getByTestId('saved-canvases-stub')).toBeTruthy();
   });
 });

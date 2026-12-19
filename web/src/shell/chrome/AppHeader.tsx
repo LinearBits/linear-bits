@@ -1,4 +1,4 @@
-import { ArrowLeft, FolderTree, Moon, PanelLeft, Search, Sparkles, Sun } from 'lucide-react';
+import { ArrowLeft, Moon, PanelLeft, Search, Sparkles, Sun } from 'lucide-react';
 import {
   lazy,
   Suspense,
@@ -147,15 +147,6 @@ export function AppHeader({
   const atFrontDoor = (pathname.replace(/\/+$/, '') || '/') === (getAppBasePath() || '/');
   const isMarketingSurface = isLanding || (route ? MARKETING_ROUTES.has(route) : false);
   const showGuestCta = isMarketingSurface && !signedIn && productMode === 'learn';
-  const hasSidebarNav = sidebarShown && Boolean(nav.sidebar.length || nav.groups.length);
-  // From 768px the unified rail is on screen, so the shelf button has nothing to open.
-  const showTabletCourseShelfBtn =
-    !isPhone &&
-    isNarrowControls &&
-    hasSidebarNav &&
-    unifiedRail == null &&
-    typeof chrome?.setMenuOpen === 'function';
-
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
   const surface =
     route === 'jobs' ? 'jobs' : isMarketingSurface && !unifiedRail ? 'landing' : 'app';
@@ -207,19 +198,6 @@ export function AppHeader({
                 ) : (
                   <HeaderNavigationMark />
                 )}
-              </button>
-            )}
-
-            {showTabletCourseShelfBtn && (
-              <button
-                type="button"
-                className={ICON_BTN}
-                onClick={() => chrome?.setMenuOpen(!chrome.menuOpen)}
-                aria-label={chrome?.menuOpen ? 'Close course shelf' : 'Open course shelf'}
-                aria-expanded={Boolean(chrome?.menuOpen)}
-                title="Course shelf & topics"
-              >
-                <FolderTree className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
 
@@ -358,11 +336,7 @@ export function AppHeader({
             onToggleTheme={toggleTheme}
             showGuestCta={showGuestCta}
             onStartRoom={() => startFreeRoom(navigateToAppUrl)}
-            hasSidebarNav={hasSidebarNav}
             {...(searchEnabled ? { onOpenSearch: openGlobalSearch } : {})}
-            {...(typeof chrome?.setMenuOpen === 'function'
-              ? { onOpenCourseSidebar: () => chrome.setMenuOpen(true) }
-              : {})}
           />
         </Suspense>
       ) : null}

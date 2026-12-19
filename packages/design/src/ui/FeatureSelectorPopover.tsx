@@ -239,7 +239,7 @@ export function FeatureSelectorPopover({
             role="listbox"
             aria-label={panelTitle}
             style={panelStyle}
-            className="feature-selector-panel fixed z-[200] animate-auth-popover-in overflow-hidden rounded-2xl border border-edge bg-[var(--surface-glass,var(--panel))] shadow-theme-xl ring-1 ring-accent/10 [-webkit-backdrop-filter:blur(24px)] backdrop-blur-xl"
+            className="feature-selector-panel fixed z-[var(--z-popover,400)] motion-safe:animate-auth-popover-in overflow-hidden rounded-lg border border-edge bg-panel shadow-theme-xl"
           >
             <div className="feature-selector-panel__header border-b border-edge bg-panel2/80 px-3 py-2">
               <p className={cn('min-w-0 truncate', chromeText.xs)}>

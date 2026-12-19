@@ -14,7 +14,7 @@ import { createAnimationFrameScheduler } from '../ui/animationFrameScheduler';
 
 import { cx } from '../ui/cx';
 
-type TooltipSide = 'top' | 'bottom' | 'left' | 'right';
+export type TooltipSide = 'top' | 'bottom' | 'left' | 'right';
 
 const REVEAL_DELAY_MS = 300;
 const PORTAL_GAP_PX = 6;
@@ -125,7 +125,7 @@ function PortaledTooltip({
   readonly children: ReactNode;
   readonly side: TooltipSide;
   readonly className?: string | undefined;
-  readonly disabled?: boolean;
+  readonly disabled?: boolean | undefined;
 }) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
@@ -298,12 +298,12 @@ export function Tooltip({
 }: {
   readonly label: ReactNode;
   readonly children: ReactNode;
-  readonly side?: TooltipSide;
-  readonly className?: string;
+  readonly side?: TooltipSide | undefined;
+  readonly className?: string | undefined;
   /** Default true: mount the bubble on `document.body`. Pass false for in-flow. */
-  readonly portal?: boolean;
+  readonly portal?: boolean | undefined;
   /** Keep the wrapper (and any trigger ref) but never reveal the bubble. */
-  readonly disabled?: boolean;
+  readonly disabled?: boolean | undefined;
 }) {
   if (label == null || label === '') return <>{children}</>;
   if (portal) {

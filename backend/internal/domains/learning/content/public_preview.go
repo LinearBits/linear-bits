@@ -140,8 +140,8 @@ func (h *Handler) buildPublicProblemPreviews(ctx context.Context) ([]PublicProbl
 	}
 	// The tier decides what this shared, CDN-cached projection shows, so an
 	// unreadable paywall registry is a failure rather than "no paywalls".
-	if h.engine != nil && h.engine.Registry != nil {
-		if _, err := h.engine.Registry.Load(ctx); err != nil {
+	if h.engine != nil && h.engine.HasPaywallRegistry() {
+		if err := h.engine.LoadPaywallCatalog(ctx); err != nil {
 			return nil, fmt.Errorf("public previews need the paywall registry: %w", err)
 		}
 	}
@@ -272,7 +272,7 @@ func (h *Handler) buildPublicProblemPreviews(ctx context.Context) ([]PublicProbl
 // the template item (plan, offer or entitlement), or a Pro-course wall the
 // free set does not lift all keep the room locked.
 func (h *Handler) publicPreviewRoomOpen(ctx context.Context, itemID, problemID string) bool {
-	if h == nil || h.engine == nil || h.engine.Registry == nil {
+	if h == nil || h.engine == nil || !h.engine.HasPaywallRegistry() {
 		return false
 	}
 	problemID = strings.TrimSpace(problemID)
@@ -282,11 +282,10 @@ func (h *Handler) publicPreviewRoomOpen(ctx context.Context, itemID, problemID s
 	if problemID == "" {
 		return false
 	}
-	reg := h.engine.Registry
-	if _, walled := reg.PaywallFor(ctx, "problem", problemID); walled {
+	if _, walled := h.engine.PaywallFor(ctx, "problem", problemID); walled {
 		return false
 	}
-	if _, walled := reg.PaywallFor(ctx, "item", itemID); walled {
+	if _, walled := h.engine.PaywallFor(ctx, "item", itemID); walled {
 		return false
 	}
 	_, walled, known := h.proCourseWall(ctx, problemID)

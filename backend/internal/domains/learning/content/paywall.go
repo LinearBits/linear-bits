@@ -5,13 +5,26 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
+// PaywallEngine is the narrow slice of the entitlement engine content reads.
+// *entitlement.Engine satisfies it directly.
+type PaywallEngine interface {
+	HasPaywallRegistry() bool
+	Resolve(ctx context.Context, opts entitlementkit.ResolveOptions) (*entitlementkit.Resolved, error)
+	ContentAccessResolved(ctx context.Context, opts entitlementkit.ResolveOptions, res *entitlementkit.Resolved, pw entitlementkit.Paywall, offerCache map[string]bool) (bool, entitlementkit.UnlockHint)
+	FreeLearningPolicy(ctx context.Context) bool
+	LoadPaywallCatalog(ctx context.Context) error
+	InvalidatePaywallCatalog()
+	PaywallFor(ctx context.Context, refType, refID string) (entitlementkit.Paywall, bool)
+	HasPaywallRefType(ctx context.Context, refType string) bool
+	TokenPriceCredits(ctx context.Context, action string) (cost int, ok bool, err error)
+}
+
 // SetEntitlementEngine wires catalog paywalls to resolved entitlements.
-func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
+func (h *Handler) SetEntitlementEngine(e PaywallEngine) {
 	h.engine = e
 }
 
@@ -53,8 +66,8 @@ func (h *Handler) applyCoursePaywalls(ctx context.Context, p *identitykit.Profil
 	for ci := range courses {
 		c := &courses[ci]
 		if opts.ProfileID == "" && !h.freeLearningPolicy(ctx) {
-			if pw, ok := h.engine.Registry.PaywallFor(ctx, "course", c.ID); ok {
-				allowed, hint := entitlement.ContentAccessResolved(ctx, h.engine, opts, res, pw, offerCache)
+			if pw, ok := h.engine.PaywallFor(ctx, "course", c.ID); ok {
+				allowed, hint := h.engine.ContentAccessResolved(ctx, opts, res, pw, offerCache)
 				if !allowed {
 					c.Locked = true
 					c.Unlock = lockHint(hint, false)
@@ -64,8 +77,8 @@ func (h *Handler) applyCoursePaywalls(ctx context.Context, p *identitykit.Profil
 		for ti := range c.Topics {
 			t := &c.Topics[ti]
 			if opts.ProfileID == "" && !h.freeLearningPolicy(ctx) {
-				if pw, ok := h.engine.Registry.PaywallFor(ctx, "topic", t.ID); ok {
-					allowed, hint := entitlement.ContentAccessResolved(ctx, h.engine, opts, res, pw, offerCache)
+				if pw, ok := h.engine.PaywallFor(ctx, "topic", t.ID); ok {
+					allowed, hint := h.engine.ContentAccessResolved(ctx, opts, res, pw, offerCache)
 					if !allowed {
 						t.Locked = true
 						t.Unlock = lockHint(hint, false)
@@ -142,10 +155,10 @@ func (h *Handler) gateItemResolved(
 		h.accountHoldsItem(ctx, opts, res, offerCache, item) {
 		return
 	}
-	pw, ok := h.engine.Registry.PaywallFor(ctx, "item", item.ID)
+	pw, ok := h.engine.PaywallFor(ctx, "item", item.ID)
 	itemRow := ok
 	if !ok && item.Kind == problemItemKind && item.ProblemID != nil && *item.ProblemID != "" {
-		pw, ok = h.engine.Registry.PaywallFor(ctx, "problem", *item.ProblemID)
+		pw, ok = h.engine.PaywallFor(ctx, "problem", *item.ProblemID)
 	}
 	positional := false
 	// boughtThrough: a held offer for the problem carried the viewer through
@@ -169,10 +182,10 @@ func (h *Handler) gateItemResolved(
 	// learning policy and stay off while it is active (lessons included).
 	if !ok && !boughtThrough && !h.freeLearningPolicy(ctx) {
 		if item.TopicID != "" {
-			pw, ok = h.engine.Registry.PaywallFor(ctx, "topic", item.TopicID)
+			pw, ok = h.engine.PaywallFor(ctx, "topic", item.TopicID)
 		}
 		if !ok && item.CourseID != "" {
-			pw, ok = h.engine.Registry.PaywallFor(ctx, "course", item.CourseID)
+			pw, ok = h.engine.PaywallFor(ctx, "course", item.CourseID)
 		}
 		if !ok && item.Kind == problemItemKind && h.positionalGateApplies() {
 			// No explicit row: problem-kind items past the free per-topic
@@ -189,14 +202,14 @@ func (h *Handler) gateItemResolved(
 		}
 		return
 	}
-	allowed, hint := entitlement.ContentAccessResolved(ctx, h.engine, opts, res, pw, offerCache)
+	allowed, hint := h.engine.ContentAccessResolved(ctx, opts, res, pw, offerCache)
 	if allowed && itemRow && item.Kind == problemItemKind {
 		// A placement's own row is not the whole decision: the page judges
 		// the problem's plan walls on top of it (finishProblemAccess). A held
 		// item offer carries the buyer through the Pro-course wall there, so
 		// only the problem's own row can still deny here.
 		for _, wall := range h.problemPlanWalls(ctx, opts, res, offerCache, h.itemProblemID(ctx, item)) {
-			if ok, wallHint := entitlement.ContentAccessResolved(ctx, h.engine, opts, res, wall, offerCache); !ok {
+			if ok, wallHint := h.engine.ContentAccessResolved(ctx, opts, res, wall, offerCache); !ok {
 				allowed, hint = false, wallHint
 				break
 			}

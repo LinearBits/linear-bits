@@ -1,11 +1,13 @@
 package httputil
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -19,7 +21,69 @@ var (
 	ErrRequestTooLarge = errors.New("request body too large")
 	// ErrInvalidJSON indicates malformed JSON or trailing tokens.
 	ErrInvalidJSON = errors.New("invalid json payload")
+	// ErrEmptyBody indicates the request carried no body bytes.
+	ErrEmptyBody = errors.New("empty request body")
+	// ErrNullBody indicates the root JSON value was literal null.
+	ErrNullBody = errors.New("request body must not be null")
 )
+
+type discardResponseWriter struct{}
+
+func (discardResponseWriter) Header() http.Header         { return http.Header{} }
+func (discardResponseWriter) Write(b []byte) (int, error) { return len(b), nil }
+func (discardResponseWriter) WriteHeader(int)             {}
+
+// DecodeJSONInto decodes a single non-null JSON object/value into dst, enforcing
+// maxBytes via http.MaxBytesReader, rejecting trailing tokens, and optionally
+// rejecting unknown fields when strict is true.
+func DecodeJSONInto(w http.ResponseWriter, r *http.Request, dst any, maxBytes int64, strict bool) error {
+	if r == nil || r.Body == nil {
+		return ErrEmptyBody
+	}
+	if maxBytes <= 0 {
+		maxBytes = DefaultMaxJSONBodyBytes
+	}
+	if w == nil {
+		w = discardResponseWriter{}
+	}
+	limited := http.MaxBytesReader(w, r.Body, maxBytes)
+	r.Body = limited
+	dec := json.NewDecoder(limited)
+	var payload json.RawMessage
+	if err := dec.Decode(&payload); err != nil {
+		if errors.Is(err, io.EOF) {
+			return ErrEmptyBody
+		}
+		return decodeErr(err)
+	}
+	if bytes.Equal(bytes.TrimSpace(payload), []byte("null")) {
+		return ErrNullBody
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return decodeErr(err)
+	}
+	inner := json.NewDecoder(bytes.NewReader(payload))
+	if strict {
+		inner.DisallowUnknownFields()
+	}
+	if err := inner.Decode(dst); err != nil {
+		return ErrInvalidJSON
+	}
+	return nil
+}
+
+// IsClientGoneWriteError reports whether a response write error reflects a
+// client disconnecting rather than a server encoding failure.
+func IsClientGoneWriteError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "context canceled") ||
+		strings.Contains(msg, "broken pipe") ||
+		strings.Contains(msg, "connection reset by peer") ||
+		strings.Contains(msg, "client disconnected")
+}
 
 // DecodeJSON decodes a single JSON value from r.Body into T, enforcing maxBytes
 // via http.MaxBytesReader and rejecting trailing tokens after the root value.

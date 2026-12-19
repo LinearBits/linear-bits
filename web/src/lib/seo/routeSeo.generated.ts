@@ -221,7 +221,6 @@ export const ROUTE_SEO_ROWS = [
 export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/activate', reason: 'tokenized account-activation flow' },
   { path: '/admin', reason: 'back-office console — admin-only' },
-  { path: '/anki-vs-memory-room', reason: 'Retired essay route redirecting to /home' },
   { path: '/articles', reason: 'Articles — admin preview assets and feed' },
   { path: '/blindspot-test', reason: 'merged into /learn/dojo/quiz' },
   { path: '/board', reason: 'legacy alias of the interview ideas board' },
@@ -229,9 +228,7 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/calendly', reason: 'merged into /interviews/scheduling' },
   { path: '/code-to-pattern', reason: 'merged into /learn/memory/code-to-pattern' },
   { path: '/company', reason: "members' copy of the company landing; canonical at /" },
-  { path: '/company-prep', reason: 'merged into /learn/plans company playbooks' },
   { path: '/connect', reason: 'OAuth consent screen' },
-  { path: '/dojo', reason: 'legacy alias of /learn/dojo, which is the indexable one' },
   { path: '/dojo/duel', reason: 'merged into /learn/dojo/duel' },
   { path: '/embed', reason: 'iframe embed surface — rendered inside external sites' },
   { path: '/erp', reason: 'Linear ERP — signed-in tenant workspaces' },
@@ -259,14 +256,9 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/redeem', reason: 'tokenized gift-redemption flow' },
   { path: '/reset-password', reason: 'tokenized auth flow' },
   { path: '/resume', reason: 'Resume Studio — interactive session workspace' },
-  { path: '/spaced-repetition', reason: 'Retired essay route redirecting to /home' },
   { path: '/start', reason: 'onboarding funnel — interactive, session-scoped' },
-  { path: '/store', reason: 'legacy alias of /pricing, which is the indexable one' },
   { path: '/subscribed', reason: 'checkout thank-you — session confirmation, not a marketing URL' },
   { path: '/verify', reason: 'public credential proofs — personal share links' },
-  { path: '/vs-coding-drills', reason: 'Retired essay route redirecting to /home' },
-  { path: '/why-you-blank', reason: 'Retired essay route redirecting to /home' },
-  { path: '/why-you-forget', reason: 'Retired essay route redirecting to /home' },
   { path: '/workspace', reason: 'legacy alias of the disallowed code studio' },
 ] as const satisfies readonly { path: string; reason: string }[];
 

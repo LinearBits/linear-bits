@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 // NotificationKind identifies a booking lifecycle event.
@@ -488,10 +489,5 @@ func twilioRejected(status int) bool {
 }
 
 func firstNonEmpty(vals ...string) string {
-	for _, v := range vals {
-		if t := strings.TrimSpace(v); t != "" {
-			return t
-		}
-	}
-	return ""
+	return textutil.FirstNonEmpty(vals...)
 }

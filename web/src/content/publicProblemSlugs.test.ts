@@ -94,14 +94,17 @@ describe('public problem slugs', () => {
       readFileSync(join(publicDir, 'seo-route-shells.json'), 'utf8'),
     ) as Record<string, { canonical?: string }>;
     const sitemap = readFileSync(join(publicDir, 'sitemap.xml'), 'utf8');
+    const sitemapPaths = new Set(
+      [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]!).pathname),
+    );
     for (const [from, to] of Object.entries(committed)) {
       expect(shells[from], from).toBeUndefined();
-      expect(sitemap, from).not.toContain(`${from}</loc>`);
+      expect(sitemapPaths.has(from), from).toBe(false);
       const targetPath = to.split(/[?#]/)[0]!;
       expect(shells[targetPath], to).toBeDefined();
       if (shells[targetPath]?.canonical) {
         expect(new URL(shells[targetPath]!.canonical!).pathname, to).toBe(targetPath);
-        expect(sitemap, to).toContain(`${targetPath}</loc>`);
+        expect(sitemapPaths.has(targetPath), to).toBe(true);
       }
     }
   });

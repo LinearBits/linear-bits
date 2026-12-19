@@ -40,6 +40,7 @@ import {
   type JsonLdNode,
   type SeoRoute,
 } from '@/lib/seo';
+import { PALACES as STUDIO_3D_PALACES } from '@linearbits/rooms-3d/rooms';
 import { CERTIFICATION_RULES } from '@/store/persistence/certifications';
 import { DOJO_HUB_LABEL } from '@/lib/seo/site';
 import { DOJO_GAMES } from '@/content/dojo/dojoRegistry';
@@ -412,6 +413,10 @@ export async function buildSeoRouteShells(
 
   const worldsDesc =
     'Explore interactive 3D BigO City districts, 3D Rooms Studio worlds, and walkable 2D Memory Palaces.';
+  const worldCardsHtml = STUDIO_3D_PALACES.map(
+    (palace) =>
+      `<li><a href="/learn/memory/worlds/${encodeURIComponent(palace.id)}">${escapeHtml(palace.name)}</a> — ${escapeHtml(palace.tagline)}. ${escapeHtml(palace.description)} (${palace.rooms.length} rooms)</li>`,
+  ).join('');
   shells['/learn/memory/worlds'] = shellFromSeo(
     origin,
     {
@@ -433,9 +438,19 @@ export async function buildSeoRouteShells(
           { name: 'Memory system', path: '/learn/memory' },
           { name: '2D/3D Worlds', path: '/learn/memory/worlds' },
         ]),
+        itemListNode(
+          origin,
+          '/learn/memory/worlds',
+          '2D Palaces & 3D Worlds',
+          STUDIO_3D_PALACES.map((palace) => ({
+            name: palace.name,
+            path: `/learn/memory/worlds/${encodeURIComponent(palace.id)}`,
+            description: palace.description,
+          })),
+        ),
       ],
     },
-    `<section class="seo-prerender"><nav aria-label="Breadcrumb"><a href="${memoryRoute.path}">Memory system</a> / 2D &amp; 3D Worlds</nav><h1>2D Palaces &amp; 3D Worlds</h1><p>${escapeHtml(worldsDesc)}</p><ul><li><a href="/learn/memory/worlds/big-o-city">BigO City (3D)</a></li><li><a href="/learn/memory/worlds/algorithms-house">Algorithms House (3D)</a></li><li><a href="/learn/memory/worlds?kind=2d">2D Walkable Memory Palaces</a></li></ul></section>`,
+    `<section class="seo-prerender"><nav aria-label="Breadcrumb"><a href="${memoryRoute.path}">Memory system</a> / 2D &amp; 3D Worlds</nav><h1>2D Palaces &amp; 3D Worlds</h1><p>${escapeHtml(worldsDesc)}</p><h2>Walkable 3D worlds</h2><ul>${worldCardsHtml}</ul><p><a href="/learn/memory/worlds?kind=2d">Explore 2D Walkable Memory Palaces</a> · <a href="/learn/memory/rooms">Walk Memory House &amp; Scenes</a></p>${siteNavHtml('/learn/memory/worlds')}</section>`,
   );
 
   mindMapShells(origin, shells);

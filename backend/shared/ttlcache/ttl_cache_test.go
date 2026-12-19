@@ -1,4 +1,4 @@
-package cache
+package ttlcache
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 
 func TestTTLCacheEvictsExpiredAndBoundedLRU(t *testing.T) {
 	now := time.Unix(1000, 0)
-	c := NewTTLCacheWithOptions[string, int](Option{
+	c := NewWithOptions[string, int](Option{
 		MaxEntries: 2,
 		Now:        func() time.Time { return now },
 	})
@@ -39,7 +39,7 @@ func TestTTLCacheEvictsExpiredAndBoundedLRU(t *testing.T) {
 }
 
 func TestTTLCacheGetOrLoadCoalescesWithoutHoldingLockAcrossIO(t *testing.T) {
-	c := NewTTLCache[string, string](16)
+	c := New[string, string](16)
 	var loads atomic.Int32
 	started := make(chan struct{})
 	release := make(chan struct{})
@@ -87,7 +87,7 @@ func TestTTLCacheGetOrLoadCoalescesWithoutHoldingLockAcrossIO(t *testing.T) {
 }
 
 func TestTTLCacheDoesNotCacheErrors(t *testing.T) {
-	c := NewTTLCache[string, string](8)
+	c := New[string, string](8)
 	sentinel := errors.New("boom")
 	_, err := c.GetOrLoad(
 		context.Background(),
@@ -105,7 +105,7 @@ func TestTTLCacheDoesNotCacheErrors(t *testing.T) {
 }
 
 func BenchmarkTTLCacheGet(b *testing.B) {
-	c := NewTTLCache[string, int](128)
+	c := New[string, int](128)
 	c.Set("hot", 42, time.Minute)
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
@@ -116,7 +116,7 @@ func BenchmarkTTLCacheGet(b *testing.B) {
 }
 
 func TestTTLCacheGetOrLoadDoesNotResurrectInvalidatedEntry(t *testing.T) {
-	c := NewTTLCache[string, string](8)
+	c := New[string, string](8)
 	started := make(chan struct{})
 	release := make(chan struct{})
 	done := make(chan error, 1)
@@ -148,7 +148,7 @@ func TestTTLCacheGetOrLoadDoesNotResurrectInvalidatedEntry(t *testing.T) {
 }
 
 func TestTTLCacheGetOrLoadCachesEvenWhenLeaderCancels(t *testing.T) {
-	c := NewTTLCache[string, string](8)
+	c := New[string, string](8)
 	leaderCtx, cancelLeader := context.WithCancel(context.Background())
 	started := make(chan struct{})
 	release := make(chan struct{})
@@ -203,7 +203,7 @@ func TestTTLCacheGetOrLoadCachesEvenWhenLeaderCancels(t *testing.T) {
 }
 
 func TestTTLCacheGetOrLoadDoesNotResurrectAcrossInvalidateThenClear(t *testing.T) {
-	c := NewTTLCache[string, string](8)
+	c := New[string, string](8)
 	c.Invalidate("k")
 	_, err := c.GetOrLoad(
 		context.Background(),
@@ -226,7 +226,7 @@ func TestTTLCacheGetOrLoadDoesNotResurrectAcrossInvalidateThenClear(t *testing.T
 // Regression test (F017): epochs map must never grow unboundedly across
 // Set, Invalidate, GetOrLoad, and LRU evictions.
 func TestTTLCacheEpochsStayBoundedAcrossEvictions(t *testing.T) {
-	c := NewTTLCache[string, int](16)
+	c := New[string, int](16)
 	for i := 0; i < 500; i++ {
 		key := fmt.Sprintf("key-%d", i)
 		c.Set(key, i, time.Minute)
@@ -263,7 +263,7 @@ func TestTTLCacheEpochsStayBoundedAcrossEvictions(t *testing.T) {
 }
 
 func TestTTLCacheGetOrLoadUnblocksWaitingCallerOnContextCancel(t *testing.T) {
-	c := NewTTLCache[string, string](8)
+	c := New[string, string](8)
 	started := make(chan struct{})
 	release := make(chan struct{})
 	loadFn := func(context.Context) (string, error) {
@@ -312,7 +312,7 @@ func TestTTLCacheGetOrLoadUnblocksWaitingCallerOnContextCancel(t *testing.T) {
 }
 
 func TestTTLCacheGetOrLoadAttachesBoundedDeadlineToLoadCtx(t *testing.T) {
-	c := NewTTLCache[string, string](8)
+	c := New[string, string](8)
 
 	// 1. Background context (no caller deadline) still gets a bounded load deadline.
 	var bgHasDeadline bool

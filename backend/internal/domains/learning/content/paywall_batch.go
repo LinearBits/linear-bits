@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
@@ -44,7 +43,7 @@ func (h *Handler) ProblemsLockedForProfileChecked(
 // snapshot mapping placements to courses cannot be read, the state in which
 // proCourseWall fails closed.
 func (h *Handler) courseWallsUnreadable(ctx context.Context) bool {
-	if !h.engine.Registry.HasPaywallRefType(ctx, "course") {
+	if !h.engine.HasPaywallRefType(ctx, "course") {
 		return false
 	}
 	_, ok := h.loadCatalogSnapshot(ctx)
@@ -76,10 +75,10 @@ func (h *Handler) problemsLockedForProfile(
 		return out, ErrProblemAccessUnavailable
 	}
 	if checked {
-		if h.engine == nil || h.engine.Registry == nil {
+		if h.engine == nil || !h.engine.HasPaywallRegistry() {
 			return out, fmt.Errorf("%w: entitlement registry not wired", ErrProblemAccessUnavailable)
 		}
-		if _, err := h.engine.Registry.Load(ctx); err != nil {
+		if err := h.engine.LoadPaywallCatalog(ctx); err != nil {
 			return out, fmt.Errorf("%w: entitlement registry: %w", ErrProblemAccessUnavailable, err)
 		}
 		if !entitlementkit.Bypass(resolveOpts(p)) && h.courseWallsUnreadable(ctx) {
@@ -115,7 +114,7 @@ func (h *Handler) problemsLockedForProfile(
 				out[id] = true
 				continue
 			}
-			if h.engine != nil && h.engine.Registry != nil && !bypass &&
+			if h.engine != nil && h.engine.HasPaywallRegistry() && !bypass &&
 				// A problem-scoped grant (token unlock, purchase) clears every
 				// wall on the problem, as on the page (accountHoldsProblem);
 				// the course wall below is keyed by course and cannot see it.
@@ -125,7 +124,7 @@ func (h *Handler) problemsLockedForProfile(
 				// through the returned course wall.
 				denied := false
 				for _, pw := range h.problemPlanWalls(ctx, opts, res, offerCache, canonID) {
-					if allowed, _ := entitlement.ContentAccessResolved(ctx, h.engine, opts, res, pw, offerCache); !allowed {
+					if allowed, _ := h.engine.ContentAccessResolved(ctx, opts, res, pw, offerCache); !allowed {
 						denied = true
 						break
 					}
@@ -144,7 +143,7 @@ func (h *Handler) problemsLockedForProfile(
 		return out, nil
 	}
 	opts := resolveOpts(p)
-	if h.engine == nil || h.engine.Registry == nil {
+	if h.engine == nil || !h.engine.HasPaywallRegistry() {
 		return out, fmt.Errorf("%w: entitlement registry not wired", ErrProblemAccessUnavailable)
 	}
 	if entitlementkit.Bypass(opts) {

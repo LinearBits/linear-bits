@@ -210,10 +210,8 @@ nil-db-fallback internal/domains/learning/learning/workers.go 1
 nil-db-fallback internal/domains/learning/prep/repository.go 1
 nil-db-fallback internal/domains/learning/reminders/reviewdigest_repository.go 3
 package-state internal/app/module.go 1
-package-state internal/domains/admin/admin/analytics_integrations_repository.go 1
 package-state internal/domains/admin/admin/referral_program.go 1
 package-state internal/domains/admin/youtubestudio/youtube_studio_store.go 1
-package-state internal/domains/career/calendly/availability.go 1
 package-state internal/domains/commerce/billing/plan_catalog.go 1
 package-state internal/domains/commerce/billing/plans.go 1
 package-state internal/domains/learning/content/browse.go 1
@@ -414,7 +412,7 @@ untyped-json internal/domains/identity/auth/activation.go 3
 untyped-json internal/domains/identity/auth/api_impersonation.go 1
 untyped-json internal/domains/identity/auth/api_password.go 1
 untyped-json internal/domains/identity/auth/password_reset.go 1
-untyped-json internal/domains/identity/auth/providers.go 2
+untyped-json internal/domains/identity/auth/providers.go 1
 untyped-json internal/domains/identity/auth/wallet.go 1
 untyped-json internal/domains/identity/people/directory.go 2
 untyped-json internal/domains/identity/profile/account_closure.go 1

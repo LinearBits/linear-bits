@@ -379,3 +379,8 @@ func loadCredentialSigning(get Lookup) CredentialSigning {
 // LoadCredentialSigning reads the CredentialSigning section from the process
 // environment.
 func LoadCredentialSigning() CredentialSigning { return loadCredentialSigning(processEnv) }
+
+// OTPStartHourlyMax returns OTP_START_HOURLY_MAX when set to a positive integer, else 0.
+func OTPStartHourlyMax() int {
+	return int(positiveInt32(processEnv, "OTP_START_HOURLY_MAX"))
+}

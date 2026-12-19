@@ -27,7 +27,7 @@ export function Skeleton({
         ? { role: 'status', 'aria-label': ariaLabel, 'aria-busy': 'true' as const }
         : { 'aria-hidden': 'true' as const })}
       className={cx(
-        'design-skeleton block',
+        'design-skeleton block rounded-[calc(var(--radius)-2px)] bg-surface-200',
         variant === 'circle' && 'rounded-full',
         variant === 'pill' && 'rounded-full',
         className,

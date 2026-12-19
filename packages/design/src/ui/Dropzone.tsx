@@ -6,7 +6,7 @@ import {
   type DragEvent,
   type ReactNode,
 } from 'react';
-import { CheckCircle2Icon, FileIcon, Loader2Icon, UploadIcon, XIcon } from 'lucide-react';
+import { CheckCircle2Icon, FileIcon, UploadIcon, XIcon } from 'lucide-react';
 import { chromeText } from './chromeTypography';
 import { cn } from './cn';
 import { Btn } from './formControls';
@@ -97,6 +97,7 @@ export function Dropzone({
 }: DropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
+  const idSeqRef = useRef(0);
 
   const appendFiles = useCallback(
     (incoming: FileList | null) => {
@@ -104,8 +105,10 @@ export function Dropzone({
       const additions: DropzoneFileItem[] = [];
       for (let i = 0; i < incoming.length; i += 1) {
         const file = incoming[i]!;
+        idSeqRef.current += 1;
         additions.push({
-          id: `${file.name}-${file.size}-${file.lastModified}-${i}`,
+          // A per-instance sequence keeps ids unique when the same file is added twice.
+          id: `${file.name}-${file.size}-${file.lastModified}-${idSeqRef.current}`,
           file,
           errors: validateDropzoneFile(file, { maxFileSize, accept }),
           status: 'idle',
@@ -136,7 +139,12 @@ export function Dropzone({
         e.preventDefault();
         if (!disabled) setDragActive(true);
       }}
-      onDragLeave={() => setDragActive(false)}
+      onDragLeave={(e) => {
+        // dragleave also fires when the pointer moves onto a child; only reset on a real exit.
+        const next = e.relatedTarget;
+        if (next instanceof Node && e.currentTarget.contains(next)) return;
+        setDragActive(false);
+      }}
       onDrop={handleDrop}
       className={cn(
         'rounded-[var(--radius)] border-2 p-5 text-center transition-colors',
@@ -261,12 +269,10 @@ export function Dropzone({
                 type="button"
                 size="xs"
                 variant="primary"
-                disabled={disabled || loading || exceedMax || hasErrors}
+                disabled={disabled || exceedMax || hasErrors}
+                loading={loading}
                 onClick={() => void onUpload()}
               >
-                {loading && (
-                  <Loader2Icon aria-hidden="true" className="me-1.5 size-3.5 animate-spin" />
-                )}
                 {loading ? 'Uploading…' : uploadLabel}
               </Btn>
             )}

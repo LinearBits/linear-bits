@@ -1,5 +1,8 @@
 {
+  "/anki-vs-memory-room": "/home",
   "/big-o-atlas": "/learn/memory/recall",
+  "/company-prep": "/learn/plans",
+  "/dojo": "/learn/dojo",
   "/erp/big-o-city": "/learn/memory/worlds",
   "/erp/palaces": "/learn/memory/worlds",
   "/experiments/mind-map-atlas": "/learn/memory/recall",
@@ -348,6 +351,7 @@
   "/learn/problems/prep-matrices-word-search-on-board": "/learn/studio?item=imp-44-word-search&focus=problem",
   "/learn/problems/prep-prefix-sum-array-manipulation": "/learn/studio?item=prep-prefix-sum-array-manipulation&focus=problem",
   "/learn/problems/prep-prefix-sum-continuous-subarray-sum": "/learn/studio?item=prep-prefix-sum-continuous-subarray-sum&focus=problem",
+  "/learn/problems/prep-sorting-3sum": "/learn/memory/rooms#p/three-sum-core",
   "/learn/problems/prep-sorting-equal-sum-arrays-with-minimum-number-of-operations": "/learn/studio?item=prep-sorting-equal-sum-arrays-with-minimum-number-of-operations&focus=problem",
   "/learn/problems/prep-sorting-max-chunks-to-make-sorted-ii": "/learn/studio?item=prep-sorting-max-chunks-to-make-sorted-ii&focus=problem",
   "/learn/problems/prep-sorting-minimum-deletions-to-make-character-frequencies-unique": "/learn/studio?item=prep-sorting-minimum-deletions-to-make-character-frequencies-unique&focus=problem",
@@ -389,6 +393,7 @@
   "/learn/problems/prep-strings-group-shifted-strings": "/learn/studio?item=prep-strings-group-shifted-strings&focus=problem",
   "/learn/problems/prep-strings-is-anagram": "/learn/studio?item=prep-strings-is-anagram&focus=problem",
   "/learn/problems/prep-strings-is-isomorphic": "/learn/studio?item=prep-strings-is-isomorphic&focus=problem",
+  "/learn/problems/prep-strings-is-palindrome": "/learn/memory/rooms#p/valid-palindrome-core",
   "/learn/problems/prep-strings-longest-common-prefix": "/learn/studio?item=prep-strings-longest-common-prefix&focus=problem",
   "/learn/problems/prep-strings-longest-happy-string": "/learn/studio?item=prep-strings-longest-happy-string&focus=problem",
   "/learn/problems/prep-strings-longest-palindromic-substring": "/learn/studio?item=prep-strings-longest-palindromic-substring&focus=problem",
@@ -483,5 +488,13 @@
   "/learn/problems/validate-parentheses-core": "/learn/memory/rooms#p/validate-parentheses-core",
   "/learn/rooms-studio": "/learn/memory/worlds",
   "/learn/scenes": "/learn/memory/rooms",
-  "/showcase": "/learn/memory/rooms"
+  "/pages/help": "/help",
+  "/pages/privacy": "/privacy",
+  "/pages/terms": "/terms",
+  "/showcase": "/learn/memory/rooms",
+  "/spaced-repetition": "/home",
+  "/store": "/pricing",
+  "/vs-coding-drills": "/home",
+  "/why-you-blank": "/home",
+  "/why-you-forget": "/home"
 }

@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { ERP_SUITES } from '../../packages/sdk/src/module.ts';
-import { parseErpSuitesProfile, readErpModuleSuites } from './viteErpSuites.mts';
+import {
+  createErpSuiteViteHelpers,
+  parseErpSuitesProfile,
+  readErpModuleSuites,
+} from './viteErpSuites.mts';
 
 test('the Vite suite profile reads the SDK suite list and its backend aliases', () => {
   for (const raw of [undefined, '', 'all', '*']) {
@@ -39,5 +43,78 @@ test('module manifests default to kernel and reject unknown suites', () => {
     assert.throws(() => readErpModuleSuites(dir), /declares unknown suite "nope"/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bundlePlugin emits explicit static imports for in-tree and sibling platform manifests', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'erp-platform-globs-'));
+  const webModules = path.join(root, 'app/web/src/modules');
+  const jobsModules = path.join(root, 'linear-job/web/modules');
+  const memoryModules = path.join(root, 'linear-memory-language/web/modules');
+  const writeManifest = (base, folder, body) => {
+    mkdirSync(path.join(base, folder), { recursive: true });
+    writeFileSync(path.join(base, folder, 'module.ts'), body);
+  };
+  try {
+    writeManifest(webModules, 'learning/learn-studio', 'export default { id: "learn-studio" };\n');
+    writeManifest(jobsModules, 'career/career-jobs', 'export default { id: "career-jobs" };\n');
+    writeManifest(
+      jobsModules,
+      'career/erp-only',
+      "import x from '@erp/foo';\nexport default { id: 'erp-only', x };\n",
+    );
+    writeManifest(memoryModules, 'learning/big-o-city', 'export default { id: "big-o-city" };\n');
+    writeManifest(memoryModules, 'learning/_ignored', 'export default { id: "_ignored" };\n');
+
+    const helpers = createErpSuiteViteHelpers(webModules, undefined, webModules, [
+      jobsModules,
+      memoryModules,
+    ]);
+    const plugin = helpers.bundlePlugin();
+    const inTreeSource = [
+      'const manifests = import.meta.glob<ModuleManifest>(',
+      "  ['../../modules/*/*/module.ts', '!../../modules/*/_*/module.ts'],",
+      '  { eager: true },',
+      ');',
+    ].join('\n');
+    const inTreeId = path.join(root, 'app/web/src/lib/extensions/inTreeModules.ts');
+    const inTreeOut = plugin.transform(inTreeSource, inTreeId);
+    assert.ok(inTreeOut?.code);
+    assert.doesNotMatch(inTreeOut.code, /import\.meta\.glob/);
+    assert.match(
+      inTreeOut.code,
+      /import \* as __lbPlatformModule_0 from "\.\.\/\.\.\/modules\/learning\/learn-studio\/module\.ts";/,
+    );
+    assert.match(
+      inTreeOut.code,
+      /import \* as __lbPlatformModule_1 from "\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/linear-job\/web\/modules\/career\/career-jobs\/module\.ts";/,
+    );
+    assert.match(
+      inTreeOut.code,
+      /import \* as __lbPlatformModule_2 from "\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/linear-memory-language\/web\/modules\/learning\/big-o-city\/module\.ts";/,
+    );
+    assert.doesNotMatch(inTreeOut.code, /erp-only/);
+    assert.doesNotMatch(inTreeOut.code, /_ignored/);
+    assert.match(inTreeOut.code, /Object\.assign\(/);
+
+    const presenceSource =
+      "const inTree = Object.keys(\n  import.meta.glob(['../../modules/*/*/module.ts', '!../../modules/*/_*/module.ts']),\n);";
+    const presenceId = path.join(root, 'app/web/src/lib/extensions/presence.ts');
+    const presenceOut = plugin.transform(presenceSource, presenceId);
+    assert.ok(presenceOut?.code);
+    assert.doesNotMatch(presenceOut.code, /import\.meta\.glob/);
+    assert.match(presenceOut.code, /"\.\.\/\.\.\/modules\/learning\/learn-studio\/module\.ts": 0,/);
+    assert.match(
+      presenceOut.code,
+      /"\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/linear-job\/web\/modules\/career\/career-jobs\/module\.ts": 0,/,
+    );
+    assert.match(
+      presenceOut.code,
+      /"\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/linear-memory-language\/web\/modules\/learning\/big-o-city\/module\.ts": 0,/,
+    );
+    assert.throws(() => plugin.transform('export const x = 1;', inTreeId), /Expected/);
+    assert.throws(() => plugin.transform('export const x = 1;', presenceId), /Expected/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

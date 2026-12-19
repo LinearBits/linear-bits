@@ -11,7 +11,7 @@ import (
 )
 
 func (h *Handler) LoadPublishedRecallDojoProblem(ctx context.Context, p *identitykit.Profile, id string) (string, string, *entitlementkit.UnlockHint, error) {
-	if h == nil || h.repo == nil || h.engine == nil || h.engine.Registry == nil ||
+	if h == nil || h.repo == nil || h.engine == nil || !h.engine.HasPaywallRegistry() ||
 		((p == nil || p.IsAnonymous) && !h.freeLearningPolicy(ctx)) {
 		return "", "", nil, errors.New("dojo content authorization unavailable")
 	}

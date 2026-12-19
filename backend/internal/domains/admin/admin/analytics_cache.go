@@ -87,10 +87,13 @@ func (c *metricsCache[T]) reset() {
 }
 
 type dashboardExtraCaches struct {
-	signupSeries    metricsCache[[]map[string]any]
-	migrationStatus metricsCache[database.MigrationStatus]
-	seedStates      metricsCache[map[string]database.SeedState]
-	integrationLoad singleflight.Group
+	signupSeries       metricsCache[[]map[string]any]
+	migrationStatus    metricsCache[database.MigrationStatus]
+	seedStates         metricsCache[map[string]database.SeedState]
+	integrationLoad    singleflight.Group
+	integrationMu      sync.RWMutex
+	integrationRows    map[string]analyticsIntegrationConfig
+	integrationExpires time.Time
 }
 
 var (

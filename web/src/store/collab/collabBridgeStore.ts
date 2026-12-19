@@ -6,7 +6,8 @@ import { parsePageFromPathname } from '@/lib/navigation/appRoute';
 import { parseSearchString } from '@/lib/navigation/shareQuery';
 import type { BoardPurpose, SessionKind, SessionRole, TimerState } from '@/lib/session/types';
 
-export type CollabHubTab = 'room' | 'people' | 'chat' | 'comments' | 'tools';
+export type CollabHubTab =
+  'overview' | 'boards' | 'scheduling' | 'room' | 'people' | 'chat' | 'comments' | 'tools';
 
 type CollabSurfaceKind =
   | 'home'
@@ -72,6 +73,14 @@ export interface CollabRuntimeSummary {
 
 export interface CollabToolkitPanelProps {
   onCloseHub: () => void;
+}
+
+export interface CollabHubSlotsModule {
+  default: ComponentType<CollabToolkitPanelProps>;
+  AdmissionQueue?: ComponentType<{ compact?: boolean }>;
+  OverviewPanel?: ComponentType<CollabToolkitPanelProps>;
+  BoardsPanel?: ComponentType<CollabToolkitPanelProps>;
+  SchedulingPanel?: ComponentType<CollabToolkitPanelProps>;
 }
 
 interface CollabLiveActions {
@@ -187,12 +196,7 @@ interface CollabBridgeState {
   summary: CollabRuntimeSummary;
   liveActions: CollabLiveActions | null;
   pendingCommands: CollabPendingCommand[];
-  toolkitPanelLoader:
-    | (() => Promise<{
-        default: ComponentType<CollabToolkitPanelProps>;
-        AdmissionQueue?: ComponentType<{ compact?: boolean }>;
-      }>)
-    | null;
+  toolkitPanelLoader: (() => Promise<CollabHubSlotsModule>) | null;
   /** Non-fatal notice shown in micro-pill / header when someone starts quick collab. */
   quickActionError: string | null;
 
@@ -205,12 +209,7 @@ interface CollabBridgeState {
   setSurface: (surface: CollabSurfaceDescriptor | null) => void;
   setRuntimeSummary: (summary: CollabRuntimeSummary) => void;
   setLiveActions: (actions: CollabLiveActions | null) => void;
-  registerToolkitPanelLoader: (
-    loader: () => Promise<{
-      default: ComponentType<CollabToolkitPanelProps>;
-      AdmissionQueue?: ComponentType<{ compact?: boolean }>;
-    }>,
-  ) => void;
+  registerToolkitPanelLoader: (loader: () => Promise<CollabHubSlotsModule>) => void;
   clearQuickActionError: () => void;
 
   enqueueCommand: (cmd: CollabPendingCommand) => void;
@@ -243,7 +242,7 @@ export const useCollabBridgeStore = create<CollabBridgeState>((set, get) => ({
   runtimeRequested: detectAutoCollabFromLocation(),
   runtimeReady: false,
   hubOpen: false,
-  hubTab: 'room',
+  hubTab: 'overview',
   commentsDrawerOpen: false,
   readMessageCount: 0,
   surface: null,
@@ -261,7 +260,8 @@ export const useCollabBridgeStore = create<CollabBridgeState>((set, get) => ({
 
   openHub: (tab) => {
     const state = get();
-    const nextTab = tab ?? state.hubTab ?? 'room';
+    const defaultTab: CollabHubTab = state.summary.isCollaborating ? 'room' : 'overview';
+    const nextTab = tab ?? defaultTab;
     set({
       runtimeRequested: true,
       hubOpen: true,
@@ -456,7 +456,7 @@ export function selectUnreadChatCount(state: CollabBridgeState): number {
 onAccountStateCleared(() => {
   useCollabBridgeStore.setState({
     hubOpen: false,
-    hubTab: 'room',
+    hubTab: 'overview',
     commentsDrawerOpen: false,
     readMessageCount: 0,
     summary: IDLE_COLLAB_SUMMARY,

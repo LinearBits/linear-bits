@@ -11,12 +11,17 @@ Allow: /learn/dojo
 Allow: /learn/map
 Allow: /learn/certifications
 Allow: /learn/studio
+Allow: /company-prep
+Allow: /experiments/mind-map-atlas
+Allow: /learn/mind-maps
+Allow: /learn/pattern-verse
+Allow: /learn/problems
+Allow: /learn/rooms-studio
+Allow: /learn/scenes
 # tokenized account-activation flow
 Disallow: /activate
 # back-office console — admin-only
 Disallow: /admin
-# Retired essay route redirecting to /home
-Disallow: /anki-vs-memory-room
 # Articles — admin preview assets and feed
 Disallow: /articles
 # merged into /learn/dojo/quiz
@@ -31,12 +36,8 @@ Disallow: /calendly
 Disallow: /code-to-pattern
 # members' copy of the company landing; canonical at /
 Disallow: /company
-# merged into /learn/plans company playbooks
-Disallow: /company-prep
 # OAuth consent screen
 Disallow: /connect
-# legacy alias of /learn/dojo, which is the indexable one
-Disallow: /dojo
 # merged into /learn/dojo/duel
 Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
@@ -85,22 +86,12 @@ Disallow: /redeem
 Disallow: /reset-password
 # Resume Studio — interactive session workspace
 Disallow: /resume
-# Retired essay route redirecting to /home
-Disallow: /spaced-repetition
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
-# legacy alias of /pricing, which is the indexable one
-Disallow: /store
 # checkout thank-you — session confirmation, not a marketing URL
 Disallow: /subscribed
 # public credential proofs — personal share links
 Disallow: /verify
-# Retired essay route redirecting to /home
-Disallow: /vs-coding-drills
-# Retired essay route redirecting to /home
-Disallow: /why-you-blank
-# Retired essay route redirecting to /home
-Disallow: /why-you-forget
 # legacy alias of the disallowed code studio
 Disallow: /workspace
 
@@ -141,12 +132,17 @@ Allow: /learn/dojo
 Allow: /learn/map
 Allow: /learn/certifications
 Allow: /learn/studio
+Allow: /company-prep
+Allow: /experiments/mind-map-atlas
+Allow: /learn/mind-maps
+Allow: /learn/pattern-verse
+Allow: /learn/problems
+Allow: /learn/rooms-studio
+Allow: /learn/scenes
 # tokenized account-activation flow
 Disallow: /activate
 # back-office console — admin-only
 Disallow: /admin
-# Retired essay route redirecting to /home
-Disallow: /anki-vs-memory-room
 # Articles — admin preview assets and feed
 Disallow: /articles
 # merged into /learn/dojo/quiz
@@ -161,12 +157,8 @@ Disallow: /calendly
 Disallow: /code-to-pattern
 # members' copy of the company landing; canonical at /
 Disallow: /company
-# merged into /learn/plans company playbooks
-Disallow: /company-prep
 # OAuth consent screen
 Disallow: /connect
-# legacy alias of /learn/dojo, which is the indexable one
-Disallow: /dojo
 # merged into /learn/dojo/duel
 Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
@@ -215,22 +207,12 @@ Disallow: /redeem
 Disallow: /reset-password
 # Resume Studio — interactive session workspace
 Disallow: /resume
-# Retired essay route redirecting to /home
-Disallow: /spaced-repetition
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
-# legacy alias of /pricing, which is the indexable one
-Disallow: /store
 # checkout thank-you — session confirmation, not a marketing URL
 Disallow: /subscribed
 # public credential proofs — personal share links
 Disallow: /verify
-# Retired essay route redirecting to /home
-Disallow: /vs-coding-drills
-# Retired essay route redirecting to /home
-Disallow: /why-you-blank
-# Retired essay route redirecting to /home
-Disallow: /why-you-forget
 # legacy alias of the disallowed code studio
 Disallow: /workspace
 
@@ -274,12 +256,17 @@ Allow: /learn/dojo
 Allow: /learn/map
 Allow: /learn/certifications
 Allow: /learn/studio
+Allow: /company-prep
+Allow: /experiments/mind-map-atlas
+Allow: /learn/mind-maps
+Allow: /learn/pattern-verse
+Allow: /learn/problems
+Allow: /learn/rooms-studio
+Allow: /learn/scenes
 # tokenized account-activation flow
 Disallow: /activate
 # back-office console — admin-only
 Disallow: /admin
-# Retired essay route redirecting to /home
-Disallow: /anki-vs-memory-room
 # Articles — admin preview assets and feed
 Disallow: /articles
 # merged into /learn/dojo/quiz
@@ -294,12 +281,8 @@ Disallow: /calendly
 Disallow: /code-to-pattern
 # members' copy of the company landing; canonical at /
 Disallow: /company
-# merged into /learn/plans company playbooks
-Disallow: /company-prep
 # OAuth consent screen
 Disallow: /connect
-# legacy alias of /learn/dojo, which is the indexable one
-Disallow: /dojo
 # merged into /learn/dojo/duel
 Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
@@ -348,22 +331,12 @@ Disallow: /redeem
 Disallow: /reset-password
 # Resume Studio — interactive session workspace
 Disallow: /resume
-# Retired essay route redirecting to /home
-Disallow: /spaced-repetition
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
-# legacy alias of /pricing, which is the indexable one
-Disallow: /store
 # checkout thank-you — session confirmation, not a marketing URL
 Disallow: /subscribed
 # public credential proofs — personal share links
 Disallow: /verify
-# Retired essay route redirecting to /home
-Disallow: /vs-coding-drills
-# Retired essay route redirecting to /home
-Disallow: /why-you-blank
-# Retired essay route redirecting to /home
-Disallow: /why-you-forget
 # legacy alias of the disallowed code studio
 Disallow: /workspace
 

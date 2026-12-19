@@ -15,7 +15,8 @@ export function usePopoverDismiss(
       if (e.target instanceof Node && ref.current?.contains(e.target)) return;
       onCloseRef.current();
     };
-    document.addEventListener('mousedown', onPointerDown);
-    return () => document.removeEventListener('mousedown', onPointerDown);
+    // Capture phase runs before React's bubble handlers can unmount the clicked child.
+    document.addEventListener('mousedown', onPointerDown, true);
+    return () => document.removeEventListener('mousedown', onPointerDown, true);
   }, [open, ref]);
 }

@@ -42,7 +42,7 @@ func extraMessageSpecs() []MessageSpec {
 			Trigger:    "A profile whose latest Pro or Starter subscription event (cancel intents excluded) is the cancellation, seven days old or more, with no paid plan since, under the drip gates (internal/domains/learning/learndrip/lifecycle.go).",
 			Subject:    "Your saved learning can pick up where you left it",
 			SourcePath: "internal/domains/learning/learndrip/lifecycle.go",
-			Notes:      "Once per profile, ever (public.learning_winback_offer). Names the cycles, never an amount. Shares the one-lifecycle-mail-per-day cap.",
+			Notes:      "Once per profile, ever (learning_winback_offer table). Names the cycles, never an amount. Shares the one-lifecycle-mail-per-day cap.",
 			sample: NotificationData{
 				UnsubscribeURL: "https://linearbits.com/api/learning-drip/unsubscribe?token=sample-token",
 				Reason:         "You received this because you have a free LinearBits account and onboarding email is on. Unsubscribe any time with one click.",

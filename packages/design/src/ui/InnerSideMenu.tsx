@@ -173,7 +173,7 @@ export function InnerSideMenuCollapsible({
           onClick={toggle}
           className={cn(
             focusRing,
-            'group flex min-h-6 flex-1 items-center gap-1 rounded px-1.5 py-0.5 text-start font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-ink3 transition-colors hover:text-ink pointer-coarse:min-h-10',
+            'group flex min-h-6 flex-1 items-center gap-1 rounded px-1.5 py-0.5 text-start font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink3 transition-colors hover:text-ink pointer-coarse:min-h-10',
           )}
         >
           <ChevronRight

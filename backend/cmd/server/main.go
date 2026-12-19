@@ -108,6 +108,9 @@ func run() error {
 		api.BootstrapPlatformAdmin(rootCtx)
 		api.BootstrapSeededTestUsers(rootCtx)
 		api.StartBackgroundWorkers(rootCtx)
+	} else {
+		slog.Warn("database not configured; /api/* routes including /api/config/site are disabled and only /healthz and /readyz are served",
+			"hint", "set DATABASE_URL in backend/.env and restart")
 	}
 
 	var relay *collabrelay.Relay

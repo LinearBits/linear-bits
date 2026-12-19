@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   APP_PAGES,
@@ -7,7 +9,13 @@ import {
   parseCmsPageSlugFromPathname,
 } from '@/lib/navigation/appRoute';
 import { pathRedirect } from '../../../scripts/productionServer.mjs';
-import { DISALLOWED_PREFIXES, SEO_ROUTES, isIndexablePath, seoRoute } from './routes';
+import {
+  CMS_PAGE_SEO_KEYS,
+  DISALLOWED_PREFIXES,
+  SEO_ROUTES,
+  isIndexablePath,
+  seoRoute,
+} from './routes';
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_TITLE,
@@ -131,6 +139,18 @@ describe('isIndexablePath', () => {
   });
 });
 
+const committedRedirects = new Map<string, string>(
+  Object.entries(
+    JSON.parse(
+      readFileSync(join(__dirname, '..', '..', '..', 'public', 'seo-redirects.json'), 'utf8'),
+    ) as Record<string, string>,
+  ),
+);
+
+function isServerRedirected(path: string): boolean {
+  return pathRedirect({ method: 'GET', url: path }, committedRedirects) !== null;
+}
+
 describe('DISALLOWED_PREFIXES', () => {
   it('states a reason for every entry', () => {
     for (const entry of DISALLOWED_PREFIXES) expect(entry.reason.trim()).not.toBe('');
@@ -145,12 +165,15 @@ describe('DISALLOWED_PREFIXES', () => {
     expect(DISALLOWED_PREFIXES.some((entry) => entry.path === '/')).toBe(false);
   });
 
-  it('covers the legacy top-level aliases of nested learn surfaces', () => {
-    // The SPA server still answers /plans, /workspace, /mobile and /dojo with
-    // 200, so omitting one leaves a page crawlable under a second URL. Derived
-    // from the alias table rather than restated, so a new alias lands here too.
+  it('covers the unredirected legacy top-level aliases of nested learn surfaces', () => {
+    // Aliases that still answer 200 on the server must stay Disallowed so they
+    // cannot leak under a second URL; aliases with a server 301 must stay
+    // crawlable so search engines can follow the redirect.
     const paths = DISALLOWED_PREFIXES.map((entry) => entry.path);
-    for (const alias of LEGACY_TOP_LEVEL_PATHS) expect(paths).toContain(alias);
+    for (const alias of LEGACY_TOP_LEVEL_PATHS) {
+      if (isServerRedirected(alias)) expect(paths, alias).not.toContain(alias);
+      else expect(paths, alias).toContain(alias);
+    }
   });
 });
 
@@ -168,7 +191,7 @@ describe('crawl-surface coverage', () => {
   // A path the production server 301s elsewhere (a re-slugged problem's old URL)
   // is a decision too, and must stay crawlable so search engines see the redirect.
   function isRedirected(path: string): boolean {
-    return pathRedirect({ method: 'GET', url: path }) !== null;
+    return isServerRedirected(path);
   }
 
   it('classifies every app page as indexable, disallowed or redirected', () => {
@@ -199,6 +222,19 @@ describe('crawl-surface coverage', () => {
         collision,
         `${route.path} is both a sitemap entry and a Disallow line`,
       ).toBeUndefined();
+    }
+  });
+
+  it('redirects every /pages/* alias whose canonical route is top-level with zero chains', () => {
+    for (const [slug, key] of Object.entries(CMS_PAGE_SEO_KEYS)) {
+      const alias = `/pages/${slug}`;
+      const canonical = seoRoute(key).path;
+      if (canonical === alias) continue;
+      expect(committedRedirects.get(alias), alias).toBe(canonical);
+    }
+    for (const [from, to] of committedRedirects) {
+      const targetPath = to.split(/[?#]/)[0]!;
+      expect(committedRedirects.has(targetPath), `redirect chain: ${from} -> ${to}`).toBe(false);
     }
   });
 });

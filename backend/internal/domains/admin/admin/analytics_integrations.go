@@ -264,7 +264,7 @@ returning provider, display_name, enabled, public_identifier, sample_rate::float
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to update integration config")
 		return
 	}
-	invalidateIntegrationCache()
+	h.invalidateIntegrationCache()
 
 	afterJSON, _ := json.Marshal(updated)
 	h.recordAudit(r.Context(), actor, r, auditEntry{

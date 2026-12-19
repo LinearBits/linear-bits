@@ -203,17 +203,44 @@ export function collectShortcuts(modules: readonly PlatformModule[] = []): Owned
 
 /**
  * The page whose path is the longest prefix of `rest` (the pathname after
- * `/ext/`), so `acme/stats/42` resolves to the `acme/stats` page.
+ * `/ext/`), so `acme/stats/42` resolves to the `acme/stats` page and
+ * `:param` segments (like `palaces/play/:worldId`) match single segments.
  */
 export function matchExtensionPage(pages: readonly OwnedPage[], rest: string): OwnedPage | null {
   const target = rest.replace(/^\/+|\/+$/g, '');
-  let best: OwnedPage | null = null;
+  if (!target) return null;
+  const targetParts = target.split('/');
+  let best: { entry: OwnedPage; segments: number; staticSegments: number } | null = null;
   for (const entry of pages) {
-    const { path } = entry.page;
-    if (target !== path && !target.startsWith(`${path}/`)) continue;
-    if (!best || path.length > best.page.path.length) best = entry;
+    const patternParts = entry.page.path.split('/');
+    if (targetParts.length < patternParts.length) continue;
+    let matched = true;
+    let staticSegments = 0;
+    for (let i = 0; i < patternParts.length; i += 1) {
+      const patternPart = patternParts[i]!;
+      const targetPart = targetParts[i]!;
+      if (patternPart.startsWith(':') && patternPart.length > 1) {
+        if (!targetPart) {
+          matched = false;
+          break;
+        }
+      } else if (patternPart === targetPart) {
+        staticSegments += 1;
+      } else {
+        matched = false;
+        break;
+      }
+    }
+    if (!matched) continue;
+    if (
+      !best ||
+      patternParts.length > best.segments ||
+      (patternParts.length === best.segments && staticSegments > best.staticSegments)
+    ) {
+      best = { entry, segments: patternParts.length, staticSegments };
+    }
   }
-  return best;
+  return best?.entry ?? null;
 }
 
 const PAGES = collectPages(inTreePlatformModules);

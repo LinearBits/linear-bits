@@ -1,7 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AD_LANDING_CRAWLERS, AI_CRAWLERS, crawlersByPurpose } from './crawlers';
-import { buildRobotsTxt } from './robotsTxt';
+import {
+  NON_CRAWLABLE_REDIRECT_PREFIXES,
+  buildRobotsTxt,
+  deriveRedirectAllowPaths,
+} from './robotsTxt';
 import { CRAWLABLE_NOINDEX_PATHS, DISALLOWED_PREFIXES, SEO_ROUTES } from './routes';
+
+const publicDir = join(__dirname, '..', '..', '..', 'public');
+const committedRedirects = Object.keys(
+  JSON.parse(readFileSync(join(publicDir, 'seo-redirects.json'), 'utf8')) as Record<string, string>,
+);
+const committedRobots = readFileSync(join(publicDir, 'robots.txt'), 'utf8');
+
+function evalRobots(rules: string[], pathname: string): 'allow' | 'disallow' {
+  let bestLen = -1;
+  let bestAction: 'allow' | 'disallow' = 'allow';
+  for (const line of rules) {
+    const match = /^(allow|disallow):\s*(\S.*)$/i.exec(line);
+    if (!match) continue;
+    const action = match[1]!.toLowerCase() === 'allow' ? 'allow' : 'disallow';
+    const prefix = match[2]!.trim();
+    if (!pathname.startsWith(prefix)) continue;
+    if (prefix.length > bestLen || (prefix.length === bestLen && action === 'allow')) {
+      bestLen = prefix.length;
+      bestAction = action;
+    }
+  }
+  return bestAction;
+}
 
 const ORIGIN = 'https://linearpad.linearbits.com';
 const robots = buildRobotsTxt(ORIGIN);
@@ -106,6 +135,70 @@ describe('buildRobotsTxt', () => {
     expect(wildcard).toContain('Allow: /learn/studio');
     expect(wildcard).toContain('Disallow: /learn');
     expect(SEO_ROUTES.some((route) => route.path === '/learn/studio')).toBe(false);
+  });
+
+  it('auto-derives redirect Allow rules without widening private Disallows', () => {
+    const generated = buildRobotsTxt('https://linearbits.com', {
+      redirectPaths: committedRedirects,
+    });
+    expect(generated).toBe(committedRobots);
+
+    const committedGroups = committedRobots
+      .split(/\n{2,}/)
+      .map((block) =>
+        block
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line && !line.startsWith('#')),
+      )
+      .filter((block) => block.length > 0);
+    const rulesForCommitted = (agent: string) => {
+      const group = committedGroups.find((lines) =>
+        lines.some((line) => line.toLowerCase() === `user-agent: ${agent.toLowerCase()}`),
+      );
+      return group?.filter((line) => !line.toLowerCase().startsWith('user-agent:')) ?? [];
+    };
+
+    const checkedAgents = [
+      '*',
+      ...crawlersByPurpose('answer-engine').map((c) => c.userAgent),
+      ...crawlersByPurpose('training').map((c) => c.userAgent),
+    ];
+    for (const agent of checkedAgents) {
+      const rules = rulesForCommitted(agent);
+      for (const from of committedRedirects) {
+        if (NON_CRAWLABLE_REDIRECT_PREFIXES.some((prefix) => from.startsWith(prefix))) {
+          expect(evalRobots(rules, from), `${agent} ${from}`).toBe('disallow');
+        } else {
+          expect(evalRobots(rules, from), `${agent} ${from}`).toBe('allow');
+        }
+      }
+      // Every explicit Disallow prefix must remain blocked for non-ad crawlers.
+      for (const { path } of DISALLOWED_PREFIXES) {
+        expect(evalRobots(rules, path), `${agent} ${path}`).toBe('disallow');
+      }
+    }
+
+    const derived = deriveRedirectAllowPaths(
+      ['/learn/studio/old-id', '/erp/secret', '/learn/old/a', '/learn/old/b'],
+      [],
+      ['/learn', '/learn/studio', '/erp'],
+    );
+    expect(derived).toEqual(['/learn/old', '/learn/studio/old-id']);
+
+    const disallowed = new Set(DISALLOWED_PREFIXES.map((entry) => entry.path));
+    for (const path of [
+      '/store',
+      '/dojo',
+      '/company-prep',
+      '/why-you-forget',
+      '/spaced-repetition',
+      '/anki-vs-memory-room',
+      '/why-you-blank',
+      '/vs-coding-drills',
+    ]) {
+      expect(disallowed.has(path), path).toBe(false);
+    }
   });
 
   it('never disallows a top-level indexable route', () => {

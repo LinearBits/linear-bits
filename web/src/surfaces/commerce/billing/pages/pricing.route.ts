@@ -29,7 +29,6 @@ export default defineRoute({
       priority: 0.8,
       section: 'product',
     },
-    disallow: [{ path: '/store', reason: 'legacy alias of /pricing, which is the indexable one' }],
   },
   prefetch: { boot: 'pricing' },
 });

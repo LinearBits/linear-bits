@@ -60,6 +60,7 @@ import {
   verifyRunnerToken,
 } from './productionServer.mjs';
 import { isIndexingDisabled } from './production-server/staticServing.mjs';
+import { shellVariantKey } from './production-server/spaShell.mjs';
 
 const canonicalEnv = { VITE_PUBLIC_APP_URL: 'https://linearpad.linearbits.com' };
 
@@ -327,6 +328,72 @@ describe('route-specific SEO shell', () => {
     const forcedRoot = applySeoRouteShell(shell, '/', routes, { forceNoindex: true });
     assert.match(forcedRoot, /<meta name="robots" content="noindex,nofollow" \/>/);
     assert.doesNotMatch(forcedRoot, /<link\s+rel="canonical"/i);
+  });
+
+  it('keeps distinct shell cache keys for 404, 200 noindex, root, and forceNoindex routes', () => {
+    assert.equal(shellVariantKey('/'), '\u0000verbatim');
+    assert.equal(shellVariantKey('/', true), '\u0000noindex\u0000forceNoindex');
+    assert.equal(shellVariantKey('/learn'), '\u0000noindex');
+    assert.equal(shellVariantKey('/does-not-exist'), '\u0000notFound');
+    assert.equal(shellVariantKey('/does-not-exist', true), '\u0000notFound\u0000forceNoindex');
+    assert.notEqual(shellVariantKey('/learn'), shellVariantKey('/does-not-exist'));
+    assert.notEqual(shellVariantKey('/'), shellVariantKey('/', true));
+    assert.equal(shellVariantKey('/home'), '/home');
+    assert.equal(shellVariantKey('/home', true), '/home\u0000forceNoindex');
+  });
+
+  it('never poisons 404 or 200 noindex titles across cached responses over HTTP', async () => {
+    const landingTitle = 'LinearBits — Cache Test Landing';
+    const html = [
+      '<!doctype html><html><head>',
+      `<title>${landingTitle}</title>`,
+      '<link rel="canonical" href="https://linearbits.com/" />',
+      '</head><body><div id="root"></div></body></html>',
+    ].join('');
+    const staticUpstream = createServer((request, response) => {
+      if (request.url === '/index.html') {
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        response.end(html);
+        return;
+      }
+      response.writeHead(404);
+      response.end();
+    });
+    staticUpstream.listen(0, '127.0.0.1');
+    await once(staticUpstream, 'listening');
+    const staticPort = staticUpstream.address().port;
+    const prodEnv = {
+      RAILWAY_ENVIRONMENT_NAME: 'production',
+      PUBLIC_CANONICAL_ORIGIN: 'https://linearbits.com',
+    };
+    const hub = createServer((request, response) => {
+      proxyStaticRequest(request, response, staticPort, prodEnv);
+    });
+    hub.listen(0, '127.0.0.1');
+    await once(hub, 'listening');
+    const base = `http://127.0.0.1:${hub.address().port}`;
+    try {
+      // Order 1: 200 noindex first, then 404.
+      const learnRes = await fetch(`${base}/learn`);
+      assert.equal(learnRes.status, 200);
+      assert.match(await learnRes.text(), new RegExp(`<title>${landingTitle}</title>`));
+
+      const missingRes = await fetch(`${base}/does-not-exist-cache-check-a`);
+      assert.equal(missingRes.status, 404);
+      assert.match(await missingRes.text(), /<title>Page not found · LinearBits<\/title>/);
+
+      // Order 2: 404 first, then 200 noindex.
+      const missingRes2 = await fetch(`${base}/does-not-exist-cache-check-b`);
+      assert.equal(missingRes2.status, 404);
+      assert.match(await missingRes2.text(), /<title>Page not found · LinearBits<\/title>/);
+
+      const profileRes = await fetch(`${base}/profile`);
+      assert.equal(profileRes.status, 200);
+      assert.match(await profileRes.text(), new RegExp(`<title>${landingTitle}</title>`));
+    } finally {
+      hub.close();
+      staticUpstream.close();
+    }
   });
 });
 
@@ -1217,7 +1284,9 @@ describe('moved problem URLs', () => {
         assert.equal(new URL(targetShell.canonical).pathname, targetUrl.pathname, to);
       } else {
         assert.ok(
-          targetUrl.pathname === '/learn/studio' || targetUrl.pathname.startsWith('/learn/memory'),
+          targetUrl.pathname === '/learn/studio' ||
+            targetUrl.pathname === '/learn/plans' ||
+            targetUrl.pathname.startsWith('/learn/memory'),
           to,
         );
       }
@@ -1226,14 +1295,46 @@ describe('moved problem URLs', () => {
   });
 
   it('redirects GET and HEAD with the query, and nothing else', () => {
-    assert.equal(pathRedirect({ method: 'GET', url: OLD }), NEW);
-    assert.equal(pathRedirect({ method: 'HEAD', url: `${OLD}/?ref=x` }), `${NEW}&ref=x`);
-    assert.equal(pathRedirect({ method: 'POST', url: OLD }), null);
-    assert.equal(pathRedirect({ method: 'GET', url: NEW }), null);
+    const redirectMap = new Map(Object.entries(redirects));
+    assert.equal(pathRedirect({ method: 'GET', url: OLD }, redirectMap), NEW);
     assert.equal(
-      pathRedirect({ method: 'GET', url: '/learn/problems/two-sum-sorted' }),
+      pathRedirect({ method: 'HEAD', url: `${OLD}/?ref=x` }, redirectMap),
+      `${NEW}&ref=x`,
+    );
+    assert.equal(pathRedirect({ method: 'POST', url: OLD }, redirectMap), null);
+    assert.equal(pathRedirect({ method: 'GET', url: NEW }, redirectMap), null);
+    assert.equal(
+      pathRedirect({ method: 'GET', url: '/learn/problems/two-sum-sorted' }, redirectMap),
       '/learn/memory/rooms#p/two-sum-sorted',
     );
+    assert.equal(
+      pathRedirect(
+        { method: 'GET', url: '/learn/problems/prep-strings-is-palindrome' },
+        redirectMap,
+      ),
+      '/learn/memory/rooms#p/valid-palindrome-core',
+    );
+    assert.equal(
+      pathRedirect({ method: 'GET', url: '/learn/problems/prep-sorting-3sum' }, redirectMap),
+      '/learn/memory/rooms#p/three-sum-core',
+    );
+    assert.equal(pathRedirect({ method: 'GET', url: '/pages/terms' }, redirectMap), '/terms');
+    assert.equal(pathRedirect({ method: 'GET', url: '/pages/privacy' }, redirectMap), '/privacy');
+    assert.equal(pathRedirect({ method: 'GET', url: '/pages/help' }, redirectMap), '/help');
+    assert.equal(pathRedirect({ method: 'GET', url: '/store' }, redirectMap), '/pricing');
+    assert.equal(pathRedirect({ method: 'GET', url: '/dojo' }, redirectMap), '/learn/dojo');
+    assert.equal(
+      pathRedirect({ method: 'GET', url: '/company-prep' }, redirectMap),
+      '/learn/plans',
+    );
+    assert.equal(pathRedirect({ method: 'GET', url: '/why-you-forget' }, redirectMap), '/home');
+    assert.equal(pathRedirect({ method: 'GET', url: '/spaced-repetition' }, redirectMap), '/home');
+    assert.equal(
+      pathRedirect({ method: 'GET', url: '/anki-vs-memory-room' }, redirectMap),
+      '/home',
+    );
+    assert.equal(pathRedirect({ method: 'GET', url: '/why-you-blank' }, redirectMap), '/home');
+    assert.equal(pathRedirect({ method: 'GET', url: '/vs-coding-drills' }, redirectMap), '/home');
   });
 
   it('serves /home, Learn’s landing, instead of moving it to the platform root', () => {

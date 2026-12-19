@@ -76,17 +76,36 @@ export function TreeView({
 }: TreeViewProps) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(defaultExpandedIds));
   const [draftName, setDraftName] = useState('');
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const editInputRef = useRef<HTMLInputElement>(null);
+  /** Set once a rename is submitted or cancelled so the unmount blur cannot submit it again. */
+  const renameSettledRef = useRef(false);
 
   const visible = flattenTreeNodes(data, expanded);
 
+  /** Exactly one tab stop: the last focused row, else the selected row, else the first row. */
+  const tabStopId =
+    (focusedId && visible.some((item) => item.node.id === focusedId) ? focusedId : null) ??
+    (selectedId && visible.some((item) => item.node.id === selectedId) ? selectedId : null) ??
+    visible[0]?.node.id ??
+    null;
+
   useEffect(() => {
     if (!editingId) return;
+    renameSettledRef.current = false;
     const match = visible.find((item) => item.node.id === editingId)?.node;
     if (match) setDraftName(match.name);
-    window.setTimeout(() => editInputRef.current?.focus(), 0);
+    const timer = window.setTimeout(() => editInputRef.current?.focus(), 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingId]);
+
+  const settleRename = (id: string, nextName: string) => {
+    if (renameSettledRef.current) return;
+    renameSettledRef.current = true;
+    onRenameSubmit?.(id, nextName);
+  };
 
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
@@ -99,7 +118,17 @@ export function TreeView({
 
   const focusIndex = (idx: number) => {
     const entry = visible[idx];
-    if (entry) rowRefs.current.get(entry.node.id)?.focus();
+    if (!entry) return;
+    setFocusedId(entry.node.id);
+    rowRefs.current.get(entry.node.id)?.focus();
+  };
+
+  const parentIndexOf = (idx: number): number => {
+    const depth = visible[idx]?.depth ?? 0;
+    for (let i = idx - 1; i >= 0; i -= 1) {
+      if ((visible[i]?.depth ?? 0) < depth) return i;
+    }
+    return -1;
   };
 
   const handleKeyDown = (
@@ -107,23 +136,47 @@ export function TreeView({
     idx: number,
     item: FlattenedTreeNode,
   ) => {
-    if (editingId === item.node.id) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      focusIndex(Math.min(visible.length - 1, idx + 1));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      focusIndex(Math.max(0, idx - 1));
-    } else if (event.key === 'ArrowRight' && item.isBranch && !item.isExpanded) {
-      event.preventDefault();
-      toggleExpand(item.node.id);
-    } else if (event.key === 'ArrowLeft' && item.isBranch && item.isExpanded) {
-      event.preventDefault();
-      toggleExpand(item.node.id);
-    } else if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      if (item.isBranch) toggleExpand(item.node.id);
-      onSelect?.(item.node);
+    if (editingId === item.node.id || event.target !== event.currentTarget) return;
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        focusIndex(Math.min(visible.length - 1, idx + 1));
+        return;
+      case 'ArrowUp':
+        event.preventDefault();
+        focusIndex(Math.max(0, idx - 1));
+        return;
+      case 'Home':
+        event.preventDefault();
+        focusIndex(0);
+        return;
+      case 'End':
+        event.preventDefault();
+        focusIndex(visible.length - 1);
+        return;
+      case 'ArrowRight':
+        if (!item.isBranch) return;
+        event.preventDefault();
+        if (!item.isExpanded) toggleExpand(item.node.id);
+        else if ((item.node.children?.length ?? 0) > 0) focusIndex(idx + 1);
+        return;
+      case 'ArrowLeft': {
+        event.preventDefault();
+        if (item.isBranch && item.isExpanded) {
+          toggleExpand(item.node.id);
+          return;
+        }
+        const parentIdx = parentIndexOf(idx);
+        if (parentIdx >= 0) focusIndex(parentIdx);
+        return;
+      }
+      case 'Enter':
+      case ' ':
+        event.preventDefault();
+        if (item.isBranch) toggleExpand(item.node.id);
+        onSelect?.(item.node);
+        return;
+      default:
     }
   };
 
@@ -145,9 +198,14 @@ export function TreeView({
             aria-level={depth + 1}
             aria-expanded={isBranch ? isExpanded : undefined}
             aria-selected={isSelected}
-            tabIndex={idx === 0 || isSelected ? 0 : -1}
+            aria-busy={node.isLoading || undefined}
+            tabIndex={node.id === tabStopId ? 0 : -1}
             title={node.description ? `${node.name}\n${node.description}` : node.name}
+            onFocus={(e) => {
+              if (e.target === e.currentTarget) setFocusedId(node.id);
+            }}
             onClick={() => {
+              setFocusedId(node.id);
               if (isBranch) toggleExpand(node.id);
               onSelect?.(node);
             }}
@@ -209,21 +267,22 @@ export function TreeView({
                   className="min-w-0 flex-1"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    onRenameSubmit?.(node.id, draftName.trim() || node.name);
+                    settleRename(node.id, draftName.trim() || node.name);
                   }}
                 >
                   <input
                     ref={editInputRef}
                     tabIndex={0}
                     type="text"
+                    aria-label={`Rename ${node.name}`}
                     value={draftName}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => setDraftName(e.target.value)}
-                    onBlur={() => onRenameSubmit?.(node.id, draftName.trim() || node.name)}
+                    onBlur={() => settleRename(node.id, draftName.trim() || node.name)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') {
                         e.stopPropagation();
-                        onRenameSubmit?.(node.id, node.name);
+                        settleRename(node.id, node.name);
                       }
                     }}
                     className={cn(
@@ -237,7 +296,16 @@ export function TreeView({
               )}
             </div>
 
-            {!isEditing && node.actions && <div className="shrink-0">{node.actions}</div>}
+            {!isEditing && node.actions && (
+              // Row actions are their own controls: clicks and keys must not select or toggle the row.
+              <div
+                className="shrink-0"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                {node.actions}
+              </div>
+            )}
           </div>
         );
       })}

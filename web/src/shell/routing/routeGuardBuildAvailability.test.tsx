@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
-const { decision } = vi.hoisted(() => ({ decision: vi.fn() }));
+const { decision, refresh } = vi.hoisted(() => ({ decision: vi.fn(), refresh: vi.fn() }));
 
 vi.mock('@/lib/featureFlags', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/featureFlags')>();
@@ -12,7 +12,7 @@ vi.mock('@/store/workspace', () => ({
   useWorkspaceNavigation: () => ({ goHome: vi.fn(), canvasVariant: null }),
 }));
 vi.mock('@/platform/config/siteConfigContext', () => ({
-  useSiteConfig: () => ({ config: { featureFlags: {} }, settled: true }),
+  useSiteConfig: () => ({ config: { featureFlags: {} }, settled: true, refresh }),
 }));
 vi.mock('@/lib/siteConfig', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/siteConfig')>();
@@ -69,11 +69,27 @@ describe('RouteGuard build availability', () => {
   });
 
   it('still shows the maintenance notice for a product surface an operator switched off', () => {
-    decision.mockReturnValue({ state: 'disabled', enabled: false });
+    decision.mockReturnValue({ state: 'disabled', enabled: false, source: 'stored' });
 
     render(<RouteGuard entry={productEntry} />);
 
     expect(screen.getByText(new RegExp(`${DOJO_HUB_TITLE} is unavailable`, 'i'))).toBeTruthy();
+    expect(screen.getByText(/paused for maintenance/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(mounted).not.toHaveBeenCalled();
+  });
+
+  it('explains config outage and offers retry when a fail-closed surface cannot verify access', async () => {
+    refresh.mockReset().mockResolvedValue(undefined);
+    decision.mockReturnValue({ state: 'disabled', enabled: false, source: 'failsafe' });
+
+    render(<RouteGuard entry={productEntry} />);
+
+    expect(screen.getByText(new RegExp(`${DOJO_HUB_TITLE} is unavailable`, 'i'))).toBeTruthy();
+    expect(screen.getByText(/couldn't reach the server to verify access/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(mounted).not.toHaveBeenCalled();
   });
 });

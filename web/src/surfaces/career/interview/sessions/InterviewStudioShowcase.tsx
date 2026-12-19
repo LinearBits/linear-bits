@@ -11,175 +11,7 @@ import {
 import { Button } from '@/components/shared/formControls';
 import { PhaseChip } from './InterviewPhaseChip';
 import type { Phase } from './InterviewSessionTypes';
-
-function InterviewStudioHeroSvg() {
-  return (
-    <svg
-      viewBox="0 0 360 228"
-      className="h-full w-full"
-      xmlns="http://www.w3.org/2000/svg"
-      role="img"
-      aria-hidden="true"
-    >
-      {/* Studio outer frame */}
-      <rect
-        x="8"
-        y="8"
-        width="344"
-        height="212"
-        rx="16"
-        strokeWidth="1.25"
-        style={{
-          fill: 'var(--panel2)',
-          stroke: 'var(--border)',
-        }}
-      />
-      {/* Top window bar */}
-      <rect x="8" y="8" width="344" height="28" rx="16" style={{ fill: 'var(--panel)' }} />
-      <circle cx="24" cy="22" r="3.5" style={{ fill: 'var(--bad)' }} />
-      <circle cx="35" cy="22" r="3.5" style={{ fill: 'var(--warn)' }} />
-      <circle cx="46" cy="22" r="3.5" style={{ fill: 'var(--good)' }} />
-      <rect
-        x="118"
-        y="16"
-        width="112"
-        height="12"
-        rx="6"
-        style={{ fill: 'var(--panel2)', stroke: 'var(--border)' }}
-        strokeWidth="1"
-      />
-      <circle cx="127" cy="22" r="2.5" style={{ fill: 'var(--good)' }} />
-      <rect x="134" y="20" width="62" height="4" rx="2" style={{ fill: 'var(--text-3)' }} />
-
-      {/* Left pane: Live code editor */}
-      <rect
-        x="18"
-        y="44"
-        width="162"
-        height="120"
-        rx="10"
-        strokeWidth="1"
-        style={{ fill: 'var(--bg)', stroke: 'var(--border)' }}
-      />
-      {/* Code lines */}
-      <rect x="28" y="56" width="44" height="5" rx="2.5" style={{ fill: 'var(--accent)' }} />
-      <rect x="76" y="56" width="52" height="5" rx="2.5" style={{ fill: 'var(--text-2)' }} />
-      <rect x="36" y="68" width="78" height="4.5" rx="2.25" style={{ fill: 'var(--text-3)' }} />
-      <rect x="36" y="79" width="96" height="4.5" rx="2.25" style={{ fill: 'var(--text-2)' }} />
-      <rect
-        x="32"
-        y="89"
-        width="136"
-        height="15"
-        rx="4"
-        style={{ fill: 'color-mix(in srgb, var(--accent) 16%, transparent)' }}
-      />
-      <rect x="36" y="94" width="88" height="4.5" rx="2.25" style={{ fill: 'var(--accent)' }} />
-      <rect x="36" y="109" width="66" height="4.5" rx="2.25" style={{ fill: 'var(--text-3)' }} />
-      <rect x="28" y="121" width="32" height="4.5" rx="2.25" style={{ fill: 'var(--text-3)' }} />
-
-      {/* Runner verdict pill inside code pane */}
-      <rect x="28" y="138" width="82" height="16" rx="8" style={{ fill: 'var(--goodbg)' }} />
-      <circle cx="38" cy="146" r="3" style={{ fill: 'var(--good)' }} />
-      <rect x="45" y="144" width="54" height="4" rx="2" style={{ fill: 'var(--good)' }} />
-
-      {/* Right pane: System design canvas */}
-      <rect
-        x="188"
-        y="44"
-        width="154"
-        height="120"
-        rx="10"
-        strokeWidth="1"
-        style={{ fill: 'var(--bg)', stroke: 'var(--border)' }}
-      />
-      {/* Architecture nodes & connectors */}
-      <rect
-        x="200"
-        y="58"
-        width="54"
-        height="26"
-        rx="6"
-        strokeWidth="1.25"
-        style={{ fill: 'var(--panel2)', stroke: 'var(--border)' }}
-      />
-      <rect x="208" y="66" width="38" height="4" rx="2" style={{ fill: 'var(--text)' }} />
-      <rect x="208" y="73" width="24" height="3" rx="1.5" style={{ fill: 'var(--text-3)' }} />
-
-      <path
-        d="M 254 71 L 274 71"
-        fill="none"
-        strokeWidth="1.5"
-        strokeDasharray="2 2"
-        style={{ stroke: 'var(--accent)' }}
-      />
-
-      <rect
-        x="274"
-        y="58"
-        width="58"
-        height="26"
-        rx="6"
-        strokeWidth="1.25"
-        style={{ fill: 'var(--panel2)', stroke: 'var(--accent)' }}
-      />
-      <circle cx="284" cy="71" r="3.5" style={{ fill: 'var(--accent)' }} />
-      <rect x="292" y="69" width="32" height="4" rx="2" style={{ fill: 'var(--text)' }} />
-
-      <path
-        d="M 227 84 L 227 106 L 244 106"
-        fill="none"
-        strokeWidth="1.5"
-        style={{ stroke: 'var(--border)' }}
-      />
-
-      <rect
-        x="244"
-        y="96"
-        width="88"
-        height="24"
-        rx="6"
-        strokeWidth="1.25"
-        style={{ fill: 'var(--panel)', stroke: 'var(--border)' }}
-      />
-      <circle cx="254" cy="108" r="3" style={{ fill: 'var(--good)' }} />
-      <rect x="262" y="106" width="46" height="4" rx="2" style={{ fill: 'var(--text-2)' }} />
-
-      {/* Hand-drawn freehand stroke */}
-      <path
-        d="M 206 138 Q 230 132 258 140 T 320 136"
-        fill="none"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        style={{ stroke: 'var(--accent)' }}
-      />
-
-      {/* Bottom debrief strip */}
-      <rect x="18" y="172" width="324" height="38" rx="8" style={{ fill: 'var(--panel)' }} />
-      <circle cx="36" cy="191" r="8" style={{ fill: 'var(--accentbg)' }} />
-      <path
-        d="M32 191 L35 194 L41 188"
-        fill="none"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={{ stroke: 'var(--accent)' }}
-      />
-      <rect x="52" y="184" width="76" height="5" rx="2.5" style={{ fill: 'var(--text)' }} />
-      <rect x="52" y="193" width="110" height="4" rx="2" style={{ fill: 'var(--text-3)' }} />
-
-      {/* Mini rubric bars on right */}
-      <g>
-        <rect x="206" y="183" width="54" height="5" rx="2.5" style={{ fill: 'var(--panel2)' }} />
-        <rect x="206" y="183" width="46" height="5" rx="2.5" style={{ fill: 'var(--good)' }} />
-        <rect x="206" y="193" width="54" height="5" rx="2.5" style={{ fill: 'var(--panel2)' }} />
-        <rect x="206" y="193" width="42" height="5" rx="2.5" style={{ fill: 'var(--accent)' }} />
-      </g>
-      <rect x="272" y="182" width="58" height="18" rx="9" style={{ fill: 'var(--goodbg)' }} />
-      <rect x="283" y="189" width="36" height="4" rx="2" style={{ fill: 'var(--good)' }} />
-    </svg>
-  );
-}
+import { InterviewStudioHeroSvg } from './InterviewStudioHeroSvg';
 
 function LiveCanvasFeatureSvg() {
   return (
@@ -518,31 +350,57 @@ function InterviewFeaturesAndWorkflow() {
   );
 }
 
-export function GuestInterviewsShowcase({ onSignIn }: { onSignIn: () => void }) {
+export function GuestInterviewsShowcase({
+  onSignIn,
+  compact = false,
+}: {
+  onSignIn: () => void;
+  compact?: boolean;
+}) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className={compact ? 'flex flex-col gap-3' : 'flex flex-col gap-5'}>
       {/* Hero sign-in showcase */}
       <section
         aria-label="Sign in to My interviews"
         className="overflow-hidden rounded-theme border border-edge bg-panel shadow-theme-sm"
       >
-        <div className="grid grid-cols-1 items-center gap-5 p-5 md:grid-cols-12 md:p-6">
-          <div className="flex flex-col items-start gap-3.5 md:col-span-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accentbg px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider studio-accent-ink">
-              <Video className="h-3.5 w-3.5" aria-hidden />
-              Interview Studio · Account Workspace
+        <div
+          className={
+            compact
+              ? 'flex flex-col gap-3 p-4'
+              : 'grid grid-cols-1 items-center gap-5 p-5 md:grid-cols-12 md:p-6'
+          }
+        >
+          <div
+            className={
+              compact
+                ? 'flex flex-col items-start gap-2.5'
+                : 'flex flex-col items-start gap-3.5 md:col-span-7'
+            }
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accentbg px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap studio-accent-ink">
+              <Video className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              {compact ? 'Interview studio' : 'Interview Studio · Account Workspace'}
             </span>
             <div>
-              <h2 className="text-lg font-bold tracking-tight text-ink sm:text-xl">
+              <h2
+                className={
+                  compact
+                    ? 'text-base font-bold tracking-tight text-ink'
+                    : 'text-lg font-bold tracking-tight text-ink sm:text-xl'
+                }
+              >
                 Your interviews live on the account
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-ink2">
+              <p className="mt-1 text-xs leading-relaxed text-ink2">
                 Sign in free to see hosted rooms, candidate links, and history here.
               </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-ink3">
-                Host live coding and system-design rooms, share one-click candidate links, and keep
-                every rubric scorecard and timestamped timeline in one searchable ledger.
-              </p>
+              {!compact ? (
+                <p className="mt-1.5 text-xs leading-relaxed text-ink3">
+                  Host live coding and system-design rooms, share one-click candidate links, and
+                  keep every rubric scorecard and timestamped timeline in one searchable ledger.
+                </p>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -554,7 +412,7 @@ export function GuestInterviewsShowcase({ onSignIn }: { onSignIn: () => void }) 
               ].map((pill) => (
                 <span
                   key={pill}
-                  className="inline-flex items-center gap-1 rounded-full border border-edge bg-bg px-2.5 py-0.5 text-[0.6875rem] font-medium text-ink2"
+                  className="inline-flex items-center gap-1 rounded-full border border-edge bg-bg px-2 py-0.5 text-[11px] font-medium text-ink2"
                 >
                   <CheckCircle2 className="h-3 w-3 text-good" aria-hidden />
                   {pill}
@@ -562,42 +420,61 @@ export function GuestInterviewsShowcase({ onSignIn }: { onSignIn: () => void }) 
               ))}
             </div>
 
-            <div className="pt-1">
-              <Button variant="primary" size="md" onClick={onSignIn}>
-                <LogIn className="h-4 w-4" />
-                Sign in free
-              </Button>
-            </div>
+            {!compact ? (
+              <div className="pt-1">
+                <Button variant="primary" size="md" onClick={onSignIn}>
+                  <LogIn className="h-4 w-4" />
+                  Sign in free
+                </Button>
+              </div>
+            ) : null}
           </div>
 
-          <div className="md:col-span-5">
-            <div className="overflow-hidden rounded-xl border border-edge bg-bg p-2 shadow-theme-sm">
-              <InterviewStudioHeroSvg />
+          {!compact ? (
+            <div className="md:col-span-5">
+              <div className="overflow-hidden rounded-xl border border-edge bg-bg p-2 shadow-theme-sm">
+                <InterviewStudioHeroSvg />
+              </div>
             </div>
-          </div>
+          ) : null}
         </div>
       </section>
 
       {/* Illustrative workspace preview (aria-hidden so sample rows are never mistaken for live data) */}
       <section
         aria-label="Sample interview workspace preview"
-        className="overflow-hidden rounded-theme border border-edge bg-panel p-4 shadow-theme-sm"
+        className={
+          compact
+            ? 'overflow-hidden rounded-theme border border-edge bg-panel p-3.5'
+            : 'overflow-hidden rounded-theme border border-edge bg-panel p-4 shadow-theme-sm'
+        }
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 studio-accent-ink" aria-hidden />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink2">
-              Workspace preview · Sessions &amp; debrief signal
+            <h3 className="text-xs font-semibold text-ink2">
+              {compact
+                ? 'Sample sessions & debrief'
+                : 'Workspace preview · Sessions & debrief signal'}
             </h3>
           </div>
-          <span className="rounded-full bg-panel2 px-2.5 py-0.5 text-[0.6875rem] font-medium text-ink3">
-            Illustrative sample data
+          <span className="rounded-full bg-panel2 px-2 py-0.5 text-[11px] font-medium text-ink3">
+            Sample data
           </span>
         </div>
 
-        <div aria-hidden="true" className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+        <div
+          aria-hidden="true"
+          className={compact ? 'flex flex-col gap-3' : 'grid grid-cols-1 gap-3.5 lg:grid-cols-12'}
+        >
           {/* Sample session ledger */}
-          <div className="flex flex-col justify-between overflow-hidden rounded-lg border border-edge bg-bg lg:col-span-7">
+          <div
+            className={
+              compact
+                ? 'flex flex-col justify-between overflow-hidden rounded-lg border border-edge bg-bg'
+                : 'flex flex-col justify-between overflow-hidden rounded-lg border border-edge bg-bg lg:col-span-7'
+            }
+          >
             <div className="flex items-center justify-between border-b border-edge bg-panel2 px-3.5 py-2">
               <span className="text-xs font-semibold text-ink2">Recent interview rooms</span>
               <span className="text-[0.6875rem] text-ink3">3 sessions · 1 live now</span>
@@ -629,7 +506,13 @@ export function GuestInterviewsShowcase({ onSignIn }: { onSignIn: () => void }) 
           </div>
 
           {/* Sample debrief scorecard */}
-          <div className="flex flex-col justify-between gap-3 rounded-lg border border-edge bg-bg p-3.5 lg:col-span-5">
+          <div
+            className={
+              compact
+                ? 'flex flex-col justify-between gap-2.5 rounded-lg border border-edge bg-bg p-3'
+                : 'flex flex-col justify-between gap-3 rounded-lg border border-edge bg-bg p-3.5 lg:col-span-5'
+            }
+          >
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-ink">Debrief · Devon Brooks</span>
@@ -678,7 +561,7 @@ export function GuestInterviewsShowcase({ onSignIn }: { onSignIn: () => void }) 
       </section>
 
       {/* Feature grid & workflow explanation */}
-      <InterviewFeaturesAndWorkflow />
+      {!compact ? <InterviewFeaturesAndWorkflow /> : null}
     </div>
   );
 }

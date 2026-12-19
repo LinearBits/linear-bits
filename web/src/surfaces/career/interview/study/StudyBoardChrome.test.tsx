@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { StudyBoardChrome } from './StudyBoardChrome';
 
 vi.mock('@/store/workspace', () => ({
-  useWorkspaceNavigation: () => ({ enterInterviews: vi.fn() }),
+  useWorkspaceNavigation: () => ({ goHome: vi.fn() }),
 }));
 vi.mock('@/surfaces/collaboration/collab/CanvasCollabProvider', () => ({
   useCanvasCollab: () => ({

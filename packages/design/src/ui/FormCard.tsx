@@ -4,11 +4,15 @@
  */
 import { ChevronDown } from 'lucide-react';
 import {
+  cloneElement,
   createContext,
+  Fragment,
+  isValidElement,
   useContext,
   useId,
   useState,
   type HTMLAttributes,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import { cn } from './cn';
@@ -168,6 +172,25 @@ export function FormItemLayout({
   className,
 }: FormItemLayoutProps) {
   const LabelTag = htmlFor ? 'label' : 'div';
+  const autoId = useId();
+  const descriptionId = description ? `${autoId}-description` : undefined;
+  const errorId = error ? `${autoId}-error` : undefined;
+  const describedBy = [descriptionId, errorId].filter(Boolean).join(' ') || undefined;
+
+  // Tie the description and error to a single control (like `Field`), unless it sets its own.
+  let control: ReactNode = children;
+  if (isValidElement<Record<string, unknown>>(children) && children.type !== Fragment) {
+    const own = children.props;
+    const extra: Record<string, unknown> = {};
+    if (describedBy) {
+      const theirs = typeof own['aria-describedby'] === 'string' ? own['aria-describedby'] : '';
+      extra['aria-describedby'] = theirs ? `${theirs} ${describedBy}` : describedBy;
+    }
+    if (error && own['aria-invalid'] === undefined) extra['aria-invalid'] = true;
+    if (Object.keys(extra).length > 0) {
+      control = cloneElement(children as ReactElement<Record<string, unknown>>, extra);
+    }
+  }
 
   const labelBlock =
     label || labelOptional || afterLabel || description ? (
@@ -189,13 +212,15 @@ export function FormItemLayout({
           </div>
         ) : null}
         {description ? (
-          <p className="m-0 text-xs leading-relaxed text-ink3">{description}</p>
+          <p id={descriptionId} className="m-0 text-xs leading-relaxed text-ink3">
+            {description}
+          </p>
         ) : null}
       </div>
     ) : null;
 
   const errorBlock = error ? (
-    <p role="alert" className="m-0 mt-1 text-xs font-medium text-bad">
+    <p id={errorId} role="alert" className="m-0 mt-1 text-xs font-medium text-bad">
       {error}
     </p>
   ) : null;
@@ -209,7 +234,7 @@ export function FormItemLayout({
       >
         <div className="min-w-0 @md:col-span-5">{labelBlock}</div>
         <div className="min-w-0 @md:col-span-7">
-          {children}
+          {control}
           {errorBlock}
         </div>
       </div>
@@ -227,7 +252,7 @@ export function FormItemLayout({
           {labelBlock}
           {errorBlock}
         </div>
-        <div className="shrink-0 pt-0.5">{children}</div>
+        <div className="shrink-0 pt-0.5">{control}</div>
       </div>
     );
   }
@@ -239,7 +264,7 @@ export function FormItemLayout({
         data-layout="flex"
         className={cn('flex min-w-0 items-start gap-2.5', className)}
       >
-        <div className="shrink-0 pt-0.5">{children}</div>
+        <div className="shrink-0 pt-0.5">{control}</div>
         <div className="min-w-0 flex-1">
           {labelBlock}
           {errorBlock}
@@ -256,7 +281,7 @@ export function FormItemLayout({
     >
       {labelBlock}
       <div className="min-w-0">
-        {children}
+        {control}
         {errorBlock}
       </div>
     </div>
@@ -588,7 +613,7 @@ export function CollapsibleCardSection({
       <button
         type="button"
         aria-expanded={isOpen}
-        aria-controls={contentId}
+        aria-controls={isOpen ? contentId : undefined}
         onClick={toggle}
         className={cn(
           focusRing,

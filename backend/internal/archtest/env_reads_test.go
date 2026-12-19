@@ -36,7 +36,6 @@ var envReadAllowedDirs = []string{
 // raising a number here.
 var envReadBaseline = map[string]int{
 	"internal/app/subsystem_learning.go":                                2,
-	"internal/domains/admin/admin/analytics_integrations_repository.go": 1,
 	"internal/domains/admin/admin/books.go":                             2,
 	"internal/domains/admin/admin/cost_metrics.go":                      1,
 	"internal/domains/admin/admin/memory_language_review_2026_10_24.go": 1,
@@ -61,7 +60,6 @@ var envReadBaseline = map[string]int{
 	"internal/domains/enterprise/feedback/retention.go":                 1,
 	"internal/domains/identity/auth/native.go":                          1,
 	"internal/domains/identity/auth/otp.go":                             3,
-	"internal/domains/identity/auth/providers.go":                       1,
 	"internal/domains/learning/authoring/handler.go":                    2,
 	"internal/domains/learning/credential/anchor.go":                    2,
 	"internal/domains/learning/credential/api_issue.go":                 1,

@@ -496,6 +496,9 @@ stays private on each interviewer's device; only an explicit calibration submit 
 
 When mounted inside a study or interview board, `IdeaBoardToolRail` omits duplicate toolkit session
 controls (`SessionButton`/`SessionPanel`) in favor of the unified room identity surfaced through
-`CollabInlineCapsule` (inside board/console bars), the centered 5-section `CollabHubModal` (`⌘⇧L`),
-and the horizontal bottom-center `.idea-collab__bar` micro-pill. Standalone `/interview?poker=` and
+`CollabInlineCapsule` (inside board/console bars), the centered unified `CollabHubModal` (`⌘⇧L`,
+which merges Overview, Boards & Rooms, Scheduling, Room & Share, People & Access, Chat & Feed,
+Comments, and Toolkit & Saved into one entry point), and the horizontal bottom-center
+`.idea-collab__bar` micro-pill. `/interviews` and `/interviews/scheduling` open directly into the
+same modal dialog instead of rendering separate intro pages. Standalone `/interview?poker=` and
 `/interview?tool=` routes retain their independent `ToolkitRoomScope` sockets.

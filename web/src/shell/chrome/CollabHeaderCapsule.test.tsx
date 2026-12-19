@@ -29,7 +29,7 @@ describe('CollabHeaderCapsule', () => {
     const btn = screen.getByTestId('collab-capsule-idle');
     fireEvent.click(btn);
     expect(useCollabBridgeStore.getState().hubOpen).toBe(true);
-    expect(useCollabBridgeStore.getState().hubTab).toBe('room');
+    expect(useCollabBridgeStore.getState().hubTab).toBe('overview');
   });
 
   it('renders live status, peer avatar stack, unread count, and follow/jump actions when live', () => {

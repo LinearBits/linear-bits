@@ -4,6 +4,7 @@ export {
   IDLE_COLLAB_SUMMARY,
   selectUnreadChatCount,
   useCollabBridgeStore,
+  type CollabHubSlotsModule,
   type CollabHubTab,
   type CollabPeerSummary,
   type CollabPendingCommand,

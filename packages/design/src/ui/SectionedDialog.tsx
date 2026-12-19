@@ -80,7 +80,7 @@ export function SectionedDialog({
         aria-label="Close dialog"
         tabIndex={-1}
         onClick={closeOnBackdrop ? onClose : undefined}
-        className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_68%,transparent)] backdrop-blur-[2px]"
+        className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_68%,transparent)] backdrop-blur-[2px] motion-safe:animate-fade-in"
       />
       <div
         ref={panelRef}
@@ -89,7 +89,7 @@ export function SectionedDialog({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         className={cn(
-          'relative flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden border border-edge bg-panel text-ink shadow-xl overscroll-contain',
+          'relative flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden border border-edge bg-panel text-ink shadow-xl overscroll-contain motion-safe:animate-dialog-in',
           RADIUS_SHELL,
           DIALOG_SIZE[size],
           className,
@@ -462,7 +462,7 @@ export function SidePanel({
         aria-hidden="true"
         tabIndex={-1}
         onClick={closeOnBackdrop ? onClose : undefined}
-        className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_62%,transparent)] backdrop-blur-[1px]"
+        className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_62%,transparent)] backdrop-blur-[1px] motion-safe:animate-fade-in"
       />
       <aside
         ref={panelRef}
@@ -474,7 +474,9 @@ export function SidePanel({
         data-side={side}
         className={cn(
           'relative flex h-full w-full flex-col bg-studio text-ink shadow-xl overscroll-contain',
-          side === 'left' ? 'border-r border-border-default' : 'border-l border-border-default',
+          side === 'left'
+            ? 'border-r border-border-default motion-safe:animate-sheet-in-left'
+            : 'border-l border-border-default motion-safe:animate-sheet-in-right',
           SIDE_PANEL_SIZE[size],
           className,
         )}

@@ -73,7 +73,8 @@ if (/"imports"\s*:/.test(html)) {
   throw new Error('Production shell embeds a transitive route-import manifest.');
 }
 
-const memoryLanguageAttached = isSiblingMountAttached(resolveSiblingSuites(root), '@memory');
+const siblingSuites = resolveSiblingSuites(root);
+const memoryLanguageAttached = isSiblingMountAttached(siblingSuites, '@memory');
 for (const marker of [
   "s('/learn/memory/grammar')",
   "s('/learn/memory/rooms')",
@@ -165,6 +166,37 @@ for (const relative of [
   if (!existsSync(path.join(dist, relative))) {
     throw new Error(`Production build is missing /${relative}.`);
   }
+}
+
+const assetsDir = path.join(dist, 'assets');
+const assetJsFiles = readdirSync(assetsDir).filter((name) => name.endsWith('.js'));
+const inTreeChunks = assetJsFiles.filter((name) => name.startsWith('inTreeModules-'));
+const manifestChunkText = (inTreeChunks.length > 0 ? inTreeChunks : assetJsFiles)
+  .map((name) => readFileSync(path.join(assetsDir, name), 'utf8'))
+  .join('\n');
+const missingSiblingManifests = [];
+for (const suite of siblingSuites) {
+  if (suite.id === 'erp' || !existsSync(suite.modulesDir)) continue;
+  for (const domain of readdirSync(suite.modulesDir, { withFileTypes: true })) {
+    if (!domain.isDirectory()) continue;
+    const domainDir = path.join(suite.modulesDir, domain.name);
+    for (const entry of readdirSync(domainDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith('_')) continue;
+      const manifestPath = path.join(domainDir, entry.name, 'module.ts');
+      if (!existsSync(manifestPath)) continue;
+      const source = readFileSync(manifestPath, 'utf8');
+      if (source.includes("'@erp/") || source.includes('"@erp/')) continue;
+      const key = `${suite.repo}/web/modules/${domain.name}/${entry.name}/module.ts`;
+      if (!manifestChunkText.includes(key)) {
+        missingSiblingManifests.push(key);
+      }
+    }
+  }
+}
+if (missingSiblingManifests.length > 0) {
+  throw new Error(
+    `Production build dropped attached sibling platform module manifest(s):\n- ${missingSiblingManifests.join('\n- ')}`,
+  );
 }
 
 console.log(

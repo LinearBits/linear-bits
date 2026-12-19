@@ -149,6 +149,7 @@ export function TraceWaterfall({
 
   return (
     <div
+      role="group"
       aria-label={label}
       className={cn(
         'overflow-hidden rounded-[var(--radius)] border border-border-default bg-surface-100',
@@ -159,7 +160,10 @@ export function TraceWaterfall({
         <span className={cn(chromeText.tight, 'uppercase tracking-wider text-ink3')}>Span</span>
         <div
           aria-hidden="true"
-          className={cn(chromeText.tight, 'flex justify-between font-mono text-ink3 tabular-nums')}
+          className={cn(
+            chromeText.tight,
+            'flex justify-between pe-14 font-mono text-ink3 tabular-nums',
+          )}
         >
           <span>0ms</span>
           <span>{formatTraceDuration(totalMs / 2)}</span>
@@ -210,6 +214,7 @@ export function TraceWaterfall({
                 <button
                   tabIndex={0}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => setSelectedId(selected ? null : span.id)}
                   className={cn(
                     focusRing,
@@ -218,31 +223,35 @@ export function TraceWaterfall({
                   )}
                 >
                   {span.name}
+                  <span className="sr-only">{`, ${durationLabel}, ${span.status === 'ok' ? 'done' : span.status === 'error' ? 'failed' : 'status unknown'}`}</span>
                 </button>
               </div>
 
               <button
-                tabIndex={0}
+                tabIndex={-1}
                 type="button"
-                aria-label={`${span.name}: ${durationLabel} (${span.status})`}
+                aria-hidden="true"
                 onClick={() => setSelectedId(selected ? null : span.id)}
-                className={cn(focusRing, 'relative h-5 w-full rounded-xs bg-surface-75')}
+                className={cn(focusRing, 'flex h-5 w-full items-center gap-2 rounded-xs')}
               >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'absolute top-1/2 h-2.5 -translate-y-1/2 rounded-xs',
-                    STATUS_BAR[span.status],
-                  )}
-                  style={{
-                    insetInlineStart: `${leftPct}%`,
-                    width: `${Math.min(widthPct, 100 - leftPct)}%`,
-                  }}
-                />
+                <span className="relative h-full min-w-0 flex-1 rounded-xs bg-surface-75">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute top-1/2 h-2.5 -translate-y-1/2 rounded-xs',
+                      STATUS_BAR[span.status],
+                    )}
+                    style={{
+                      insetInlineStart: `${leftPct}%`,
+                      width: `${Math.min(widthPct, 100 - leftPct)}%`,
+                    }}
+                  />
+                </span>
+                {/* Own slot so the label never sits on top of (and vanishes into) the bar. */}
                 <span
                   className={cn(
                     chromeText.tight,
-                    'absolute end-1.5 top-1/2 -translate-y-1/2 font-mono text-ink2 tabular-nums',
+                    'w-12 shrink-0 text-end font-mono text-ink2 tabular-nums',
                   )}
                 >
                   {durationLabel}
@@ -255,6 +264,7 @@ export function TraceWaterfall({
 
       {selectedSpan && (
         <div
+          role="region"
           aria-label={`Details for ${selectedSpan.name}`}
           className="space-y-2 border-t border-border-default bg-surface-75 px-4 py-3"
         >

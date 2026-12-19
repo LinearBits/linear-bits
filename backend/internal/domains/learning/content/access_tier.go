@@ -3,7 +3,6 @@ package content
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
@@ -27,7 +26,7 @@ var accessTierProbe = entitlementkit.ResolveOptions{ProfileID: "access-tier-prob
 // same for a guest, a Free member and a subscriber, and survives the redaction
 // that strips a locked item's problem id.
 func (h *Handler) stampAccessTiers(ctx context.Context, courses []ContentCourse) {
-	if h == nil || h.engine == nil || h.engine.Registry == nil {
+	if h == nil || h.engine == nil || !h.engine.HasPaywallRegistry() {
 		return
 	}
 	for ci := range courses {
@@ -57,7 +56,7 @@ func (h *Handler) itemIsPro(ctx context.Context, item *ContentItem) bool {
 	if problemID == "" {
 		return false
 	}
-	if pw, ok := h.engine.Registry.PaywallFor(ctx, "problem", problemID); ok && isPlanPaywall(pw) {
+	if pw, ok := h.engine.PaywallFor(ctx, "problem", problemID); ok && isPlanPaywall(pw) {
 		return true
 	}
 	return h.proCourseWallApplies(ctx, problemID)
@@ -75,10 +74,10 @@ func (h *Handler) itemIsPro(ctx context.Context, item *ContentItem) bool {
 // ok is false when the catalog or the paywall registry cannot be read: the
 // caller then keeps its own list instead of publishing a guess either way.
 func (h *Handler) FreeLibraryItemIDs(ctx context.Context, ids []string) ([]string, bool) {
-	if h == nil || h.engine == nil || h.engine.Registry == nil {
+	if h == nil || h.engine == nil || !h.engine.HasPaywallRegistry() {
 		return nil, false
 	}
-	if _, err := h.engine.Registry.Load(ctx); err != nil {
+	if err := h.engine.LoadPaywallCatalog(ctx); err != nil {
 		return nil, false
 	}
 	snapshot, err := h.publicCatalogSnapshot(ctx)
@@ -102,6 +101,6 @@ func (h *Handler) FreeLibraryItemIDs(ctx context.Context, ids []string) ([]strin
 	return out, true
 }
 
-func isPlanPaywall(pw entitlement.Paywall) bool {
+func isPlanPaywall(pw entitlementkit.Paywall) bool {
 	return pw.RequiredOfferID == "" && pw.RequiredEntitlement == entitlementkit.FlagPremiumContent
 }

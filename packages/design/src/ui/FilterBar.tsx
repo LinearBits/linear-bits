@@ -70,6 +70,8 @@ export function FilterBar({
   const [draft, setDraft] = useState<DraftStep>({ stage: 'idle' });
   const [draftInput, setDraftInput] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  /** True once the user moved the highlight with the arrow keys since the last edit. */
+  const [navigated, setNavigated] = useState(false);
 
   usePopoverDismiss(rootRef, open, () => setOpen(false));
 
@@ -181,6 +183,11 @@ export function FilterBar({
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (isImeComposing(event)) return;
     if (event.key === 'Escape') {
+      if (draft.stage !== 'idle' || open) {
+        // Handled here: keep a surrounding dialog or sheet from closing on the same key.
+        event.preventDefault();
+        event.stopPropagation();
+      }
       if (draft.stage !== 'idle') {
         setDraft({ stage: 'idle' });
         setDraftInput('');
@@ -191,12 +198,14 @@ export function FilterBar({
     if (event.key === 'ArrowDown' && suggestions.length > 0) {
       event.preventDefault();
       setOpen(true);
-      setActiveIndex((i) => (i + 1) % suggestions.length);
+      setNavigated(true);
+      setActiveIndex((i) => (open ? (i + 1) % suggestions.length : i));
       return;
     }
     if (event.key === 'ArrowUp' && suggestions.length > 0) {
       event.preventDefault();
       setOpen(true);
+      setNavigated(true);
       setActiveIndex((i) => (i - 1 + suggestions.length) % suggestions.length);
       return;
     }
@@ -234,8 +243,16 @@ export function FilterBar({
         selectSuggestion(activeIndex);
         return;
       }
-      if (open && draft.stage === 'idle' && value.freeform === '' && suggestions[activeIndex]) {
+      if (
+        open &&
+        draft.stage === 'idle' &&
+        (value.freeform === '' || navigated) &&
+        suggestions[activeIndex]
+      ) {
+        // Free text stays a live search; Enter picks a property only when nothing is typed
+        // or the user explicitly highlighted one with the arrow keys.
         event.preventDefault();
+        setNavigated(false);
         selectSuggestion(activeIndex);
       }
     }
@@ -269,12 +286,12 @@ export function FilterBar({
             <span
               key={cond.id}
               data-slot="filter-chip"
-              className="inline-flex h-5 max-w-full items-center overflow-hidden rounded-[4px] border border-edge bg-surface-75 text-[11px] leading-none"
+              className="inline-flex h-5 max-w-full items-center overflow-hidden rounded-[4px] border border-edge bg-surface-75 text-xs leading-none"
             >
               <span className="bg-panel2 px-1.5 py-0.5 font-medium text-ink2">
                 {prop?.label ?? cond.property}
               </span>
-              <span className="border-x border-edge px-1 py-0.5 font-mono text-[10px] text-ink3">
+              <span className="border-x border-edge px-1 py-0.5 font-mono text-[11px] text-ink3">
                 {cond.operator}
               </span>
               <span className="truncate px-1.5 py-0.5 font-medium text-ink">{optLabel}</span>
@@ -282,7 +299,10 @@ export function FilterBar({
                 type="button"
                 aria-label={`Remove ${prop?.label ?? cond.property} filter`}
                 onClick={() => removeCondition(cond.id)}
-                className="grid size-5 shrink-0 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink"
+                className={cn(
+                  focusRing,
+                  'grid size-5 shrink-0 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
+                )}
               >
                 <X className="size-3" aria-hidden="true" />
               </button>
@@ -291,7 +311,7 @@ export function FilterBar({
         })}
 
         {draft.stage !== 'idle' ? (
-          <span className="inline-flex h-5 items-center gap-1 rounded-[4px] border border-accent/45 bg-accent/10 px-1.5 font-mono text-[11px] text-accent">
+          <span className="inline-flex h-5 items-center gap-1 rounded-[4px] border border-accent/45 bg-accent/10 px-1.5 font-mono text-xs text-accent">
             <span>{draft.property.label}</span>
             {draft.stage === 'value' ? <span className="text-ink3">{draft.operator}</span> : null}
           </span>
@@ -299,6 +319,7 @@ export function FilterBar({
 
         <input
           ref={inputRef}
+          id={`${listId}-input`}
           type="text"
           role="combobox"
           aria-label={label}
@@ -313,9 +334,13 @@ export function FilterBar({
           onFocus={() => {
             if (properties.length > 0) setOpen(true);
           }}
+          onClick={() => {
+            if (properties.length > 0 && !open) setOpen(true);
+          }}
           onChange={(event) => {
             const nextVal = event.target.value;
             setActiveIndex(0);
+            setNavigated(false);
             if (draft.stage === 'idle') {
               onChange({ ...value, freeform: nextVal });
             } else {
@@ -338,7 +363,7 @@ export function FilterBar({
               aria-label="Add filter"
               className={cn(
                 focusRing,
-                'inline-flex h-5 items-center gap-1 rounded-[4px] px-1.5 text-[11px] font-medium text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
+                'inline-flex h-5 items-center gap-1 rounded-[4px] px-1.5 text-xs font-medium text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
               )}
             >
               <Filter className="size-3" aria-hidden="true" />
@@ -371,7 +396,7 @@ export function FilterBar({
             role="listbox"
             className="absolute start-0 top-full z-[var(--z-dropdown,60)] mt-1 max-h-56 w-64 max-w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-[var(--radius)] border border-edge bg-panel p-1 shadow-lg"
           >
-            <div className="px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-ink3">
+            <div className="px-2 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink3">
               {draft.stage === 'idle'
                 ? 'Filter by property'
                 : draft.stage === 'operator'
@@ -397,7 +422,7 @@ export function FilterBar({
               >
                 <span className="truncate font-medium">{item.label}</span>
                 {item.hint ? (
-                  <span className="shrink-0 font-mono text-[10px] text-ink3">{item.hint}</span>
+                  <span className="shrink-0 font-mono text-[11px] text-ink3">{item.hint}</span>
                 ) : null}
               </button>
             ))}

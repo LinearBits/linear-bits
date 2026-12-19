@@ -883,9 +883,18 @@ register(
 );
 register(
   hermetic,
+  'github.com/LinearBits/linear-erp/internal/modules/knowledge',
+  'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
+  ['TestPurgeDeletedDocuments_Integration'],
+);
+register(
+  hermetic,
   'github.com/LinearBits/linear-erp/internal/modules/workflow',
   'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
-  ['TestSyncTriggersFromWorkflow_QueueWithoutTriggerRow'],
+  [
+    'TestPurgeWorkflowRunHistory_Integration',
+    'TestSyncTriggersFromWorkflow_QueueWithoutTriggerRow',
+  ],
 );
 register(
   hermetic,
@@ -908,10 +917,8 @@ register(
   'github.com/LinearBits/linear-erp/internal/platform/jobs',
   'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
   [
-    'TestPurgeDeletedDocuments_Integration',
     'TestPurgeOldSoftDeletes_AppliesDecoupledKeys_Integration',
     'TestPurgeOldSoftDeletes_OneReferencedRowDoesNotBlockTheTable_Integration',
-    'TestPurgeWorkflowRunHistory_Integration',
   ],
 );
 register(

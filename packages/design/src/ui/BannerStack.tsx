@@ -31,6 +31,8 @@ const BannerStackContext = createContext<BannerStackContextValue | null>(null);
 
 export function BannerStackProvider({ children }: { readonly children: ReactNode }) {
   const [banners, setBanners] = useState<readonly StackedBanner[]>([]);
+  const bannersRef = useRef(banners);
+  bannersRef.current = banners;
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   useEffect(() => {
@@ -57,11 +59,11 @@ export function BannerStackProvider({ children }: { readonly children: ReactNode
   }, []);
 
   const dismissBanner = useCallback((id: string) => {
-    setBanners((prev) => {
-      const target = prev.find((item) => item.id === id);
-      target?.onDismiss?.();
-      return prev.map((item) => (item.id === id ? { ...item, isDismissed: true } : item));
-    });
+    // Side effects stay out of the state updater: React may run updaters twice (StrictMode).
+    const target = bannersRef.current.find((item) => item.id === id);
+    if (!target || target.isDismissed) return;
+    target.onDismiss?.();
+    setBanners((prev) => prev.map((item) => (item.id === id ? { ...item, isDismissed: true } : item)));
     const timer = setTimeout(() => {
       timersRef.current.delete(timer);
       setBanners((prev) => prev.filter((item) => item.id !== id || !item.isDismissed));
@@ -165,7 +167,7 @@ export function BannerStack({ className }: { readonly className?: string | undef
         }
       }}
       className={cn(
-        'fixed end-4 bottom-4 z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col-reverse items-stretch gap-2',
+        'fixed end-4 bottom-4 z-[var(--z-overlay,80)] flex w-72 max-w-[calc(100vw-2rem)] flex-col-reverse items-stretch gap-2',
         className,
       )}
     >

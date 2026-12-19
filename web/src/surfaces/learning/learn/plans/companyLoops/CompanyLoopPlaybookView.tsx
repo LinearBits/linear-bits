@@ -3,8 +3,9 @@ import { ArrowLeft, Landmark, Loader2, Lock, MessageSquareText, Play, Users } fr
 import { WorkspacePageHeader } from '@linearbits/design';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { getInterviewCompany } from '@/content/interviewCompanies';
-import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
+import { pushAppUrl } from '@/lib/navigation/appRoute';
 import { freeRoomEntryHref } from '@/lib/navigation/walkRoomHref';
+import { useCollabBridgeStore } from '@/store/collab';
 import type { CompanyInterviewPlaybook, CompanyLoopLevel } from '@/platform/api/companyLoopsApi';
 import { PremiumFeatureUpsell } from '@/surfaces/learning/learn/premium/PremiumFeatureUpsell';
 import { COMPANY_LOOPS } from '@/surfaces/learning/learn/premium/premiumFeatures';
@@ -185,7 +186,7 @@ export function CompanyLoopPlaybookView({
               <button
                 type="button"
                 className="company-loop-btn"
-                onClick={() => navigateTo(pagePath('interviews'))}
+                onClick={() => useCollabBridgeStore.getState().openHub('overview')}
               >
                 <Users className="h-3.5 w-3.5" aria-hidden />
                 Open Mock Interview Board

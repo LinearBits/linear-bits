@@ -1,5 +1,6 @@
 import { AlarmClock, Award, BrainCircuit, Code2, Landmark, ListChecks, Users } from 'lucide-react';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
+import { useCollabBridgeStore } from '@/store/collab';
 
 export interface DashboardStudyToolsCardProps {
   plansLinkOn: boolean;
@@ -99,7 +100,7 @@ export function DashboardStudyToolsCard({
         {collabLinkOn ? (
           <button
             type="button"
-            onClick={() => onOpenTool('/interviews')}
+            onClick={() => useCollabBridgeStore.getState().openHub('overview')}
             className="learn-career-tools__item"
           >
             <span className="learn-career-tools__icon" aria-hidden>

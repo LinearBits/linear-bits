@@ -3,8 +3,9 @@ package calendly
 import (
 	"errors"
 	"sort"
-	"sync"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 )
 
 // maxComputedSlots caps a single slot response to keep payloads bounded.
@@ -82,22 +83,16 @@ func validateAvailabilityOverride(override OverrideInput, now time.Time) error {
 	return nil
 }
 
-// locationCache memoizes time.LoadLocation, which re-reads tzdata on every call.
-var locationCache sync.Map // string -> *time.Location
-
-// loadLocation resolves an IANA timezone, falling back to UTC on error.
+// loadLocation resolves an IANA timezone using the shared memoized loader,
+// falling back to UTC on empty or invalid names.
 func loadLocation(tz string) *time.Location {
 	if tz == "" {
 		return time.UTC
 	}
-	if loc, ok := locationCache.Load(tz); ok {
-		return loc.(*time.Location)
-	}
-	loc, err := time.LoadLocation(tz)
+	loc, err := notificationemail.LoadLocation(tz)
 	if err != nil {
 		return time.UTC
 	}
-	locationCache.Store(tz, loc)
 	return loc
 }
 

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 type youtubeEditorialScript struct {
@@ -265,12 +267,7 @@ func asMapSlice(v any) []map[string]any {
 }
 
 func firstNonEmpty(vals ...string) string {
-	for _, v := range vals {
-		if strings.TrimSpace(v) != "" {
-			return strings.TrimSpace(v)
-		}
-	}
-	return ""
+	return textutil.FirstNonEmpty(vals...)
 }
 
 func asString(v any, def string) string {

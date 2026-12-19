@@ -13,7 +13,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/itemalias"
@@ -112,7 +111,7 @@ const resolveCacheTTL = 45 * time.Second
 type Handler struct {
 	repo             Store
 	auth             identitykit.Authenticator
-	engine           *entitlement.Engine
+	engine           PaywallEngine
 	freeSet          FreeSet
 	catalogResponses catalogResponseCache
 	resolveMu        sync.Mutex

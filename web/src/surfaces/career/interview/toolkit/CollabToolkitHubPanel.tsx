@@ -15,9 +15,15 @@ import { ToolkitStoreScope, useToolkitStoreOptional } from './toolkitStore';
 import { ToolkitToolView } from './ToolkitToolView';
 import { requestToolPanel, useRailAvailable, useToolPin } from '../board/boardToolRail';
 import { AdmissionRoster } from '../console/AdmissionRoster';
+import { CollabOverviewPanel } from '../hub/CollabOverviewPanel';
+import { CollabBoardsPanel } from '../hub/CollabBoardsPanel';
+import { CollabSchedulingPanel } from '../hub/CollabSchedulingPanel';
 import './toolkit.css';
 
 export const AdmissionQueue = AdmissionRoster;
+export const OverviewPanel = CollabOverviewPanel;
+export const BoardsPanel = CollabBoardsPanel;
+export const SchedulingPanel = CollabSchedulingPanel;
 
 function PinToRailAction({ tool, onDone }: { tool: ToolkitToolId; onDone?: () => void }) {
   const railAvailable = useRailAvailable();

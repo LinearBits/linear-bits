@@ -201,6 +201,11 @@
   --animate-rise: rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
   --animate-loading-line: lb-loading-line 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  /* Supabase Studio modality motion: dialogs fade + zoom from 96%, sheets slide from their edge. */
+  --animate-dialog-in: lb-dialog-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-sheet-in-right: lb-sheet-in-right 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-sheet-in-left: lb-sheet-in-left 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-shimmer-x: lb-shimmer-x 1.6s ease-in-out infinite;
 }
 
 /* Keyframes for the `animate-*` values above. */
@@ -283,6 +288,40 @@
   }
   50% {
     opacity: 0.35;
+  }
+}
+@keyframes lb-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes lb-sheet-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes lb-sheet-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes lb-shimmer-x {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
   }
 }
 @keyframes lb-loading-line {

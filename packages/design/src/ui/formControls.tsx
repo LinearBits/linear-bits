@@ -83,7 +83,8 @@ const buttonVariants = cva(
         good: 'ui-button--good bg-good text-good-foreground hover:shadow-md',
         ghost: 'ui-button--ghost bg-panel2/50 text-ink2 hover:bg-panel2 hover:text-ink',
         quiet: 'ui-button--quiet text-ink3 hover:bg-panel2 hover:text-ink',
-        danger: 'ui-button--danger text-bad hover:bg-badbg',
+        danger:
+          'ui-button--danger border border-border-destructive bg-badbg/40 text-[color:var(--bad)] hover:bg-badbg',
       },
       size: {
         xs: 'ui-button--xs px-2 py-1 text-[0.75rem]',
@@ -240,7 +241,11 @@ export const Btn = forwardRef<
         className,
       )}
     >
-      {icon && !loading && <span className="shared-btn__icon">{icon}</span>}
+      {icon && !loading && (
+        <span className="shared-btn__icon inline-flex shrink-0 items-center justify-center">
+          {icon}
+        </span>
+      )}
       {children}
     </Button>
   );

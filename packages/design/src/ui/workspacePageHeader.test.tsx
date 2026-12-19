@@ -41,7 +41,7 @@ describe('WorkspacePageHeader', () => {
       />,
     );
 
-    const tablist = screen.getByRole('tablist', { name: 'Dojo modes' });
+    expect(screen.getByRole('tablist', { name: 'Dojo modes' })).toBeTruthy();
     const arcadeTab = screen.getByRole('tab', { name: 'Arcade' });
     const duelTab = screen.getByRole('tab', { name: 'Dojo Duel' });
 

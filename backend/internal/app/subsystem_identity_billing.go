@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
@@ -82,7 +83,7 @@ func openIdentityAndBilling(
 		})
 	}
 
-	mailSvc.SetSendLedger(mailSendLedger(db))
+	mailSvc.SetSendLedger(admin.MailSendLedger(db))
 	authSvc.SetTermsRecorder(func(ctx context.Context, profileID, surface string) error {
 		_, err := profileRepo.RecordTermsAcceptance(ctx, profileID, surface)
 		return err

@@ -14,6 +14,7 @@ import {
   XOctagon,
 } from 'lucide-react';
 import { useWorkspaceNavigation } from '@/store/workspace';
+import { useCollabBridgeStore } from '@/store/collab';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { collabLiveStatus } from '@/surfaces/collaboration/collab/collabLiveStatus';
 import { useYjsCollab } from '@/surfaces/collaboration/collab/yjs/YjsCollabContext';
@@ -45,7 +46,7 @@ export function StudyBoardChrome({
   boardView?: BoardView | undefined;
   onBoardViewChange?: ((view: BoardView) => void) | undefined;
 }) {
-  const { enterInterviews, goHome } = useWorkspaceNavigation();
+  const { goHome } = useWorkspaceNavigation();
   const collab = useCanvasCollab();
   const { synced, status, persistenceError, mode } = useYjsCollab();
   const live = collabLiveStatus({
@@ -114,7 +115,7 @@ export function StudyBoardChrome({
 
   const back = () => {
     clearStudyBoardRequest();
-    enterInterviews();
+    useCollabBridgeStore.getState().openHub('boards');
   };
 
   // Back only leaves the page: the board stayed "Live" in the list forever,

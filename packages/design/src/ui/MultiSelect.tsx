@@ -54,28 +54,32 @@ export function MultiSelect({
 }: MultiSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
+
+  /** Close the popup; `restoreFocus` returns focus to the trigger (Escape / keyboard close). */
+  const close = (restoreFocus: boolean) => {
+    setOpen(false);
+    if (restoreFocus) triggerRef.current?.focus();
+  };
 
   useEffect(() => {
     if (!open) {
       setQuery('');
+      setActiveIndex(0);
       return undefined;
     }
     const timer = window.setTimeout(() => inputRef.current?.focus(), 0);
     const onPointerDown = (event: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
     document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);
 
@@ -109,12 +113,46 @@ export function MultiSelect({
     else onValuesChange([...values, val]);
   };
 
+  /** Keyboard-reachable rows: enabled options, then the optional "Create …" row. */
+  const navigable: { readonly id: string; readonly commit: () => void }[] = [];
+  filtered.forEach((opt, idx) => {
+    if (!opt.disabled) {
+      navigable.push({ id: `${listId}-opt-${idx}`, commit: () => toggle(opt.value) });
+    }
+  });
+  if (canCreate) {
+    navigable.push({
+      id: `${listId}-create`,
+      commit: () => {
+        onValuesChange([...values, trimmedQuery]);
+        setQuery('');
+      },
+    });
+  }
+
+  const showList = !loading && !error && navigable.length > 0;
+  const safeActive = Math.min(activeIndex, Math.max(0, navigable.length - 1));
+  const activeId = open && showList ? navigable[safeActive]?.id : undefined;
+
+  useEffect(() => {
+    if (!activeId || typeof document === 'undefined') return;
+    document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeId]);
+
   const shownBadges = values.slice(0, Math.max(0, badgeLimit));
   const extraCount = Math.max(0, values.length - shownBadges.length);
 
   return (
-    <div ref={rootRef} className={cn('relative w-full', className)}>
+    <div
+      ref={rootRef}
+      className={cn('relative w-full', className)}
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (open && next instanceof Node && !event.currentTarget.contains(next)) setOpen(false);
+      }}
+    >
       <div
+        ref={triggerRef}
         role="combobox"
         tabIndex={disabled ? -1 : 0}
         aria-expanded={open}
@@ -127,9 +165,13 @@ export function MultiSelect({
         }}
         onKeyDown={(event) => {
           if (disabled) return;
-          if (event.key === 'Enter' || event.key === ' ') {
+          if (event.key === 'Enter' || event.key === ' ' || (event.key === 'ArrowDown' && !open)) {
             event.preventDefault();
-            setOpen((prev) => !prev);
+            setOpen((prev) => (event.key === 'ArrowDown' ? true : !prev));
+          } else if (event.key === 'Escape' && open) {
+            event.preventDefault();
+            event.stopPropagation();
+            close(true);
           } else if (event.key === 'Backspace' && values.length > 0 && !open) {
             onValuesChange(values.slice(0, -1));
           }
@@ -186,7 +228,7 @@ export function MultiSelect({
       </div>
 
       {open && (
-        <div className="absolute start-0 end-0 z-50 mt-1.5 overflow-hidden rounded-[var(--radius)] border border-border-overlay bg-overlay shadow-theme-lg">
+        <div className="absolute start-0 end-0 z-[var(--z-dropdown,60)] mt-1.5 overflow-hidden rounded-[var(--radius)] border border-border-overlay bg-overlay shadow-theme-lg motion-safe:animate-auth-popover-in">
           <div className="relative border-b border-border-default bg-surface-100 px-2.5 py-1.5">
             <SearchIcon
               aria-hidden="true"
@@ -194,17 +236,36 @@ export function MultiSelect({
             />
             <input
               ref={inputRef}
+              id={`${listId}-search`}
               tabIndex={0}
               type="text"
+              role="searchbox"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveIndex(0);
+              }}
+              aria-controls={listId}
+              aria-activedescendant={activeId}
               onKeyDown={(e) => {
-                if (e.key === 'Backspace' && query === '' && values.length > 0) {
-                  onValuesChange(values.slice(0, -1));
-                } else if (e.key === 'Enter' && canCreate) {
+                if (e.key === 'Escape') {
                   e.preventDefault();
-                  onValuesChange([...values, trimmedQuery]);
-                  setQuery('');
+                  e.stopPropagation();
+                  close(true);
+                } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  if (navigable.length === 0) return;
+                  const step = e.key === 'ArrowDown' ? 1 : -1;
+                  setActiveIndex((safeActive + step + navigable.length) % navigable.length);
+                } else if (e.key === 'Home' || e.key === 'End') {
+                  if (navigable.length === 0) return;
+                  e.preventDefault();
+                  setActiveIndex(e.key === 'Home' ? 0 : navigable.length - 1);
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (showList) navigable[safeActive]?.commit();
+                } else if (e.key === 'Backspace' && query === '' && values.length > 0) {
+                  onValuesChange(values.slice(0, -1));
                 }
               }}
               placeholder={searchPlaceholder}
@@ -239,21 +300,30 @@ export function MultiSelect({
               </p>
             ) : (
               <>
-                {filtered.map((opt) => {
+                {filtered.map((opt, idx) => {
                   const selected = values.includes(opt.value);
+                  const optionId = `${listId}-opt-${idx}`;
+                  const isActive = optionId === activeId;
                   return (
                     <button
                       key={opt.value}
-                      tabIndex={0}
+                      id={optionId}
+                      tabIndex={-1}
                       type="button"
                       role="option"
                       aria-selected={selected}
                       disabled={opt.disabled}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onMouseEnter={() => {
+                        const navIdx = navigable.findIndex((row) => row.id === optionId);
+                        if (navIdx >= 0) setActiveIndex(navIdx);
+                      }}
                       onClick={() => toggle(opt.value)}
                       className={cn(
                         focusRing,
                         chromeText.xs,
                         'flex w-full items-center gap-2 rounded-[calc(var(--radius)-2px)] px-2 py-1.5 text-start text-ink transition-colors hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-50',
+                        isActive && 'bg-surface-200',
                       )}
                     >
                       <span
@@ -273,10 +343,12 @@ export function MultiSelect({
                 })}
                 {canCreate && (
                   <button
-                    tabIndex={0}
+                    id={`${listId}-create`}
+                    tabIndex={-1}
                     type="button"
                     role="option"
                     aria-selected={false}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       onValuesChange([...values, trimmedQuery]);
                       setQuery('');
@@ -285,6 +357,7 @@ export function MultiSelect({
                       focusRing,
                       chromeText.xs,
                       'flex w-full items-center gap-2 rounded-[calc(var(--radius)-2px)] px-2 py-1.5 text-start text-accent transition-colors hover:bg-surface-100',
+                      activeId === `${listId}-create` && 'bg-surface-200',
                     )}
                   >
                     <PlusIcon aria-hidden="true" className="size-3.5 shrink-0" />

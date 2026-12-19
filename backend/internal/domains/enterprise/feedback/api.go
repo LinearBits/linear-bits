@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/cache"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -56,9 +57,10 @@ type Handler struct {
 	captures *captureBudget
 	// ml serves the inbox's neardup duplicate suggestions (ml.go); nil until SetMLPredictor.
 	ml            *mlSuggester
+	aiMu          sync.RWMutex
 	aiProfiles    any
 	aiFallback    *resumeopenai.Client
-	aiTriageCache *ttlCache[TriageSuggestion]
+	aiTriageCache *cache.TTLCache[string, TriageSuggestion]
 	// replyGuard rations reporter replies and their inbox mail (replies.go).
 	replyGuard replyGuard
 	// notifications tracks in-flight background notifies (tests wait on it).
@@ -106,10 +108,11 @@ func NewHandler(repo Store, auth Authenticator, notifier Notifier) *Handler {
 		notifier = logNotifier{}
 	}
 	return &Handler{
-		repo:     repo,
-		auth:     auth,
-		notifier: notifier,
-		captures: newCaptureBudgetFromEnv(),
+		repo:          repo,
+		auth:          auth,
+		notifier:      notifier,
+		captures:      newCaptureBudgetFromEnv(),
+		aiTriageCache: cache.NewTTLCache[string, TriageSuggestion](mlCacheEntries),
 	}
 }
 

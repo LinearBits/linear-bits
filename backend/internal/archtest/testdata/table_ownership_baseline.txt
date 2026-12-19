@@ -1,7 +1,6 @@
 # Units that touch a table they do not own, as "<unit>\t<schema>.<table>".
 # Shrink-only: fix a pair and delete its line; never add one. Regenerate the
 # shrunk file with UPDATE_TABLE_OWNERSHIP_BASELINE=1 go test ./internal/archtest -run TestTableOwnership
-app	public.mail_send_days
 domains/admin/admin	billing.checkout_starts
 domains/admin/admin	billing.entitlements
 domains/admin/admin	billing.grant_rules
@@ -350,4 +349,3 @@ platform/notificationemail	public.auth_identities
 platform/notificationemail	public.profiles
 platform/opsalert	billing.stripe_webhook_events
 platform/opsalert	public.client_error_reports
-shared/mail	public.learning_winback_offer

@@ -10,6 +10,7 @@ export default defineRoute({
   label: 'Extension',
   title: 'Extension page',
   load: () => import('./ExtensionPageEntry'),
+  router: true,
   nested: true,
   redirects: [{ from: '/apps', subtree: true }],
   analytics: 'extension',

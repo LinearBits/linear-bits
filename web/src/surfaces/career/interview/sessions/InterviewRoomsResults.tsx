@@ -20,6 +20,7 @@ const GuestInterviewsShowcase = lazy(() =>
 interface InterviewRoomsResultsProps {
   configured: boolean | null;
   needsSignIn: boolean;
+  showGuestShowcase?: boolean | undefined;
   status: string;
   loadError: string | null;
   windowReady: boolean;
@@ -56,6 +57,7 @@ interface InterviewRoomsResultsProps {
 export function InterviewRoomsResults({
   configured,
   needsSignIn,
+  showGuestShowcase = true,
   status,
   loadError,
   windowReady,
@@ -102,11 +104,32 @@ export function InterviewRoomsResults({
               onOpenTools={() => enterCanvas({ view: 'tools' })}
             />
           </div>
-          <Suspense fallback={null}>
-            <GuestInterviewsShowcase
-              onSignIn={() => openAuthDialog({ tab: 'signup', source: 'my-interviews' })}
-            />
-          </Suspense>
+          {showGuestShowcase ? (
+            <Suspense fallback={null}>
+              <GuestInterviewsShowcase
+                onSignIn={() => openAuthDialog({ tab: 'signup', source: 'my-interviews' })}
+              />
+            </Suspense>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-theme border border-edge bg-panel px-4 py-3.5">
+              <div className="min-w-0">
+                <p className="m-0 text-sm font-semibold text-ink">
+                  Sign in to sync and manage your boards
+                </p>
+                <p className="m-0 mt-0.5 text-xs text-ink3">
+                  Hosted interview rooms, saved study boards, and debrief history live on your
+                  account.
+                </p>
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => openAuthDialog({ tab: 'signup', source: 'my-interviews' })}
+              >
+                Sign in free
+              </Button>
+            </div>
+          )}
         </>
       ) : status === 'error' ? (
         <Notice
