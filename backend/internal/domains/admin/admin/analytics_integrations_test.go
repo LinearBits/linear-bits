@@ -10,9 +10,9 @@ import (
 
 func TestPublicAnalyticsConfigReturnsSafeProviderDefaults(t *testing.T) {
 	t.Setenv("APP_URL", "https://learn.example.test")
-	invalidateIntegrationCache()
-	mux := http.NewServeMux()
 	h := NewHandler(nil, nil, nil, nil, nil)
+	h.invalidateIntegrationCache()
+	mux := http.NewServeMux()
 	h.Register(mux)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/analytics/config", nil)

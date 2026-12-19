@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
+	"log/slog"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/pgkit"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -29,12 +29,6 @@ const (
 	maxTelemetryLogPruneBatches = 20
 	referenceGTMContainer     = "GTM-TLLQ6NR3"
 	referenceGA4Property      = "G-64QKHT19SV"
-)
-
-var (
-	integrationCacheMu      sync.RWMutex
-	integrationCacheRows    map[string]analyticsIntegrationConfig
-	integrationCacheExpires time.Time
 )
 
 var validIntegrationProviders = map[string]bool{
@@ -112,7 +106,7 @@ type analyticsIntegrationsResponse struct {
 }
 
 func analyticsIntegrationForDeployment(cfg analyticsIntegrationConfig) analyticsIntegrationConfig {
-	if strings.TrimRight(strings.TrimSpace(os.Getenv("APP_URL")), "/") == "https://linearbits.com" {
+	if strings.TrimRight(config.LoadOrigins().AppURL, "/") == "https://linearbits.com" {
 		return cfg
 	}
 	if (cfg.Provider == "gtm" && cfg.PublicIdentifier == referenceGTMContainer) ||
@@ -153,36 +147,39 @@ func defaultAnalyticsProviderMap() map[string]analyticsIntegrationConfig {
 	return configs
 }
 
-func invalidateIntegrationCache() {
-	integrationCacheMu.Lock()
-	integrationCacheRows = nil
-	integrationCacheExpires = time.Time{}
-	integrationCacheMu.Unlock()
+func (h *Handler) invalidateIntegrationCache() {
+	if h == nil {
+		return
+	}
+	h.extraCaches.integrationMu.Lock()
+	h.extraCaches.integrationRows = nil
+	h.extraCaches.integrationExpires = time.Time{}
+	h.extraCaches.integrationMu.Unlock()
 }
 
 func (h *Handler) loadCachedIntegrations(ctx context.Context) map[string]analyticsIntegrationConfig {
-	now := time.Now().UTC()
-	integrationCacheMu.RLock()
-	if integrationCacheRows != nil && now.Before(integrationCacheExpires) {
-		snap := cloneIntegrationConfigs(integrationCacheRows)
-		integrationCacheMu.RUnlock()
-		return snap
-	}
-	integrationCacheMu.RUnlock()
-
 	defaults := defaultAnalyticsProviderMap()
 	if h == nil || h.db == nil || h.db.Pool() == nil {
 		return defaults
 	}
+	now := time.Now().UTC()
+	h.extraCaches.integrationMu.RLock()
+	if h.extraCaches.integrationRows != nil && now.Before(h.extraCaches.integrationExpires) {
+		snap := cloneIntegrationConfigs(h.extraCaches.integrationRows)
+		h.extraCaches.integrationMu.RUnlock()
+		return snap
+	}
+	h.extraCaches.integrationMu.RUnlock()
+
 	raw, _, _ := h.extraCaches.integrationLoad.Do("integrations", func() (any, error) {
 		checkNow := time.Now().UTC()
-		integrationCacheMu.RLock()
-		if integrationCacheRows != nil && checkNow.Before(integrationCacheExpires) {
-			snap := cloneIntegrationConfigs(integrationCacheRows)
-			integrationCacheMu.RUnlock()
+		h.extraCaches.integrationMu.RLock()
+		if h.extraCaches.integrationRows != nil && checkNow.Before(h.extraCaches.integrationExpires) {
+			snap := cloneIntegrationConfigs(h.extraCaches.integrationRows)
+			h.extraCaches.integrationMu.RUnlock()
 			return snap, nil
 		}
-		integrationCacheMu.RUnlock()
+		h.extraCaches.integrationMu.RUnlock()
 
 		loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
@@ -192,25 +189,27 @@ select provider, display_name, enabled, public_identifier, sample_rate::float8,
        to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
 from public.analytics_integration_configs`)
 		if err != nil {
-			return cacheIntegrationFallback(checkNow, defaults), nil
+			return h.cacheIntegrationFallback(checkNow, defaults), nil
 		}
 		defer rows.Close()
 		loaded := defaultAnalyticsProviderMap()
 		for rows.Next() {
 			var row analyticsIntegrationConfig
 			if scanErr := rows.Scan(&row.Provider, &row.DisplayName, &row.Enabled, &row.PublicIdentifier,
-				&row.SampleRate, &row.ConsentRequired, &row.DebugMode, &row.Notes, &row.UpdatedAt); scanErr == nil {
-				loaded[row.Provider] = analyticsIntegrationForDeployment(row)
+				&row.SampleRate, &row.ConsentRequired, &row.DebugMode, &row.Notes, &row.UpdatedAt); scanErr != nil {
+				slog.WarnContext(loadCtx, "admin: skipping unreadable analytics integration row", "error", scanErr)
+				continue
 			}
+			loaded[row.Provider] = analyticsIntegrationForDeployment(row)
 		}
 		if rows.Err() != nil {
-			return cacheIntegrationFallback(checkNow, defaults), nil
+			return h.cacheIntegrationFallback(checkNow, defaults), nil
 		}
-		integrationCacheMu.Lock()
-		integrationCacheRows = loaded
-		integrationCacheExpires = checkNow.Add(analyticsConfigCacheTTL)
+		h.extraCaches.integrationMu.Lock()
+		h.extraCaches.integrationRows = loaded
+		h.extraCaches.integrationExpires = checkNow.Add(analyticsConfigCacheTTL)
 		snap := cloneIntegrationConfigs(loaded)
-		integrationCacheMu.Unlock()
+		h.extraCaches.integrationMu.Unlock()
 		return snap, nil
 	})
 	if snap, ok := raw.(map[string]analyticsIntegrationConfig); ok {
@@ -227,18 +226,14 @@ func cloneIntegrationConfigs(src map[string]analyticsIntegrationConfig) map[stri
 	return snap
 }
 
-func cacheIntegrationFallback(now time.Time, defaults map[string]analyticsIntegrationConfig) map[string]analyticsIntegrationConfig {
-	integrationCacheMu.Lock()
-	defer integrationCacheMu.Unlock()
-	if integrationCacheRows == nil {
-		integrationCacheRows = defaults
+func (h *Handler) cacheIntegrationFallback(now time.Time, defaults map[string]analyticsIntegrationConfig) map[string]analyticsIntegrationConfig {
+	h.extraCaches.integrationMu.Lock()
+	defer h.extraCaches.integrationMu.Unlock()
+	if h.extraCaches.integrationRows == nil {
+		h.extraCaches.integrationRows = defaults
 	}
-	integrationCacheExpires = now.Add(analyticsConfigFailureTTL)
-	snap := make(map[string]analyticsIntegrationConfig, len(integrationCacheRows))
-	for k, v := range integrationCacheRows {
-		snap[k] = v
-	}
-	return snap
+	h.extraCaches.integrationExpires = now.Add(analyticsConfigFailureTTL)
+	return cloneIntegrationConfigs(h.extraCaches.integrationRows)
 }
 
 // AnalyticsIntegrationEnabled returns whether the named analytics provider is active.
