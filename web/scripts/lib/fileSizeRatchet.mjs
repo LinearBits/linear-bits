@@ -79,7 +79,6 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/career/interview/console/StudioSessionProvider.tsx': 949,
   'surfaces/career/interview/planning-poker/ui/PlanningPokerTool.tsx': 907,
   'surfaces/career/interview/planning-poker/usePlanningPoker.ts': 1029,
-  'surfaces/career/interview/sessions/InterviewStudioShowcase.tsx': 685,
   'surfaces/career/interview/toolkit/retro/RetroBoard.tsx': 658,
   'surfaces/collaboration/collab/CanvasCollabOverlays.tsx': 759,
   'surfaces/collaboration/collab/CanvasCollabProvider.tsx': 731,

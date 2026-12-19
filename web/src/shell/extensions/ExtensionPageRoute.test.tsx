@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import extensionRoute from './extension.route';
 
 vi.hoisted(() => vi.resetModules());
 
@@ -71,6 +73,18 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
         featureFlag: 'ext_acme_beta',
         load: async () => ({ default: () => createElement('p', null, 'Beta body') }),
       },
+      {
+        path: 'play/:worldId',
+        title: 'Acme World',
+        load: async () => {
+          const { Link, useParams } = await import('react-router-dom');
+          function PlayWorldPage() {
+            const { worldId } = useParams();
+            return createElement(Link, { to: '/ext/acme' }, `World: ${worldId ?? ''}`);
+          }
+          return { default: PlayWorldPage };
+        },
+      },
     ],
   });
   const opsModule = defineModule({
@@ -99,6 +113,7 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
 });
 
 const { ExtensionPageRoute, extensionPageRest } = await import('./ExtensionPageRoute');
+const { default: ExtensionPage } = await import('./ExtensionPageEntry');
 
 function renderAt(path: string) {
   window.history.replaceState(null, '', path);
@@ -168,5 +183,17 @@ describe('ExtensionPageRoute', () => {
     authState.profile = { id: 'admin-1', role: 'admin', is_admin: true };
     renderAt('/ext/ops');
     expect(await screen.findByText('Ops body')).toBeTruthy();
+  });
+
+  it('declares router: true and renders Link and useParams on extension pages', async () => {
+    expect(extensionRoute.router).toBe(true);
+    window.history.replaceState(null, '', '/ext/acme/play/arrayCity');
+    render(
+      <MemoryRouter initialEntries={['/ext/acme/play/arrayCity']}>
+        <ExtensionPage />
+      </MemoryRouter>,
+    );
+    const link = await screen.findByRole('link', { name: 'World: arrayCity' });
+    expect(link.getAttribute('href')).toBe('/ext/acme');
   });
 });

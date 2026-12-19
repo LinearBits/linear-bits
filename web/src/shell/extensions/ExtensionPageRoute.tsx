@@ -1,4 +1,5 @@
 import { lazy, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
+import { Route, Routes, useInRouterContext } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
 import { pageTitle, useDocumentTitle } from '@/hooks/usePageSeo';
 import { canAccessExtension } from '@/lib/extensions/access';
@@ -8,7 +9,7 @@ import {
   resolveExtensionPage,
   type OwnedPage,
 } from '@/lib/extensions/contributions';
-import { pathnameRest, subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { getAppBasePath, pathnameRest, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
@@ -90,6 +91,7 @@ export function ExtensionPageRoute({
   // Like a flag-gated core route: wait for the first config answer instead of
   // judging the module switch on defaults.
   const { settled } = useSiteConfig();
+  const inRouter = useInRouterContext();
   const visible = Boolean(match && isExtensionEnabled(match.owner, match.page.flag, services));
   const resolving = Boolean(match) && !settled;
   useDocumentTitle(
@@ -117,10 +119,19 @@ export function ExtensionPageRoute({
     }
     return authLoading ? <>{loading}</> : <>{notFound}</>;
   }
+  const routePattern = `${getAppBasePath()}/ext/${match.page.path}`;
   const Page = pageComponent(match);
   return (
     <ExtensionFrame extensionId={match.owner} label={match.page.title}>
-      <Page />
+      {inRouter ? (
+        <Routes>
+          <Route path={routePattern} element={<Page />} />
+          <Route path={`${routePattern}/*`} element={<Page />} />
+          <Route path="*" element={<Page />} />
+        </Routes>
+      ) : (
+        <Page />
+      )}
     </ExtensionFrame>
   );
 }

@@ -334,6 +334,9 @@ export function FilterBar({
           onFocus={() => {
             if (properties.length > 0) setOpen(true);
           }}
+          onClick={() => {
+            if (properties.length > 0 && !open) setOpen(true);
+          }}
           onChange={(event) => {
             const nextVal = event.target.value;
             setActiveIndex(0);

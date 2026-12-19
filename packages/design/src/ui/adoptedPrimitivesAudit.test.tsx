@@ -203,6 +203,43 @@ describe('FilterBar property pick after typing', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect((input as HTMLInputElement).placeholder).toMatch(/Operator for Status/);
   });
+
+  it('keeps the suggestions listbox open when picking property then operator with mouse', () => {
+    function Harness() {
+      const [value, setValue] = useState<FilterBarValue>({ freeform: '', conditions: [] });
+      return (
+        <FilterBar
+          label="Filter problems"
+          properties={[
+            {
+              key: 'status',
+              label: 'Status',
+              options: [{ value: 'solved', label: 'Solved' }],
+            },
+          ]}
+          value={value}
+          onChange={setValue}
+        />
+      );
+    }
+    render(<Harness />);
+    const input = screen.getByRole('combobox', { name: 'Filter problems' });
+    fireEvent.focus(input);
+    // Real browser click dispatches a bubbling mousedown onto document; usePopoverDismiss must not
+    // see the newly unmounted property option as an outside click.
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Status/ }));
+    expect(screen.getByRole('listbox')).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole('option', { name: /^=/ }));
+    expect(screen.getByRole('listbox')).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole('option', { name: /^Solved/i }));
+    expect(screen.getByText('Solved')).toBeTruthy();
+
+    // Clicking the already-focused input reopens suggestions after Escape dismissed them.
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    fireEvent.click(input);
+    expect(screen.getByRole('listbox')).toBeTruthy();
+  });
 });
 
 describe('SkipToContent', () => {

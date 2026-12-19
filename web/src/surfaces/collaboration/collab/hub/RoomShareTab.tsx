@@ -1,16 +1,16 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Check,
-  Compass,
-  Copy,
-  ExternalLink,
-  FileJson,
-  FileText,
-  LogOut,
-  Play,
-  QrCode,
-  Sparkles,
-  UserPlus,
+  CheckIcon,
+  CompassIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  FileJsonIcon,
+  FileTextIcon,
+  LogOutIcon,
+  PlayIcon,
+  QrCodeIcon,
+  SparklesIcon,
+  UserPlusIcon,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { normalizeRoomCode } from '@linearbits/realtime';
@@ -247,32 +247,35 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
             <div className="collab-hub__row">
               <button
                 type="button"
+                tabIndex={busy !== null ? -1 : 0}
                 className="collab-hub__btn-primary"
                 disabled={busy !== null}
                 onClick={() => void startLiveCollab()}
               >
-                <Play size={13} aria-hidden />
+                <PlayIcon size={13} aria-hidden />
                 {busy === 'collab' ? 'Starting…' : 'Start collab session'}
               </button>
               <button
                 type="button"
+                tabIndex={busy !== null ? -1 : 0}
                 className="collab-hub__btn-ghost"
                 disabled={busy !== null}
                 onClick={() => void startLiveInterview()}
               >
-                <Sparkles size={13} aria-hidden />
+                <SparklesIcon size={13} aria-hidden />
                 {busy === 'interview' ? 'Starting…' : 'Start interview room'}
               </button>
               {surface?.onAddToBoard ? (
                 <button
                   type="button"
+                  tabIndex={0}
                   className="collab-hub__btn-ghost"
                   onClick={() => {
                     onCloseHub();
                     surface.onAddToBoard?.();
                   }}
                 >
-                  <ExternalLink size={13} aria-hidden />
+                  <ExternalLinkIcon size={13} aria-hidden />
                   {surface.addToBoardLabel ?? 'Open on board'}
                 </button>
               ) : null}
@@ -295,8 +298,8 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
                 aria-label="Room code"
                 className="collab-hub__input flex-1 font-mono"
               />
-              <button type="submit" className="collab-hub__btn-primary">
-                <UserPlus size={13} aria-hidden />
+              <button type="submit" tabIndex={0} className="collab-hub__btn-primary">
+                <UserPlusIcon size={13} aria-hidden />
                 Join room
               </button>
             </div>
@@ -333,6 +336,7 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
             </div>
             <button
               type="button"
+              tabIndex={0}
               className="collab-hub__btn-danger"
               onClick={() => {
                 if (collab.isHost) {
@@ -349,7 +353,7 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
                 collab.leaveSession();
               }}
             >
-              <LogOut size={13} aria-hidden />
+              <LogOutIcon size={13} aria-hidden />
               Leave room
             </button>
           </div>
@@ -364,28 +368,30 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
             {collab.room ? (
               <button
                 type="button"
+                tabIndex={0}
                 className="collab-hub__code-pill"
                 title="Copy room code"
                 onClick={() => void copyWithFeedback('code', collab.room!, 'Room code')}
               >
                 <span>{collab.room}</span>
                 {copiedKey === 'code' ? (
-                  <Check size={14} className="text-good" aria-hidden />
+                  <CheckIcon size={14} className="text-good" aria-hidden />
                 ) : (
-                  <Copy size={14} className="text-ink3" aria-hidden />
+                  <CopyIcon size={14} className="text-ink3" aria-hidden />
                 )}
               </button>
             ) : null}
             {inviteUrl ? (
               <button
                 type="button"
+                tabIndex={0}
                 className="collab-hub__btn-primary"
                 onClick={() => void copyWithFeedback('invite', inviteUrl, 'Invite link')}
               >
                 {copiedKey === 'invite' ? (
-                  <Check size={13} aria-hidden />
+                  <CheckIcon size={13} aria-hidden />
                 ) : (
-                  <Copy size={13} aria-hidden />
+                  <CopyIcon size={13} aria-hidden />
                 )}
                 {copiedKey === 'invite' ? 'Copied invite link' : 'Copy invite link'}
               </button>
@@ -393,24 +399,26 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
             {inviteUrl ? (
               <button
                 type="button"
+                tabIndex={0}
                 className="collab-hub__btn-ghost"
                 data-active={showQr}
                 onClick={() => setShowQr((v) => !v)}
               >
-                <QrCode size={13} aria-hidden />
+                <QrCodeIcon size={13} aria-hidden />
                 QR code
               </button>
             ) : null}
             {surface?.onAddToBoard ? (
               <button
                 type="button"
+                tabIndex={0}
                 className="collab-hub__btn-ghost"
                 onClick={() => {
                   onCloseHub();
                   surface.onAddToBoard?.();
                 }}
               >
-                <ExternalLink size={13} aria-hidden />
+                <ExternalLinkIcon size={13} aria-hidden />
                 {surface.addToBoardLabel ?? 'Open on board'}
               </button>
             ) : null}
@@ -436,13 +444,14 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
               </span>
               <button
                 type="button"
+                tabIndex={0}
                 className="collab-hub__btn-ghost"
                 onClick={() => {
                   navigateToAppUrl(peerWithLocation.location!.url);
                   onCloseHub();
                 }}
               >
-                <Compass size={13} aria-hidden />
+                <CompassIcon size={13} aria-hidden />
                 Jump there
               </button>
             </div>
@@ -471,23 +480,34 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
             {snapshotUrl ? (
               <button
                 type="button"
+                tabIndex={0}
                 className="collab-hub__btn-ghost"
                 onClick={() => void copyWithFeedback('snapshot', snapshotUrl, 'Snapshot URL')}
               >
                 {copiedKey === 'snapshot' ? (
-                  <Check size={13} aria-hidden />
+                  <CheckIcon size={13} aria-hidden />
                 ) : (
-                  <Copy size={13} aria-hidden />
+                  <CopyIcon size={13} aria-hidden />
                 )}
                 Snapshot URL
               </button>
             ) : null}
-            <button type="button" className="collab-hub__btn-ghost" onClick={exportMarkdown}>
-              <FileText size={13} aria-hidden />
+            <button
+              type="button"
+              tabIndex={0}
+              className="collab-hub__btn-ghost"
+              onClick={exportMarkdown}
+            >
+              <FileTextIcon size={13} aria-hidden />
               Markdown
             </button>
-            <button type="button" className="collab-hub__btn-ghost" onClick={exportJson}>
-              <FileJson size={13} aria-hidden />
+            <button
+              type="button"
+              tabIndex={0}
+              className="collab-hub__btn-ghost"
+              onClick={exportJson}
+            >
+              <FileJsonIcon size={13} aria-hidden />
               JSON
             </button>
           </div>

@@ -99,7 +99,7 @@ export function RouteGuard({ entry }: { entry: RouteEntry }) {
 }
 
 function FlaggedRoute({ entry }: { entry: RouteEntry }) {
-  const { config, settled, configTrusted } = useSiteConfig();
+  const { config, settled, configTrusted, refresh } = useSiteConfig();
   const gate = entry.requiredFlags;
   const availability = routeFeatureAvailability(entry, config, settled, configTrusted);
   if (availability === 'resolving') return <RouteFallback />;
@@ -107,23 +107,32 @@ function FlaggedRoute({ entry }: { entry: RouteEntry }) {
     if (entry.disabledRedirect) {
       return <DisabledRouteRedirect target={entry.disabledRedirect} />;
     }
+    const decisions = gate.keys.map((key) => ({
+      key,
+      decision: featureFlagDecision(config, key, { configTrusted }),
+    }));
     // A surface the visitor was never promised is not "temporarily
     // unavailable" — saying so advertises an internal lab to anyone who guesses
     // the URL. Two cases 404 like any unknown path:
     //   · the BUILD does not contain it (`unavailable`), and
     //   · it is a `development` lifecycle sandbox that is simply switched off —
     //     internal tooling has no public promise to apologise for.
-    // Everything else is a real product surface an operator paused, and gets
-    // the maintenance notice.
-    const hidden = gate.keys.some((key) => {
-      const decision = featureFlagDecision(config, key, { configTrusted });
-      return (
+    // Everything else is a real product surface an operator paused, or a
+    // fail-closed surface whose site config could not be loaded.
+    const hidden = decisions.some(
+      ({ key, decision }) =>
         decision.state === 'unavailable' ||
-        (!decision.enabled && FEATURE_FLAGS[key].lifecycle === 'development')
-      );
-    });
+        (!decision.enabled && FEATURE_FLAGS[key].lifecycle === 'development'),
+    );
     if (hidden) return <NotFoundPanel />;
-    return <FeatureDisabled feature={gate.feature} />;
+    const configUnavailable = decisions.some(({ decision }) => decision.source === 'failsafe');
+    return (
+      <FeatureDisabled
+        feature={gate.feature}
+        reason={configUnavailable ? 'config-unavailable' : 'paused'}
+        {...(configUnavailable ? { onRetry: refresh } : {})}
+      />
+    );
   }
   if (entry.adminOnly) return <AdminOnlyRoute entry={entry} />;
   return <RouteBody entry={entry} />;

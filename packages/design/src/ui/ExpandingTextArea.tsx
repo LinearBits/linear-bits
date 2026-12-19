@@ -11,6 +11,7 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   type InputEvent,
@@ -75,6 +76,7 @@ export const ExpandingTextArea = forwardRef<HTMLTextAreaElement, ExpandingTextAr
     ref,
   ) {
     const innerRef = useRef<HTMLTextAreaElement | null>(null);
+    const fallbackId = useId();
 
     const setRefs = useCallback(
       (node: HTMLTextAreaElement | null) => {
@@ -134,6 +136,7 @@ export const ExpandingTextArea = forwardRef<HTMLTextAreaElement, ExpandingTextAr
     return (
       <textarea
         {...props}
+        id={props.id ?? fallbackId}
         ref={setRefs}
         rows={Math.max(1, minRows)}
         value={value}

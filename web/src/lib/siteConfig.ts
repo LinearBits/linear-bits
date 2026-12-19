@@ -306,7 +306,10 @@ export function mergeSiteConfig(partial: SiteConfig | null | undefined): SiteCon
     },
     freeSolutionLanguages: normalizeFreeSolutionLanguages(partial.freeSolutionLanguages),
     libraryPins: normalizeLibraryPins(partial.libraryPins),
-    jobs: normalizeJobsSiteConfig(partial.jobs),
+    jobs:
+      partial.jobs === undefined
+        ? (DEFAULT_SITE_CONFIG.jobs ?? normalizeJobsSiteConfig(undefined))
+        : normalizeJobsSiteConfig(partial.jobs),
   };
   return merged;
 }

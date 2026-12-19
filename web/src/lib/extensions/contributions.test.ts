@@ -21,14 +21,16 @@ describe('extension page matching', () => {
       pages: [
         { path: '', title: 'Acme', load },
         { path: 'stats', title: 'Stats', load },
+        { path: 'items/:itemId', title: 'Item detail', load },
       ],
     }),
   ]);
 
   it('owns each page by its module and prefers the longest matching path', () => {
-    expect(pages.map(({ owner }) => owner)).toEqual(['acme', 'acme']);
+    expect(pages.map(({ owner }) => owner)).toEqual(['acme', 'acme', 'acme']);
     expect(matchExtensionPage(pages, 'acme')?.page.id).toBe('ext-acme-home');
     expect(matchExtensionPage(pages, 'acme/stats/42/')?.page.id).toBe('ext-acme-stats');
+    expect(matchExtensionPage(pages, 'acme/items/two-sum')?.page.id).toBe('ext-acme-items/:itemId');
     expect(matchExtensionPage(pages, 'acme/other')?.page.id).toBe('ext-acme-home');
   });
 

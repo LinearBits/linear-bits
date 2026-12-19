@@ -1,16 +1,16 @@
 import { Suspense, lazy, useState, type FormEvent } from 'react';
 import {
-  ArrowRight,
-  ChevronDown,
-  ExternalLink,
-  FileText,
-  GraduationCap,
-  LayoutGrid,
-  LogIn,
-  MessageSquare,
-  Radio,
-  UserPlus,
-  Wrench,
+  ArrowRightIcon,
+  ChevronDownIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  GraduationCapIcon,
+  LayoutGridIcon,
+  LogInIcon,
+  MessageSquareIcon,
+  RadioIcon,
+  UserPlusIcon,
+  WrenchIcon,
 } from 'lucide-react';
 import { normalizeRoomCode } from '@linearbits/realtime';
 import { isAnonymousHost, openGoLiveSignIn } from '@/hooks/anonymousHost';
@@ -38,12 +38,7 @@ const GuestInterviewsShowcase = lazy(() =>
   })),
 );
 
-const QUICK_TOPICS = [
-  'DP Palace',
-  'System Design',
-  'Graph Loci',
-  'Sliding Window',
-] as const;
+const QUICK_TOPICS = ['DP Palace', 'System Design', 'Graph Loci', 'Sliding Window'] as const;
 
 /**
  * Compact, single-entry Overview inside the Collaboration Hub dialog.
@@ -142,12 +137,18 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
             </span>
           </div>
           <div className="collab-hub__row">
-            <button type="button" className="collab-hub__btn-ghost" onClick={() => setHubTab('chat')}>
-              <MessageSquare size={12} aria-hidden />
+            <button
+              type="button"
+              tabIndex={0}
+              className="collab-hub__btn-ghost"
+              onClick={() => setHubTab('chat')}
+            >
+              <MessageSquareIcon size={12} aria-hidden />
               Chat
             </button>
             <button
               type="button"
+              tabIndex={0}
               className="collab-hub__btn-primary"
               onClick={() => setHubTab('room')}
             >
@@ -174,7 +175,7 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
           </div>
           {sessions.liveCount > 0 ? (
             <span className="collab-hub__tag text-good">
-              <Radio size={11} aria-hidden />
+              <RadioIcon size={11} aria-hidden />
               {sessions.liveCount} live
             </span>
           ) : null}
@@ -190,7 +191,7 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
               <label htmlFor="collab-hub-board-title" className="sr-only">
                 Board title
               </label>
-              <LayoutGrid size={14} className="shrink-0 text-ink3" aria-hidden />
+              <LayoutGridIcon size={14} className="shrink-0 text-ink3" aria-hidden />
               <input
                 id="collab-hub-board-title"
                 type="text"
@@ -201,9 +202,14 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
                 className="collab-overview__create-input"
                 disabled={!serverReady}
               />
-              <button type="submit" className="collab-overview__create-btn" disabled={!serverReady}>
+              <button
+                type="submit"
+                tabIndex={serverReady ? 0 : -1}
+                className="collab-overview__create-btn"
+                disabled={!serverReady}
+              >
                 Create board
-                <ArrowRight size={13} aria-hidden />
+                <ArrowRightIcon size={13} aria-hidden />
               </button>
             </form>
 
@@ -212,6 +218,7 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
                 <button
                   key={topic}
                   type="button"
+                  tabIndex={serverReady ? 0 : -1}
                   className="collab-overview__topic"
                   disabled={!serverReady}
                   onClick={() => {
@@ -228,8 +235,13 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
             className="flex flex-wrap items-center gap-2.5"
             {...tourAnchor(TOUR_ANCHORS.collaborationCreate)}
           >
-            <button type="button" className="collab-overview__create-btn" onClick={openSignIn}>
-              <LogIn size={13} aria-hidden />
+            <button
+              type="button"
+              tabIndex={0}
+              className="collab-overview__create-btn"
+              onClick={openSignIn}
+            >
+              <LogInIcon size={13} aria-hidden />
               Sign in free
             </button>
             <span className="text-xs text-ink3">No account needed for local board or toolkit.</span>
@@ -245,8 +257,8 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
             aria-label="Room code"
             className="collab-hub__input flex-1 font-mono text-xs"
           />
-          <button type="submit" className="collab-hub__btn-ghost">
-            <UserPlus size={13} aria-hidden />
+          <button type="submit" tabIndex={0} className="collab-hub__btn-ghost">
+            <UserPlusIcon size={13} aria-hidden />
             Join
           </button>
         </form>
@@ -259,8 +271,8 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
 
         {signedIn && isFree && boardLimit !== null ? (
           <p className="m-0 text-[11px] text-ink3 tabular-nums">
-            {sessions.activeBoardCount} of {boardLimit} active {boardLimit === 1 ? 'board' : 'boards'}{' '}
-            on Free · {soldPlanName} unlocks more.
+            {sessions.activeBoardCount} of {boardLimit} active{' '}
+            {boardLimit === 1 ? 'board' : 'boards'} on Free · {soldPlanName} unlocks more.
           </p>
         ) : null}
       </section>
@@ -273,6 +285,7 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
       >
         <button
           type="button"
+          tabIndex={0}
           className="collab-launchpad__tile"
           data-testid="collab-open-board-tile"
           onClick={() => {
@@ -281,26 +294,27 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
           }}
         >
           <span className="collab-launchpad__icon collab-launchpad__icon--accent">
-            <LayoutGrid size={14} aria-hidden />
+            <LayoutGridIcon size={14} aria-hidden />
           </span>
           <span className="min-w-0">
             <span className="collab-launchpad__title">
-              {signedIn ? 'Open live board' : 'Your board on this device'}
+              {signedIn ? 'Open board' : 'Local board'}
             </span>
             <span className="collab-launchpad__desc">
-              {signedIn ? 'Shared canvas & code' : 'Local browser canvas'}
+              {signedIn ? 'Shared canvas & code' : 'Canvas on this device'}
             </span>
           </span>
         </button>
 
         <button
           type="button"
+          tabIndex={busyInterview ? -1 : 0}
           className="collab-launchpad__tile"
           disabled={busyInterview}
           onClick={() => void startLiveInterview()}
         >
           <span className="collab-launchpad__icon collab-launchpad__icon--good">
-            <Radio size={14} aria-hidden />
+            <RadioIcon size={14} aria-hidden />
           </span>
           <span className="min-w-0">
             <span className="collab-launchpad__title">
@@ -312,12 +326,13 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
 
         <button
           type="button"
+          tabIndex={0}
           className="collab-launchpad__tile"
           data-testid="collab-open-tools-tile"
           onClick={() => setHubTab('tools')}
         >
           <span className="collab-launchpad__icon">
-            <Wrench size={14} aria-hidden />
+            <WrenchIcon size={14} aria-hidden />
           </span>
           <span className="min-w-0">
             <span className="collab-launchpad__title">Session toolkit</span>
@@ -329,26 +344,37 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
       {practiceEnabled || showResumeStudio || surface?.onAddToBoard ? (
         <div className="collab-overview__secondary">
           {practiceEnabled && serverReady ? (
-            <button type="button" className="collab-hub__btn-ghost" onClick={startPracticeRun}>
-              <GraduationCap size={13} aria-hidden />
+            <button
+              type="button"
+              tabIndex={0}
+              className="collab-hub__btn-ghost"
+              onClick={startPracticeRun}
+            >
+              <GraduationCapIcon size={13} aria-hidden />
               Practice interview
             </button>
           ) : null}
           {showResumeStudio ? (
             <>
-              <button type="button" className="collab-hub__btn-ghost" onClick={startMockFromResume}>
-                <GraduationCap size={13} aria-hidden />
+              <button
+                type="button"
+                tabIndex={0}
+                className="collab-hub__btn-ghost"
+                onClick={startMockFromResume}
+              >
+                <GraduationCapIcon size={13} aria-hidden />
                 Mock from resume
               </button>
               <button
                 type="button"
+                tabIndex={0}
                 className="collab-hub__btn-ghost"
                 onClick={() => {
                   onCloseHub();
                   navigateToAppUrl('/resume');
                 }}
               >
-                <FileText size={13} aria-hidden />
+                <FileTextIcon size={13} aria-hidden />
                 Resume Studio{atsScore !== null ? ` · ${atsScore}` : ''}
               </button>
             </>
@@ -356,13 +382,14 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
           {surface?.onAddToBoard ? (
             <button
               type="button"
+              tabIndex={0}
               className="collab-hub__btn-ghost"
               onClick={() => {
                 onCloseHub();
                 surface.onAddToBoard?.();
               }}
             >
-              <ExternalLink size={13} aria-hidden />
+              <ExternalLinkIcon size={13} aria-hidden />
               {surface.addToBoardLabel ?? 'Open on board'}
             </button>
           ) : null}
@@ -375,11 +402,12 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
             <h4 className="collab-hub__section-title">Recent</h4>
             <button
               type="button"
+              tabIndex={0}
               className="collab-hub__btn-ghost"
               onClick={() => setHubTab('boards')}
             >
               All boards
-              <ArrowRight size={12} aria-hidden />
+              <ArrowRightIcon size={12} aria-hidden />
             </button>
           </div>
           <div className="collab-overview__recent-list">
@@ -391,6 +419,7 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
                 <button
                   key={session.id}
                   type="button"
+                  tabIndex={0}
                   className="collab-overview__recent-row"
                   onClick={() => openSession(session)}
                 >
@@ -411,7 +440,7 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
       <details className="collab-overview__showcase-details">
         <summary className="collab-overview__showcase-summary">
           <span>What’s included</span>
-          <ChevronDown size={14} className="text-ink3" aria-hidden />
+          <ChevronDownIcon size={14} className="text-ink3" aria-hidden />
         </summary>
         <div className="collab-overview__showcase-body">
           <Suspense
@@ -421,7 +450,7 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
               </div>
             }
           >
-            <GuestInterviewsShowcase onSignIn={openSignIn} />
+            <GuestInterviewsShowcase onSignIn={openSignIn} compact />
           </Suspense>
         </div>
       </details>

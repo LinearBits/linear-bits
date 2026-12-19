@@ -63,7 +63,7 @@ const EmbedRoomPage = lazy(() =>
   import('@/surfaces/platform/embed/EmbedRoomPage').then((m) => ({ default: m.EmbedRoomPage })),
 );
 const ErpApp = routedApp(() => import('@erp/ErpApp').then((m) => ({ default: m.ErpApp })));
-const ExtensionPageEntry = lazy(() => import('@/shell/extensions/ExtensionPageEntry'));
+const ExtensionPageEntry = routedApp(() => import('@/shell/extensions/ExtensionPageEntry'));
 const GamesApp = routedApp(() =>
   import('@/surfaces/collaboration/games/GamesApp').then((m) => ({ default: m.GamesApp })),
 );

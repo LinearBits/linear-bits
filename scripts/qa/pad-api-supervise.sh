@@ -177,10 +177,25 @@ run_loop() {
   done
 }
 
+api_config_status() {
+  curl -s -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:${PORT}/api/config/site" 2>/dev/null || echo "000"
+}
+
+warn_if_api_unmounted() {
+  local status
+  status="$(api_config_status)"
+  if [[ "$status" != "200" ]]; then
+    printf 'WARNING: /healthz is up, but GET http://127.0.0.1:%s/api/config/site returned HTTP %s.\n' "$PORT" "$status" >&2
+    printf '  /api/* routes are not mounted (is DATABASE_URL set in backend/.env?).\n' >&2
+    printf '  Fail-closed pages such as /jobs will show unavailable until /api/config/site returns 200.\n' >&2
+  fi
+}
+
 start_supervisor() {
   if supervisor_alive && health_ok; then
     printf 'Pad API already up → http://localhost:%s\n' "$PORT"
     printf 'Log: %s\nStop: make backend-stop\n' "$LOG"
+    warn_if_api_unmounted
     exit 0
   fi
   if supervisor_alive; then
@@ -188,6 +203,7 @@ start_supervisor() {
     if wait_health; then
       printf 'Pad API → http://localhost:%s\n' "$PORT"
       printf 'Log: %s\nStop: make backend-stop\n' "$LOG"
+      warn_if_api_unmounted
       exit 0
     fi
   fi
@@ -198,6 +214,7 @@ start_supervisor() {
   if wait_health; then
     printf 'Pad API → http://localhost:%s  (keeps running)\n' "$PORT"
     printf 'Log: %s\nStop: make backend-stop\n' "$LOG"
+    warn_if_api_unmounted
     exit 0
   fi
   printf 'Pad API did not become healthy. Last log lines:\n' >&2

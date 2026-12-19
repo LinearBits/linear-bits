@@ -274,15 +274,35 @@ describe('AppFrame sidebar gate', () => {
     }
   });
 
-  it('keeps the landing chrome on / and mounts the workspace rail when entering /learn', async () => {
+  it('keeps landing chrome rail-free on /home and / and mounts the rail when switching to Jobs', async () => {
     authState.value = SIGNED_IN;
     nav.route = 'home';
     window.history.replaceState(null, '', '/home');
-    await renderFrame();
+    const view = await renderFrame();
     expect(isHeaderNavHidden()).toBe(false);
     act(() => pushAppUrl('/'));
     expect(isHeaderNavHidden()).toBe(false);
     expect(erpRailMounted()).toBe(false);
+
+    nav.route = 'jobs';
+    window.history.replaceState(null, '', '/jobs/search');
+    view.rerender(
+      <AppHeaderProvider>
+        <AppFrame />
+      </AppHeaderProvider>,
+    );
+    expect(erpRailMounted()).toBe(true);
+    expect(isHeaderNavHidden()).toBe(true);
+
+    nav.route = 'learn';
+    window.history.replaceState(null, '', '/learn');
+    view.rerender(
+      <AppHeaderProvider>
+        <AppFrame />
+      </AppHeaderProvider>,
+    );
+    expect(erpRailMounted()).toBe(false);
+    expect(isHeaderNavHidden()).toBe(false);
   });
 
   it("holds the rail's own width while its chunk loads", async () => {

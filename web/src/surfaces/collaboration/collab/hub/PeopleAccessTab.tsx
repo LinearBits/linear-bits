@@ -200,7 +200,9 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                           {peer.isSelf ? ' (you)' : ''}
                         </span>
                         <span className="collab-hub__tag">
-                          {peer.role ? `${peer.role[0].toUpperCase()}${peer.role.slice(1)}` : ''}
+                          {peer.role
+                            ? `${peer.role.charAt(0).toUpperCase()}${peer.role.slice(1)}`
+                            : ''}
                         </span>
                       </div>
                       {peer.location ? (

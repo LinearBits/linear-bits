@@ -1,13 +1,13 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useState, type ComponentType } from 'react';
 import {
-  CalendarClock,
-  Compass,
-  FolderKanban,
-  LayoutGrid,
-  MessageSquare,
-  MessagesSquare,
-  Radio,
-  Users,
+  CalendarClockIcon,
+  CompassIcon,
+  FolderKanbanIcon,
+  LayoutGridIcon,
+  MessageSquareIcon,
+  MessagesSquareIcon,
+  RadioIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
 import {
@@ -27,21 +27,21 @@ import './collab-hub.css';
 interface HubSectionDef {
   id: CollabHubTab;
   label: string;
-  Icon: typeof Radio;
+  Icon: typeof RadioIcon;
 }
 
 const WORKSPACE_ITEMS: readonly HubSectionDef[] = [
-  { id: 'overview', label: 'Overview', Icon: Compass },
-  { id: 'boards', label: 'Boards & rooms', Icon: FolderKanban },
-  { id: 'scheduling', label: 'Scheduling', Icon: CalendarClock },
+  { id: 'overview', label: 'Overview', Icon: CompassIcon },
+  { id: 'boards', label: 'Boards & rooms', Icon: FolderKanbanIcon },
+  { id: 'scheduling', label: 'Scheduling', Icon: CalendarClockIcon },
 ];
 
 const SESSION_ITEMS: readonly HubSectionDef[] = [
-  { id: 'room', label: 'Room & share', Icon: Radio },
-  { id: 'people', label: 'People & access', Icon: Users },
-  { id: 'chat', label: 'Chat & feed', Icon: MessagesSquare },
-  { id: 'comments', label: 'Comments', Icon: MessageSquare },
-  { id: 'tools', label: 'Toolkit & saved', Icon: LayoutGrid },
+  { id: 'room', label: 'Room & share', Icon: RadioIcon },
+  { id: 'people', label: 'People & access', Icon: UsersIcon },
+  { id: 'chat', label: 'Chat & feed', Icon: MessagesSquareIcon },
+  { id: 'comments', label: 'Comments', Icon: MessageSquareIcon },
+  { id: 'tools', label: 'Toolkit & saved', Icon: LayoutGridIcon },
 ];
 
 const ALL_HUB_ITEMS: readonly HubSectionDef[] = [...WORKSPACE_ITEMS, ...SESSION_ITEMS];
@@ -212,7 +212,7 @@ export function CollabHubModal() {
         title={
           <span className="collab-hub__title-row">
             <span className="collab-hub__title-icon" aria-hidden>
-              <Users size={14} />
+              <UsersIcon size={14} />
             </span>
             <span className="collab-hub__title-text">Collaboration</span>
             {summary.isCollaborating && summary.room ? (
@@ -221,9 +221,7 @@ export function CollabHubModal() {
                 <span className="font-mono">{summary.room}</span>
               </span>
             ) : null}
-            {surfaceTitle ? (
-              <span className="collab-hub__context-chip">{surfaceTitle}</span>
-            ) : null}
+            {surfaceTitle ? <span className="collab-hub__context-chip">{surfaceTitle}</span> : null}
             <kbd className="collab-hub__kbd" aria-label="Shortcut Command Shift L">
               ⌘⇧L
             </kbd>

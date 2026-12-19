@@ -180,6 +180,7 @@ describe('jobs', () => {
     expect(DEFAULT_JOBS_SITE_CONFIG).toEqual(expected);
     expect(DEFAULT_SITE_CONFIG.jobs).toEqual(expected);
     expect(mergeSiteConfig({}).jobs).toEqual(expected);
+    expect(mergeSiteConfig({ featureFlags: {} }).jobs).toBe(DEFAULT_SITE_CONFIG.jobs);
     expect(mergeSiteConfig(null).jobs).toEqual(expected);
     for (const raw of [undefined, null, 'jobs', [], 7]) {
       expect(normalizeJobsSiteConfig(raw)).toEqual(expected);
