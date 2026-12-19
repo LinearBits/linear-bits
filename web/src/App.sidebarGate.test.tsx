@@ -171,7 +171,7 @@ async function renderFrame() {
 }
 
 const sidebarMounted = () => screen.queryAllByTestId('app-sidebar').length > 0;
-/** The unified ERP rail: the global rail on the learning routes, phones included. */
+/** The unified workspace rail: Jobs, ERP, and admin only; Learn navigates from the header. */
 const erpRailMounted = () => screen.queryAllByTestId('erp-rail').length > 0;
 const mobileDrawerMounted = () => screen.queryAllByTestId('app-mobile-drawer').length > 0;
 const tabsMounted = () => screen.queryAllByTestId('app-tabs').length > 0;
@@ -196,27 +196,46 @@ describe('AppFrame sidebar gate', () => {
     resetAppSidebarPrefsForTests();
   });
 
-  it("keeps Learn's own sidebar inside the unified rail on Learn routes", async () => {
-    authState.value = SIGNED_IN;
-    await renderFrame();
-    expect(learnSectionMounted()).toBe(true);
-    expect(railStartsCollapsed()).toBe(false);
-    expect(isUnifiedRailVisible()).toBe(true);
-    expect(isHeaderNavHidden()).toBe(true);
+  it('keeps Learn routes on the header pills alone, without the workspace rail', async () => {
+    for (const auth of [SIGNED_IN, GUEST, { ...GUEST, loading: true }]) {
+      authState.value = auth;
+      const view = await renderFrame();
+      expect(erpRailMounted()).toBe(false);
+      expect(learnSectionMounted()).toBe(false);
+      expect(isUnifiedRailVisible()).toBe(false);
+      expect(isHeaderNavHidden()).toBe(false);
+      view.unmount();
+    }
   });
 
-  it("gives guests Learn's sidebar in the rail too", async () => {
-    authState.value = GUEST;
-    await renderFrame();
-    expect(learnSectionMounted()).toBe(true);
-  });
-
-  it('mounts the unified rail on phones only while its overlay is open', async () => {
+  it('never opens a rail overlay on Learn phones, even when the menu flag is set', async () => {
     isMobileState.value = true;
     authState.value = SIGNED_IN;
+    chromeState.menuOpen = true;
+    await renderFrame();
+    expect(erpRailMounted()).toBe(false);
+    expect(isHeaderNavHidden()).toBe(false);
+  });
+
+  it('keeps Learn immersive and full-canvas routes rail-free too', async () => {
+    authState.value = SIGNED_IN;
+    for (const route of ['dojo', 'learn-memory']) {
+      nav.route = route;
+      const view = await renderFrame();
+      expect(erpRailMounted()).toBe(false);
+      expect(tabsMounted()).toBe(false);
+      expect(isHeaderNavHidden()).toBe(false);
+      view.unmount();
+    }
+  });
+
+  it('mounts the unified rail on ERP phones only while its overlay is open', async () => {
+    isMobileState.value = true;
+    authState.value = SIGNED_IN;
+    nav.route = 'erp';
+    window.history.replaceState(null, '', '/erp/dashboard');
     const view = await renderFrame();
     expect(erpRailMounted()).toBe(false);
-    expect(learnSectionMounted()).toBe(false);
     expect(isUnifiedRailVisible()).toBe(false);
     expect(isHeaderNavHidden()).toBe(true);
     view.unmount();
@@ -224,7 +243,8 @@ describe('AppFrame sidebar gate', () => {
     chromeState.menuOpen = true;
     await renderFrame();
     expect(erpRailMounted()).toBe(true);
-    expect(learnSectionMounted()).toBe(true);
+    expect(learnSectionMounted()).toBe(false);
+    expect(screen.getByTestId('erp-rail').getAttribute('data-mobile-open')).toBe('true');
   });
 
   it('gives Jobs the rail without the Learn sidebar', async () => {
@@ -254,16 +274,6 @@ describe('AppFrame sidebar gate', () => {
     }
   });
 
-  it('opens the rail collapsed on Dojo without mounting a tab strip', async () => {
-    authState.value = SIGNED_IN;
-    nav.route = 'dojo';
-    await renderFrame();
-    expect(erpRailMounted()).toBe(true);
-    expect(railStartsCollapsed()).toBe(true);
-    expect(learnSectionMounted()).toBe(false);
-    expect(tabsMounted()).toBe(false);
-  });
-
   it('keeps the landing chrome on / and mounts the workspace rail when entering /learn', async () => {
     authState.value = SIGNED_IN;
     nav.route = 'home';
@@ -275,8 +285,10 @@ describe('AppFrame sidebar gate', () => {
     expect(erpRailMounted()).toBe(false);
   });
 
-  it("holds the rail's own width, not the Learn sidebar's, while its chunk loads", async () => {
+  it("holds the rail's own width while its chunk loads", async () => {
     authState.value = SIGNED_IN;
+    nav.route = 'erp';
+    window.history.replaceState(null, '', '/erp/dashboard');
     railChunk.pending = true;
     const placeholderWidth = () =>
       document.querySelector<HTMLElement>('[data-unified-rail-placeholder]')?.style.width;
@@ -286,45 +298,31 @@ describe('AppFrame sidebar gate', () => {
     expect(placeholderWidth()).toBe('var(--studio-icon-rail-w, 3rem)');
     hoverView.unmount();
 
-    // When pinned Expanded on a standard hub, placeholder holds the compact 13.5rem width.
+    // When pinned Expanded, placeholder holds the compact 13.5rem width.
     setAppSidebarBehavior('open');
-    const view = await renderFrame();
-    expect(placeholderWidth()).toBe('var(--studio-rail-w, 13.5rem)');
-    view.unmount();
-
-    // Even when pinned Expanded, mid-density immersive routes auto-collapse to 48px.
-    nav.route = 'dojo';
     await renderFrame();
-    expect(placeholderWidth()).toBe('var(--studio-icon-rail-w, 3rem)');
+    expect(placeholderWidth()).toBe('var(--studio-rail-w, 13.5rem)');
   });
 
   it('clears the rail signals when the frame unmounts', async () => {
     authState.value = SIGNED_IN;
+    nav.route = 'jobs';
+    window.history.replaceState(null, '', '/jobs/search');
     const view = await renderFrame();
     expect(isUnifiedRailVisible()).toBe(true);
+    expect(isHeaderNavHidden()).toBe(true);
     view.unmount();
     expect(isUnifiedRailVisible()).toBe(false);
     expect(isHeaderNavHidden()).toBe(false);
   });
 
-  it('mounts the unified rail without a tab strip for a verified signed-in learner', async () => {
+  it('mounts neither the legacy sidebar nor a tab strip for a verified signed-in learner', async () => {
     authState.value = SIGNED_IN;
-    await renderFrame();
-    expect(erpRailMounted()).toBe(true);
-    expect(sidebarMounted()).toBe(false);
-    expect(tabsMounted()).toBe(false);
-    expect(document.querySelector('[data-app-sidebar-frame]')).toBeNull();
-  });
-
-  it('gives phones the unified rail in its drawer mode and drops the tab strip', async () => {
-    isMobileState.value = true;
-    authState.value = SIGNED_IN;
-    chromeState.menuOpen = true;
     await renderFrame();
     expect(sidebarMounted()).toBe(false);
     expect(tabsMounted()).toBe(false);
     expect(mobileDrawerMounted()).toBe(false);
-    expect(screen.getByTestId('erp-rail').getAttribute('data-mobile-open')).toBe('true');
+    expect(document.querySelector('[data-app-sidebar-frame]')).toBeNull();
   });
 
   it('passes the current account session to search when identity changes', async () => {
@@ -368,32 +366,27 @@ describe('AppFrame sidebar gate', () => {
     expect(screen.getByTestId('product-sync').getAttribute('data-enabled')).toBe('true');
   });
 
-  it('gives guests the global rail but not the tab strip', async () => {
-    authState.value = GUEST;
-    await renderFrame();
-    expect(erpRailMounted()).toBe(true);
-    // The tab strip stays signed-in chrome: a guest on /pricing must not see a
-    // lone "Pricing ×" tab above a marketing page.
-    expect(tabsMounted()).toBe(false);
+  it('gives guests and anonymous accounts no tab strip on Learn', async () => {
+    for (const auth of [
+      GUEST,
+      { ...SIGNED_IN, isAnonymous: true, profile: { id: 'g1' } as AuthApi['profile'] },
+    ]) {
+      authState.value = auth;
+      const view = await renderFrame();
+      // The tab strip stays signed-in chrome: a guest on /pricing must not see a
+      // lone "Pricing ×" tab above a marketing page.
+      expect(tabsMounted()).toBe(false);
+      expect(erpRailMounted()).toBe(false);
+      view.unmount();
+    }
   });
 
-  it('gives anonymous (guest-session) accounts the sidebar too', async () => {
-    authState.value = {
-      ...SIGNED_IN,
-      isAnonymous: true,
-      profile: { id: 'g1' } as AuthApi['profile'],
-    };
-    await renderFrame();
-    expect(erpRailMounted()).toBe(true);
-    expect(tabsMounted()).toBe(false);
-  });
-
-  it('hides the persistent rail to 0px on Tier 1 full-canvas routes like Memory System and opens it on demand', async () => {
+  it('hides the persistent rail to 0px on ERP full-canvas routes and opens it on demand', async () => {
     authState.value = SIGNED_IN;
-    nav.route = 'learn-memory';
+    nav.route = 'erp';
+    window.history.replaceState(null, '', '/erp/workflow/canvas/w1');
     const view = await renderFrame();
     expect(erpRailMounted()).toBe(false);
-    expect(tabsMounted()).toBe(false);
     view.unmount();
 
     chromeState.menuOpen = true;
@@ -429,11 +422,11 @@ describe('AppFrame sidebar gate', () => {
     expect(sidebarMounted()).toBe(false);
   });
 
-  it('keeps the unified rail mounted while auth is loading without mounting tabs', async () => {
+  it('mounts no tabs while auth is loading for a hinted learner', async () => {
     localStorage.setItem(STORAGE_KEYS.AUTH_SIGNED_IN_HINT, '1');
     authState.value = { ...GUEST, loading: true };
     await renderFrame();
-    expect(erpRailMounted()).toBe(true);
+    expect(erpRailMounted()).toBe(false);
     expect(tabsMounted()).toBe(false);
   });
 

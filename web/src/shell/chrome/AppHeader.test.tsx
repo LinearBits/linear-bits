@@ -424,7 +424,7 @@ describe('AppHeader', () => {
     );
   });
 
-  it('opens the single unified mobile drawer below 768px and preserves course shelf access', async () => {
+  it('opens the single unified mobile drawer below 768px without a dead course shelf entry', async () => {
     viewport.width = 390;
     viewer.signedIn = true;
     navState.route = 'learn';
@@ -441,19 +441,17 @@ describe('AppHeader', () => {
     expect(within(drawer).getByRole('button', { name: /Jobs/ })).toBeTruthy();
     expect(within(drawer).getByRole('button', { name: 'Dark theme' })).toBeTruthy();
 
-    fireEvent.click(within(drawer).getByRole('button', { name: /Browse course shelf/ }));
-    expect(setMenuOpen).toHaveBeenCalledWith(true);
+    expect(within(drawer).queryByRole('button', { name: /Browse course shelf/ })).toBeNull();
   });
 
-  it('offers the course shelf button on tablet viewports when sidebar nav is present', () => {
+  it('offers no course shelf button on Learn tablets, which navigate from the header alone', () => {
     viewport.width = 900;
     viewer.signedIn = true;
     navState.route = 'plans';
     render(<Harness />);
 
-    const shelfBtn = screen.getByRole('button', { name: 'Open course shelf' });
-    fireEvent.click(shelfBtn);
-    expect(setMenuOpen).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole('button', { name: 'Open course shelf' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open navigation menu' })).toBeTruthy();
   });
 
   it('opens workspace navigation directly on Jobs phones', () => {

@@ -2,14 +2,11 @@ package app
 
 import (
 	"context"
-	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
-	"github.com/LinearBits/linear-bits/shared/mail"
 )
 
 // opsAlertAdapter narrows the opsalert notifier to the one-method sinks the
@@ -59,16 +56,4 @@ type termsRecorderAdapter struct{ repo *profile.Repository }
 func (a termsRecorderAdapter) RecordTermsAcceptance(ctx context.Context, profileID, surface string) error {
 	_, err := a.repo.RecordTermsAcceptance(ctx, profileID, surface)
 	return err
-}
-
-// mailSendLedger upserts public.mail_send_days and returns the day's count.
-func mailSendLedger(db *database.DB) mail.SendLedger {
-	return func(ctx context.Context, day time.Time) (int, error) {
-		var count int
-		err := db.Pool().QueryRow(ctx, `
-insert into public.mail_send_days (day, count, updated_at) values ($1::date, 1, now())
-on conflict (day) do update set count = public.mail_send_days.count + 1, updated_at = now()
-returning count`, day.UTC().Format("2006-01-02")).Scan(&count)
-		return count, err
-	}
 }

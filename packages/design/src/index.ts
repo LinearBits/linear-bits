@@ -244,6 +244,57 @@ export {
 export { copyToClipboard, type CopyToClipboardOptions } from './ui/copyToClipboard';
 export { prefersReducedMotion } from './ui/reducedMotion';
 /* ── Supabase Studio / ui-patterns adaptations (Apache-2.0, see ATTRIBUTIONS.md) ── */
+export { LiveButton, type LiveButtonProps } from './ui/LiveButton';
+export { SkipToContent, type SkipToContentProps } from './ui/SkipToContent';
+export { NoPermission, type NoPermissionProps } from './ui/NoPermission';
+export { NoSearchResults, type NoSearchResultsProps } from './ui/NoSearchResults';
+export { AlertError, formatAlertErrorDiagnostics, type AlertErrorProps } from './ui/AlertError';
+export {
+  BannerStack,
+  BannerStackCard,
+  BannerStackProvider,
+  useBannerStack,
+  type StackedBanner,
+} from './ui/BannerStack';
+export {
+  Dropzone,
+  formatDropzoneBytes,
+  validateDropzoneFile,
+  type DropzoneFileItem,
+  type DropzoneProps,
+} from './ui/Dropzone';
+export { MultiSelect, type MultiSelectOption, type MultiSelectProps } from './ui/MultiSelect';
+export {
+  flattenTreeNodes,
+  TreeView,
+  type FlattenedTreeNode,
+  type TreeNode,
+  type TreeViewProps,
+} from './ui/TreeView';
+export {
+  SteppedFlow,
+  SteppedFlowHeader,
+  type SteppedFlowFinalAction,
+  type SteppedFlowProps,
+  type SteppedFlowStep,
+} from './ui/SteppedFlow';
+export {
+  buildTraceRows,
+  formatTraceDuration,
+  TraceWaterfall,
+  type FlattenedTraceRow,
+  type TraceSpan,
+  type TraceSpanStatus,
+  type TraceWaterfallProps,
+} from './ui/TraceWaterfall';
+export {
+  AuditDiffViewer,
+  computeSimpleLineDiff,
+  formatDiffValue,
+  type AuditDiffLine,
+  type AuditDiffViewerProps,
+  type DiffFieldEntry,
+} from './ui/AuditDiffViewer';
 export {
   ConfirmationModal,
   type ConfirmationModalAlert,
