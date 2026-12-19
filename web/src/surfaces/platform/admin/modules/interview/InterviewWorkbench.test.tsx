@@ -1140,5 +1140,41 @@ describe('InterviewWorkbench', () => {
       await screen.findByRole('table', { name: 'Interview sessions' });
       expect(container.querySelector('.admin-module-header h1')?.textContent).toBe('Interview ops');
     });
+
+    it('skips session fetches when opened directly on ?tab=scheduling', async () => {
+      render(
+        <MemoryRouter initialEntries={['/admin/interview?tab=scheduling']}>
+          <InterviewWorkbench />
+        </MemoryRouter>,
+      );
+      await screen.findByText('Scheduling operations');
+      expect(vi.mocked(listResource)).not.toHaveBeenCalled();
+      expect(vi.mocked(getResource)).not.toHaveBeenCalled();
+    });
+
+    it('preserves notes typed while saveReview is in flight', async () => {
+      let resolveSave!: (value: { ok: true; data: typeof session }) => void;
+      vi.mocked(updateInterviewSession).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSave = resolve as typeof resolveSave;
+          }),
+      );
+      render(
+        <MemoryRouter>
+          <InterviewWorkbench />
+        </MemoryRouter>,
+      );
+      await openDetailTab('Review');
+      const notes = await screen.findByRole('textbox', { name: /notes/i });
+      fireEvent.change(notes, { target: { value: 'Draft 1' } });
+      fireEvent.click(screen.getByRole('button', { name: /save review/i }));
+      // Type more while the PATCH is still unresolved.
+      fireEvent.change(notes, { target: { value: 'Draft 1 + extra' } });
+      await act(async () => {
+        resolveSave({ ok: true, data: { ...session, notes: 'Draft 1' } });
+      });
+      expect((notes as HTMLTextAreaElement).value).toBe('Draft 1 + extra');
+    });
   });
 });

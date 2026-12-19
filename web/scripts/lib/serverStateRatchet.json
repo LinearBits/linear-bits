@@ -311,7 +311,6 @@
     "surfaces/collaboration/collab/yjs/yjsEntitySync.ts": 2,
     "surfaces/collaboration/collab/yjs/yjsSubdocBinding.ts": 1,
     "surfaces/collaboration/games/lib/utils/audio.ts": 3,
-    "surfaces/collaboration/games/lib/utils/webAudio.ts": 1,
     "surfaces/collaboration/games/platform/api/platformClient.ts": 2,
     "surfaces/collaboration/games/shell/puzzle/lib.ts": 1,
     "surfaces/collaboration/games/shell/soundConfig.ts": 1,

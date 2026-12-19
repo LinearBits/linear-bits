@@ -11,7 +11,7 @@
  * layering). The app wires mute persistence once at startup via
  * `configureSoundPersistence` (see shell/games/soundConfig.ts).
  */
-import { getAudioContext } from './webAudio';
+import { getAudioContext } from '@/lib/utils/webAudio';
 
 export type SoundCue =
   | 'click'

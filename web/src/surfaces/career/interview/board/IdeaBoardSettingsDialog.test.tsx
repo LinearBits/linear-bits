@@ -286,4 +286,14 @@ describe('IdeaBoardSettingsDialog', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it('drops aria-labelledby when search hides the active tab', () => {
+    render(<IdeaBoardSettingsDialog open onClose={vi.fn()} board={boardWith([])} />);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find a setting' }), {
+      target: { value: 'short' },
+    });
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.getAttribute('aria-labelledby')).toBeNull();
+    expect(panel.getAttribute('aria-label')).toBe('Canvas');
+  });
 });
