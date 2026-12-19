@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import {
   ForbiddenError,
   MalformedResponseError,
@@ -15,16 +14,35 @@ import {
   type LinearErrorInput,
 } from './linearErrors';
 
-export const ApiErrorBodySchema = z
-  .object({
-    error: z.string().optional(),
-    message: z.string().optional(),
-    code: z.string().optional(),
-    details: z.unknown().optional(),
-  })
-  .passthrough();
+export interface ApiErrorBody {
+  error?: string | undefined;
+  message?: string | undefined;
+  code?: string | undefined;
+  details?: unknown;
+  [key: string]: unknown;
+}
 
-export type ApiErrorBody = z.infer<typeof ApiErrorBodySchema>;
+function isOptionalString(value: unknown): boolean {
+  return value === undefined || typeof value === 'string';
+}
+
+/** Lightweight runtime validator kept zod-free so cold boot does not pull in zod (~19 KiB gz). */
+export const ApiErrorBodySchema = {
+  safeParse(raw: unknown): { success: true; data: ApiErrorBody } | { success: false } {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      return { success: false };
+    }
+    const record = raw as Record<string, unknown>;
+    if (
+      !isOptionalString(record.error) ||
+      !isOptionalString(record.message) ||
+      !isOptionalString(record.code)
+    ) {
+      return { success: false };
+    }
+    return { success: true, data: record as ApiErrorBody };
+  },
+};
 
 export function parseApiErrorBody(raw: unknown): ApiErrorBody | null {
   const result = ApiErrorBodySchema.safeParse(raw);
