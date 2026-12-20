@@ -160,7 +160,8 @@ COPY web web
 # linear-private/linear-bits/judge/hidden-cases.json to .release-private/judge/
 # in the build context (docs/code-run.md). web/package.json keeps this COPY valid
 # when it is absent (an OSS build), and that image refuses every trusted Submit.
-COPY web/package.json .release-private/judge/hidden-cases.jso[n] /app/.release-private/judge/
+# The folder is a pattern too: BuildKit fails on a missing literal parent folder.
+COPY web/package.json .release-privat[e]/judge/hidden-cases.jso[n] /app/.release-private/judge/
 ARG LINEARBITS_REQUIRE_JUDGE_HIDDEN=false
 ENV LINEARBITS_JUDGE_CORPUS=/app/.release-private/judge/hidden-cases.json
 

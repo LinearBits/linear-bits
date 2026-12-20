@@ -101,7 +101,7 @@ const layouts = {
     {
       // The Memory Language UI only: the repository's art and catalog stay out.
       name: 'linear-memory-language',
-      paths: ['web'],
+      paths: ['web', 'city/src/RoomSceneHost.tsx'],
       required: [
         'web/apps/memory-language/reader/MemoryLanguagePage.tsx',
         'web/memoryPlatform/MemoryLanguageReview2026_10_24.tsx',
@@ -161,7 +161,7 @@ const layouts = {
     {
       // The Memory Language UI only: the repository's art and catalog stay out.
       name: 'linear-memory-language',
-      paths: ['web'],
+      paths: ['web', 'city/src/RoomSceneHost.tsx'],
       required: [
         'web/apps/memory-language/reader/MemoryLanguagePage.tsx',
         'web/memoryPlatform/MemoryLanguageReview2026_10_24.tsx',

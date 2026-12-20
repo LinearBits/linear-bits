@@ -25,6 +25,7 @@ These documents cover a bounded subsystem and do not duplicate the canonical lif
 - [Code runner](code-run.md)
 - [Content QA](RUNBOOK-CONTENT-QA.md)
 - [Database restore](RUNBOOK-DB-RESTORE.md)
+- [Install the till in one shop](SHOP-INSTALL.md)
 - [Secrets encryption key rotation](SECRETS_ENCRYPTION_KEY_ROTATION.md)
 - [PostHog operations](POSTHOG-OPERATIONS.md)
 - [Credential contracts](../packages/credentials-contracts/README.md)

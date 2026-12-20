@@ -19,8 +19,9 @@ export function CookieConsentBanner() {
   const page = readCurrentPage(useAppPathname());
   // The back office is one authenticated operator, not a visitor to be measured:
   // nothing on /admin is tagged, and the fixed banner would sit over the
-  // console's bottom panel row until answered.
-  if (decided || page === 'admin') return null;
+  // console's bottom panel row until answered. In the ERP it would cover the
+  // till's action bar. Storage stays denied while nobody has been asked.
+  if (decided || page === 'admin' || page === 'erp') return null;
 
   return (
     <div

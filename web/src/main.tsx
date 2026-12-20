@@ -190,7 +190,7 @@ function ConsentRoot({ staticBanner }: { staticBanner: Element | null }) {
       document.documentElement.hasAttribute('data-core-styles-ready'),
     () => true,
   );
-  const hidden = decided || page === 'admin';
+  const hidden = decided || page === 'admin' || page === 'erp';
   const keepStaticBanner =
     !hidden &&
     !!staticBanner?.isConnected &&
@@ -211,8 +211,9 @@ function ConsentRoot({ staticBanner }: { staticBanner: Element | null }) {
 
 const rootElement = document.getElementById('root');
 const consentElement = document.getElementById('consent-react-root');
+const bootPage = readCurrentPage();
 const staticConsentBanner = document.querySelector('#consent-root > [data-boot-consent]');
-if (hasDecided() || readCurrentPage() === 'admin') staticConsentBanner?.remove();
+if (hasDecided() || bootPage === 'admin' || bootPage === 'erp') staticConsentBanner?.remove();
 
 if (!rootElement || !consentElement) {
   throw new Error('LinearBits could not find its root elements.');
