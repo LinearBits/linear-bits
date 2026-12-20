@@ -27,6 +27,7 @@ These instructions apply to every AI or automation agent working in this reposit
 
 ## Git and worktree hygiene
 
+- Commit verified progress frequently after each completed milestone (rather than leaving large uncommitted diffs across sessions or phases). Keep commits scoped, never commit secrets or temp artifacts, and check `git status` before staging when unrelated edits are present.
 - Always delete stale git worktrees (`git worktree remove <path>`) and prune worktree metadata (`git worktree prune`) after merging, releasing, or completing work in temporary worktrees.
 - Clean up merged local topic branches once landed.
 
