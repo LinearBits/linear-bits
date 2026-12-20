@@ -6,8 +6,10 @@ import { openAuthDialog } from '@/platform/session/authDialogStore';
 import {
   accountEntryDeepLinkTab,
   clearSignInDeepLink,
+  finishSignInDeepLink,
   promptSignIn,
   signInDeepLinkRequested,
+  signInReturnPath,
 } from './authEvents';
 
 vi.mock('@/platform/session/authDialogStore', () => ({
@@ -45,6 +47,33 @@ describe('sign-in deep links', () => {
     expect(`${location.pathname}${location.search}`).toBe(
       '/learn/studio?item=two-sum-sorted&focus=problem&recall=public',
     );
+  });
+});
+
+describe('the page a sign-in was opened for', () => {
+  it('opens it once signed in', () => {
+    window.history.replaceState({}, '', '/?auth=login&next=%2Ferp%2Fpos%2Fsell%3Ftill%3D1');
+    finishSignInDeepLink();
+    expect(`${location.pathname}${location.search}`).toBe('/erp/pos/sell?till=1');
+  });
+
+  it('leaves the next of any other page alone', () => {
+    window.history.replaceState({}, '', '/erp/sales?next=%2Ferp%2Fpos');
+    finishSignInDeepLink();
+    expect(location.pathname).toBe('/erp/sales');
+  });
+
+  it('stays in this app', () => {
+    for (const next of [
+      'https://evil.example',
+      '//evil.example',
+      '/\\evil.example',
+      'erp',
+      'javascript:alert(1)',
+      '/login',
+      '',
+    ])
+      expect(signInReturnPath(`?next=${encodeURIComponent(next)}`)).toBeNull();
   });
 });
 

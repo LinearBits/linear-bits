@@ -9,6 +9,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 func codeExecutionTestEngine(active bool) *entitlement.Engine {
@@ -68,6 +69,56 @@ func TestRunTokensRequireAPaidPlan(t *testing.T) {
 			!strings.Contains(pro.Body.String(), `"token":`) {
 			t.Fatalf("pro %s status=%d body=%s", action, pro.Code, pro.Body.String())
 		}
+	}
+}
+
+func TestDebugTraceFlagBlocksFreeAndStarterEvenWithCodeExecution(t *testing.T) {
+	defs := tokenEntitlementDefs()
+	defs[entitlementkit.FlagPersonalization] = entitlement.EntitlementDef{
+		Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true,
+	}
+	defs[entitlementkit.FlagCodeExecution] = entitlement.EntitlementDef{
+		Key: entitlementkit.FlagCodeExecution, Kind: "flag", Active: true,
+	}
+	defs[entitlementkit.FlagDebugTrace] = entitlement.EntitlementDef{
+		Key: entitlementkit.FlagDebugTrace, Kind: "flag", Active: true,
+	}
+	rules := append(tokenGrantRules(),
+		entitlement.GrantRule{SourceKind: entitlement.RuleSourcePlan, SourceID: "starter", EntitlementKey: entitlementkit.FlagCodeExecution},
+		entitlement.GrantRule{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagCodeExecution},
+		entitlement.GrantRule{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagDebugTrace},
+	)
+	engine := entitlement.NewMemoryEngine(nil, rules, defs)
+	starter := memoryRoomBookAuth{profile: &identitykit.Profile{
+		ID: "00000000-0000-0000-0000-000000000003", PlanID: "starter", SubscriptionStatus: "active",
+	}}
+	for _, tc := range []struct {
+		name string
+		auth memoryRoomBookAuth
+	}{
+		{"free", freeAuth()},
+		{"starter", starter},
+	} {
+		rec := postGatedRunToken(t, tc.auth, engine, "debug")
+		if rec.Code != http.StatusPaymentRequired ||
+			!strings.Contains(rec.Body.String(), `"feature":"debug_trace"`) ||
+			!strings.Contains(rec.Body.String(), `"reason":"pro_required"`) {
+			t.Fatalf("%s debug status=%d body=%s", tc.name, rec.Code, rec.Body.String())
+		}
+		h := NewHandler(nil, tc.auth)
+		h.SetEntitlementEngine(engine)
+		h.ConfigureRunnerSessionSecret("test-secret-0123456789")
+		mux := http.NewServeMux()
+		h.Register(mux)
+		qrec := httptest.NewRecorder()
+		mux.ServeHTTP(qrec, httptest.NewRequest(http.MethodGet, "/api/learning/run-quota", nil))
+		if tc.name == "starter" && !strings.Contains(qrec.Body.String(), `"debug_allowed":false`) {
+			t.Fatalf("starter run-quota must report debug_allowed=false, got status=%d body=%s", qrec.Code, qrec.Body.String())
+		}
+	}
+	pro := postGatedRunToken(t, proAuth(), engine, "debug")
+	if pro.Code != http.StatusOK || !strings.Contains(pro.Body.String(), `"token":`) {
+		t.Fatalf("pro debug status=%d body=%s", pro.Code, pro.Body.String())
 	}
 }
 

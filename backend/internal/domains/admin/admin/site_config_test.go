@@ -117,8 +117,8 @@ func TestSanitizePublicSiteConfigFreeSolutionLanguages(t *testing.T) {
 	// languages at all.
 	for _, cfg := range []map[string]any{{}, {"freeSolutionLanguages": []any{}}, {"freeSolutionLanguages": "go"}} {
 		got, _ := sanitizePublicSiteConfig(cfg)["freeSolutionLanguages"].([]string)
-		if len(got) != 4 || got[0] != "go" || got[1] != "python" || got[2] != "java" || got[3] != "typescript" {
-			t.Fatalf("default for %v = %#v, want [go python java typescript]", cfg, got)
+		if len(got) != 1 || got[0] != "python" {
+			t.Fatalf("default for %v = %#v, want [python]", cfg, got)
 		}
 	}
 	if _, leaked := sanitizePublicSiteConfig(map[string]any{"proFeatures": map[string]any{"dojoPro": true}})["proFeatures"]; leaked {

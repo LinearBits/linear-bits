@@ -67,8 +67,8 @@ const (
 
 // Plan copy for the DB-outage catalog, kept as constants for parity checks.
 const (
-	freePlanDescription    = "The full learning library, reference solutions in every language, Memory Rooms, Doodles, Code Insights, Similarity, and practice saved in this browser, with a daily taste of hosted runs and debug traces, one scheduling link, and one live Canvas board."
-	proPlanDescription     = "Your progress, notes, drafts, and plans saved to your account on every device, plus hosted code runs, verified submissions, and debug traces, AI coaching and solution review, more live Canvas boards, guests, and scheduling links, and managed AI Apply."
+	freePlanDescription    = "The full learning library, Python reference solutions, Memory Rooms, Doodles, Code Insights, Similarity, the Free Practice Plan, Junior company playbooks, and practice saved in this browser, with a daily taste of hosted runs, one scheduling link, and one live Canvas board."
+	proPlanDescription     = "Your progress, notes, drafts, and plans saved to your account on every device, plus Go, Java, and TypeScript solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply."
 	starterPlanDescription = "Legacy Starter with hosted execution and live collaboration allowances."
 )
 
@@ -110,17 +110,11 @@ func defaultCatalog() []Plan {
 			Features: []string{
 				FeatureCanvas,
 				FeatureLearn,
-				FeatureGames,
 				FeatureDojo,
-				FeaturePlans,
 				FeaturePremiumContent,
 				FeatureScheduling,
 				FeatureMemorization,
-				FeatureExtraSolutions,
 				FeatureProblemScenes,
-				FeatureDebugTrace,
-				FeatureTimedAssessments,
-				FeaturePrintablePacks,
 				FeatureResumes,
 				FeatureJobs,
 			},
@@ -134,18 +128,12 @@ func defaultCatalog() []Plan {
 			Features: []string{
 				FeatureCanvas,
 				FeatureLearn,
-				FeatureGames,
 				FeatureDojo,
-				FeaturePlans,
 				FeaturePremiumContent,
 				FeatureScheduling,
 				FeatureMemorization,
-				FeatureExtraSolutions,
 				FeaturePersonalization,
 				FeatureProblemScenes,
-				FeatureDebugTrace,
-				FeatureTimedAssessments,
-				FeaturePrintablePacks,
 				FeatureResumes,
 				FeatureJobs,
 				FeatureCodeExecution,

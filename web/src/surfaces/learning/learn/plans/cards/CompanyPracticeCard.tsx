@@ -88,6 +88,7 @@ export function CompanyPracticeCard({
   onUse,
   onOpenProblem,
   onOpenPlaybook,
+  plansLocked = false,
 }: {
   template: PlanTemplateView;
   company: InterviewCompany;
@@ -102,6 +103,7 @@ export function CompanyPracticeCard({
   onUse: (template: PlanTemplateView) => void;
   onOpenProblem: (template: PlanTemplateView, itemId: string) => void;
   onOpenPlaybook?: ((companyId: string) => void) | undefined;
+  plansLocked?: boolean;
 }) {
   const impressionRef = usePlanTemplateImpression<HTMLButtonElement>(template.id);
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | Difficulty>('all');
@@ -109,7 +111,7 @@ export function CompanyPracticeCard({
 
   const { lockedCount, openCount, signInUnlocks } = access;
   const count = countLabel(template.problemCount, 'problem');
-  const ActionIcon = busy ? Loader2 : existing ? ArrowRight : Plus;
+  const ActionIcon = busy ? Loader2 : plansLocked ? Lock : existing ? ArrowRight : Plus;
   const prepPatterns = useMemo(() => getCompanyPrepPatterns(company.id), [company.id]);
 
   const rows = useMemo(
@@ -234,10 +236,10 @@ export function CompanyPracticeCard({
               disabled={disabled || busy || template.problemCount === 0}
               aria-busy={busy}
               onClick={() => onUse(template)}
-              aria-label={`Use plan: ${template.title} — ${count}${lockedCount ? `, ${lockedCount} locked` : ''}`}
+              aria-label={`Use plan: ${template.title} — ${count}${plansLocked ? ', Pro' : lockedCount ? `, ${lockedCount} locked` : ''}`}
             >
               <ActionIcon aria-hidden className={busy ? 'size-4 animate-spin' : 'size-4'} />
-              {existing ? 'Open plan' : 'Create plan'}
+              {plansLocked ? 'Pro plan' : existing ? 'Open plan' : 'Create plan'}
             </button>
           </div>
         </div>

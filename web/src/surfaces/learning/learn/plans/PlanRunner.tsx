@@ -34,6 +34,8 @@ import { isInteractiveTarget } from '@/lib/utils/keyboard';
 import { carryCurrentStage } from '@/store/study/studioStageCarry';
 import { overlayOpen } from '@/hooks/useLibraryKeyboard';
 import { usePlan } from './PlanContext';
+import { FREE_PRACTICE_TEMPLATE_ID } from './data/freePracticeProjection';
+import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanLock';
 import { requestPlanProblemAccess, usePlanProblemAccessRequest } from './planProblemAccessRequest';
 import { PlanRunComplete } from './PlanRunComplete';
 import { nextIncompleteIndex, nextReachableIndex } from './planRunAdvance';
@@ -68,6 +70,10 @@ export function PlanRunner() {
 
   const lockVerdictFor = useCatalogItemVerdict();
   const accessRequest = usePlanProblemAccessRequest();
+  const plansAccess = useFeaturePlanAccess('plans');
+  const isProPlanRunLocked =
+    plansAccess.locked &&
+    Boolean(activePlan && activePlan.sourceTemplateId !== FREE_PRACTICE_TEMPLATE_ID);
 
   const currentId = itemIds[runnerIndex] ?? null;
   const currentItem = currentId ? catalog.getItem(currentId) : null;
@@ -165,7 +171,10 @@ export function PlanRunner() {
     if (accessRequest === null) requestedLockKey.current = null;
   }, [accessRequest]);
   useEffect(() => {
-    if (!isRunning || !currentId) {
+    if (isRunning && isProPlanRunLocked) stopRun();
+  }, [isProPlanRunLocked, isRunning, stopRun]);
+  useEffect(() => {
+    if (!isRunning || !currentId || isProPlanRunLocked) {
       syncedItemId.current = null;
       requestedLockKey.current = null;
       return;
@@ -206,6 +215,7 @@ export function PlanRunner() {
     problemFocused,
     route,
     stopRun,
+    isProPlanRunLocked,
   ]);
 
   // Step over a retired item rather than rewriting the plan: the learner's
@@ -352,7 +362,8 @@ export function PlanRunner() {
     handleLast,
   ]);
 
-  if (!isRunning || !activePlan || total === 0 || route === 'plans') return null;
+  if (!isRunning || !activePlan || total === 0 || route === 'plans' || isProPlanRunLocked)
+    return null;
 
   const pct = reachable.pct;
   const problemTitle = currentItem?.title ?? (currentId ? planItemFallbackTitle(currentId) : '');

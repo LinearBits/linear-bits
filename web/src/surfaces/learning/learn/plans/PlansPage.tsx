@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useToast } from '@/shell/ToastProvider';
 import { useCatalog } from '@/content/catalogLive';
@@ -6,12 +6,11 @@ import { useAuthOptional } from '@/platform/session/authContext';
 import { recordGalleryPagerSession } from '@/store/study/galleryPagerSession';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
-import { FeaturePlanGate } from '@/surfaces/learning/learn/premium/FeaturePlanGate';
+import { useFeaturePlanPrompt } from '@/surfaces/learning/learn/premium/featurePlanAccess';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import type { PlansRepository } from './data/planRepository';
 import { isPrepPlanArchived, type PrepPlan, type PrepPlanSummary } from './data/prepPlansApi';
 import {
-  FREE_PRACTICE_TEMPLATE_ID,
   findPlanIdFromTemplate,
   isFreePracticeTemplate,
   resolvableTemplateItemIds,
@@ -29,6 +28,11 @@ import { subscribePlansChanged } from './data/plansChanged';
 import { PlansHub } from './PlansHub';
 import { PlanStudyTools } from './PlanStudyTools';
 import { PlanDeleteConfirmModal } from './PlanDeleteConfirmModal';
+import {
+  isFreePracticePlan,
+  PlanDetailHost,
+  PlanDetailLoadingFallback,
+} from './PlanDetailFallback';
 import { CompanyLoopRouteHost, useCompanyLoopRoute } from './companyLoops/CompanyLoopRouteHost';
 import { useGuestMigrationRefresh } from '@/hooks';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -44,16 +48,8 @@ type PlanDetailState = {
   status: 'loading' | 'ready' | 'failed';
 };
 
-/** Practice plans surface gated by billing feature `plans`. */
+/** Practice hub: Free Practice Plan and Junior loops open; sets/custom/saved plans gated on `plans`. */
 export function PlansSurface() {
-  return (
-    <FeaturePlanGate feature="plans">
-      <PlansSurfaceBody />
-    </FeaturePlanGate>
-  );
-}
-
-function PlansSurfaceBody() {
   useDocumentTitle(pageTitle('Practice'));
   const auth = useAuthOptional();
   const billing = useOptionalEntitlements();
@@ -84,6 +80,8 @@ function PlansSurfaceBody() {
   audienceRef.current = audience;
   const { push } = useToast();
   const { template: freeTemplate } = useFreePracticeTemplate();
+  const plansGate = useFeaturePlanPrompt('plans', 'plans-surface');
+  const plansLocked = plansGate.locked;
 
   const [plans, setPlans] = useState<PrepPlanSummary[]>([]);
   const [plansAudience, setPlansAudience] = useState<string | null>(null);
@@ -246,6 +244,7 @@ function PlansSurfaceBody() {
         void fetchPlans();
         return;
       }
+      if (plansLocked && !isFreePracticePlan(loaded)) return plansGate.prompt();
       if (loaded.items.length > 0) {
         const canOpen = (itemId: string) => {
           const verdict = lockVerdictFor(itemId);
@@ -286,6 +285,8 @@ function PlansSurfaceBody() {
       catalog,
       openProblem,
       enterWorkspace,
+      plansLocked,
+      plansGate,
     ],
   );
 
@@ -323,6 +324,7 @@ function PlansSurfaceBody() {
   const handleUseTemplate = useCallback(
     async (template: PlanTemplateView) => {
       if (loading || creatingTemplate) return;
+      if (plansLocked && !isFreePracticeTemplate(template)) return plansGate.prompt();
       setCreatingTemplate(template.id);
       try {
         const itemIds = isFreePracticeTemplate(template)
@@ -396,6 +398,8 @@ function PlansSurfaceBody() {
       handleView,
       push,
       audience,
+      plansLocked,
+      plansGate,
     ],
   );
 
@@ -597,13 +601,17 @@ function PlansSurfaceBody() {
   // Return the navigation promise so the builder can await it before re-enabling
   // its buttons — otherwise a second click could create a duplicate plan.
   const handleSessionPlanCreated = useCallback(
-    (created: PrepPlan) => handleView(created.id),
-    [handleView],
+    (created: PrepPlan) =>
+      plansLocked && !isFreePracticePlan(created) ? plansGate.prompt() : handleView(created.id),
+    [handleView, plansGate, plansLocked],
   );
 
   const handleSessionStartRun = useCallback(
-    (created: PrepPlan) => handleStart(created.id, 'overview'),
-    [handleStart],
+    (created: PrepPlan) =>
+      plansLocked && !isFreePracticePlan(created)
+        ? plansGate.prompt()
+        : handleStart(created.id, 'overview'),
+    [handleStart, plansGate, plansLocked],
   );
 
   const clearDetailForLoop = useCallback(() => {
@@ -623,6 +631,7 @@ function PlansSurfaceBody() {
       onSessionStartRun: handleSessionStartRun,
       onOpenCompanyLoop: companyLoop.openCompanyLoop,
       onOpenProblem: (template: PlanTemplateView, itemId: string) => {
+        if (plansLocked && !isFreePracticeTemplate(template)) return plansGate.prompt();
         const item = catalog.getItem(itemId);
         const verdict = lockVerdictFor(itemId);
         recordGalleryPagerSession({
@@ -649,6 +658,8 @@ function PlansSurfaceBody() {
       openProblem,
       handleArchive,
       audience,
+      plansLocked,
+      plansGate,
     ],
   );
 
@@ -660,34 +671,23 @@ function PlansSurfaceBody() {
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-clip">
         {readyDetailId && (plan.activePlan?.id ?? readyDetailId) === readyDetailId ? (
-          <Suspense fallback={<p role="status">Opening practice set…</p>}>
+          <PlanDetailHost
+            locked={plansLocked && !isFreePracticePlan(plan.activePlan)}
+            onBack={handleBackToHub}
+          >
             <PlanDetailView
               onBack={handleBackToHub}
               onStart={() => void handleDetailStart()}
               onDelete={handleDetailDelete}
               onOpenCompanyLoop={companyLoop.openCompanyLoop}
             />
-          </Suspense>
+          </PlanDetailHost>
         ) : visibleDetail ? (
-          <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col items-start gap-4 overflow-y-auto p-6">
-            {visibleDetail.status === 'failed' && !loading ? (
-              <>
-                <p role="alert">This practice set could not be opened.</p>
-                <button
-                  type="button"
-                  className="rounded-lg border border-edge bg-panel px-4 py-2 text-sm font-semibold"
-                  onClick={() => void handleView(visibleDetail.id, { fromUrl: true, retry: true })}
-                >
-                  Retry opening plan
-                </button>
-              </>
-            ) : (
-              <p role="status">Opening practice set…</p>
-            )}
-            <button type="button" className="text-sm underline" onClick={handleBackToHub}>
-              Back to Practice
-            </button>
-          </div>
+          <PlanDetailLoadingFallback
+            failed={visibleDetail.status === 'failed' && !loading}
+            onRetry={() => void handleView(visibleDetail.id, { fromUrl: true, retry: true })}
+            onBack={handleBackToHub}
+          />
         ) : companyLoop.route ? (
           <CompanyLoopRouteHost
             route={companyLoop.route}
@@ -709,6 +709,7 @@ function PlansSurfaceBody() {
             onRetryLoad={() => void fetchPlans()}
             fetching={fetching}
             creatingTemplate={creatingTemplate}
+            plansLocked={plansLocked}
             {...hubHandlers}
             studyTools={
               <PlanStudyTools

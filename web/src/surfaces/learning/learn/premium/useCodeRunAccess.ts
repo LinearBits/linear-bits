@@ -18,8 +18,10 @@ import {
   type RunAllowances,
 } from '@/surfaces/commerce/billing/catalog/planAllowances';
 import { runQuotaResetLabel, useRunQuota, type RunQuotaView } from './useRunQuota';
+import { usePremiumFeature } from './premiumFeatures';
 
 const CODE_EXECUTION = 'code_execution' as const;
+const DEBUG_TRACE = 'debug_trace' as const;
 export const LOCAL_CODE_RUN_COPY = 'You can copy your code and run it locally for free.';
 
 export function codeRunUpgradeTitle(planName: string): string {
@@ -219,6 +221,8 @@ export function useCodeRunAccess(source = 'code-run'): CodeRunAccess {
     topTier,
   ]);
 
+  const debugPlan = usePremiumFeature(DEBUG_TRACE);
+  const debugFeatureAllowed = executionInactive || debugPlan.allowed;
   const paidDebugMetered =
     !executionInactive &&
     access.canMark &&
@@ -236,12 +240,28 @@ export function useCodeRunAccess(source = 'code-run'): CodeRunAccess {
 
   const debugAllowed =
     executionInactive ||
-    (paidDebugMetered
-      ? !isDebugExhausted && quota.debugAllowed
-      : access.canMark || (metered && ((quota.ready && quota.debugAllowed) || quota.errored)));
+    (debugFeatureAllowed &&
+      (paidDebugMetered
+        ? !isDebugExhausted && quota.debugAllowed
+        : access.canMark || (metered && ((quota.ready && quota.debugAllowed) || quota.errored))));
   const requestDebug = useCallback(() => {
     if (debugAllowed) return true;
     if (pending) return false;
+    if (!debugFeatureAllowed) {
+      if (debugPlan.resolved && premiumUpgrade) {
+        const debugPlanName = planDisplayName(debugPlan.minPlan, catalog);
+        track('lock_view', { reason: 'plan', feature: DEBUG_TRACE });
+        premiumUpgrade.open({
+          source: `${source}-debug`,
+          planId: debugPlan.minPlan,
+          featureLabel: 'Debug tracing',
+          title: `Debug tracing comes with ${debugPlanName}`,
+          lede: `Step-through debugging (hosted and browser-local) is included in the ${debugPlanName} plan.`,
+        });
+        return false;
+      }
+      return access.requireAccount();
+    }
     if (debugExhausted && quota.debug) {
       track('run_quota_exhausted', { origin: analyticsOriginOf(source) });
       if (!debugTopTier && premiumUpgrade) {
@@ -259,8 +279,12 @@ export function useCodeRunAccess(source = 'code-run'): CodeRunAccess {
   }, [
     access,
     allowances,
+    catalog,
     debugAllowed,
     debugExhausted,
+    debugFeatureAllowed,
+    debugPlan.minPlan,
+    debugPlan.resolved,
     debugTopTier,
     pending,
     planId,

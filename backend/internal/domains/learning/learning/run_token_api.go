@@ -456,6 +456,25 @@ func (h *Handler) requireCodeExecution(w http.ResponseWriter, r *http.Request, a
 	}
 
 	if action == "debug" {
+		if h.engine != nil && h.engine.Registry != nil {
+			if _, registered := h.engine.Registry.Entitlement(r.Context(), entitlementkit.FlagDebugTrace); registered {
+				dbgCode, dbgMsg := entitlement.Require(r.Context(), h.engine, tokenResolveOptions(p), entitlementkit.FlagDebugTrace)
+				if dbgCode != 0 {
+					if dbgCode == http.StatusPaymentRequired {
+						httputil.WriteJSON(w, http.StatusPaymentRequired, map[string]any{
+							"error":    "upgrade required",
+							"reason":   "pro_required",
+							"action":   action,
+							"feature":  entitlementkit.FlagDebugTrace,
+							"min_plan": entitlement.MinPlanFor(h.engine, entitlementkit.FlagDebugTrace),
+						})
+						return RunQuota{}, nil, false
+					}
+					httputil.WriteErr(w, dbgCode, dbgMsg)
+					return RunQuota{}, nil, false
+				}
+			}
+		}
 		allowance, allowed, known, err := h.engine.SpendAllowance(r.Context(), tokenResolveOptions(p),
 			entitlementkit.MeterDebugTraces, 1, reasonDebugTrace, "debug:"+nonce, time.Now())
 		if err != nil {
@@ -470,7 +489,7 @@ func (h *Handler) requireCodeExecution(w http.ResponseWriter, r *http.Request, a
 			}, p, true
 		}
 		if known && (allowance.Limit > 0 || code == 0) {
-			body := entitlementkit.LimitReachedBody(h.engine, allowance, entitlementkit.FlagCodeExecution)
+			body := entitlementkit.LimitReachedBody(h.engine, allowance, entitlementkit.FlagDebugTrace)
 			body["action"] = action
 			httputil.WriteJSON(w, http.StatusPaymentRequired, body)
 			return RunQuota{}, nil, false
@@ -619,7 +638,16 @@ func (h *Handler) handleRunQuota(w http.ResponseWriter, r *http.Request) {
 	}
 	body := quota.body()
 	debugAllowed := code == 0
-	if debug, debugKnown, err := h.engine.AllowanceFor(r.Context(), tokenResolveOptions(p), entitlementkit.MeterDebugTraces, now); err == nil && debugKnown {
+	debugFlagOK := true
+	if h.engine != nil && h.engine.Registry != nil {
+		if _, registered := h.engine.Registry.Entitlement(r.Context(), entitlementkit.FlagDebugTrace); registered {
+			dbgCode, _ := entitlement.Require(r.Context(), h.engine, tokenResolveOptions(p), entitlementkit.FlagDebugTrace)
+			debugFlagOK = dbgCode == 0
+		}
+	}
+	if !debugFlagOK {
+		debugAllowed = false
+	} else if debug, debugKnown, err := h.engine.AllowanceFor(r.Context(), tokenResolveOptions(p), entitlementkit.MeterDebugTraces, now); err == nil && debugKnown {
 		debugAllowed = debug.Unlimited || debug.Remaining > 0
 		if debug.Unlimited || debug.Limit > 0 {
 			body["debug"] = debug.Body()

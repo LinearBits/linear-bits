@@ -93,9 +93,9 @@ var featureSurfaces = map[string]FeatureSurface{
 		Surface: "Code runs for plans without a Sandbox runs allowance. A plan with an allowance runs on it either way. Switching the row off opens unmetered runs to everyone, guests included.",
 	},
 	entitlementkit.FlagDebugTrace: {
-		Module: "runner", Order: 1, Enforcement: "app", OffMeans: "closed",
+		Module: "runner", Order: 1, Enforcement: "api+app", OffMeans: "closed",
 		Meters:  []string{entitlementkit.MeterDebugTraces},
-		Surface: "The Debug button in the runner. Each trace also spends the Debug traces allowance, which the API enforces.",
+		Surface: "Step-through Debug tracing in the runner (both hosted and browser-local JS). Hosted traces also check the Debug traces allowance.",
 	},
 	entitlementkit.FlagMemorization: {
 		Module: "study", Order: 0, Enforcement: "app", OffMeans: "closed",
@@ -103,7 +103,7 @@ var featureSurfaces = map[string]FeatureSurface{
 	},
 	entitlementkit.FlagPlans: {
 		Module: "study", Order: 1, Enforcement: "app", OffMeans: "closed",
-		Surface: "Practice plans and the coding-interview plan surface.",
+		Surface: "Curated practice plans, company problem sets, custom session builder, saved plans, and Plan Runner. The 24-problem Free Practice Plan and Junior company playbooks stay open.",
 	},
 	entitlementkit.FlagPrintablePacks: {
 		Module: "study", Order: 2, Enforcement: "api+app", OffMeans: "closed",

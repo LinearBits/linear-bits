@@ -12,7 +12,7 @@ import {
   useAuthDialogRequest,
   type AuthDialogCloseResult,
 } from '@/platform/session/authDialogStore';
-import { accountEntryDeepLinkTab, clearSignInDeepLink } from './authEvents';
+import { accountEntryDeepLinkTab, clearSignInDeepLink, finishSignInDeepLink } from './authEvents';
 
 const AuthPopover = lazy(() =>
   import('./AuthPopover').then((module) => ({ default: module.AuthPopover })),
@@ -62,7 +62,7 @@ export function AuthDialogHost() {
     deepLinkHandled.current = true;
     if (tab === 'signup') capturePublicProblemActivation();
     if (signedIn) {
-      clearSignInDeepLink();
+      finishSignInDeepLink();
       return;
     }
     openAuthDialog({ tab, source: 'deep-link' });
@@ -92,9 +92,11 @@ export function AuthDialogHost() {
     (open: boolean, result?: AuthDialogCloseResult) => {
       if (open) return;
       clearAuthCallbackError?.();
-      clearSignInDeepLink();
       // A successful submit closes before this host re-renders with the session.
-      closeAuthDialog({ signedIn: result?.signedIn ?? signedInRef.current });
+      const nowSignedIn = result?.signedIn ?? signedInRef.current;
+      if (nowSignedIn) finishSignInDeepLink();
+      else clearSignInDeepLink();
+      closeAuthDialog({ signedIn: nowSignedIn });
     },
     [clearAuthCallbackError],
   );
@@ -105,7 +107,7 @@ export function AuthDialogHost() {
   useEffect(() => {
     if (!signedIn || !request) return;
     clearAuthCallbackError?.();
-    clearSignInDeepLink();
+    finishSignInDeepLink();
     closeAuthDialog({ signedIn: true });
   }, [signedIn, request, clearAuthCallbackError]);
 

@@ -128,10 +128,10 @@ describe('CookieConsentBanner', () => {
     expect(getConsent()).not.toBeNull();
   });
 
-  it('stays out of the back office, where nothing is tagged', () => {
+  it.each(['/admin', '/erp/pos/terminal'])('stays out of the back office at %s', (path) => {
     installBootstrap(null);
     resetConsentForTests();
-    window.history.replaceState({}, '', '/admin');
+    window.history.replaceState({}, '', path);
 
     render(<CookieConsentBanner />);
     expect(screen.queryByRole('dialog', { name: /cookie preferences/i })).toBeNull();

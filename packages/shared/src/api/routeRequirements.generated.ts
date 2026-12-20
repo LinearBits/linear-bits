@@ -609,6 +609,7 @@ export const ROUTE_REQUIREMENTS = {
   "POST /api/learning/streak-freezes": { access: "public" },
   "POST /api/learning/submissions": { access: "authenticated", entitlement: "personalization" },
   "POST /api/learning/tech-prep/attempts": { access: "authenticated", entitlement: "personalization" },
+  "POST /api/learning/tech-prep/questions": { access: "authenticated", entitlement: "personalization" },
   "POST /api/learning/tokens/spend": { access: "public" },
   "POST /api/learning/verify-run-v2": { access: "public" },
   "POST /api/matches": { access: "authenticated", entitlement: "personalization" },

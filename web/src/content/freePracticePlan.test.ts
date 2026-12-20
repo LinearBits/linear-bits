@@ -84,11 +84,9 @@ describe('shipped free-tier launch contract', () => {
       const seeded = migrationSeedRows(table).find((row) => row.id === 'free');
       expect(seeded?.description, table).toBe(description);
     }
-    expect(description).toContain(
-      'The full learning library, reference solutions in every language',
-    );
+    expect(description).toContain('The full learning library, Python reference solutions');
     expect(description).toContain('practice saved in this browser');
-    expect(description).toContain('a daily taste of hosted runs and debug traces');
+    expect(description).toContain('a daily taste of hosted runs');
     expect(description).not.toMatch(/saved learning|to your account/);
     expect(description).not.toMatch(/\d/);
   });

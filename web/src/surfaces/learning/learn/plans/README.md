@@ -12,7 +12,10 @@ navigation and clear when moving to another page.
 backed by database-seeded `company_interview_playbooks` / `company_interview_rounds` and per-learner
 `company_loop_progress` (`/api/learning/company-loops`). Junior rounds open in full for every
 viewer while Mid and Senior & Staff rubrics, high-cut diagnostics, candidate tips, and prep links
-gate on `premium_content` (Pro). Saved company plans also render a compact loop context strip inside
+gate on `company_loops` (Pro). Under `20261220033129_pro_gate_six_features.sql`, the `plans`
+entitlement is Pro-only (curated sets, company problem sets, custom session builder, saved plans,
+and non-Free-Practice Plan Runner runs), while the 24-problem **Free Practice Plan** and **Junior
+company playbooks** remain open to guests, Free, and legacy Starter accounts. Saved company plans also render a compact loop context strip inside
 Plan Detail. Sessions includes
 [PlanStudyTools](PlanStudyTools.tsx), which loads a selected
 saved plan through the current plan repository without changing the active practice run. It shares

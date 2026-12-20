@@ -102,27 +102,27 @@ const PLAN_NAMES: Record<PlanId, string> = {
 };
 
 const PRO_FALLBACK_DESCRIPTION =
-  'Your progress, notes, drafts, and plans saved to your account on every device, plus hosted code runs, verified submissions, and debug traces, AI coaching and solution review, more live Canvas boards, guests, and scheduling links, and managed AI Apply.';
+  'Your progress, notes, drafts, and plans saved to your account on every device, plus Go, Java, and TypeScript solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply.';
 const FREE_FALLBACK_FEATURES: FeatureKey[] = [
   'canvas',
   'learn',
-  'games',
   'dojo',
-  'plans',
   'premium_content',
   'problem_scenes',
-  'debug_trace',
   'memorization',
-  'extra_solutions',
   'scheduling',
-  'printable_packs',
-  'timed_assessments',
   'resumes',
   'jobtrace',
 ];
 
 const PRO_FALLBACK_FEATURES: FeatureKey[] = [
   ...FREE_FALLBACK_FEATURES,
+  'games',
+  'plans',
+  'debug_trace',
+  'extra_solutions',
+  'printable_packs',
+  'timed_assessments',
   'personalization',
   'priority_support',
   'new_features',
@@ -144,7 +144,7 @@ export const FALLBACK_PLANS: BillingPlan[] = [
     // layer, which may not depend on `content`. The Go fallback and migration
     // 20261218022800_open_problem_library_and_solutions use the same description.
     description:
-      'The full learning library, reference solutions in every language, Memory Rooms, Doodles, Code Insights, Similarity, and practice saved in this browser, with a daily taste of hosted runs and debug traces, one scheduling link, and one live Canvas board.',
+      'The full learning library, Python reference solutions, Memory Rooms, Doodles, Code Insights, Similarity, the Free Practice Plan, Junior company playbooks, and practice saved in this browser, with a daily taste of hosted runs, one scheduling link, and one live Canvas board.',
     features: [...FREE_FALLBACK_FEATURES],
   },
   {

@@ -27,6 +27,16 @@ const billingCatalog = vi.hoisted(() => ({
   current: null as { entitlements: Array<{ key: string }> } | null,
   ensureCatalog: vi.fn(),
 }));
+const debugFeature = vi.hoisted(() => ({
+  allowed: true,
+  resolved: true,
+  loading: false,
+  minPlan: 'pro' as const,
+  sessionExpired: false,
+}));
+vi.mock('./premiumFeatures', () => ({
+  usePremiumFeature: () => debugFeature,
+}));
 vi.mock('@/platform', () => ({
   minPlanForFeature: () => 'pro',
   planDisplayName: () => 'Pro',
@@ -90,6 +100,8 @@ describe('useCodeRunAccess', () => {
     billingCatalog.current = null;
     billingCatalog.ensureCatalog.mockReset();
     billing.ctx = null;
+    debugFeature.allowed = true;
+    debugFeature.resolved = true;
   });
 
   it('lets a Free member run while today has runs left, but requires a debug grant', () => {
@@ -101,6 +113,21 @@ describe('useCodeRunAccess', () => {
     expect(upgrade.open).not.toHaveBeenCalled();
     expect(result.current.requestDebug()).toBe(false);
     expect(personalization.requireAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks debug traces when the debug_trace entitlement is missing even with a debug quota', () => {
+    debugFeature.allowed = false;
+    quota.current = quotaView({ debugAllowed: true });
+    const { result } = renderHook(() => useCodeRunAccess('test'));
+
+    expect(result.current.debugAllowed).toBe(false);
+    expect(result.current.requestDebug()).toBe(false);
+    expect(upgrade.open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        planId: 'pro',
+        featureLabel: 'Debug tracing',
+      }),
+    );
   });
 
   it('lets a Free member use the daily debug taster and prompts after it is spent', () => {

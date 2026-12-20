@@ -90,38 +90,29 @@ func TestDefaultCatalogFeatures(t *testing.T) {
 	if !defaultCatalogHas(PlanFree, "none", FeatureCanvas) {
 		t.Fatal("free should have canvas")
 	}
-	// Migration 139: coding-interview plans are a free-plan feature now.
-	if !defaultCatalogHas(PlanFree, "none", FeaturePlans) {
-		t.Fatal("free should have plans")
-	}
 	if !defaultCatalogHas(PlanFree, "none", FeatureMemorization) {
 		t.Fatal("free should have saved progress and spaced review")
 	}
-	if !defaultCatalogHas(PlanFree, "none", FeatureExtraSolutions) || !defaultCatalogHas(PlanStarter, "active", FeatureExtraSolutions) {
-		t.Fatal("Free and Starter should have all reference solutions")
+	for _, planID := range []string{PlanFree, PlanStarter} {
+		for _, feature := range []string{
+			FeatureDebugTrace, FeatureExtraSolutions, FeatureGames,
+			FeatureTimedAssessments, FeaturePrintablePacks, FeaturePlans,
+		} {
+			if defaultCatalogHas(planID, "active", feature) {
+				t.Fatalf("%s must NOT have Pro-only feature %s", planID, feature)
+			}
+		}
 	}
 	if !defaultCatalogHas(PlanPro, "active", FeatureMemorization) {
 		t.Fatal("pro should have memorization")
 	}
-	if !defaultCatalogHas(PlanPro, "active", FeatureExtraSolutions) {
-		t.Fatal("pro should have extra_solutions")
-	}
-	// Migration 240: a printout of a plan you already built is not a second
-	// thing to sell.
-	if !defaultCatalogHas(PlanFree, "none", FeaturePrintablePacks) {
-		t.Fatal("free should have printable_packs")
-	}
-	if !defaultCatalogHas(PlanStarter, "active", FeaturePrintablePacks) {
-		t.Fatal("starter should have printable_packs")
-	}
-	if !defaultCatalogHas(PlanFree, "none", FeatureTimedAssessments) {
-		t.Fatal("free should have timed_assessments")
-	}
-	if !defaultCatalogHas(PlanPro, "active", FeaturePrintablePacks) {
-		t.Fatal("pro should have printable_packs")
-	}
-	if !defaultCatalogHas(PlanPro, "active", FeatureTimedAssessments) {
-		t.Fatal("pro should have timed_assessments")
+	for _, feature := range []string{
+		FeatureDebugTrace, FeatureExtraSolutions, FeatureGames,
+		FeatureTimedAssessments, FeaturePrintablePacks, FeaturePlans,
+	} {
+		if !defaultCatalogHas(PlanPro, "active", feature) {
+			t.Fatalf("pro should have %s", feature)
+		}
 	}
 	if defaultCatalogHas(PlanPro, "active", "problem_videos") {
 		t.Fatal("retired problem_videos must not remain granted to pro")
@@ -135,8 +126,8 @@ func TestDefaultCatalogFeatures(t *testing.T) {
 	if !defaultCatalogHas(PlanFree, "none", FeatureResumes) {
 		t.Fatal("free should have resumes (Learn's own résumé tooling)")
 	}
-	if !defaultCatalogHas(PlanStarter, "active", FeaturePlans) {
-		t.Fatal("starter should have plans")
+	if defaultCatalogHas(PlanStarter, "active", FeaturePlans) {
+		t.Fatal("starter must NOT have plans (Pro-only)")
 	}
 	if !defaultCatalogHas(PlanStarter, "active", FeatureJobs) || !defaultCatalogHas(PlanPro, "active", FeatureAutoApply) {
 		t.Fatal("starter should have job tracking and Pro should have managed AI Apply")
@@ -209,16 +200,16 @@ func TestDefaultCatalogMirrorsOpenLibraryMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const openLib = "20261218022800_open_problem_library_and_solutions.sql"
-	openLibBody, err := embeddeddb.Migrations.ReadFile("migrations/" + openLib)
+	const proSix = "20261220033129_pro_gate_six_features.sql"
+	proSixBody, err := embeddeddb.Migrations.ReadFile("migrations/" + proSix)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for _, plan := range defaultCatalog() {
 		want := freePlanDescription
-		owner := openLib
-		ownerBody := openLibBody
+		owner := proSix
+		ownerBody := proSixBody
 		if plan.ID == PlanPro {
 			want = proPlanDescription
 		} else if plan.ID == PlanStarter {
@@ -255,7 +246,12 @@ func TestFallbackPlansMatchOpenLibraryPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	proSixBody, err := embeddeddb.Migrations.ReadFile("migrations/20261220033129_pro_gate_six_features.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
 	sql := string(openLibBody)
+	proSixSQL := string(proSixBody)
 
 	byID := map[string][]string{}
 	for _, plan := range defaultCatalog() {
@@ -265,21 +261,42 @@ func TestFallbackPlansMatchOpenLibraryPolicy(t *testing.T) {
 	}
 	for _, planID := range []string{PlanFree, PlanStarter} {
 		for _, feature := range []string{
-			FeatureMemorization, FeaturePrintablePacks,
-			FeatureProblemScenes, FeatureTimedAssessments, FeatureDebugTrace,
-			FeatureExtraSolutions, FeaturePremiumContent, FeatureScheduling,
+			FeatureMemorization, FeatureProblemScenes,
+			FeaturePremiumContent, FeatureScheduling,
 		} {
 			if !slices.Contains(byID[planID], feature) {
 				t.Errorf("fallback plan %q is missing free feature %q",
 					planID, feature)
 			}
 		}
+		for _, feature := range []string{
+			FeatureDebugTrace, FeatureExtraSolutions, FeatureGames,
+			FeatureTimedAssessments, FeaturePrintablePacks, FeaturePlans,
+		} {
+			if slices.Contains(byID[planID], feature) {
+				t.Errorf("fallback plan %q must NOT include Pro-only feature %q",
+					planID, feature)
+			}
+		}
 	}
-	if !slices.Contains(byID[PlanPro], FeaturePremiumContent) {
-		t.Errorf("fallback pro plan must keep %s", FeaturePremiumContent)
+	for _, feature := range []string{
+		FeaturePremiumContent, FeatureDebugTrace, FeatureExtraSolutions,
+		FeatureGames, FeatureTimedAssessments, FeaturePrintablePacks, FeaturePlans,
+	} {
+		if !slices.Contains(byID[PlanPro], feature) {
+			t.Errorf("fallback pro plan must keep %s", feature)
+		}
 	}
 	if !strings.Contains(sql, "'plan', 'free', 'premium_content'") || !strings.Contains(sql, "'plan', 'free', 'scheduling'") {
 		t.Fatal("open-library migration must grant premium_content and scheduling to free")
+	}
+	for _, key := range []string{
+		"'debug_trace'", "'extra_solutions'", "'games'",
+		"'timed_assessments'", "'printable_packs'", "'plans'",
+	} {
+		if !strings.Contains(proSixSQL, key) {
+			t.Fatalf("pro_gate_six_features migration missing %s", key)
+		}
 	}
 	// Saving learning to the account is Pro (legacy Starter keeps its grant); Free must NOT carry personalization.
 	baselineBody, err := embeddeddb.Migrations.ReadFile("migrations/009_platform_defaults_and_cms.sql")

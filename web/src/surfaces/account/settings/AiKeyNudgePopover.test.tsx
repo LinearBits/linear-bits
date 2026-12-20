@@ -49,7 +49,9 @@ describe('AiKeyNudgePopover', () => {
     expect(resolveAiKeyNudgeSurface('/jobs/resumes', '?view=library')?.id).toBe('resumes');
     expect(resolveAiKeyNudgeSurface('/jobs/apply/profile')?.id).toBe('apply');
     expect(resolveAiKeyNudgeSurface('/jobs/apply/ai')).toBeNull();
-    expect(resolveAiKeyNudgeSurface('/jobs/search')?.id).toBe('jobs');
+    expect(resolveAiKeyNudgeSurface('/jobs/pipeline')?.id).toBe('jobs');
+    expect(resolveAiKeyNudgeSurface('/jobs')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/jobs/search')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/interview/session-1')?.id).toBe('interview');
     expect(resolveAiKeyNudgeSurface('/learn/studio/two-sum')?.id).toBe('learn');
 

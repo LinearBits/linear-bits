@@ -1,0 +1,274 @@
+#!/usr/bin/env bash
+# Runs LinearBits (with the embedded ERP and till) on one machine with Docker.
+#
+#   self-host.sh init <owner-email>   write the private settings file, once
+#   self-host.sh up                   start or update, and wait until it answers
+#   self-host.sh status               what runs, and whether it answers
+#   self-host.sh backup [directory]   database and uploads into one folder
+#   self-host.sh verify <backup>      restore a backup into a scratch database and count its rows
+#   self-host.sh restore <backup>     replace the live data with a backup
+#   self-host.sh reset-password <email>   one-hour link to choose a new password, without email
+#
+# SELF_HOST_DIR holds the settings and backups (default: ~/linearbits).
+# LINEARBITS_IMAGE runs a published image instead of building this checkout.
+set -euo pipefail
+umask 077
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+home="${SELF_HOST_DIR:-$HOME/linearbits}"
+env_file="$home/.env"
+
+die() { printf 'self-host: %s\n' "$*" >&2; exit 1; }
+say() { printf '%s\n' "$*"; }
+
+need() {
+  for tool in "$@"; do command -v "$tool" >/dev/null 2>&1 || die "$tool is not installed"; done
+}
+
+setting() { sed -n "s/^$1=//p" "$env_file" | tail -n 1; }
+
+compose() {
+  local files=(-f "$root/docker-compose.yml")
+  [ -z "$(setting LINEARBITS_IMAGE)" ] || files+=(-f "$root/scripts/self-host/docker-compose.image.yml")
+  # Compose prefers the caller's environment to its settings file: a stray
+  # DATABASE_URL in the shell must never point the shop at another database.
+  env -i PATH="$PATH" HOME="$HOME" ${DOCKER_HOST:+DOCKER_HOST="$DOCKER_HOST"} \
+    ${DOCKER_CONTEXT:+DOCKER_CONTEXT="$DOCKER_CONTEXT"} \
+    docker compose --project-name "$(setting COMPOSE_PROJECT_NAME)" --env-file "$env_file" "${files[@]}" "$@"
+}
+
+need_compose() {
+  docker compose version >/dev/null 2>&1 \
+    || die "Docker Compose is missing: install Docker Desktop, or the docker-compose-plugin package on Linux"
+  docker info >/dev/null 2>&1 || die "Docker is not running: start it first"
+}
+
+require_settings() {
+  need docker openssl
+  need_compose
+  [ -f "$env_file" ] || die "no settings yet: run 'self-host.sh init <owner-email>' first"
+}
+
+# Every key the production image refuses to start without. Encrypted rows and
+# sessions depend on them, so they are written once and never regenerated.
+cmd_init() {
+  need docker openssl base64
+  local email="${1:-}"
+  case "$email" in
+    *@*.*) ;;
+    *) die "usage: self-host.sh init <owner-email>" ;;
+  esac
+  [ ! -e "$env_file" ] || die "$env_file already exists; its keys protect your data, so it is never overwritten"
+  mkdir -p "$home"
+
+  local work port="${APP_PORT:-8080}"
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' RETURN
+  b64() { openssl rand -base64 32 | tr -d '\n'; }
+  hex() { openssl rand -hex "${1:-32}"; }
+  pem() { awk 'NF { printf "%s\\n", $0 }' "$1"; }
+  # The last 32 bytes of an Ed25519 key's DER form are the raw seed or public key.
+  raw() { tail -c 32 | base64 | tr -d '\n'; }
+
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$work/jwt.pem" 2>/dev/null
+  openssl pkey -in "$work/jwt.pem" -pubout -out "$work/jwt.pub"
+  local role
+  for role in api judge; do
+    openssl genpkey -algorithm ed25519 -out "$work/$role.pem" 2>/dev/null \
+      || die "this openssl cannot make Ed25519 keys; install OpenSSL 1.1.1 or newer"
+  done
+  local api_kid judge_kid
+  api_kid="pad-api-$(hex 8)"
+  judge_kid="learn-judge-$(hex 8)"
+
+  {
+    echo "# LinearBits settings. Keep a copy somewhere safe and private:"
+    echo "# without these keys a backup cannot be read."
+    echo "COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-linearbits}"
+    echo "APP_PORT=$port"
+    echo "POSTGRES_PORT=${POSTGRES_PORT:-55432}"
+    echo "LINEARBITS_IMAGE=${LINEARBITS_IMAGE:-}"
+    echo "POSTGRES_PASSWORD=$(hex 24)"
+    echo "APP_DB_PASSWORD=$(hex 24)"
+    echo "RLS_BYPASS_DB_PASSWORD=$(hex 24)"
+    echo "PLATFORM_ADMIN_EMAIL=$email"
+    echo "PLATFORM_ADMIN_DOMAIN=${email##*@}"
+    echo "PLATFORM_ADMIN_PASSWORD=$(hex 12)"
+    echo "JWT_SECRET=$(b64)"
+    echo "JWT_PRIVATE_KEY=\"$(pem "$work/jwt.pem")\""
+    echo "JWT_PUBLIC_KEY=\"$(pem "$work/jwt.pub")\""
+    echo "APP_ENCRYPTION_KEY=$(hex 32)"
+    echo "SECRETS_ENCRYPTION_KEY=$(b64)"
+    echo "CREDENTIAL_SIGNING_KEY=$(b64)"
+    echo "HOCUSPOCUS_AUTH_SECRET=$(b64)"
+    echo "EDGE_PROXY_SECRET=$(b64)"
+    echo "RUNNER_SESSION_SECRET=$(hex 32)"
+    echo "RUN_CHALLENGE_SIGNING_KEY=$(openssl pkey -in "$work/api.pem" -outform DER | raw)"
+    echo "RUN_CHALLENGE_SIGNING_KID=$api_kid"
+    echo "RUN_CHALLENGE_VERIFY_KEYS=$api_kid:$(openssl pkey -in "$work/api.pem" -pubout -outform DER | raw)"
+    echo "RUN_RESULT_SIGNING_KEY=$(openssl pkey -in "$work/judge.pem" -outform DER | raw)"
+    echo "RUN_RESULT_SIGNING_KID=$judge_kid"
+    echo "RUN_RESULT_VERIFY_KEYS=$judge_kid:$(openssl pkey -in "$work/judge.pem" -pubout -outform DER | raw)"
+    echo "CODE_RUNNER_DISABLED=true"
+    echo "TENANT_TOGGLEABLE_PLUGINS=promotions,loyalty,giftcards,tips"
+    echo "TRUST_PROXY_HEADERS=false"
+  } >"$env_file.new"
+  mv "$env_file.new" "$env_file"
+  say "Settings written to $env_file (only you can read it)."
+  say "The owner's first password is PLATFORM_ADMIN_PASSWORD in that file; change it after signing in."
+}
+
+answers() {
+  local port body
+  port="$(setting APP_PORT)"
+  body="$(curl -fsS -m 5 "http://127.0.0.1:$port/healthz" 2>/dev/null)" || return 1
+  case "$body" in *'"ok":true'*) return 0 ;; *) return 1 ;; esac
+}
+
+wait_until_up() {
+  local i
+  for i in $(seq 1 "${SELF_HOST_WAIT:-300}"); do
+    if answers; then say "LinearBits answers at http://localhost:$(setting APP_PORT)"; return 0; fi
+    sleep 1
+  done
+  compose ps
+  compose logs --tail 40 app
+  die "the app did not answer in time; its last messages are above"
+}
+
+cmd_up() {
+  require_settings
+  need curl
+  if [ -n "$(setting LINEARBITS_IMAGE)" ]; then
+    compose up -d --no-build
+  else
+    need node
+    node "$root/scripts/stage-release-dependencies.mjs" --target all --dest "$root"
+    compose up -d --build
+  fi
+  wait_until_up
+}
+
+cmd_status() {
+  require_settings
+  need curl
+  compose ps
+  if answers; then say "The app answers."; else die "the app does not answer"; fi
+}
+
+pg() { compose exec -T postgres "$@"; }
+db_user() { pg printenv POSTGRES_USER | tr -d '\r'; }
+db_name() { pg printenv POSTGRES_DB | tr -d '\r'; }
+
+cmd_backup() {
+  require_settings
+  local parent="${1:-$home/backups}" stamp target
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  target="$parent/$stamp"
+  mkdir -p "$parent"
+  [ ! -e "$target" ] || die "$target already exists"
+  mkdir "$target.partial"
+  pg pg_dump -U "$(db_user)" -d "$(db_name)" -Fc >"$target.partial/database.dump"
+  pg pg_restore --list <"$target.partial/database.dump" >/dev/null || die "the dump cannot be read back"
+  compose run --rm --no-deps -T --entrypoint tar app -C /app/uploads -cf - . >"$target.partial/uploads.tar"
+  (cd "$target.partial" && openssl dgst -sha256 database.dump uploads.tar >checksums.txt)
+  mv "$target.partial" "$target"
+  say "Backup written to $target"
+  say "Copy that folder, and $env_file, to another device."
+}
+
+check_backup() {
+  local backup="$1"
+  [ -f "$backup/database.dump" ] && [ -f "$backup/uploads.tar" ] && [ -f "$backup/checksums.txt" ] \
+    || die "$backup is not a complete backup"
+  (cd "$backup" && openssl dgst -sha256 database.dump uploads.tar | cmp -s - checksums.txt) \
+    || die "$backup is damaged: its checksums do not match"
+}
+
+restore_into() {
+  local backup="$1" database="$2"
+  pg createdb -U "$(db_user)" "$database"
+  pg pg_restore -U "$(db_user)" -d "$database" --exit-on-error <"$backup/database.dump"
+}
+
+count_rows() {
+  pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$1" -At -F ' ' -c \
+    "SELECT 'companies', count(*) FROM kernel.companies
+     UNION ALL SELECT 'products', count(*) FROM commerce.products
+     UNION ALL SELECT 'sales', count(*) FROM commerce.sales
+     UNION ALL SELECT 'journals', count(*) FROM finance.journals"
+}
+
+cmd_verify() {
+  require_settings
+  local backup="${1:-}" scratch
+  [ -n "$backup" ] || die "usage: self-host.sh verify <backup>"
+  check_backup "$backup"
+  scratch="verify_$(date +%s)"
+  trap 'pg dropdb -U "$(db_user)" --if-exists "'"$scratch"'"' EXIT
+  restore_into "$backup" "$scratch"
+  say "The backup restores. It holds:"
+  count_rows "$scratch"
+}
+
+cmd_restore() {
+  require_settings
+  need curl
+  local backup="${1:-}" live next old answer
+  [ -n "$backup" ] || die "usage: self-host.sh restore <backup>"
+  check_backup "$backup"
+  live="$(db_name)"
+  next="${live}_restoring_$(date +%s)"
+  old="${live}_before_$(date +%Y%m%d_%H%M%S)"
+  if [ "${SELF_HOST_YES:-}" != 1 ]; then
+    printf 'Replace the live data with %s? Work since that backup will no longer be shown. Type yes: ' "$backup"
+    read -r answer
+    [ "$answer" = yes ] || die "nothing was changed"
+  fi
+  # Restored beside the live database first: a failure leaves the live one as it was.
+  restore_into "$backup" "$next"
+  compose stop app
+  pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d postgres \
+    -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$live' AND pid <> pg_backend_pid()" \
+    -c "ALTER DATABASE \"$live\" RENAME TO \"$old\"" \
+    -c "ALTER DATABASE \"$next\" RENAME TO \"$live\"" >/dev/null
+  pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$live" -q \
+    -c "GRANT CONNECT, TEMP ON DATABASE \"$live\" TO $(pg printenv APP_DB_USER | tr -d '\r'), $(pg printenv RLS_BYPASS_DB_USER | tr -d '\r')"
+  compose run --rm --no-deps -T --entrypoint tar app -C /app/uploads -xf - <"$backup/uploads.tar"
+  compose up -d --no-build app
+  wait_until_up
+  say "Restored. The data from before is kept in the database $old."
+}
+
+# The same single-use link the app would email; only its hash is stored.
+cmd_reset_password() {
+  require_settings
+  local email="${1:-}" token hash made
+  [ -n "$email" ] || die "usage: self-host.sh reset-password <email>"
+  token="$(openssl rand -hex 32)"
+  hash="$(printf %s "$token" | openssl dgst -sha256 | sed 's/^.*= *//')"
+  made="$(pg psql -v ON_ERROR_STOP=1 -v email="$email" -v hash="$hash" -U "$(db_user)" -d "$(db_name)" -qAt <<'SQL'
+WITH person AS (
+  SELECT id FROM public.profiles
+  WHERE lower(email) = lower(:'email') AND account_status = 'active' AND NOT is_anonymous
+), retired AS (
+  UPDATE public.password_reset_tokens SET used_at = now()
+  WHERE profile_id IN (SELECT id FROM person) AND used_at IS NULL
+)
+INSERT INTO public.password_reset_tokens (profile_id, token_hash, expires_at, user_agent)
+SELECT id, :'hash', now() + interval '1 hour', 'self-host.sh' FROM person
+RETURNING 1;
+SQL
+)"
+  [ "$made" = 1 ] || die "no active account uses $email"
+  say "Open this link within an hour to choose a new password. It works once:"
+  say "http://localhost:$(setting APP_PORT)/reset-password?token=$token"
+}
+
+command="${1:-}"
+[ $# -eq 0 ] || shift
+case "$command" in
+  init | up | status | backup | verify | restore) "cmd_$command" "$@" ;;
+  reset-password) cmd_reset_password "$@" ;;
+  *) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
