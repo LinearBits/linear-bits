@@ -3,6 +3,7 @@ name: zizmor
 on:
   pull_request:
     paths:
+      - '.github/actions/**'
       - '.github/workflows/**'
       - 'zizmor.yml'
 
@@ -27,6 +28,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            .github/actions
             .github/workflows
             zizmor.yml
 
@@ -53,4 +55,4 @@ jobs:
       - name: Run zizmor
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ~/.local/bin/zizmor --config zizmor.yml .github/workflows
+        run: ~/.local/bin/zizmor --config zizmor.yml .github/workflows .github/actions

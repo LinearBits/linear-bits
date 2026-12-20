@@ -2,19 +2,11 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MAX_PRECACHE_BYTES, MAX_PRECACHE_FILES } from '../lib/pwaBudget.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dist = join(root, 'dist');
 const swPath = join(dist, 'sw.js');
-// Matches MAX_PRECACHE_MIB in vite.config.ts (see the note there).
-const maxBytes = 1.55 * 1024 * 1024;
-
-/**
- * Mirrors the precache limits in vite.config.ts. The byte limit measures the
- * first-visit cost, while the file limit catches an accidental expansion of the
- * core graph.
- */
-const MAX_PRECACHE_FILES = 40;
 
 if (!existsSync(swPath)) {
   console.error('check:pwa-budget: dist/sw.js is missing; run npm run build first');
@@ -62,13 +54,13 @@ if (
   unresolvedPublicUrl ||
   !criticalCssBootstrapOk ||
   !studioHasLearnStudioCss ||
-  totalBytes > maxBytes ||
+  totalBytes > MAX_PRECACHE_BYTES ||
   urls.length > MAX_PRECACHE_FILES
 ) {
   console.error('check:pwa-budget: failures:\n');
-  if (totalBytes > maxBytes) {
+  if (totalBytes > MAX_PRECACHE_BYTES) {
     console.error(
-      `  precache ${(totalBytes / 1024 / 1024).toFixed(2)} MiB exceeds ${(maxBytes / 1024 / 1024).toFixed(2)} MiB`,
+      `  precache ${(totalBytes / 1024 / 1024).toFixed(2)} MiB exceeds ${(MAX_PRECACHE_BYTES / 1024 / 1024).toFixed(2)} MiB`,
     );
   }
   if (urls.length > MAX_PRECACHE_FILES)

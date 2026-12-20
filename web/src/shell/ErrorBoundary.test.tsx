@@ -272,4 +272,37 @@ describe('ErrorBoundary', () => {
     vi.unstubAllGlobals();
     sessionStorage.clear();
   });
+
+  it('keeps the interview invite, live-room seats and unsaved drafts on "Reset State"', () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload });
+    const kept = [
+      'interview:guest-invite-token',
+      'interview:guest-invite-room',
+      'interview:host-session:room-1',
+      'interview:candidate-joined:room-1',
+      'linear-pad:room-pid:room-1',
+      'linear_notes_draft_room-1',
+      'linear-pad:jobs:employer-job-draft:new',
+      'linear-pad:jobs:employer-settings-draft:acme',
+      'linear-pad:memory-alphabet:sign-in-draft:v1',
+      'linear-pad:pending-plan-purchase',
+    ];
+    for (const key of kept) sessionStorage.setItem(key, 'kept');
+    sessionStorage.setItem('transient-tab-state', 'gone');
+
+    render(
+      <ErrorBoundary label="panel">
+        <Boom />
+      </ErrorBoundary>,
+    );
+    fireEvent.click(screen.getByText('Reset State'));
+
+    expect(kept.filter((key) => sessionStorage.getItem(key) !== 'kept')).toEqual([]);
+    expect(sessionStorage.getItem('transient-tab-state')).toBeNull();
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
+  });
 });

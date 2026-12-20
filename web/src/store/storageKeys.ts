@@ -373,6 +373,8 @@ export const STORAGE_KEYS = {
   INTERVIEW_GUEST_INVITE_TOKEN: 'interview:guest-invite-token',
   /** sessionStorage room code the latched invite token was validated for (same lifetime). */
   INTERVIEW_GUEST_INVITE_ROOM: 'interview:guest-invite-room',
+  /** sessionStorage copy of a "pin to the canvas" request waiting for a board to open. */
+  PENDING_CANVAS_ADDITION: 'linear:pending_canvas_addition',
   /** sessionStorage first-candidate-join latch, keyed by room code. */
   INTERVIEW_CANDIDATE_JOINED: (room: string) => `interview:candidate-joined:${room}`,
   /**

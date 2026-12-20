@@ -19,6 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/alexedwards/scs/v2"
 )
 
@@ -112,6 +113,22 @@ type Handler struct {
 	activationGateAt      time.Time
 	// flags is the release gate; only the `signups` flag is read here.
 	flags featureflags.Gate
+	// notifications tracks mail sent after the response.
+	notifications sync.WaitGroup
+}
+
+// notifyInBackground runs fn after the response, past the request's own cancellation.
+func (s *Handler) notifyInBackground(ctx context.Context, name string, fn func(context.Context)) {
+	safe.GoWG(context.WithoutCancel(ctx), &s.notifications, name, fn)
+}
+
+// WaitNotifications blocks until every mail started so far has been handed to
+// the provider. Shutdown calls it under its drain budget: the client was
+// already told the mail is on its way.
+func (s *Handler) WaitNotifications() {
+	if s != nil {
+		s.notifications.Wait()
+	}
 }
 
 // NewHandler constructs an auth handler with optional session storage.

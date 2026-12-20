@@ -34,6 +34,7 @@ import {
 import { viteFsDeny } from './scripts/viteFsDeny.mts';
 import { PRIVATE_PUBLIC_ASSET_PATHS } from './scripts/productionPublicAssets.mts';
 import { memoryLanguagePath } from './scripts/lib/memoryLanguage.mjs';
+import { MAX_PRECACHE_BYTES, MAX_PRECACHE_FILES } from './scripts/lib/pwaBudget.mjs';
 import {
   resolveSiblingCoursesDir,
   resolveSiblingEncyclopediaDir,
@@ -152,14 +153,6 @@ SIBLING_SUITES.map((suite) => suite.repoRoot).forEach((sib) => {
 const animSrc = (target: string) => resolveExisting(target);
 const DEFAULT_DEV_PORT = 4321;
 const MAX_PORT = 65535;
-// Keep aligned with scripts/gates/pwa-budget.mjs: a looser in-build guard is
-// dead code — the gate fails first — while a matching one fails the build early.
-// 1.55 MiB since 2026-11-11: the mobile LCP hero (two-sum-sorted-room-800.avif,
-// 35 KB, preloaded by index.html) must be precached; the shell measured 1.52 MiB
-// with it (1.48 MiB on main before the LCP work).
-const MAX_PRECACHE_MIB = 1.55;
-const MAX_PRECACHE_BYTES = MAX_PRECACHE_MIB * 1024 * 1024;
-const MAX_PRECACHE_FILES = 40;
 
 const parsePort = (value: string | undefined) => {
   const port = Number(value);
@@ -875,7 +868,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
               const totalBytes = manifest.reduce((sum, entry) => sum + entry.size, 0);
               if (totalBytes > MAX_PRECACHE_BYTES) {
                 throw new Error(
-                  `PWA precache is ${(totalBytes / 1024 / 1024).toFixed(2)} MiB; limit is ${MAX_PRECACHE_MIB} MiB`,
+                  `PWA precache is ${(totalBytes / 1024 / 1024).toFixed(2)} MiB; limit is ${MAX_PRECACHE_BYTES / 1024 / 1024} MiB`,
                 );
               }
               if (manifest.length > MAX_PRECACHE_FILES) {

@@ -10,10 +10,11 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
-// ShutdownDrainTimeout is how long the gameserver lets in-flight requests
+// ShutdownDrainTimeout is how long the server lets in-flight requests
 // finish after SIGTERM. Every route budget below stays under it, with a few
-// seconds to write the answer; app Close and the Sentry flush follow it inside
-// Railway's drainingSeconds (cmd/gameserver TestShutdownBudgetFitsRailwayDrain).
+// seconds to write the answer; the relay stop, app Close and the Sentry flush
+// follow it inside Railway's drainingSeconds (cmd/server
+// TestShutdownBudgetFitsRailwayDrain).
 const ShutdownDrainTimeout = 79 * time.Second
 
 const (
@@ -77,6 +78,10 @@ const (
 	// 10 s default a slow Twilio answered after the route gave up: the SMS was
 	// sent and counted against the budget, but the challenge was cancelled.
 	otpRouteTimeout = 30 * time.Second
+	// mcpSyncRouteTimeout covers connecting to a member's external MCP server and
+	// listing its tools, on that client's 20 s timeout. On the 10 s default a
+	// server slow enough to need more could be added but never synced again.
+	mcpSyncRouteTimeout = 30 * time.Second
 	// maxDeclaredBudget caps a path-family budget a subsystem declares
 	// (httproute.Budget; the embedded Jobs runtime's routes and notification
 	// streams), keeping every declared route inside the shutdown drain.
@@ -194,6 +199,14 @@ func isOTPRoute(r *http.Request) bool {
 		(r.URL.Path == "/api/auth/otp/start" || r.URL.Path == "/api/auth/otp/verify")
 }
 
+// isMCPSyncRoute is the per-server routes that call the external MCP server:
+// a sync, and an edit, which syncs when it changes the connection.
+func isMCPSyncRoute(r *http.Request) bool {
+	server, ok := strings.CutPrefix(r.URL.Path, "/api/mcp/servers/")
+	return ok && server != "" &&
+		(r.Method == http.MethodPatch || r.Method == http.MethodPost && strings.HasSuffix(server, "/sync"))
+}
+
 // isMailRoute is the routes that send their mail synchronously: the operator
 // support reply, a resent activation link and a console-sent password reset.
 func isMailRoute(r *http.Request) bool {
@@ -251,6 +264,9 @@ func (p routePolicy) aiRouteTimeout(next http.Handler) http.Handler {
 		}
 		if isMailRoute(r) {
 			return mailRouteTimeout
+		}
+		if isMCPSyncRoute(r) {
+			return mcpSyncRouteTimeout
 		}
 		if isAIKeyRoute(r) {
 			return aiKeyRouteTimeout

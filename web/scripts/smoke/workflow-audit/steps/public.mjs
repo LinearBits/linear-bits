@@ -2,9 +2,9 @@
  * Everything a signed-out visitor can reach, including the failure paths.
  *
  * The value here is in what must NOT happen: a wrong password must not mint a
- * session, `forgot-password` must not confirm whether an address exists, and
- * saving a timed assessment must require an account even when starting one
- * is free. It needs no identities because the point is the absence of one.
+ * session, `forgot-password` must not confirm whether an address exists,
+ * starting a timed assessment must require Pro, and saving one must require an
+ * account. It needs no identities because the point is the absence of one.
  */
 export const step = {
   id: 'public',
@@ -50,7 +50,7 @@ async function verifyPublicWorkflows({
   });
   await apiRequest('public', '/api/learning/premium-operations/timed-assessments/authorize', {
     method: 'POST',
-    expected: 200,
+    expected: 402,
   });
   await apiRequest('public', '/api/learning/premium-operations/timed-assessments/grade', {
     method: 'POST',

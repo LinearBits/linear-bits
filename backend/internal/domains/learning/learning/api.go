@@ -217,6 +217,8 @@ type Handler struct {
 	activityDays ActivityDayStore
 	// Sends the "you are out of tokens" notice; nil disables it. See wallet_mail.go.
 	walletMailer WalletMailer
+	// notifications tracks wallet mail sent after the response.
+	notifications sync.WaitGroup
 }
 
 // SetFeatureGate installs the global operator kill-switch layer. Billing

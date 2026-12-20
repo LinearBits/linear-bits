@@ -56,6 +56,8 @@ type BookingChangedPayload struct {
 	EventTypeID        string
 	Action             string // "created", "canceled", "rescheduled"
 	InterviewSessionID string
+	// ChangeID names this change; a redelivered event carries the same one.
+	ChangeID string
 }
 
 // TicketRepliedPayload describes a reply posted to a unified support/feedback ticket.

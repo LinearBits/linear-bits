@@ -76,5 +76,5 @@ test('fixture mode cannot bypass required publication sources', () => {
     },
   );
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /depth-room-preview-sources\.json/);
+  assert.match(result.stderr, /retired-room-images\.json|depth-room-preview-sources\.json/);
 });

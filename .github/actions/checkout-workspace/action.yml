@@ -31,42 +31,42 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-courses
         ref: ${{ fromJSON(inputs.revisions)['linear-courses'] }}
         path: linear-courses
         ssh-key: ${{ inputs.courses-key }}
         persist-credentials: false
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-encyclopedia
         ref: ${{ fromJSON(inputs.revisions)['linear-encyclopedia'] }}
         path: linear-encyclopedia
         ssh-key: ${{ inputs.encyclopedia-key }}
         persist-credentials: false
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-erp
         ref: ${{ fromJSON(inputs.revisions)['linear-erp'] }}
         path: linear-erp
         ssh-key: ${{ inputs.erp-key }}
         persist-credentials: false
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-job
         ref: ${{ fromJSON(inputs.revisions)['linear-job'] }}
         path: linear-job
         ssh-key: ${{ inputs.jobs-key }}
         persist-credentials: false
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-browser-extension
         ref: ${{ fromJSON(inputs.revisions)['linear-browser-extension'] }}
         path: linear-browser-extension
         ssh-key: ${{ inputs.browser-extension-key }}
         persist-credentials: false
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-memory-language
         ref: ${{ fromJSON(inputs.revisions)['linear-memory-language'] }}

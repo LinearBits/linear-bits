@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/mail"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -26,6 +27,16 @@ const notifyTimeout = 30 * time.Second
 type Handler struct {
 	notifier Notifier
 	store    LeadStore
+	// notifications tracks alerts sent after the response.
+	notifications sync.WaitGroup
+}
+
+// WaitNotifications blocks until every contact alert started so far has been
+// handed to the provider. Shutdown calls it under its drain budget.
+func (h *Handler) WaitNotifications() {
+	if h != nil {
+		h.notifications.Wait()
+	}
 }
 
 // NewHandler constructs a company Handler. notifier must be non-nil.
@@ -134,7 +145,7 @@ func (h *Handler) handleContact(w http.ResponseWriter, r *http.Request) {
 	// no stored copy the mail is the record, and its outcome decides the reply.
 	if h.store != nil && persistErr == nil {
 		ctx := context.WithoutCancel(r.Context())
-		safe.Go(ctx, "company.contact_notify", func(ctx context.Context) {
+		safe.GoWG(ctx, &h.notifications, "company.contact_notify", func(ctx context.Context) {
 			ctx, cancel := context.WithTimeout(ctx, notifyTimeout)
 			defer cancel()
 			if err := h.notifier.Notify(ctx, msg); err != nil {

@@ -11,7 +11,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -150,17 +149,16 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 		telemetry.Event(r.Context(), "auth.signup", "outcome", "merged", "method", "password", "profileId", sess.ProfileID)
 	} else {
 		telemetry.Event(r.Context(), "auth.signup", "outcome", "success", "method", "password", "profileId", sess.ProfileID)
-		detached := context.WithoutCancel(r.Context())
-		safe.Go(detached, "auth.signup.welcome_email", func(ctx context.Context) {
+		s.notifyInBackground(r.Context(), "auth.signup.welcome_email", func(ctx context.Context) {
 			s.sendWelcomeEmail(ctx, email, displayName)
 		})
-		safe.Go(detached, "auth.signup.onboarding_drip", func(ctx context.Context) {
+		s.notifyInBackground(r.Context(), "auth.signup.onboarding_drip", func(ctx context.Context) {
 			s.startOnboardingDrip(ctx, sess.ProfileID)
 		})
 		// Password sign-up is the only path where the address is self-asserted;
 		// OAuth and phone already proved it, so only this one has to ask.
 		prof := sess.Profile
-		safe.Go(detached, "auth.signup.issue_activation", func(ctx context.Context) {
+		s.notifyInBackground(r.Context(), "auth.signup.issue_activation", func(ctx context.Context) {
 			s.issueActivation(ctx, &prof)
 		})
 	}

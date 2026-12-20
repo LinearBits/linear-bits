@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
 )
 
 func postMatch(h *Handler, body string) *httptest.ResponseRecorder {
@@ -294,12 +295,12 @@ func TestSubmitMatchCapsRatedResultsPerDay(t *testing.T) {
 	]}`
 	for i := 0; i < matchResultsPerDay; i++ {
 		// A fresh hourly bucket stands in for the hours a day of play spans.
-		h.matchLimit = newProfileLimiter(matchSubmitsPerHour, time.Hour)
+		h.matchLimit = ratelimit.NewKeyed(matchSubmitsPerHour, time.Hour)
 		if rec := postMatch(h, body); rec.Code != http.StatusOK {
 			t.Fatalf("result %d: status = %d: %s", i, rec.Code, rec.Body.String())
 		}
 	}
-	h.matchLimit = newProfileLimiter(matchSubmitsPerHour, time.Hour)
+	h.matchLimit = ratelimit.NewKeyed(matchSubmitsPerHour, time.Hour)
 	rec := postMatch(h, body)
 	if rec.Code != http.StatusTooManyRequests || !strings.Contains(rec.Body.String(), "daily") {
 		t.Fatalf("result past the daily cap: status = %d body = %s", rec.Code, rec.Body.String())
@@ -316,7 +317,7 @@ func TestSubmitMatchCapsRatedResultsPerDay(t *testing.T) {
 			t.Fatalf("invalid mode: status = %d", rec.Code)
 		}
 	}
-	if other.dailyResults.entries["fresh"] != nil {
+	if other.dailyResults.Len() != 0 {
 		t.Fatal("an invalid submission spent the daily allowance")
 	}
 }

@@ -117,7 +117,7 @@ func (p routePolicy) maxBytes(next http.Handler) http.Handler {
 const defaultMaxRequestBodyBytes = 2 << 20
 
 // uploadBodyReadTimeout is how long a route that accepts a large body may take
-// to receive it. The server-wide ReadTimeout (cmd/gameserver) is short so a
+// to receive it. The server-wide ReadTimeout (cmd/server) is short so a
 // client trickling a small JSON body cannot hold a connection for minutes;
 // upload routes get this longer window back per request.
 const uploadBodyReadTimeout = 5 * time.Minute

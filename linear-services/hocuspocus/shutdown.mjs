@@ -1,6 +1,9 @@
 import { withTimeout } from './timeout.mjs';
 
-const DEFAULT_TOTAL_TIMEOUT_MS = 20_000;
+// Below the 13s the API leaves this process when its HTTP drain used all its time
+// (backend/cmd/server TestShutdownBudgetFitsRailwayDrain), so the phases end here
+// rather than in its SIGKILL.
+const DEFAULT_TOTAL_TIMEOUT_MS = 12_000;
 const DEFAULT_PHASE_TIMEOUT_MS = 8_000;
 
 export async function completeShutdown({

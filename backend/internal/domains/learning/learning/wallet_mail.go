@@ -62,6 +62,14 @@ type WalletMailer interface {
 // wiring, alongside SetEntitlementEngine.
 func (h *Handler) SetWalletMailer(m WalletMailer) { h.walletMailer = m }
 
+// WaitNotifications blocks until every wallet mail started so far has been
+// handed to the provider. Shutdown calls it under its drain budget.
+func (h *Handler) WaitNotifications() {
+	if h != nil {
+		h.notifications.Wait()
+	}
+}
+
 // notifyIfWalletJustEmptied sends the notice exactly once per exhaustion.
 // Called from the two spend handlers (unlock and run-token) after a
 // successful, non-replayed debit. Fire-and-forget on its own goroutine so a
@@ -81,7 +89,7 @@ func (h *Handler) notifyIfWalletJustEmptied(
 		return
 	}
 	pid, displayName := p.ID, p.DisplayName
-	safe.Go(ctx, "learning.wallet_mail.empty", func(ctx context.Context) {
+	safe.GoWG(ctx, &h.notifications, "learning.wallet_mail.empty", func(ctx context.Context) {
 		h.sendWalletMail(ctx, h.sendWalletEmptyMail, pid, displayName, result)
 	})
 }
@@ -110,7 +118,7 @@ func (h *Handler) notifyIfWalletLow(
 		return
 	}
 	pid, displayName := p.ID, p.DisplayName
-	safe.Go(ctx, "learning.wallet_mail.low", func(ctx context.Context) {
+	safe.GoWG(ctx, &h.notifications, "learning.wallet_mail.low", func(ctx context.Context) {
 		h.sendWalletMail(ctx, h.sendWalletLowMail, pid, displayName, result)
 	})
 }

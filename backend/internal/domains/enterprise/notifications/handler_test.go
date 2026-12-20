@@ -316,3 +316,34 @@ func TestHandleListStrictModeScopeFiltering(t *testing.T) {
 		}
 	}
 }
+
+type dedupeKeyStore struct {
+	memStore
+	keys []string
+}
+
+func (s *dedupeKeyStore) Create(ctx context.Context, in CreateInput) (*Notification, bool, error) {
+	s.mu.Lock()
+	s.keys = append(s.keys, in.DedupeKey)
+	s.mu.Unlock()
+	return s.memStore.Create(ctx, in)
+}
+
+// The booking outbox announces a change again when settling its effect failed.
+// Keyed on the publish time, the second announcement was a second notification.
+func TestARedeliveredBookingChangeKeepsItsDedupeKey(t *testing.T) {
+	store := &dedupeKeyStore{}
+	bus := domainevents.New(domainevents.Options{Workers: 1})
+	NewHandler(store, stubAuth{}).Subscribe(bus)
+	for i, changeID := range []string{"calendly-1", "calendly-1", "calendly-2"} {
+		if i > 0 {
+			time.Sleep(1100 * time.Millisecond)
+		}
+		domainevents.Publish(bus, domainevents.BookingChanged, "p1",
+			domainevents.BookingChangedPayload{BookingID: "b1", Action: "rescheduled", ChangeID: changeID})
+	}
+	bus.Close(time.Second)
+	if len(store.keys) != 3 || store.keys[0] != store.keys[1] || store.keys[0] == store.keys[2] {
+		t.Fatalf("keys = %q; want the redelivery to match the first and the next change to differ", store.keys)
+	}
+}

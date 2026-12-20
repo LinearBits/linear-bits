@@ -22,8 +22,14 @@ func TryWithAdvisoryLock(acquireCtx context.Context, pool *pgxpool.Pool, key str
 		conn.Release()
 		return false, nil
 	}
-	defer CloseDetachedSession(conn.Hijack())
+	session := conn.Hijack()
+	defer CloseDetachedSession(session)
 	if err != nil {
+		return false, err
+	}
+	// The session sits idle while work runs. Under a pool's idle_session_timeout
+	// Postgres ended it mid-work, and the lock went to the next replica.
+	if _, err := session.Exec(acquireCtx, `set idle_session_timeout = 0`); err != nil {
 		return false, err
 	}
 	work()

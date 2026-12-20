@@ -40,9 +40,11 @@ export function ReactionLayer() {
   useEffect(() => {
     if (reduced) return;
     const fresh = reactions.filter((r) => !seen.current.has(r.id));
+    // The room's reactions are a short TTL window and an id never re-enters it,
+    // so remembering only the live ids keeps this set from growing all session.
+    seen.current = new Set(reactions.map((r) => r.id));
     if (fresh.length === 0) return;
     const additions = fresh.map((r) => {
-      seen.current.add(r.id);
       const h = hashString(r.id);
       return {
         key: r.id,

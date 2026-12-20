@@ -85,3 +85,36 @@ func TestFailedResetDeliveryOnlyRevokesItsOwnToken(t *testing.T) {
 		})
 	}
 }
+
+// The client has already been told the link is on its way, so shutdown waits
+// for the send instead of closing the database under it.
+func TestWaitNotificationsCoversAResetMailInFlight(t *testing.T) {
+	store := newMockAuthStore()
+	const email = "reset-drain@example.com"
+	store.byEmail[email] = &identitykit.Profile{ID: "reset-drain", Email: email}
+	store.hashes[email] = "existing-password-hash"
+	sending, release := make(chan struct{}), make(chan struct{})
+	h := &Handler{profiles: store, mail: mail.NewService(resetDeliverySender{send: func() error {
+		close(sending)
+		<-release
+		return nil
+	}}, mail.Config{From: "hello@example.com", AppBaseURL: "https://example.com"})}
+	t.Cleanup(func() { h.ensurePasswordResetLimiters().close() })
+	rec := httptest.NewRecorder()
+	h.handleForgotPassword(rec, httptest.NewRequest(http.MethodPost, "/api/auth/forgot-password", strings.NewReader(`{"email":"`+email+`"}`)))
+	<-sending
+
+	done := make(chan struct{})
+	go func() { h.WaitNotifications(); close(done) }()
+	select {
+	case <-done:
+		t.Fatal("WaitNotifications returned while the reset mail was still being sent")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(release)
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("WaitNotifications did not return after the send finished")
+	}
+}

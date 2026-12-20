@@ -60,7 +60,8 @@ pinned `Expanded` mode to `Expand on hover`; standard hubs honor the user's save
 The Tech Prep and Career rails are context-aware — showing only the active product's grouped links
 with a top `ProductSwitcher`, one compact `Jump to… ⌘K` command trigger, Learn's `Courses & tracks`
 disclosure collapsed by default, and Help & Support tucked into the bottom `?` footer popover. On
-phones, the same workspace navigation opens from the header.
+phones, the same workspace navigation opens from the header. Every rail row answers a two-key shortcut,
+`g` then its letter, shown in the row's tooltip and in the floating hint that `g` opens.
 
 ## Workspace layouts
 

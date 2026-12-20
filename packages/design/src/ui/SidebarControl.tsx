@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -514,10 +515,15 @@ export function SidebarControlMenu({
 export interface SidebarTooltipProps {
   /** Label shown in the floating right-side pill. */
   readonly label: string;
-  /** Optional keyboard shortcut hint (e.g. "⌘K" or "["). */
-  readonly shortcut?: string | undefined;
+  /** Keyboard shortcut hint: one chord ("⌘K") or a key sequence (`['G', 'H']` reads "G then H"). */
+  readonly shortcut?: string | readonly string[] | undefined;
   /** Only active when the sidebar is collapsed to its icon rail. */
   readonly enabled: boolean;
+  /**
+   * Also show the tooltip on an expanded sidebar after this hover delay (ms), to teach a
+   * shortcut without flashing while the pointer skims the list. Keyboard focus never shows it.
+   */
+  readonly expandedDelayMs?: number | undefined;
   readonly children: ReactNode;
 }
 
@@ -526,13 +532,25 @@ export interface SidebarTooltipProps {
  * Portalled to `document.body` so sidebar scroll clipping never hides it,
  * dismissible with Escape (WCAG 1.4.13), and renders zero overhead when expanded.
  */
-export function SidebarTooltip({ label, shortcut, enabled, children }: SidebarTooltipProps) {
+export function SidebarTooltip({
+  label,
+  shortcut,
+  enabled,
+  expandedDelayMs,
+  children,
+}: SidebarTooltipProps) {
   const [open, setOpen] = useState(false);
+  const delayRef = useRef<number | null>(null);
+  const delayed = !enabled && expandedDelayMs !== undefined;
+  const active = enabled || delayed;
+  const keys = typeof shortcut === 'string' ? [shortcut] : (shortcut ?? []);
   const [coords, setCoords] = useState<{ top: number; left?: number; right?: number } | null>(null);
   const wrapRef = useRef<HTMLSpanElement>(null);
 
   const measure = useCallback(() => {
-    const el = wrapRef.current;
+    const wrap = wrapRef.current;
+    // Expanded, the wrapper is `display: contents` and has no box of its own.
+    const el = enabled ? wrap : wrap?.firstElementChild;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const top = Math.max(8, Math.min(window.innerHeight - 36, rect.top + rect.height / 2));
@@ -544,16 +562,27 @@ export function SidebarTooltip({ label, shortcut, enabled, children }: SidebarTo
       const left = Math.min(window.innerWidth - 16, rect.right + 8);
       setCoords({ top, left });
     }
+  }, [enabled]);
+
+  const cancelDelay = useCallback(() => {
+    if (delayRef.current === null) return;
+    window.clearTimeout(delayRef.current);
+    delayRef.current = null;
   }, []);
 
-  useEffect(() => {
-    if (!enabled && open) setOpen(false);
-  }, [enabled, open]);
+  // Expanding or collapsing the sidebar moves the trigger, so the tooltip starts over.
+  useEffect(
+    () => () => {
+      cancelDelay();
+      setOpen(false);
+    },
+    [cancelDelay, enabled],
+  );
 
   useLayoutEffect(() => {
-    if (!open || !enabled) return;
+    if (!open || !active) return;
     measure();
-  }, [enabled, measure, open]);
+  }, [active, measure, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -568,10 +597,20 @@ export function SidebarTooltip({ label, shortcut, enabled, children }: SidebarTo
     measure();
     setOpen(true);
   };
-  const handleLeave = () => setOpen(false);
+  const handleDelayedEnter = () => {
+    cancelDelay();
+    delayRef.current = window.setTimeout(() => {
+      delayRef.current = null;
+      handleEnter();
+    }, expandedDelayMs);
+  };
+  const handleLeave = () => {
+    cancelDelay();
+    setOpen(false);
+  };
 
   const tip =
-    enabled && open && coords ? (
+    active && open && coords ? (
       <span
         role="tooltip"
         style={{
@@ -583,11 +622,14 @@ export function SidebarTooltip({ label, shortcut, enabled, children }: SidebarTo
         className="pointer-events-none fixed inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-edge bg-panel px-2 py-1 text-xs font-medium text-ink shadow-theme-md"
       >
         <span>{label}</span>
-        {shortcut && (
-          <kbd className="rounded border border-edge bg-panel2 px-1 py-px font-mono text-[10px] text-ink3">
-            {shortcut}
-          </kbd>
-        )}
+        {keys.map((key, index) => (
+          <Fragment key={`${index}:${key}`}>
+            {index > 0 && <span className="text-[10px] font-normal text-ink3">then</span>}
+            <kbd className="rounded border border-edge bg-panel2 px-1 py-px font-mono text-[10px] text-ink3">
+              {key}
+            </kbd>
+          </Fragment>
+        ))}
       </span>
     ) : null;
 
@@ -597,8 +639,9 @@ export function SidebarTooltip({ label, shortcut, enabled, children }: SidebarTo
     <span
       ref={wrapRef}
       className={enabled ? 'flex w-full justify-center' : 'contents'}
-      onMouseEnter={enabled ? handleEnter : undefined}
-      onMouseLeave={enabled ? handleLeave : undefined}
+      onMouseEnter={enabled ? handleEnter : delayed ? handleDelayedEnter : undefined}
+      onMouseLeave={active ? handleLeave : undefined}
+      onMouseDown={delayed ? handleLeave : undefined}
       onFocus={enabled ? handleEnter : undefined}
       onBlur={enabled ? handleLeave : undefined}
     >

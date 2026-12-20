@@ -113,7 +113,6 @@
     "lib/telemetry/crashReporter.ts": 4,
     "lib/utils/useReducedMotion.ts": 2,
     "lib/utils/webAudio.ts": 2,
-    "platform/api/calendlyApi.ts": 1,
     "platform/api/catalogFreshness.ts": 1,
     "platform/api/contentApi.ts": 7,
     "platform/api/contentBodyCache.ts": 11,

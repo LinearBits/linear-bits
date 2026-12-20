@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/mail"
@@ -321,4 +322,30 @@ func TestHandleContactStoresAMessageCarryingNUL(t *testing.T) {
 	if lead.Message != "Hello there" || lead.Topic != "sa les" {
 		t.Fatalf("stored lead message=%q topic=%q", lead.Message, lead.Topic)
 	}
+}
+
+type blockingNotifier struct{ started, release chan struct{} }
+
+func (n blockingNotifier) Notify(context.Context, ContactMessage) error {
+	close(n.started)
+	<-n.release
+	return nil
+}
+
+func TestWaitNotificationsCoversAContactAlertInFlight(t *testing.T) {
+	n := blockingNotifier{started: make(chan struct{}), release: make(chan struct{})}
+	h := NewHandler(n, stubStore{})
+	h.handleContact(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/api/company/contact",
+		strings.NewReader(`{"name":"Ada","email":"ada@example.com","message":"Hello there"}`)))
+	<-n.started
+
+	done := make(chan struct{})
+	go func() { h.WaitNotifications(); close(done) }()
+	select {
+	case <-done:
+		t.Fatal("WaitNotifications returned while the alert was still being sent")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(n.release)
+	<-done
 }

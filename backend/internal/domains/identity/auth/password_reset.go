@@ -14,7 +14,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/mail"
-	"github.com/LinearBits/linear-bits/shared/safe"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -160,7 +159,7 @@ func (s *Handler) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(p.DisplayName)
 	// Sent off the request so the provider round trip does not make a
 	// registered address answer measurably slower than an unknown one.
-	safe.Go(context.WithoutCancel(r.Context()), "auth.password_reset.send", func(ctx context.Context) {
+	s.notifyInBackground(r.Context(), "auth.password_reset.send", func(ctx context.Context) {
 		s.sendPasswordReset(ctx, p.ID, resetToken.ID, email, mail.PasswordResetData{
 			ResetURL:  resetURL,
 			UserName:  name,

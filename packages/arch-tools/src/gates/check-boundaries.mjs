@@ -2,8 +2,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { walkFiles } from '../lib/walkFiles.mjs';
 
-const IMPORT_RE =
-  /(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)|\bimport\s*['"]([^'"]+)['"]/g;
+export const IMPORT_RE =
+  /(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\((?:\s|\/\*[\s\S]*?\*\/|\/\/.*)*['"]([^'"]+)['"]\s*,?\s*\)|\bimport\s*['"]([^'"]+)['"]/g;
 const IS_TEST = /(?:\.test\.|\.spec\.|(?:^|\/)__tests__\/)/;
 
 export function runBoundariesGate({

@@ -16,7 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 const (
@@ -438,12 +437,11 @@ func (s *Handler) welcomeCreatedAccount(ctx context.Context, p *identitykit.Prof
 	if !created || p == nil || strings.TrimSpace(p.Email) == "" {
 		return
 	}
-	detached := context.WithoutCancel(ctx)
 	email, displayName, profileID := p.Email, p.DisplayName, p.ID
-	safe.Go(detached, "auth.provider.welcome_email", func(ctx context.Context) {
+	s.notifyInBackground(ctx, "auth.provider.welcome_email", func(ctx context.Context) {
 		s.sendWelcomeEmail(ctx, email, displayName)
 	})
-	safe.Go(detached, "auth.provider.onboarding_drip", func(ctx context.Context) {
+	s.notifyInBackground(ctx, "auth.provider.onboarding_drip", func(ctx context.Context) {
 		s.startOnboardingDrip(ctx, profileID)
 	})
 }

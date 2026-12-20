@@ -416,11 +416,7 @@ export function AppFrame() {
     (route === 'home' && !onLandingAlias) || route === 'company' || erpPublicPage || jobsPublicPage;
   const MainRegion = usesLandingShell ? 'div' : 'main';
   const hiddenSidebarSurface = useHiddenSidebarSurface(route, problemFocused);
-  // The Learn side navigates from the header pills (Courses, Memory, Practice,
-  // Mastery) alone; the workspace rail belongs to Jobs, ERP, and the admin console.
-  const learnHeaderNavOnly = productMode === 'learn' && !isAdminRoute;
   const showUnifiedErpRail =
-    !learnHeaderNavOnly &&
     entry != null &&
     entry.chrome !== 'none' &&
     isUnifiedErpRailSurface(route, canvasVariant, cmsSlug) &&

@@ -196,24 +196,9 @@ const BASE = '/api/calendly';
  * Owner event-type list. Returns `null` on transport/auth failure so callers can
  * show an error instead of a false "no links yet" empty state.
  */
-// Share only an in-flight request. A resolved list must not live forever: event
-// types can also change in another tab, device, or the admin console.
-let eventTypesRequest: Promise<CalendlyEventType[] | null> | null = null;
-
-/** Drop the cached event-type list so the next `listEventTypes()` issues a fresh GET. */
-export function invalidateEventTypes(): void {
-  eventTypesRequest = null;
-}
-
-export function listEventTypes(): Promise<CalendlyEventType[] | null> {
-  if (eventTypesRequest) return eventTypesRequest;
-  const request = platformFetchResult<{ eventTypes: CalendlyEventType[] }>(`${BASE}/event-types`)
-    .then((res) => (res.ok ? (res.data?.eventTypes ?? []) : null))
-    .finally(() => {
-      if (eventTypesRequest === request) eventTypesRequest = null;
-    });
-  eventTypesRequest = request;
-  return request;
+export async function listEventTypes(): Promise<CalendlyEventType[] | null> {
+  const res = await platformFetchResult<{ eventTypes: CalendlyEventType[] }>(`${BASE}/event-types`);
+  return res.ok ? (res.data?.eventTypes ?? []) : null;
 }
 
 /**
@@ -245,7 +230,6 @@ export async function createEventType(
     method: 'POST',
     body: JSON.stringify(input),
   });
-  invalidateEventTypes();
   if (!res.ok) {
     if (res.usageLimit) throw new BookingLinkLimitError(res.usageLimit);
     return null;
@@ -264,7 +248,6 @@ export async function updateEventType(
       body: JSON.stringify(patch),
     },
   );
-  invalidateEventTypes();
   return res?.eventType ?? null;
 }
 
@@ -275,7 +258,6 @@ export async function deleteEventType(id: string): Promise<boolean> {
       method: 'DELETE',
     },
   );
-  invalidateEventTypes();
   return Boolean(res?.deleted);
 }
 
@@ -284,7 +266,6 @@ export async function rotateEventTypeToken(id: string): Promise<CalendlyEventTyp
     `${BASE}/event-types/${encodeURIComponent(id)}/rotate-token`,
     { method: 'POST' },
   );
-  invalidateEventTypes();
   return res?.eventType ?? null;
 }
 

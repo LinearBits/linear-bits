@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, beforeEach } from 'vitest';
+import { publishAccountSession, resetAccountSessionForTests } from '@/lib/session/accountSession';
+import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import {
   clearPendingProblemDrop,
   consumePendingProblemDrop,
@@ -14,6 +16,21 @@ import {
 describe('pendingProblemDrop', () => {
   beforeEach(() => {
     clearPendingProblemDrop();
+  });
+
+  it('forgets a pinned card at sign-out, in memory and in sessionStorage', () => {
+    setPendingCanvasAddition({ kind: 'article', id: 'two-pointers', title: 'Private' });
+    announceAccountStateCleared();
+    expect(peekPendingCanvasAddition()).toBeNull();
+    expect(sessionStorage.getItem('linear:pending_canvas_addition')).toBeNull();
+  });
+
+  it('carries a guest’s pinned card into the account that signs in', () => {
+    publishAccountSession({ id: 'guest-1', anonymous: true });
+    setPendingCanvasAddition({ kind: 'article', id: 'two-pointers' });
+    publishAccountSession({ id: 'ada', anonymous: false });
+    expect(peekPendingCanvasAddition()?.id).toBe('two-pointers');
+    resetAccountSessionForTests();
   });
 
   it('stores and consumes a drop for the matching item id', () => {

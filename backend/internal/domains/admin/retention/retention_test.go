@@ -166,6 +166,23 @@ func TestFinishedBookingNoticesAgeOut(t *testing.T) {
 	}
 }
 
+// Another domain's target is swept with the sign-in token window.
+func TestOwnedTargetsAreSweptWithTheTokenWindow(t *testing.T) {
+	var cutoff time.Time
+	purge := func(_ context.Context, _ *database.DB, c time.Time, _ int) (int64, error) {
+		cutoff = c
+		return 0, nil
+	}
+	s := NewSweeperWithAlerts(&database.DB{}, nil, nil, AuthTokenTarget("owned", purge))
+	s.targets = s.targets[len(s.targets)-1:]
+	now := time.Now()
+	s.now = func() time.Time { return now }
+	s.Pass(context.Background())
+	if want := now.Add(-defaultAuthTokenDays * 24 * time.Hour); !cutoff.Equal(want) {
+		t.Fatalf("cutoff = %v, want %v", cutoff, want)
+	}
+}
+
 // Contact-form leads were kept forever, and erasure keyed on a profile never
 // reaches them; they now age out after a year unless configured otherwise.
 func TestContactLeadsAgeOut(t *testing.T) {

@@ -127,18 +127,12 @@ type Service struct {
 const WorkerDrainTimeout = 5 * time.Second
 
 // ERPCloseTimeout bounds how long Close waits for the embedded ERP runtime
-// (background jobs, modules, Redis, and DB pools) to shut down cleanly. It runs
-// concurrently with WorkerDrainTimeout and must not exceed it so CloseTimeout
-// stays within Railway's drainingSeconds budget.
-const ERPCloseTimeout = WorkerDrainTimeout
+// (background jobs, modules, Redis, and DB pools) to shut down cleanly. It
+// follows the worker drain, because workers may still call the ERP.
+const ERPCloseTimeout = 5 * time.Second
 
-// CloseTimeout is the longest Close can take: the bounded waits it runs one
-// after another. Close runs after the gameserver's HTTP drain, and the two
-// together must fit Railway's drainingSeconds (TestShutdownBudgetFitsRailwayDrain).
-const CloseTimeout = WorkerDrainTimeout +
-	clienterror.ReporterCloseTimeout +
-	EventDrainTimeout + domainevents.CancelGrace +
-	admin.TelemetryLogDrainTimeout
+// collabCloseTimeout bounds how long Close waits for relay re-checks in flight.
+const collabCloseTimeout = 2 * time.Second
 
 // Open connects optional Postgres persistence, domain subsystems, and
 // registered /api/ext/* modules.
@@ -528,8 +522,21 @@ func (s *Service) PingDatabase(ctx context.Context) error {
 	return nil
 }
 
-// Close shuts down database, background loops, event bus, and module resources.
-func (s *Service) Close() {
+// Close is Shutdown with every step given its full timeout.
+func (s *Service) Close() { s.Shutdown(context.Background()) }
+
+// timeWithin is limit, or the time ctx has left when that is less.
+func timeWithin(ctx context.Context, limit time.Duration) time.Duration {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return limit
+	}
+	return max(0, min(limit, time.Until(deadline)))
+}
+
+// Shutdown stops background loops, the event bus, modules and the database.
+// Each step takes its own timeout or the time ctx has left, whichever is less.
+func (s *Service) Shutdown(ctx context.Context) {
 	if s == nil {
 		return
 	}
@@ -538,16 +545,16 @@ func (s *Service) Close() {
 	}
 	// Drain queued domain events before closing the embedded ERP runtime and DB
 	// pools so subscribers complete against live dependencies.
-	s.events.Close(EventDrainTimeout)
-	s.waitForWorkers(WorkerDrainTimeout)
+	s.events.Close(timeWithin(ctx, EventDrainTimeout))
+	s.waitForWorkers(timeWithin(ctx, WorkerDrainTimeout))
 	if s.erp.Mounted() {
-		erpCtx, erpCancel := context.WithTimeout(context.Background(), ERPCloseTimeout)
+		erpCtx, erpCancel := context.WithTimeout(ctx, ERPCloseTimeout)
 		_ = s.erp.Close(erpCtx)
 		erpCancel()
 	}
 	billing.ClearDefaultEngineIf(s.entEngine)
 	if s.collab != nil {
-		collabCtx, collabCancel := context.WithTimeout(context.Background(), 2*time.Second)
+		collabCtx, collabCancel := context.WithTimeout(ctx, collabCloseTimeout)
 		s.collab.Close(collabCtx)
 		collabCancel()
 	}
@@ -563,7 +570,7 @@ func (s *Service) Close() {
 	}
 	closeModules(s.modules)
 	if s.platform != nil {
-		s.platform.CloseTelemetryLogs(admin.TelemetryLogDrainTimeout)
+		s.platform.CloseTelemetryLogs(timeWithin(ctx, admin.TelemetryLogDrainTimeout))
 	}
 	s.jobsPrivacy.Close()
 	if s.db != nil {

@@ -11,6 +11,7 @@ import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import type { PlansRepository } from './data/planRepository';
 import { isPrepPlanArchived, type PrepPlan, type PrepPlanSummary } from './data/prepPlansApi';
 import {
+  FREE_PRACTICE_TEMPLATE_ID,
   findPlanIdFromTemplate,
   isFreePracticeTemplate,
   resolvableTemplateItemIds,

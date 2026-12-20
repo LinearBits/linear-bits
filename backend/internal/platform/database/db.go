@@ -48,11 +48,12 @@ const (
 	poolConnectTimeout = 5 * time.Second
 	// idleInTransactionSessionTimeout and idleSessionTimeout together stop an
 	// abandoned connection from wedging a session advisory lock forever
-	// (WithCheckpointGradeLock, the content-embedding worker lock in
-	// internal/learning) instead of eventually releasing it:
-	//   - Both locks are taken on a raw acquired connection via a plain
+	// (WithCheckpointGradeLock) instead of eventually releasing it. Worker
+	// locks, held for as long as a pass runs, turn idle_session_timeout off for
+	// their session (pgkit.TryWithAdvisoryLock):
+	//   - The lock is taken on a raw acquired connection via a plain
 	//     pg_advisory_lock/pg_try_advisory_lock statement — no transaction is
-	//     ever opened around them — so a connection wedged there is idle
+	//     ever opened around it — so a connection wedged there is idle
 	//     OUTSIDE a transaction. idle_in_transaction_session_timeout does NOT
 	//     fire for that case (it only watches sessions idle INSIDE an open
 	//     tx); idle_session_timeout (Postgres 14+) is the one that does.

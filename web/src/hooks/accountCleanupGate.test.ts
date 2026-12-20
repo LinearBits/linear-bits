@@ -2,6 +2,11 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  addToIdeaBoard,
+  IDEA_BOARD_INBOX_KEY,
+  takeIdeaBoardInbox,
+} from '@/lib/navigation/ideaBoardInbox';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { getDojoProgressStore } from '@/store/dojo/dojoProgress';
 import {
@@ -257,6 +262,19 @@ describe('accountCleanupGate', () => {
 
     expect(localStorage.getItem(STORAGE_KEYS.APP_TABS)).toBeNull();
     expect(sessionStorage.getItem(STORAGE_KEYS.APP_TABS)).toBeNull();
+  });
+
+  it('drops cards still waiting for an Ideas board, and never sets them aside', () => {
+    addToIdeaBoard({ kind: 'problem', id: 'two-sum' }, { open: false });
+    sessionStorage.setItem(STORAGE_KEYS.PENDING_CANVAS_ADDITION, '{"kind":"problem","id":"a"}');
+    localStorage.setItem(STORAGE_KEYS.LOCAL_LEARNING_OWNER, 'free-1');
+    expect(localStorage.getItem(IDEA_BOARD_INBOX_KEY)).not.toBeNull();
+
+    requestAccountCleanup({ accountId: 'free-1' });
+
+    expect(takeIdeaBoardInbox()).toEqual([]);
+    expect(localStorage.getItem(vaulted('free-1', IDEA_BOARD_INBOX_KEY))).toBeNull();
+    expect(sessionStorage.getItem(STORAGE_KEYS.PENDING_CANVAS_ADDITION)).toBeNull();
   });
 
   it('sets a Free account’s tagged learning data aside when no sync module is loaded', () => {

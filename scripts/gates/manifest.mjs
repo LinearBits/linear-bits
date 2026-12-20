@@ -61,6 +61,7 @@ export const GATES = [
   { id: 'realtime-test', tier: 'release', command: 'npm run test:realtime' },
   { id: 'linearbits-sdk-api-test', tier: 'release', command: 'npm run test:linearbits-sdk-api' },
   { id: 'animations-test', tier: 'release', command: 'npm run test:animations' },
+  { id: 'packages-test', tier: 'release', command: 'npm run test:packages' },
   {
     id: 'shared-lint',
     tier: 'release',

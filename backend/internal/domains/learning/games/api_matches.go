@@ -158,7 +158,7 @@ func (h *Handler) handleSubmitMatch(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusUnauthorized, "sign in required")
 		return
 	}
-	if h.matchLimit != nil && !h.matchLimit.allow(p.ID) {
+	if h.matchLimit != nil && !h.matchLimit.Allow(p.ID) {
 		w.Header().Set("Retry-After", "60")
 		httputil.WriteErr(w, http.StatusTooManyRequests, "too many match results")
 		return
@@ -243,7 +243,7 @@ func (h *Handler) handleSubmitMatch(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	if recent >= matchResultsPerDay || (h.dailyResults != nil && !h.dailyResults.allow(p.ID)) {
+	if recent >= matchResultsPerDay || (h.dailyResults != nil && !h.dailyResults.Allow(p.ID)) {
 		w.Header().Set("Retry-After", "3600")
 		httputil.WriteErr(w, http.StatusTooManyRequests, "daily match result limit reached")
 		return

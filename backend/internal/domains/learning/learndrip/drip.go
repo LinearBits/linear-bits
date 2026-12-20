@@ -311,13 +311,20 @@ func (w *Worker) withSendLock(ctx context.Context, fn func(context.Context)) (ra
 		// every replica's delivery for as long as the pool keeps it alive.
 		unlockCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if _, unlockErr := conn.Exec(unlockCtx,
-			`select pg_advisory_unlock(`+sendLockSQL+`)`,
-		); unlockErr != nil {
+		_, unlockErr := conn.Exec(unlockCtx, `select pg_advisory_unlock(`+sendLockSQL+`)`)
+		if unlockErr == nil {
+			_, unlockErr = conn.Exec(unlockCtx, `reset idle_session_timeout`)
+		}
+		if unlockErr != nil {
 			slog.Error("learndrip: advisory unlock failed; closing session", "error", unlockErr)
 			_ = conn.Conn().Close(unlockCtx)
 		}
 	}()
+	// This session sits idle while fn sends. The pool's idle_session_timeout
+	// ended it mid-pass, and the next replica mailed the same rows.
+	if _, err := conn.Exec(ctx, `set idle_session_timeout = 0`); err != nil {
+		return false, err
+	}
 	fn(ctx)
 	return true, nil
 }

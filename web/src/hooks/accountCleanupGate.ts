@@ -17,6 +17,7 @@ import {
   safeLocalStorage,
   safeSessionStorage,
 } from '@/lib/persistence/safeStorage';
+import { IDEA_BOARD_INBOX_KEY } from '@/lib/navigation/ideaBoardInbox';
 import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { announceStorageKey } from '@/store/persistence/announceStorageKey';
 import {
@@ -48,6 +49,8 @@ const ACCOUNT_LOCAL_KEYS: ReadonlySet<string> = new Set([
   STORAGE_KEYS.ASSESSMENTS,
   // A guest's checkpoint answers: replayed into the first account, never the next.
   STORAGE_KEYS.GUEST_CHECKPOINT_ANSWERS,
+  // "Add to board" requests still waiting for an Ideas board to open.
+  IDEA_BOARD_INBOX_KEY,
   STORAGE_KEYS.PREP_PLAN_ACTIVE,
   STORAGE_KEYS.REVIEW_SESSION,
   STORAGE_KEYS.PROBLEM_MEMORY_CARDS,
@@ -201,6 +204,7 @@ const ACCOUNT_SESSION_KEYS: ReadonlySet<string> = new Set([
   STORAGE_KEYS.APP_TABS,
   STORAGE_KEYS.INTERVIEW_GUEST_INVITE_TOKEN,
   STORAGE_KEYS.INTERVIEW_GUEST_INVITE_ROOM,
+  STORAGE_KEYS.PENDING_CANVAS_ADDITION,
   // Library searches, filters and the last-opened row name what this account looked at.
   STORAGE_KEYS.STUDIO_GALLERY_RECENT_QUERIES,
   STORAGE_KEYS.STUDIO_LIBRARY_VIEW,
@@ -239,6 +243,7 @@ const UNVAULTED_KEYS: ReadonlySet<string> = new Set([
   STORAGE_KEYS.LEARNER_PROBLEM_TAGS,
   STORAGE_KEYS.APP_TABS,
   STORAGE_KEYS.COMMAND_PALETTE_RECENTS,
+  IDEA_BOARD_INBOX_KEY,
   STORAGE_KEYS.LOCAL_LEARNING_OWNER,
   STORAGE_KEYS.PENDING_UNLOAD_FLUSHES,
 ]);

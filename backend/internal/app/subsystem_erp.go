@@ -25,7 +25,8 @@ import (
 // so every migrated database holds it. Activation policy (cfg.ERPEnabledMode):
 //   - "false": the runtime stays off (lean Learn-only mode / isolated tests).
 //   - "true":  boot errors fail Service.Open loudly.
-//   - "auto":  (default) boots when the ERP schema is present.
+//   - "auto":  (default) boots when the ERP schema is present; failing to find
+//     out fails Service.Open, so a slow database cannot turn the ERP off.
 //
 // When this boot migrated the database the ERP suite layout is reconciled
 // before the runtime starts.
@@ -68,7 +69,10 @@ func openERPSubsystem(
 		probeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		defer cancel()
 		var hasERP bool
-		if err := db.Pool().QueryRow(probeCtx, `SELECT to_regclass('tenants') IS NOT NULL`).Scan(&hasERP); err != nil || !hasERP {
+		if err := db.Pool().QueryRow(probeCtx, `SELECT to_regclass('tenants') IS NOT NULL`).Scan(&hasERP); err != nil {
+			return nil, false, fmt.Errorf("look for the ERP schema: %w", err)
+		}
+		if !hasERP {
 			slog.Info("erp subsystem not mounted: the database holds no ERP schema yet (apply the migrations, or set ERP_ENABLED=true to make this fatal)")
 			return nil, false, nil
 		}

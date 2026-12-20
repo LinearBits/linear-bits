@@ -1,5 +1,7 @@
 import { trimToNull } from '@/lib/utils/trimToNull';
 import { safeSessionStorage } from '@/lib/persistence/safeStorage';
+import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
+import { STORAGE_KEYS } from '@/store/storageKeys';
 
 export type CanvasAssetAdditionKind = 'problem' | 'scene' | 'animation' | 'article' | 'bundle';
 
@@ -18,7 +20,7 @@ export type PendingProblemDrop = {
   readonly position: Readonly<{ x: number; y: number }>;
 };
 
-const STORAGE_KEY = 'linear:pending_canvas_addition';
+const STORAGE_KEY = STORAGE_KEYS.PENDING_CANVAS_ADDITION;
 
 function readSessionStorage(): PendingCanvasAddition | null {
   const storage = safeSessionStorage();
@@ -110,6 +112,9 @@ export function clearPendingCanvasAddition(): void {
   pendingAddition = null;
   writeSessionStorage(null);
 }
+
+// Sign-out only: a guest's pinned card still carries into the account that signs in.
+onAccountStateCleared(clearPendingCanvasAddition);
 
 export function setPendingProblemDrop(
   itemId: string,

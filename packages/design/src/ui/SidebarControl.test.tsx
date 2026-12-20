@@ -193,4 +193,54 @@ describe('SidebarTooltip', () => {
     expect(screen.getByRole('button', { name: 'Home' })).toBe(btn);
     expect(document.activeElement).toBe(btn);
   });
+
+  it('spells out a key sequence, and waits before hinting on an expanded rail', () => {
+    vi.useFakeTimers();
+    function Demo({ collapsed }: { collapsed: boolean }) {
+      return (
+        <SidebarTooltip
+          label="Dashboard"
+          shortcut={['G', 'H']}
+          enabled={collapsed}
+          expandedDelayMs={1000}
+        >
+          <button type="button">Home</button>
+        </SidebarTooltip>
+      );
+    }
+
+    const view = render(<Demo collapsed={false} />);
+    const anchor = screen.getByRole('button', { name: 'Home' }).parentElement!;
+    fireEvent.mouseEnter(anchor);
+    act(() => vi.advanceTimersByTime(999));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByRole('tooltip').textContent).toMatch(/G\s*then\s*H/);
+
+    fireEvent.mouseLeave(anchor);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    view.rerender(<Demo collapsed />);
+    fireEvent.mouseEnter(anchor);
+    expect(screen.getByRole('tooltip').textContent).toContain('Dashboard');
+  });
+
+  it('cancels a pending hint when the row is pressed', () => {
+    vi.useFakeTimers();
+    render(
+      <SidebarTooltip
+        label="Dashboard"
+        shortcut={['G', 'H']}
+        enabled={false}
+        expandedDelayMs={1000}
+      >
+        <button type="button">Home</button>
+      </SidebarTooltip>,
+    );
+    const button = screen.getByRole('button', { name: 'Home' });
+    fireEvent.mouseEnter(button.parentElement!);
+    fireEvent.mouseDown(button);
+    act(() => vi.advanceTimersByTime(2000));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
 });

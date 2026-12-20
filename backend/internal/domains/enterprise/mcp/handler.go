@@ -6,12 +6,14 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -39,50 +41,28 @@ type ProfileResolver interface {
 	ProfileByID(ctx context.Context, profileID string) (*identitykit.Profile, error)
 }
 
+// rateWindow admits limit calls per key in any window. Windows differ between
+// keys, so each call prunes only its own key's hits.
 type rateWindow struct {
 	mu   sync.Mutex
-	seen map[string][]time.Time
+	hits *ratelimit.Table[*[]time.Time]
 }
 
+const rateWindowMaxKeys = 5000
+
 func newRateWindow() *rateWindow {
-	return &rateWindow{seen: map[string][]time.Time{}}
+	return &rateWindow{hits: ratelimit.NewTable[*[]time.Time](rateWindowMaxKeys)}
 }
 
 func (rw *rateWindow) allow(key string, limit int, window time.Duration, now time.Time) bool {
 	rw.mu.Lock()
 	defer rw.mu.Unlock()
-	if len(rw.seen) > 5000 {
-		for k, times := range rw.seen {
-			kept := times[:0]
-			for _, at := range times {
-				if now.Sub(at) < window {
-					kept = append(kept, at)
-				}
-			}
-			if len(kept) == 0 {
-				delete(rw.seen, k)
-			} else {
-				rw.seen[k] = kept
-			}
-		}
-		if len(rw.seen) > 5000 {
-			if _, exists := rw.seen[key]; !exists {
-				// Use a shared overflow bucket instead of clearing active limits globally.
-				key = "__overflow__"
-			}
-		}
-	}
-	recent := rw.seen[key][:0]
-	for _, at := range rw.seen[key] {
-		if now.Sub(at) < window {
-			recent = append(recent, at)
-		}
-	}
-	if len(recent) >= limit {
-		rw.seen[key] = recent
+	hits := rw.hits.Get(key, func() *[]time.Time { return new([]time.Time) })
+	*hits = slices.DeleteFunc(*hits, func(at time.Time) bool { return now.Sub(at) >= window })
+	if len(*hits) >= limit {
 		return false
 	}
-	rw.seen[key] = append(recent, now)
+	*hits = append(*hits, now)
 	return true
 }
 
@@ -270,7 +250,11 @@ func (h *Handler) handleMCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := h.profiles.ProfileByID(ctx, grant.ProfileID)
-	if err != nil || p == nil || p.ID != grant.ProfileID || p.IsAnonymous || p.AccountStatus == "suspended" {
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
+		return
+	}
+	if p == nil || p.ID != grant.ProfileID || p.IsAnonymous || p.AccountStatus == "suspended" {
 		httputil.WriteErr(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -47,6 +48,10 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	client, err := h.svc.resolveOAuthClient(ctx, clientID)
+	if err != nil && !errors.Is(err, errInvalidCIMD) {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "client verification temporarily unavailable")
+		return
+	}
 	if err != nil {
 		writeOAuthError(w, http.StatusUnauthorized, "invalid_client", "unable to verify client")
 		return
@@ -84,7 +89,12 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 			writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "account unavailable")
 			return
 		}
-		if member, err := h.profiles.ProfileByID(ctx, profileID); err != nil || member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
+		member, err := h.profiles.ProfileByID(ctx, profileID)
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
+			return
+		}
+		if member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
 			writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "account is inactive or suspended")
 			return
 		}

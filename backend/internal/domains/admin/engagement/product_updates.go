@@ -257,6 +257,12 @@ order by p.id limit 200`, cursor)
 			batch := make([]notificationemail.ResolvedEntry, 0, len(recipients))
 			for _, recipient := range recipients {
 				unsubscribe := apiBaseURL + "/api/learning-email/unsubscribe?token=" + url.QueryEscape(recipient.Token)
+				// One unreadable stored timezone would fail the whole page, and with
+				// it every later one. An immediate mail does not depend on it.
+				timezone := recipient.Timezone
+				if _, err := notificationemail.LoadLocation(timezone); err != nil {
+					timezone = "UTC"
+				}
 				body := c.Body + "\n\nStop product updates: " + unsubscribe + "\n"
 				batch = append(batch, notificationemail.ResolvedEntry{
 					Params: notificationemail.Params{
@@ -267,7 +273,7 @@ order by p.id limit 200`, cursor)
 					},
 					ToAddress: recipient.Email,
 					Cadence:   "immediate",
-					Timezone:  recipient.Timezone,
+					Timezone:  timezone,
 				})
 			}
 			if _, err = notificationemail.EnqueueResolvedBatch(ctx, h.db.Pool(), batch); err != nil {

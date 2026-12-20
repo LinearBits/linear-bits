@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
@@ -109,6 +110,7 @@ func openEngagementAndAdmin(
 	if mailSvc.Available() {
 		notifyPool, bypassErr := db.BypassPool(context.Background())
 		if bypassErr != nil || notifyPool == nil {
+			slog.Warn("notification mail runs without the RLS bypass pool; other tenants' rows stay queued", "error", bypassErr)
 			notifyPool = db.Pool()
 		}
 		notificationEmailWorker = notificationemail.NewWorker(notifyPool, mailSvc, reminders.Preferences{})

@@ -100,7 +100,7 @@ func (h *Handler) Subscribe(bus *domainevents.Bus) {
 				ProfileID:    e.ProfileID,
 				SourceModule: "bookings",
 				EventType:    "booking." + action,
-				DedupeKey:    fmt.Sprintf("booking.%s:%s:%d", action, e.Payload.BookingID, e.OccurredAt.Unix()),
+				DedupeKey:    fmt.Sprintf("booking.%s:%s:%s", action, e.Payload.BookingID, e.Payload.ChangeID),
 				Title:        title,
 				Message:      fmt.Sprintf("Your scheduled session (%s) was %s.", e.Payload.BookingID, action),
 				Type:         nType,

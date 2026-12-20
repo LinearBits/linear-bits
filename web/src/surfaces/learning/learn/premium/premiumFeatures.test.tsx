@@ -399,15 +399,24 @@ describe('usePremiumFeature', () => {
 
       for (const feature of [
         'dojo',
-        'games',
         'canvas',
         'memorization',
-        'debug_trace',
         'scheduling',
         PREMIUM_CONTENT,
-        EXTRA_SOLUTIONS,
       ] as const) {
         expect(renderHook(() => usePremiumFeature(feature)).result.current.allowed).toBe(true);
+      }
+      for (const feature of [
+        'games',
+        'debug_trace',
+        'plans',
+        'printable_packs',
+        'timed_assessments',
+        EXTRA_SOLUTIONS,
+      ] as const) {
+        expect(renderHook(() => usePremiumFeature(feature)).result.current.allowed, feature).toBe(
+          false,
+        );
       }
       expect(renderHook(() => usePremiumFeature('code_execution')).result.current.allowed).toBe(
         false,
