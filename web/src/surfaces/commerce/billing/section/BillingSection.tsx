@@ -5,7 +5,6 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CalendarClock, CreditCard, Loader2, XCircle } from 'lucide-react';
 import { BillingReturnMessage } from './BillingReturnMessage';
-import { CancelPlanDialog } from './CancelPlanDialog';
 import { cn } from '@/lib/utils/cn';
 import { replaceAppUrl } from '@/lib/navigation/appRoute';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
@@ -32,8 +31,8 @@ import {
   checkoutBlockedNotice,
 } from '../catalog/pricingCatalog';
 import { usePlanCheckout } from '../checkout/usePlanCheckout';
-import { CompanyCoverageNotice } from '../enterprise/CompanyCoverageNotice';
 import { PromoCodeField } from '../promo/PromoCodeField';
+import { LazyCancelPlanDialog, LazyCompanyCoverageNotice } from './billingSectionOverlays';
 import { useParkedPromoCode, usePromoCode } from '../promo/usePromoCode';
 import { isTrustedBillingRedirect } from '../checkout/billingRedirectUrl';
 import {
@@ -501,7 +500,7 @@ export function BillingSection({
           ) : null}
         </div>
       ) : null}
-      <CancelPlanDialog
+      <LazyCancelPlanDialog
         key={accountSession}
         open={cancelOpen}
         planName={planDisplayName(membershipPlanId, catalog)}
@@ -517,7 +516,7 @@ export function BillingSection({
           void refreshEntitlementsRef.current?.();
         }}
       />
-      <CompanyCoverageNotice
+      <LazyCompanyCoverageNotice
         signedIn={Boolean(userId && !profile?.is_anonymous)}
         covered={companyCovers}
         ownPlanRenews={!isStaff && cancelOffered(billingStatus) && !scheduledCancel}
