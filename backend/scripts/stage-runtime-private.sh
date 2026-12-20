@@ -12,6 +12,11 @@ book="$source_root/books/problem-memory-rooms.pdf.gz"
 if [ -f "$book" ]; then
   gzip -d -c "$book" > "$runtime_root/books/problem-memory-rooms.pdf"
 fi
+frequency="$source_root/company-interviews/frequency.json"
+if [ -f "$frequency" ]; then
+  mkdir -p "$runtime_root/company-interviews"
+  cp "$frequency" "$runtime_root/company-interviews/"
+fi
 if [ -d "$source_root/memory-language/review-2026-10-24" ]; then
   cp -R "$source_root/memory-language/review-2026-10-24" "$runtime_root/memory-language/"
 fi

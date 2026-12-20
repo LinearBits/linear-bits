@@ -16,6 +16,7 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { useProgressStats } from '@/store/persistence/progress';
 import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/learnProfile';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
 import { learningProfileWithEdit, normalizeLearningProfile } from './learningInsights';
 import './dashboard-command-center.css';
@@ -137,11 +138,11 @@ export function LocalLearningHub() {
       aria-labelledby="learning-dashboard-title"
       data-testid="local-learning-hub"
     >
-      <header className="learn-local__head">
-        <div className="min-w-0">
-          <h1 id="learning-dashboard-title" className="learn-local__title">
-            My learning
-          </h1>
+      <WorkspacePageHeader
+        variant="inline"
+        id="learning-dashboard-title"
+        title="My learning"
+        titleAccessory={
           <ul className="learn-local__telemetry" aria-label="Local progress summary">
             <li>
               <b>{localSummary.solved}</b> solved
@@ -156,27 +157,28 @@ export function LocalLearningHub() {
             )}
             <li>Saved on this device</li>
           </ul>
-        </div>
-
-        <div className="learn-local__goal" role="group" aria-label="Primary learning goal">
-          <button
-            type="button"
-            aria-pressed={goal === 'student'}
-            onClick={() => selectGoal('student')}
-            className="learn-local__goal-btn"
-          >
-            CS fundamentals
-          </button>
-          <button
-            type="button"
-            aria-pressed={goal === 'interview'}
-            onClick={() => selectGoal('interview')}
-            className="learn-local__goal-btn"
-          >
-            Interview prep
-          </button>
-        </div>
-      </header>
+        }
+        actions={
+          <div className="learn-local__goal" role="group" aria-label="Primary learning goal">
+            <button
+              type="button"
+              aria-pressed={goal === 'student'}
+              onClick={() => selectGoal('student')}
+              className="learn-local__goal-btn"
+            >
+              CS fundamentals
+            </button>
+            <button
+              type="button"
+              aria-pressed={goal === 'interview'}
+              onClick={() => selectGoal('interview')}
+              className="learn-local__goal-btn"
+            >
+              Interview prep
+            </button>
+          </div>
+        }
+      />
 
       <div className="learn-local__grid">
         <div className="learn-local__main">

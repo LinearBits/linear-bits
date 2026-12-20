@@ -223,8 +223,7 @@ describe('NotebookLessonView', () => {
 
   it('renders the full notebook dressing for a real java-micro lesson', () => {
     const lesson = packLessonById.get('java-micro-program-shape-output') as unknown as
-      | LessonDef
-      | undefined;
+      LessonDef | undefined;
     expect(lesson).toBeTruthy();
     const { container } = render(<NotebookLessonView {...realLessonProps(lesson!)} />);
     expectFullNotebookDressing(container);
@@ -232,8 +231,7 @@ describe('NotebookLessonView', () => {
 
   it('renders the full notebook dressing for a real python-micro lesson', () => {
     const lesson = packLessonById.get('python-micro-complete-script-output') as unknown as
-      | LessonDef
-      | undefined;
+      LessonDef | undefined;
     expect(lesson).toBeTruthy();
     const { container } = render(<NotebookLessonView {...realLessonProps(lesson!)} />);
     expectFullNotebookDressing(container);

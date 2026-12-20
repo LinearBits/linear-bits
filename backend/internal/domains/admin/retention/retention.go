@@ -33,6 +33,8 @@ const (
 	// problemCanvasRetentionDays matches problemcanvas.VersionRetentionDays (90d):
 	// the owner is promised a version stays readable for that long.
 	problemCanvasRetentionDays = 90
+	defaultMCPAuditDays        = 90
+	defaultMCPClientDays       = 180
 	// A guest session ends 30 days after it is issued; a shorter window could
 	// remove a guest whose cookie still works.
 	minGuestDays    = 31
@@ -103,8 +105,31 @@ func Targets(purgeGuests PurgeFunc) []Target {
 	return append(coreTargets(purgeGuests), jobsTargets()...)
 }
 
+// AuthTokenTarget sweeps another domain's expired credentials on the sign-in
+// token window. purge is the owner's own delete; internal/app passes it in.
+func AuthTokenTarget(name string, purge PurgeFunc) Target {
+	return Target{Name: name, Window: authTokenWindow(), Purge: purge}
+}
+
+// MCPAuditTarget sweeps the MCP call log after MCP_AUDIT_RETENTION_DAYS
+// (default 90, at least 7).
+func MCPAuditTarget(purge PurgeFunc) Target {
+	return Target{Name: "mcp_audit_logs", Window: days("MCP_AUDIT_RETENTION_DAYS", defaultMCPAuditDays, 7, 3_650), Purge: purge}
+}
+
+// MCPClientTarget sweeps registered MCP apps nobody is signed in to after
+// MCP_CLIENT_RETENTION_DAYS (default 180, at least 30). An app registers before
+// its user consents, so a short window could remove one mid-setup.
+func MCPClientTarget(purge PurgeFunc) Target {
+	return Target{Name: "mcp_oauth_clients", Window: days("MCP_CLIENT_RETENTION_DAYS", defaultMCPClientDays, 30, 3_650), Purge: purge}
+}
+
+func authTokenWindow() time.Duration {
+	return days("AUTH_TOKEN_RETENTION_DAYS", defaultAuthTokenDays, 7, 3_650)
+}
+
 func coreTargets(purgeGuests PurgeFunc) []Target {
-	tokenWindow := days("AUTH_TOKEN_RETENTION_DAYS", defaultAuthTokenDays, 7, 3_650)
+	tokenWindow := authTokenWindow()
 	outboxWindow := days("NOTIFICATION_OUTBOX_RETENTION_DAYS", defaultOutboxDays, 30, 3_650)
 	engagementWindow := days("PRODUCT_ENGAGEMENT_RETENTION_DAYS", defaultEngagementDays, 30, 365)
 	guestWindow := days("GUEST_PROFILE_RETENTION_DAYS", defaultGuestDays, minGuestDays, 3_650)
@@ -275,14 +300,15 @@ func NewSweeper(db *database.DB, purgeGuests PurgeFunc) *Sweeper {
 }
 
 // NewSweeperWithAlerts is NewSweeper paging through alert when a target's
-// backlog outgrows its cap. With a nil alert the backlog is only logged.
-func NewSweeperWithAlerts(db *database.DB, purgeGuests PurgeFunc, alert Alerter) *Sweeper {
+// backlog outgrows its cap. With a nil alert the backlog is only logged. owned
+// are targets whose tables belong to other domains.
+func NewSweeperWithAlerts(db *database.DB, purgeGuests PurgeFunc, alert Alerter, owned ...Target) *Sweeper {
 	if db == nil {
 		return nil
 	}
 	return &Sweeper{
 		exec:     postgres{db: db},
-		targets:  Targets(purgeGuests),
+		targets:  append(Targets(purgeGuests), owned...),
 		interval: time.Duration(envInt("RETENTION_SWEEP_INTERVAL_MINUTES", int(defaultInterval/time.Minute), 5, 10_080)) * time.Minute,
 		now:      time.Now,
 		pause:    sleep,

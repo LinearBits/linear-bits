@@ -131,8 +131,7 @@ export function ShapeSymbol({
   compact?: boolean;
 }) {
   const draw = SHAPE_DRAWINGS[shape.kind] as
-    | (typeof SHAPE_DRAWINGS)[MemorySceneShapeKind]
-    | undefined;
+    (typeof SHAPE_DRAWINGS)[MemorySceneShapeKind] | undefined;
   if (!draw) return null;
   return draw(
     {

@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone, playDojoBisect, playDojoFanfare } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -43,8 +41,7 @@ export function HashNeedleGameProvider({
   gameId = HASH_NEEDLE_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<NeedleLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -53,12 +50,9 @@ export function HashNeedleGameProvider({
     setMessage,
     setError,
     complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<NeedleState>(levelId, () => createState(level));
@@ -67,11 +61,6 @@ export function HashNeedleGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const attemptMove = useCallback(
     (move: NeedleMove) => {
@@ -128,42 +117,28 @@ export function HashNeedleGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    const lower = key.toLowerCase();
+    if (lower === 's' || key === 'ArrowRight') {
+      attemptMove('slide');
+    } else if (lower === 'v' || key === 'Enter') {
+      attemptMove('verify');
+    } else {
+      return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      const lower = key.toLowerCase();
-      if (lower === 's' || key === 'ArrowRight') {
-        attemptMove('slide');
-      } else if (lower === 'v' || key === 'Enter') {
-        attemptMove('verify');
-      } else if (key === 'Escape' || lower === 'r') {
-        resetLevel();
-      } else if (key === '[') {
-        stepLevel(-1);
-      } else if (key === ']') {
-        stepLevel(1);
-      } else {
-        handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [attemptMove, complete, handleCompleteKey, resetLevel, setShowIntro, stepLevel],
+  return (
+    <NeedleGame.Provider
+      value={{
+        ...shell,
+        state,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </NeedleGame.Provider>
   );
-
-  const value = useMemo<NeedleGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, resetLevel, handleKey],
-  );
-
-  return <NeedleGame.Provider value={value}>{children}</NeedleGame.Provider>;
 }

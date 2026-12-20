@@ -3,7 +3,7 @@ import { ArrowLeft, LayoutGrid, Users } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { readCurrentPage, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { isInterviewsSchedulingPath } from '@/lib/navigation/calendlyRoute';
 import { useCollabBridgeStore, type CollabHubTab } from '@/store/collab';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -47,6 +47,8 @@ export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = 
   useEffect(() => {
     if (embedded) return;
     const syncAndOpen = () => {
+      // Leaving for a board writes its URL first; reopening here would cover it.
+      if (readCurrentPage() !== 'interviews') return;
       const nextTab = resolveRouteHubTab();
       setTargetTab(nextTab);
       openHub(nextTab);
@@ -72,7 +74,7 @@ export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = 
   }
 
   return (
-    <main className="grid h-full place-items-center bg-bg px-4 py-10">
+    <div className="grid h-full place-items-center bg-bg px-4 py-10">
       <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-edge bg-panel p-6 text-center shadow-sm">
         <span
           className="grid size-11 place-items-center rounded-xl bg-accentbg text-accent"
@@ -106,6 +108,6 @@ export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = 
           Back to Learn
         </button>
       </div>
-    </main>
+    </div>
   );
 }

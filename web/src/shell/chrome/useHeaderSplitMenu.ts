@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -11,6 +12,7 @@ import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 
 const HOVER_OPEN_DELAY_MS = 80;
 const HOVER_CLOSE_DELAY_MS = 150;
+const HEADER_SPLIT_MENU_OPEN_EVENT = 'linearbits:header-split-menu-open';
 
 export function useHeaderSplitMenu(
   count: number,
@@ -49,6 +51,19 @@ export function useHeaderSplitMenu(
     openedByHoverRef.current = false;
     setOpen(false);
   }, [clearTimers]);
+
+  // Closes any other header menu on screen; a menu opens sooner than a hovered-off one closes.
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    window.dispatchEvent(new CustomEvent(HEADER_SPLIT_MENU_OPEN_EVENT, { detail: close }));
+    const handleOtherOpen = (event: Event) => {
+      if ((event as CustomEvent<() => void>).detail !== close) close();
+    };
+    window.addEventListener(HEADER_SPLIT_MENU_OPEN_EVENT, handleOtherOpen);
+    return () => {
+      window.removeEventListener(HEADER_SPLIT_MENU_OPEN_EVENT, handleOtherOpen);
+    };
+  }, [close, open]);
 
   const shellRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLButtonElement>(null);

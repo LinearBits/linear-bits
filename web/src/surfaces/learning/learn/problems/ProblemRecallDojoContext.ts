@@ -119,8 +119,8 @@ function dojoLockedHint(
   if (ask === 'token' && offer.cost !== null) {
     return `Opens this ${noun} for ${tokenCount(offer.cost)} — ${offer.balance} left`;
   }
-  // The dojo itself is free; only its problem's lock holds it. Tokens are
-  // retired (migration 270), so the plan ask names no balance or allowance.
+  // Tokens are retired (migration 270), so the plan ask names no balance or
+  // allowance.
   return `${planLabel} opens this ${noun}`;
 }
 

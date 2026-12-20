@@ -10,7 +10,6 @@
   max-height: 58vh;
   margin: 0 auto;
   user-select: none;
-  filter: drop-shadow(0 0 20px rgba(0, 240, 255, 0.05));
 }
 
 /* Edges / Fiber-optic lines */
@@ -21,14 +20,12 @@
 .signal-board__edge--on-path {
   stroke: var(--accent);
   stroke-width: 3.5px;
-  filter: drop-shadow(0 0 6px var(--accent));
   stroke-linecap: round;
 }
 
 .signal-board__edge--relaxing {
   stroke: var(--good);
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 5px var(--good));
   animation: signalEdgeRelax 0.8s ease-out;
 }
 
@@ -61,7 +58,6 @@
 .signal-board__node:focus-visible .signal-board__node-shape {
   stroke: var(--accent);
   stroke-width: 3px;
-  filter: drop-shadow(0 0 10px var(--accent));
 }
 
 .signal-board__node-shape {
@@ -78,21 +74,18 @@
   fill: var(--panel);
   stroke: var(--accent);
   stroke-width: 2px;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 45%, transparent));
 }
 
 .signal-board__node-shape--improved {
   fill: color-mix(in srgb, var(--good) 20%, var(--panel));
   stroke: var(--good);
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--good) 60%, transparent));
 }
 
 .signal-board__node-shape--settled {
   fill: var(--accent);
   stroke: var(--accent);
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 70%, transparent));
 }
 
 .signal-board__node-pulse {

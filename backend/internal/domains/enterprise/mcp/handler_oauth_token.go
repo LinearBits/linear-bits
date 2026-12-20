@@ -1,9 +1,11 @@
 package mcp
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -47,6 +49,10 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	client, err := h.svc.resolveOAuthClient(ctx, clientID)
+	if err != nil && !errors.Is(err, errInvalidCIMD) {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "client verification temporarily unavailable")
+		return
+	}
 	if err != nil {
 		writeOAuthError(w, http.StatusUnauthorized, "invalid_client", "unable to verify client")
 		return
@@ -84,7 +90,12 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 			writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "account unavailable")
 			return
 		}
-		if member, err := h.profiles.ProfileByID(ctx, profileID); err != nil || member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
+		member, err := h.profiles.ProfileByID(ctx, profileID)
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
+			return
+		}
+		if member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
 			writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "account is inactive or suspended")
 			return
 		}
@@ -193,6 +204,10 @@ func (h *Handler) handleOAuthRevoke(w http.ResponseWriter, r *http.Request) {
 	}
 	if clientID != "" {
 		client, err := h.svc.resolveOAuthClient(ctx, clientID)
+		if err != nil && !errors.Is(err, errInvalidCIMD) {
+			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "client verification temporarily unavailable")
+			return
+		}
 		if err != nil || client == nil {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -210,34 +225,58 @@ func (h *Handler) handleOAuthRevoke(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	tokHash := hashSecret(token)
-	if grant, err := h.svc.store.LookupAccessToken(ctx, tokHash); err == nil && grant != nil {
-		if clientID != "" && grant.ClientID != clientID {
-			w.WriteHeader(http.StatusOK)
-			return
-		}
-		if clientID == "" {
-			if owner, oErr := h.svc.resolveOAuthClient(ctx, grant.ClientID); oErr != nil || (owner != nil && isConfidentialAuthMethod(owner.TokenEndpointAuthMethod)) {
-				w.WriteHeader(http.StatusOK)
-				return
-			}
-		}
-		_, _ = h.svc.store.RevokeConnectedApp(ctx, grant.ProfileID, grant.ClientID)
-		w.WriteHeader(http.StatusOK)
+	if err := h.svc.revokeToken(ctx, token, clientID); err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "the token was not revoked; try again")
 		return
 	}
-	if clientID != "" {
-		_ = h.svc.store.RevokeByRefresh(ctx, tokHash, clientID)
-	} else {
-		// Without client authentication, only allow revoking refresh tokens belonging
-		// to public clients so unauthenticated callers cannot revoke confidential clients.
-		if _, ownerClientID, found, err := h.svc.store.LookupRefreshToken(ctx, tokHash, ""); err == nil && found {
-			if owner, oErr := h.svc.resolveOAuthClient(ctx, ownerClientID); oErr == nil && (owner == nil || !isConfidentialAuthMethod(owner.TokenEndpointAuthMethod)) {
-				_ = h.svc.store.RevokeByRefresh(ctx, tokHash, ownerClientID)
+	w.WriteHeader(http.StatusOK)
+}
+
+// revokeToken revokes the app behind an access or refresh token. A token that
+// is unknown, or not the caller's to revoke, is no error (RFC 7009). Without
+// client authentication only a public client's tokens can be revoked.
+func (s *Service) revokeToken(ctx context.Context, token, clientID string) error {
+	tokHash := hashSecret(token)
+	grant, err := s.store.LookupAccessToken(ctx, tokHash)
+	if err != nil {
+		return err
+	}
+	if grant != nil {
+		if clientID != "" && grant.ClientID != clientID {
+			return nil
+		}
+		if clientID == "" {
+			if public, err := s.ownedByPublicClient(ctx, grant.ClientID); err != nil || !public {
+				return err
 			}
 		}
+		_, err := s.store.RevokeConnectedApp(ctx, grant.ProfileID, grant.ClientID)
+		return err
 	}
-	w.WriteHeader(http.StatusOK)
+	if clientID != "" {
+		return s.store.RevokeByRefresh(ctx, tokHash, clientID)
+	}
+	_, owner, found, err := s.store.LookupRefreshToken(ctx, tokHash, "")
+	if err != nil || !found {
+		return err
+	}
+	if public, err := s.ownedByPublicClient(ctx, owner); err != nil || !public {
+		return err
+	}
+	return s.store.RevokeByRefresh(ctx, tokHash, owner)
+}
+
+// ownedByPublicClient is false, without an error, for a client whose metadata
+// document cannot be verified.
+func (s *Service) ownedByPublicClient(ctx context.Context, clientID string) (bool, error) {
+	client, err := s.resolveOAuthClient(ctx, clientID)
+	if errors.Is(err, errInvalidCIMD) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return client == nil || !isConfidentialAuthMethod(client.TokenEndpointAuthMethod), nil
 }
 
 func (h *Handler) handleListConnectedApps(w http.ResponseWriter, r *http.Request) {

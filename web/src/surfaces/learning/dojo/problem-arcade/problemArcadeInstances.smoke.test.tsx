@@ -83,13 +83,13 @@ describe('per-problem arcade instances mount', () => {
       // button would otherwise match too.)
       await waitFor(() => {
         const start = screen.queryByRole('button', { name: /^start level$/i });
-        const stage = document.querySelector('.dojo-stage, [class*="-board"]');
+        const stage = document.querySelector('[class*="-board"]');
         expect(start ?? stage).toBeTruthy();
       });
       const start = screen.queryByRole('button', { name: /^start level$/i });
       if (start) fireEvent.click(start);
       expect(screen.queryByRole('button', { name: /^start level$/i })).toBeNull();
-      expect(document.querySelector('.dojo-stage, [class*="-board"]'), kind).not.toBeNull();
+      expect(document.querySelector('[class*="-board"]'), kind).not.toBeNull();
       expect(
         document.querySelector('.dojo-scribble__line')?.textContent?.trim(),
         kind,

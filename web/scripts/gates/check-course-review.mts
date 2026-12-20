@@ -6,7 +6,7 @@ import type { PackCurriculum, PackLesson } from '@linearbits/sdk/plugin';
 import { builtInCourseSources } from '@/content/builtInCourseSources';
 import type { LessonDef } from '@/content/lessons/types';
 import { getPluginMeta } from '@/core/pluginMetaLookup';
-import { installedPluginPacks, packCourseNavigation } from '@/lib/extensions/installedPacks';
+import { installedPluginPacks, packCourseNavigation } from '@/lib/extensions/installedPackContent';
 import { learnerCatalog } from '@/plugins/authoringCatalog.testSupport';
 import { DISCOVERED_PACK_CURRICULA } from '@/plugins/_generated/discoveredCurricula';
 import { lessonBookProblems } from '../lib/packLessonBookChecks.mts';

@@ -27,12 +27,7 @@ type KindFilter =
 type SourceFilter = 'all' | 'curated';
 type StatusFilter = 'all' | 'unpracticed' | 'practiced' | 'resume';
 
-import {
-  KIND_LABELS,
-  flattenInterviewQuestions,
-  type FlattenedInterviewQuestion,
-} from './techInterviewQuestions';
-export { flattenInterviewQuestions, type FlattenedInterviewQuestion };
+import { KIND_LABELS, flattenInterviewQuestions } from './techInterviewQuestions';
 
 export function TechInterviewBank({
   skills,

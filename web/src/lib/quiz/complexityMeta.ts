@@ -3,14 +3,7 @@ import { complexityHint } from './complexityHints';
 export type ComplexityKind = 'time' | 'space';
 
 export type GrowthCurveKind =
-  | 'constant'
-  | 'log'
-  | 'linear'
-  | 'nlogn'
-  | 'quadratic'
-  | 'cubic'
-  | 'exponential'
-  | 'factorial';
+  'constant' | 'log' | 'linear' | 'nlogn' | 'quadratic' | 'cubic' | 'exponential' | 'factorial';
 
 /** First complete `O(...)` bound in a complexity string. */
 export function extractPrimaryBigO(value: string): string {

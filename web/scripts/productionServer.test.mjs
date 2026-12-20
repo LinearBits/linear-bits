@@ -2239,6 +2239,135 @@ describe('frame-src embed allowlist', () => {
   });
 });
 
+describe('precompressed bundles', () => {
+  const bundle = '/assets/index-Ab12cd34.js';
+  const stored = Buffer.from('stored brotli bytes');
+
+  async function withHub(files, run) {
+    const requests = [];
+    const staticUpstream = createServer((request, response) => {
+      requests.push(request.url);
+      const file = files[request.url];
+      if (!file) {
+        response.writeHead(404);
+        response.end('not found');
+        return;
+      }
+      const etag = `"${request.url}"`;
+      if (request.headers['if-none-match'] === etag) {
+        response.writeHead(304, { ETag: etag });
+        response.end();
+        return;
+      }
+      response.writeHead(200, {
+        'Content-Length': String(file.length),
+        'Content-Disposition': `inline; filename="${request.url.split('/').at(-1)}"`,
+        'Accept-Ranges': 'bytes',
+        ETag: etag,
+      });
+      response.end(request.method === 'HEAD' ? undefined : file);
+    });
+    staticUpstream.listen(0, '127.0.0.1');
+    await once(staticUpstream, 'listening');
+    const hub = createServer((request, response) =>
+      proxyStaticRequest(request, response, staticUpstream.address().port, canonicalEnv),
+    );
+    hub.listen(0, '127.0.0.1');
+    await once(hub, 'listening');
+    const get = (path, headers = {}, method = 'GET') =>
+      new Promise((resolve, reject) => {
+        const request = httpRequest(
+          { hostname: '127.0.0.1', port: hub.address().port, path, method, headers },
+          (response) => {
+            const chunks = [];
+            response.on('data', (chunk) => chunks.push(chunk));
+            response.on('end', () =>
+              resolve({
+                status: response.statusCode,
+                headers: response.headers,
+                body: Buffer.concat(chunks),
+              }),
+            );
+          },
+        );
+        request.on('error', reject);
+        request.end();
+      });
+    try {
+      await run(get, requests);
+    } finally {
+      hub.close();
+      staticUpstream.close();
+    }
+  }
+
+  it('sends the stored copy under the headers of the bundle itself', async () => {
+    await withHub({ [`${bundle}.br`]: stored }, async (get, requests) => {
+      const full = await get(bundle, { 'accept-encoding': 'gzip, deflate, br, zstd' });
+      assert.equal(full.status, 200);
+      assert.deepEqual(full.body, stored);
+      assert.equal(full.headers['content-encoding'], 'br');
+      assert.equal(full.headers['content-type'], 'application/javascript; charset=utf-8');
+      assert.equal(full.headers['content-length'], String(stored.length));
+      assert.equal(full.headers['cache-control'], 'public, max-age=31536000, immutable');
+      assert.equal(full.headers.vary, 'Accept-Encoding');
+      assert.equal(full.headers['x-content-type-options'], 'nosniff');
+      assert.equal(full.headers['content-disposition'], undefined);
+      assert.equal(full.headers['accept-ranges'], undefined);
+
+      const head = await get(bundle, { 'accept-encoding': 'br' }, 'HEAD');
+      assert.equal(head.status, 200);
+      assert.equal(head.headers['content-encoding'], 'br');
+      assert.equal(head.body.length, 0);
+
+      const fresh = await get(bundle, {
+        'accept-encoding': 'br',
+        'if-none-match': full.headers.etag,
+      });
+      assert.equal(fresh.status, 304);
+      assert.equal(fresh.body.length, 0);
+      assert.deepEqual(new Set(requests), new Set([`${bundle}.br`]));
+    });
+  });
+
+  it('asks for the plain file when the client or the request cannot use the copy', async () => {
+    const plain = Buffer.from('export default 1;');
+    const files = { [bundle]: plain, [`${bundle}.br`]: stored, '/registerSW.js': plain };
+    await withHub(files, async (get, requests) => {
+      for (const headers of [
+        {},
+        { 'accept-encoding': 'gzip' },
+        { 'accept-encoding': 'br;q=0, gzip' },
+        { 'accept-encoding': 'br', range: 'bytes=0-3' },
+      ]) {
+        const response = await get(bundle, headers);
+        assert.deepEqual(response.body, plain);
+        assert.equal(response.headers['content-encoding'], undefined);
+      }
+      await get('/registerSW.js', { 'accept-encoding': 'br' });
+      assert.equal(
+        requests.some((url) => url.endsWith('.br')),
+        false,
+      );
+    });
+  });
+
+  it('falls back to the plain file, then to module recovery, when no copy was built', async () => {
+    const plain = Buffer.from('export default 1;');
+    await withHub({ [bundle]: plain }, async (get) => {
+      const response = await get(bundle, { 'accept-encoding': 'br' });
+      assert.equal(response.status, 200);
+      assert.deepEqual(response.body, plain);
+      assert.equal(response.headers['content-encoding'], undefined);
+
+      const removed = await get('/assets/Gone-Zz98yx76.js', { 'accept-encoding': 'br' });
+      assert.equal(removed.status, 200);
+      assert.equal(removed.headers['cache-control'], 'no-store');
+      assert.match(removed.body.toString(), /missing-module-recovery/);
+    });
+  });
+});
+
 describe('static cache policy', () => {
   it('keeps hashed build assets immutable and the shell revalidated', () => {
     assert.equal(
@@ -2302,8 +2431,9 @@ describe('static cache policy', () => {
     }
   });
 
-  it('gives unhashed media in /assets subdirectories a day plus background revalidation', () => {
+  it('gives unhashed media in /assets subdirectories and fonts a day plus background revalidation', () => {
     for (const path of [
+      '/fonts/files/inter-latin-normal-400.woff2',
       '/assets/landing/hero-bfs-gigabyte.mp4',
       '/assets/onboarding/rooms/two-pointers.webp',
       '/assets/memory-language/quiz/too-hot-too-cold.webp',
@@ -2318,6 +2448,7 @@ describe('static cache policy', () => {
 
   it('leaves other unhashed public files on the one-hour default', () => {
     assert.equal(cacheControlFor('/favicon.svg'), 'public, max-age=3600');
+    assert.equal(cacheControlFor('/fonts/inter.css'), 'public, max-age=3600');
     assert.equal(cacheControlFor('/assets/landing/notes.json'), 'public, max-age=3600');
   });
 });

@@ -160,8 +160,7 @@ export interface UserSession {
 }
 
 export type UserSessionsResult =
-  | { ok: true; data: UserSession[] }
-  | { ok: false; status: number; error: string };
+  { ok: true; data: UserSession[] } | { ok: false; status: number; error: string };
 
 function isUserSession(value: unknown): value is UserSession {
   if (!value || typeof value !== 'object') return false;

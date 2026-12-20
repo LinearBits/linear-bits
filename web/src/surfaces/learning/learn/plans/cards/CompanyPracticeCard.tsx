@@ -20,12 +20,18 @@ import type { Difficulty, Item } from '@/content/types';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { countLabel } from '@/lib/utils/plural';
 import type { ProblemStat } from '@/store/persistence/progress';
+import {
+  useLiveProblemUnlockBalance,
+  useLiveProblemUnlockCost,
+  useLockHold,
+} from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { getCompanyPrepPatterns } from '../companyLoops/companyPrepPatterns';
 import type { PlanTemplateView } from '../data/planTemplatesApi';
 import { planItemFallbackTitle } from '../planItemLabel';
 import type { PlanItemsAccess } from '../planState/usePlanItemsAccess';
 import { usePlanTemplateImpression } from '../usePlanTemplateImpression';
 import { formatMinutes } from './CardChrome';
+import { planLockedNeed } from './PlanTemplateCard';
 import './company-practice.css';
 
 const DIFFICULTY_ORDER: readonly Difficulty[] = ['Easy', 'Medium', 'Hard'];
@@ -88,6 +94,7 @@ export function CompanyPracticeCard({
   onUse,
   onOpenProblem,
   onOpenPlaybook,
+  plansLocked = false,
 }: {
   template: PlanTemplateView;
   company: InterviewCompany;
@@ -102,14 +109,21 @@ export function CompanyPracticeCard({
   onUse: (template: PlanTemplateView) => void;
   onOpenProblem: (template: PlanTemplateView, itemId: string) => void;
   onOpenPlaybook?: ((companyId: string) => void) | undefined;
+  plansLocked?: boolean;
 }) {
   const impressionRef = usePlanTemplateImpression<HTMLButtonElement>(template.id);
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | Difficulty>('all');
   const [openOnly, setOpenOnly] = useState(false);
 
   const { lockedCount, openCount, signInUnlocks } = access;
+  const lockedNeed = planLockedNeed(
+    useLockHold(),
+    signInUnlocks,
+    useLiveProblemUnlockCost(),
+    useLiveProblemUnlockBalance(),
+  );
   const count = countLabel(template.problemCount, 'problem');
-  const ActionIcon = busy ? Loader2 : existing ? ArrowRight : Plus;
+  const ActionIcon = busy ? Loader2 : plansLocked ? Lock : existing ? ArrowRight : Plus;
   const prepPatterns = useMemo(() => getCompanyPrepPatterns(company.id), [company.id]);
 
   const rows = useMemo(
@@ -234,10 +248,10 @@ export function CompanyPracticeCard({
               disabled={disabled || busy || template.problemCount === 0}
               aria-busy={busy}
               onClick={() => onUse(template)}
-              aria-label={`Use plan: ${template.title} — ${count}${lockedCount ? `, ${lockedCount} locked` : ''}`}
+              aria-label={`Use plan: ${template.title} — ${count}${plansLocked ? ', Pro' : lockedCount ? `, ${lockedCount} locked` : ''}`}
             >
               <ActionIcon aria-hidden className={busy ? 'size-4 animate-spin' : 'size-4'} />
-              {existing ? 'Open plan' : 'Create plan'}
+              {plansLocked ? 'Pro plan' : existing ? 'Open plan' : 'Create plan'}
             </button>
           </div>
         </div>
@@ -362,8 +376,8 @@ export function CompanyPracticeCard({
                             ? 'more problem opens with a free account'
                             : 'more problems open with a free account'
                           : lockedCount === 1
-                            ? 'more problem requires Pro or a token'
-                            : 'more problems require Pro or a token'}
+                            ? `more problem needs ${lockedNeed}`
+                            : `more problems need ${lockedNeed}`}
                       </span>
                     </div>
                   )}

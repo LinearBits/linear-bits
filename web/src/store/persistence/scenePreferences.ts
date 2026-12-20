@@ -86,7 +86,7 @@ export interface ScenePreferencesData {
 const KEY = STORAGE_KEYS.SCENE_PREFERENCES;
 const MAX_PROBLEM_ID_LENGTH = 200;
 const MAX_PREFERENCES = 2000;
-const SCENE_ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const SCENE_ID_RE = /^[a-z0-9][a-z0-9-]{0,119}$/;
 
 function makeEntryKey(problemId: string, sceneId: string): string {
   return `${problemId}:${sceneId}`;

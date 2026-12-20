@@ -101,11 +101,14 @@ web/src/plugins/_generated/pluginMetaSummary.ts
 web/src/plugins/_generated/discoveredCurricula.ts
 web/src/lib/_generated/discoveredContinuity.ts
 web/src/lib/_generated/discoveredPacks.ts
+web/src/lib/_generated/discoveredStudyKits.ts
 web/src/lib/_generated/discoveredPacksPresence.ts
 web/src/lib/_generated/discoveredErpPacks.ts
 web/src/lib/_generated/catalogBoot.ts
 web/src/lib/_generated/packProblemMeta.ts
 web/src/lib/_generated/packLanguages.ts
+web/src/lib/_generated/packActivation.ts
+web/src/lib/_generated/packProblemLinks.ts
 web/src/plugins/_generated/courses.ts
 
 # Trusted judge: the hidden suite lives in linear-private/linear-bits/judge/ and

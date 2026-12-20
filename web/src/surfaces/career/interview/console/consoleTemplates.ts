@@ -202,8 +202,7 @@ export function profileFileName(name: string): string {
 }
 
 export type ImportTemplateResult =
-  | { ok: true; template: ConsoleTemplate }
-  | { ok: false; error: string };
+  { ok: true; template: ConsoleTemplate } | { ok: false; error: string };
 
 /**
  * Parse, validate, and save a profile from an exported file. Saved under a

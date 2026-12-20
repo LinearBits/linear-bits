@@ -29,9 +29,10 @@ type RunTokenAction = 'code_run' | 'debug_trace';
 /**
  * The wallet, as the Run and Debug controls need to see it.
  *
- * Published runs and traces are free. If a server temporarily advertises an
- * active price, the controls can still show and enforce that price; the server
- * remains the authority for the final run-token verdict.
+ * Runs and traces are limited by the plan, not priced in tokens. If a server
+ * temporarily advertises an active price, the controls can still show and
+ * enforce that price; the server remains the authority for the final run-token
+ * verdict.
  *
  * Prices are never constants here — they come from `billing.token_prices` with
  * the token state, so an operator can reprice a run without shipping a client.
@@ -88,7 +89,8 @@ export interface RunMeter {
    * blocks here: the server's own answer is the authority, and guessing would
    * break runs that were going to work. Pass `lang` wherever it is known: a
    * plain language run in the browser costs no sandbox time and is not charged.
-   * Browser-local traces also stay in the worker. Only hosted traces use the trace allowance.
+   * Browser-local plain runs stay in the worker. Step-through debug traces
+   * require the `debug_trace` entitlement on both hosted and browser-local JS.
    */
   allowRun: (action: RunTokenAction, lang?: string) => boolean;
   /**
@@ -197,14 +199,17 @@ export function useRunMeter(feature: string, source: string, lang?: string): Run
   const allowRun = useCallback(
     (action: RunTokenAction, lang?: string) => {
       const inBrowser = lang !== undefined && runEngineFor(lang) === 'worker';
-      if (inBrowser) return true;
       if (action === 'debug_trace') {
         if (debugPlan.locked) {
           debugPlan.prompt();
           return false;
         }
+        if (inBrowser) return true;
         if (!debugAllowed && !requestDebug()) return false;
-      } else if (!requestRun()) return false;
+      } else {
+        if (inBrowser) return true;
+        if (!requestRun()) return false;
+      }
       const cost = costOf(action);
       if (cost === null || cost <= 0) return true;
       // A failed plan read looks like Free. Starting a sandbox run would debit
@@ -324,7 +329,7 @@ export function useRunMeter(feature: string, source: string, lang?: string): Run
     },
     [browserRun, metered, noteTokensCharged, runAccess.quota],
   );
-  const debugLocked = !browserRun && (debugPlan.locked || (!debugAllowed && !runAccess.pending));
+  const debugLocked = debugPlan.locked || (!browserRun && !debugAllowed && !runAccess.pending);
   const quotaLabel = executionPolicyInactive || browserRun ? null : runQuotaLabel(runAccess.quota);
 
   const walletPending = hasActivePrice && walletUnanswered;

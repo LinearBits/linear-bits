@@ -42,13 +42,7 @@
 .vim-maze-node {
   pointer-events: auto;
   border-color: color-mix(in srgb, var(--edge) 74%, var(--accent) 26%) !important;
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--accent) 7%, transparent) 0,
-      transparent 38%
-    ),
-    color-mix(in srgb, var(--panel) 92%, transparent) !important;
+  background: color-mix(in srgb, var(--panel) 92%, transparent) !important;
   box-shadow: var(--vim-elev-shadow, var(--node-shadow));
   transition:
     box-shadow 0.22s ease,
@@ -78,16 +72,8 @@
   padding: 0.75rem 1rem;
   border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--edge) 62%, var(--accent) 38%);
-  background:
-    radial-gradient(
-      circle at 0% 0%,
-      color-mix(in srgb, var(--accent) 12%, transparent) 0,
-      transparent 44%
-    ),
-    var(--panel);
-  box-shadow:
-    0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent) inset,
-    0 12px 32px color-mix(in srgb, var(--bg) 55%, transparent);
+  background: var(--panel);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent) inset;
 }
 
 /* Outcome tint for the current keycap: green on a valid motion, red on a block. */

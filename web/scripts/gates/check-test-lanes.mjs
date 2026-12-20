@@ -51,6 +51,13 @@
  * stale one quietly accumulate, and adding one is a visible diff with a reason
  * attached.
  *
+ * WORKSPACE PACKAGES ARE COUNTED BY LANE, NOT BY FILE
+ *
+ * packages/* and extensions/* run their suites through vitest, which names no
+ * files. For those the gate asks the question it can answer: does `make check`
+ * reach the package's own `test` script? Thirteen of them once ran nowhere, and
+ * four study-journal tests had gone stale unseen.
+ *
  * SCOPE, AND WHAT IS DELIBERATELY NOT IN IT YET
  *
  * INVENTORY_ROOTS is the tree this gate claims. It covers web/scripts
@@ -346,8 +353,8 @@ class LaneWalker {
 
   walkNpm(tokens, cwd, lane) {
     let directory = cwd;
-    let workspace = null;
     const positional = [];
+    const workspaces = [];
     for (let index = 0; index < tokens.length; index += 1) {
       const token = tokens[index];
       if (token === '--prefix') {
@@ -358,7 +365,7 @@ class LaneWalker {
         continue;
       }
       if (token === '-w' || token === '--workspace') {
-        workspace = tokens[(index += 1)];
+        workspaces.push(tokens[(index += 1)]);
         continue;
       }
       if (token === '--') break;
@@ -366,10 +373,10 @@ class LaneWalker {
       positional.push(token);
     }
     const [verb, scriptName] = positional;
-    const key = workspace ?? (directory === '' || directory === '.' ? '.' : directory);
-    if (verb === 'run' && scriptName) return this.walkScript(key, scriptName, lane);
-    if (verb === 'test') return this.walkScript(key, 'test', lane);
-    if (verb === 'audit' || verb === 'ci' || verb === 'install') return;
+    const script = verb === 'test' ? 'test' : verb === 'run' ? scriptName : null;
+    if (!script) return;
+    const keys = workspaces.length > 0 ? workspaces : [directory || '.'];
+    for (const key of keys) this.walkScript(key, script, lane);
   }
 }
 
@@ -415,6 +422,13 @@ export function auditTestLaneReachability({
   const excused = new Map(optOuts.map((entry) => [entry.file, entry]));
 
   const unreachable = inventory.filter((file) => !walker.reached.has(file) && !excused.has(file));
+  const unreachedPackages = [...new Set(walker.packages.values())]
+    .filter(
+      ({ directory, scripts }) => /^(?:packages|extensions)\//.test(directory) && scripts.test,
+    )
+    .map(({ directory }) => directory)
+    .filter((directory) => !walker.seenScripts.has(`npm:${directory}:test`))
+    .sort();
   const staleReachable = [...excused.keys()].filter((file) => walker.reached.has(file));
   const staleMissing = [...excused.keys()].filter((file) => !existsSync(path.join(root, file)));
   const unreasoned = optOuts.filter((entry) => !entry.reason || entry.reason.trim().length < 20);
@@ -423,11 +437,13 @@ export function auditTestLaneReachability({
     inventory,
     reached: walker.reached,
     unreachable,
+    unreachedPackages,
     staleReachable,
     staleMissing,
     unreasoned,
     ok:
       unreachable.length === 0 &&
+      unreachedPackages.length === 0 &&
       staleReachable.length === 0 &&
       staleMissing.length === 0 &&
       unreasoned.length === 0,
@@ -449,6 +465,11 @@ function main() {
   for (const file of result.unreachable) {
     console.error(`✗ ${file}: no lane reachable from \`make ${ENTRY_TARGET}\` runs this test file`);
   }
+  for (const directory of result.unreachedPackages) {
+    console.error(
+      `✗ ${directory}: no lane reachable from \`make ${ENTRY_TARGET}\` runs its test script`,
+    );
+  }
   for (const file of result.staleReachable) {
     console.error(
       `✗ ${file}: stale opt-out — \`make ${ENTRY_TARGET}\` now runs it; delete the entry`,
@@ -463,10 +484,10 @@ function main() {
 
   if (!result.ok) {
     console.error(
-      `\ncheck-test-lanes: ${result.unreachable.length} unreachable test file(s) in ${INVENTORY_ROOTS.join(', ')}.`,
+      `\ncheck-test-lanes: ${result.unreachable.length} unreachable test file(s) in ${INVENTORY_ROOTS.join(', ')}, ${result.unreachedPackages.length} unreached package suite(s).`,
     );
     console.error(
-      'Wire the file into a lane `make check` walks, or add an OPT_OUTS entry with the reason it cannot be.',
+      'Wire it into a lane `make check` walks (root `test:packages` for a package), or add an OPT_OUTS entry with the reason it cannot be.',
     );
     process.exit(1);
   }

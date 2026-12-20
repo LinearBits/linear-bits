@@ -16,7 +16,6 @@ export function coinLegend(level: ForgeLevel): [string, string][] {
 
 export function IntroCard() {
   const game = useForgeGame();
-  const { level } = game;
 
-  return <DojoGameIntro game={game} keys={coinLegend(level)} />;
+  return <DojoGameIntro game={game} />;
 }

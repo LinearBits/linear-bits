@@ -72,6 +72,35 @@ describe('HeaderSplitNav', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
+  it('closes the open menu when a neighbouring one opens', async () => {
+    const other: NavItem = { ...item, id: 'mastery', label: 'Mastery' };
+    render(
+      <>
+        <HeaderSplitNav
+          item={item}
+          trigger={
+            <button type="button" tabIndex={0}>
+              Interviews
+            </button>
+          }
+        />
+        <HeaderSplitNav
+          item={other}
+          trigger={
+            <button type="button" tabIndex={0}>
+              Mastery
+            </button>
+          }
+        />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More Interviews pages' }));
+    await screen.findByRole('menu', { name: 'More Interviews pages' });
+    fireEvent.click(screen.getByRole('button', { name: 'More Mastery pages' }));
+    await screen.findByRole('menu', { name: 'More Mastery pages' });
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+  });
+
   it('pins a hover-opened menu open when the caret is clicked', () => {
     vi.useFakeTimers();
     const { container } = render(

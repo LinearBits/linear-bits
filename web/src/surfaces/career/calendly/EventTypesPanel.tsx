@@ -43,7 +43,8 @@ import {
 } from '@/platform/api/query/accountQuery';
 import { calendlyEventTypesQuery, isAwaitingRead } from '@/platform/api/queries/calendlyQueries';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
-import { minPlanForFeature, planDisplayName, type BillingPlan } from '@/platform/api/billingApi';
+import { planDisplayName, type BillingPlan } from '@/platform/api/billingApi';
+import { resolvePlanAllowance } from '@/lib/billing/planAllowances';
 import {
   CalBar,
   CalCard,
@@ -65,29 +66,12 @@ import { EventTypeTemplateGalleryModal } from './templates/EventTypeTemplateGall
 import { templateToInput, type EventTypeTemplate } from './templates/eventTypeTemplates';
 import { ShareEventModal } from './ShareEventModal';
 
-const DURATION_OPTIONS = [15, 20, 30, 45, 60, 90];
-const NO_EVENT_TYPES: CalendlyEventType[] = [];
-const KIND_OPTIONS: ReadonlyArray<{ value: CalendlyEventKind; label: string }> = [
-  { value: 'meeting', label: 'Meeting' },
-  { value: 'interview', label: 'Interview' },
-];
-const TIMEZONE_SUGGESTIONS = Array.from(
-  new Set([
-    browserTimezone(),
-    'UTC',
-    'America/New_York',
-    'America/Chicago',
-    'America/Denver',
-    'America/Los_Angeles',
-    'Europe/London',
-    'Europe/Paris',
-    'Asia/Dubai',
-    'Asia/Kolkata',
-    'Asia/Singapore',
-    'Asia/Tokyo',
-    'Australia/Sydney',
-  ]),
-);
+import {
+  DURATION_OPTIONS,
+  KIND_OPTIONS,
+  NO_EVENT_TYPES,
+  TIMEZONE_SUGGESTIONS,
+} from './eventTypePanelOptions';
 
 interface FormState {
   title: string;
@@ -451,11 +435,18 @@ export function EventTypesPanel({
       setEditing(null);
       setDraftInput(null);
       setActionError(err.message);
+      if (!err.denial.minPlan) return false;
+      const proLinks = resolvePlanAllowance(catalog, 'pro', 'booking_links');
+      const proName = planDisplayName('pro', catalog);
       premiumUpgrade?.open({
         source: 'scheduling-link-limit',
         planId: 'pro',
         title: 'Publish more booking links',
-        lede: `${err.message} ${planDisplayName(minPlanForFeature('scheduling', catalog), catalog)} keeps every interview and meeting link live at once.`,
+        lede: `${err.message} ${
+          proLinks && proLinks.limit > 0
+            ? `${proName} keeps up to ${proLinks.limit} links live at once.`
+            : `${proName} keeps more links live at once.`
+        }`,
       });
       return false;
     }

@@ -58,13 +58,7 @@ export interface RunDenial {
    * `account_changed` — the cookie account changed before the run was bought.
    */
   reason:
-    | 'insufficient'
-    | 'signin'
-    | 'pro'
-    | 'quota'
-    | 'unavailable'
-    | 'ceiling'
-    | 'account_changed';
+    'insufficient' | 'signin' | 'pro' | 'quota' | 'unavailable' | 'ceiling' | 'account_changed';
   message: string;
   /** With `quota`: the day's allowance and when it refills. */
   quota?: RunQuotaInfo;

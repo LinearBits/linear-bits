@@ -11,5 +11,5 @@ export const KEY_LEGEND: [string, string][] = [
 export function IntroCard() {
   const game = useFloodGame();
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} />;
+  return <DojoGameIntro game={game} />;
 }

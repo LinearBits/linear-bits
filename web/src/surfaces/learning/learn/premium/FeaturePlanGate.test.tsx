@@ -186,7 +186,7 @@ describe('FeaturePlanGate', () => {
     renderGate({ feature: 'games', variant: 'inline' });
     const upsell = screen.getByTestId('plan-upsell');
     expect(upsell.getAttribute('data-feature')).toBe('games');
-    expect(upsell.textContent).toContain('Algorithm games');
+    expect(upsell.textContent).toContain('Game Dojos');
   });
 
   describe('scheduling', () => {

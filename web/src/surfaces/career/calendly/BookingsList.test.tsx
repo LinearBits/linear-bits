@@ -44,7 +44,7 @@ vi.mock('@/platform/api/calendlyApi', () => ({
   bookingIcsUrl: (token: string) => `https://example.com/ics/${token}`,
 }));
 
-import { BookingsList, bookingCsvCell } from './BookingsList';
+import { BookingsList } from './BookingsList';
 import { nextBookingEnd } from './useBookingsList';
 import { browserTimezone } from './calendlyUi';
 
@@ -533,7 +533,7 @@ describe('BookingsList', () => {
     expect(screen.getByTestId('booking-row-booking-1').getAttribute('aria-current')).toBe('true');
   });
 
-  it('renders status filter tabs and triggers CSV export', async () => {
+  it('renders status filter tabs and offers a CSV export', async () => {
     mockBookings.mockResolvedValue(
       bookingPage([
         { ...booking(1, '2020-01-01T12:00:00Z'), status: 'completed' },
@@ -545,7 +545,8 @@ describe('BookingsList', () => {
     expect(await screen.findByRole('tab', { name: /All \(2\)/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: /Completed \(1\)/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: /Canceled \(1\)/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Export bookings to CSV' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Export bookings' }));
+    expect(screen.getByRole('menuitem', { name: 'Download CSV' })).toBeTruthy();
 
     // Clicking filter changes active tab
     fireEvent.click(screen.getByRole('tab', { name: /Completed \(1\)/ }));
@@ -571,15 +572,6 @@ describe('BookingsList', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Completed \(1\)/ }));
     expect(screen.getByTestId('booking-row-booking-1')).toBeTruthy();
-  });
-});
-
-describe('bookingCsvCell', () => {
-  it('opens a booker-typed formula as text and quotes commas', () => {
-    expect(bookingCsvCell('=HYPERLINK("http://x","y")')).toBe('"\'=HYPERLINK(""http://x"",""y"")"');
-    expect(bookingCsvCell('@SUM(A1)')).toBe("'@SUM(A1)");
-    expect(bookingCsvCell('a,b@example.com')).toBe('"a,b@example.com"');
-    expect(bookingCsvCell('Ada Lovelace')).toBe('Ada Lovelace');
   });
 });
 

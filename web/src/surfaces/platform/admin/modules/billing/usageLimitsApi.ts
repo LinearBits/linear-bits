@@ -10,9 +10,7 @@ import {
  * back to its plan gate — `unlimited` is a NULL amount, `limit` the number.
  */
 export type UsageLimitCell =
-  | { mode: 'none' }
-  | { mode: 'unlimited' }
-  | { mode: 'limit'; limit: number };
+  { mode: 'none' } | { mode: 'unlimited' } | { mode: 'limit'; limit: number };
 
 export type UsageLimitPeriod = 'day' | 'week' | 'month' | 'never' | 'billing_cycle';
 

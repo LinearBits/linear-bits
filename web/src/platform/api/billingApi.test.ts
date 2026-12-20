@@ -199,14 +199,14 @@ describe('FALLBACK_PLANS', () => {
     const pro = FALLBACK_PLANS.find((p) => p.id === 'pro' && p.interval === 'month');
 
     expect(free?.description).toBe(
-      'The full learning library, reference solutions in every language, Memory Rooms, Doodles, Code Insights, Similarity, and practice saved in this browser, with a daily taste of hosted runs and debug traces, one scheduling link, and one live Canvas board.',
+      'The full learning library, Python reference solutions, Memory Rooms, Doodles, Code Insights, Similarity, the Free Practice Plan, Junior company playbooks, and practice saved in this browser, with a daily taste of hosted runs, one scheduling link, and one live Canvas board.',
     );
     expect(free?.features).not.toContain('personalization');
     expect(free?.features).toContain('premium_content');
     expect(free?.features).toContain('scheduling');
     expect(free?.features).toEqual(expect.arrayContaining(['jobtrace', 'resumes']));
     expect(pro?.description).toBe(
-      'Your progress, notes, drafts, and plans saved to your account on every device, plus hosted code runs, verified submissions, and debug traces, AI coaching and solution review, more live Canvas boards, guests, and scheduling links, and managed AI Apply.',
+      'Your progress, notes, drafts, and plans saved to your account on every device, plus Go, Java, and TypeScript solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply.',
     );
     expect(pro?.features).toContain('personalization');
     expect(pro?.features).toContain('premium_content');
@@ -218,13 +218,29 @@ describe('FALLBACK_PLANS', () => {
     expect(pro?.features).toContain('code_execution');
   });
 
-  it('grants spaced review and printable packs to every plan (migration 240)', () => {
+  it('keeps memorization free while moving six features strictly to Pro', () => {
+    const proOnly = [
+      'debug_trace',
+      'extra_solutions',
+      'games',
+      'timed_assessments',
+      'printable_packs',
+      'plans',
+    ] as const;
     for (const plan of FALLBACK_PLANS) {
       expect(plan.features, plan.id).toContain('memorization');
-      expect(plan.features, plan.id).toContain('printable_packs');
+      for (const key of proOnly) {
+        if (plan.id === 'pro') {
+          expect(plan.features, `${plan.id}:${key}`).toContain(key);
+        } else {
+          expect(plan.features, `${plan.id}:${key}`).not.toContain(key);
+        }
+      }
     }
     expect(minPlanForFeature('memorization')).toBe('free');
-    expect(minPlanForFeature('printable_packs')).toBe('free');
+    for (const key of proOnly) {
+      expect(minPlanForFeature(key), key).toBe('pro');
+    }
   });
 
   it('grants personal availability and one booking link to Free while Pro expands capacity', () => {
@@ -293,16 +309,15 @@ describe('premium content flags in the offline fallback', () => {
   });
 
   it('keeps the full learning library open on Free; saving to the account and hosted runs are Pro', () => {
-    for (const feature of [
-      'premium_content',
-      'problem_scenes',
-      'extra_solutions',
-      'scheduling',
-    ] as const) {
+    for (const feature of ['premium_content', 'problem_scenes', 'scheduling'] as const) {
       expect(hasFeature('free', 'none', feature)).toBe(true);
       expect(hasFeature('starter', 'active', feature)).toBe(true);
       expect(hasFeature('pro', 'canceled', feature)).toBe(true);
     }
+    expect(hasFeature('free', 'none', 'extra_solutions')).toBe(false);
+    expect(hasFeature('starter', 'active', 'extra_solutions')).toBe(false);
+    expect(hasFeature('pro', 'canceled', 'extra_solutions')).toBe(false);
+    expect(hasFeature('pro', 'active', 'extra_solutions')).toBe(true);
     expect(hasFeature('pro', 'active', 'premium_content')).toBe(true);
     expect(hasFeature('pro', 'active', 'personalization')).toBe(true);
     // Legacy Starter subscribers keep the grant; Free and a lapsed Pro do not.

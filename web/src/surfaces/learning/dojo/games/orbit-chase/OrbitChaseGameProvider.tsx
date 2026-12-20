@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone, playDojoBisect, playDojoFanfare } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -42,8 +40,7 @@ export function OrbitChaseGameProvider({
   gameId = ORBIT_CHASE_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<OrbitLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -52,12 +49,9 @@ export function OrbitChaseGameProvider({
     setMessage,
     setError,
     complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<OrbitState>(levelId, () => createState(level));
@@ -66,11 +60,6 @@ export function OrbitChaseGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const attemptStep = useCallback(() => {
     if (complete) return;
@@ -128,47 +117,29 @@ export function OrbitChaseGameProvider({
     state,
   ]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case ' ':
+      case 'ArrowRight':
+      case 'Enter':
+        attemptStep();
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      switch (key) {
-        case ' ':
-        case 'ArrowRight':
-        case 'Enter':
-          attemptStep();
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [attemptStep, complete, handleCompleteKey, resetLevel, setShowIntro, stepLevel],
+  return (
+    <OrbitGame.Provider
+      value={{
+        ...shell,
+        state,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </OrbitGame.Provider>
   );
-
-  const value = useMemo<OrbitGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, resetLevel, handleKey],
-  );
-
-  return <OrbitGame.Provider value={value}>{children}</OrbitGame.Provider>;
 }

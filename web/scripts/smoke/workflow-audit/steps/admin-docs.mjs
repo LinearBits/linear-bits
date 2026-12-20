@@ -84,7 +84,7 @@ export const step = {
         await waitForBrowser(
           browser,
           `${role} Docs access denial`,
-          `(() => ({ ready: [...document.querySelectorAll('h1')].some((heading) => heading.textContent.trim() === 'Access denied') && !document.querySelector('[data-admin-workbench="docs"]') }))()`,
+          `(() => ({ ready: [...document.querySelectorAll('h1')].some((heading) => heading.textContent.trim() === 'Page not found') && !document.querySelector('[data-admin-workbench="docs"]') }))()`,
         );
       });
     }

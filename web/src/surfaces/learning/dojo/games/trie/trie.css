@@ -27,9 +27,6 @@
   border-radius: var(--radius-lg, 12px);
   background: color-mix(in srgb, var(--panel) 92%, black);
   border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 .grove-board__op-header {
@@ -53,7 +50,6 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .grove-board__op-word {
@@ -92,27 +88,13 @@
   border-color: color-mix(in srgb, var(--good) 60%, transparent);
   background: color-mix(in srgb, var(--good) 15%, var(--panel2));
   color: var(--good);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--good) 30%, transparent);
 }
 
 .grove-board__ribbon-char--next {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 22%, var(--panel2));
   color: var(--accent);
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--accent) 60%, transparent),
-    inset 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
   transform: scale(1.1);
-  animation: groveCharPulse 1.2s ease-in-out infinite alternate;
-}
-
-@keyframes groveCharPulse {
-  0% {
-    box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 80%, transparent);
-  }
 }
 
 .grove-board__ribbon-char--pending {
@@ -126,39 +108,11 @@
   justify-content: center;
   align-items: center;
   border-radius: var(--radius-lg, 12px);
-  background: radial-gradient(
-    ellipse at 30% 50%,
-    color-mix(in srgb, var(--accent) 6%, transparent) 0%,
-    color-mix(in srgb, var(--panel2) 40%, transparent) 70%,
-    transparent 100%
-  );
+  background: var(--panel);
   border: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 4px 16px rgba(0, 0, 0, 0.4);
   padding: 0.85rem 0.5rem;
   overflow: auto;
   position: relative;
-}
-
-.grove-board__canvas-wrap::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--edge) 12%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--edge) 12%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 26px 26px;
-  pointer-events: none;
-  opacity: 0.5;
 }
 
 .grove-board__svg {
@@ -181,7 +135,6 @@
 .grove-board__edge--active {
   stroke: var(--accent);
   stroke-width: 3px;
-  filter: drop-shadow(0 0 6px var(--accent));
   stroke-dasharray: 6 3;
   animation: groveLaserPulse 1s linear infinite;
 }
@@ -211,14 +164,12 @@
   fill: color-mix(in srgb, var(--good) 18%, var(--panel2));
   stroke: var(--good);
   stroke-width: 2px;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--good) 45%, transparent));
 }
 
 .grove-board__node-circle--cursor {
   fill: color-mix(in srgb, var(--accent) 26%, var(--panel2));
   stroke: var(--accent);
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 10px var(--accent));
 }
 
 .grove-board__node-circle--root {

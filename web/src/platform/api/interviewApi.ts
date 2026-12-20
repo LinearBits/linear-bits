@@ -11,7 +11,7 @@ import {
   type BoardPurpose,
   type InterviewSettings,
 } from '@/lib/session';
-import { usageLimitMessage } from './usageLimitApi';
+import { usageLimitMessage, usageLimitUpgradeNote } from './usageLimitApi';
 import { noteInterviewVersion, noteUnversionedWrite } from './interviewVersions';
 
 export type { BoardPurpose } from '@/lib/session';
@@ -198,12 +198,12 @@ export async function createInterviewSession(
     method: 'POST',
     body: JSON.stringify({ title, purpose }),
   });
-  // A spent interview_boards allowance (migration 299): say how many, when
-  // they refill, and that the personal room still works.
+  // Every open board counts, the personal room included, so ending or deleting
+  // one is what frees a slot.
   if (!result.ok && result.usageLimit) {
     return {
       ...result,
-      error: `${usageLimitMessage(result.usageLimit, 'new boards')} Your personal room is always available, and Pro raises the limit.`,
+      error: `${usageLimitMessage(result.usageLimit, 'live boards')} End or delete one to free a slot.${usageLimitUpgradeNote(result.usageLimit)}`,
     };
   }
   return mapSessionResult(result);

@@ -169,7 +169,7 @@ func (f *fakeTechPrepStore) InsertTechPrepAttempt(
 	}, &cur, nil
 }
 
-func techPrepMux(store Store, auth memoryRoomBookAuth) *http.ServeMux {
+func techPrepHandler(store Store, auth memoryRoomBookAuth) *Handler {
 	defs := map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag"},
 		entitlementkit.FlagPremiumContent:  {Key: entitlementkit.FlagPremiumContent, Kind: "flag"},
@@ -185,6 +185,14 @@ func techPrepMux(store Store, auth memoryRoomBookAuth) *http.ServeMux {
 	}, defs)
 	h := NewHandler(store, auth)
 	h.SetEntitlementEngine(engine)
+	return h
+}
+
+func techPrepMux(store Store, auth memoryRoomBookAuth) *http.ServeMux {
+	return muxFor(techPrepHandler(store, auth))
+}
+
+func muxFor(h *Handler) *http.ServeMux {
 	m := http.NewServeMux()
 	h.Register(m)
 	return m

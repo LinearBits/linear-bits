@@ -47,7 +47,5 @@ export function IntroCard() {
   const game = useRippleGame();
   const { level } = game;
 
-  return (
-    <DojoGameIntro game={game} keys={keyLegendFor(level.mode)} detail={MODE_DETAIL[level.mode]} />
-  );
+  return <DojoGameIntro game={game} detail={MODE_DETAIL[level.mode]} />;
 }

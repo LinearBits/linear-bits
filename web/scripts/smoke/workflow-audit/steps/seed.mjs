@@ -35,11 +35,15 @@ export const step = {
 
 async function seedLearnerWorkflow(ctx) {
   const { apiRequest, mutable, noteMarker } = ctx;
-  await Promise.all(
-    ['/api/notes', '/api/reads', '/api/reviews', '/api/progress', '/api/prep-plans'].map((path) =>
-      apiRequest('free', path, { expected: 402 }),
+  // Reading back saved learning stays open after a plan lapses; saving is the Pro benefit.
+  const savedLearning = ['/api/notes', '/api/reads', '/api/reviews', '/api/progress'];
+  await Promise.all([
+    ...savedLearning.map((path) => apiRequest('free', path)),
+    ...savedLearning.map((path) =>
+      apiRequest('free', path, { method: 'PUT', body: {}, expected: 402 }),
     ),
-  );
+    apiRequest('free', '/api/prep-plans', { expected: 402 }),
+  ]);
   const initial = {
     notes: await apiRequest('pro', '/api/notes'),
     reads: await apiRequest('pro', '/api/reads'),

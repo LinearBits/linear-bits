@@ -14,6 +14,7 @@ import {
 
 import {
   completionMode,
+  hocusToken,
   judgeProbeTarget,
   mintCollabToken,
   mintRunnerExecutionToken,
@@ -233,6 +234,44 @@ describe('authenticated Hocuspocus readiness', () => {
     assert.equal(result.ok, false);
     assert.match(result.detail, /authentication failed/i);
   });
+});
+
+test('collab probe mints through the Pad API session before signing a synthetic subject', async () => {
+  const minted = [];
+  const server = http.createServer((request, reply) => {
+    let body = '';
+    request.on('data', (chunk) => (body += chunk));
+    request.on('end', () => {
+      minted.push([request.method, request.url, request.headers.cookie, JSON.parse(body)]);
+      reply.setHeader('Content-Type', 'application/json');
+      reply.end(JSON.stringify({ token: 'api-minted' }));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const api = `http://127.0.0.1:${server.address().port}`;
+  const secret = { LEARN_DOCTOR_HOCUS_SECRET: 'doctor-hocus-secret' };
+  try {
+    assert.deepEqual(
+      await hocusToken(api, 'https://learn.example.test', 'ROOM', {
+        ...secret,
+        LEARN_DOCTOR_SESSION_COOKIE: 'session-value',
+      }),
+      { ok: true, token: 'api-minted' },
+    );
+    assert.deepEqual(minted, [
+      ['POST', '/api/collab/token', 'linear_pad_session=session-value', { documentName: 'ROOM' }],
+    ]);
+    const signed = await hocusToken(api, 'https://learn.example.test', 'ROOM', secret);
+    assert.equal(signed.ok, true);
+    assert.equal(signed.token.split('.').length, 2);
+    assert.deepEqual(await hocusToken(api, 'https://learn.example.test', 'ROOM', {}), {
+      ok: false,
+      token: '',
+    });
+    assert.equal(minted.length, 1);
+  } finally {
+    await close(server);
+  }
 });
 
 test('catalog readiness verifies committed images and permits only explicit local fixtures', async () => {

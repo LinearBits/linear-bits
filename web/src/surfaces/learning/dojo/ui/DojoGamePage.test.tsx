@@ -1,20 +1,8 @@
 /** @vitest-environment happy-dom */
-import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { closeDojo, openDojo } from '@/store/dojo/dojoDialogStore';
 import { DojoGamePage } from './DojoGamePage';
-
-vi.mock('./DojoFrame', () => ({
-  DojoFrame: ({ children, onRestart }: { children: ReactNode; onRestart: () => void }) => (
-    <div>
-      <button type="button" onClick={onRestart}>
-        Restart level
-      </button>
-      {children}
-    </div>
-  ),
-}));
 
 const level = { id: 'one', title: 'One', objective: 'Practice', lesson: 'Learn', par: 1 };
 
@@ -97,30 +85,6 @@ describe('DojoGamePage next action', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restart level' }));
     expect(game.resetLevel).toHaveBeenCalledOnce();
     expect(game.handleKey).not.toHaveBeenCalled();
-  });
-
-  it('restarts on r when the game leaves r free, since Esc closes the dialog', () => {
-    const game = { ...makeGame(), handleKey: vi.fn(() => false) };
-    render(
-      <DojoGamePage
-        game={game}
-        controls={[
-          ['←', 'sweep left'],
-          ['esc', 'restart the level'],
-        ]}
-        status={null}
-        board={<div>Board</div>}
-        message={null}
-      >
-        {null}
-      </DojoGamePage>,
-    );
-
-    fireEvent.keyDown(window, { key: 'r' });
-    expect(game.handleKey).toHaveBeenCalledWith('r');
-    expect(game.resetLevel).toHaveBeenCalledOnce();
-    fireEvent.keyDown(window, { key: 'x' });
-    expect(game.resetLevel).toHaveBeenCalledOnce();
   });
 
   it('never restarts on r when r is one of the game moves', () => {

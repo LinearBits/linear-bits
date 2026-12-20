@@ -53,7 +53,7 @@ func TestDepthRoomsOpenOnlyForViewersWhoWalkEveryRoom(t *testing.T) {
 		{"guest", guest, true, "binary-search", http.StatusUnauthorized},
 		{"free account holds problem_scenes only", free, true, "binary-search", http.StatusPaymentRequired},
 		{"pro account", pro, true, "binary-search", http.StatusOK},
-		{"pro account, unknown item", pro, true, "no-such-item", http.StatusNotFound},
+		{"pro account, item without a depth room", pro, true, "no-such-item", http.StatusNoContent},
 		{"memory_rooms off", pro, false, "binary-search", http.StatusServiceUnavailable},
 	} {
 		rec := requestDepthRooms(depthRoomsMux(tc.auth, tc.rooms), tc.itemID)

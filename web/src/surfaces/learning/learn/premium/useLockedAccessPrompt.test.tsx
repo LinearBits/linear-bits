@@ -404,7 +404,7 @@ describe('useLockedAccessPrompt', () => {
     expect(open).toHaveBeenCalledWith(
       expect.objectContaining({
         lede: expect.stringContaining(
-          'Every problem, lesson, reference solution, and Memory Room is free with an account.',
+          'Every problem, lesson, Python reference solution, and Memory Room is free with an account.',
         ),
       }),
     );

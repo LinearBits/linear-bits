@@ -1,7 +1,7 @@
 import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { announce } from '@linearbits/sdk/ui';
-import { PALACES, roomFor, type Palace, type Room } from '@linearbits/rooms-3d/rooms';
+import { PALACES, type Palace, type Room } from '@linearbits/rooms-3d/rooms';
 import { countLabel } from '@/lib/utils/plural';
 import './roomsStudio.css';
 import { AUTHORED_ROOMS } from './rooms/index';
@@ -31,6 +31,7 @@ import {
   BIG_O_CITY_ID,
   entryRoom,
   filterRooms,
+  forcedSelection,
   QUEST,
   QUEST_ID,
   queryFromUrl,
@@ -68,13 +69,7 @@ export function RoomsStudioContent({
   const { view, update: updateView, reset: resetView } = useStudioView();
   const [guideOpen, setGuideOpen] = useState(true);
   const [selection, setSelection] = useState(() => {
-    const initial = selectedFromUrl(completedCount);
-    if (!forcedWorldId) return initial;
-    const forced = PALACES.find((entry) => entry.id === forcedWorldId);
-    if (!forced) return initial;
-    const chamber = roomFromParams(new URLSearchParams(window.location.search));
-    const room = chamber ? roomFor(forced, chamber) : entryRoom(forced, completedCount);
-    return reachableSelection(forced, room, completedCount);
+    return forcedSelection(forcedWorldId, completedCount) ?? selectedFromUrl(completedCount);
   });
   const [query, setQuery] = useState(queryFromUrl);
   const [floorId, setFloorId] = useState(selection.room.floorId);
@@ -118,9 +113,10 @@ export function RoomsStudioContent({
     const savedPalace = lastRoom && PALACES.find((entry) => entry.id === lastRoom.palaceId);
     const savedRoom = savedPalace?.rooms.find((entry) => entry.id === lastRoom?.roomId);
     const next =
-      !urlNamesRoom() && savedPalace && savedRoom
+      forcedSelection(forcedWorldId, completedCount, savedRoom) ??
+      (!urlNamesRoom() && savedPalace && savedRoom
         ? reachableSelection(savedPalace, savedRoom, completedCount)
-        : selectedFromUrl(completedCount);
+        : selectedFromUrl(completedCount));
     const current = selectionRef.current;
     selectionRef.current = next;
     setSelection(next);
@@ -129,7 +125,7 @@ export function RoomsStudioContent({
     if (next.palace.id !== current.palace.id) changeQuery('');
     setQuestAnswer('');
     setQuestPhase('recall');
-  }, [changeQuery, completedCount, hydrationVersion, lastRoom]);
+  }, [changeQuery, completedCount, forcedWorldId, hydrationVersion, lastRoom]);
   useEffect(() => {
     if (
       (questSaveStatus !== 'temporary' && questSaveStatus !== 'local') ||
@@ -183,11 +179,9 @@ export function RoomsStudioContent({
   }, [isQuest, palace.id, questSaveStatus, room.id]);
 
   useEffect(() => {
-    if (!forcedWorldId) return;
     const forced = PALACES.find((entry) => entry.id === forcedWorldId);
     if (!forced || forced.id === selectionRef.current.palace.id) return;
-    const roomTarget = entryRoom(forced, completedCount);
-    const next = reachableSelection(forced, roomTarget, completedCount);
+    const next = reachableSelection(forced, entryRoom(forced, completedCount), completedCount);
     selectionRef.current = next;
     setSelection(next);
     setFloorId(next.room.floorId);

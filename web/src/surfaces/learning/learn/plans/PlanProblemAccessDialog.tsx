@@ -72,7 +72,7 @@ function capitalize(text: string): string {
 
 function signInBenefits({ freeRuns }: Pick<RunAllowances, 'freeRuns'>): readonly string[] {
   const benefits = [
-    'Open every Easy, Medium, and Hard problem with reference solutions and Memory Rooms',
+    'Open every Easy, Medium, and Hard problem with Python reference solutions and Memory Rooms',
     'Keep your bookmarks and tags on your account',
     'Notes, drafts and progress stay saved in this browser',
   ];
@@ -125,8 +125,8 @@ function SignInAccess({
       <p className="plan-problem-access-dialog__eyebrow">Free account</p>
       <h2 id={titleId}>Open {problem} with a free account</h2>
       <p className="plan-problem-access-dialog__lede">
-        Every problem, reference solution, lesson, and Memory Room is free with an account. Easy
-        problems open without signing in.
+        Every problem, lesson, Python reference solution, and Memory Room is free with an account.
+        Easy problems open without signing in.
       </p>
       <BenefitList benefits={signInBenefits(allowances)} />
       <button

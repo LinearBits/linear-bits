@@ -94,9 +94,11 @@ jobs:
           npm pack --workspace @linearbits/sdk --dry-run
           npm pack --workspace @linear-anim/runtime --dry-run
           npm run typecheck:animations
+          npm run typecheck:packages
           npm run test:shared
           npm run test:realtime
           npm run test:sdk
+          npm run test:packages
           node scripts/gates/run.mjs --only sdk-lint
           node scripts/gates/run.mjs --only shared-lint
           node scripts/gates/run.mjs --only realtime-lint

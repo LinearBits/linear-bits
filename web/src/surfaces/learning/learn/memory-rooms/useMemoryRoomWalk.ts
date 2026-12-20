@@ -332,6 +332,17 @@ export function useMemoryRoomWalk(options?: MemoryRoomWalkOptions): HouseMemoryR
      * addresses is a wrong map.
      */
     const seenRooms = new Set<string>();
+    // A preview-only door is dropped from a learner's walk, so it must not take
+    // the room of a problem that a later course brings.
+    const libraryRooms = new Set(
+      catalog.courses.flatMap((course) =>
+        course.topics.flatMap((topic) =>
+          topic.items
+            .filter((item) => item.kind === 'problem')
+            .map((item) => entitledProblemMemoryRoomCanonicalKey(item.id, item.pluginId)),
+        ),
+      ),
+    );
 
     for (const course of catalog.courses) {
       for (const topic of course.topics) {
@@ -386,7 +397,7 @@ export function useMemoryRoomWalk(options?: MemoryRoomWalkOptions): HouseMemoryR
           if (preview.collection !== course.id) continue;
           const pluginId = COURSE_DEPTH_PLUGIN_ALIASES[preview.itemId] ?? preview.itemId;
           const roomKey = entitledProblemMemoryRoomCanonicalKey(preview.itemId, pluginId);
-          if (seenRooms.has(roomKey)) continue;
+          if (seenRooms.has(roomKey) || libraryRooms.has(roomKey)) continue;
           seenRooms.add(roomKey);
           const meta = getPluginMeta(pluginId);
           const previewInferenceLabel = inferenceLabelFor([preview.collection]);

@@ -154,7 +154,7 @@ func validateLibraryPinsPatch(value any) error {
 const freeSolutionLanguagesKey = "freeSolutionLanguages"
 
 // defaultFreeSolutionLanguages is what Free reads before an operator chooses.
-var defaultFreeSolutionLanguages = []string{"go", "python", "java", "typescript"}
+var defaultFreeSolutionLanguages = []string{"python"}
 
 const maxFreeSolutionLanguages = 10
 

@@ -6,11 +6,8 @@ vi.hoisted(() => vi.resetModules());
 
 const flagState = vi.hoisted(() => ({ on: new Set<string>() }));
 
-vi.mock('@/lib/extensions/installedPacks', async () => {
+vi.mock('@/lib/extensions/installedPackContent', async () => {
   const { buildModuleRegistry, definePluginPack } = await import('@linearbits/sdk/plugin');
-  const { defineEntitySurface, defineModule } = await import('@linearbits/sdk');
-  const { Compass } = await import('lucide-react');
-  const load = async () => ({ default: () => null });
   const registry = buildModuleRegistry(
     [
       {
@@ -45,6 +42,28 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
     ],
     { hostModules: [{ id: 'billing', flag: 'billing' }] },
   );
+  return {
+    installedPluginPacks: registry.packs,
+    isRegisteredPackActive: registry.isPackActive,
+    packCoursesByPackId: new Map([
+      [
+        'math',
+        {
+          courseId: 'ext-math-calculus',
+          summary: 'Single-variable calculus.',
+          accent: { c1: '#112233', c2: '#445566' },
+          chapters: [{ id: 'ext-math-limits', title: 'Limits', topicIds: ['ext-math-limits'] }],
+        },
+      ],
+    ]),
+  };
+});
+
+vi.mock('@/lib/extensions/installedPacks', async () => {
+  const { defineEntitySurface, defineModule } = await import('@linearbits/sdk');
+  const { Compass } = await import('lucide-react');
+  const { isRegisteredPackActive } = await import('@/lib/extensions/installedPackContent');
+  const load = async () => ({ default: () => null });
   const base = { icon: Compass, scope: 'personal', backendModules: [] } as const;
   const contactsModule = defineModule({
     ...base,
@@ -90,26 +109,11 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
   );
   const isInstalledPackActive = (id: string, isFlagEnabled: (key: string) => boolean): boolean => {
     const mod = modules.get(id);
-    if (!mod) return registry.isPackActive(id, isFlagEnabled);
+    if (!mod) return isRegisteredPackActive(id, isFlagEnabled);
     if (mod.featureFlag && !isFlagEnabled(mod.featureFlag)) return false;
     return (mod.requires ?? []).every((req) => isInstalledPackActive(req, isFlagEnabled));
   };
-  return {
-    installedPluginPacks: registry.packs,
-    inTreePlatformModules: [...modules.values()],
-    isInstalledPackActive,
-    packCoursesByPackId: new Map([
-      [
-        'math',
-        {
-          courseId: 'ext-math-calculus',
-          summary: 'Single-variable calculus.',
-          accent: { c1: '#112233', c2: '#445566' },
-          chapters: [{ id: 'ext-math-limits', title: 'Limits', topicIds: ['ext-math-limits'] }],
-        },
-      ],
-    ]),
-  };
+  return { inTreePlatformModules: [...modules.values()], isInstalledPackActive };
 });
 
 const viewerState = vi.hoisted(() => ({ staff: false }));

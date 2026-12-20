@@ -44,6 +44,18 @@ vi.mock('@/platform/config/useSiteConfigFeatures', () => ({
   useFeatureFlag: () => true,
 }));
 
+vi.mock('@/surfaces/learning/learn/premium/premiumFeatures', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/surfaces/learning/learn/premium/premiumFeatures')>();
+  return {
+    ...actual,
+    usePremiumFeature: (feature: Parameters<typeof actual.usePremiumFeature>[0]) => ({
+      ...actual.usePremiumFeature(feature),
+      ...(feature === 'games' ? { allowed: true, resolved: true } : {}),
+    }),
+  };
+});
+
 vi.mock('@/store/dojo/dojoDialogStore', () => ({
   openDojo: (...args: unknown[]) => openDojo(...args),
 }));

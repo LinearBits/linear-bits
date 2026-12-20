@@ -13,7 +13,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"golang.org/x/time/rate"
+	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
 )
 
 type fakePracticeAnswers struct {
@@ -167,9 +167,8 @@ func TestProblemQuizAnswerRecordsOnlyWhenPracticeIsSaved(t *testing.T) {
 func TestProblemQuizAnswerIsRateLimited(t *testing.T) {
 	viewer := freeQuizViewer()
 	h := quizHandler(t, viewer, nil, true)
-	limiter := newQuizAnswerLimiter()
-	limiter.entries[viewer.ID] = &quizAnswerLimiterEntry{lim: rate.NewLimiter(0, 0), lastSeen: time.Now()}
-	limiter.lastSweep = time.Now()
+	limiter := ratelimit.NewKeyed(1, time.Hour)
+	limiter.Allow(viewer.ID)
 	req := httptest.NewRequest(http.MethodPost, "/api/content/problems/two-sum/quiz/answer",
 		strings.NewReader(`{"questionId":"q1","choiceId":"c2"}`))
 	req.SetPathValue("id", "two-sum")

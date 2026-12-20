@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/retention"
+	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -161,8 +162,8 @@ func (s *Service) runWorker(ctx context.Context, name string, fn func(context.Co
 	startWorker(ctx, &s.workers, name, fn, release)
 }
 
-// waitForWorkers blocks until every tracked worker and every in-flight
-// feedback notification has returned or timeout elapses; work stuck past the
+// waitForWorkers blocks until every tracked worker and every mail a handler
+// sends after its response has returned or timeout elapses; work stuck past the
 // budget is logged, not waited on forever.
 func (s *Service) waitForWorkers(timeout time.Duration) {
 	done := make(chan struct{})
@@ -170,6 +171,9 @@ func (s *Service) waitForWorkers(timeout time.Duration) {
 		defer close(done)
 		s.workers.Wait()
 		s.feedback.WaitNotifications()
+		s.auth.WaitNotifications()
+		s.company.WaitNotifications()
+		s.learning.WaitNotifications()
 	})
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
@@ -225,7 +229,12 @@ func (s *Service) StartRetentionSweeper(ctx context.Context) {
 	if s == nil || s.db == nil {
 		return
 	}
-	s.runWorker(ctx, "retention-sweeper", retention.NewSweeperWithAlerts(s.db, s.purgeAbandonedGuests, opsAlertAdapter{notifier: s.opsNotifier}).Run)
+	s.runWorker(ctx, "retention-sweeper", retention.NewSweeperWithAlerts(s.db, s.purgeAbandonedGuests, opsAlertAdapter{notifier: s.opsNotifier},
+		retention.AuthTokenTarget("mcp_oauth_codes", hostmcp.PurgeExpiredCodes),
+		retention.AuthTokenTarget("mcp_oauth_tokens", hostmcp.PurgeExpiredTokens),
+		retention.MCPClientTarget(hostmcp.PurgeUnusedClients),
+		retention.MCPAuditTarget(hostmcp.PurgeAuditLogs),
+	).Run)
 }
 
 // StartOpsAlertWorker pages an operator on a 5xx burst, a probe target that

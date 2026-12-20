@@ -71,7 +71,6 @@
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
   color: var(--text);
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .turnstile-board__gates {

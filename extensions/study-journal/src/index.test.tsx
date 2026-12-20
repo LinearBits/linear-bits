@@ -202,7 +202,7 @@ describe('study-journal full-stack platform module', () => {
     fireEvent.change(screen.getByLabelText('Key takeaway'), {
       target: { value: 'Hash the complement in one pass.' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update entry' }));
     await screen.findByText('Hash the complement in one pass.');
     expect(takeaway()).toBe('');
 
@@ -443,13 +443,23 @@ describe('study-journal full-stack platform module', () => {
     expect(field('Studio takeaway')).toBe('');
   });
 
-  it('keeps the draft and reports an error when the journal refuses a save', async () => {
+  it.each([
+    [500, 'Could not save the Study Journal entry.'],
+    [
+      409,
+      'Study Journal entry limit reached (500 entries). Delete an older entry to save a new one.',
+    ],
+    [
+      413,
+      'This journal entry is too large to save. Shorten the takeaway or invariant note.',
+    ],
+  ])('keeps the draft and reports why the journal refused a save (%i)', async (status, message) => {
     const harness = createTestPlatformHost({
       moduleId: 'study-journal',
       viewer: { signedIn: true, displayName: 'Ada', staff: false },
       fetchImpl: async (_path: string, init?: RequestInit) =>
         init?.method === 'PUT'
-          ? Response.json({ error: 'journal entry limit reached' }, { status: 409 })
+          ? Response.json({ error: 'refused' }, { status })
           : Response.json({ entries: [] }),
     });
     render(<HomePage />, { wrapper: createPlatformTestWrapper(harness.host) });
@@ -461,11 +471,7 @@ describe('study-journal full-stack platform module', () => {
       target: { value: 'Hash the complement.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save entry' }));
-    await waitFor(() =>
-      expect(harness.notices).toEqual([
-        { message: 'Could not save the Study Journal entry.', tone: 'error' },
-      ]),
-    );
+    await waitFor(() => expect(harness.notices).toEqual([{ message, tone: 'error' }]));
     expect((screen.getByLabelText('Key takeaway') as HTMLInputElement).value).toBe(
       'Hash the complement.',
     );
@@ -527,7 +533,10 @@ describe('study-journal full-stack platform module', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete entry' }));
     await waitFor(() =>
       expect(harness.notices).toEqual([
-        { message: 'Saved Study Journal entry.', tone: 'success' },
+        {
+          message: 'Saved locally on this device (cloud sync unavailable).',
+          tone: 'success',
+        },
         { message: 'Deleted the journal entry for two-sum.', tone: 'success' },
       ]),
     );
@@ -634,14 +643,15 @@ describe('study-journal full-stack platform module', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('says why the journal refused an item ID it cannot store', async () => {
+  it('says why it cannot store an item ID, without asking the journal', async () => {
+    const writes: string[] = [];
     const harness = createTestPlatformHost({
       moduleId: 'study-journal',
       viewer: { signedIn: true, displayName: 'Ada', staff: false },
-      fetchImpl: async (_path: string, init?: RequestInit) =>
-        init?.method === 'PUT'
-          ? Response.json({ error: 'invalid itemId' }, { status: 400 })
-          : Response.json({ entries: [] }),
+      fetchImpl: async (path: string, init?: RequestInit) => {
+        if (init?.method === 'PUT') writes.push(path);
+        return Response.json({ entries: [] });
+      },
     });
     render(<HomePage />, { wrapper: createPlatformTestWrapper(harness.host) });
     await screen.findByText('No journal entries yet');
@@ -653,6 +663,34 @@ describe('study-journal full-stack platform module', () => {
     });
     expect(screen.getByLabelText('Key takeaway').getAttribute('maxlength')).toBe('4000');
     fireEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+    expect(
+      screen.getByText(
+        'Use letters, digits, “.”, “_”, “:” or “-”, starting with a letter or digit.',
+      ),
+    ).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('Problem or lesson ID'));
+    expect((screen.getByLabelText('Key takeaway') as HTMLInputElement).value).toBe(
+      'Hash the complement.',
+    );
+    expect(writes).toEqual([]);
+    expect(harness.notices).toEqual([]);
+  });
+
+  it('says why the journal refused a note for an item ID it cannot store', async () => {
+    const harness = createTestPlatformHost({
+      moduleId: 'study-journal',
+      viewer: { signedIn: true, displayName: 'Ada', staff: false },
+      context: { problemId: 'arrays/two sum' },
+      fetchImpl: async (_path: string, init?: RequestInit) =>
+        init?.method === 'PUT'
+          ? Response.json({ error: 'invalid itemId' }, { status: 400 })
+          : Response.json({ entries: [] }),
+    });
+    render(<StudioJournalDrawer />, { wrapper: createPlatformTestWrapper(harness.host) });
+    fireEvent.change(screen.getByLabelText('Studio takeaway'), {
+      target: { value: 'Hash the complement.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
     await waitFor(() => expect(harness.notices).toHaveLength(1));
     expect(harness.notices[0]?.tone).toBe('error');
     expect(harness.notices[0]?.message).toContain('“arrays/two sum” is not a journal ID');

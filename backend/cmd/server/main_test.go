@@ -162,7 +162,7 @@ func TestServeReturnsUnexpectedListenError(t *testing.T) {
 	t.Parallel()
 
 	want := errors.New("listen failed")
-	err := serve(context.Background(), &http.Server{}, func() error { return want })
+	err := serve(context.Background(), context.Background, &http.Server{}, func() error { return want })
 	if !errors.Is(err, want) {
 		t.Fatalf("serve() error = %v, want %v", err, want)
 	}
@@ -171,7 +171,7 @@ func TestServeReturnsUnexpectedListenError(t *testing.T) {
 func TestServeTreatsClosedServerAsClean(t *testing.T) {
 	t.Parallel()
 
-	err := serve(context.Background(), &http.Server{}, func() error { return http.ErrServerClosed })
+	err := serve(context.Background(), context.Background, &http.Server{}, func() error { return http.ErrServerClosed })
 	if err != nil {
 		t.Fatalf("serve() error = %v, want nil", err)
 	}
@@ -195,7 +195,7 @@ func TestServeGracefullyShutsDownAfterCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	serveErr := make(chan error, 1)
 	go func() {
-		serveErr <- serve(ctx, srv, func() error { return srv.Serve(listener) })
+		serveErr <- serve(ctx, context.Background, srv, func() error { return srv.Serve(listener) })
 	}()
 
 	responseErr := make(chan error, 1)

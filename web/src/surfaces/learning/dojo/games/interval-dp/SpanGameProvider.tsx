@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -84,8 +82,7 @@ export function SpanGameProvider({
   gameId = SPAN_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<SpanLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -93,14 +90,9 @@ export function SpanGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<SpanState>(levelId, () => createState(level));
@@ -109,11 +101,6 @@ export function SpanGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: SpanMove) => {
@@ -167,53 +154,32 @@ export function SpanGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        // The letters of the text are data the player only ever reads, so the
-        // three reads get keys of their own — and "=" keeps a plain-letter
-        // alias, because layouts that shift it deliver "Dead" instead.
-        case '=':
-        case 'e':
-        case 'E':
-          step({ kind: 'match' });
-          break;
-        // h and j point at the board: the span one column to the LEFT is
-        // dp[l][r-1], the right end dropped; the span one row BELOW is
-        // dp[l+1][r], the left end dropped.
-        case 'h':
-        case 'H':
-          step({ kind: 'dropRightEnd' });
-          break;
-        case 'j':
-        case 'J':
-          step({ kind: 'dropLeftEnd' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      // The letters of the text are data the player only ever reads, so the
+      // three reads get keys of their own — and "=" keeps a plain-letter
+      // alias, because layouts that shift it deliver "Dead" instead.
+      case '=':
+      case 'e':
+      case 'E':
+        step({ kind: 'match' });
+        break;
+      // h and j point at the board: the span one column to the LEFT is
+      // dp[l][r-1], the right end dropped; the span one row BELOW is
+      // dp[l+1][r], the left end dropped.
+      case 'h':
+      case 'H':
+        step({ kind: 'dropRightEnd' });
+        break;
+      case 'j':
+      case 'J':
+        step({ kind: 'dropLeftEnd' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   // `currentCell` mints a fresh object every call, so it is derived inside the
   // memo — reading it outside would change the identity on every render.
@@ -229,10 +195,9 @@ export function SpanGameProvider({
     };
   }, [level, state]);
 
-  const value = useMemo<SpanGameContextValue>(
-    () => ({ ...shell, ...levelSet, gameId, state, ...view, resetLevel, handleKey }),
-    [shell, levelSet, gameId, state, view, resetLevel, handleKey],
+  return (
+    <SpanGame.Provider value={{ ...shell, state, ...view, resetLevel, handleKey }}>
+      {children}
+    </SpanGame.Provider>
   );
-
-  return <SpanGame.Provider value={value}>{children}</SpanGame.Provider>;
 }

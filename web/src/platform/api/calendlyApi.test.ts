@@ -19,7 +19,6 @@ import {
   fetchPublicSlots,
   getAnalytics,
   getAvailability,
-  invalidateEventTypes,
   listEventTypes,
   replaceRules,
   reserveSlot,
@@ -28,8 +27,6 @@ import {
 describe('calendlyApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Clear any request a preceding test deliberately left in flight.
-    invalidateEventTypes();
   });
 
   it('asks for the analytics trend in the browser time zone', async () => {
@@ -50,44 +47,30 @@ describe('calendlyApi', () => {
     await expect(listEventTypes()).resolves.toEqual([{ id: 'e1', title: 'Intro' }]);
     expect(mockFetchResult).toHaveBeenCalledWith('/api/calendly/event-types');
 
-    invalidateEventTypes();
     mockFetchResult.mockResolvedValueOnce({ ok: true, status: 200, data: { eventTypes: [] } });
     await expect(listEventTypes()).resolves.toEqual([]);
 
-    invalidateEventTypes();
     mockFetchResult.mockResolvedValueOnce({ ok: false, status: 500, error: 'boom' });
     await expect(listEventTypes()).resolves.toBeNull();
   });
 
-  it('shares one in-flight request but refreshes after that request settles', async () => {
-    let release: (value: unknown) => void = () => {};
-    mockFetchResult.mockReturnValueOnce(
-      new Promise((resolve) => {
-        release = resolve;
-      }),
-    );
-    const firstRequest = listEventTypes();
-    const secondRequest = listEventTypes();
-    expect(mockFetchResult).toHaveBeenCalledTimes(1);
-    expect(firstRequest).toBe(secondRequest);
-
-    release({
+  it('never hands one account the read another account left in flight', async () => {
+    let abort: (value: unknown) => void = () => {};
+    mockFetchResult.mockReturnValueOnce(new Promise((resolve) => (abort = resolve)));
+    const departed = listEventTypes();
+    mockFetchResult.mockResolvedValueOnce({
       ok: true,
       status: 200,
       data: { eventTypes: [{ id: 'e1', title: 'Intro' }] },
     });
-    await expect(firstRequest).resolves.toEqual([{ id: 'e1', title: 'Intro' }]);
+    const arrived = listEventTypes();
+    abort({ ok: false, status: 0, error: 'aborted' });
 
-    mockFetchResult.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      data: { eventTypes: [{ id: 'e2', title: 'Updated elsewhere' }] },
-    });
-    await expect(listEventTypes()).resolves.toEqual([{ id: 'e2', title: 'Updated elsewhere' }]);
-    expect(mockFetchResult).toHaveBeenCalledTimes(2);
+    await expect(departed).resolves.toBeNull();
+    await expect(arrived).resolves.toEqual([{ id: 'e1', title: 'Intro' }]);
   });
 
-  it('invalidates the cached list after every mutation', async () => {
+  it('reads the list afresh after a mutation', async () => {
     mockFetchResult.mockResolvedValueOnce({
       ok: true,
       status: 200,

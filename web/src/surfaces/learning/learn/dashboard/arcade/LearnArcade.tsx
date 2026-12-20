@@ -29,6 +29,7 @@ import {
   PRO_LOCK_SR_SUFFIX,
   ProLockBadge,
 } from '@linearbits/design/components/ProLockBadge';
+import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { FEATURED_GAMES, SCRATCH_PUZZLES } from './arcadeContent';
 import { ArcadeGameCard } from './ArcadeGameCard';
 import { ScratchPuzzleCard } from './ScratchPuzzleCard';
@@ -194,9 +195,11 @@ export function LearnArcade({ guest }: { guest: boolean }) {
 
   return (
     <div className="learn-arcade">
-      <header className="study-heading">
-        <div>
-          <h1 id="learning-dashboard-title">{guest ? 'Learn algorithms' : 'My learning'}</h1>
+      <WorkspacePageHeader
+        variant="inline"
+        id="learning-dashboard-title"
+        title={guest ? 'Learn algorithms' : 'My learning'}
+        titleAccessory={
           <ul className="learn-arcade__telemetry" aria-label="Studio at a glance">
             <li>
               <b>{catalog.courses.length || '—'}</b> topics
@@ -210,28 +213,31 @@ export function LearnArcade({ guest }: { guest: boolean }) {
               </li>
             )}
           </ul>
-        </div>
-        <nav aria-label="Studio">
-          {launches.map(({ title, icon: Icon, locked, onOpen }) => (
-            <button
-              key={title}
-              className="arcade-launch"
-              type="button"
-              onClick={onOpen}
-              aria-label={locked ? title + PRO_LOCK_SR_SUFFIX : title}
-            >
-              <span
-                className={cn('arcade-launch__icon', locked && PRO_LOCK_HOST)}
-                aria-hidden="true"
+        }
+        actionsClassName="max-sm:ms-0 max-sm:w-full max-sm:justify-start"
+        actions={
+          <nav aria-label="Studio" className="flex max-w-full flex-wrap gap-x-1 gap-y-0.5">
+            {launches.map(({ title, icon: Icon, locked, onOpen }) => (
+              <button
+                key={title}
+                className="arcade-launch"
+                type="button"
+                onClick={onOpen}
+                aria-label={locked ? title + PRO_LOCK_SR_SUFFIX : title}
               >
-                <Icon />
-                {locked && <ProLockBadge />}
-              </span>
-              {title}
-            </button>
-          ))}
-        </nav>
-      </header>
+                <span
+                  className={cn('arcade-launch__icon', locked && PRO_LOCK_HOST)}
+                  aria-hidden="true"
+                >
+                  <Icon />
+                  {locked && <ProLockBadge />}
+                </span>
+                {title}
+              </button>
+            ))}
+          </nav>
+        }
+      />
 
       <div className="study-intro">
         <BinarySearchLesson onPractice={() => chooseProblem(binarySearch, true)} />

@@ -58,6 +58,8 @@ type IncidentPlaybook struct {
 	Symptom    string `json:"symptom"`
 	RootCause  string `json:"rootCause"`
 	Mitigation string `json:"mitigation"`
+	// Locked marks an answer withheld from this viewer. It is never stored.
+	Locked bool `json:"locked,omitempty"`
 }
 
 // CourseBridge links a skill to a hands-on LinearBits course map.

@@ -99,7 +99,6 @@
 .ballot-board__chip--current {
   transform: translateY(-4px);
   border-color: var(--accent);
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .ballot-board__sheet {

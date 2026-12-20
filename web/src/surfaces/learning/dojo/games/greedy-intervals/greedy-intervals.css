@@ -10,7 +10,6 @@
   min-width: 0;
   margin: 0 auto;
   user-select: none;
-  filter: drop-shadow(0 0 20px rgba(0, 240, 255, 0.05));
 }
 
 .schedule-board__timeline-line {
@@ -34,14 +33,12 @@
   fill: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
   stroke: var(--accent);
   stroke-width: 2px;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 40%, transparent));
 }
 
 .schedule-board__block--booked {
   fill: color-mix(in srgb, var(--good) 22%, var(--surface-2));
   stroke: var(--good);
   stroke-width: 2px;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--good) 45%, transparent));
 }
 
 .schedule-board__block--blocked {
@@ -66,5 +63,4 @@
   stroke: var(--good);
   stroke-width: 2px;
   stroke-dasharray: none;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--good) 50%, transparent));
 }

@@ -7,23 +7,24 @@ import { runCircularGate } from '@linearbits/arch-tools/circular';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const WORKSPACE_PACKAGES = [
-  {
-    dir: resolve(ROOT, '..', 'packages', 'design', 'src'),
-    label: '@linearbits/design',
-  },
-  {
-    dir: resolve(ROOT, '..', 'packages', 'shared', 'src'),
-    label: '@linearbits/shared',
-  },
-  {
-    dir: resolve(ROOT, '..', 'packages', 'realtime', 'src'),
-    label: '@linearbits/realtime',
-  },
-  {
-    dir: resolve(ROOT, '..', 'packages', 'sdk', 'src'),
-    label: '@linearbits/sdk',
-  },
-];
+  ...[
+    'design',
+    'shared',
+    'realtime',
+    'sdk',
+    'block-editor',
+    'code-puzzle',
+    'draft-editor',
+    'recording-tools',
+    'rooms-3d',
+    'typealong',
+  ].map((name) => ['packages', name, `@linearbits/${name}`]),
+  ...['animation-hub', 'course-workbench', 'study-journal'].map((name) => [
+    'extensions',
+    name,
+    `@linearbits/ext-${name}`,
+  ]),
+].map(([group, name, label]) => ({ dir: resolve(ROOT, '..', group, name, 'src'), label }));
 
 const ANIM_PACKAGES = {
   runtime: 'anim-runtime',

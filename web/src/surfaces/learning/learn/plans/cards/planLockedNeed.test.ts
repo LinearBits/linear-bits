@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { planLockedNeed } from './PlanTemplateCard';
 
 describe('planLockedNeed', () => {
-  it('keeps the published ask until the wallet prices a problem above one token', () => {
-    expect(planLockedNeed(null, false, null)).toBe('a token or Pro');
+  it('names only the plan while no token price is published', () => {
+    expect(planLockedNeed(null, false, null)).toBe('Pro');
+    expect(planLockedNeed(null, false, 0)).toBe('Pro');
+  });
+
+  it('names one token when the server prices a problem at one', () => {
     expect(planLockedNeed(null, false, 1)).toBe('a token or Pro');
   });
 

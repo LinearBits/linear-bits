@@ -24,19 +24,19 @@ import {
 const FREE_FEATURES = [
   'learn',
   'dojo',
-  'games',
   'canvas',
-  'plans',
   'memorization',
   'problem_scenes',
-  'debug_trace',
-  'timed_assessments',
-  'printable_packs',
   'jobtrace',
   'resumes',
 ];
 const PRO_FEATURES = [
   ...FREE_FEATURES,
+  'games',
+  'plans',
+  'debug_trace',
+  'timed_assessments',
+  'printable_packs',
   'premium_content',
   'extra_solutions',
   'code_execution',
@@ -311,8 +311,8 @@ describe('buildPricingModel', () => {
       ]),
     );
     expect(keys).not.toContain('jobtrace');
-    // Debug traces ride on code_execution; the legacy free flag must not show.
-    expect(keys).not.toContain('debug_trace');
+    expect(model.plans[0]?.grants('debug_trace')).toBe(false);
+    expect(model.plans[1]?.grants('debug_trace')).toBe(true);
     expect(model.plans[0]?.grants('code_execution')).toBe(false);
     expect(model.plans[1]?.grants('code_execution')).toBe(true);
     expect(model.plans[1]?.features).toEqual(
@@ -322,9 +322,10 @@ describe('buildPricingModel', () => {
       'personalization',
       'code_execution',
       'ai_coach',
-      'post_solve_tools',
-      'premium_content',
       'extra_solutions',
+      'games',
+      'plans',
+      'premium_content',
     ];
     expect(model.plans[1]?.cardFeatures).toEqual(proCard);
     const live = buildPricingModel(catalog(), { freeSetEnabled: true });
@@ -362,9 +363,9 @@ describe('buildPricingModel', () => {
       'personalization',
       'code_execution',
       'ai_coach',
-      'post_solve_tools',
-      'company_loops',
-      'depth_rooms',
+      'extra_solutions',
+      'games',
+      'plans',
       'auto_apply',
     ]);
     expect(model.plans.find((p) => p.id === 'pro')?.cardFeatures).toContain('auto_apply');
@@ -400,9 +401,9 @@ describe('buildPricingModel', () => {
       'personalization',
       'code_execution',
       'ai_coach',
-      'post_solve_tools',
-      'company_loops',
-      'depth_rooms',
+      'extra_solutions',
+      'games',
+      'plans',
       'auto_apply',
     ]);
     // Saving learning to the account is Pro; Free keeps it in the browser.
@@ -420,7 +421,7 @@ describe('buildPricingModel', () => {
     expect(copy).not.toMatch(/pro (solutions|languages)|opens the (full|complete) library/i);
   });
 
-  it('keeps interview canvas and leftover algorithm-games off Learn pricing', () => {
+  it('keeps interview canvas off Learn pricing', () => {
     const model = buildPricingModel(null);
     const keys = [
       ...model.plans.flatMap((p) => p.features),
@@ -433,22 +434,30 @@ describe('buildPricingModel', () => {
     // that key is the pairing whiteboard, not the in-browser runner.
     expect(keys).not.toContain('canvas');
     expect(labels).not.toContain('Visual code studio');
-    // A second "Algorithm games" row would duplicate free Game Dojos.
-    expect(keys).not.toContain('games');
-    expect(labels).not.toContain('Algorithm games');
     expect(labels).toContain('Library & lessons');
   });
 
-  it('lists dojos as free practice', () => {
+  it.each([
+    'games',
+    'extra_solutions',
+    'plans',
+    'timed_assessments',
+    'printable_packs',
+    'debug_trace',
+  ])('sells %s as Pro, never as free', (key) => {
     const model = buildPricingModel(null);
-    const free = model.plans.find((plan) => plan.id === 'free');
-    const dojo = model.groups.flatMap((group) => group.features).find((f) => f.key === 'dojo');
+    const [free, pro] = ['free', 'pro'].map((id) => model.plans.find((plan) => plan.id === id));
+    const row = model.groups.flatMap((group) => group.features).find((f) => f.key === key);
 
-    expect(free?.grants('dojo')).toBe(true);
-    expect(free?.cardFeatures).not.toContain('dojo');
-    expect(dojo?.label).toBe('Game Dojos');
-    expect(dojo?.description).toMatch(/saves in this browser/);
-    expect(dojo?.description).not.toMatch(/sign in free/i);
+    expect(free?.grants(key)).toBe(false);
+    expect(pro?.grants(key)).toBe(true);
+    expect(row).toBeTruthy();
+    expect(row?.description).not.toMatch(/\b0 |free;|raises it/i);
+  });
+
+  it('shows one Game Dojos row, following the flag that gates the games', () => {
+    const rows = buildPricingModel(null).groups.flatMap((group) => group.features);
+    expect(rows.filter((f) => f.label === 'Game Dojos').map((f) => f.key)).toEqual(['games']);
   });
 
   it("keeps the owner's studio tools off learner pricing", () => {

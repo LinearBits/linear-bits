@@ -9,9 +9,7 @@ import { apiServerHttpBase } from '@/lib/network/apiServer';
 import type { PublicInterviewSession } from '@/platform/api/interviewApi';
 
 export type PublicSessionProbe =
-  | { kind: 'ok'; session: PublicInterviewSession }
-  | { kind: 'closed' }
-  | { kind: 'unreachable' };
+  { kind: 'ok'; session: PublicInterviewSession } | { kind: 'closed' } | { kind: 'unreachable' };
 
 /** Backoff between automatic attempts (initial try + one per delay). */
 const GUEST_GATE_RETRY_DELAYS_MS: readonly number[] = [800, 2400];

@@ -43,6 +43,7 @@ const OUTPUT_FILES = [
   'packages/anim-animations/src/curated.generated.ts',
   'packages/anim-animations/src/publicCurated.generated.ts',
   'web/src/lib/_generated/discoveredPacks.ts',
+  'web/src/lib/_generated/discoveredStudyKits.ts',
   'web/src/lib/_generated/discoveredContinuity.ts',
   'web/src/plugins/_generated/discoveredCurricula.ts',
   'web/src/lib/_generated/discoveredPacksPresence.ts',
@@ -54,6 +55,8 @@ const OUTPUT_FILES = [
   'web/src/lib/_generated/catalogBoot.ts',
   'web/src/lib/_generated/packProblemMeta.ts',
   'web/src/lib/_generated/packLanguages.ts',
+  'web/src/lib/_generated/packActivation.ts',
+  'web/src/lib/_generated/packProblemLinks.ts',
   'web/src/plugins/_generated/courses.ts',
 ];
 
@@ -67,7 +70,7 @@ const SOURCE_FILES = [
   'web/package.json',
   'web/scripts/generators/build-plugin-meta.mts',
   'web/src/content/builtInCourseSources.ts',
-  'web/src/lib/extensions/installedPacks.ts',
+  'web/src/lib/extensions/installedPackContent.ts',
   'package-lock.json',
 ];
 
@@ -217,33 +220,6 @@ export function ensureContentSync({ force = false } = {}) {
   // what the registries below are generated from.
   const siblingsRebuilt = ensureSiblingCourseBuilds({ repoRoot, force });
   const packsSync = syncInstalledPacks({ root: repoRoot });
-  const sdkDir = join(repoRoot, 'packages/sdk');
-  const sdkSources = join(sdkDir, 'src');
-  if (existsSync(sdkSources) && existsSync(join(repoRoot, 'node_modules/.bin/tsc'))) {
-    const inputs = [
-      join(sdkDir, 'package.json'),
-      join(sdkDir, 'tsconfig.build.json'),
-      ...readdirSync(sdkSources, { recursive: true })
-        .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
-        .map((name) => join(sdkSources, name)),
-    ];
-    const outputs = [
-      'dist/index.js',
-      'dist/index.d.ts',
-      'dist/plugin/index.js',
-      'dist/plugin/courseAuthoring.js',
-      'dist/plugin/courseToolkit.js',
-      'dist/plugin/course-practice.js',
-      'dist/plugin/microCodingAuthoring.js',
-    ].map((name) => join(sdkDir, name));
-    const newest = Math.max(...inputs.map((file) => statSync(file).mtimeMs));
-    if (force || outputs.some((file) => !existsSync(file) || statSync(file).mtimeMs < newest)) {
-      execFileSync(npmCommand, ['run', 'build', '--workspace', '@linearbits/sdk'], {
-        cwd: repoRoot,
-        stdio: 'inherit',
-      });
-    }
-  }
 
   // Sparse checkouts (for example standalone `ml` CI jobs) omit packages/anim-animations.
   if (

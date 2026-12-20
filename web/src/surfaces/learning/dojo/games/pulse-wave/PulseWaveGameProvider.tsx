@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone, playDojoBisect } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -43,8 +41,7 @@ export function PulseWaveGameProvider({
   gameId = PULSE_WAVE_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<PulseLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -53,12 +50,9 @@ export function PulseWaveGameProvider({
     setMessage,
     setError,
     complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<PulseState>(levelId, () => createState(level));
@@ -67,11 +61,6 @@ export function PulseWaveGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const attemptMove = useCallback(
     (move: PulseMove) => {
@@ -121,42 +110,28 @@ export function PulseWaveGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    const lower = key.toLowerCase();
+    if (lower === 'e' || key === 'ArrowRight') {
+      attemptMove('extend');
+    } else if (lower === 'r' || key === 'ArrowDown' || key === ' ') {
+      attemptMove('reset');
+    } else {
+      return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      const lower = key.toLowerCase();
-      if (lower === 'e' || key === 'ArrowRight') {
-        attemptMove('extend');
-      } else if (lower === 'r' || key === 'ArrowDown' || key === ' ') {
-        attemptMove('reset');
-      } else if (key === 'Escape') {
-        resetLevel();
-      } else if (key === '[') {
-        stepLevel(-1);
-      } else if (key === ']') {
-        stepLevel(1);
-      } else {
-        handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [attemptMove, complete, handleCompleteKey, resetLevel, setShowIntro, stepLevel],
+  return (
+    <PulseGame.Provider
+      value={{
+        ...shell,
+        state,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </PulseGame.Provider>
   );
-
-  const value = useMemo<PulseGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, resetLevel, handleKey],
-  );
-
-  return <PulseGame.Provider value={value}>{children}</PulseGame.Provider>;
 }

@@ -7,9 +7,7 @@ import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi'
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 
 export type ReportState<T> =
-  | { status: 'loading' }
-  | { status: 'error'; error: string }
-  | { status: 'ready'; data: T };
+  { status: 'loading' } | { status: 'error'; error: string } | { status: 'ready'; data: T };
 
 /** One read-only report fetch; a newer Refresh wins over a slower earlier one. */
 export function useReport<T>(

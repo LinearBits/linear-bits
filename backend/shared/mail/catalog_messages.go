@@ -87,7 +87,7 @@ var messageSpecs = []MessageSpec{
 			Hero:      HeroWelcome,
 			Message:   "Hi Ada,\n\nYour LinearBits account has been created. Open the app to see the next sign-in or verification step for your account.\n\n**Build the skills for your next technical interview:** watch an algorithm move frame by frame, solve a problem in your browser, explain your reasoning, and learn from the test results.",
 			Highlights: []string{
-				"**Every problem, lesson, and solution is free**, and your work saves in your browser as you go.",
+				"**Every problem, lesson, and Python solution is free**, and your work saves in your browser as you go.",
 				"**Every account can run code on the hosted runner a few times a day**, plus run JavaScript right in the browser with zero setup.",
 				"**Pro saves your progress to your account** on every device, raises the hosted run limit, and adds debug traces, AI coaching, and solution reviews.",
 			},

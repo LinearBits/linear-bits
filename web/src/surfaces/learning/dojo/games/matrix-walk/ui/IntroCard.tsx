@@ -21,5 +21,5 @@ export function IntroCard() {
   const game = usePatrolGame();
   const { level } = game;
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} detail={LAW_DETAILS[level.law]} />;
+  return <DojoGameIntro game={game} detail={LAW_DETAILS[level.law]} />;
 }

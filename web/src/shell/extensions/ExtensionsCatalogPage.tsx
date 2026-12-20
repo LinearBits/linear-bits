@@ -5,11 +5,8 @@ import type { CoursePackNavigation, LinearPadPluginPack } from '@linearbits/sdk/
 import { moduleHomePath, type ModuleAccess, type PlatformModule } from '@linearbits/sdk';
 import { canAccessExtension } from '@/lib/extensions/access';
 import { isExtensionEnabled } from '@/lib/extensions/contributions';
-import {
-  installedPluginPacks,
-  inTreePlatformModules,
-  packCoursesByPackId,
-} from '@/lib/extensions/installedPacks';
+import { installedPluginPacks, packCoursesByPackId } from '@/lib/extensions/installedPackContent';
+import { inTreePlatformModules } from '@/lib/extensions/installedPacks';
 import { addonsForModule, installedAddons } from '@/lib/extensions/addons';
 import { packStatus, type PackStatusTarget } from '@/lib/extensions/packStatus';
 import { countLabel } from '@/lib/utils/plural';

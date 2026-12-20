@@ -7,8 +7,10 @@ import (
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestOpenERPSubsystemWithoutRegisteredProvider(t *testing.T) {
@@ -95,5 +97,25 @@ func TestWirePadToERPEventsForwardsCoreTopicsWithoutLoops(t *testing.T) {
 	}
 	if got[1].eventType != "pad.problem.verified" || got[1].entityID != "two-sum" || got[1].payload["language"] != "go" {
 		t.Fatalf("unexpected second forwarded event: %+v", got[1])
+	}
+}
+
+// The probe failing says nothing about the schema. Taking it for "no ERP" left
+// the ERP off until the next restart, with /readyz green.
+func TestAutoModeFailsWhenItCannotLookForTheERPSchema(t *testing.T) {
+	defer erpcontract.SwapProviderForTest(func(context.Context, erpcontract.Options) (erpcontract.Runtime, error) {
+		t.Error("the ERP was opened without knowing its schema is there")
+		return nil, errors.New("unexpected")
+	})()
+	const dsn = "postgres://nobody@127.0.0.1:1/none?connect_timeout=1"
+	pool, err := pgxpool.New(t.Context(), dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	h, _, err := openERPSubsystem(t.Context(), database.NewDB(pool),
+		config.Config{ERPEnabledMode: "auto", DatabaseURL: dsn}, nil, nil, nil, nil)
+	if err == nil || h != nil {
+		t.Fatalf("got handler=%v err=%v, want an error", h, err)
 	}
 }

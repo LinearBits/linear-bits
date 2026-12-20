@@ -164,8 +164,7 @@ export function isTokenBundledFeature(key: string): boolean {
 
 /** What a free cell owes: a price of its own, or the purchase it comes with. */
 export type FeatureTokenPrice =
-  | { kind: 'cost'; label: string }
-  | { kind: 'bundled'; label: string; boughtWith: string };
+  { kind: 'cost'; label: string } | { kind: 'bundled'; label: string; boughtWith: string };
 
 /**
  * Resolver for the comparison matrix: what the free plan pays for an

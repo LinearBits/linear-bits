@@ -62,9 +62,7 @@ describe('HOME_FAQ', () => {
     const free = HOME_FAQ.find((entry) => entry.question.toLowerCase().includes('free'));
     expect(free).toBeDefined();
     expect(free!.answer).toBe(LEARNING_ACCESS_CLAIM);
-    expect(free!.answer).toContain(
-      'Every problem, lesson, reference solution in every language, Memory Room',
-    );
+    expect(free!.answer).toContain('Every problem, lesson, Python reference solution, Memory Room');
     expect(free!.answer).toContain(
       'Doodle, Code Insight, and recall practice session is free with an account',
     );

@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  type ComponentPropsWithoutRef,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -24,7 +25,10 @@ export interface WorkspaceHeaderTabItem {
   readonly controlsId?: string | undefined;
 }
 
-export interface WorkspacePageHeaderProps {
+export interface WorkspacePageHeaderProps extends Omit<
+  ComponentPropsWithoutRef<'header'>,
+  'id' | 'title'
+> {
   /** Compact leading icon glyph inside a token-bound square tile. */
   readonly icon?: ReactNode;
   /** Optional accent color for tinting the icon tile border/text. */
@@ -33,12 +37,18 @@ export interface WorkspacePageHeaderProps {
   readonly title: ReactNode;
   /** Accessible heading level (`1` by default; pass `2` when an outer view owns `<h1>`). */
   readonly headingLevel?: 1 | 2 | undefined;
+  /** Parent area shown before the title ("Sales / Orders"); hidden on phones. */
+  readonly eyebrow?: ReactNode;
+  /** Small control attached to the title, such as an info button. */
+  readonly titleAccessory?: ReactNode;
   /** Short one-line summary shown next to or under the title. */
   readonly subtitle?: ReactNode;
   /** Compact count/status badges displayed beside the title. */
   readonly meta?: ReactNode;
   /** Optional back button callback for nested detail screens. */
   readonly onBack?: (() => void) | undefined;
+  /** Use instead of `onBack` when the way back is another page. */
+  readonly backHref?: string | undefined;
   readonly backLabel?: string | undefined;
   /** Inline single-row view tabs (structured items or custom JSX). */
   readonly tabs?: readonly WorkspaceHeaderTabItem[] | ReactNode | undefined;
@@ -48,10 +58,23 @@ export interface WorkspacePageHeaderProps {
   readonly tabsDataTour?: string | undefined;
   /** Trailing action controls aligned to the right edge of the header row. */
   readonly actions?: ReactNode;
+  /** Standing page tools (density, view options, pin); they keep the title's row on phones. */
+  readonly tools?: ReactNode;
+  /**
+   * `page` is the full-width bar under the app header. `inline` titles a page from
+   * inside its own body, without the bar's surface and gutters. `section` is the
+   * same at subheading size.
+   */
+  readonly variant?: 'page' | 'inline' | 'section' | undefined;
+  /** Inline controls between the title and the actions: stat pills, a search box. */
+  readonly children?: ReactNode;
   /** Optional content container max-width so header content aligns with `PageContainer`. */
   readonly containerSize?: PageContainerSize | undefined;
   readonly className?: string | undefined;
   readonly innerClassName?: string | undefined;
+  readonly identityClassName?: string | undefined;
+  readonly actionsClassName?: string | undefined;
+  /** Id of the heading, for `aria-labelledby`. */
   readonly id?: string | undefined;
 }
 
@@ -233,9 +256,12 @@ export function WorkspacePageHeader({
   accent,
   title,
   headingLevel = 1,
+  eyebrow,
+  titleAccessory,
   subtitle,
   meta,
   onBack,
+  backHref,
   backLabel = 'Back',
   tabs,
   activeTab,
@@ -243,34 +269,57 @@ export function WorkspacePageHeader({
   tabsLabel = 'View tabs',
   tabsDataTour,
   actions,
+  tools,
+  variant = 'page',
   containerSize,
   className,
   innerClassName,
+  identityClassName,
+  actionsClassName,
   id,
+  children,
+  ...rest
 }: WorkspacePageHeaderProps) {
   const autoTitleId = useId();
   const titleId = id ?? autoTitleId;
   const Heading = headingLevel === 2 ? 'h2' : 'h1';
+  const hasActions = actions != null && actions !== false;
+  const hasTools = tools != null && tools !== false;
+
+  const backClass = cn(
+    focusRing,
+    'grid size-7 shrink-0 place-items-center rounded-[var(--radius)] border border-edge bg-panel2 text-ink3 transition-colors motion-reduce:transition-none hover:text-ink pointer-coarse:size-11',
+  );
+  const backIcon = <ArrowLeft className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />;
 
   const rowContent = (
     <div
       className={cn(
-        'flex min-h-12 w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-2',
+        'flex w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-2',
+        variant === 'page' ? 'min-h-12' : 'min-h-9',
         innerClassName,
       )}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
-        {onBack ? (
+      <div
+        className={cn(
+          'flex min-w-0 items-center gap-2.5',
+          tabs == null && children == null && 'flex-1 basis-48',
+          identityClassName,
+        )}
+      >
+        {backHref ? (
+          <a href={backHref} aria-label={backLabel} className={backClass}>
+            {backIcon}
+          </a>
+        ) : onBack ? (
           <button
             type="button"
+            tabIndex={0}
             onClick={onBack}
             aria-label={backLabel}
-            className={cn(
-              focusRing,
-              'grid size-7 shrink-0 place-items-center rounded-[var(--radius)] border border-edge bg-panel2 text-ink3 transition-colors motion-reduce:transition-none hover:text-ink pointer-coarse:size-11',
-            )}
+            className={backClass}
           >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            {backIcon}
           </button>
         ) : null}
 
@@ -292,14 +341,28 @@ export function WorkspacePageHeader({
         ) : null}
 
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          {eyebrow ? (
+            <p className="m-0 hidden shrink-0 items-baseline gap-2 text-xs text-ink3 sm:flex">
+              {eyebrow}
+              <span aria-hidden="true" className="text-ink3/60">
+                /
+              </span>
+            </p>
+          ) : null}
           <Heading
             id={titleId}
-            className="m-0 min-w-0 truncate text-base font-semibold leading-tight tracking-tight text-ink"
+            className={cn(
+              'm-0 min-w-0 truncate font-medium tracking-tight text-ink',
+              variant === 'section' ? 'text-base leading-6' : 'text-lg leading-7 sm:text-xl',
+            )}
           >
             {title}
           </Heading>
+          {titleAccessory}
           {subtitle ? (
-            <p className="m-0 w-full min-w-0 truncate text-xs text-ink3 md:w-auto">{subtitle}</p>
+            <p className="m-0 line-clamp-2 w-full min-w-0 max-w-[75ch] text-xs text-ink3 md:w-auto">
+              {subtitle}
+            </p>
           ) : null}
         </div>
 
@@ -322,9 +385,27 @@ export function WorkspacePageHeader({
         </div>
       ) : null}
 
-      {actions != null && actions !== false ? (
-        <div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
+      {children}
+
+      {hasActions ? (
+        <div
+          data-slot="workspace-page-header-actions"
+          className={cn(
+            'ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 pointer-coarse:[&>:is(a,button,input,select)]:min-h-11',
+            hasTools && 'max-sm:order-last max-sm:ms-0 max-sm:w-full max-sm:justify-start',
+            actionsClassName,
+          )}
+        >
           {actions}
+        </div>
+      ) : null}
+
+      {hasTools ? (
+        <div
+          data-slot="workspace-page-header-tools"
+          className={cn('flex shrink-0 items-center gap-0.5', !hasActions && 'ms-auto')}
+        >
+          {tools}
         </div>
       ) : null}
     </div>
@@ -332,9 +413,11 @@ export function WorkspacePageHeader({
 
   return (
     <header
+      {...rest}
       data-slot="workspace-page-header"
       className={cn(
-        'w-full min-w-0 shrink-0 border-b border-edge bg-panel px-4 py-1.5 sm:px-6',
+        'w-full min-w-0 shrink-0 border-b border-edge',
+        variant === 'page' ? 'bg-panel px-4 py-1.5 sm:px-6' : 'pb-2.5',
         className,
       )}
     >

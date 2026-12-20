@@ -1,5 +1,5 @@
 import { SCRIBBLE_SPEC_IDS } from '@/content/_generated/scribbleSpecIds';
-import { getPackProblemStudy } from '@/core/packAnimations';
+import { getPackProblemLinks } from '@/core/packProblemLinks';
 import { pullProblemDoodlesResult } from '@/platform/api/contentApi';
 import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
 import type { ScribbleExplainer } from './ScribbleStepLayout';
@@ -20,7 +20,7 @@ import type { ScribbleSpec } from './spec/scribbleSpec';
 const IDS: ReadonlySet<string> = new Set(SCRIBBLE_SPEC_IDS);
 
 export function hasScribbleExplainer(itemId: string): boolean {
-  return IDS.has(itemId) || getPackProblemStudy(itemId)?.doodles === true;
+  return IDS.has(itemId) || getPackProblemLinks(itemId)?.doodles === true;
 }
 
 /** The API withheld the explainer: this viewer may not see the solution yet. */

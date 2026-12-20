@@ -39,13 +39,9 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
     ],
   });
   return {
-    installedPluginPacks: [],
     inTreePlatformModules: [acme],
     isInstalledPackActive: (id: string, isFlagEnabled: (key: string) => boolean) =>
       id === 'billing' ? isFlagEnabled('billing') : id === acme.id && isFlagEnabled('billing'),
-    packCourseNavigation: new Map(),
-    packCoursesByPackId: new Map(),
-    packTrackSections: new Map(),
   };
 });
 

@@ -15,7 +15,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="At each index: clear the back, admit the newcomer, expire a front the window has passed — then, once the window is full, read the answer off the front."
     />
   );

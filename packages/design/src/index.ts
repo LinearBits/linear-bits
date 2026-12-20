@@ -455,6 +455,49 @@ export {
   type SelectionListStateKind,
   type SelectionListStateProps,
 } from './ui/SelectionListState';
+export {
+  SidebarCommandButton,
+  SidebarFrame,
+  SidebarGroup,
+  sidebarRowClass,
+  SidebarRowIcon,
+  SidebarRowLabel,
+  type SidebarCommandButtonProps,
+  type SidebarFrameProps,
+  type SidebarGroupProps,
+  type SidebarRowStyle,
+} from './ui/SidebarFrame';
+export {
+  Accordion,
+  AccordionItem,
+  type AccordionItemProps,
+  type AccordionProps,
+} from './ui/Accordion';
+export { ButtonGroup, type ButtonGroupProps } from './ui/ButtonGroup';
+export { DisableInteraction, type DisableInteractionProps } from './ui/DisableInteraction';
+export { DocsButton, type DocsButtonProps } from './ui/DocsButton';
+export {
+  ExportMenu,
+  rowsToCsv,
+  rowsToMarkdown,
+  toCsvCell,
+  type ExportMenuProps,
+  type ExportRow,
+} from './ui/ExportMenu';
+export { FilterPopover, type FilterPopoverProps } from './ui/FilterPopover';
+export { FloatingPlate, type FloatingPlateProps } from './ui/FloatingPlate';
+export { LoadMoreSentinel, type LoadMoreSentinelProps } from './ui/LoadMoreSentinel';
+export { ProfileImage, type ProfileImageProps } from './ui/ProfileImage';
+export { RawJsonView, type RawJsonViewProps } from './ui/RawJsonView';
+export {
+  ResourceItem,
+  ResourceList,
+  type ResourceAction,
+  type ResourceItemProps,
+  type ResourceListProps,
+} from './ui/ResourceList';
+export { SortDropdown, type SortDropdownOption, type SortDropdownProps } from './ui/SortDropdown';
+export { TextLink, type TextLinkProps } from './ui/TextLink';
 export * from './tokens';
 export * from './easing';
 export * from './nodeScale';

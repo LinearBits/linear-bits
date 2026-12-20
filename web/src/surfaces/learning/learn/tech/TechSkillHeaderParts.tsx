@@ -1,10 +1,10 @@
 import { BookOpen, Flame, ShieldAlert } from 'lucide-react';
-import { enrichTechSkillWithAuthoredExtras } from '@/content/techSkillExtras';
+import { incidentWithheld } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { pushAppUrl } from '@/lib/navigation/appRoute';
 
 export function TechSkillScaleStrip({ skill }: { skill: TechSkillDef }) {
-  const { scaleProfile: profile } = enrichTechSkillWithAuthoredExtras(skill);
+  const { scaleProfile: profile } = skill;
   if (!profile) return null;
 
   return (
@@ -39,7 +39,7 @@ export function TechSkillCourseBridges({
   skill: TechSkillDef;
   onNavigate?: ((href: string) => void) | undefined;
 }) {
-  const links = enrichTechSkillWithAuthoredExtras(skill).courseLinks;
+  const links = skill.courseLinks;
   if (!links?.length) return null;
 
   return (
@@ -73,8 +73,7 @@ export function TechSkillCourseBridges({
 }
 
 export function TechSkillIncidentsSection({ skill }: { skill: TechSkillDef }) {
-  const enriched = enrichTechSkillWithAuthoredExtras(skill);
-  const playbooks = enriched.incidentPlaybooks;
+  const playbooks = skill.incidentPlaybooks;
   if (!playbooks?.length) return null;
 
   return (
@@ -94,13 +93,21 @@ export function TechSkillIncidentsSection({ skill }: { skill: TechSkillDef }) {
                 <Flame className="mr-1 inline h-3.5 w-3.5 text-warn" />
                 Symptom: {pb.symptom}
               </p>
-              <p className="mt-1 text-ink2">
-                <span className="font-medium text-ink">Root cause:</span> {pb.rootCause}
-              </p>
-              <p className="mt-1 text-ink2">
-                <span className="font-medium text-accent">Immediate mitigation:</span>{' '}
-                {pb.mitigation}
-              </p>
+              {incidentWithheld(pb) ? (
+                <p className="mt-1 text-ink3">
+                  The root cause and mitigation for this incident are part of Pro.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-ink2">
+                    <span className="font-medium text-ink">Root cause:</span> {pb.rootCause}
+                  </p>
+                  <p className="mt-1 text-ink2">
+                    <span className="font-medium text-accent">Immediate mitigation:</span>{' '}
+                    {pb.mitigation}
+                  </p>
+                </>
+              )}
             </div>
           ))}
         </div>

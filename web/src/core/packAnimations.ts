@@ -1,4 +1,4 @@
-import { installedPluginPacks } from '@/lib/extensions/installedPacks';
+import { installedPluginPacks } from '@/lib/extensions/installedPackContent';
 
 export const packAnimations = new Map(
   installedPluginPacks.flatMap((pack) =>

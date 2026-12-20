@@ -10,12 +10,7 @@ export interface RoadmapNodeSpec {
   /** Horizontal slot index inside its tier (0-based, centered automatically). */
   readonly col: number;
   readonly group:
-    | 'foundations'
-    | 'linear'
-    | 'trees-heaps'
-    | 'search-graphs'
-    | 'optimization'
-    | 'applied';
+    'foundations' | 'linear' | 'trees-heaps' | 'search-graphs' | 'optimization' | 'applied';
 }
 
 export interface RoadmapNodeLayout extends RoadmapNodeSpec {

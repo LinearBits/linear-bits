@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, MessageSquarePlus, RotateCcw, Search, Trash2 } from 'lucide-react';
-import { initialsOf } from '@/lib/utils/initials';
+import { ProfileImage } from '@linearbits/design/ui/ProfileImage';
 import { useCanvasCollab } from '../canvasCollabContext';
 import {
   canWriteComments,
@@ -75,6 +75,7 @@ export function CommentsTab() {
               ] as const
             ).map(([key, label]) => (
               <button
+                tabIndex={0}
                 key={key}
                 type="button"
                 className="collab-hub__seg-btn tabular-nums"
@@ -108,6 +109,7 @@ export function CommentsTab() {
               <div className="collab-hub__mention-menu">
                 {newMention.matches.map((p, i) => (
                   <button
+                    tabIndex={0}
                     key={p.id}
                     type="button"
                     data-selected={i === newMention.selectedIndex}
@@ -141,6 +143,7 @@ export function CommentsTab() {
                 className="collab-hub__input flex-1"
               />
               <button
+                tabIndex={0}
                 type="button"
                 className="collab-hub__btn-primary"
                 disabled={!newText.trim()}
@@ -175,18 +178,14 @@ export function CommentsTab() {
             <div key={c.id} className="collab-hub__card">
               <div className="collab-hub__section-head">
                 <div className="flex items-center gap-2 text-xs">
-                  <span
-                    className="collab-hub__avatar size-6 bg-panel2 text-[9.5px] text-ink2"
-                    aria-hidden
-                  >
-                    {initialsOf(c.authorName)}
-                  </span>
+                  <ProfileImage name={c.authorName} className="size-6" />
                   <strong className="text-ink">{c.authorName}</strong>
                   <span className="collab-hub__tag">{c.resolved ? 'Resolved' : 'Open'}</span>
                 </div>
                 {canWrite ? (
                   <div className="flex items-center gap-1.5">
                     <button
+                      tabIndex={0}
                       type="button"
                       className="collab-hub__btn-ghost"
                       onClick={() => collab.resolveComment(c.id, !c.resolved)}
@@ -203,6 +202,7 @@ export function CommentsTab() {
                       confirmDeleteId === c.id ? (
                         <div className="flex items-center gap-1">
                           <button
+                            tabIndex={0}
                             type="button"
                             className="collab-hub__btn-danger"
                             onClick={() => {
@@ -213,6 +213,7 @@ export function CommentsTab() {
                             Confirm
                           </button>
                           <button
+                            tabIndex={0}
                             type="button"
                             className="collab-hub__btn-ghost"
                             onClick={() => setConfirmDeleteId(null)}
@@ -222,6 +223,7 @@ export function CommentsTab() {
                         </div>
                       ) : (
                         <button
+                          tabIndex={0}
                           type="button"
                           className="collab-hub__btn-danger"
                           onClick={() => setConfirmDeleteId(c.id)}
@@ -275,6 +277,7 @@ export function CommentsTab() {
                     className="collab-hub__input flex-1"
                   />
                   <button
+                    tabIndex={0}
                     type="button"
                     className="collab-hub__btn-ghost"
                     disabled={!reply.trim()}

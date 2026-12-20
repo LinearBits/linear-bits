@@ -4,8 +4,7 @@ import { ConfirmDialog } from '@admin/shell/overlays';
 import { HERO_NOTICE } from './pagesHelpers';
 
 export type PendingDiscard =
-  | { kind: 'open'; id: string; forceReload: boolean }
-  | { kind: 'create' };
+  { kind: 'open'; id: string; forceReload: boolean } | { kind: 'create' };
 
 export interface PendingBlockRemoval {
   id: string;

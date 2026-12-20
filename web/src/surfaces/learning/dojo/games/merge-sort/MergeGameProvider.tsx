@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -49,8 +47,7 @@ export function MergeGameProvider({
   gameId = MERGE_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<MergeLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -58,13 +55,9 @@ export function MergeGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<MergeState>(levelId, () => createState(level));
@@ -73,11 +66,6 @@ export function MergeGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const takeSide = useCallback(
     (side: MergeSide) => {
@@ -166,61 +154,42 @@ export function MergeGameProvider({
     setMessage(`${result.value} is in both runs — one copy on the belt, both heads step on.`);
   }, [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'h':
+      case 'ArrowLeft':
+        takeSide('left');
+        break;
+      case 'l':
+      case 'ArrowRight':
+        takeSide('right');
+        break;
+      case 't':
+      case '=':
+        if (modeOf(level) !== 'intersect') {
+          return false;
+        }
+        takeMatch();
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      switch (key) {
-        case 'h':
-        case 'ArrowLeft':
-          takeSide('left');
-          break;
-        case 'l':
-        case 'ArrowRight':
-          takeSide('right');
-          break;
-        case 't':
-        case '=':
-          if (modeOf(level) !== 'intersect') {
-            handled = false;
-            break;
-          }
-          takeMatch();
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, level, resetLevel, setShowIntro, stepLevel, takeMatch, takeSide],
+  return (
+    <MergeGame.Provider
+      value={{
+        ...shell,
+        state,
+        leftValue: leftHead(level, state),
+        rightValue: rightHead(level, state),
+        required: requiredMove(level, state),
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </MergeGame.Provider>
   );
-
-  const value = useMemo<MergeGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      leftValue: leftHead(level, state),
-      rightValue: rightHead(level, state),
-      required: requiredMove(level, state),
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, resetLevel, handleKey],
-  );
-
-  return <MergeGame.Provider value={value}>{children}</MergeGame.Provider>;
 }

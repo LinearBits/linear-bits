@@ -46,8 +46,7 @@ export type MlAnomalyMetric = { metric: string; result: MlAnomalyResult };
 type MlAnomalySkipped = { metric: string; reason: string };
 
 type MlAnomaliesResponse =
-  | { available: true; metrics: MlAnomalyMetric[]; unavailable?: MlAnomalySkipped[] }
-  | Unavailable;
+  { available: true; metrics: MlAnomalyMetric[]; unavailable?: MlAnomalySkipped[] } | Unavailable;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

@@ -15,9 +15,7 @@ import {
 
 /** Where the arcade can send the viewer, between rooms. */
 type GamesTarget =
-  | { readonly section: GamesSection }
-  | { readonly tool: GamesTool }
-  | { readonly gameId: string };
+  { readonly section: GamesSection } | { readonly tool: GamesTool } | { readonly gameId: string };
 
 export interface GamesNav {
   readonly entry: GamesEntry;

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BookmarkPlus, Check, Code2, Copy, Flame, Play, ShieldAlert } from 'lucide-react';
-import { enrichTechSkillWithAuthoredExtras } from '@/content/techSkillExtras';
+import { incidentWithheld } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { createScratch, getMultiScratches } from '@/store/persistence/multiScratchStore';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
@@ -10,8 +10,9 @@ import {
   stripInlineTicks,
   toRunnableScratchLang,
 } from './techPrepModel';
-import { TechProUpgradeBanner } from './TechSkillDrills';
+import { TechPlanPending, TechProUpgradeBanner } from './TechSkillDrills';
 import type { TechPrepController } from './useTechPrepController';
+import { reloadTechSkills } from './useTechSkillsCatalog';
 
 export function TechCodeAndIncidentsPanel({
   skill,
@@ -26,8 +27,7 @@ export function TechCodeAndIncidentsPanel({
   onCopy: (text: string) => void;
   onNavigate: (href: string) => void;
 }) {
-  const enriched = useMemo(() => enrichTechSkillWithAuthoredExtras(skill), [skill]);
-  const incidents = enriched.incidentPlaybooks ?? [];
+  const incidents = skill.incidentPlaybooks ?? [];
   const examples = skill.usageExamples ?? [];
 
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -157,8 +157,9 @@ export function TechCodeAndIncidentsPanel({
           </div>
 
           {incidents.map((incident, idx) => {
-            const locked = idx > 0 && !controller.canProDrills;
-            const choices = buildIncidentTriageChoices(enriched, idx, allSkills);
+            const locked = idx > 0 && controller.proDrillsLocked;
+            const pending = idx > 0 && !locked && !controller.canProDrills;
+            const choices = buildIncidentTriageChoices(skill, idx, allSkills);
             const picked = selectedRootByIdx[idx];
             const packId = `incident:${skill.id}:${idx}`;
             const inPack = packIds.has(packId);
@@ -196,6 +197,19 @@ export function TechCodeAndIncidentsPanel({
                       signedIn={controller.signedIn}
                     />
                   </div>
+                ) : pending ? (
+                  <TechPlanPending controller={controller} />
+                ) : incidentWithheld(incident) ? (
+                  <p role="status" className="mt-3 text-xs text-ink3">
+                    This answer hasn&apos;t loaded.{' '}
+                    <button
+                      type="button"
+                      className="font-semibold text-accent hover:underline"
+                      onClick={() => void reloadTechSkills()}
+                    >
+                      Try again
+                    </button>
+                  </p>
                 ) : choices ? (
                   <div className="mt-2.5 space-y-2">
                     <p className="text-2xs font-medium uppercase tracking-wide text-ink3">

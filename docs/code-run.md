@@ -97,7 +97,8 @@ accounts within their daily `sandbox_runs` allowance. The hosted site gives Pro
 `009_platform_defaults_and_cms.sql`; retune it in Billing Catalog → Usage
 limits). The API returns 401 for guests, 402 `pro_required` for a plan with no
 allowance, and 402 `usage_limit_reached` when an allowance is spent. Browser-local JavaScript has no account or quota
-requirement. Browser-local JavaScript debug traces also stay in the worker.
+requirement. Browser-local JavaScript debug traces also stay in the worker, but
+every debug trace, hosted or local, needs the Pro `debug_trace` entitlement.
 Learners can copy code to a local editor and toolchain. The proxy rejects an
 execute without a valid token, and answers 409 for one whose nonce was already
 spent. So the API needs the same `RUNNER_SESSION_SECRET` as the proxy; without

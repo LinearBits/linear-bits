@@ -16,7 +16,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="Ends are read before starts at a shared coordinate — a span closing at x never overlaps one opening at x."
     />
   );

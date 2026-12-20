@@ -48,6 +48,7 @@ const mocks = vi.hoisted(() => {
     entitlements: null as null | {
       loading: boolean;
       me: { plan_id?: string; content?: Record<string, boolean> } | null;
+      fullCatalog?: object | null;
       meError: boolean;
       effectivePlanId: string;
       subscriptionStatus: string;
@@ -119,6 +120,7 @@ import {
   memoryRoomCacheAudience,
   subscribeMemoryRoomCacheInvalidation,
 } from '@/platform/api/memoryRoomsApi';
+import { setContentProblemAccessAudience } from '@/platform/api/contentBodyCache';
 import { CatalogProvider } from './CatalogProvider';
 import { setLiveTaxonomy } from '@/content/taxonomyLive';
 
@@ -330,6 +332,34 @@ describe('CatalogProvider bootstrap', () => {
     expect(screen.getByText('api:ready:API item')).toBeTruthy();
     expect(mocks.clearContentBodyCaches).not.toHaveBeenCalled();
     expect(mocks.pullContentCatalog).not.toHaveBeenCalled();
+  });
+
+  it('pulls once for a guest whose free-plan features arrive with the price list', async () => {
+    mocks.viewer.isAnonymous = true;
+    const guest = {
+      loading: false,
+      me: null,
+      meError: false,
+      effectivePlanId: 'free',
+      subscriptionStatus: 'none',
+      isAdmin: false,
+    };
+    mocks.entitlements = { ...guest, fullCatalog: null, can: () => false };
+    const tree = () => (
+      <CatalogProvider>
+        <CatalogProbe />
+      </CatalogProvider>
+    );
+    const rendered = render(tree());
+    expect(await screen.findByText('api:ready:API item')).toBeTruthy();
+
+    mocks.entitlements = { ...guest, fullCatalog: { plans: [] }, can: () => true };
+    rendered.rerender(tree());
+
+    expect(screen.getByText('api:ready:API item')).toBeTruthy();
+    expect(mocks.pullContentCatalog).toHaveBeenCalledOnce();
+    expect(mocks.clearContentBodyCaches).not.toHaveBeenCalled();
+    expect(vi.mocked(setContentProblemAccessAudience).mock.lastCall?.[1]).toEqual({ clear: false });
   });
 
   it('does not drop lesson bodies when billing recovers for a plan the profile already held', async () => {

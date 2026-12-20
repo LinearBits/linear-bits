@@ -15,17 +15,18 @@ import {
 } from '@dnd-kit/sortable';
 import { useMemo } from 'react';
 import {
-  Eye,
-  EyeOff,
-  GripVertical,
-  Images,
-  Loader2,
-  Palette,
-  PanelRightOpen,
-  Pencil,
-  Plus,
-  Star,
+  EyeIcon,
+  EyeOffIcon,
+  GripVerticalIcon,
+  ImagesIcon,
+  Loader2Icon,
+  PaletteIcon,
+  PanelRightOpenIcon,
+  PencilIcon,
+  PlusIcon,
+  StarIcon,
 } from 'lucide-react';
+import { DisableInteraction } from '@linearbits/design/ui/DisableInteraction';
 import { cn } from '@admin/lib/cn';
 import { stampedTime } from '@admin/lib/format';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
@@ -89,14 +90,14 @@ export function ProblemScenes({
     build: (scene) => ({
       title: scene.title,
       subtitle: `${problem.problemTitle} · ${problem.topicTitle}`,
-      icon: Images,
+      icon: ImagesIcon,
       badges: <SceneBadges scene={scene} />,
       body: <SceneDetail scene={scene} problem={problem} />,
       ...(canEdit
         ? {
             actions: (
-              <button type="button" className={btnCls} onClick={() => onEdit(scene)}>
-                <Pencil className="h-3.5 w-3.5" /> Edit scene
+              <button tabIndex={0} type="button" className={btnCls} onClick={() => onEdit(scene)}>
+                <PencilIcon className="h-3.5 w-3.5" /> Edit scene
               </button>
             ),
           }
@@ -143,12 +144,13 @@ export function ProblemScenes({
           </span>
           {canCreate ? (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               aria-label={`Add scene to ${problem.problemTitle}`}
               onClick={onCreate}
             >
-              <Plus className="h-3.5 w-3.5" /> Add scene
+              <PlusIcon className="h-3.5 w-3.5" /> Add scene
             </button>
           ) : null}
         </div>
@@ -161,16 +163,11 @@ export function ProblemScenes({
       {sortableEnabled ? (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={publishedIds} strategy={rectSortingStrategy}>
-            <div
-              className={cn(
-                'grid gap-2 lg:grid-cols-3',
-                isReordering && 'pointer-events-none opacity-60',
-              )}
-            >
+            <DisableInteraction disabled={isReordering} className="grid gap-2 lg:grid-cols-3">
               {publishedScenes.map((scene) => (
                 <SceneCard key={scene.id} scene={scene} sortable {...cardProps} />
               ))}
-            </div>
+            </DisableInteraction>
           </SortableContext>
         </DndContext>
       ) : (
@@ -235,7 +232,7 @@ function SceneCard({
             <div className="flex min-w-0 items-center gap-1">
               {sortable ? (
                 <SortableGrip className="grid h-5 w-4 shrink-0 cursor-grab place-items-center text-ink3">
-                  <GripVertical className="h-3.5 w-3.5" />
+                  <GripVerticalIcon className="h-3.5 w-3.5" />
                 </SortableGrip>
               ) : null}
               <p className="truncate text-xs font-bold text-ink">{scene.title}</p>
@@ -267,7 +264,7 @@ function SceneCard({
                     'gap-0.5 border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] text-accent',
                   )}
                 >
-                  <Star className="h-2.5 w-2.5 fill-current" /> Default
+                  <StarIcon className="h-2.5 w-2.5 fill-current" /> Default
                 </span>
               ) : null}
               {scene.source === 'admin_created' ? (
@@ -304,6 +301,7 @@ function SceneCard({
         <div className="flex flex-wrap gap-1.5">
           {canEdit && scene.published ? (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={scene.isDefault || settingThisDefault}
@@ -315,25 +313,27 @@ function SceneCard({
               onClick={() => onSetDefault(scene)}
             >
               {settingThisDefault ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Star className={cn('h-3.5 w-3.5', scene.isDefault && 'fill-current')} />
+                <StarIcon className={cn('h-3.5 w-3.5', scene.isDefault && 'fill-current')} />
               )}
               {scene.isDefault ? 'Default scene' : 'Set as default'}
             </button>
           ) : null}
           {canEdit ? (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               aria-label={`Edit ${scene.title} for ${problem.problemTitle}`}
               onClick={() => onEdit(scene)}
             >
-              <Pencil className="h-3.5 w-3.5" /> Edit
+              <PencilIcon className="h-3.5 w-3.5" /> Edit
             </button>
           ) : null}
           {onDetails ? (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               aria-label={`Details for ${scene.title}`}
@@ -341,27 +341,29 @@ function SceneCard({
               title="Open the scene's details in the sidebar"
               onClick={() => onDetails(scene)}
             >
-              <PanelRightOpen className="h-3.5 w-3.5" /> Details
+              <PanelRightOpenIcon className="h-3.5 w-3.5" /> Details
             </button>
           ) : null}
           {canPublish ? (
             scene.published ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={dangerCls}
                 aria-label={`Unpublish ${scene.title} from ${problem.problemTitle}`}
                 onClick={() => onStatus(scene, false)}
               >
-                <EyeOff className="h-3.5 w-3.5" /> Unpublish
+                <EyeOffIcon className="h-3.5 w-3.5" /> Unpublish
               </button>
             ) : (
               <button
+                tabIndex={0}
                 type="button"
                 className={primaryBtnCls}
                 aria-label={`Publish ${scene.title} for ${problem.problemTitle}`}
                 onClick={() => onStatus(scene, true)}
               >
-                <Eye className="h-3.5 w-3.5" /> Publish
+                <EyeIcon className="h-3.5 w-3.5" /> Publish
               </button>
             )
           ) : null}
@@ -407,7 +409,7 @@ function SceneArt({ scene }: { scene: AdminMemoryScene }) {
           role="img"
           aria-label={`${scene.title} uses code-drawn artwork`}
         >
-          <Palette className="h-5 w-5" aria-hidden />
+          <PaletteIcon className="h-5 w-5" aria-hidden />
           Code-drawn artwork
         </div>
       )}

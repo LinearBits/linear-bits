@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -63,8 +61,7 @@ export function LcaGameProvider({
   gameId = FORK_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<ForkLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -72,14 +69,9 @@ export function LcaGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<ForkState>(levelId, () => createState(level));
@@ -88,11 +80,6 @@ export function LcaGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const valueOf = useCallback((index: number) => level.nodes[index]!.value, [level]);
 
@@ -257,86 +244,63 @@ export function LcaGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'h':
+      case 'ArrowLeft':
+        step({ kind: 'child', index: 0 });
+        break;
+      case 'l':
+      case 'ArrowRight':
+        step({ kind: 'child', index: 1 });
+        break;
+      case '1':
+      case '2':
+      case '3':
+      case '4':
+      case '5':
+      case '6':
+      case '7':
+      case '8':
+      case '9':
+        step({ kind: 'child', index: Number(key) - 1 });
+        break;
+      case 'u':
+      case 'k':
+      case 'ArrowUp':
+        step({ kind: 'up' });
+        break;
+      case 'n':
+        step({ kind: 'declare', verdict: 'nil' });
+        break;
+      case 'o':
+        step({ kind: 'declare', verdict: 'hit' });
+        break;
+      case 'f':
+        step({ kind: 'declare', verdict: 'fork' });
+        break;
+      case 'Enter':
+      case ' ':
+      case 's':
+        step({ kind: 'seal' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'h':
-        case 'ArrowLeft':
-          step({ kind: 'child', index: 0 });
-          break;
-        case 'l':
-        case 'ArrowRight':
-          step({ kind: 'child', index: 1 });
-          break;
-        case '1':
-        case '2':
-        case '3':
-        case '4':
-        case '5':
-        case '6':
-        case '7':
-        case '8':
-        case '9':
-          step({ kind: 'child', index: Number(key) - 1 });
-          break;
-        case 'u':
-        case 'k':
-        case 'ArrowUp':
-          step({ kind: 'up' });
-          break;
-        case 'n':
-          step({ kind: 'declare', verdict: 'nil' });
-          break;
-        case 'o':
-          step({ kind: 'declare', verdict: 'hit' });
-          break;
-        case 'f':
-          step({ kind: 'declare', verdict: 'fork' });
-          break;
-        case 'Enter':
-        case ' ':
-        case 's':
-          step({ kind: 'seal' });
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <ForkGame.Provider
+      value={{
+        ...shell,
+        state,
+        target: nextToDeclare(level, state),
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </ForkGame.Provider>
   );
-
-  const value = useMemo<ForkGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      target: nextToDeclare(level, state),
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, resetLevel, handleKey],
-  );
-
-  return <ForkGame.Provider value={value}>{children}</ForkGame.Provider>;
 }

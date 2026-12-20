@@ -6,6 +6,7 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { cpSync, createReadStream, existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { paidIncidentsPlugin } from './scripts/vitePaidIncidents.mts';
 import { softwareLicensesPlugin } from './scripts/viteSoftwareLicenses.mts';
 import { catalogProxyPlugin } from './scripts/viteCatalogProxy.mts';
 import { createErpSuiteViteHelpers } from './scripts/viteErpSuites.mts';
@@ -34,6 +35,7 @@ import {
 import { viteFsDeny } from './scripts/viteFsDeny.mts';
 import { PRIVATE_PUBLIC_ASSET_PATHS } from './scripts/productionPublicAssets.mts';
 import { memoryLanguagePath } from './scripts/lib/memoryLanguage.mjs';
+import { MAX_PRECACHE_BYTES, MAX_PRECACHE_FILES } from './scripts/lib/pwaBudget.mjs';
 import {
   resolveSiblingCoursesDir,
   resolveSiblingEncyclopediaDir,
@@ -152,14 +154,6 @@ SIBLING_SUITES.map((suite) => suite.repoRoot).forEach((sib) => {
 const animSrc = (target: string) => resolveExisting(target);
 const DEFAULT_DEV_PORT = 4321;
 const MAX_PORT = 65535;
-// Keep aligned with scripts/gates/pwa-budget.mjs: a looser in-build guard is
-// dead code — the gate fails first — while a matching one fails the build early.
-// 1.55 MiB since 2026-11-11: the mobile LCP hero (two-sum-sorted-room-800.avif,
-// 35 KB, preloaded by index.html) must be precached; the shell measured 1.52 MiB
-// with it (1.48 MiB on main before the LCP work).
-const MAX_PRECACHE_MIB = 1.55;
-const MAX_PRECACHE_BYTES = MAX_PRECACHE_MIB * 1024 * 1024;
-const MAX_PRECACHE_FILES = 40;
 
 const parsePort = (value: string | undefined) => {
   const port = Number(value);
@@ -187,14 +181,6 @@ const listenPortFromArgv = (fallback: number) => {
 const isEnabled = (value: string | undefined) => value === '1' || value === 'true';
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const alphaBucket = (name: string) => {
-  const first = name[0]?.toLowerCase() ?? 'z';
-  if (first <= 'f') return 'a-f';
-  if (first <= 'l') return 'g-l';
-  if (first <= 'r') return 'm-r';
-  return 's-z';
-};
 
 // Normalize third-party factories before Vite's recursive PluginOption union
 // reaches the config boundary and exceeds TypeScript's comparison depth.
@@ -296,6 +282,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
     cacheDir: path.join(here, 'node_modules', '.vite', `dev-${optimizeCachePort}`),
     plugins: definePlugins([
       softwareLicensesPlugin(repoRoot, SIBLING_SUITES),
+      paidIncidentsPlugin(),
       {
         name: 'linearbits-sibling-host-deps',
         enforce: 'pre',
@@ -875,7 +862,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
               const totalBytes = manifest.reduce((sum, entry) => sum + entry.size, 0);
               if (totalBytes > MAX_PRECACHE_BYTES) {
                 throw new Error(
-                  `PWA precache is ${(totalBytes / 1024 / 1024).toFixed(2)} MiB; limit is ${MAX_PRECACHE_MIB} MiB`,
+                  `PWA precache is ${(totalBytes / 1024 / 1024).toFixed(2)} MiB; limit is ${MAX_PRECACHE_BYTES / 1024 / 1024} MiB`,
                 );
               }
               if (manifest.length > MAX_PRECACHE_FILES) {
@@ -1388,7 +1375,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
               },
               {
                 name: 'extension-runtime',
-                test: /src[\\/](?:core[\\/]packAnimations|lib[\\/]extensions[\\/]installedPacks)\.ts$/,
+                test: /src[\\/](?:core[\\/]packAnimations|lib[\\/]extensions[\\/]installedPackContent)\.ts$/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,
@@ -1682,14 +1669,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
                   if (has('/plugins/_generated/pluginMetaSummary')) return null;
                   if (has('/plugins/_generated/')) return 'plugins-generated-meta';
                   if (has('/styles/themes/sources/')) return 'theme-sources';
-                  const importedSim = normalized.match(
-                    /\/plugins\/imported\/simulators\/problems\/([^/]+)\.tsx$/,
-                  );
-                  if (importedSim) return `plugins-imported-sim-${alphaBucket(importedSim[1])}`;
-                  const prepSim = normalized.match(
-                    /\/plugins\/imported\/prepSimulators\/problems\/([^/]+)\.tsx$/,
-                  );
-                  if (prepSim) return `plugins-prep-sim-${alphaBucket(prepSim[1])}`;
                   if (has('/anim-animations/src/imported/prepManifest'))
                     return 'plugins-prep-manifest';
                   if (has('/anim-animations/src/imported/manifest'))
@@ -1709,14 +1688,19 @@ export default defineConfig(({ command, mode }): UserConfig => {
               {
                 // These lazy registries import shared boot code. Above
                 // app-initial, their recursive closure bloats the PWA precache;
-                // below it, the import edges remain one way.
+                // below it, the import edges remain one way. Only the registries
+                // belong here: `problems/` and `alternatives/` hold one lazily
+                // imported simulator per file, and grouping those would download
+                // every simulator to open one problem.
                 name(id: string) {
-                  const normalized = id.replace(/\\/g, '/');
-                  if (normalized.includes('/anim-animations/src/imported/prepSimulators/'))
-                    return 'plugins-prep-sim-registry';
-                  if (normalized.includes('/anim-animations/src/imported/simulators/'))
-                    return 'plugins-imported-sim-registry';
-                  return null;
+                  const registry =
+                    /\/anim-animations\/src\/imported\/(prepSimulators|simulators)\/(?:index|runtime|alternativeRuntime)\.ts$/.exec(
+                      id.replace(/\\/g, '/'),
+                    );
+                  if (!registry) return null;
+                  return registry[1] === 'prepSimulators'
+                    ? 'plugins-prep-sim-registry'
+                    : 'plugins-imported-sim-registry';
                 },
                 priority: 70,
               },

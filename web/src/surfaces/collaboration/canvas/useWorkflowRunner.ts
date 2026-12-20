@@ -28,8 +28,7 @@ function workflowGraphSig(nodes: readonly Node[], edges: readonly Edge[]): strin
   let sig = `${nodes.length}:${edges.length}`;
   for (const n of nodes) {
     const data = n.data as
-      | { effectId?: string; effectData?: unknown; runState?: string }
-      | undefined;
+      { effectId?: string; effectData?: unknown; runState?: string } | undefined;
     sig += `|${n.id}:${n.type ?? ''}:${data?.effectId ?? ''}:${data?.runState ?? ''}`;
     if (data?.effectData != null) {
       const ed = data.effectData;
@@ -53,8 +52,7 @@ function workflowGraphSig(nodes: readonly Node[], edges: readonly Edge[]): strin
 function workflowGraphNodes(nodes: readonly Node[]): WorkflowNode[] {
   return nodes.map((node) => {
     const data = node.data as
-      | { effectId?: string; effectData?: unknown; runState?: string }
-      | undefined;
+      { effectId?: string; effectData?: unknown; runState?: string } | undefined;
     return {
       id: node.id,
       ...(node.type ? { type: node.type } : {}),

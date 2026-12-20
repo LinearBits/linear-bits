@@ -112,7 +112,7 @@ describe('PlanStudyTools', () => {
     state.auth.profile = { id: 'viewer-a' };
     state.billingUnread = true;
     render(<PlanStudyTools plans={plans} loading={false} />);
-    expect(screen.getByText(/Timed assessments are free; Pro saves your results/)).toBeTruthy();
+    expect(screen.getByText(/Timed assessments come with Pro/)).toBeTruthy();
     expect(screen.queryByText(/Three tokens|Pro never counts/)).toBeNull();
   });
 

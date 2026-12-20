@@ -21,5 +21,5 @@ export function IntroCard() {
       ? `Lamp: ${info.rule}. Lamps run dark…lit, so a lit card files (r) then h; a dark card sends you right with l.`
       : `Lamp: ${info.rule}. Lamps run lit…dark, so a lit card files (r) then l; a dark card sends you left with h.`;
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} detail={detail} />;
+  return <DojoGameIntro game={game} detail={detail} />;
 }

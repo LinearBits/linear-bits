@@ -30,11 +30,5 @@ const DETAIL = {
 export function IntroCard() {
   const game = useMergeGame();
 
-  return (
-    <DojoGameIntro
-      game={game}
-      keys={keyLegendFor(game.level)}
-      detail={DETAIL[modeOf(game.level)]}
-    />
-  );
+  return <DojoGameIntro game={game} detail={DETAIL[modeOf(game.level)]} />;
 }

@@ -14,7 +14,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="P[0] = 0 is already on the page — the sentinel that keeps l = 1 ordinary."
     />
   );

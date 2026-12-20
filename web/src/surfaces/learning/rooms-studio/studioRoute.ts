@@ -93,6 +93,21 @@ export function entryRoom(palace: Palace, completedCount: number): Room {
   ]!;
 }
 
+/** The world a page is pinned to: its linked room, then the saved one when it is in that world. */
+export function forcedSelection(
+  worldId: string | undefined,
+  completedCount: number,
+  savedRoom?: Room,
+): StudioSelection | null {
+  const palace = PALACES.find((entry) => entry.id === worldId);
+  if (!palace) return null;
+  const chamber = roomFromParams(new URLSearchParams(window.location.search));
+  const room = chamber
+    ? roomFor(palace, chamber)
+    : (palace.rooms.find((entry) => entry === savedRoom) ?? entryRoom(palace, completedCount));
+  return reachableSelection(palace, room, completedCount);
+}
+
 export type RoomAccess = 'open' | 'recall' | 'locked';
 
 /** Whether a room can be entered, and whether it is the Quest door still to be named. */

@@ -106,6 +106,17 @@ const { summaries, planApi, planState, toastApi, navApi, freeTemplate, curatedTe
     };
   });
 
+const plansAccess = vi.hoisted(() => ({
+  open: true,
+  locked: false,
+  minPlan: 'pro' as const,
+  sessionExpired: false,
+  prompt: vi.fn(),
+}));
+vi.mock('@/surfaces/learning/learn/premium/featurePlanAccess', () => ({
+  useFeaturePlanAccess: () => plansAccess,
+  useFeaturePlanPrompt: () => plansAccess,
+}));
 vi.mock('./PlanContext', () => ({
   usePlan: () => (planState.fresh ? { ...planApi } : planApi),
 }));
@@ -154,6 +165,23 @@ vi.mock('./PlansHub', () => ({
       </button>
       <button type="button" onClick={() => onUseTemplate(curatedTemplate)}>
         Use curated set
+      </button>
+    </div>
+  ),
+}));
+vi.mock('./companyLoops/CompanyLoopRouteHost', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./companyLoops/CompanyLoopRouteHost')>()),
+  CompanyLoopRouteHost: ({
+    route,
+    onUseTemplate,
+  }: {
+    route: { companyId: string };
+    onUseTemplate: (template: typeof curatedTemplate) => void;
+  }) => (
+    <div data-testid="company-loop">
+      {route.companyId}
+      <button type="button" onClick={() => onUseTemplate(curatedTemplate)}>
+        Start Coding Plan
       </button>
     </div>
   ),
@@ -236,6 +264,9 @@ async function renderSurface() {
 
 describe('PlansSurface', () => {
   beforeEach(() => {
+    plansAccess.open = true;
+    plansAccess.locked = false;
+    plansAccess.prompt.mockReset();
     planGate.open = true;
     window.history.replaceState(null, '', '/learn/plans');
     mockAuth.present = true;
@@ -271,13 +302,49 @@ describe('PlansSurface', () => {
     resetPlanProblemAccessForTests();
   });
 
-  // Billing Catalog → Pro features can take Prep Plans off Free; the plan wall
-  // then replaces Practice before any plan list loads.
-  it('walls Practice when the viewer plan lacks the plans feature', async () => {
-    planGate.open = false;
+  // Free Practice and Junior company playbooks stay open even when `plans` is
+  // Pro-only; curated sets, company problem sets, custom sessions, and saved
+  // plans prompt Pro instead of opening or creating.
+  it('keeps the hub open for Free Practice while gating curated and saved plans when plans is locked', async () => {
+    plansAccess.open = false;
+    plansAccess.locked = true;
+    planApi.loadPlan.mockResolvedValue({
+      id: 'plan-1',
+      title: 'Saved Curated',
+      sourceTemplateId: 'graphs-deep-dive',
+      items: [{ itemId: 'two-sum-sorted' }],
+    });
     await renderSurface();
-    expect(screen.getByRole('alert').textContent).toBe('plans needs a plan');
-    expect(summaries).not.toHaveBeenCalled();
+    expect(screen.getByTestId('plans-hub')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use curated set' }));
+    expect(plansAccess.prompt).toHaveBeenCalledTimes(1);
+    expect(planApi.repo.create).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open company problem' }));
+    expect(plansAccess.prompt).toHaveBeenCalledTimes(2);
+    expect(navApi.openProblem).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Build my session' }));
+    expect(plansAccess.prompt).toHaveBeenCalledTimes(3);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start saved session' }));
+    await waitFor(() => expect(plansAccess.prompt).toHaveBeenCalledTimes(4));
+    expect(navApi.openProblem).not.toHaveBeenCalled();
+  });
+
+  it('prompts from an open Junior playbook without leaving it when plans is locked', async () => {
+    plansAccess.open = false;
+    plansAccess.locked = true;
+    window.history.replaceState(null, '', '/learn/plans?company=google');
+    await renderSurface();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start Coding Plan' }));
+
+    expect(plansAccess.prompt).toHaveBeenCalledTimes(1);
+    expect(planApi.repo.create).not.toHaveBeenCalled();
+    expect(screen.getByTestId('company-loop').textContent).toContain('google');
+    expect(window.location.search).toContain('company=google');
   });
 
   it('closes the active plan when the hub deletes it', async () => {

@@ -6,10 +6,15 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type fakeCompanyLoopStore struct {
@@ -253,5 +258,66 @@ func TestCompanyLoopsWithholdsCloudProgressFromFreeAndSanitizesStarter(t *testin
 	got, ok := starterResp.Progress["google"]
 	if !ok || got.TargetLevel != "junior" || len(got.CompletedRoundIDs) != 1 || got.CompletedRoundIDs[0] != "google-junior-1" {
 		t.Fatalf("expected starter progress sanitized to junior only, got %+v", got)
+	}
+
+	// Starter never saw the senior work, so its save must not erase it.
+	rec = httptest.NewRecorder()
+	starterMux.ServeHTTP(rec, httptest.NewRequest(http.MethodPut, "/api/learning/company-loops/google/progress",
+		strings.NewReader(`{"targetLevel":"junior","completedRoundIds":[],"notes":"Starter notes"}`)))
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "senior") {
+		t.Fatalf("starter PUT status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	stored := store.progress[ownerID]["google"]
+	if stored.TargetLevel != "senior" || !slices.Equal(stored.CompletedRoundIDs, []string{"google-senior-1"}) || stored.Notes != "Starter notes" {
+		t.Fatalf("starter save lost hidden senior work: %+v", stored)
+	}
+}
+
+// A failed entitlement lookup is not a missing plan: a Pro member must get a
+// retryable 503, never hasProLoops:false or a 403 that hides their progress.
+func TestProLearningSurfacesAnswer503WhenEntitlementsCannotBeRead(t *testing.T) {
+	pool, err := pgxpool.New(context.Background(), "postgres://unused@127.0.0.1:1/test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool.Close()
+	ownerID := "22222222-2222-4222-8222-222222222222"
+	pro := memoryRoomBookAuth{profile: &identitykit.Profile{
+		ID: ownerID, PlanID: "pro", SubscriptionStatus: "active",
+	}}
+	loops, prep := newFakeCompanyLoopStore(), newFakeTechPrepStore()
+	cases := []struct {
+		name, method, body string
+		store              Store
+		handle             func(*Handler, http.ResponseWriter, *http.Request)
+	}{
+		{"read loops", http.MethodGet, "", loops, (*Handler).handleGetCompanyLoops},
+		{"save loops", http.MethodPut, `{"targetLevel":"senior","completedRoundIds":["google-senior-1"]}`, loops, (*Handler).handlePutCompanyLoopProgress},
+		{"timed drill", http.MethodPost, `{"skillId":"react","mode":"timed_drill","score":1,"total":1}`, prep, (*Handler).handlePostTechPrepAttempt},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := NewHandler(tc.store, pro)
+			h.SetEntitlementEngine(entitlement.NewEngine(database.NewDB(pool)))
+			req := httptest.NewRequest(tc.method, "/", bytes.NewBufferString(tc.body))
+			req.SetPathValue("companyId", "google")
+			rec := httptest.NewRecorder()
+			tc.handle(h, rec, req)
+			if rec.Code != http.StatusServiceUnavailable {
+				t.Fatalf("status=%d want 503 body=%s", rec.Code, rec.Body.String())
+			}
+		})
+	}
+	if len(loops.progress[ownerID]) != 0 || len(prep.attempts[ownerID]) != 0 {
+		t.Fatalf("wrote without an entitlement answer: %v %v", loops.progress, prep.attempts)
+	}
+
+	// A guest needs no lookup, so the free playbooks stay readable.
+	h := NewHandler(loops, memoryRoomBookAuth{code: http.StatusUnauthorized, message: "sign in required"})
+	h.SetEntitlementEngine(entitlement.NewEngine(database.NewDB(pool)))
+	rec := httptest.NewRecorder()
+	h.handleGetCompanyLoops(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("guest status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }

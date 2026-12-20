@@ -10,5 +10,5 @@ export const KEY_LEGEND: [string, string][] = [
 export function IntroCard() {
   const game = useScheduleGame();
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} />;
+  return <DojoGameIntro game={game} />;
 }

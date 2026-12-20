@@ -47,8 +47,8 @@ function renderArena(overrides: Partial<DojoArenaProps> = {}) {
     onRestart: vi.fn(),
     ...overrides,
   };
-  render(<DojoArena {...props} />);
-  return props;
+  const view = render(<DojoArena {...props} />);
+  return { ...props, ...view };
 }
 
 describe('DojoArena', () => {
@@ -110,6 +110,19 @@ describe('DojoArena', () => {
     fireEvent.keyDown(playfield, { key: 'PageDown' });
     window.removeEventListener('keydown', onKeyDown);
     expect(pressed).toEqual([' ']);
+  });
+
+  it('names the tab after the level on screen and restores it on the way out', () => {
+    document.title = 'Recall Dojos · LinearBits';
+    openDojo({ gameId: 'two-pointers' });
+    const first = { title: 'First level', objective: 'Squeeze', lesson: 'Learn.', par: 1 };
+    const { rerender, unmount, ...props } = renderArena({ gameId: 'two-pointers', level: first });
+    expect(document.title).toBe('First level · Pincer · LinearBits');
+
+    rerender(<DojoArena {...props} level={{ ...first, title: 'Second level' }} />);
+    expect(document.title).toBe('Second level · Pincer · LinearBits');
+    unmount();
+    expect(document.title).toBe('Recall Dojos · LinearBits');
   });
 
   it('lets the stepper open unlocked levels and holds locked ones shut', () => {

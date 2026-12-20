@@ -73,7 +73,7 @@ const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly st
   },
   {
     scope: 'jobs:write',
-    tools: ['save_job', 'decide_match', 'set_autopilot', 'update_application_note'],
+    tools: ['save_job', 'decide_match', 'update_application_note'],
   },
 ];
 
@@ -169,7 +169,7 @@ export function McpLandingPage() {
       className="flex h-full w-full flex-col overflow-clip bg-studio text-foreground"
       data-surface="mcp"
     >
-      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6 lg:px-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 pb-16">
           {/* Hero */}
           <header className="flex flex-col gap-4 rounded-xl border border-border-default bg-surface-100 p-6 shadow-theme-sm sm:p-8">
@@ -436,10 +436,10 @@ export function McpLandingPage() {
               <li>
                 Bearer-only transport — cookies are never accepted on{' '}
                 <code className="font-mono">/api/mcp</code>, hidden judge test suites are never
-                returned (open reference solutions are available to signed-in members via{' '}
-                <code className="font-mono">get_problem</code> and{' '}
-                <code className="font-mono">get_problem_solutions</code>), and every call is logged
-                to your personal MCP Audit Log without storing sensitive payloads.
+                returned (<code className="font-mono">get_problem</code> and{' '}
+                <code className="font-mono">get_problem_solutions</code> return Python solutions on
+                the Free plan; Go, Java, and TypeScript need Pro), and every call is logged to your
+                personal MCP Audit Log without storing sensitive payloads.
               </li>
               <li>
                 Revoke any connected assistant or Personal Access Token instantaneously from{' '}
@@ -477,7 +477,7 @@ export function McpLandingPage() {
             </div>
           </section>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

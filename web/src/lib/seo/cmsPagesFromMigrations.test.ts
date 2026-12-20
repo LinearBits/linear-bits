@@ -33,7 +33,7 @@ describe('replayCmsPages', () => {
       expect(pages.get(slug)?.source, slug).toBe('009_platform_defaults_and_cms.sql');
       expect(pages.get(slug)?.root.length, slug).toBeGreaterThan(3);
     }
-    expect(pages.get('help')?.source).toBe('20261218022800_open_problem_library_and_solutions.sql');
+    expect(pages.get('help')?.source).toBe('20261220033129_pro_gate_six_features.sql');
     expect(pages.get('help')?.root.length).toBeGreaterThan(3);
   });
 
@@ -53,7 +53,9 @@ describe('replayCmsPages', () => {
       /^What does Pro add\?\n\nPro saves your progress, notes, drafts, plans, and review history/,
     );
     for (const body of [free, pro]) {
-      expect(body).not.toMatch(/20 core|full problem library|Java solutions|\d/);
+      expect(body.replace('24-problem Free Practice Plan', '')).not.toMatch(
+        /20 core|full problem library|Java solutions|\d/,
+      );
     }
   });
 

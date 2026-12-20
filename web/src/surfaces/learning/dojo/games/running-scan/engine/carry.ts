@@ -59,16 +59,7 @@ export interface CarryState {
 }
 
 export type CarryMoveKind =
-  | 'low'
-  | 'sell'
-  | 'hold'
-  | 'swap'
-  | 'extend'
-  | 'restart'
-  | 'stretch'
-  | 'walk'
-  | 'yes'
-  | 'no';
+  'low' | 'sell' | 'hold' | 'swap' | 'extend' | 'restart' | 'stretch' | 'walk' | 'yes' | 'no';
 
 export type CarryMove = { kind: CarryMoveKind };
 
@@ -103,8 +94,7 @@ export type CarryMoveError =
   | 'endReachable';
 
 export type CarryMoveResult =
-  | { ok: true; state: CarryState; kind: CarryMoveKind }
-  | { ok: false; reason: CarryMoveError };
+  { ok: true; state: CarryState; kind: CarryMoveKind } | { ok: false; reason: CarryMoveError };
 
 export function createState(level: CarryLevel): CarryState {
   const first = level.nums[0] ?? 0;

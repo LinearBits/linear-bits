@@ -11,6 +11,8 @@ import type { CompanyInterviewPlaybook, CompanyLoopLevel } from '@/platform/api/
 import { PremiumFeatureUpsell } from '@/surfaces/learning/learn/premium/PremiumFeatureUpsell';
 import { COMPANY_LOOPS } from '@/surfaces/learning/learn/premium/premiumFeatures';
 import type { PlanTemplateView } from '../data/planTemplatesApi';
+import { AccountSaveNotice } from '../../tech/AccountSaveNotice';
+import type { AccountSaveStatus } from '../../tech/accountSaveMode';
 import { CompanyLoopRoundCard } from './CompanyLoopRoundCard';
 import { getCompanyPrepPatterns } from './companyPrepPatterns';
 import type { CompanyLoopsController } from './useCompanyLoopsController';
@@ -21,6 +23,16 @@ const LEVEL_TABS: readonly { id: CompanyLoopLevel; label: string; subtitle: stri
   { id: 'mid', label: 'Mid-Level SWE', subtitle: 'L4 · Ownership & Scale' },
   { id: 'senior', label: 'Senior & Staff', subtitle: 'L5+ · Architecture & Scope' },
 ];
+
+const SAVE_LINES: Record<AccountSaveStatus, string> = {
+  saved: 'Synced to your Pro account',
+  device: 'Saved locally on this device',
+  loading: 'Loading your saved notes…',
+  error: 'Kept on this device for now',
+  unconfirmed: 'Kept on this device for now',
+  unsent: 'Kept on this device for now',
+  overflow: 'Some notes are only on this device',
+};
 
 export function CompanyLoopPlaybookView({
   companyId,
@@ -58,8 +70,9 @@ export function CompanyLoopPlaybookView({
     [controller.playbooks, companyId],
   );
   const savedProgress = controller.progressFor(companyId);
-  const [notesDraft, setNotesDraft] = useState<string | null>(null);
-  const notesValue = notesDraft ?? savedProgress?.notes ?? '';
+  const [notesDraft, setNotesDraft] = useState<{ text: string; base: string } | null>(null);
+  const savedNotes = savedProgress?.notes ?? '';
+  const notesValue = notesDraft?.text ?? savedNotes;
   const levelTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const handleLevelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -334,21 +347,21 @@ export function CompanyLoopPlaybookView({
               <MessageSquareText className="mr-1.5 inline h-4 w-4 text-accent" aria-hidden />
               Your {company.name} loop notes
             </h2>
-            <span className="text-xs text-ink3">
-              {controller.canSyncCloud
-                ? 'Synced to your Pro account'
-                : 'Saved locally on this device'}
-            </span>
+            <span className="text-xs text-ink3">{SAVE_LINES[controller.saveStatus]}</span>
           </div>
+          <AccountSaveNotice status={controller.saveStatus} onRetry={controller.retrySave} />
           <textarea
             className="company-loop-notes__input"
             rows={3}
             maxLength={4000}
             value={notesValue}
-            onChange={(e) => setNotesDraft(e.target.value)}
+            onChange={(e) => {
+              const text = e.target.value;
+              setNotesDraft((draft) => ({ text, base: draft?.base ?? savedNotes }));
+            }}
             onBlur={() => {
               if (notesDraft !== null) {
-                controller.saveNotes(companyId, notesDraft, initialLevel);
+                controller.saveNotes(companyId, notesDraft.text, initialLevel, notesDraft.base);
                 setNotesDraft(null);
               }
             }}

@@ -17,6 +17,7 @@ import {
 } from '@/store/dojo/dojoProgress';
 import { playDojoError, playDojoFanfare, playDojoSuccess } from '@/store/dojo/dojoAudio';
 import { recordEngagement } from '@/lib/analytics/engagement';
+import { useDojoLevelSet } from './dojoLevelSet';
 import { starsForMoves } from './shared';
 import { useDojoLevelSync } from './useDojoLevelSync';
 
@@ -24,14 +25,15 @@ const SHAKE_MS = 300;
 const SHAKE_CLASS = 'vim-maze-cursor--shake';
 
 export interface DojoGameShellOptions<L extends { id: string; par: number }> {
+  /** Progress namespace: the catalog id, or one problem's arcade id. */
   gameId: string;
   levels: readonly L[];
-  levelIds: readonly string[];
-  getLevel: (id: string) => L | undefined;
-  nextLevelId: (id: string) => string | null;
 }
 
 export interface DojoGameShell<L> {
+  gameId: string;
+  levels: readonly L[];
+  levelIds: readonly string[];
   levelId: string;
   level: L;
   progress: DojoProgress;
@@ -43,19 +45,16 @@ export interface DojoGameShell<L> {
   setError: Dispatch<SetStateAction<boolean>>;
   /**
    * Callback ref for the stage root, attached by every page that renders
-   * DojoStage. A refused key shakes the stage's `data-dojo-shake` markers on
+   * the stage. A refused key shakes the stage's `data-dojo-shake` markers on
    * the DOM, so a purely cosmetic cue never re-renders the board.
    */
   shakeRef: (element: Element | null) => void;
   complete: boolean;
-  showIntro: boolean;
-  setShowIntro: Dispatch<SetStateAction<boolean>>;
   nextId: string | null;
   completedCount: number;
   /** Stars over every persisted entry — the frame's footer total. */
   totalStars: number;
   selectLevel: (id: string) => void;
-  dismissIntro: () => void;
   /**
    * Shake the markers set to `data-dojo-shake` (true), or, given a key, only
    * the markers carrying that key — a game that shakes the one refused node.
@@ -79,28 +78,30 @@ export interface DojoGameShell<L> {
 
 /**
  * Shared plumbing for dojo game providers: level sync + progress, the
- * action/message/error/complete/intro state machine, the refused-key shake, and
+ * action/message/error/complete state machine, the refused-key shake, and
  * the standard fail/finish/reset/level-step transitions. Game rules stay in each
  * provider.
  */
-export function useDojoGameShell<L extends { id: string; par: number }>(
-  opts: DojoGameShellOptions<L>,
-): DojoGameShell<L> {
-  const optsRef = useRef(opts);
-  optsRef.current = opts;
+export function useDojoGameShell<L extends { id: string; par: number }>({
+  gameId,
+  levels,
+}: DojoGameShellOptions<L>): DojoGameShell<L> {
+  const levelSet = useDojoLevelSet(levels);
+  const { levelIds, getLevel, nextLevelId } = levelSet;
+  const latest = useRef({ ...levelSet, gameId });
+  latest.current = { ...levelSet, gameId };
   // `dojo_started` is recorded once by the dialog store when a game opens (it
   // also covers Vim, which has no shell); recording it here too doubled it.
-  const store = getDojoProgressStore(opts.gameId);
+  const store = getDojoProgressStore(gameId);
 
   const { levelId, selectLevel } = useDojoLevelSync({
-    gameId: opts.gameId,
-    levelIds: opts.levelIds,
-    hasLevel: (id) => Boolean(optsRef.current.getLevel(id)),
+    gameId,
+    levelIds,
+    hasLevel: (id) => Boolean(latest.current.getLevel(id)),
     readProgress: () => store.read(),
     firstIncomplete: firstIncompleteDojoLevelId,
   });
   const progress = store.use();
-  const { getLevel, levels } = opts;
   const level = useMemo(() => getLevel(levelId) ?? levels[0]!, [levelId, getLevel, levels]);
   const levelRef = useRef(level);
   levelRef.current = level;
@@ -109,16 +110,12 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
   const [message, setMessage] = useState<string | undefined>();
   const [error, setError] = useState(false);
   const [complete, setComplete] = useState(false);
-  const showIntro = false;
-  const setShowIntro = useCallback<Dispatch<SetStateAction<boolean>>>(() => {}, []);
   const shakeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stageRef = useRef<Element | null>(null);
   const shaking = useRef<Element[]>([]);
 
-  // Every provider resets this state when the level changes, but from an
-  // effect — after a render in which the level just left was still `complete`,
-  // so its completion card painted against the new level's board. Resetting
-  // during render (see useLevelScopedState) means no child sees that pair.
+  // Reset during render (see useLevelScopedState), not in an effect: an effect
+  // runs after a render that pairs the new level with the old one's win card.
   const [shellLevelId, setShellLevelId] = useState(levelId);
   if (shellLevelId !== levelId) {
     setShellLevelId(levelId);
@@ -170,7 +167,7 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
     [stopShake],
   );
 
-  useEffect(() => stopShake, [stopShake]);
+  useEffect(() => stopShake, [levelId, stopShake]);
 
   const failAction = useCallback(
     (msg: string) => {
@@ -195,7 +192,7 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
       recordEngagement('dojo_completed', {
         section: 'dojo',
         feature: 'dojo',
-        contentId: optsRef.current.gameId,
+        contentId: latest.current.gameId,
       });
     },
     [level.id, level.par, store],
@@ -209,14 +206,12 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
     setComplete(false);
   }, [stopShake]);
 
-  const dismissIntro = useCallback(() => {}, []);
-
   const stepLevel = useCallback(
     (dir: -1 | 1) => {
-      const { levelIds } = optsRef.current;
-      const idx = levelIds.indexOf(levelRef.current.id) + dir;
-      const target = levelIds[idx];
-      if (target && isDojoLevelUnlocked(levelIds, idx, store.read())) selectLevel(target);
+      const { levelIds: ids } = latest.current;
+      const idx = ids.indexOf(levelRef.current.id) + dir;
+      const target = ids[idx];
+      if (target && isDojoLevelUnlocked(ids, idx, store.read())) selectLevel(target);
     },
     [selectLevel, store],
   );
@@ -224,7 +219,7 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
   const handleCompleteKey = useCallback(
     (key: string, reset: () => void): boolean => {
       if (key === 'Enter') {
-        const next = optsRef.current.nextLevelId(levelRef.current.id);
+        const next = latest.current.nextLevelId(levelRef.current.id);
         if (!next) return false;
         selectLevel(next);
         return true;
@@ -238,8 +233,7 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
     [selectLevel],
   );
 
-  const nextId = opts.nextLevelId(level.id);
-  const { levelIds } = opts;
+  const nextId = nextLevelId(level.id);
   const completedCount = useMemo(
     () => dojoCompletedCount(levelIds, progress),
     [levelIds, progress],
@@ -250,6 +244,9 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
 
   return useMemo(
     () => ({
+      gameId,
+      levels,
+      levelIds,
       levelId,
       level,
       progress,
@@ -261,13 +258,10 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
       setError,
       shakeRef,
       complete,
-      showIntro,
-      setShowIntro,
       nextId,
       completedCount,
       totalStars,
       selectLevel,
-      dismissIntro,
       triggerShake,
       failAction,
       finishLevel,
@@ -276,6 +270,9 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
       handleCompleteKey,
     }),
     [
+      gameId,
+      levels,
+      levelIds,
       levelId,
       level,
       progress,
@@ -284,13 +281,10 @@ export function useDojoGameShell<L extends { id: string; par: number }>(
       error,
       shakeRef,
       complete,
-      showIntro,
-      setShowIntro,
       nextId,
       completedCount,
       totalStars,
       selectLevel,
-      dismissIntro,
       triggerShake,
       failAction,
       finishLevel,

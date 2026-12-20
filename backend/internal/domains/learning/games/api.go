@@ -12,6 +12,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
 	"github.com/LinearBits/linear-bits/realtime/hub"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -91,17 +92,17 @@ type Handler struct {
 	boards leaderboardCache
 	// matchLimit bounds result submissions per profile. A caller always wins
 	// against the rows it detaches, so unbounded replays farmed XP and rating.
-	matchLimit *profileLimiter
+	matchLimit *ratelimit.Keyed
 	// dailyResults caps the accepted results per profile per day; only a
 	// result about to be recorded spends from it.
-	dailyResults *profileLimiter
+	dailyResults *ratelimit.Keyed
 }
 
 func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
 	return &Handler{
 		repo: repo, auth: auth,
-		matchLimit:   newProfileLimiter(matchSubmitsPerHour, time.Hour),
-		dailyResults: newProfileLimiter(matchResultsPerDay, 24*time.Hour),
+		matchLimit:   ratelimit.NewKeyed(matchSubmitsPerHour, time.Hour),
+		dailyResults: ratelimit.NewKeyed(matchResultsPerDay, 24*time.Hour),
 	}
 }
 

@@ -25,7 +25,7 @@ describe('freeTierCopy', () => {
         expect(line).not.toMatch(/\b20 (free|core) problems|premium (problems|content)/i);
       }
       expect(copy.freeBlurb).toMatch(
-        /^The full problem library with lessons and Memory Rooms.*reference solutions in every language, Doodles, Code Insights, Similarity, and practice saved in this browser/,
+        /^The full problem library with lessons and Memory Rooms.*Python reference solutions, Doodles, Code Insights, Similarity, and practice saved in this browser/,
       );
       expect(copy.proBlurb).toMatch(
         /^Pro saves your progress, notes, and plans to your account on every device/,

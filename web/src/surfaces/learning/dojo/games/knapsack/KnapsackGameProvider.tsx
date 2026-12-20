@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -64,8 +62,7 @@ export function KnapsackGameProvider({
   gameId = SACK_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<SackLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -73,14 +70,9 @@ export function KnapsackGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<SackState>(levelId, () => createState(level));
@@ -89,11 +81,6 @@ export function KnapsackGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: SackMove) => {
@@ -196,49 +183,28 @@ export function KnapsackGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'ArrowLeft':
-        case 'h':
-          step({ kind: 'sweepLeft' });
-          break;
-        case 'ArrowRight':
-        case 'l':
-          step({ kind: 'sweepRight' });
-          break;
-        case 't':
-        case 'Enter':
-          step({ kind: 'write' });
-          break;
-        case 's':
-          step({ kind: 'skip' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'ArrowLeft':
+      case 'h':
+        step({ kind: 'sweepLeft' });
+        break;
+      case 'ArrowRight':
+      case 'l':
+        step({ kind: 'sweepRight' });
+        break;
+      case 't':
+      case 'Enter':
+        step({ kind: 'write' });
+        break;
+      case 's':
+        step({ kind: 'skip' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   // Engine-derived only, so a refused key leaves the board view unchanged.
   const view = useMemo(() => {
@@ -251,10 +217,9 @@ export function KnapsackGameProvider({
     };
   }, [level, state]);
 
-  const value = useMemo<SackGameContextValue>(
-    () => ({ ...shell, ...levelSet, gameId, state, ...view, resetLevel, handleKey }),
-    [shell, levelSet, gameId, state, view, resetLevel, handleKey],
+  return (
+    <SackGame.Provider value={{ ...shell, state, ...view, resetLevel, handleKey }}>
+      {children}
+    </SackGame.Provider>
   );
-
-  return <SackGame.Provider value={value}>{children}</SackGame.Provider>;
 }

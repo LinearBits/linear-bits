@@ -23,9 +23,7 @@ export const STUDY_BOARD_SIGN_IN_LABEL = 'Sign in to create a study board';
  */
 export function isAnonymousHost(
   auth:
-    | (Pick<AuthApi, 'loading' | 'isAnonymous'> & { authUnavailable?: boolean })
-    | null
-    | undefined,
+    (Pick<AuthApi, 'loading' | 'isAnonymous'> & { authUnavailable?: boolean }) | null | undefined,
 ): boolean {
   if (!auth) return false;
   return auth.loading ? !canSpeculateSignedInSession(auth) : auth.isAnonymous;

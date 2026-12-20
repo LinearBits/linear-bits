@@ -76,5 +76,5 @@ export function IntroCard() {
   const game = useTallyGame();
   const { level } = game;
 
-  return <DojoGameIntro game={game} keys={keyLegendFor(level.mode)} detail={modeDetail(level)} />;
+  return <DojoGameIntro game={game} detail={modeDetail(level)} />;
 }

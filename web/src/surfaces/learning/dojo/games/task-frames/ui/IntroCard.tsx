@@ -18,7 +18,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail={`Walk the tallied bars: above maxF is a new max, equal is a tie, lower is a skip. Then the larger of frame = (maxF − 1)·(n + 1) + countMax and len is the answer — here every frame row but the last is ${width} wide.`}
     />
   );

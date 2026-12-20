@@ -91,6 +91,8 @@ Copyright Supabase. The upstream [supabase/supabase](https://github.com/supabase
 - `ConfirmationModal`, `useConfirmOnClose` / `DiscardChangesDialog`, `ExpandingTextArea`, `InputGroup`, `InputOTP`
 - `KeyValueFieldArray` / `SingleValueFieldArray`, `PasswordStrengthBar`, `ToggleGroup` / `useTabIndicator`, `ShortcutTooltip` / `ButtonTooltip`
 - `SuccessCheck`, `AnimatedCounter`, `CrossfadeIcon`, `CopyButton`, `StateDot` / `StatusIcon`, `LoadingOpacity` / `ShimmerLine`, `CountdownTimer`
+- `SidebarFrame`, `WorkspacePageHeader`, `SortDropdown`, `FilterPopover`, `ResourceList`
+- `TextLink`, `ProfileImage`, `DocsButton`, `DisableInteraction`, `FloatingPlate`, `RawJsonView`, `ExportMenu`, `LoadMoreSentinel`, `Accordion`, `ButtonGroup`
 - `SparkBar`, `Table` / `TableHeadSort` / `TableRowEmpty`, `MultipleCodeBlock`, `SelectionListState`
 
 ---

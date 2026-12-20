@@ -268,8 +268,8 @@ func normalizeMemoryScenePreference(pref *MemoryScenePreferenceDTO, now time.Tim
 	if strings.Contains(pref.ProblemID, ":") {
 		return errors.New("problemId must not contain ':'")
 	}
-	if !memoryRoomIDPattern.MatchString(pref.SceneID) {
-		return fmt.Errorf("preference %q sceneId must be a slug of 1 to 80 characters", pref.ProblemID)
+	if !validMemorySceneID(pref.SceneID) {
+		return fmt.Errorf("preference %q sceneId must be a slug of 1 to 120 characters", pref.ProblemID)
 	}
 	if _, ok := sceneReactionWeight(pref.Reaction); !ok {
 		return fmt.Errorf("preference %q has unsupported reaction %q", pref.ProblemID, pref.Reaction)

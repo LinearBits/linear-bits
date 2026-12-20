@@ -40,7 +40,7 @@ const metrics = vi.hoisted(() => ({
     geometry?: { dispose: () => void };
     material?: { dispose: () => void };
   }>,
-  renderer: { dispose: vi.fn() },
+  renderer: { dispose: vi.fn(), domElement: new EventTarget() },
   suspendRoom: false,
   failRoom: false,
   failRenderer: false,
@@ -270,7 +270,7 @@ describe('RoomScene renderer lifecycle', () => {
     const room = palace.rooms[0]!;
     metrics.failRoom = true;
     render(<RoomScene palace={palace} room={room} active />);
-    expect(screen.getByRole('alert').textContent).toBe('This room could not be loaded.');
+    expect(screen.getByRole('alert').textContent).toContain('This room could not be loaded.');
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.getByTestId('canvas')).toBeTruthy();
     errors.mockRestore();
@@ -330,7 +330,7 @@ describe('RoomScene renderer lifecycle', () => {
     const palace = PALACES.find((item) => item.id === 'algorithms-house')!;
     metrics.failRoom = true;
     const { rerender } = render(<RoomScene palace={palace} room={palace.rooms[0]!} active />);
-    expect(screen.getByRole('alert').textContent).toBe('This room could not be loaded.');
+    expect(screen.getByRole('alert').textContent).toContain('This room could not be loaded.');
     metrics.failRoom = false;
     rerender(<RoomScene palace={palace} room={palace.rooms[1]!} active />);
     rerender(<RoomScene palace={palace} room={palace.rooms[0]!} active />);

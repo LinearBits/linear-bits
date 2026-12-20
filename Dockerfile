@@ -160,7 +160,8 @@ COPY web web
 # linear-private/linear-bits/judge/hidden-cases.json to .release-private/judge/
 # in the build context (docs/code-run.md). web/package.json keeps this COPY valid
 # when it is absent (an OSS build), and that image refuses every trusted Submit.
-COPY web/package.json .release-private/judge/hidden-cases.jso[n] /app/.release-private/judge/
+# The folder is a pattern too: BuildKit fails on a missing literal parent folder.
+COPY web/package.json .release-privat[e]/judge/hidden-cases.jso[n] /app/.release-private/judge/
 ARG LINEARBITS_REQUIRE_JUDGE_HIDDEN=false
 ENV LINEARBITS_JUDGE_CORPUS=/app/.release-private/judge/hidden-cases.json
 
@@ -268,8 +269,11 @@ ARG LINEARBITS_REQUIRE_JUDGE_HIDDEN=false
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates wget \
  && rm -rf /var/lib/apt/lists/*
+COPY web/scripts/static-server/package.json web/scripts/static-server/package-lock.json /opt/static-server/
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,target=/root/.npm,sharing=locked \
-    npm install -g serve@14.2.6
+    npm ci --prefix /opt/static-server --omit=dev --no-audit --no-fund \
+ && ln -s /opt/static-server/node_modules/.bin/serve /usr/local/bin/serve \
+ && serve --version
 
 WORKDIR /app
 

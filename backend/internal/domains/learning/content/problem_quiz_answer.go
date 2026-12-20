@@ -7,14 +7,13 @@ import (
 	"io"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"golang.org/x/time/rate"
 )
 
 // POST /api/content/problems/{id}/quiz/answer grades one practice-quiz pick
@@ -74,62 +73,10 @@ type PracticeAnswerRecorder interface {
 const (
 	problemQuizAnswersPerWindow = 120
 	problemQuizAnswerWindow     = 10 * time.Minute
-	problemQuizLimiterMax       = 16384
 	problemQuizAttemptIDMin     = 16
 	problemQuizAttemptIDMax     = 128
 	problemQuizDetailMax        = 300
 )
-
-// quizAnswerLimiter is a per-learner token bucket; stale entries are swept and
-// once the table is full unseen learners share one bucket.
-type quizAnswerLimiter struct {
-	mu        sync.Mutex
-	entries   map[string]*quizAnswerLimiterEntry
-	overflow  *rate.Limiter
-	lastSweep time.Time
-}
-
-type quizAnswerLimiterEntry struct {
-	lim      *rate.Limiter
-	lastSeen time.Time
-}
-
-func newQuizAnswerLimiter() *quizAnswerLimiter {
-	return &quizAnswerLimiter{
-		entries:  make(map[string]*quizAnswerLimiterEntry),
-		overflow: rate.NewLimiter(quizAnswerRate(), problemQuizAnswersPerWindow),
-	}
-}
-
-func quizAnswerRate() rate.Limit {
-	return rate.Every(problemQuizAnswerWindow / problemQuizAnswersPerWindow)
-}
-
-func (l *quizAnswerLimiter) allow(key string, now time.Time) bool {
-	if l == nil {
-		return true
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if now.Sub(l.lastSweep) >= problemQuizAnswerWindow {
-		for k, e := range l.entries {
-			if now.Sub(e.lastSeen) >= 2*problemQuizAnswerWindow {
-				delete(l.entries, k)
-			}
-		}
-		l.lastSweep = now
-	}
-	entry, ok := l.entries[key]
-	if !ok {
-		if len(l.entries) >= problemQuizLimiterMax {
-			return l.overflow.AllowN(now, 1)
-		}
-		entry = &quizAnswerLimiterEntry{lim: rate.NewLimiter(quizAnswerRate(), problemQuizAnswersPerWindow)}
-		l.entries[key] = entry
-	}
-	entry.lastSeen = now
-	return entry.lim.AllowN(now, 1)
-}
 
 const problemQuizChangedMessage = "This quiz changed. Reload the problem before answering."
 
@@ -137,13 +84,13 @@ const problemQuizChangedMessage = "This quiz changed. Reload the problem before 
 // limiter lives with the route, so each registered handler starts clean.
 func (h *Handler) registerAnswerRoutes(mux httproute.Router) {
 	mux.HandleFunc("POST /api/content/checkpoints/{id}/answer", h.handleContentCheckpointAnswer)
-	limiter := newQuizAnswerLimiter()
+	limiter := ratelimit.NewKeyed(problemQuizAnswersPerWindow, problemQuizAnswerWindow)
 	mux.HandleFunc("POST /api/content/problems/{id}/quiz/answer", func(w http.ResponseWriter, r *http.Request) {
 		h.handleProblemQuizAnswer(w, r, limiter)
 	})
 }
 
-func (h *Handler) handleProblemQuizAnswer(w http.ResponseWriter, r *http.Request, limiter *quizAnswerLimiter) {
+func (h *Handler) handleProblemQuizAnswer(w http.ResponseWriter, r *http.Request, limiter *ratelimit.Keyed) {
 	setPersonalizedContentCacheHeaders(w)
 	id, idOK := pathID(w, r)
 	if !idOK {
@@ -172,7 +119,7 @@ func (h *Handler) handleProblemQuizAnswer(w http.ResponseWriter, r *http.Request
 		return
 	}
 	now := time.Now().UTC()
-	if !limiter.allow(viewer.ID, now) {
+	if !limiter.Allow(viewer.ID) {
 		w.Header().Set("Retry-After", "60")
 		httputil.WriteErr(w, http.StatusTooManyRequests, "too many quiz answers; slow down")
 		return

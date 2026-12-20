@@ -14,7 +14,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="A closer may only match the top — the bracket opened most recently."
     />
   );

@@ -447,7 +447,11 @@ func TestBookingChangeIsAnnouncedOncePerRecipientAcrossChannels(t *testing.T) {
 	bus := domainevents.New(domainevents.Options{})
 	defer bus.Close(time.Second)
 	var announced atomic.Int32
-	domainevents.Subscribe(bus, domainevents.BookingChanged, "test", func(context.Context, domainevents.Event[domainevents.BookingChangedPayload]) {
+	domainevents.Subscribe(bus, domainevents.BookingChanged, "test", func(_ context.Context, e domainevents.Event[domainevents.BookingChangedPayload]) {
+		// The same effect dispatched again must be recognisable as the same change.
+		if e.Payload.ChangeID != "calendly-1" {
+			t.Errorf("ChangeID = %q, want the effect's own key", e.Payload.ChangeID)
+		}
 		announced.Add(1)
 	})
 	h := NewHandler(store, nil, nil, &effectNotifier{})

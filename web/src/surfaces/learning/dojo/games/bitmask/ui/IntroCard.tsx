@@ -17,12 +17,10 @@ export function keyLegend(n: number): [string, string][] {
 
 export function IntroCard() {
   const game = useMaskGame();
-  const { level } = game;
 
   return (
     <DojoGameIntro
       game={game}
-      keys={keyLegend(level.n)}
       detail="Dial 1 is bit 0, so dial i + 1 is bit i: the whole subset is the one number the register shows."
     />
   );

@@ -91,7 +91,7 @@
         if (analytics && mayLoadGtm()) loadGtm();
       }
       function syncConsentChrome() {
-        var visible = !decision && !/^\/admin(?:\/|$)/.test(location.pathname);
+        var visible = !decision && !/^\/(?:admin|erp)(?:\/|$)/.test(location.pathname);
         document.documentElement.setAttribute('data-consent-visible', visible ? 'true' : 'false');
       }
       // The ask waits a minute after open so the first screen can land

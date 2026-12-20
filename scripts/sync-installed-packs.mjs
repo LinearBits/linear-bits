@@ -17,8 +17,10 @@
  *
  * Any dependency that exports all four study entries (`./toolkit`,
  * `./flashcards`, `./glossary`, `./cheatsheet`) is also listed in
- * `discoveredPacks.ts` as a study kit of lazy loaders behind `host.courseStudy`,
- * named by its cheatsheet's `courseId` and `courseTitle`.
+ * `discoveredStudyKits.ts` as a study kit of lazy loaders behind
+ * `host.courseStudy`, named by its cheatsheet's `courseId` and `courseTitle`.
+ * The kits have a file of their own because every platform host reads them, and
+ * `discoveredPacks.ts` imports each pack's whole content.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -234,7 +236,6 @@ export function syncInstalledPacks({ root = repoRoot } = {}) {
   const discoveredPacksTs = [
     banner,
     "import type { CoursePackNavigation, LinearPadPluginPack } from '@linearbits/sdk/plugin';",
-    "import type { CourseStudyPart } from '@linearbits/sdk';",
     ...packImports,
     '',
     'export interface DiscoveredNpmPack {',
@@ -246,6 +247,12 @@ export function syncInstalledPacks({ root = repoRoot } = {}) {
     `export const DISCOVERED_NPM_PACKS: readonly DiscoveredNpmPack[] = [`,
     ...packEntries,
     '];',
+    '',
+  ].join('\n');
+
+  const discoveredStudyKitsTs = [
+    banner,
+    "import type { CourseStudyPart } from '@linearbits/sdk';",
     '',
     'export interface DiscoveredStudyKit {',
     '  readonly id: string;',
@@ -408,6 +415,8 @@ export function syncInstalledPacks({ root = repoRoot } = {}) {
 
   let changed = false;
   changed = writeIfChanged(join(libOutDir, 'discoveredPacks.ts'), discoveredPacksTs) || changed;
+  changed =
+    writeIfChanged(join(libOutDir, 'discoveredStudyKits.ts'), discoveredStudyKitsTs) || changed;
   changed =
     writeIfChanged(join(libOutDir, 'discoveredContinuity.ts'), discoveredContinuityTs) || changed;
   changed =

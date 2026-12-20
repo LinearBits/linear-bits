@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { TECH_SKILLS, enrichTechSkillWithAuthoredExtras } from '@/content/techSkills.data';
+import { assert, describe, expect, it } from 'vitest';
+import { TECH_SKILLS } from '@/content/techSkills.data';
 import {
   applyCategoryOrder,
   buildIncidentTriageChoices,
@@ -23,7 +23,7 @@ describe('techPrepModel', () => {
   });
 
   it('synthesizes deterministic 4-option MCQs with explanations across real encyclopedia skills', () => {
-    const sample = TECH_SKILLS.slice(0, 12).map((s) => enrichTechSkillWithAuthoredExtras(s));
+    const sample = TECH_SKILLS.slice(0, 12);
     for (const skill of sample) {
       const questions = buildSkillQuizQuestions(skill, sample);
       expect(questions.length).toBeGreaterThanOrEqual(3);
@@ -41,7 +41,7 @@ describe('techPrepModel', () => {
   });
 
   it('synthesizes incident triage root-cause choices with 4 distinct options', () => {
-    const sample = TECH_SKILLS.slice(0, 15).map((s) => enrichTechSkillWithAuthoredExtras(s));
+    const sample = TECH_SKILLS.slice(0, 15);
     const withIncident = sample.find((s) => (s.incidentPlaybooks?.length ?? 0) > 0)!;
     const triage = buildIncidentTriageChoices(withIncident, 0, sample);
     expect(triage).not.toBeNull();
@@ -101,13 +101,9 @@ describe('techPrepModel', () => {
   });
 
   it('builds escaped printable HTML and Markdown for Study Pack items', () => {
-    // Use un-enriched skill in map to prove Study Pack enriches authored incidents too.
-    const rawSkill =
-      TECH_SKILLS.find(
-        (s) => (enrichTechSkillWithAuthoredExtras(s).incidentPlaybooks?.length ?? 0) > 0,
-      ) ?? TECH_SKILLS[0]!;
-    const enriched = enrichTechSkillWithAuthoredExtras(rawSkill);
-    const firstIncident = enriched.incidentPlaybooks![0]!;
+    const rawSkill = TECH_SKILLS.find((s) => (s.incidentPlaybooks?.length ?? 0) > 1)!;
+    const [firstIncident, paidIncident] = rawSkill.incidentPlaybooks!;
+    assert(firstIncident && paidIncident);
     const map = new Map([[rawSkill.id, rawSkill]]);
     const items = [
       {
@@ -135,11 +131,14 @@ describe('techPrepModel', () => {
     expect(md).toContain('### When to use');
     expect(md).toContain(firstIncident.symptom);
     expect(md).toContain(firstIncident.mitigation);
+    expect(md).toContain(paidIncident.symptom);
+    expect(md).toContain('The root cause and mitigation are part of Pro.');
 
     const html = buildTechStudyPackPrintHtml(items, map);
     expect(html).toContain('id="linear-print-root"');
     expect(html).toContain('2 curated items across 1 topic');
     expect(html).toContain(firstIncident.symptom);
+    expect(html).toContain('The root cause and mitigation are part of Pro.');
     expect(html).not.toContain('<script>xss</script>');
   });
 });

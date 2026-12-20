@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -71,8 +69,7 @@ export function CanopyGameProvider({
   gameId = CANOPY_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<CanopyLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -80,14 +77,9 @@ export function CanopyGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<CanopyState>(levelId, () => createState(level));
@@ -96,11 +88,6 @@ export function CanopyGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: CanopyMove) => {
@@ -145,68 +132,45 @@ export function CanopyGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      // While the intro is up, Enter activates its Start button — never a visit.
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'h':
-        case 'ArrowLeft':
-          step('left');
-          break;
-        case 'l':
-        case 'ArrowRight':
-          step('right');
-          break;
-        case 'u':
-        case 'k':
-        case 'ArrowUp':
-          step('up');
-          break;
-        case 'Enter':
-        case ' ':
-          step('visit');
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // While the intro is up, Enter activates its Start button — never a visit.
+    switch (key) {
+      case 'h':
+      case 'ArrowLeft':
+        step('left');
+        break;
+      case 'l':
+      case 'ArrowRight':
+        step('right');
+        break;
+      case 'u':
+      case 'k':
+      case 'ArrowUp':
+        step('up');
+        break;
+      case 'Enter':
+      case ' ':
+        step('visit');
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   const target = nextTarget(level, state);
 
-  const value = useMemo<CanopyGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      target,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, target, resetLevel, handleKey],
+  return (
+    <CanopyGame.Provider
+      value={{
+        ...shell,
+        state,
+        target,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </CanopyGame.Provider>
   );
-
-  return <CanopyGame.Provider value={value}>{children}</CanopyGame.Provider>;
 }

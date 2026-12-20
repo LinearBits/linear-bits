@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useState, type ReactNode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,8 +10,6 @@ vi.mock('@/store/dojo/dojoAudio', () => ({
 }));
 
 import { createDojoGameContext, type DojoGameContextValue } from './dojoGameContext';
-import { useDojoLevelSet } from './dojoLevelSet';
-import { DojoStage } from './DojoStage';
 import { useDojoGameShell } from './useDojoGameShell';
 
 interface Level {
@@ -29,8 +27,7 @@ let seq = 0;
 const noop = () => {};
 
 function TestProvider({ children }: { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(LEVELS);
-  const shell = useDojoGameShell({ gameId: `ctx-test-${seq}`, ...levelSet });
+  const shell = useDojoGameShell({ gameId: `ctx-test-${seq}`, levels: LEVELS });
   const [cells, setCells] = useState<readonly number[]>([0]);
   const { failAction, setActions } = shell;
 
@@ -46,11 +43,11 @@ function TestProvider({ children }: { children: ReactNode }) {
     [failAction, setActions],
   );
 
-  const value = useMemo<TestValue>(
-    () => ({ ...shell, ...levelSet, gameId: 'ctx', cells, resetLevel: noop, handleKey }),
-    [shell, levelSet, cells, handleKey],
+  return (
+    <TestGame.Provider value={{ ...shell, cells, resetLevel: noop, handleKey }}>
+      {children}
+    </TestGame.Provider>
   );
-  return <TestGame.Provider value={value}>{children}</TestGame.Provider>;
 }
 
 const Board = memo(function Board() {
@@ -70,22 +67,17 @@ const Board = memo(function Board() {
 function Page() {
   const game = TestGame.useGame();
   return (
-    <DojoStage
-      rootRef={game.shakeRef}
-      board={<Board />}
-      status={
-        <>
-          <span>actions {game.actions}</span>
-          <button type="button" onClick={() => game.handleKey('x')}>
-            refuse
-          </button>
-          <button type="button" onClick={() => game.handleKey('a')}>
-            advance
-          </button>
-        </>
-      }
-      message={<p>{game.message}</p>}
-    />
+    <div ref={game.shakeRef}>
+      <span>actions {game.actions}</span>
+      <button type="button" onClick={() => game.handleKey('x')}>
+        refuse
+      </button>
+      <button type="button" onClick={() => game.handleKey('a')}>
+        advance
+      </button>
+      <Board />
+      <p>{game.message}</p>
+    </div>
   );
 }
 

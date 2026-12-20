@@ -91,11 +91,10 @@
 .orbit-board__node--entrance {
   border-style: solid;
   border-color: var(--orbit-green);
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
 }
 
 .orbit-board__node--rendezvous {
-  box-shadow: 0 0 16px rgba(251, 191, 36, 0.3);
+  box-shadow: 0 0 0 2px var(--warn);
 }
 
 .orbit-board__node-label {
@@ -131,10 +130,8 @@
 
 .orbit-board__avatar--slow {
   background: var(--orbit-slow);
-  box-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
 }
 
 .orbit-board__avatar--fast {
   background: var(--orbit-fast);
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.6);
 }

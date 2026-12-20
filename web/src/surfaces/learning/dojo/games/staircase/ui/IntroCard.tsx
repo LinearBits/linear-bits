@@ -19,5 +19,5 @@ export function IntroCard() {
   const game = useStairGame();
   const { level } = game;
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} detail={MODE_DETAIL[level.mode]} />;
+  return <DojoGameIntro game={game} detail={MODE_DETAIL[level.mode]} />;
 }

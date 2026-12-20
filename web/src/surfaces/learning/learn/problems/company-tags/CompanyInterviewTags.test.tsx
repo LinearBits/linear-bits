@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CompanyInterviewTags } from './CompanyInterviewTags';
 
-vi.mock('@/content/companyInterviews', () => {
+const exact = vi.hoisted(() => ({ value: undefined as unknown }));
+vi.mock('./useCompanyFrequency', () => ({ useCompanyFrequency: () => exact.value }));
+vi.mock('@/content/companyInterviews', async (importOriginal) => {
+  const { resolveProblemEntry, INTERVIEW_COMPANIES } =
+    await importOriginal<typeof import('@/content/companyInterviews')>();
   const companies = [
     { id: 'google', name: 'Google', shortName: 'Google', color: '#4285f4' },
     { id: 'amazon', name: 'Amazon', shortName: 'Amazon', color: '#f59e0b' },
@@ -17,6 +21,8 @@ vi.mock('@/content/companyInterviews', () => {
     },
   ];
   return {
+    resolveProblemEntry,
+    INTERVIEW_COMPANIES,
     getInterviewCompany: (id: string) =>
       companies.find((company) => company.id === (id === 'facebook' ? 'meta' : id)),
     getProblemCompanyEvidence: (problem: string | { id: string }) =>
@@ -29,16 +35,18 @@ vi.mock('@/content/companyInterviews', () => {
                 sourceId: `${company.id}-report`,
                 label: `${company.name} interview report`,
                 url: `https://example.com/reports/${company.id}/two-sum`,
-                kind: 'community-report',
+                kind: 'community-dataset',
                 retrievedAt: '2026-09-09',
-                ...(company.id === 'google' ? { reportedAt: '2019' } : {}),
               },
             ],
           })),
   };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  exact.value = undefined;
+});
 
 describe('CompanyInterviewTags', () => {
   it('keeps an entire card actionable without nesting interactive controls', () => {
@@ -92,8 +100,8 @@ describe('CompanyInterviewTags', () => {
     expect(source.getAttribute('href')).toBe('https://example.com/reports/google/two-sum');
     expect(source.getAttribute('rel')).toBe('noopener noreferrer');
     expect(source.getAttribute('target')).toBe('_blank');
-    expect(within(dialog).getAllByText('Checked 2026-09-09')).toHaveLength(3);
-    expect(within(dialog).getByText('Reported 2019 · Checked 2026-09-09')).toBeTruthy();
+    expect(within(dialog).getAllByText('Checked 2026-09-09')).toHaveLength(4);
+    expect(within(dialog).queryByText(/Reported 20/)).toBeNull();
     expect(document.activeElement).toBe(
       within(dialog).getByRole('button', { name: 'Close company sources' }),
     );
@@ -102,6 +110,31 @@ describe('CompanyInterviewTags', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('lists dated reports once the Pro data is available', () => {
+    exact.value = {
+      available: true,
+      maxCompanies: 14,
+      aliases: {},
+      items: {
+        'two-sum': {
+          companyCount: 4,
+          score: 30,
+          tier: 'medium',
+          reportCount: 1,
+          recency: 'classic',
+          reports: [
+            { sourceId: 'r1', companyId: 'google', label: 'Google onsite', reportedAt: '2019' },
+          ],
+        },
+      },
+    };
+    render(<CompanyInterviewTags problem="two-sum" interactive />);
+    fireEvent.click(screen.getByRole('button', { name: 'View interview company sources' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Google onsite')).toBeTruthy();
+    expect(within(dialog).getByText('Reported 2019 · Checked 2026-09-09')).toBeTruthy();
   });
 
   it('keeps keyboard focus inside the source panel and dismisses on an outside pointer', () => {

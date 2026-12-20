@@ -182,13 +182,13 @@ const FEATURE_ORDER: string[] = [
   'video_creatives',
   'extra_solutions',
   'problem_scenes',
-  'timed_assessments',
-  'dojo',
-  'memorization',
-  'printable_packs',
-  'plans',
-  'learn',
   'games',
+  'plans',
+  'timed_assessments',
+  'printable_packs',
+  'debug_trace',
+  'memorization',
+  'learn',
   'canvas',
   'priority_support',
   'new_features',
@@ -200,9 +200,6 @@ const FEATURE_ORDER: string[] = [
  */
 const LEARN_HIDDEN_PLAN_IDS = new Set(['starter']);
 const LEARN_EXCLUDED_FEATURES = new Set([
-  // Debug traces are part of `code_execution` (migration 278); the legacy flag
-  // would otherwise show a Free checkmark for something Free cannot run.
-  'debug_trace',
   'resumes',
   'jobtrace',
   'ai_resume',
@@ -219,8 +216,9 @@ const LEARN_EXCLUDED_FEATURES = new Set([
   // "Visual code studio" label sold a different product (the in-browser
   // runner) under this key.
   'canvas',
-  // Duplicate of Game Dojos on Learn pricing.
-  'games',
+  // Retired Recall Dojo flag that Free still holds. Every Game Dojo follows
+  // `games`, so showing this one would tick a Pro feature for Free.
+  'dojo',
   // The owner's own studio tools (booking links, YouTube/video drafting), not
   // learner features. Pro may still carry the grants; Learn pricing never
   // sells them.
@@ -264,16 +262,16 @@ const LEARN_FEATURE_LABELS: Record<string, string> = {
   video_creatives: 'Video Creatives',
   personalization: 'Progress, notes & plans saved to your account',
   memorization: 'Spaced review practice',
-  extra_solutions: 'Reference solutions in available languages',
+  extra_solutions: 'Go, Java & TypeScript solutions',
   printable_packs: 'Printable study packs',
   timed_assessments: 'Timed assessments',
   // Rebuilt with the live library size when the caller passes one.
   premium_content: 'Full problem library (Easy, Medium & Hard)',
   problem_scenes: 'Memory House & Scene Book',
-  plans: 'Practice',
+  plans: 'Curated practice plans & session builder',
   learn: 'Library & lessons',
-  dojo: 'Game Dojos',
-  games: 'Algorithm games',
+  games: 'Game Dojos',
+  debug_trace: 'Step-through Debug Trace',
   canvas: 'Interview canvas',
   priority_support: 'Priority support',
   new_features: 'New features as they ship',
@@ -282,24 +280,21 @@ const LEARN_FEATURE_LABELS: Record<string, string> = {
 /**
  * Short card bullets — keep the matrix exhaustive, keep cards scannable. Pro
  * leads with what changes for the learner: learning saved to the account,
- * then hosted runs, then AI Coach and the post-solve tools.
+ * then hosted runs, then AI Coach. Seven bullets plus the lead line is the limit;
+ * the other Pro features are listed in the matrix.
  *
- * `printable_packs` moved to the free column with migration 240: printing a
- * plan you already built is not something a subscription sells.
- *
- * `dojo` is deliberately absent because practice is already included in Free.
- * `canvas` and `games` stay off Learn cards: interview canvas is footer-only,
- * and "Algorithm games" would double-count Game Dojos as a free checkmark.
+ * `debug_trace` stays in the matrix only, because the hosted-runs bullet already
+ * names debug traces. `canvas` stays off Learn cards: it is footer-only.
  */
 const LEARN_CARD_FEATURES: Record<string, string[]> = {
-  free: ['premium_content', 'extra_solutions', 'problem_scenes', 'timed_assessments', 'learn'],
+  free: ['premium_content', 'problem_scenes', 'memorization', 'learn'],
   pro: [
     'personalization',
     'code_execution',
     AI_COACH_KEY,
-    POST_SOLVE_KEY,
-    'company_loops',
-    'depth_rooms',
+    'extra_solutions',
+    'games',
+    'plans',
     'auto_apply',
   ],
 };
@@ -310,16 +305,14 @@ const LEARN_CARD_FEATURES: Record<string, string[]> = {
  * only for a malformed or pre-features row. Saving learning to the account and
  * hosted execution require Pro.
  */
-const LEGACY_PUBLIC_GRANTS = [
-  'learn',
-  'premium_content',
-  'memorization',
-  'problem_scenes',
+const LEGACY_PUBLIC_GRANTS = ['learn', 'premium_content', 'memorization', 'problem_scenes'];
+const LEGACY_PAID_GRANTS = [
+  'extra_solutions',
+  'games',
+  'plans',
   'timed_assessments',
   'printable_packs',
-  'extra_solutions',
-];
-const LEGACY_PAID_GRANTS = [
+  'debug_trace',
   'personalization',
   'code_execution',
   'company_loops',
@@ -410,14 +403,17 @@ const LEARN_FEATURE_DESCRIPTIONS: Record<string, string> = {
   personalization:
     'Progress, notes, drafts, plans, review history, Mistake Journal, mastery calibration, and ML insights sync to every device (or stay on one if you prefer). On Free they save in this browser.',
   premium_content:
-    'Practice every Easy, Medium, and Hard problem with reference solutions, Doodles, Code Insights, Similarity, and Memory Rooms — free with an account.',
-  extra_solutions: 'Read reference and alternate solutions in every available language.',
+    'Practice every Easy, Medium, and Hard problem with Python reference solutions, Doodles, Code Insights, Similarity, and Memory Rooms — free with an account.',
+  extra_solutions:
+    'Read Go, Java, and TypeScript reference solutions with multi-language replay. Python solutions are free.',
   problem_scenes: 'Explore Memory Rooms, Scene Book, Memory Alphabet, and Memory Language.',
-  timed_assessments: 'Take timed assessments free with an allowance; Pro raises it.',
-  dojo: 'Play Game Dojos free. Your progress saves in this browser.',
+  timed_assessments: 'Take timed mock assessments built from your practice plans.',
+  games: 'Play every Game Dojo, including the game embedded in each problem.',
+  debug_trace: 'Step through your code line by line, on the hosted runner or in this browser.',
   memorization: 'Practice spaced review free. Your schedule saves in this browser.',
-  printable_packs: 'Print study packs from your plans, with an allowance; Pro raises it.',
-  plans: 'Build practice plans free. They save in this browser.',
+  printable_packs: 'Print or save PDF study packs from your practice plans.',
+  plans:
+    'Curated plans, company problem sets, saved plans, and the custom session builder. The Free Practice Plan and Junior company playbooks stay free.',
 };
 
 function descriptionFor(
@@ -472,14 +468,14 @@ function allowanceCopy(
   if (ai && ai.limit !== 0)
     labels[AI_COACH_KEY] = `AI Coach, ${describeAllowance(ai, AI_REQUESTS)}`;
   const timed = resolvePlanAllowance(plans, 'free', 'timed_assessment_starts');
-  if (timed && timed.limit >= 0) {
+  if (timed && timed.limit > 0) {
     descriptions.timed_assessments = `Take ${describeAllowance(timed, [
       'timed assessment',
       'timed assessments',
     ])} free; ${paidName} raises it.`;
   }
   const packs = resolvePlanAllowance(plans, 'free', 'printable_pack_exports');
-  if (packs && packs.limit >= 0) {
+  if (packs && packs.limit > 0) {
     descriptions.printable_packs = `Print study packs from your plans, ${describeAllowance(packs, [
       'pack',
       'packs',

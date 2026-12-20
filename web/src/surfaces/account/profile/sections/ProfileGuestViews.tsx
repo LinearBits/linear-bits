@@ -350,9 +350,9 @@ export function GuestProfilePreview({
               Keep your learning with Pro
             </h1>
             <p className={cn('max-w-lg text-ink2', chromeText.sm)}>
-              Every problem, reference solution, and lesson is free with an account, and your work
-              saves in this browser as you go. Go Pro to sync notes, reviews, plans, and progress
-              across devices and run hosted verification.
+              Every problem, lesson, and Python reference solution is free with an account, and your
+              work saves in this browser as you go. Go Pro to sync notes, reviews, plans, and
+              progress across devices and run hosted verification.
             </p>
             <div className="flex flex-wrap gap-1.5 pt-0.5" aria-hidden="true">
               {['Cross-device sync', 'Hosted code runs', 'AI Coach', 'Verifiable certificates'].map(

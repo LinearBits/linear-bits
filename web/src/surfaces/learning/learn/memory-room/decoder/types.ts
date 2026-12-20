@@ -6,11 +6,7 @@ import {
 
 export { MEMORY_ROOM_CHARACTER_IDS, type MemoryRoomCharacterId };
 export type MemoryRoomCharacterRole =
-  | 'anchor'
-  | 'co-anchor'
-  | 'support'
-  | 'witness'
-  | 'off-frame-light';
+  'anchor' | 'co-anchor' | 'support' | 'witness' | 'off-frame-light';
 
 export type MemoryRoomSceneCharacter = Readonly<{
   id: MemoryRoomCharacterId;
@@ -159,10 +155,7 @@ export type MemoryRoomSceneSpec = Readonly<{
    */
   publicationState?: 'published' | 'test';
   temporal_mode?:
-    | 'three-zone-depth'
-    | 'before-after-echo'
-    | 'kinetic-vector'
-    | 'continuous-narrative';
+    'three-zone-depth' | 'before-after-echo' | 'kinetic-vector' | 'continuous-narrative';
   style_mode?: 'hybrid-lore' | 'surreal-mnemonic' | 'grounded-physical' | 'dual-layer-posture';
   causal_inference?: Readonly<{
     visual_paradox: string;

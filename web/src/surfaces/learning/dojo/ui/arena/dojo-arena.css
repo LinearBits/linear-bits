@@ -66,10 +66,8 @@
   --dojo-c1: var(--accent);
   --dojo-c2: var(--accent);
   --dojo-accent-ink: color-mix(in srgb, var(--dojo-c1) 36%, var(--ink));
-  --arena-line: color-mix(in srgb, var(--dojo-c1) 22%, var(--edge));
-  --arena-radius: 1rem;
-  --arena-cap-edge: color-mix(in srgb, var(--edge) 82%, var(--dojo-c1) 18%);
-  --arena-highlight: color-mix(in srgb, #fff 70%, transparent);
+  --arena-on-accent: oklch(from var(--dojo-c1) clamp(0.08, calc((0.64 - l) * 1000), 0.98) 0 h);
+  --arena-line: var(--edge);
   --arena-gold: #f5a524;
   position: relative;
   isolation: isolate;
@@ -79,52 +77,20 @@
   min-width: 0;
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem 1rem;
-  background:
-    radial-gradient(
-      60rem 26rem at 50% 46%,
-      color-mix(in srgb, var(--dojo-c1) 8%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      34rem 22rem at 100% 100%,
-      color-mix(in srgb, var(--dojo-c2) 9%, transparent),
-      transparent 70%
-    ),
-    var(--bg);
+  gap: 1rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--bg);
 }
 
 /* ── Mission card ─────────────────────────────────────────────────────── */
 
 .dojo-arena__mission {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.75rem 1.75rem;
-  overflow: hidden;
-  padding: 0.85rem 1.1rem 0.95rem 1.3rem;
-  border: 1px solid var(--arena-line);
-  border-radius: var(--arena-radius);
-  background:
-    radial-gradient(
-      28rem 10rem at 0% 0%,
-      color-mix(in srgb, var(--dojo-c1) 12%, transparent),
-      transparent 70%
-    ),
-    var(--surface);
-  box-shadow:
-    0 1px 0 var(--arena-highlight) inset,
-    0 14px 30px -26px color-mix(in srgb, var(--dojo-c1) 70%, transparent);
-}
-
-.dojo-arena__mission::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: linear-gradient(180deg, var(--dojo-c1), var(--dojo-c2));
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--arena-line);
 }
 
 .dojo-arena__mission-copy {
@@ -134,38 +100,24 @@
 .dojo-arena__headline {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
   gap: 0.35rem 0.7rem;
 }
 
 .dojo-arena__level-chip {
-  display: inline-flex;
   flex-shrink: 0;
-  align-items: baseline;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  background: linear-gradient(
-    135deg,
-    var(--dojo-c1),
-    color-mix(in srgb, var(--dojo-c1) 66%, var(--dojo-c2))
-  );
-  box-shadow: 0 6px 14px -8px var(--dojo-c1);
-  color: oklch(from var(--dojo-c1) clamp(0.08, calc((0.64 - l) * 1000), 0.98) 0 h);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.dojo-arena__level-chip > span {
-  opacity: 0.92;
+  color: var(--ink3);
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 .dojo-arena__title {
   min-width: 0;
   color: var(--ink);
-  font-size: clamp(1.15rem, 0.95rem + 0.7vw, 1.55rem);
-  font-weight: 750;
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  font-weight: 600;
   letter-spacing: -0.018em;
   line-height: 1.15;
   text-wrap: balance;
@@ -184,12 +136,11 @@
 .dojo-arena__clauses {
   max-width: 68ch;
   margin-top: 0.55rem;
-  font-family: 'Excalifont', var(--sans);
 }
 
 .dojo-arena__rule .dojo-scribble__line,
 .dojo-arena__clauses .dojo-scribble__line {
-  font-size: 1.05rem;
+  font-size: 0.875rem;
   font-weight: 400;
 }
 
@@ -241,7 +192,7 @@
 }
 
 .dojo-arena__tool,
-.dojo-arena__tools .dojo-chrome-bar__btn {
+.dojo-arena__tools .dojo-tool-btn {
   display: inline-flex;
   width: auto;
   height: 2.15rem;
@@ -251,12 +202,12 @@
   gap: 0.4rem;
   padding: 0 0.6rem;
   border: 1px solid var(--edge);
-  border-radius: 0.65rem;
-  background: var(--surface);
+  border-radius: 0.5rem;
+  background: transparent;
   box-shadow: none;
   color: var(--ink2);
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 500;
   cursor: pointer;
   transition:
     color 0.15s ease,
@@ -270,15 +221,14 @@
 }
 
 .dojo-arena__tool:hover,
-.dojo-arena__tools .dojo-chrome-bar__btn:hover {
+.dojo-arena__tools .dojo-tool-btn:hover {
   border-color: var(--dojo-c1);
   color: var(--ink);
 }
 
 .dojo-arena__tool--guide[aria-expanded='true'] {
-  border-color: transparent;
-  background: linear-gradient(135deg, var(--dojo-c1), var(--dojo-c2));
-  color: var(--accent-contrast);
+  border-color: var(--dojo-c1);
+  color: var(--ink);
 }
 
 /* ── Level stepper ────────────────────────────────────────────────────── */
@@ -340,17 +290,14 @@
   width: 2.1rem;
   height: 2.1rem;
   place-items: center;
-  border: 1.5px solid var(--arena-line);
+  border: 1px solid var(--arena-line);
   border-radius: 999px;
-  background: var(--surface);
+  background: transparent;
   color: var(--ink2);
-  font-size: 0.875rem;
-  font-weight: 750;
+  font-size: 0.8125rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  transition:
-    transform 0.15s ease,
-    border-color 0.15s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.15s ease;
 }
 
 .dojo-arena__level-num svg {
@@ -359,7 +306,6 @@
 }
 
 .dojo-arena__level:hover:not(:disabled) .dojo-arena__level-num {
-  transform: translateY(-1px);
   border-color: var(--dojo-c1);
 }
 
@@ -373,16 +319,12 @@
 
 [data-state='active'] .dojo-arena__level-num {
   border-color: transparent;
-  background: linear-gradient(135deg, var(--dojo-c1), var(--dojo-c2));
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--dojo-c1) 20%, transparent),
-    0 8px 18px -8px var(--dojo-c1);
-  color: var(--accent-contrast);
+  background: var(--dojo-c1);
+  color: var(--arena-on-accent);
 }
 
 [data-state='done'] .dojo-arena__level-num {
-  border-color: color-mix(in srgb, var(--dojo-c1) 55%, var(--edge));
-  background: color-mix(in srgb, var(--dojo-c1) 13%, var(--surface));
+  border-color: var(--dojo-c1);
   color: var(--dojo-accent-ink);
 }
 
@@ -440,13 +382,9 @@
   flex-shrink: 0;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.3rem 0.65rem;
-  border: 1px solid color-mix(in srgb, var(--arena-gold) 38%, var(--edge));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--arena-gold) 12%, var(--surface));
   color: var(--ink);
   font-size: 0.8125rem;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .dojo-arena__star-total svg {
@@ -470,30 +408,6 @@
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--dojo-c1) 14%, var(--edge));
-  border-radius: 1.15rem;
-  background:
-    radial-gradient(
-      ellipse at 50% 46%,
-      color-mix(in srgb, var(--dojo-c1) 11%, transparent),
-      transparent 64%
-    ),
-    color-mix(in srgb, var(--surface) 55%, transparent);
-}
-
-.dojo-arena__stage::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.5;
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--ink3) 35%, transparent) 1px,
-    transparent 1.5px
-  );
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse at 50% 50%, black 10%, transparent 72%);
 }
 
 .dojo-arena__status {
@@ -509,9 +423,7 @@
 
 .dojo-arena__status .vim-badge {
   padding: 0.25rem 0.7rem;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
   font-size: 0.75rem;
-  backdrop-filter: blur(4px);
 }
 
 .dojo-arena__playfield {
@@ -521,7 +433,8 @@
   min-height: 0;
   place-items: safe center;
   overflow: auto;
-  padding: 0.85rem 1.1rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
   outline: none;
 }
 
@@ -533,12 +446,6 @@
   --dojo-board-max: min(66rem, 100%);
   max-width: var(--dojo-board-max);
   padding: clamp(0.75rem, 1.4vw, 1.25rem);
-  border-radius: 1.1rem;
-  box-shadow:
-    inset 0 1px 0 var(--arena-highlight),
-    0 1px 0 color-mix(in srgb, var(--dojo-c1) 18%, transparent),
-    0 26px 50px -30px color-mix(in srgb, var(--dojo-c1) 55%, transparent),
-    var(--shadow-lg);
 }
 
 /* Canvas boards (Vim's flow canvas) take the whole playfield, edge to edge,
@@ -581,7 +488,6 @@
 .dojo-arena__message > p {
   max-width: 54rem;
   font-size: 0.9375rem;
-  font-weight: 550;
 }
 
 .dojo-arena__next {
@@ -589,36 +495,22 @@
   max-width: 100%;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.3rem 0.35rem 0.3rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--dojo-c1) 40%, var(--edge));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--dojo-c1) 10%, var(--surface));
+  padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--surface);
   color: var(--ink);
   font-size: 0.8125rem;
   cursor: pointer;
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 
 .dojo-arena__next:hover {
-  background: color-mix(in srgb, var(--dojo-c1) 18%, var(--surface));
-  transform: translateY(-1px);
-}
-
-.dojo-arena__next > svg {
-  width: 0.9rem;
-  height: 0.9rem;
-  flex-shrink: 0;
-  color: var(--dojo-c1);
+  border-color: var(--dojo-c1);
 }
 
 .dojo-arena__next-label {
-  color: var(--dojo-accent-ink);
-  font-size: 0.6875rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--ink3);
 }
 
 .dojo-arena__next-action {
@@ -630,9 +522,9 @@
 
 .dojo-arena__next > kbd {
   padding: 0.12rem 0.5rem;
-  border-radius: 999px;
+  border-radius: 0.3rem;
   background: var(--dojo-c1);
-  color: var(--accent-contrast);
+  color: var(--arena-on-accent);
   font-family: var(--mono);
   font-size: 0.8125rem;
   font-weight: 700;
@@ -650,11 +542,9 @@
   overflow: auto;
   padding: 0.85rem 1rem 1rem;
   border: 1px solid var(--arena-line);
-  border-radius: 0.95rem;
+  border-radius: 0.75rem;
   background: var(--surface);
-  box-shadow:
-    var(--shadow-lg),
-    0 28px 56px -28px rgb(0 0 0 / 0.38);
+  box-shadow: var(--shadow-lg);
   animation: dojoArenaGuideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -677,7 +567,7 @@
 .dojo-arena__guide-title > svg {
   width: 1rem;
   height: 1rem;
-  color: var(--dojo-c1);
+  color: var(--ink3);
 }
 
 .dojo-arena__guide-lesson {
@@ -698,9 +588,7 @@
   grid-template-columns: minmax(4.75rem, auto) minmax(0, 1fr);
   align-items: center;
   gap: 0.65rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.6rem;
-  background: color-mix(in srgb, var(--panel2) 65%, transparent);
+  padding: 0.35rem 0;
 }
 
 .dojo-arena__guide-keys dt {
@@ -712,10 +600,9 @@
 .dojo-arena__guide-keys kbd {
   min-width: 1.6rem;
   padding: 0.1rem 0.4rem;
-  border: 1px solid var(--arena-cap-edge);
-  border-radius: 0.4rem;
-  background: var(--surface);
-  box-shadow: 0 2px 0 var(--arena-cap-edge);
+  border: 1px solid var(--edge);
+  border-radius: 0.3rem;
+  background: var(--panel2);
   color: var(--ink);
   font-family: var(--mono);
   font-size: 0.8rem;
@@ -755,17 +642,9 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 0.65rem;
-  padding: 0.7rem 0.9rem 0.75rem 1.1rem;
-  border: 1px solid var(--arena-line);
-  border-radius: var(--arena-radius);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface) 94%, var(--dojo-c1) 6%),
-    var(--surface)
-  );
-  box-shadow:
-    0 1px 0 var(--arena-highlight) inset,
-    0 16px 34px -28px color-mix(in srgb, var(--dojo-c1) 70%, transparent);
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--arena-line);
+  background: var(--bg);
 }
 
 .dojo-arena__moves {
@@ -783,22 +662,15 @@
 
 .dojo-arena__moves-count {
   color: var(--ink);
-  font-size: 1.9rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
 .dojo-arena__moves-par {
   color: var(--ink3);
   font-size: 0.875rem;
-  font-weight: 650;
-}
-
-.dojo-arena__moves-par > span {
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .dojo-arena__moves-stars {
@@ -813,13 +685,13 @@
 
 .dojo-arena .vim-stars .vim-star--filled {
   color: var(--arena-gold);
-  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--arena-gold) 45%, transparent));
+  filter: none;
 }
 
 .dojo-arena__meter {
   position: relative;
   flex: 1 1 auto;
-  height: 0.45rem;
+  height: 0.25rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink3) 16%, transparent);
 }
@@ -828,16 +700,16 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--dojo-c1), var(--dojo-c2));
+  background: var(--dojo-c1);
   transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dojo-arena__moves[data-stars='2'] .dojo-arena__meter-fill {
-  background: linear-gradient(90deg, var(--dojo-c1), var(--warn, #eab308));
+  background: var(--warn);
 }
 
 .dojo-arena__moves[data-stars='1'] .dojo-arena__meter-fill {
-  background: linear-gradient(90deg, var(--warn, #eab308), var(--bad, #dc2626));
+  background: var(--bad);
 }
 
 .dojo-arena__meter-mark {
@@ -853,10 +725,7 @@
 .dojo-arena__keys-head {
   display: none;
   color: var(--ink3);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
 }
 
 .dojo-arena__keys {
@@ -876,12 +745,6 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.3rem 0.45rem 0.25rem;
-  border-radius: 0.8rem;
-  transition: background 0.2s ease;
-}
-
-.dojo-arena__control[data-guided] {
-  background: color-mix(in srgb, var(--dojo-c1) 10%, transparent);
 }
 
 .dojo-arena__caps {
@@ -896,31 +759,21 @@
   height: 2.4rem;
   place-items: center;
   padding: 0 0.6rem;
-  border: 1px solid var(--arena-cap-edge);
-  border-radius: 0.65rem;
-  background: linear-gradient(
-    180deg,
-    var(--surface),
-    color-mix(in srgb, var(--panel2) 80%, var(--surface))
-  );
-  box-shadow:
-    0 1px 0 var(--arena-highlight) inset,
-    0 3px 0 var(--arena-cap-edge),
-    0 8px 14px -10px rgb(0 0 0 / 0.35);
+  border: 1px solid var(--edge);
+  border-bottom-width: 2px;
+  border-radius: 0.5rem;
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--mono);
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
   transition:
-    transform 0.08s ease,
-    box-shadow 0.08s ease,
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
+    background 0.12s ease,
+    border-color 0.12s ease;
 }
 
 .dojo-arena__cap:hover {
@@ -929,31 +782,20 @@
 }
 
 .dojo-arena__cap:focus-visible {
-  outline: none;
+  outline: 2px solid var(--dojo-c1);
+  outline-offset: 2px;
+}
+
+.dojo-arena__cap[data-guided] {
   border-color: var(--dojo-c1);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--dojo-c1) 40%, transparent),
-    0 3px 0 var(--arena-cap-edge);
+  background: var(--dojo-c1);
+  color: var(--arena-on-accent);
 }
 
 .dojo-arena__cap:active,
 .dojo-arena__cap[data-hot] {
-  transform: translateY(2px);
-  background: color-mix(in srgb, var(--dojo-c1) 18%, var(--surface));
-  box-shadow:
-    0 1px 0 var(--arena-highlight) inset,
-    0 1px 0 var(--arena-cap-edge);
-}
-
-.dojo-arena__cap[data-guided] {
-  border-color: transparent;
-  background: linear-gradient(180deg, var(--dojo-c1), var(--dojo-c2));
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 35%, transparent) inset,
-    0 3px 0 color-mix(in srgb, var(--dojo-c1) 60%, #000),
-    0 0 0 0 color-mix(in srgb, var(--dojo-c1) 50%, transparent);
-  color: var(--accent-contrast);
-  animation: dojoArenaGuided 1.8s ease-out infinite;
+  background: color-mix(in srgb, var(--dojo-c1) 22%, var(--surface));
+  color: var(--ink);
 }
 
 .dojo-arena__caps[data-many] {
@@ -983,28 +825,11 @@
 
 .dojo-arena__control[data-guided] .dojo-arena__control-label {
   color: var(--ink);
-  font-weight: 650;
 }
 
 .dojo-arena[data-complete] .dojo-arena__keys {
   opacity: 0.45;
   pointer-events: none;
-}
-
-@keyframes dojoArenaGuided {
-  0% {
-    box-shadow:
-      0 1px 0 color-mix(in srgb, #fff 35%, transparent) inset,
-      0 3px 0 color-mix(in srgb, var(--dojo-c1) 60%, #000),
-      0 0 0 0 color-mix(in srgb, var(--dojo-c1) 45%, transparent);
-  }
-  70%,
-  100% {
-    box-shadow:
-      0 1px 0 color-mix(in srgb, #fff 35%, transparent) inset,
-      0 3px 0 color-mix(in srgb, var(--dojo-c1) 60%, #000),
-      0 0 0 10px color-mix(in srgb, var(--dojo-c1) 0%, transparent);
-  }
 }
 
 /* ── Level complete ───────────────────────────────────────────────────── */
@@ -1016,19 +841,10 @@
 .dojo-arena .vim-overlay-card {
   width: min(30rem, 100%);
   padding: 1.7rem 1.6rem 1.45rem;
-  border: 1px solid color-mix(in srgb, var(--dojo-c1) 38%, var(--edge));
-  border-radius: 1.35rem;
-  background:
-    radial-gradient(
-      circle at 50% -12%,
-      color-mix(in srgb, var(--dojo-c1) 24%, transparent),
-      transparent 58%
-    ),
-    var(--surface);
-  box-shadow:
-    0 1px 0 var(--arena-highlight) inset,
-    0 34px 70px -30px color-mix(in srgb, var(--dojo-c1) 55%, rgb(0 0 0 / 0.45)),
-    var(--shadow-lg);
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
 }
 
 .dojo-arena .vim-overlay-card .vim-stars--lg .vim-star {
@@ -1037,23 +853,9 @@
 }
 
 .dojo-arena .vim-overlay-card h2 {
-  font-size: 1.5rem;
-  font-weight: 750;
+  font-size: 1.375rem;
+  font-weight: 600;
   letter-spacing: -0.015em;
-}
-
-/* ── Dark ─────────────────────────────────────────────────────────────── */
-
-:root.dark .dojo-arena {
-  --arena-highlight: color-mix(in srgb, #fff 6%, transparent);
-  --arena-line: color-mix(in srgb, var(--dojo-c1) 30%, var(--edge));
-}
-
-:root.dark .dojo-arena__cap {
-  box-shadow:
-    0 1px 0 var(--arena-highlight) inset,
-    0 3px 0 color-mix(in srgb, #000 55%, var(--edge)),
-    0 8px 16px -10px rgb(0 0 0 / 0.7);
 }
 
 /* ── Narrow and short screens ─────────────────────────────────────────── */
@@ -1084,19 +886,21 @@
     align-content: start;
     align-items: stretch;
     gap: 0.7rem;
-    padding: 1rem 0.85rem;
+    padding: 0 0 0 1.25rem;
+    border-top: 0;
+    border-left: 1px solid var(--arena-line);
   }
 
   .dojo-arena__moves {
     flex-direction: column;
     align-items: stretch;
     gap: 0.6rem;
-    padding: 0 0.25rem 0.95rem;
+    padding: 0 0 0.95rem;
     border-bottom: 1px solid var(--arena-line);
   }
 
   .dojo-arena__moves-count {
-    font-size: 2.4rem;
+    font-size: 2rem;
   }
 
   .dojo-arena__moves-stars {
@@ -1105,7 +909,6 @@
 
   .dojo-arena__keys-head {
     display: block;
-    padding-inline: 0.25rem;
   }
 
   .dojo-arena__keys {
@@ -1124,7 +927,7 @@
     align-items: center;
     gap: 0.7rem;
     min-width: 0;
-    padding: 0.35rem 0.4rem;
+    padding: 0.35rem 0;
   }
 
   .dojo-arena__control:has(> .dojo-arena__caps[data-many]) {
@@ -1183,11 +986,6 @@
     position: sticky;
     z-index: 3;
     bottom: 0;
-    border-bottom-right-radius: 0;
-    border-bottom-left-radius: 0;
-    box-shadow:
-      0 1px 0 var(--arena-highlight) inset,
-      0 -12px 26px -18px rgb(0 0 0 / 0.35);
   }
 
   /* The arena scrolls, so the outcome card pins to the dialog, not the top of the page. */
@@ -1198,7 +996,7 @@
   .dojo-arena__mission {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.55rem;
-    padding: 0.7rem 0.75rem 0.7rem 0.95rem;
+    padding: 0.25rem 0.25rem 0.7rem;
   }
 
   .dojo-arena__title {
@@ -1235,7 +1033,7 @@
   }
 
   .dojo-arena__star-total,
-  .dojo-arena__tools .dojo-chrome-bar__btn,
+  .dojo-arena__tools .dojo-tool-btn,
   .dojo-arena__tool-text {
     display: none;
   }
@@ -1341,7 +1139,7 @@
   }
 
   .dojo-arena__mission {
-    padding-block: 0.65rem 0.7rem;
+    padding-bottom: 0.7rem;
   }
 
   .dojo-arena__goal,

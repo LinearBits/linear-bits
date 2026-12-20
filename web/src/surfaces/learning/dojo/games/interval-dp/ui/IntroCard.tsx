@@ -40,7 +40,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={keyLegend(level.mode)}
       detail={
         level.mode === 'lps'
           ? 'The walk moves for you, always in increasing span order. Every cell is yours: matching ends reach inside, and ends that differ keep the longer of the two spans one character shorter — you name which one.'

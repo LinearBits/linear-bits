@@ -107,6 +107,26 @@ func TestValidateCustomBaseURL(t *testing.T) {
 			allowLocal: false,
 			wantErr:    true,
 		},
+		{
+			name:    "rejects loopback inside a 6to4 address",
+			raw:     "https://[2002:7f00:1::]/v1",
+			wantErr: true,
+		},
+		{
+			name:    "rejects a Teredo address",
+			raw:     "https://[2001::1]/v1",
+			wantErr: true,
+		},
+		{
+			name:    "rejects a local-use NAT64 address",
+			raw:     "https://[64:ff9b:1::7f00:1]/v1",
+			wantErr: true,
+		},
+		{
+			name:    "rejects the reserved IPv4 range",
+			raw:     "https://240.0.0.1/v1",
+			wantErr: true,
+		},
 	}
 
 	for _, tc := range cases {

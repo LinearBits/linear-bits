@@ -150,6 +150,7 @@ func (r *Repository) ListEnabledCoachServers(ctx context.Context, profileID stri
 }
 
 // UpdateExternalServer toggles enabled/allowInCoach or updates name/endpoint/auth.
+// A new endpoint drops the old one's cached tools, resources and prompts.
 func (r *Repository) UpdateExternalServer(ctx context.Context, profileID, serverID string, name, endpointURL, authType *string, secretEnc []byte, secretHint *string, clearSecret bool, enabled, allowInCoach *bool) (bool, error) {
 	pid, err := database.ParseUUID(profileID)
 	if err != nil {
@@ -163,6 +164,10 @@ func (r *Repository) UpdateExternalServer(ctx context.Context, profileID, server
 		UPDATE public.mcp_external_servers
 		SET name           = COALESCE($3, name),
 		    endpoint_url   = COALESCE($4, endpoint_url),
+		    cached_tools     = CASE WHEN $4 <> endpoint_url THEN '[]'::jsonb ELSE cached_tools END,
+		    cached_resources = CASE WHEN $4 <> endpoint_url THEN '[]'::jsonb ELSE cached_resources END,
+		    cached_prompts   = CASE WHEN $4 <> endpoint_url THEN '[]'::jsonb ELSE cached_prompts END,
+		    server_info      = CASE WHEN $4 <> endpoint_url THEN '{}'::jsonb ELSE server_info END,
 		    auth_type      = COALESCE($5, auth_type),
 		    secret_enc     = CASE WHEN $6 THEN NULL WHEN $7::bytea IS NOT NULL THEN $7 ELSE secret_enc END,
 		    secret_hint    = CASE WHEN $6 THEN '' ELSE COALESCE($8, secret_hint) END,
@@ -175,6 +180,24 @@ func (r *Repository) UpdateExternalServer(ctx context.Context, profileID, server
 		return false, err
 	}
 	return tag.RowsAffected() > 0, nil
+}
+
+// RecordExternalServerError marks the last sync failed. The capabilities of the
+// last good sync stay, so one failed attempt does not take a server's tools away.
+func (r *Repository) RecordExternalServerError(ctx context.Context, profileID, serverID, errMsg string) error {
+	pid, err := database.ParseUUID(profileID)
+	if err != nil {
+		return err
+	}
+	sid, err := database.ParseUUID(serverID)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Pool().Exec(ctx, `
+		UPDATE public.mcp_external_servers
+		SET last_status = 'error', last_error = $3, updated_at = now()
+		WHERE id = $1 AND profile_id = $2`, sid, pid, errMsg)
+	return err
 }
 
 // UpdateExternalServerCache updates discovered capabilities and sync status.

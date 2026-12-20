@@ -371,6 +371,9 @@ func (m *memStore) UpdateExternalServer(_ context.Context, _, serverID string, n
 		s.Name = *name
 	}
 	if endpointURL != nil {
+		if *endpointURL != s.EndpointURL {
+			s.CachedTools, s.CachedResources, s.CachedPrompts = nil, nil, nil
+		}
 		s.EndpointURL = *endpointURL
 	}
 	if authType != nil {
@@ -393,6 +396,18 @@ func (m *memStore) UpdateExternalServer(_ context.Context, _, serverID string, n
 	}
 	m.servers[serverID] = s
 	return true, nil
+}
+
+func (m *memStore) RecordExternalServerError(ctx context.Context, _, serverID, errMsg string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s := m.servers[serverID]
+	s.LastStatus, s.LastError = "error", errMsg
+	m.servers[serverID] = s
+	return nil
 }
 
 func (m *memStore) UpdateExternalServerCache(_ context.Context, _, serverID string, tools, resources, prompts, serverInfo json.RawMessage, status, errMsg string) error {

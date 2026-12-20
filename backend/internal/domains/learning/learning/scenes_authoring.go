@@ -28,6 +28,12 @@ var (
 	memorySceneIDPattern   = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 )
 
+// validMemorySceneID accepts the ids the scene tables do. A scene id starts with
+// its problem id, so some run past the 80 characters a room id may have.
+func validMemorySceneID(id string) bool {
+	return len(id) <= 120 && memorySceneIDPattern.MatchString(id)
+}
+
 type adminMemorySceneWriteRequest struct {
 	ID              string   `json:"id"`
 	ExpectedVersion *int64   `json:"expectedVersion,omitempty"`
@@ -262,7 +268,7 @@ func normalizeMemorySceneWrite(
 	body.Story = strings.TrimSpace(pgtext.Text(body.Story))
 	body.ArtSrc = strings.TrimSpace(body.ArtSrc)
 	body.Reason = strings.TrimSpace(pgtext.Text(body.Reason))
-	if created && (!memorySceneIDPattern.MatchString(body.ID) || len(body.ID) < 2 || len(body.ID) > 120) {
+	if created && (!validMemorySceneID(body.ID) || len(body.ID) < 2) {
 		return body, errors.New("scene id must be 2-120 lowercase letters, numbers, or hyphens")
 	}
 	if !memorySceneTextLength(body.Title, 2, 120) {

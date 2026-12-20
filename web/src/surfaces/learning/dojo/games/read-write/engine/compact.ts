@@ -43,19 +43,10 @@ export interface CompactState {
 }
 
 export type CompactMove =
-  | { kind: 'keep' }
-  | { kind: 'skip' }
-  | { kind: 'fill' }
-  | { kind: 'return' };
+  { kind: 'keep' } | { kind: 'skip' } | { kind: 'fill' } | { kind: 'return' };
 
 type CompactMoveError =
-  | 'done'
-  | 'scanOver'
-  | 'notKeeper'
-  | 'keeper'
-  | 'scanOpen'
-  | 'noFill'
-  | 'noReturn';
+  'done' | 'scanOver' | 'notKeeper' | 'keeper' | 'scanOpen' | 'noFill' | 'noReturn';
 
 export type CompactMoveResult =
   | {

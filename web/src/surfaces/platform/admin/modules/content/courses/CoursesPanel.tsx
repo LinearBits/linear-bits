@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { pullContentBrowse, type ApiBrowseTaxonomy } from '@linearbits/shared/api/contentApi';
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
-import { installedPluginPacks } from '@/lib/extensions/installedPacks';
+import { installedPluginPacks } from '@/lib/extensions/installedPackContent';
 import { countLabel } from '@/lib/utils/plural';
 import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
 import { cn } from '@admin/lib/cn';

@@ -166,6 +166,23 @@ func TestFinishedBookingNoticesAgeOut(t *testing.T) {
 	}
 }
 
+// Another domain's target is swept with the sign-in token window.
+func TestOwnedTargetsAreSweptWithTheTokenWindow(t *testing.T) {
+	var cutoff time.Time
+	purge := func(_ context.Context, _ *database.DB, c time.Time, _ int) (int64, error) {
+		cutoff = c
+		return 0, nil
+	}
+	s := NewSweeperWithAlerts(&database.DB{}, nil, nil, AuthTokenTarget("owned", purge))
+	s.targets = s.targets[len(s.targets)-1:]
+	now := time.Now()
+	s.now = func() time.Time { return now }
+	s.Pass(context.Background())
+	if want := now.Add(-defaultAuthTokenDays * 24 * time.Hour); !cutoff.Equal(want) {
+		t.Fatalf("cutoff = %v, want %v", cutoff, want)
+	}
+}
+
 // Contact-form leads were kept forever, and erasure keyed on a profile never
 // reaches them; they now age out after a year unless configured otherwise.
 func TestContactLeadsAgeOut(t *testing.T) {
@@ -330,3 +347,19 @@ func TestABacklogThatOutgrowsTheCapPages(t *testing.T) {
 
 // stubGuestPurge stands in for the identity domain's guest erasure.
 func stubGuestPurge(context.Context, *database.DB, time.Time, int) (int64, error) { return 0, nil }
+
+func TestMCPWindowsHaveSafeDefaults(t *testing.T) {
+	const day = 24 * time.Hour
+	t.Setenv("MCP_AUDIT_RETENTION_DAYS", "")
+	t.Setenv("MCP_CLIENT_RETENTION_DAYS", "1")
+	if got := MCPAuditTarget(nil).Window; got != 90*day {
+		t.Errorf("audit window = %v, want 90 days", got)
+	}
+	if got := MCPClientTarget(nil).Window; got != 180*day {
+		t.Errorf("client window below the minimum = %v, want the 180-day default", got)
+	}
+	t.Setenv("MCP_AUDIT_RETENTION_DAYS", "14")
+	if got := MCPAuditTarget(nil).Window; got != 14*day {
+		t.Errorf("audit window = %v, want the configured 14 days", got)
+	}
+}

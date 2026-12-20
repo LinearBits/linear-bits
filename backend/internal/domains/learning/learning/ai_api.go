@@ -313,7 +313,17 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Saving learning and spending on a hosted AI reply are separate grants.
+	creditless := false
 	if body.OptIn && request.DailyLimitSet && request.DailyLimit == 0 {
+		credit, err := h.aiCreditAtZeroLimit(r.Context(), request)
+		if err != nil {
+			h.writeErr(w, r, err, http.StatusServiceUnavailable,
+				"AI quota check unavailable, try again shortly")
+			return
+		}
+		creditless = credit == 0
+	}
+	if creditless {
 		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(h.engine,
 			entitlementkit.Allowance{Key: entitlementkit.MeterAIRequests, Period: h.engine.MeterAllowancePeriod(r.Context(), entitlementkit.MeterAIRequests)},
 			""))

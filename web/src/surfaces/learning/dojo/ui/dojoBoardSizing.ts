@@ -1,6 +1,6 @@
 /**
  * Play-surface width for dojo board grids. Set on `.dojo-board-surface` /
- * `.dojo-board-canvas` via container queries — never use bare `%` here.
+ * `.dojo-arena__canvas` via container queries — never use bare `%` here.
  */
 export const DOJO_STAGE_W = 'var(--dojo-stage-w, 100cqw)';
 

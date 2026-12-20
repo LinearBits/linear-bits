@@ -48,15 +48,20 @@ export const FALLBACK_PLAN_ALLOWANCES: Readonly<
 > = {
   free: {
     sandbox_runs: { limit: 3, period: 'day' },
-    debug_traces: { limit: 3, period: 'day' },
+    debug_traces: { limit: 0, period: 'day' },
     ai_requests: { limit: 0, period: 'day' },
-    printable_pack_exports: { limit: 2, period: 'month' },
-    timed_assessment_starts: { limit: 1, period: 'week' },
+    printable_pack_exports: { limit: 0, period: 'month' },
+    timed_assessment_starts: { limit: 0, period: 'week' },
     interview_boards: { limit: 1, period: 'never' },
     board_guests: { limit: 1, period: 'never' },
     saved_searches: { limit: 10, period: 'never' },
     booking_links: { limit: 1, period: 'never' },
     streak_freezes: { limit: 1, period: 'month' },
+  },
+  starter: {
+    debug_traces: { limit: 0, period: 'day' },
+    printable_pack_exports: { limit: 0, period: 'month' },
+    timed_assessment_starts: { limit: 0, period: 'week' },
   },
   pro: {
     sandbox_runs: { limit: 100, period: 'day' },

@@ -155,7 +155,7 @@ func openLearningAndContent(
 		learningHandler:      learningHandler,
 		padClient:            padClient,
 		searchHandler:        search.NewHandler(search.NewRepository(db), authSvc),
-		techskillsHandler:    techskills.NewHandler(techskills.NewRepository(db), authSvc),
+		techskillsHandler:    techskills.NewHandler(techskills.NewRepository(db), authSvc, techskills.WithIncidentAccess(incidentAnswerAccess(entEngine))),
 		credentialHandler:    credentialHandler,
 		certHandler:          certHandler,
 		orbitHandler:         orbitHandler,

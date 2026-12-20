@@ -35,7 +35,7 @@ export const JOBS_TOUR: PageTour = {
       kicker: 'Next best actions',
       title: 'Up to three things to do now',
       body: [
-        'Picked from your tracker, saved searches, interviews, inbox and résumé: an interview to prepare for, a reply that is due, new matches for a saved search.',
+        'Picked from your tracker, interviews, inbox and résumé: an interview to prepare for, a reply that is due, an application to finish.',
       ],
     },
     {
@@ -44,9 +44,9 @@ export const JOBS_TOUR: PageTour = {
       anchor: TOUR_ANCHORS.jobsCards,
       side: 'top',
       kicker: 'At a glance',
-      title: 'Tracker, alerts, interviews, résumé',
+      title: 'Tracker, interviews, résumé',
       body: [
-        'Where your applications stand, new matches for saved searches, the interviews coming up, and your résumé with its top matches. Each card links to its full page.',
+        'Where your applications stand, the interviews coming up, and your résumé with its top matches. Each card links to its full page.',
       ],
     },
     {

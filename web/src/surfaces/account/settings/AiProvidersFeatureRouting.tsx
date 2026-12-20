@@ -8,7 +8,7 @@ import type {
 } from '@/platform/api/profileIntegrationsApi';
 import { IntegrationMessage, ProActionButton, integrationInputClass } from './integrationsUi';
 
-export const FEATURE_OPTIONS = [
+const FEATURE_OPTIONS = [
   {
     id: 'resume',
     label: 'Résumé Studio',

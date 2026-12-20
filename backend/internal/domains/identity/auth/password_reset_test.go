@@ -34,7 +34,7 @@ func TestWelcomeNotificationSetsAccurateExpectationAndLearnValue(t *testing.T) {
 		"Linear Job", "Interview Studio", "Resume Tooling", "Prep Plans", "Booking & Calls",
 		// Authored learning is free since migration 464; Pro saves it to the
 		// account (20261122070000) and funds hosted runs and AI.
-		"Every problem, lesson, and solution is free", "saves in your browser",
+		"Every problem, lesson, and Python solution is free", "saves in your browser",
 		"Pro saves your progress to your account",
 	} {
 		if !strings.Contains(text, want) {

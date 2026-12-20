@@ -67,6 +67,7 @@ export function CompanyShelf({
   onUse,
   onOpenProblem,
   onOpenPlaybook,
+  plansLocked = false,
 }: {
   templates: readonly PlanTemplateView[];
   selection: string | null;
@@ -80,6 +81,7 @@ export function CompanyShelf({
   onUse: (template: PlanTemplateView) => void;
   onOpenProblem: (template: PlanTemplateView, itemId: string) => void;
   onOpenPlaybook?: ((companyId: string) => void) | undefined;
+  plansLocked?: boolean;
 }) {
   const pickerId = useId();
   const searchId = useId();
@@ -275,6 +277,7 @@ export function CompanyShelf({
           onUse={onUse}
           onOpenProblem={onOpenProblem}
           onOpenPlaybook={onOpenPlaybook}
+          plansLocked={plansLocked}
         />
 
         {playbookOnlyCompanies.length > 0 && onOpenPlaybook && (

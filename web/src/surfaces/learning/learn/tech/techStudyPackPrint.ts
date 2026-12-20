@@ -1,6 +1,8 @@
-import { enrichTechSkillWithAuthoredExtras } from '@/content/techSkillExtras';
+import { incidentWithheld } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import type { TechStudyPackItem } from '@/platform/api/techPrepApi';
+
+const WITHHELD_ANSWER = 'The root cause and mitigation are part of Pro.';
 
 function escapeHtml(raw: string): string {
   return raw
@@ -24,9 +26,8 @@ export function buildTechStudyPackMarkdown(
   const bodyLines: string[] = [];
   let matchedItems = 0;
   for (const [skillId, group] of grouped) {
-    const rawSkill = skillById.get(skillId);
-    if (!rawSkill) continue;
-    const skill = enrichTechSkillWithAuthoredExtras(rawSkill);
+    const skill = skillById.get(skillId);
+    if (!skill) continue;
     matchedItems += group.length;
     bodyLines.push(`## ${skill.name}`);
     bodyLines.push(skill.summary);
@@ -90,6 +91,10 @@ export function buildTechStudyPackMarkdown(
         bodyLines.push('### Production incident playbooks');
         playbooks.forEach((p) => {
           bodyLines.push(`- **Symptom:** ${p.symptom}`);
+          if (incidentWithheld(p)) {
+            bodyLines.push(`  - ${WITHHELD_ANSWER}`);
+            return;
+          }
           bodyLines.push(`  - *Root cause:* ${p.rootCause}`);
           bodyLines.push(`  - *Mitigation:* ${p.mitigation}`);
         });
@@ -120,9 +125,8 @@ export function buildTechStudyPackPrintHtml(
   const sections: string[] = [];
   let matchedItems = 0;
   for (const [skillId, group] of grouped) {
-    const rawSkill = skillById.get(skillId);
-    if (!rawSkill) continue;
-    const skill = enrichTechSkillWithAuthoredExtras(rawSkill);
+    const skill = skillById.get(skillId);
+    if (!skill) continue;
     matchedItems += group.length;
     const includeWhole = group.some((g) => g.kind === 'skill');
     const blocks: string[] = [
@@ -204,11 +208,12 @@ export function buildTechStudyPackPrintHtml(
     if (playbooks.length) {
       blocks.push(
         `<h3>Incident playbooks</h3><ul class="inc-list">${playbooks
-          .map(
-            (p) =>
-              `<li><strong>${escapeHtml(p.symptom)}</strong><br/><em>Cause:</em> ${escapeHtml(
-                p.rootCause,
-              )}<br/><em>Mitigation:</em> ${escapeHtml(p.mitigation)}</li>`,
+          .map((p) =>
+            incidentWithheld(p)
+              ? `<li><strong>${escapeHtml(p.symptom)}</strong><br/>${WITHHELD_ANSWER}</li>`
+              : `<li><strong>${escapeHtml(p.symptom)}</strong><br/><em>Cause:</em> ${escapeHtml(
+                  p.rootCause,
+                )}<br/><em>Mitigation:</em> ${escapeHtml(p.mitigation)}</li>`,
           )
           .join('')}</ul>`,
       );

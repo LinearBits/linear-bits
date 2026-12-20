@@ -113,21 +113,21 @@ function view(ui: ReactElement = <PricingPage />) {
 const FREE_FEATURES = [
   'learn',
   'dojo',
-  'games',
   'canvas',
-  'plans',
   'memorization',
   'problem_scenes',
-  'debug_trace',
-  'timed_assessments',
-  'printable_packs',
   'jobtrace',
   'premium_content',
-  'extra_solutions',
 ];
 // Saving learning to the account is Pro (20261122070000_saved_learning_requires_pro).
 const PRO_FEATURES = [
   ...FREE_FEATURES,
+  'games',
+  'plans',
+  'debug_trace',
+  'timed_assessments',
+  'printable_packs',
+  'extra_solutions',
   'personalization',
   'code_execution',
   'company_loops',
@@ -367,7 +367,7 @@ describe('PricingPage', () => {
       ['pro', 'year'],
     ]);
     expect(within(planCards[1]!).getByText('Managed AI Apply')).toBeTruthy();
-    // Pro leads with account saving, then hosted runs, AI Coach, Go further, Company Loops and Depth Rooms.
+    // Pro leads with account saving, then hosted runs and AI Coach.
     expect(
       within(planCards[1]!)
         .getAllByRole('listitem')
@@ -377,9 +377,9 @@ describe('PricingPage', () => {
       'Progress, notes & plans saved to your account',
       '100 hosted runs & 200 debug traces a day',
       'AI Coach, 20 requests a day',
-      'Go further: twists, Performance Lab & AI review',
-      'Mid & Senior company loops & drills',
-      'Depth Rooms',
+      'Go, Java & TypeScript solutions',
+      'Game Dojos',
+      'Curated practice plans & session builder',
       'Managed AI Apply',
     ]);
     expect(
@@ -499,14 +499,14 @@ describe('PricingPage', () => {
     // Public learning, account saving, AI, and managed Jobs capacity appear.
     expect(within(table).getByText('Learning')).toBeTruthy();
     expect(within(table).getByText('Managed AI Apply')).toBeTruthy();
-    expect(within(table).getByText('Job search, alerts, and application tracking')).toBeTruthy();
+    expect(within(table).getByText('Job search and application tracking')).toBeTruthy();
     // Everything authored is free: no paid split of the library, languages or count.
     expect(table.textContent).not.toMatch(
       /\d+ free problems|free problems with|premium (problems|content)|sign in free to save/i,
     );
     const freeRow = within(table)
       .getByText(
-        /All .*problems, lessons, and reference solutions|The full problem library, lessons, and reference solutions/,
+        /All .*problems, lessons, and Python solutions|The full problem library, lessons, and Python solutions/,
       )
       .closest('tr')!;
     expect(within(freeRow).getByText('Included in Free')).toBeTruthy();
@@ -530,23 +530,15 @@ describe('PricingPage', () => {
     expect(within(savedRow).getByText(/On Free they save in this browser/)).toBeTruthy();
   });
 
-  it('keeps all published practice free even with a legacy catalog', () => {
+  it('ticks only what Free holds, even with a legacy catalog', () => {
     catalog = walletCatalog();
     view();
     const table = screen.getByRole('table');
 
-    const dojoRow = within(table).getByText('Game Dojos').closest('tr')!;
-    expect(within(dojoRow).getByText('Included in Free')).toBeTruthy();
-    expect(within(dojoRow).getByText('Included in Pro')).toBeTruthy();
-
-    for (const label of ['Memory House & Scene Book']) {
-      const row = within(table).getByText(label).closest('tr')!;
-      expect(within(row).getByText('Included in Free')).toBeTruthy();
-    }
-    const languageRow = within(table)
-      .getByText('Reference solutions in available languages')
-      .closest('tr')!;
-    expect(within(languageRow).getByText('Included in Free')).toBeTruthy();
+    // The retired `dojo` flag Free still holds must not tick Game Dojos.
+    expect(within(table).queryByText('Arcade dojo')).toBeNull();
+    const languageRow = within(table).getByText('Go, Java & TypeScript solutions').closest('tr')!;
+    expect(within(languageRow).getByText('Not included in Free')).toBeTruthy();
     expect(within(languageRow).getByText('Included in Pro')).toBeTruthy();
   });
 
@@ -1026,7 +1018,7 @@ describe('PricingPage', () => {
     expect(within(faq).getByText('What does a free account get?')).toBeTruthy();
     expect(
       within(faq).getByText(
-        /Open the full problem library, reference solutions, lessons, and Memory Rooms free with an account.*Your progress stays in this browser\. A free account keeps your bookmarks and tags/,
+        /Open the full problem library, Python reference solutions, lessons, and Memory Rooms free with an account.*Your progress stays in this browser\. A free account keeps your bookmarks and tags/,
       ),
     ).toBeTruthy();
     expect(within(faq).getByText('What does Pro add?')).toBeTruthy();

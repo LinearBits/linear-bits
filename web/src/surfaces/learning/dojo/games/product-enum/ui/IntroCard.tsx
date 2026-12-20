@@ -26,7 +26,7 @@ export function keyLegend(level: OdometerLevel, wheel: number): [string, string]
 
 export function IntroCard() {
   const game = useProductEnumGame();
-  const { level, wheel, total, distinct } = game;
+  const { level, total, distinct } = game;
   const detail =
     level.start > 0
       ? `The walk is already ${countLabel(level.start, 'reading')} in — read what each wheel has tried off the board before you press anything.`
@@ -34,5 +34,5 @@ export function IntroCard() {
         ? `${level.slots.length} wheels multiply out to ${total} readings, but one wheel lists an item twice, so the key set will fold ${total - distinct} of them away.`
         : `${level.slots.length} wheels multiply out to ${total} readings; a candidate may run only once under each prefix, and a wheel carries only once it is spent.`;
 
-  return <DojoGameIntro game={game} keys={keyLegend(level, wheel)} detail={detail} />;
+  return <DojoGameIntro game={game} detail={detail} />;
 }

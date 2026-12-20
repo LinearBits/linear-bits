@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -69,8 +67,7 @@ export function TreeBuildGameProvider({
   gameId = PLANT_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<PlantLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -78,14 +75,9 @@ export function TreeBuildGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<PlantState>(levelId, () => createState(level));
@@ -95,11 +87,6 @@ export function TreeBuildGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: PlantMove) => {
@@ -264,56 +251,35 @@ export function TreeBuildGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 't':
-        case 'Enter':
-        case ' ':
-          step({ kind: 'plant' });
-          break;
-        case 'n':
-          step({ kind: 'seal' });
-          break;
-        case 'h':
-          step({ kind: 'left' });
-          break;
-        case 'l':
-          step({ kind: 'right' });
-          break;
-        case ',':
-        case 'ArrowLeft':
-          step({ kind: 'pickPrev' });
-          break;
-        case '.':
-        case 'ArrowRight':
-          step({ kind: 'pickNext' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 't':
+      case 'Enter':
+      case ' ':
+        step({ kind: 'plant' });
+        break;
+      case 'n':
+        step({ kind: 'seal' });
+        break;
+      case 'h':
+        step({ kind: 'left' });
+        break;
+      case 'l':
+        step({ kind: 'right' });
+        break;
+      case ',':
+      case 'ArrowLeft':
+        step({ kind: 'pickPrev' });
+        break;
+      case '.':
+      case 'ArrowRight':
+        step({ kind: 'pickNext' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   // Engine-derived only, so a refused key leaves the board view unchanged.
   const view = useMemo(
@@ -325,10 +291,9 @@ export function TreeBuildGameProvider({
     [level, state],
   );
 
-  const value = useMemo<TreeBuildGameContextValue>(
-    () => ({ ...shell, ...levelSet, gameId, state, ...view, total, resetLevel, handleKey }),
-    [shell, levelSet, gameId, state, view, total, resetLevel, handleKey],
+  return (
+    <TreeBuildGame.Provider value={{ ...shell, state, ...view, total, resetLevel, handleKey }}>
+      {children}
+    </TreeBuildGame.Provider>
   );
-
-  return <TreeBuildGame.Provider value={value}>{children}</TreeBuildGame.Provider>;
 }

@@ -364,6 +364,6 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/platform/admin/modules/users/UsersWorkbench.tsx': 659,
   'surfaces/platform/admin/shell/AdminGate.tsx': 661,
   'surfaces/platform/admin/shell/adminRegistry.tsx': 724,
-  'surfaces/platform/admin/shell/AdminShell.tsx': 689,
+  'surfaces/platform/admin/shell/AdminShell.tsx': 635,
   'surfaces/platform/feedback/SupportSection.tsx': 796,
 };

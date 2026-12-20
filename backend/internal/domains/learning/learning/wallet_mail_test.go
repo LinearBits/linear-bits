@@ -115,6 +115,10 @@ func TestNotifyIfWalletJustEmptiedFiresOnlyOnTheMomentItGoesEmpty(t *testing.T) 
 		h := walletMailHandler(t, rec)
 
 		h.notifyIfWalletJustEmptied(context.Background(), p, entitlement.TokenSpendResult{Balance: 0})
+		h.WaitNotifications()
+		if len(rec.sent) != 1 {
+			t.Fatal("WaitNotifications returned before the mail was sent")
+		}
 
 		_, data := awaitWalletMail(t, rec)
 		if !strings.Contains(data.Message, "refill next month") {

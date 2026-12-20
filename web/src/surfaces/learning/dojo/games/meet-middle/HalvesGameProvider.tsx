@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -62,8 +60,7 @@ export function HalvesGameProvider({
   gameId = HALVES_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<HalvesLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -71,14 +68,9 @@ export function HalvesGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<HalvesState>(levelId, () => createState(level));
@@ -89,11 +81,6 @@ export function HalvesGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: HalvesMove) => {
@@ -214,72 +201,50 @@ export function HalvesGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 't':
+        step({ kind: 'take' });
+        break;
+      case 's':
+        step({ kind: 'skip' });
+        break;
+      case 'w':
+        step({ kind: 'swap' });
+        break;
+      case 'n':
+        step({ kind: 'next' });
+        break;
+      case 'm':
+        step({ kind: 'dial' });
+        break;
+      case 'Enter':
+      case ' ':
+        step({ kind: 'lower' });
+        break;
+      case '-':
+        step({ kind: 'upper' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 't':
-          step({ kind: 'take' });
-          break;
-        case 's':
-          step({ kind: 'skip' });
-          break;
-        case 'w':
-          step({ kind: 'swap' });
-          break;
-        case 'n':
-          step({ kind: 'next' });
-          break;
-        case 'm':
-          step({ kind: 'dial' });
-          break;
-        case 'Enter':
-        case ' ':
-          step({ kind: 'lower' });
-          break;
-        case '-':
-          step({ kind: 'upper' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <HalvesGame.Provider
+      value={{
+        ...shell,
+        state,
+        left,
+        right,
+        query: state.queries[state.searchAt] ?? null,
+        wanted: wantedFor(level, state),
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </HalvesGame.Provider>
   );
-
-  const value = useMemo<HalvesGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      left,
-      right,
-      query: state.queries[state.searchAt] ?? null,
-      wanted: wantedFor(level, state),
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, left, right, resetLevel, handleKey],
-  );
-
-  return <HalvesGame.Provider value={value}>{children}</HalvesGame.Provider>;
 }

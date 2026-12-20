@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/netguard"
 )
 
 // DefaultBaseURLs for local OpenAI-compatible runtimes. They are reachable
@@ -26,27 +28,13 @@ var (
 	errUnsafeEndpointURL     = errors.New("endpoint URL is invalid or points to a blocked address")
 )
 
-var (
-	metadataPrefixes = []netip.Prefix{
-		netip.MustParsePrefix("169.254.0.0/16"), // IPv4 link-local & cloud metadata
-		netip.MustParsePrefix("fe80::/10"),      // IPv6 link-local
-		netip.MustParsePrefix("fd00:ec2::/32"),  // AWS EC2 IPv6 metadata
-	}
-	privatePrefixes = []netip.Prefix{
-		netip.MustParsePrefix("0.0.0.0/8"),
-		netip.MustParsePrefix("10.0.0.0/8"),
-		netip.MustParsePrefix("100.64.0.0/10"), // CGNAT
-		netip.MustParsePrefix("127.0.0.0/8"),
-		netip.MustParsePrefix("172.16.0.0/12"),
-		netip.MustParsePrefix("192.0.0.0/24"), // IETF protocol assignments
-		netip.MustParsePrefix("192.168.0.0/16"),
-		netip.MustParsePrefix("198.18.0.0/15"),
-		netip.MustParsePrefix("::/128"),
-		netip.MustParsePrefix("::1/128"),
-		netip.MustParsePrefix("64:ff9b::/96"), // NAT64 synthesized IPv4
-		netip.MustParsePrefix("fc00::/7"),     // IPv6 ULA
-	}
-)
+// metadataPrefixes stay blocked even where local endpoints are allowed. The
+// other private ranges are netguard's.
+var metadataPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("169.254.0.0/16"), // IPv4 link-local & cloud metadata
+	netip.MustParsePrefix("fe80::/10"),      // IPv6 link-local
+	netip.MustParsePrefix("fd00:ec2::/32"),  // AWS EC2 IPv6 metadata
+}
 
 var localEndpointsAllowed atomic.Bool
 
@@ -183,12 +171,7 @@ func checkEndpointIP(ip netip.Addr, allowLocal bool) error {
 		}
 	}
 	if !allowLocal {
-		for _, p := range privatePrefixes {
-			if p.Contains(ip) {
-				return errLocalEndpointDisabled
-			}
-		}
-		if ip.IsLoopback() || ip.IsPrivate() {
+		if netguard.IsBlockedAddr(ip) {
 			return errLocalEndpointDisabled
 		}
 	}

@@ -176,7 +176,7 @@ var definitions = []Definition{
 	{
 		Key:               JobsAiApply,
 		Label:             "AI Apply",
-		Description:       "Match deck, autopilot and AI-run applications (/jobs/apply/ai). Off also pauses the autopilot, email-apply and apply-identity workers.",
+		Description:       "AI-run applications for the jobs a member picks (/jobs/apply/ai). Off also pauses the email-apply, AI Apply sweep and apply-identity workers.",
 		DefaultEnabled:    true,
 		Dependencies:      []Key{JobsResumes},
 		Group:             "jobs",

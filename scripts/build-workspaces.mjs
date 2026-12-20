@@ -29,7 +29,17 @@ import {
 const defaultRepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const SIBLING_BUILD_STAMP = 'node_modules/.linear-sibling-builds.json';
+const WORKSPACE_BUILD_STAMP = 'node_modules/.linear-workspace-builds.json';
 const SIBLING_BUILD_INPUTS = ['src', 'scripts', 'package.json', 'tsconfig.json'];
+const WORKSPACE_BUILD_INPUTS = [...SIBLING_BUILD_INPUTS, 'tsconfig.build.json'];
+/** Outside every package directory, yet read by the workspace builds. */
+const SHARED_BUILD_INPUTS = [
+  'tsconfig.base.json',
+  'packages/tsconfig.core.json',
+  'packages/tsconfig.kits.json',
+  'extensions/tsconfig.base.json',
+  'scripts/add-import-extensions.mjs',
+];
 
 export const WORKSPACE_BUILD_ORDER = [
   'packages/design',
@@ -69,7 +79,7 @@ function collectDistTargets(exportsField) {
  * `scripts` trees, package.json and tsconfig.json. Unlike mtimes it changes
  * with a checkout, a pin bump or an edit, and only then.
  */
-export function siblingSourceDigest(pkgDir) {
+export function siblingSourceDigest(pkgDir, inputs = SIBLING_BUILD_INPUTS) {
   const hash = createHash('sha256');
   const visit = (rel) => {
     const abs = join(pkgDir, rel);
@@ -84,15 +94,59 @@ export function siblingSourceDigest(pkgDir) {
       hash.update(`${rel.replaceAll('\\', '/')}\0`).update(readFileSync(abs)).update('\0');
     }
   };
-  for (const input of SIBLING_BUILD_INPUTS) visit(input);
+  for (const input of inputs) visit(input);
   return hash.digest('hex');
 }
 
-function readBuildStamp(repoRoot) {
+function readBuildStamp(repoRoot, stampFile) {
   try {
-    return JSON.parse(readFileSync(join(repoRoot, SIBLING_BUILD_STAMP), 'utf8'));
+    return JSON.parse(readFileSync(join(repoRoot, stampFile), 'utf8'));
   } catch {
     return {};
+  }
+}
+
+function writeBuildStamp(repoRoot, stampFile, stamp) {
+  mkdirSync(join(repoRoot, 'node_modules'), { recursive: true });
+  writeFileSync(join(repoRoot, stampFile), `${JSON.stringify(stamp, null, 2)}\n`);
+}
+
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
+/**
+ * Each build empties its `dist` first, so two npm scripts started together on a
+ * stale checkout would delete each other's output. The second waits, then finds
+ * the stamps current. A lock whose process is gone is taken over.
+ */
+function withBuildLock(repoRoot, run) {
+  const lock = join(repoRoot, 'node_modules/.linear-workspace-builds.lock');
+  for (;;) {
+    try {
+      writeFileSync(lock, String(process.pid), { flag: 'wx' });
+      break;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+    let owner = 0;
+    try {
+      owner = Number(readFileSync(lock, 'utf8'));
+    } catch {
+      // Released between the two calls; the next turn takes it.
+    }
+    if (owner && !isRunning(owner)) rmSync(lock, { force: true });
+    else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
+  try {
+    return run();
+  } finally {
+    rmSync(lock, { force: true });
   }
 }
 
@@ -151,7 +205,7 @@ export function ensureSiblingCourseBuilds({ repoRoot = defaultRepoRoot, force = 
   if (!existsSync(join(repoRoot, 'node_modules/.bin/tsc'))) return false;
   let builtAny = false;
   const env = siblingBuildEnv(repoRoot);
-  const stamp = readBuildStamp(repoRoot);
+  const stamp = readBuildStamp(repoRoot, SIBLING_BUILD_STAMP);
   const stale = (dir, targets) => {
     if (force || targets.some((rel) => !existsSync(join(dir, rel)))) return true;
     return stamp[realpathSync(dir)] !== siblingSourceDigest(dir);
@@ -159,8 +213,7 @@ export function ensureSiblingCourseBuilds({ repoRoot = defaultRepoRoot, force = 
   const build = (dir) => {
     execFileSync(npmBin, ['run', 'build'], { cwd: dir, stdio: 'inherit', env });
     stamp[realpathSync(dir)] = siblingSourceDigest(dir);
-    mkdirSync(join(repoRoot, 'node_modules'), { recursive: true });
-    writeFileSync(join(repoRoot, SIBLING_BUILD_STAMP), `${JSON.stringify(stamp, null, 2)}\n`);
+    writeBuildStamp(repoRoot, SIBLING_BUILD_STAMP, stamp);
     builtAny = true;
   };
 
@@ -199,9 +252,9 @@ export function ensureSiblingCourseBuilds({ repoRoot = defaultRepoRoot, force = 
 }
 
 /**
- * Builds the host workspace packages whose `dist` is missing (all with
- * `force`), then the siblings (see ensureSiblingCourseBuilds) unless
- * `siblings` is false.
+ * Builds the host workspace packages whose `dist` is missing or whose source
+ * digest moved since the last build (all with `force`), then the siblings (see
+ * ensureSiblingCourseBuilds) unless `siblings` is false.
  */
 export function ensureWorkspaceBuilds({
   repoRoot = defaultRepoRoot,
@@ -209,25 +262,39 @@ export function ensureWorkspaceBuilds({
   siblings = true,
 } = {}) {
   if (!existsSync(join(repoRoot, 'node_modules/.bin/tsc'))) return false;
+  const builtAny = withBuildLock(repoRoot, () => buildStaleWorkspaces(repoRoot, force));
+  if (!siblings) return builtAny;
+  return ensureSiblingCourseBuilds({ repoRoot, force }) || builtAny;
+}
+
+function buildStaleWorkspaces(repoRoot, force) {
   let builtAny = false;
+  const stamp = readBuildStamp(repoRoot, WORKSPACE_BUILD_STAMP);
+  const sharedDigest = siblingSourceDigest(repoRoot, SHARED_BUILD_INPUTS);
   for (const relDir of WORKSPACE_BUILD_ORDER) {
     const pkgDir = join(repoRoot, relDir);
     const pkgPath = join(pkgDir, 'package.json');
     if (!existsSync(pkgPath) || !hasAnySource(pkgDir)) continue;
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
     if (!pkg.scripts?.build) continue;
-    const targets = collectDistTargets(pkg.exports);
-    const missing = force || targets.some((relTarget) => !existsSync(join(pkgDir, relTarget)));
-    if (!missing) continue;
+    const digest = `${sharedDigest}:${siblingSourceDigest(pkgDir, WORKSPACE_BUILD_INPUTS)}`;
+    const missing = collectDistTargets(pkg.exports).some(
+      (relTarget) => !existsSync(join(pkgDir, relTarget)),
+    );
+    if (!force && !missing && stamp[relDir] === digest) continue;
+    // A build that fails halfway must not leave its output stamped as current.
+    delete stamp[relDir];
+    writeBuildStamp(repoRoot, WORKSPACE_BUILD_STAMP, stamp);
     console.log(`→ Building workspace ${pkg.name} (${relDir})`);
     execFileSync(npmBin, ['run', 'build', '--workspace', pkg.name], {
       cwd: repoRoot,
       stdio: 'inherit',
     });
+    stamp[relDir] = digest;
+    writeBuildStamp(repoRoot, WORKSPACE_BUILD_STAMP, stamp);
     builtAny = true;
   }
-  if (!siblings) return builtAny;
-  return ensureSiblingCourseBuilds({ repoRoot, force }) || builtAny;
+  return builtAny;
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

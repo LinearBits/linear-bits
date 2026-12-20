@@ -20,7 +20,12 @@ import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { useDojoProgressSync } from '@/hooks/useDojoProgressSync';
 import { breadcrumbNode, itemListNode, learningResourceNode, webPageNode } from '@/lib/seo';
 import { DOJO_GAMES, isDojoGameAvailableOnMobile } from '@/content/dojo/dojoRegistry';
-import { DOJO_HUB_BREADCRUMB, DOJO_HUB_PROMISE, DOJO_HUB_TITLE } from './dojoHubCopy';
+import {
+  DOJO_HUB_BREADCRUMB,
+  DOJO_HUB_FREE_PROMISE,
+  DOJO_HUB_PROMISE,
+  DOJO_HUB_TITLE,
+} from './dojoHubCopy';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import {
   closeDojo,
@@ -77,14 +82,15 @@ function DojoHubBrowserPage() {
   // pull the account's rows: on a new device, or after a sign-out cleared Dojo
   // progress, every game read as unplayed until one was opened.
   useDojoProgressSync();
-  // The static promise says the games are free; once Billing Catalog moves
-  // them off the Free plan, say which plan plays them instead.
+  // The static promise names Pro, as the seeded catalog does; the live one names
+  // whichever plan Billing Catalog has put the games on.
   const games = usePremiumFeature('games');
   const { catalog: plans } = useEntitlements();
-  const promise =
-    games.resolved && games.minPlan !== 'free'
-      ? `Play every published pattern game with ${planDisplayName(games.minPlan, plans)}.`
-      : DOJO_HUB_PROMISE;
+  const promise = !games.resolved
+    ? DOJO_HUB_PROMISE
+    : games.minPlan === 'free'
+      ? DOJO_HUB_FREE_PROMISE
+      : `Play every published pattern game with ${planDisplayName(games.minPlan, plans)}.`;
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -121,7 +127,7 @@ function DojoHubBrowserPage() {
       name: DOJO_HUB_TITLE,
       description: route.description,
       teaches: 'Recognizing coding patterns and choosing the next step under time pressure',
-      accessibleForFree: true,
+      accessibleForFree: games.resolved && games.minPlan === 'free',
     }),
     itemListNode(
       origin,

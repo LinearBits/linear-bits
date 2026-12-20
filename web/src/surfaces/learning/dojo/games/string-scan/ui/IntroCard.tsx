@@ -15,7 +15,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="One pass, one open run or two pointers — the press never re-reads a tile."
     />
   );

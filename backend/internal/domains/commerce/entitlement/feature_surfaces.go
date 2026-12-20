@@ -93,9 +93,9 @@ var featureSurfaces = map[string]FeatureSurface{
 		Surface: "Code runs for plans without a Sandbox runs allowance. A plan with an allowance runs on it either way. Switching the row off opens unmetered runs to everyone, guests included.",
 	},
 	entitlementkit.FlagDebugTrace: {
-		Module: "runner", Order: 1, Enforcement: "app", OffMeans: "closed",
+		Module: "runner", Order: 1, Enforcement: "api+app", OffMeans: "closed",
 		Meters:  []string{entitlementkit.MeterDebugTraces},
-		Surface: "The Debug button in the runner. Each trace also spends the Debug traces allowance, which the API enforces.",
+		Surface: "Step-through Debug tracing in the runner (both hosted and browser-local JS). Hosted traces also check the Debug traces allowance.",
 	},
 	entitlementkit.FlagMemorization: {
 		Module: "study", Order: 0, Enforcement: "app", OffMeans: "closed",
@@ -103,7 +103,7 @@ var featureSurfaces = map[string]FeatureSurface{
 	},
 	entitlementkit.FlagPlans: {
 		Module: "study", Order: 1, Enforcement: "app", OffMeans: "closed",
-		Surface: "Practice plans and the coding-interview plan surface.",
+		Surface: "Curated practice plans, company problem sets, custom session builder, saved plans, and Plan Runner. The 24-problem Free Practice Plan and Junior company playbooks stay open.",
 	},
 	entitlementkit.FlagPrintablePacks: {
 		Module: "study", Order: 2, Enforcement: "api+app", OffMeans: "closed",
@@ -117,7 +117,7 @@ var featureSurfaces = map[string]FeatureSurface{
 	},
 	entitlementkit.FlagCompanyLoops: {
 		Module: "study", Order: 4, Enforcement: "api+app", OffMeans: "closed",
-		Surface: "Mid and Senior company interview loop playbooks (rubrics, high-cut rationales, candidate tips, prep links), exact company frequency/recency analytics, and Tech Prep timed interview drills & incident rubrics. Junior loops and basic company counts stay free.",
+		Surface: "Mid and Senior company interview loop playbooks (rubrics, high-cut rationales, candidate tips, prep links), and Tech Prep timed interview drills & incident answers past the first per skill, and exact company frequency/recency scores, all checked by the API. Junior loops and basic company counts stay free.",
 	},
 	entitlementkit.FlagPersonalization: {
 		Module: "saved", Order: 0, Enforcement: "api+app", OffMeans: "open",
@@ -167,7 +167,7 @@ var featureSurfaces = map[string]FeatureSurface{
 	entitlementkit.FlagAutoApply: {
 		Module: "career", Order: 2, Enforcement: "api+app", OffMeans: "closed",
 		Meters:  []string{entitlementkit.MeterJobApplies},
-		Surface: "AI Apply in Jobs: match deck, autopilot, automated queue & browser runner, email auto-apply, simulator, and pre-flight. Requires Pro.",
+		Surface: "AI Apply in Jobs: the member picks the jobs, and AI Apply fills in each application and submits it after review, through the browser runner or by email. Requires Pro.",
 	},
 	entitlementkit.FlagPrioritySupport: {
 		Module: "perks", Order: 0, Enforcement: "api", OffMeans: "closed",

@@ -15,6 +15,8 @@ import (
 const (
 	freeMonthlyStreakFreezes = 1
 	paidMonthlyStreakFreezes = 4
+	// streakFreezeLookbackDays is how far back a missed day can still be frozen.
+	streakFreezeLookbackDays = 14
 )
 
 var errStreakFreezeLimit = errors.New("no streak freeze tokens remaining for this month")
@@ -223,6 +225,9 @@ type streakFreezeSummaryResponse struct {
 	Streak                int      `json:"streak"`
 	StreakWithFreezes     int      `json:"streakWithFreezes"`
 	BestStreakWithFreezes int      `json:"bestStreakWithFreezes"`
+	// StudiedDates are the active local days a freeze could still name, newest
+	// first. Those days need no freeze, so spending one on them is refused.
+	StudiedDates []string `json:"studiedDates"`
 }
 
 func (h *Handler) freezeSummaryForUser(ctx context.Context, profileID string, allowance int, now time.Time, loc *time.Location) (streakFreezeSummaryResponse, error) {
@@ -230,10 +235,15 @@ func (h *Handler) freezeSummaryForUser(ctx context.Context, profileID string, al
 	if err != nil {
 		return streakFreezeSummaryResponse{}, err
 	}
+	today := civilDay(now, loc)
 	days := make([]time.Time, 0, len(state.Days))
+	studied := make([]string, 0, streakFreezeLookbackDays+1)
 	for _, d := range state.Days {
 		if day, err := time.Parse(dayLayout, d.Date); err == nil {
 			days = append(days, day)
+			if !day.Before(today.AddDate(0, 0, -streakFreezeLookbackDays)) {
+				studied = append(studied, d.Date)
+			}
 		}
 	}
 	return streakFreezeSummaryResponse{
@@ -241,10 +251,26 @@ func (h *Handler) freezeSummaryForUser(ctx context.Context, profileID string, al
 		MonthlyAllowance:      state.Freezes.MonthlyAllowance,
 		UsedThisMonth:         state.Freezes.UsedThisMonth,
 		TokensAvailable:       state.Freezes.TokensAvailable,
-		Streak:                dailyStreak(days, civilDay(now, loc)),
+		Streak:                dailyStreak(days, today),
 		StreakWithFreezes:     state.Streak,
 		BestStreakWithFreezes: state.BestStreak,
+		StudiedDates:          studied,
 	}, nil
+}
+
+// studiedOn reports whether the streak already counts the local date day.
+func (h *Handler) studiedOn(ctx context.Context, profileID string, day time.Time, loc *time.Location) (bool, error) {
+	counts, err := h.activityDayCounts(ctx, profileID, day, loc)
+	if err != nil {
+		return false, err
+	}
+	key := day.Format(dayLayout)
+	for _, c := range counts {
+		if c.Date == key {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (h *Handler) handleListStreakFreezes(w http.ResponseWriter, r *http.Request) {
@@ -298,7 +324,7 @@ func (h *Handler) handleUseStreakFreeze(w http.ResponseWriter, r *http.Request) 
 		}
 		target = utcDay(parsed)
 	}
-	if target.After(today) || today.Sub(target) > 14*24*time.Hour {
+	if target.After(today) || today.Sub(target) > streakFreezeLookbackDays*24*time.Hour {
 		httputil.WriteErr(w, http.StatusBadRequest, "freeze date must be within the last 14 days through today")
 		return
 	}
@@ -306,6 +332,16 @@ func (h *Handler) handleUseStreakFreeze(w http.ResponseWriter, r *http.Request) 
 	allowance, source, err := h.streakFreezeAllowance(r.Context(), p)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "streak freeze allowance unavailable")
+		return
+	}
+
+	studied, err := h.studiedOn(r.Context(), p.ID, target, loc)
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "learning activity unavailable")
+		return
+	}
+	if studied {
+		httputil.WriteErr(w, http.StatusConflict, "you already studied on "+target.Format(dayLayout)+", so that day needs no streak freeze")
 		return
 	}
 

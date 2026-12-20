@@ -115,13 +115,13 @@ func matchSkillNameOrPhrase(snap *catalogSnapshot, raw string) *Skill {
 	if key == "" {
 		return nil
 	}
-	if sk := snap.lookup[key]; sk != nil {
+	if sk := snap.full.lookup[key]; sk != nil {
 		return sk
 	}
 	// Strip parenthetical version/notes e.g. "PostgreSQL (15)" or "React.js 18".
 	if idx := strings.IndexByte(key, '('); idx > 0 {
 		trimmed := strings.TrimSpace(key[:idx])
-		if sk := snap.lookup[trimmed]; sk != nil {
+		if sk := snap.full.lookup[trimmed]; sk != nil {
 			return sk
 		}
 	}
@@ -170,7 +170,7 @@ func scanTextForSkills(snap *catalogSnapshot, text string, declaredIDs map[strin
 			default:
 				candidate = tokens[i].lower
 			}
-			sk := snap.lookup[candidate]
+			sk := snap.full.lookup[candidate]
 			if sk == nil {
 				continue
 			}

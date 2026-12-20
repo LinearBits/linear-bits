@@ -112,7 +112,7 @@ export const MISSION_TEN_LINES: readonly MissionPoint[] = [
   {
     numeral: '08',
     title: 'Free access',
-    body: 'Open every problem, lesson, reference solution, and Memory Room free with an account, or start with Easy problems right away. Your progress stays in this browser.',
+    body: 'Open every problem, lesson, Python reference solution, and Memory Room free with an account, or start with Easy problems right away. Your progress stays in this browser.',
   },
   {
     numeral: '09',

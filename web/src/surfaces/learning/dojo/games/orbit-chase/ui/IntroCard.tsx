@@ -12,7 +12,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="Floyd's algorithm: First find collision in cycle (Phase 1), then reset slow to head to pinpoint the entrance (Phase 2)."
     />
   );

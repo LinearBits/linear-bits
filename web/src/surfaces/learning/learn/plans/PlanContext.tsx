@@ -1,12 +1,6 @@
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { hasFeature } from '@/platform/api/billingApi';
 import { useAuth } from '@/platform/session/authContext';
 import { recordEngagement } from '@/lib/analytics/engagement';
 import { useEntitlements } from '@/hooks/useEntitlements';
@@ -46,10 +40,26 @@ import {
   PlanActionsContext,
   PlanContext,
   PlanRunStateContext,
+  useOptionalPlan,
+  usePlan,
+  usePlanActions,
+  usePlanRunState,
   type PlanActions,
   type PlanBuilderApi,
   type PlanRunState,
 } from './planState/planContextStore';
+import {
+  DEBOUNCE_MS,
+  createUnconfirmedPlanRepository,
+  sameIds,
+  samePointer,
+  sameSet,
+  type CompletionOverlay,
+  type ConfirmedPlanSave,
+  type PendingPlanSave,
+  type PlanAudience,
+  type RetryPlanSave,
+} from './planState/planContextHelpers';
 import {
   publishPlanRunning,
   publishPlanScope,
@@ -60,37 +70,17 @@ import { subscribeStopPlanRun } from '@/store/learn/planRunStop';
 import { onPageHidden } from '@/lib/utils/onPageHidden';
 import { nextIncompleteIndex, nextReachableIndex } from './planRunAdvance';
 
-export type { PlanBuilderApi };
+export { useOptionalPlan, usePlan, usePlanActions, usePlanRunState, type PlanBuilderApi };
 
 const clampIndex = clampPlanRunnerIndex;
 const restoreIndex = restorePlanRunnerIndex;
 
-const DEBOUNCE_MS = 1500;
-type PendingPlanSave = { plan: PrepPlan; ids: string[]; comp: Set<string> };
-type RetryPlanSave = { plan: PlanSaveSnapshot; ids: string[]; comp: Set<string> };
-type CompletionOverlay = { ids: ReadonlySet<string>; completed: ReadonlySet<string> };
-type ConfirmedPlanSave = CompletionOverlay & { sequence: number };
-type PlanAudience = { repo: PlansRepository; userId: string | null; isAnonymous: boolean };
-
-function sameIds(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((id, i) => id === b[i]);
-}
-
-function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-  if (a.size !== b.size) return false;
-  for (const id of a) if (!b.has(id)) return false;
-  return true;
-}
-
-function samePointer(a: ActivePlanState | null, b: ActivePlanState): boolean {
-  return a !== null && a.planId === b.planId && a.running === b.running && a.index === b.index;
-}
-
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function PlanProvider({ children }: { children: ReactNode }) {
-  const { loading: authLoading, userId, isAnonymous, identityEpoch } = useAuth();
-  const { can } = useEntitlements();
+  const { loading: authLoading, userId, isAnonymous, identityEpoch, profile } = useAuth();
+  const { can, catalog: billingCatalog } = useEntitlements();
+  const billing = useOptionalEntitlements();
   const toast = useToast();
   const { catalog } = useCatalog();
   const freeSet = useFreeSetConfig();
@@ -112,7 +102,37 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   // completion survives a reload and the next sign-in can carry it up.
   const signedIn = !!userId && !isAnonymous;
   const keepOnDevice = useLearningStorageMode(signedIn ? userId : null) === 'device';
-  const savesPlans = can('personalization') && !keepOnDevice;
+  // A failed billing read answers `can()` as Free. The signed-in profile may
+  // still name the plan; failing that, the home confirmed earlier this session
+  // stands, and with neither the plans stay unlisted until billing answers.
+  const planUnread = signedIn && billing?.meError === true;
+  const entitled =
+    can('personalization') ||
+    (planUnread &&
+      hasFeature(
+        profile?.plan_id,
+        profile?.subscription_status,
+        'personalization',
+        false,
+        billingCatalog,
+        profile?.current_period_end,
+      ));
+  const confirmedHome = useRef<{ userId: string; entitled: boolean } | null>(null);
+  if (signedIn && userId && !planUnread && (!billing || billing.me || billing.meHidden)) {
+    confirmedHome.current = { userId, entitled };
+  }
+  const lastHome = confirmedHome.current?.userId === userId ? confirmedHome.current : null;
+  const planUnconfirmed = planUnread && !entitled && !keepOnDevice && lastHome === null;
+  const savesPlans = (entitled || (planUnread && lastHome?.entitled === true)) && !keepOnDevice;
+  const recheckPlanRef = useRef(billing?.refresh);
+  recheckPlanRef.current = billing?.refresh;
+  const unconfirmedRepo = useMemo(
+    () =>
+      planUnconfirmed
+        ? createUnconfirmedPlanRepository(async () => recheckPlanRef.current?.())
+        : null,
+    [planUnconfirmed],
+  );
   useEffect(() => {
     if (!signedIn || !userId || savesPlans) return;
     claimGuestPrepPlans(userId);
@@ -129,7 +149,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     ? guestPlanRepository
     : savesPlans
       ? cloudPlanRepository
-      : (deviceRepo ?? guestPlanRepository);
+      : (unconfirmedRepo ?? deviceRepo ?? guestPlanRepository);
   const accountPointer = useMemo(
     () => (userId ? createAccountPlanActivePointer(userId) : null),
     [userId],
@@ -1005,24 +1025,4 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       </PlanRunStateContext.Provider>
     </PlanActionsContext.Provider>
   );
-}
-
-export function usePlan(): PlanBuilderApi {
-  const ctx = useContext(PlanContext);
-  if (!ctx) throw new Error('usePlan must be used within a PlanProvider');
-  return ctx;
-}
-export const useOptionalPlan = (): PlanBuilderApi | null => useContext(PlanContext);
-/** Stable plan actions only — never re-renders the caller for a state flip. */
-export function usePlanActions(): PlanActions {
-  const ctx = useContext(PlanActionsContext);
-  if (!ctx) throw new Error('usePlanActions must be used within a PlanProvider');
-  return ctx;
-}
-
-/** The run/navigation slice only — untouched by toggles, saves and re-exposes. */
-export function usePlanRunState(): PlanRunState {
-  const ctx = useContext(PlanRunStateContext);
-  if (!ctx) throw new Error('usePlanRunState must be used within a PlanProvider');
-  return ctx;
 }

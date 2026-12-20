@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -35,10 +36,13 @@ func main() {
 	}
 }
 
-// The SIGTERM budget, which must fit inside the deployment platform's drain
-// window. The HTTP drain and the collab relay stop run side by side from the
-// signal; app Close (app.CloseTimeout) and the Sentry flush follow in turn.
+// The SIGTERM budget. shutdownBudget is one deadline counted from the signal
+// and must fit inside the deployment platform's drain window
+// (TestShutdownBudgetFitsRailwayDrain). The HTTP drain comes first; then the
+// collab relay stop and app Close run side by side, and the Sentry flush ends
+// it. Each takes its own timeout or the time left, whichever is less.
 const (
+	shutdownBudget       = 95 * time.Second
 	httpDrainTimeout     = httptransport.ShutdownDrainTimeout
 	relayShutdownTimeout = 20 * time.Second
 	sentryFlushTimeout   = 3 * time.Second
@@ -92,13 +96,21 @@ func run() error {
 	// Root context — cancelled on SIGINT/SIGTERM to propagate graceful shutdown
 	// to background workers (e.g. the content embedding worker).
 	rootCtx, stopRoot := shutdownSignalContext()
+	// Starts counting when it is first asked for, at the signal.
+	stopCtx := sync.OnceValue(func() context.Context {
+		ctx, cancel := context.WithTimeout(context.Background(), shutdownBudget-sentryFlushTimeout)
+		context.AfterFunc(ctx, cancel)
+		return ctx
+	})
+	var relayStop sync.WaitGroup
 
 	api, err := app.Open(rootCtx, cfg)
 	defer func() {
 		stopRoot()
 		if api != nil {
-			api.Close()
+			closeWithin(stopCtx(), api.Shutdown)
 		}
+		relayStop.Wait()
 	}()
 	if err != nil {
 		slog.Error("app database initialization failed", "error", err)
@@ -145,15 +157,17 @@ func run() error {
 	handler := httptransport.HandlerWithMiddleware(hub.NewWithMaxRooms(cfg.MaxRooms), api, cfg, outerWrap)
 	srv := newHTTPServer(*addr, handler)
 
-	err = serve(rootCtx, srv, srv.ListenAndServe)
+	err = serve(rootCtx, stopCtx, srv, srv.ListenAndServe)
 	if relay != nil {
 		// Sequence child shutdown AFTER the HTTP server drains in-flight
 		// HTTP/collab requests instead of terminating Hocuspocus at t=0.
-		shutCtx, cancel := context.WithTimeout(context.Background(), relayShutdownTimeout)
-		if shutErr := relay.Shutdown(shutCtx); shutErr != nil {
-			slog.Error("collab relay shutdown", "error", shutErr)
-		}
-		cancel()
+		safe.GoWG(stopCtx(), &relayStop, "collab-relay-shutdown", func(ctx context.Context) {
+			ctx, cancel := context.WithTimeout(ctx, relayShutdownTimeout)
+			defer cancel()
+			if shutErr := relay.Shutdown(ctx); shutErr != nil {
+				slog.Error("collab relay shutdown", "error", shutErr)
+			}
+		})
 	}
 	if err != nil {
 		slog.Error("server error", "error", err)
@@ -234,7 +248,24 @@ func newHTTPServer(addr string, handler http.Handler) *http.Server {
 	}
 }
 
-func serve(ctx context.Context, srv *http.Server, listen func() error) error {
+// closeWithin runs stop and returns when it does or when ctx ends, so one step
+// that ignores its deadline cannot use up the time left for the Sentry flush.
+func closeWithin(ctx context.Context, stop func(context.Context)) {
+	done := make(chan struct{})
+	safe.GoFunc("app-shutdown", func() {
+		defer close(done)
+		stop(ctx)
+	})
+	select {
+	case <-done:
+	case <-ctx.Done():
+		slog.Error("shutdown budget spent before the app finished closing", "budget", shutdownBudget.String())
+	}
+}
+
+// serve runs srv until it fails or ctx ends, then drains it for at most
+// httpDrainTimeout of stopCtx.
+func serve(ctx context.Context, stopCtx func() context.Context, srv *http.Server, listen func() error) error {
 	errCh := make(chan error, 1)
 	safe.Go(ctx, "http-server-listen", func(context.Context) {
 		slog.Info("server listening", "addr", srv.Addr)
@@ -257,7 +288,7 @@ func serve(ctx context.Context, srv *http.Server, listen func() error) error {
 	// that long. Railway sends SIGTERM on every deploy; a shorter budget here
 	// hard-kills (os.Exit(1) below, via the returned error) whatever was
 	// mid-upload or mid-import at that instant instead of letting it finish.
-	shutCtx, cancel := context.WithTimeout(context.Background(), httpDrainTimeout)
+	shutCtx, cancel := context.WithTimeout(stopCtx(), httpDrainTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutCtx); err != nil {
 		return fmt.Errorf("shutdown server: %w", err)

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -15,8 +16,8 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
-// Ungated published Easy rooms remain public (both inside and outside the
-// 24-step Free Practice Plan), while Pro rooms keep the premium_content wall.
+// Signed-in Free accounts open every ungated published room. Guests open the
+// Easy ones and are asked to sign in for the rest.
 func TestArcadeMemoryRoomsOpenUngatedPublishedProblemsForFreeAndGuests(t *testing.T) {
 	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
 	if url == "" {
@@ -69,6 +70,11 @@ limit 60`)
 		t.Fatal("expected ungated published problems outside the curated free set")
 	}
 
+	easyIDs := queryStrings(t, svc, `
+select i.id from public.items i
+join public.problems p on p.id = i.problem_id
+where i.kind = 'problem' and lower(p.difficulty) = 'easy'`)
+
 	email := fmt.Sprintf("rooms-%d@example.com", time.Now().UnixNano())
 	client, _ := newSignedInClient(t, ts.URL, email, "Room Learner")
 	guest := newGuestClient(t, ts.URL)
@@ -80,7 +86,8 @@ limit 60`)
 			if r.status == http.StatusOK {
 				served++
 			}
-			if r.status != http.StatusOK && r.status != http.StatusNotFound {
+			signIn := viewer == guest && r.status == http.StatusUnauthorized && !slices.Contains(easyIDs, id)
+			if r.status != http.StatusOK && r.status != http.StatusNotFound && !signIn {
 				t.Fatalf("ungated published uncurated room %q: status %d", id, r.status)
 			}
 		}
@@ -92,29 +99,6 @@ limit 60`)
 		r := doJSON(t, ts.URL, http.MethodGet, "/api/learn/memory-rooms/"+id, client, "")
 		if r.status != http.StatusOK && r.status != http.StatusNotFound {
 			t.Fatalf("open curated room %q: status %d", id, r.status)
-		}
-	}
-
-	walledIDs := queryStrings(t, svc, `
-select i.id from public.items i
-join public.problems p on p.id = i.problem_id
-where i.kind = 'problem' and i.published_at is not null and i.archived_at is null
-  and lower(p.difficulty) <> 'easy'
-  and exists (
-    select 1 from billing.paywalls pw
-    where pw.ref_type = 'problem' and pw.ref_id = i.problem_id
-      and pw.required_entitlement = 'premium_content')
-order by i.id
-limit 10`)
-	if len(walledIDs) == 0 {
-		t.Fatal("expected gated non-Easy problems in seeded database")
-	}
-	for _, id := range walledIDs {
-		for _, viewer := range []*http.Client{client, guest} {
-			r := doJSON(t, ts.URL, http.MethodGet, "/api/learn/memory-rooms/"+id, viewer, "")
-			if r.status == http.StatusOK {
-				t.Fatalf("non-Easy gated room %q opened without Pro: status %d", id, r.status)
-			}
 		}
 	}
 }

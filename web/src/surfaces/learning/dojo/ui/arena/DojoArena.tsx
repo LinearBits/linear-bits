@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { BookOpen, Check, Lock, RotateCcw, Sparkles, Star, X } from 'lucide-react';
+import { BookOpen, Check, Lock, RotateCcw, Star, X } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { pageTitle } from '@/lib/seo';
 import { playDojoClick } from '@/store/dojo/dojoAudio';
@@ -21,12 +21,7 @@ import {
 } from '../DojoControlDock';
 import { MuteButton } from '../DojoMuteButton';
 import { DojoRouteHeader } from '../DojoRouteHeader';
-import {
-  briefClauses,
-  briefRuleText,
-  resolveBriefNote,
-  scribbleInkForLevel,
-} from '../DojoPlayBrief';
+import { briefClauses, briefRuleText, resolveBriefNote } from '../DojoPlayBrief';
 import { DojoGuidedActionContext, type DojoGuidedAction } from '../DojoStage';
 import { StarRating, starsForMoves } from '../shared';
 import type { DojoNavLevel } from '../dojoNav';
@@ -228,7 +223,6 @@ function ArenaMission({
   const { note } = resolveBriefNote(detail, level.lesson);
   const clauses = briefClauses(note);
   const rule = clauses ? undefined : briefRuleText(note);
-  const ink = scribbleInkForLevel(levelNum);
 
   return (
     <section
@@ -245,7 +239,7 @@ function ArenaMission({
         </div>
         <p className="dojo-arena__goal">{level.objective}</p>
         {clauses ? (
-          <ul className="dojo-arena__clauses dojo-scribble" data-ink={ink} title={note}>
+          <ul className="dojo-arena__clauses dojo-scribble" title={note}>
             {clauses.map((clause) => (
               <li key={clause.name}>
                 <span className="dojo-arena__clause-name">{clause.name}</span>
@@ -254,7 +248,7 @@ function ArenaMission({
             ))}
           </ul>
         ) : rule ? (
-          <p className="dojo-arena__rule dojo-scribble" data-ink={ink} title={rule}>
+          <p className="dojo-arena__rule dojo-scribble" title={rule}>
             <span className="dojo-scribble__line">{rule}</span>
           </p>
         ) : null}
@@ -407,7 +401,7 @@ function ArenaController({
     <footer className="dojo-arena__controller" aria-label="Moves and controls">
       <ArenaMoves actions={actions} par={par} />
       <p className="dojo-arena__keys-head" aria-hidden="true">
-        Keys · press or click
+        Keys
       </p>
       <div
         className="dojo-arena__keys"
@@ -577,7 +571,6 @@ export function DojoArena({
                 event.currentTarget.blur();
               }}
             >
-              <Sparkles aria-hidden />
               <span className="dojo-arena__next-label">Next</span>
               <span className="dojo-arena__next-action">{guided.action}</span>
               <kbd>{guided.label || guided.key}</kbd>

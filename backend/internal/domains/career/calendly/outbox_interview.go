@@ -36,7 +36,7 @@ where s.status <> 'ended'
       s.purpose = 'interview'
       and exists (
         select 1 from crm_ops.appointments a
-        where a.id = $1::uuid and a.interview_session_id = s.id
+        where a.id = $1::uuid::text and a.interview_session_id = s.id
       )
     )
   )

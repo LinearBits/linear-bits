@@ -168,7 +168,7 @@ export const FEATURE_FLAGS = {
   jobs_ai_apply: flag({
     label: 'AI Apply',
     description:
-      'Match deck, autopilot and AI-run applications (/jobs/apply/ai). Off also pauses the autopilot, email-apply and apply-identity workers.',
+      'AI-run applications for the jobs a member picks (/jobs/apply/ai). Off also pauses the email-apply, AI Apply sweep and apply-identity workers.',
     defaultOn: true,
     group: 'jobs',
     dependencies: ['jobs_resumes'],

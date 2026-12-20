@@ -1,0 +1,5 @@
+# Runs a published image (LINEARBITS_IMAGE) instead of building the checkout.
+services:
+  app:
+    image: ${LINEARBITS_IMAGE:?set LINEARBITS_IMAGE to the image to run}
+    pull_policy: missing

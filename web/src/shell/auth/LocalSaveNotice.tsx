@@ -160,7 +160,9 @@ export function LocalSaveNotice({
                   className={cn(
                     'font-semibold leading-5 tracking-[-0.01em] text-ink',
                     !floating && dismissible && 'pr-7 sm:pr-0',
-                    compactBar ? 'truncate text-xs sm:text-[13px]' : 'text-[13px]',
+                    compactBar
+                      ? 'truncate text-xs sm:text-[length:var(--fs-sm,13px)]'
+                      : 'text-[length:var(--fs-sm,13px)]',
                   )}
                 >
                   {compactBar ? (

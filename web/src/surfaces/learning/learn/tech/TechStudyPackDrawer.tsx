@@ -5,6 +5,7 @@ import type { TechSkillDef } from '@/content/techSkills.data';
 import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { authorizePremiumLearningOperation } from '@/platform/api/learningApi';
+import { premiumOperationRefusalMessage } from '@/platform/api/learningApiModels';
 import { useToast } from '@/shell/ToastProvider';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { buildTechStudyPackMarkdown, buildTechStudyPackPrintHtml } from './techPrepModel';
@@ -45,7 +46,8 @@ export function TechStudyPackDrawer({
 
   const handlePrintPack = async () => {
     if (!items.length || printing) return;
-    if (!controller.canPrintPack) {
+    // While the plan is unknown the server decides, so nobody is sent to pricing by mistake.
+    if (controller.printPackLocked) {
       const target = pagePath('pricing');
       if (typeof nav.navigateToAppUrl === 'function') nav.navigateToAppUrl(target);
       else pushAppUrl(target);
@@ -58,7 +60,7 @@ export function TechStudyPackDrawer({
       const authRes = await authorizePremiumLearningOperation('printable-packs', 'tech-study-pack');
       if (!authRes.ok) {
         if (popup && !popup.closed) popup.close();
-        pushToast(authRes.error || 'Printable study packs require an active Pro plan.', 'bad');
+        pushToast(premiumOperationRefusalMessage('printable-packs', authRes), 'bad');
         return;
       }
       const html = buildTechStudyPackPrintHtml(items, skillById);
@@ -157,7 +159,7 @@ export function TechStudyPackDrawer({
         </div>
 
         <div className="tech-pack-drawer__foot">
-          {!controller.canPrintPack ? (
+          {controller.printPackLocked ? (
             <p className="mb-2 flex items-center gap-1.5 text-2xs text-ink3">
               <Lock className="h-3 w-3 text-accent" aria-hidden />
               Printing ruled-notebook PDFs uses Pro Printable Packs. Copy Markdown is always open.
@@ -173,9 +175,9 @@ export function TechStudyPackDrawer({
               <Printer className="h-3.5 w-3.5" aria-hidden />
               {printing
                 ? 'Preparing sheet…'
-                : controller.canPrintPack
-                  ? 'Print / Save PDF'
-                  : 'Unlock PDF Print (Pro)'}
+                : controller.printPackLocked
+                  ? 'Unlock PDF Print (Pro)'
+                  : 'Print / Save PDF'}
             </button>
             <button
               type="button"

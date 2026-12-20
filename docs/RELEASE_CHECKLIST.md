@@ -166,8 +166,9 @@ signup can return 403 before the Free entitlement check, and mail may be sent.
       migrations and seeds are present.
 - [ ] Catalog, code runner, realtime, animations, PWA/offline shell and deep
       links behave in the browser.
-- [ ] Signed out, open a previously gated problem and its reference solutions,
-      lesson, Memory Room, Doodles, Similarity, and Dojo. Run supported
+- [ ] Signed out, open an Easy problem and its Python reference solutions,
+      lesson, Memory Room, Doodles, and Similarity. Confirm its Game Dojo and
+      the Go, Java, and TypeScript solutions ask for Pro. Run supported
       browser-local code and confirm hosted verification requests sign-in.
 - [ ] The local non-admin Free QA profile keeps browser-local notes, drafts,
       progress, and review preferences across a cold reload. Verify the daily

@@ -142,7 +142,7 @@ function SnippetLanguageDock({ lang }: { lang: string | undefined }) {
   const solutionLanguages = useProSolutionLanguageAccess();
   const configured = useSiteConfig().config.freeSolutionLanguages;
   // The languages Site Config → Solution languages does not keep free; an
-  // empty stored list reads as Go on the server.
+  // empty stored list reads as Python on the server.
   const lockedLanguages = useMemo<string[]>(() => {
     if (!solutionLanguages.resolved || solutionLanguages.allowed) return [];
     const free = new Set(

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { SHUTDOWN_GRACE_MS } from './productionServer.mjs';
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 const ENTRY_POINTS = ['productionServer.mjs', 'judgeServer.mjs'];
@@ -96,6 +97,31 @@ describe('production server image contents', () => {
     assert.ok(
       copies.some(([source]) => source === 'production-server'),
       'COPY scripts/production-server as a directory so a new module cannot be forgotten',
+    );
+  });
+
+  it('installs the static server from its lockfile', () => {
+    const runtime = dockerfile.slice(dockerfile.lastIndexOf('\nFROM '));
+    const { dependencies } = JSON.parse(
+      readFileSync(join(SCRIPTS, 'static-server/package.json'), 'utf8'),
+    );
+    const lock = JSON.parse(readFileSync(join(SCRIPTS, 'static-server/package-lock.json'), 'utf8'));
+    assert.equal(lock.packages['node_modules/serve'].version, dependencies.serve);
+    assert.match(runtime, /npm ci --prefix \/opt\/static-server/);
+    assert.doesNotMatch(runtime, /npm (?:install|i)\b/);
+  });
+});
+
+describe('docker compose stop budget', () => {
+  it('outlasts the edge drain followed by the Go server shutdown', () => {
+    const compose = readFileSync(join(SCRIPTS, '../../docker-compose.yml'), 'utf8');
+    const main = readFileSync(join(SCRIPTS, '../../backend/cmd/server/main.go'), 'utf8');
+    const app = compose.slice(compose.indexOf('\n  app:'));
+    const grace = Number(app.match(/^ {4}stop_grace_period: (\d+)s$/m)?.[1]) * 1_000;
+    const backend = Number(main.match(/\bshutdownBudget\s*= (\d+) \* time\.Second/)?.[1]) * 1_000;
+    assert.ok(
+      grace >= SHUTDOWN_GRACE_MS + backend,
+      `stop_grace_period ${grace} ms is under ${SHUTDOWN_GRACE_MS} + ${backend} ms`,
     );
   });
 });

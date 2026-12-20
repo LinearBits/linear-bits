@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   DIRECTIONS,
@@ -67,8 +65,7 @@ export function WordSearchGameProvider({
   gameId = TRAIL_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<TrailLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -76,14 +73,9 @@ export function WordSearchGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<TrailState>(levelId, () => createState(level));
@@ -92,11 +84,6 @@ export function WordSearchGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: TrailMove) => {
@@ -192,78 +179,56 @@ export function WordSearchGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'k':
+      case 'ArrowUp':
+        step({ kind: 'step', direction: 0 });
+        break;
+      case 'l':
+      case 'ArrowRight':
+        step({ kind: 'step', direction: 1 });
+        break;
+      case 'j':
+      case 'ArrowDown':
+        step({ kind: 'step', direction: 2 });
+        break;
+      case 'h':
+      case 'ArrowLeft':
+        step({ kind: 'step', direction: 3 });
+        break;
+      case 'u':
+      case 'Backspace':
+        step({ kind: 'restore' });
+        break;
+      case 's':
+        step({ kind: 'start' });
+        break;
+      case 'e':
+      case 'Enter':
+        step({ kind: 'claim' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'k':
-        case 'ArrowUp':
-          step({ kind: 'step', direction: 0 });
-          break;
-        case 'l':
-        case 'ArrowRight':
-          step({ kind: 'step', direction: 1 });
-          break;
-        case 'j':
-        case 'ArrowDown':
-          step({ kind: 'step', direction: 2 });
-          break;
-        case 'h':
-        case 'ArrowLeft':
-          step({ kind: 'step', direction: 3 });
-          break;
-        case 'u':
-        case 'Backspace':
-          step({ kind: 'restore' });
-          break;
-        case 's':
-          step({ kind: 'start' });
-          break;
-        case 'e':
-        case 'Enter':
-          step({ kind: 'claim' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <TrailGame.Provider
+      value={{
+        ...shell,
+        state,
+        spelled: trailWord(level, state),
+        accepts: acceptedLetters(state),
+        owed: state.trail.length > 0 ? nextDirection(level, state) : null,
+        upcomingStart: state.trail.length === 0 && !state.done ? nextStart(level, state) : -1,
+        claimable: state.trail.length > 0 ? currentNode(state).word : null,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </TrailGame.Provider>
   );
-
-  const value = useMemo<TrailGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      spelled: trailWord(level, state),
-      accepts: acceptedLetters(state),
-      owed: state.trail.length > 0 ? nextDirection(level, state) : null,
-      upcomingStart: state.trail.length === 0 && !state.done ? nextStart(level, state) : -1,
-      claimable: state.trail.length > 0 ? currentNode(state).word : null,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, resetLevel, handleKey],
-  );
-
-  return <TrailGame.Provider value={value}>{children}</TrailGame.Provider>;
 }

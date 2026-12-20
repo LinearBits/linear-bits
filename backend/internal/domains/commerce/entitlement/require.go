@@ -194,14 +194,16 @@ func MinPlanFor(e *Engine, entitlementKey string) string {
 	}
 	entitlementKey = strings.TrimSpace(entitlementKey)
 	switch entitlementKey {
-	case entitlementkit.FlagMemorization, entitlementkit.FlagPrintablePacks,
-		entitlementkit.FlagPremiumContent, entitlementkit.FlagProblemScenes,
-		entitlementkit.FlagExtraSolutions, entitlementkit.FlagTimedAssessments, entitlementkit.FlagScheduling:
+	case entitlementkit.FlagMemorization, entitlementkit.FlagPremiumContent,
+		entitlementkit.FlagProblemScenes, entitlementkit.FlagScheduling:
 		return planFree
 	case entitlementkit.FlagAIResume, entitlementkit.FlagUnlimitedAI,
 		entitlementkit.FlagDebugTrace, entitlementkit.FlagCodeExecution,
-		entitlementkit.FlagVideoCreatives, entitlementkit.FlagPersonalization,
-		entitlementkit.FlagCompanyLoops, entitlementkit.FlagDepthRooms:
+		entitlementkit.FlagExtraSolutions, entitlementkit.FlagGames,
+		entitlementkit.FlagPlans, entitlementkit.FlagPrintablePacks,
+		entitlementkit.FlagTimedAssessments, entitlementkit.FlagVideoCreatives,
+		entitlementkit.FlagPersonalization, entitlementkit.FlagCompanyLoops,
+		entitlementkit.FlagDepthRooms:
 		return planPro
 	}
 	if !registryAvailable {

@@ -90,7 +90,7 @@ describe('resolvePlanAllowance', () => {
     // A row without allowances (older server).
     expect(resolvePlanAllowance(catalog, 'starter', 'sandbox_runs')).toBeNull();
     expect(resolvePlanAllowance(null, 'free', 'timed_assessment_starts')).toEqual({
-      limit: 1,
+      limit: 0,
       period: 'week',
     });
   });
@@ -105,7 +105,7 @@ describe('resolvePlanAllowance', () => {
   it('uses the current hosted run and trace defaults', () => {
     expect(resolveRunAllowances(null)).toEqual({
       freeRuns: { limit: 3, period: 'day' },
-      freeTraces: { limit: 3, period: 'day' },
+      freeTraces: { limit: 0, period: 'day' },
       paidRuns: { limit: 100, period: 'day' },
       paidTraces: { limit: 200, period: 'day' },
     });

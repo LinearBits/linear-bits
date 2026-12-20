@@ -1,36 +1,21 @@
-import {
-  buildModuleRegistry,
-  type CoursePackNavigation,
-  type LinearPadPluginPack,
-} from '@linearbits/sdk/plugin';
 import type { PlatformModule } from '@linearbits/sdk';
-import { LANGUAGE_ALIASES } from '@/lib/editor/languageAliases';
-import { BUILTIN_EDITOR_LANGUAGES } from '@/lib/editor/languageCatalogIds';
-import { DISCOVERED_NPM_PACKS } from '@/lib/_generated/discoveredPacks';
+import { PACK_ACTIVATION } from '@/lib/_generated/packActivation';
+import { hasOwn } from '@/lib/runtime/hasOwn';
 import { CORE_HOST_MODULES } from './coreModules';
 import { inTreePlatformModules } from './inTreeModules';
-import { installedTrackId } from './languageCoursePacks';
 
 export { inTreePlatformModules, inTreePlatformModuleEntries } from './inTreeModules';
-
-const registry = buildModuleRegistry(
-  DISCOVERED_NPM_PACKS.map(({ source, pack }) => ({ source, pack })),
-  {
-    reservedLanguages: [...BUILTIN_EDITOR_LANGUAGES, ...Object.keys(LANGUAGE_ALIASES)],
-    hostModules: CORE_HOST_MODULES,
-  },
-);
 
 const platformModulesById = new Map<string, PlatformModule>(
   inTreePlatformModules.map((mod) => [mod.id, mod]),
 );
-
-export const installedPluginPacks: readonly LinearPadPluginPack[] = registry.packs;
+const hostModuleFlags = new Map(CORE_HOST_MODULES.map(({ id, flag }) => [id, flag]));
 
 /**
  * True when a core host module, installed npm course pack, or in-tree
  * `@linearbits/sdk` platform module is active (its own feature flag and
- * every transitive `requires` dependency are on).
+ * every transitive `requires` dependency are on). Every shell asks this, so a
+ * course pack answers from its generated flags, not from `installedPackContent`.
  */
 export function isInstalledPackActive(
   id: string,
@@ -38,7 +23,12 @@ export function isInstalledPackActive(
   visiting: Set<string> = new Set(),
 ): boolean {
   const mod = platformModulesById.get(id);
-  if (!mod) return registry.isPackActive(id, isFlagEnabled);
+  if (!mod) {
+    const hostFlag = hostModuleFlags.get(id);
+    if (hostFlag !== undefined) return isFlagEnabled(hostFlag);
+    const flags = hasOwn(PACK_ACTIVATION, id) ? PACK_ACTIVATION[id] : null;
+    return !!flags && flags.every(isFlagEnabled);
+  }
   if (visiting.has(id)) return false;
   if (mod.featureFlag && !isFlagEnabled(mod.featureFlag)) return false;
   visiting.add(id);
@@ -51,23 +41,3 @@ export function isInstalledPackActive(
     visiting.delete(id);
   }
 }
-
-export const packCourseNavigation: ReadonlyMap<string, CoursePackNavigation> = new Map(
-  DISCOVERED_NPM_PACKS.flatMap(({ pack, navigation }) => {
-    if (!navigation) return [];
-    if (
-      navigation.courseId !== installedTrackId(pack.id) &&
-      !navigation.courseId.startsWith(`ext-${pack.id}-`)
-    ) {
-      throw new Error(`Course navigation does not belong to ${pack.id}`);
-    }
-    return [[navigation.courseId, navigation]];
-  }),
-);
-
-/** Pack ID → the primary course navigation contributed by that pack. */
-export const packCoursesByPackId: ReadonlyMap<string, CoursePackNavigation> = new Map(
-  DISCOVERED_NPM_PACKS.flatMap(({ pack, navigation }) =>
-    navigation ? [[pack.id, navigation] as const] : [],
-  ),
-);

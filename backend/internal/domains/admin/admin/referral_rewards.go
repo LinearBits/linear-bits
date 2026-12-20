@@ -185,15 +185,22 @@ func (w *ReferralRewardWorker) withLock(ctx context.Context, fn func(context.Con
 	defer func() {
 		unlockCtx, unlockCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer unlockCancel()
-		if _, unlockErr := conn.Exec(unlockCtx,
-			`select pg_advisory_unlock(`+referralRewardLockSQL+`)`,
-		); unlockErr != nil {
+		_, unlockErr := conn.Exec(unlockCtx, `select pg_advisory_unlock(`+referralRewardLockSQL+`)`)
+		if unlockErr == nil {
+			_, unlockErr = conn.Exec(unlockCtx, `reset idle_session_timeout`)
+		}
+		if unlockErr != nil {
 			slog.Error("referrals: advisory unlock failed", "error", unlockErr)
 			closeCtx, closeCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			_ = conn.Conn().Close(closeCtx)
 			closeCancel()
 		}
 	}()
+	// This session sits idle while fn runs. The pool's idle_session_timeout ended
+	// it mid-pass, and the lock went to the next replica.
+	if _, err := conn.Exec(ctx, `set idle_session_timeout = 0`); err != nil {
+		return false, err
+	}
 	fn(ctx)
 	return true, nil
 }

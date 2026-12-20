@@ -156,7 +156,7 @@ func (h *Handler) memberCreativeStorage(w http.ResponseWriter) memberCreativeDoc
 }
 
 func (h *Handler) handleMemberCreativeDocuments(w http.ResponseWriter, r *http.Request) {
-	actor, ok := h.memberStudioActor(w, r)
+	actor, ok := h.memberStudioDocumentActor(w, r)
 	if !ok {
 		return
 	}
@@ -178,7 +178,7 @@ func (h *Handler) handleMemberCreativeDocuments(w http.ResponseWriter, r *http.R
 }
 
 func (h *Handler) handleMemberCreativeDocument(w http.ResponseWriter, r *http.Request) {
-	actor, ok := h.memberStudioActor(w, r)
+	actor, ok := h.memberStudioDocumentActor(w, r)
 	if !ok {
 		return
 	}

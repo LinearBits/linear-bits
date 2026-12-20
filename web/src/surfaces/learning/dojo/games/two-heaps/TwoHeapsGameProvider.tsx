@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -63,8 +61,7 @@ export function TwoHeapsGameProvider({
   gameId = SEESAW_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<SeesawLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -72,14 +69,9 @@ export function TwoHeapsGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<SeesawState>(levelId, () => createState(level));
@@ -89,11 +81,6 @@ export function TwoHeapsGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: SeesawMove) => {
@@ -220,69 +207,47 @@ export function TwoHeapsGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'h':
+        step({ kind: 'pushLow' });
+        break;
+      case 'l':
+        step({ kind: 'pushHigh' });
+        break;
+      case 'x':
+      case '>':
+      case 'ArrowRight':
+        step({ kind: 'crossRight' });
+        break;
+      case 'z':
+      case '<':
+      case 'ArrowLeft':
+        step({ kind: 'crossLeft' });
+        break;
+      case 'Enter':
+      case ' ':
+        step({ kind: 'read' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'h':
-          step({ kind: 'pushLow' });
-          break;
-        case 'l':
-          step({ kind: 'pushHigh' });
-          break;
-        case 'x':
-        case '>':
-        case 'ArrowRight':
-          step({ kind: 'crossRight' });
-          break;
-        case 'z':
-        case '<':
-        case 'ArrowLeft':
-          step({ kind: 'crossLeft' });
-          break;
-        case 'Enter':
-        case ' ':
-          step({ kind: 'read' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <TwoHeapsGame.Provider
+      value={{
+        ...shell,
+        state,
+        chip: arrival(level, state),
+        owed: owedCross(level, state),
+        readCount,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </TwoHeapsGame.Provider>
   );
-
-  const value = useMemo<TwoHeapsGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      chip: arrival(level, state),
-      owed: owedCross(level, state),
-      readCount,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, readCount, resetLevel, handleKey],
-  );
-
-  return <TwoHeapsGame.Provider value={value}>{children}</TwoHeapsGame.Provider>;
 }

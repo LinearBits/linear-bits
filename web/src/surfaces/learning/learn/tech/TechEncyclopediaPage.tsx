@@ -7,14 +7,7 @@ import { publicAppUrl } from '@linearbits/shared/api/config';
 import { usePageSeo } from '@/hooks/useDocumentTitle';
 import { seoRoute } from '@/lib/seo';
 import { buildTechSeo } from './techSeo';
-import { pullTechSkills, type ApiTechSkillCatalog } from '@/platform/api/contentApi';
-import {
-  setLiveTechSkills,
-  useLiveTechSkills,
-  type TechSkillsPayload,
-} from '@/content/techSkillsLive';
-import { enrichTechSkillWithAuthoredExtras } from '@/content/techSkillExtras';
-import type { TechSkillDef, TechSkillKind, TechSkillRelationKind } from '@/content/techSkills.data';
+import type { TechSkillDef } from '@/content/techSkills.data';
 import {
   decodeRoutePart,
   pagePath,
@@ -36,7 +29,9 @@ import { TechStudyPackDrawer } from './TechStudyPackDrawer';
 import { TechCommandPalette } from './TechCommandPalette';
 import { useResumeSkillOverlay } from './useResumeSkillOverlay';
 import { normalizeTechSkillTab, type TechSkillTabId } from './techPrepModel';
+import { AccountSaveNotice } from './AccountSaveNotice';
 import { useTechPrepController } from './useTechPrepController';
+import { useTechSkillsCatalog } from './useTechSkillsCatalog';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './techEncyclopedia.css';
@@ -45,95 +40,6 @@ import './techNotebook.css';
 function readTechSkillTab(): TechSkillTabId {
   if (typeof location === 'undefined') return 'guide';
   return normalizeTechSkillTab(new URLSearchParams(location.search).get('tab'));
-}
-
-function webDocsUrl(raw: string | undefined): string {
-  if (!raw) return '';
-  try {
-    const parsed = new URL(raw.trim());
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
-  } catch {
-    return '';
-  }
-}
-
-function apiToPayload(api: ApiTechSkillCatalog): TechSkillsPayload {
-  return {
-    categories: api.categories.map((c) => ({
-      id: c.id,
-      title: c.title,
-      summary: c.summary ?? '',
-      icon: c.icon ?? '',
-    })),
-    skills: api.skills
-      .map((s) => ({
-        id: s.id,
-        name: s.name,
-        lexiconName: s.lexiconName ?? '',
-        kind: (s.kind || 'skill') as TechSkillKind,
-        categoryIds: s.categoryIds ?? [],
-        aliases: s.aliases ?? [],
-        summary: s.summary,
-        description: s.description ?? '',
-        whenToUse: s.whenToUse ?? [],
-        whenNot: s.whenNot ?? [],
-        pitfalls: s.pitfalls ?? [],
-        interviewAngles: s.interviewAngles ?? [],
-        ...(s.interviewQuestions?.length ? { interviewQuestions: s.interviewQuestions } : {}),
-        ...(s.resumeSignals ? { resumeSignals: s.resumeSignals } : {}),
-        cheatSheet: s.cheatSheet ?? [],
-        docsUrl: webDocsUrl(s.docsUrl),
-        usageExamples: s.usageExamples ?? [],
-        reviewPoints: s.reviewPoints ?? [],
-        productionChecklist: s.productionChecklist ?? [],
-        ...(s.scaleProfile ? { scaleProfile: s.scaleProfile } : {}),
-        ...(s.incidentPlaybooks?.length ? { incidentPlaybooks: s.incidentPlaybooks } : {}),
-        ...(s.courseLinks?.length ? { courseLinks: s.courseLinks } : {}),
-        related: (s.related ?? []).map((r) => ({
-          toId: r.toId,
-          kind: r.kind as TechSkillRelationKind,
-        })),
-        icon: s.icon ?? '',
-      }))
-      .map((s) => enrichTechSkillWithAuthoredExtras(s)),
-  };
-}
-
-function useTechSkillsCatalog(): {
-  payload: TechSkillsPayload;
-  catalogError: string | null;
-  hydrating: boolean;
-} {
-  const payload = useLiveTechSkills();
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [hydrating, setHydrating] = useState(true);
-  useEffect(() => {
-    let cancelled = false;
-    setCatalogError(null);
-    void pullTechSkills().then((result) => {
-      if (cancelled) return;
-      setHydrating(false);
-      if (!result.ok) {
-        setLiveTechSkills(null);
-        setCatalogError(result.error ?? 'Live knowledge base unavailable.');
-        return;
-      }
-      if (
-        !result.data ||
-        !Array.isArray(result.data.skills) ||
-        !Array.isArray(result.data.categories)
-      ) {
-        setLiveTechSkills(null);
-        setCatalogError('The knowledge base returned an invalid catalog.');
-        return;
-      }
-      setLiveTechSkills(apiToPayload(result.data));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return { payload, catalogError, hydrating };
 }
 
 export function readTechSearchQuery(): string {
@@ -189,9 +95,9 @@ function readFocusQuestionParam(): string | undefined {
 }
 
 export function TechEncyclopediaPage() {
-  const { payload, catalogError, hydrating } = useTechSkillsCatalog();
-  const { skills, categories } = payload;
   const controller = useTechPrepController();
+  const { payload, catalogError, hydrating } = useTechSkillsCatalog(controller);
+  const { skills, categories } = payload;
   const resumeOverlay = useResumeSkillOverlay(skills);
   const { copy } = useTechCopy();
   const [query, setQuery] = useState(readTechSearchQuery);
@@ -449,6 +355,7 @@ export function TechEncyclopediaPage() {
             The knowledge base is unavailable. Try again later.
           </p>
         ) : null}
+        <AccountSaveNotice status={controller.saveStatus} onRetry={controller.retrySave} />
         <TechReaderToolbar
           title="Encyclopedia"
           skillSelected={Boolean(selected)}

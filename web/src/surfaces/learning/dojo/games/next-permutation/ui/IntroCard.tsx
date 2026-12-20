@@ -17,5 +17,5 @@ const DETAIL =
 export function IntroCard() {
   const game = useNextPermutationGame();
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} detail={DETAIL} />;
+  return <DojoGameIntro game={game} detail={DETAIL} />;
 }

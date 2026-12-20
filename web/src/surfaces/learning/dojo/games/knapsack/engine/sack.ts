@@ -47,10 +47,7 @@ export interface SackState {
 }
 
 export type SackMove =
-  | { kind: 'sweepLeft' }
-  | { kind: 'sweepRight' }
-  | { kind: 'write' }
-  | { kind: 'skip' };
+  { kind: 'sweepLeft' } | { kind: 'sweepRight' } | { kind: 'write' } | { kind: 'skip' };
 
 type SackMoveError =
   | 'done'

@@ -8,7 +8,7 @@ import {
 } from '@/content/similarProblems';
 import type { Item } from '@/content/types';
 import { TWO_POINTER_MEMORY_BY_ID } from '@/content/twoPointerMemoryFamily';
-import { getPackProblemStudy } from '@/core/packAnimations';
+import { getPackProblemLinks } from '@/core/packProblemLinks';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { fillByTags, hasTagMatch } from './similarKinship';
 
@@ -64,7 +64,7 @@ export function useSimilarProblemsOffered(item: SimilarSource): boolean {
   const enabled = useFeatureFlag('similar_problems');
   const { catalog } = useCatalog();
   const hasKin = useMemo(() => {
-    const similar = getPackProblemStudy(item.id)?.similar;
+    const similar = getPackProblemLinks(item.id)?.similar;
     if (similar) return similar.some((id) => catalog.getItem(id)?.kind === 'problem');
     return (
       TWO_POINTER_MEMORY_BY_ID.has(item.pluginId ?? '') ||
@@ -94,7 +94,7 @@ export function similarDialogNeighbours(
   item: SimilarSource,
   generated: readonly SimilarProblem[],
 ): SimilarProblem[] {
-  const authored = getPackProblemStudy(item.id)?.similar;
+  const authored = getPackProblemLinks(item.id)?.similar;
   if (authored) return packNeighbours(items, authored);
   const onlyEchoOrCurriculum = generated.every(
     (neighbour) => neighbour.relation === 'echo' || neighbour.relation === 'curriculum',

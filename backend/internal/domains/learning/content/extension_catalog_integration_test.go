@@ -168,7 +168,7 @@ func TestExtensionCatalogLifecycle(t *testing.T) {
 	}
 }
 
-func TestExtensionCatalogDifficultyPaywallSync(t *testing.T) {
+func TestExtensionCatalogLeavesPaywallsToOperators(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("TEST_DATABASE_URL not set")
@@ -237,29 +237,23 @@ where ref_type = 'problem' and ref_id = $1
 		return err == nil && preview
 	}
 
+	// Every difficulty opens on Free (20261218022800_open_problem_library_and_solutions).
 	apply("Easy", "Medium", "1.0.0")
-	if hasPaywall(easyID) {
-		t.Fatalf("%s Easy pack problem unexpectedly received premium_content paywall", easyID)
-	}
-	if !hasPaywall(medID) {
-		t.Fatalf("%s Medium pack problem missing premium_content paywall", medID)
+	if hasPaywall(easyID) || hasPaywall(medID) {
+		t.Fatal("a pack problem received a premium_content paywall by difficulty")
 	}
 
-	// Simulate manual admin Free override on medID; re-applying same difficulty preserves it.
-	if _, err := pool.Exec(ctx, `delete from billing.paywalls where ref_type = 'problem' and ref_id = $1`, medID); err != nil {
+	// An operator's Pro override survives a pack update, difficulty change included.
+	if _, err := pool.Exec(ctx, `
+insert into billing.paywalls (ref_type, ref_id, required_entitlement, preview)
+values ('problem', $1, 'premium_content', true)`, medID); err != nil {
 		t.Fatal(err)
 	}
-	apply("Easy", "Medium", "1.0.1")
-	if hasPaywall(medID) {
-		t.Fatalf("%s unchanged pack difficulty clobbered manual Free override", medID)
+	apply("Hard", "Easy", "1.0.1")
+	if hasPaywall(easyID) {
+		t.Fatalf("%s Easy->Hard pack update added a paywall", easyID)
 	}
-
-	// Swapping difficulties across a pack update syncs paywalls automatically.
-	apply("Hard", "Easy", "1.0.2")
-	if !hasPaywall(easyID) {
-		t.Fatalf("%s Easy->Hard pack update did not add paywall", easyID)
-	}
-	if hasPaywall(medID) {
-		t.Fatalf("%s Medium->Easy pack update did not remove paywall", medID)
+	if !hasPaywall(medID) {
+		t.Fatalf("%s pack update removed the operator's paywall", medID)
 	}
 }

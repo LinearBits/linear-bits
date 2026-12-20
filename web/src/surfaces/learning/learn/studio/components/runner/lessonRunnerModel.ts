@@ -396,8 +396,7 @@ export function traceableFunctions(code: string, lang?: string): string[] {
 }
 
 export type DebugSourceResult =
-  | { ok: true; code: string; entrypoint: string }
-  | { ok: false; error: string };
+  { ok: true; code: string; entrypoint: string } | { ok: false; error: string };
 
 const GO_DEBUG_IMPORTS = 'import __runner_fmt "fmt"\nimport __runner_json "encoding/json"';
 

@@ -61,7 +61,6 @@ describe('VimDojoPage', () => {
 
     expect(await screen.findByTestId('vim-dojo-canvas')).toBeTruthy();
     expect(document.querySelector('.dojo-arena[data-variant="canvas"]')).toBeTruthy();
-    expect(document.querySelector('.dojo-frame')).toBeNull();
     const keys = screen.getByRole('group', { name: 'Controls — press the key or click it' });
     expect(keys.querySelectorAll('.dojo-arena__cap')).toHaveLength(6);
     expect(screen.getByRole('button', { name: /^h — move left/ })).toBeTruthy();

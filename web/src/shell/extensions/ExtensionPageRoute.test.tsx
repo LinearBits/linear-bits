@@ -112,9 +112,7 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
     ],
   });
   return {
-    installedPluginPacks: [],
     inTreePlatformModules: [acmeModule, opsModule],
-    packCoursesByPackId: new Map(),
     isInstalledPackActive: () => true,
   };
 });

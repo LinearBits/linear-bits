@@ -51,5 +51,5 @@ export function IntroCard() {
             'Best → Recorded automatically',
           ].join('\n');
 
-  return <DojoGameIntro game={game} keys={windowLegend(level)} detail={rule} />;
+  return <DojoGameIntro game={game} detail={rule} />;
 }

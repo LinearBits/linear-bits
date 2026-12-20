@@ -182,7 +182,7 @@ export function PatternLessonPanelBody({
         </header>
       )}
 
-      <main className="pattern-focus__canvas">
+      <div className="pattern-focus__canvas">
         <section
           className="pattern-focus__summary"
           aria-labelledby={`pattern-${lesson.id}-summary`}
@@ -278,7 +278,7 @@ export function PatternLessonPanelBody({
             <p className="pattern-focus__empty">No sample implementation is registered.</p>
           )}
         </section>
-      </main>
+      </div>
     </div>
   );
 }

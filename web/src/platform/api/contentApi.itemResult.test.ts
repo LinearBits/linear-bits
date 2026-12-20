@@ -177,9 +177,13 @@ describe('problem body prefetch', () => {
       'fetch',
       vi.fn(
         (_input: RequestInfo | URL, init?: RequestInit) =>
-          new Promise<Response>((_resolve, reject) => {
+          new Promise<Response>((resolve, reject) => {
             const signal = init?.signal;
             if (!signal) throw new Error('problem load needs an abort signal');
+            if (signals.length === 2) {
+              resolve(jsonResponse({ id: 'reread' }));
+              return;
+            }
             signals.push(signal);
             signal.addEventListener('abort', () =>
               reject(new DOMException('Aborted', 'AbortError')),
@@ -194,11 +198,11 @@ describe('problem body prefetch', () => {
     invalidateContentProblem('two-sum');
     expect(signals[0]!.aborted).toBe(true);
     expect(signals[1]!.aborted).toBe(false);
-    await expect(stale).resolves.toMatchObject({ ok: false, reason: 'aborted' });
+    await expect(stale).resolves.toMatchObject({ ok: true, data: { id: 'reread' } });
 
     clearContentProblemCache();
     expect(signals[1]!.aborted).toBe(true);
-    await expect(other).resolves.toMatchObject({ ok: false, reason: 'aborted' });
+    await expect(other).resolves.toMatchObject({ ok: true, data: { id: 'reread' } });
   });
 
   it('coalesces all four problem open callers into one brief GET and one full GET', async () => {
@@ -333,5 +337,58 @@ describe('catalog, browse, and patterns single-flight deduplication', () => {
     for (const release of releases) release(jsonResponse([]));
     await expect(cached).resolves.toMatchObject({ ok: true });
     await expect(fresh).resolves.toMatchObject({ ok: true });
+  });
+});
+
+describe('a problem read the app cancels itself', () => {
+  const PROBLEM = { id: 'prep-arrays-two-sum', title: 'Two Sum' };
+
+  /** Holds the first GET open until it is aborted; answers every later one. */
+  function stubFirstReadHeld() {
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+      fetchMock.mock.calls.length > 1
+        ? Promise.resolve(jsonResponse(PROBLEM))
+        : new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            );
+          }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  beforeEach(() => {
+    resetPlatformConfiguredCache();
+    setPlatformFetchAudience('anon');
+    clearContentProblemCache();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('answers the waiting reader from a fresh read when the cache is cleared', async () => {
+    const fetchMock = stubFirstReadHeld();
+    const reading = pullContentProblemResult(PROBLEM.id);
+    clearContentProblemCache();
+    await expect(reading).resolves.toMatchObject({ ok: true, data: PROBLEM });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers the waiting reader when the same guest is confirmed', async () => {
+    stubFirstReadHeld();
+    const reading = pullContentProblemResult(PROBLEM.id);
+    setPlatformFetchAudience('anon');
+    await expect(reading).resolves.toMatchObject({ ok: true, data: PROBLEM });
+  });
+
+  it('does not hand one viewer the body read for the next', async () => {
+    const fetchMock = stubFirstReadHeld();
+    const reading = pullContentProblemResult(PROBLEM.id);
+    setPlatformFetchAudience('user:next');
+    clearContentProblemCache();
+    await expect(reading).resolves.toMatchObject({ ok: false, status: 0 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

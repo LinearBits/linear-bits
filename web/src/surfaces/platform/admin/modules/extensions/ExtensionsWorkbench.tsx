@@ -3,11 +3,8 @@ import { Link } from 'react-router-dom';
 import { Blocks, CheckCircle2, Database, RefreshCw, XCircle } from 'lucide-react';
 import { useQueryParam, useQueryText } from '@linearbits/sdk/ui';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
-import {
-  installedPluginPacks,
-  inTreePlatformModules,
-  packCoursesByPackId,
-} from '@/lib/extensions/installedPacks';
+import { installedPluginPacks, packCoursesByPackId } from '@/lib/extensions/installedPackContent';
+import { inTreePlatformModules } from '@/lib/extensions/installedPacks';
 import { countLabel } from '@/lib/utils/plural';
 import { AdminTabs } from '@admin/shell/AdminTabs';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';

@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { recordEngagement } from '@/lib/analytics/engagement';
-import { ArrowLeft, BookMarked, Loader2, Play, Shuffle, Trash2 } from 'lucide-react';
+import { BookMarked, Loader2, Play, Shuffle, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { Meter, Tooltip } from '@linearbits/design/components';
+import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { chromeText } from '@/shell/chromeUi';
 import { studioChrome } from '@/shell/studioChrome';
 import { usePlan } from './PlanContext';
@@ -82,56 +83,39 @@ export function PlanDetailView({
 
   return (
     <div className="flex h-full flex-col">
-      {/* Header */}
-      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-edge bg-panel px-4 sm:px-6">
-        <Tooltip label="Back to Practice" side="bottom">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to Practice"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-[var(--radius)] border border-edge bg-panel2 text-ink3 transition-colors hover:text-ink"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </Tooltip>
-
-        <span
-          aria-hidden="true"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-[var(--radius)] border border-edge bg-panel2 text-accent [&>svg]:h-3.5 [&>svg]:w-3.5"
-        >
-          <BookMarked />
-        </span>
-
-        <div className="min-w-0 flex-1">
-          <h1
-            id="plan-detail-title"
-            className="truncate text-base font-semibold leading-tight text-ink"
-          >
-            {activePlan.title}
-          </h1>
-          <span className={cn('block truncate', studioChrome.metaLabel)}>
-            Practice
-            {saving && (
-              <Loader2 className="ml-1 inline h-2.5 w-2.5 animate-spin" aria-hidden="true" />
-            )}
-          </span>
-        </div>
-
-        <AddToBoardButton
-          compact
-          entity={{ kind: 'app', type: 'plan', id: activePlan.id, title: activePlan.title }}
-        />
-
-        {/* A plan is one learner's; the thing everyone shares is the template it
-            came from, so the orbit hangs off that and a freehand plan has none. */}
-        {activePlan.sourceTemplateId ? (
-          <OrbitButton
-            entityType="plan_template"
-            entityId={activePlan.sourceTemplateId}
-            title={activePlan.title}
-          />
-        ) : null}
-      </header>
+      <WorkspacePageHeader
+        id="plan-detail-title"
+        onBack={onBack}
+        backLabel="Back to Practice"
+        icon={<BookMarked />}
+        title={activePlan.title}
+        subtitle="Practice"
+        meta={
+          saving ? (
+            <Loader2
+              className="size-3 animate-spin text-ink3 motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+          ) : null
+        }
+        actions={
+          <>
+            <AddToBoardButton
+              compact
+              entity={{ kind: 'app', type: 'plan', id: activePlan.id, title: activePlan.title }}
+            />
+            {/* A plan is one learner's; the thing everyone shares is the template it
+                came from, so the orbit hangs off that and a freehand plan has none. */}
+            {activePlan.sourceTemplateId ? (
+              <OrbitButton
+                entityType="plan_template"
+                entityId={activePlan.sourceTemplateId}
+                title={activePlan.title}
+              />
+            ) : null}
+          </>
+        }
+      />
 
       {/* Body */}
       <section

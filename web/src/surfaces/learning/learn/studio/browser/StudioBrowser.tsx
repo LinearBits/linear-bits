@@ -15,6 +15,7 @@ import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useIsPracticeBlocked } from '@/surfaces/learning/learn/premium/CatalogItemGate';
+import { useCompanyFrequency } from '@/surfaces/learning/learn/problems/company-tags/useCompanyFrequency';
 import { useBookmarks } from '@/store/persistence/bookmarks';
 import { useProblemTags } from '@/store/persistence/problemTags';
 import { useLearningStateResolver } from '@/store/study';
@@ -361,8 +362,10 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
   // changes nothing does not re-sort the table.
   const pinsKey = (useSiteConfig().config.libraryPins ?? []).join('\n');
   const libraryPins = useMemo(() => (pinsKey ? pinsKey.split('\n') : []), [pinsKey]);
+  const companyFrequency = useCompanyFrequency(sort.key === 'asked');
   const sortContext = useMemo<LibrarySortContext>(
     () => ({
+      companyFrequency,
       pinnedIds: libraryPins,
       statusRank: (item: Item) => STATUS_RANK[learningStateFor(item).status] ?? 0,
       topicTitle: (item: Item) => browseBreadcrumbForItem(item.id, catalog).category?.title ?? null,
@@ -371,7 +374,7 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
         return progress && progress.total > 0 ? libraryGameShare(progress) : null;
       },
     }),
-    [catalog, gameProgressFor, learningStateFor, libraryPins],
+    [catalog, companyFrequency, gameProgressFor, learningStateFor, libraryPins],
   );
   const showGames = useMemo(
     () => dojoEnabled && filtered.items.some((item) => libraryGameFor(item) !== null),

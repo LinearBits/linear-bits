@@ -41,6 +41,8 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
+    # The edge drains for 80 s, then the Go server it stops drains for up to 95 s.
+    stop_grace_period: 180s
     ports:
       - '${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080'
     environment:
@@ -51,6 +53,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://${APP_DB_USER:-linear_pad_app}:${APP_DB_PASSWORD:-linear_pad_app_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
       OWNER_DATABASE_URL: ${OWNER_DATABASE_URL:-postgres://${POSTGRES_USER:-linear_pad}:${POSTGRES_PASSWORD:-linear_pad_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
       RLS_BYPASS_DATABASE_URL: ${RLS_BYPASS_DATABASE_URL:-postgres://${RLS_BYPASS_DB_USER:-linear_pad_rls_bypass}:${RLS_BYPASS_DB_PASSWORD:-linear_pad_rls_bypass_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
+      # Optional ERP apps a shop owner may turn on; empty allows none.
+      TENANT_TOGGLEABLE_PLUGINS: ${TENANT_TOGGLEABLE_PLUGINS:-}
       PUBLIC_CANONICAL_ORIGIN: ${PUBLIC_CANONICAL_ORIGIN:-http://localhost:${APP_PORT:-8080}}
       APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
       API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:${APP_PORT:-8080}}

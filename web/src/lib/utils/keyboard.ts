@@ -81,3 +81,7 @@ export function shortcutHint(key: string): string {
   const modifier = primaryModifierLabel();
   return modifier === '⌘' ? `⌘${key}` : `${modifier}+${key}`;
 }
+
+export function altShortcutHint(key: string): string {
+  return primaryModifierLabel() === '⌘' ? `⌥${key}` : `Alt+${key}`;
+}

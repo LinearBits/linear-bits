@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoError, playDojoFanfare, playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -53,8 +51,7 @@ export function SignalGameProvider({
   gameId = SIGNAL_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<SignalLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -63,11 +60,8 @@ export function SignalGameProvider({
     setMessage,
     setError,
     complete,
-    setShowIntro,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
     triggerShake,
   } = shell;
 
@@ -98,11 +92,6 @@ export function SignalGameProvider({
     setState(createState(level));
     setFlash(null);
   }, [level, resetShell, setFlash, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   /**
    * A wrong action is a mistake: it still costs an action, per the dojo rules.
@@ -188,27 +177,16 @@ export function SignalGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      let handled = true;
-      if (/^[1-9]$/.test(key)) {
-        const digit = Number(key);
-        if (getNode(level, digit)) pressNode(digit);
-        else handled = false;
-      } else if (key === 'r' || key === 'Escape') {
-        resetLevel();
-      } else if (key === '[' || key === ']') {
-        stepLevel(key === '[' ? -1 : 1);
-      } else {
-        handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, level, pressNode, resetLevel, setShowIntro, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    if (/^[1-9]$/.test(key)) {
+      const digit = Number(key);
+      if (getNode(level, digit)) pressNode(digit);
+      else return false;
+    } else {
+      return false;
+    }
+    return true;
+  });
 
   const path = useMemo(
     () => (complete ? shortestPath(level, state) : []),
@@ -219,20 +197,19 @@ export function SignalGameProvider({
     [complete, level, state],
   );
 
-  const value = useMemo<SignalGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      flash,
-      path,
-      pathEdges,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, flash, path, pathEdges, resetLevel, handleKey],
+  return (
+    <SignalGame.Provider
+      value={{
+        ...shell,
+        state,
+        flash,
+        path,
+        pathEdges,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </SignalGame.Provider>
   );
-
-  return <SignalGame.Provider value={value}>{children}</SignalGame.Provider>;
 }

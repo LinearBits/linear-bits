@@ -10,7 +10,8 @@ import { CalendlyPage } from './CalendlyPage';
 /**
  * `/calendly`: the scheduler is part of Jobs mode, so viewers Jobs is open to
  * are handed to `/jobs/pipeline/scheduler` with the same tab or booking.
- * Everyone else keeps the standalone page.
+ * Everyone else keeps the standalone page, and so does the Collaboration dialog
+ * (`embedded`): handing off from there would leave its Scheduling tab blank.
  */
 export function CalendlyRoute({ embedded = false }: { embedded?: boolean } = {}) {
   const gate = useFeatureGate();
@@ -19,7 +20,7 @@ export function CalendlyRoute({ embedded = false }: { embedded?: boolean } = {})
   const deciding = useAuthOptional()?.loading ?? false;
   const jobsOpen = useJobsAccess() && gate(ROUTE_FLAG_GATES.jobs.keys);
   const { navigateToAppUrl } = useWorkspaceNavigation();
-  const handOff = !deciding && jobsOpen;
+  const handOff = !embedded && !deciding && jobsOpen;
 
   useEffect(() => {
     if (!handOff) return;

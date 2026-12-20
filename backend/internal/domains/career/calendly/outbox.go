@@ -508,6 +508,7 @@ func (h *Handler) dispatchBookingEffect(ctx context.Context, effect bookingEffec
 				EventTypeID:        bk.EventTypeID,
 				Action:             action,
 				InterviewSessionID: bk.InterviewSessionID,
+				ChangeID:           ev.IdempotencyKey,
 			}
 			if et.OwnerProfileID != "" {
 				domainevents.Publish(h.events, domainevents.BookingChanged, et.OwnerProfileID, payload)

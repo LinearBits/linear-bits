@@ -67,8 +67,8 @@ const (
 
 // Plan copy for the DB-outage catalog, kept as constants for parity checks.
 const (
-	freePlanDescription    = "The full learning library, reference solutions in every language, Memory Rooms, Doodles, Code Insights, Similarity, and practice saved in this browser, with a daily taste of hosted runs and debug traces, one scheduling link, and one live Canvas board."
-	proPlanDescription     = "Your progress, notes, drafts, and plans saved to your account on every device, plus hosted code runs, verified submissions, and debug traces, AI coaching and solution review, more live Canvas boards, guests, and scheduling links, and managed AI Apply."
+	freePlanDescription    = "The full learning library, Python reference solutions, Memory Rooms, Doodles, Code Insights, Similarity, the Free Practice Plan, Junior company playbooks, and practice saved in this browser, with a daily taste of hosted runs, one scheduling link, and one live Canvas board."
+	proPlanDescription     = "Your progress, notes, drafts, and plans saved to your account on every device, plus Go, Java, and TypeScript solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply."
 	starterPlanDescription = "Legacy Starter with hosted execution and live collaboration allowances."
 )
 
@@ -88,11 +88,11 @@ type Plan struct {
 // Catalog() (in plan_catalog.go) prefers the DB-backed cache.
 //
 // The descriptions are pinned BYTE-IDENTICAL in three places — the owning
-// migration 20261122070000_saved_learning_requires_pro, this list, and
+// migration 20261220033129_pro_gate_six_features, this list, and
 // linear-learn's FALLBACK_PLANS. A DB outage is exactly when a
 // visitor is most likely to be reading a plan card and nothing is watching, so
 // drift here quietly advertises a product we no longer sell.
-// TestDefaultCatalogMirrorsHostedProMigration is the guard.
+// TestDefaultCatalogMirrorsOpenLibraryMigration is the guard.
 //
 // Only the month price lives here — this list has no cycle rows, so migration
 // 179's weekly and yearly cycles are not sold while the DB catalog is
@@ -110,17 +110,11 @@ func defaultCatalog() []Plan {
 			Features: []string{
 				FeatureCanvas,
 				FeatureLearn,
-				FeatureGames,
 				FeatureDojo,
-				FeaturePlans,
 				FeaturePremiumContent,
 				FeatureScheduling,
 				FeatureMemorization,
-				FeatureExtraSolutions,
 				FeatureProblemScenes,
-				FeatureDebugTrace,
-				FeatureTimedAssessments,
-				FeaturePrintablePacks,
 				FeatureResumes,
 				FeatureJobs,
 			},
@@ -134,18 +128,12 @@ func defaultCatalog() []Plan {
 			Features: []string{
 				FeatureCanvas,
 				FeatureLearn,
-				FeatureGames,
 				FeatureDojo,
-				FeaturePlans,
 				FeaturePremiumContent,
 				FeatureScheduling,
 				FeatureMemorization,
-				FeatureExtraSolutions,
 				FeaturePersonalization,
 				FeatureProblemScenes,
-				FeatureDebugTrace,
-				FeatureTimedAssessments,
-				FeaturePrintablePacks,
 				FeatureResumes,
 				FeatureJobs,
 				FeatureCodeExecution,

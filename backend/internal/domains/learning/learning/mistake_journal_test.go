@@ -284,8 +284,8 @@ func TestDailyStreakWithFreezesMathAndMonthlyAllowance(t *testing.T) {
 	if rec := freezeAt(t, mux, "2026-11-18"); rec.Code != http.StatusOK {
 		t.Fatalf("idempotent freeze status = %d: %s", rec.Code, rec.Body.String())
 	}
-	// Different date exceeds monthly cap of 1
-	if rec := freezeAt(t, mux, "2026-11-17"); rec.Code != http.StatusTooManyRequests {
+	// Another missed date exceeds the monthly cap of 1 (the 17th was studied)
+	if rec := freezeAt(t, mux, "2026-11-16"); rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("expected 429 when monthly tokens exhausted, got %d: %s", rec.Code, rec.Body.String())
 	}
 
@@ -311,7 +311,7 @@ func TestDailyStreakWithFreezesMathAndMonthlyAllowance(t *testing.T) {
 	if sum := summaryOf(t, list); sum.TokensAvailable != 0 {
 		t.Fatalf("summary after spending December's token = %+v", sum)
 	}
-	if rec := freezeAt(t, mux, "2026-11-29"); rec.Code != http.StatusTooManyRequests {
+	if rec := freezeAt(t, mux, "2026-11-26"); rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("second December freeze status = %d, want 429", rec.Code)
 	}
 }

@@ -371,3 +371,26 @@ test('an opt-out without a real reason fails', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a workspace package whose test script no lane runs fails', () => {
+  const pkg = (name, scripts) => JSON.stringify({ name, scripts });
+  const root = fixture({
+    Makefile: makefile(['$(NPM_ROOT) run test:packages']),
+    'package.json': JSON.stringify({
+      name: 'fixture-root',
+      workspaces: ['packages/*', 'extensions/*'],
+      scripts: { 'test:packages': 'npm test -w @x/alpha -w @x/beta' },
+    }),
+    'packages/alpha/package.json': pkg('@x/alpha', { test: 'vitest run' }),
+    'packages/beta/package.json': pkg('@x/beta', { test: 'vitest run' }),
+    'packages/untested/package.json': pkg('@x/untested', {}),
+    'extensions/gamma/package.json': pkg('@x/gamma', { test: 'vitest run' }),
+  });
+  try {
+    const result = auditTestLaneReachability({ root, optOuts: [] });
+    assert.deepEqual(result.unreachedPackages, ['extensions/gamma']);
+    assert.equal(result.ok, false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

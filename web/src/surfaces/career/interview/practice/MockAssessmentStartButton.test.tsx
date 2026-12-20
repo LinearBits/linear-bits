@@ -568,10 +568,8 @@ describe('MockAssessmentStartButton', () => {
 
     renderButton(['free-1']);
 
-    expect(screen.getByRole('button', { name: /Sign in free/ })).toBeTruthy();
-    expect(
-      screen.getByText(/minute mock with one clock\. Sign in free to start it\./),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByText(/minute mock with one clock\. It comes with Pro\./)).toBeTruthy();
     expect(screen.queryByRole('note')).toBeNull();
   });
 
@@ -591,9 +589,9 @@ describe('MockAssessmentStartButton', () => {
     );
 
     expect(
-      screen.getByText(/minute mock with one clock\. Sign in free to start it\./).className,
+      screen.getByText(/minute mock with one clock\. It comes with Pro\./).className,
     ).toContain('sr-only');
-    expect(screen.getByRole('button', { name: /Sign in free/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
   });
 
   it('keeps the entitled mock control compact without a visible blurb', async () => {

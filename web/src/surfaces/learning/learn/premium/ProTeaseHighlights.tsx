@@ -13,8 +13,8 @@ type TeaseTile = {
 };
 
 /**
- * Only what Pro actually adds. Memory Rooms, every solution language and
- * study packs are free, so a tile selling them would mislead.
+ * Only what Pro actually adds. Regular Memory Rooms, Python solutions, the
+ * Free Practice Plan, and Junior company playbooks stay free.
  */
 const TEASE_TILES: TeaseTile[] = [
   {

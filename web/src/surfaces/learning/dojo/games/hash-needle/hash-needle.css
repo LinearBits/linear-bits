@@ -47,7 +47,6 @@
 .needle-board__pill--match {
   border-color: var(--needle-green);
   color: var(--needle-green);
-  box-shadow: 0 0 12px rgba(74, 222, 128, 0.25);
 }
 
 .needle-board__tape {
@@ -87,7 +86,6 @@
 .needle-board__char--matched {
   border-color: var(--needle-green);
   background: color-mix(in srgb, var(--needle-green) 20%, var(--surface-2));
-  box-shadow: 0 0 16px rgba(74, 222, 128, 0.35);
 }
 
 .needle-board__letter {

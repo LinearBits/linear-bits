@@ -456,30 +456,7 @@ func (h *Handler) requireCodeExecution(w http.ResponseWriter, r *http.Request, a
 	}
 
 	if action == "debug" {
-		allowance, allowed, known, err := h.engine.SpendAllowance(r.Context(), tokenResolveOptions(p),
-			entitlementkit.MeterDebugTraces, 1, reasonDebugTrace, "debug:"+nonce, time.Now())
-		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "debug allowance unavailable")
-			return RunQuota{}, nil, false
-		}
-		if known && (allowance.Unlimited || allowed) {
-			return RunQuota{
-				Unlimited: true,
-				ChargedAt: allowance.ChargedAt,
-				Replayed:  allowance.Replayed,
-			}, p, true
-		}
-		if known && (allowance.Limit > 0 || code == 0) {
-			body := entitlementkit.LimitReachedBody(h.engine, allowance, entitlementkit.FlagCodeExecution)
-			body["action"] = action
-			httputil.WriteJSON(w, http.StatusPaymentRequired, body)
-			return RunQuota{}, nil, false
-		}
-		if code == 0 {
-			return unlimited, p, true
-		}
-		h.writeProRequired(w, action)
-		return RunQuota{}, nil, false
+		return h.spendDebugTrace(w, r, p, nonce, code == 0)
 	}
 
 	h.writeProRequired(w, action)
@@ -618,22 +595,13 @@ func (h *Handler) handleRunQuota(w http.ResponseWriter, r *http.Request) {
 		quota.Unlimited = true
 	}
 	body := quota.body()
-	debugAllowed := code == 0
-	if debug, debugKnown, err := h.engine.AllowanceFor(r.Context(), tokenResolveOptions(p), entitlementkit.MeterDebugTraces, now); err == nil && debugKnown {
-		debugAllowed = debug.Unlimited || debug.Remaining > 0
-		if debug.Unlimited || debug.Limit > 0 {
-			body["debug"] = debug.Body()
-		}
-	} else if offered, offErr := h.engine.AllowanceOffered(r.Context(), tokenResolveOptions(p), entitlementkit.MeterDebugTraces); offErr == nil && offered {
-		debugAllowed = true
-	}
-	body["debug_allowed"] = debugAllowed
+	h.addDebugQuota(r.Context(), body, p, code == 0, now)
 	// The AI coach taster rides the same Free-allowance probe so the coach can
 	// offer itself without a second request. Unreadable reads as not offered:
 	// the coach's own route still decides. A release flag sits above the
 	// allowance: only an admin or an enabled customer can be offered AI Coach.
 	if ai, aiKnown, aiErr := h.engine.AllowanceFor(r.Context(), tokenResolveOptions(p), entitlementkit.MeterAIRequests, now); aiErr == nil && aiKnown &&
-		(ai.Unlimited || ai.Limit > 0) && featureflags.Enabled(r.Context(), h.flags, featureflags.AICoach) &&
+		(ai.Unlimited || ai.Limit > 0 || ai.Remaining > 0) && featureflags.Enabled(r.Context(), h.flags, featureflags.AICoach) &&
 		(p.IsAdminTier() || featureflags.Enabled(r.Context(), h.flags, featureflags.AICoachCustomers)) {
 		body["ai_allowed"] = ai.Unlimited || ai.Remaining > 0
 		body["ai"] = ai.Body()

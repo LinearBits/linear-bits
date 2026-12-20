@@ -1,14 +1,7 @@
 import type { ComponentType, Context, ReactNode } from 'react';
 
 export type ScribbleTone =
-  | 'pink'
-  | 'blue'
-  | 'orange'
-  | 'green'
-  | 'purple'
-  | 'teal'
-  | 'yellow'
-  | 'red';
+  'pink' | 'blue' | 'orange' | 'green' | 'purple' | 'teal' | 'yellow' | 'red';
 
 export interface ScribbleStep {
   id: string;

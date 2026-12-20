@@ -2,17 +2,40 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, Info, X } from 'lucide-react';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
+import { exactCompanyFrequency } from '@/content/companyFrequency';
 import { getInterviewCompany, getProblemCompanyEvidence } from '@/content/companyInterviews';
 import { cn } from '@/lib/utils/cn';
 import { createScrollMovementGuard } from '@/lib/utils/scrollDidMove';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
+import { useCompanyFrequency } from './useCompanyFrequency';
 import './company-interview-tags.css';
 
 type ProblemIdentity = Parameters<typeof getProblemCompanyEvidence>[0];
 type EvidenceGroup = ReturnType<typeof getProblemCompanyEvidence>[number];
 
-function CompanySources({ groups }: { groups: readonly EvidenceGroup[] }) {
+/** Dated reports first when the viewer's plan includes them, then the dataset. */
+function sourcesFor(
+  { company, evidence }: EvidenceGroup,
+  exact: ReturnType<typeof exactCompanyFrequency>,
+) {
+  const reports = exact?.reports.filter((report) => report.companyId === company.id) ?? [];
+  if (reports.length === 0) return evidence;
+  const retrievedAt = evidence[0]?.retrievedAt ?? '';
+  return [
+    ...reports.map((report) => ({ ...report, retrievedAt })),
+    ...evidence.filter((source) => source.kind === 'community-dataset'),
+  ];
+}
+
+function CompanySources({
+  problem,
+  groups,
+}: {
+  problem: ProblemIdentity;
+  groups: readonly EvidenceGroup[];
+}) {
   const [open, setOpen] = useState(false);
+  const exact = exactCompanyFrequency(useCompanyFrequency(open), problem);
   const [position, setPosition] = useState({ left: 12, top: 12 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -97,34 +120,39 @@ function CompanySources({ groups }: { groups: readonly EvidenceGroup[] }) {
               and date; they are not official confirmation or endorsement.
             </p>
             <ul className="company-sources__list">
-              {groups.map(({ company, evidence }) => (
-                <li key={company.id}>
-                  <div className="company-sources__company">
-                    <CompanyAvatar company={company} size="md" />
-                    <strong>{company.name}</strong>
-                    <span>Community reported</span>
-                  </div>
-                  <ul>
-                    {evidence.map((source) => (
-                      <li key={`${source.sourceId}-${source.url ?? source.label}`}>
-                        {source.url ? (
-                          <a href={source.url} target="_blank" rel="noopener noreferrer">
+              {groups.map((group) => {
+                const { company } = group;
+                return (
+                  <li key={company.id}>
+                    <div className="company-sources__company">
+                      <CompanyAvatar company={company} size="md" />
+                      <strong>{company.name}</strong>
+                      <span>Community reported</span>
+                    </div>
+                    <ul>
+                      {sourcesFor(group, exact).map((source) => (
+                        <li key={`${source.sourceId}-${source.label}`}>
+                          {'url' in source && source.url ? (
+                            <a href={source.url} target="_blank" rel="noopener noreferrer">
+                              <span>{source.label}</span>
+                              <ArrowUpRight aria-hidden="true" />
+                              <span className="sr-only"> (opens in a new tab)</span>
+                            </a>
+                          ) : (
                             <span>{source.label}</span>
-                            <ArrowUpRight aria-hidden="true" />
-                            <span className="sr-only"> (opens in a new tab)</span>
-                          </a>
-                        ) : (
-                          <span>{source.label}</span>
-                        )}
-                        <small>
-                          {source.reportedAt ? `Reported ${source.reportedAt} · ` : ''}
-                          Checked {source.retrievedAt}
-                        </small>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
+                          )}
+                          <small>
+                            {'reportedAt' in source && source.reportedAt
+                              ? `Reported ${source.reportedAt} · `
+                              : ''}
+                            Checked {source.retrievedAt}
+                          </small>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
             </ul>
           </div>,
           document.body,
@@ -215,7 +243,9 @@ export function CompanyInterviewTags({
           +{hidden.length}
         </span>
       )}
-      {interactive && groups.length > 0 && <CompanySources groups={groups} />}
+      {interactive && problem && groups.length > 0 && (
+        <CompanySources problem={problem} groups={groups} />
+      )}
     </span>
   );
 }

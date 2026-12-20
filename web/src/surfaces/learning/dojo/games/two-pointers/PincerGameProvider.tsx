@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoSwap } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -57,8 +55,7 @@ export function PincerGameProvider({
   gameId = PINCER_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<PincerLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -66,14 +63,9 @@ export function PincerGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<PincerState>(levelId, () => createState(level));
@@ -91,11 +83,6 @@ export function PincerGameProvider({
     setHistoryIndex(0);
     setFoundPair(false);
   }, [level, resetShell, setFoundPair, setHistory, setHistoryIndex, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const vals = level.values;
   const sum = sumAt(level, state);
@@ -233,110 +220,58 @@ export function PincerGameProvider({
     finishLevel(spent, 'The pointers met — no pair exists, and one pass proved it.');
   }, [failAction, finishLevel, level, setActions, setError, state, vals]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // While the intro card is up, Enter/Space activate its focused
+    // "Start level" button — never claimPair, which would burn an action.
+    switch (key) {
+      case 'l':
+        movePointer('l');
+        break;
+      case 'h':
+        movePointer('h');
+        break;
+      case 'ArrowLeft':
+      case 'u':
+        undo();
+        break;
+      case 'ArrowRight':
+        redo();
+        break;
+      case 'Enter':
+      case ' ':
+        claimPair();
+        break;
+      case 'x':
+        declareNoPair();
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      // While the intro card is up, Enter/Space activate its focused
-      // "Start level" button — never claimPair, which would burn an action.
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'l':
-          movePointer('l');
-          break;
-        case 'h':
-          movePointer('h');
-          break;
-        case 'ArrowLeft':
-        case 'u':
-          undo();
-          break;
-        case 'ArrowRight':
-          redo();
-          break;
-        case 'Enter':
-        case ' ':
-          claimPair();
-          break;
-        case 'x':
-          declareNoPair();
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [
-      claimPair,
-      complete,
-      declareNoPair,
-      handleCompleteKey,
-      movePointer,
-      redo,
-      resetLevel,
-      setShowIntro,
-      showIntro,
-      stepLevel,
-      undo,
-    ],
+  return (
+    <PincerGame.Provider
+      value={{
+        ...shell,
+        state,
+        sum,
+        crossed: met,
+        foundPair,
+        history,
+        historyIndex,
+        canUndo: historyIndex > 0,
+        canRedo: historyIndex < history.length - 1,
+        undo,
+        redo,
+        movePointer,
+        claimPair,
+        declareNoPair,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </PincerGame.Provider>
   );
-
-  const value = useMemo<PincerGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      sum,
-      crossed: met,
-      foundPair,
-      history,
-      historyIndex,
-      canUndo: historyIndex > 0,
-      canRedo: historyIndex < history.length - 1,
-      undo,
-      redo,
-      movePointer,
-      claimPair,
-      declareNoPair,
-      resetLevel,
-      handleKey,
-    }),
-    [
-      shell,
-      levelSet,
-      gameId,
-      state,
-      sum,
-      met,
-      foundPair,
-      history,
-      historyIndex,
-      undo,
-      redo,
-      movePointer,
-      claimPair,
-      declareNoPair,
-      resetLevel,
-      handleKey,
-    ],
-  );
-
-  return <PincerGame.Provider value={value}>{children}</PincerGame.Provider>;
 }

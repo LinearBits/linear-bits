@@ -84,7 +84,7 @@ export function PracticeLockedNotice({
           ? `${drill} is part of ${planLabel}`
           : `${drill} — token balance could not be read`;
   const lede = guest
-    ? 'Every problem, reference solution, Doodle, and Memory Room is free with an account, and Easy problems open without signing in. A free account also keeps your bookmarks and tags.'
+    ? 'Every problem, Python reference solution, Doodle, and Memory Room is free with an account, and Easy problems open without signing in. A free account also keeps your bookmarks and tags.'
     : spendable
       ? `The unlock covers the whole problem for the rest of this token period. You have ${tokenCount(offer.balance)} left.`
       : planUnread

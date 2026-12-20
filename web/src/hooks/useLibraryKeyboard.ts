@@ -160,7 +160,8 @@ export function useLibraryKeyboard(
           return;
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // On `document`, so a row's own `g` is claimed before the sidebar's `g` chords on `window`.
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [rootRef]);
 }

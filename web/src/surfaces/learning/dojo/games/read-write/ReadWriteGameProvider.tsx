@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -59,8 +57,7 @@ export function ReadWriteGameProvider({
   gameId = COMPACT_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<CompactLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -68,14 +65,9 @@ export function ReadWriteGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<CompactState>(levelId, () => createState(level));
@@ -86,11 +78,6 @@ export function ReadWriteGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: CompactMove) => {
@@ -197,63 +184,41 @@ export function ReadWriteGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'k':
+        step({ kind: 'keep' });
+        break;
+      case 's':
+        step({ kind: 'skip' });
+        break;
+      case 'z':
+        step({ kind: 'fill' });
+        break;
+      case 'Enter':
+      case ' ':
+        step({ kind: 'return' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'k':
-          step({ kind: 'keep' });
-          break;
-        case 's':
-          step({ kind: 'skip' });
-          break;
-        case 'z':
-          step({ kind: 'fill' });
-          break;
-        case 'Enter':
-        case ' ':
-          step({ kind: 'return' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <ReadWriteGame.Provider
+      value={{
+        ...shell,
+        state,
+        phase: phaseOf(level, state),
+        start,
+        keepers,
+        writes: state.w - start,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </ReadWriteGame.Provider>
   );
-
-  const value = useMemo<ReadWriteGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      phase: phaseOf(level, state),
-      start,
-      keepers,
-      writes: state.w - start,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, start, keepers, resetLevel, handleKey],
-  );
-
-  return <ReadWriteGame.Provider value={value}>{children}</ReadWriteGame.Provider>;
 }

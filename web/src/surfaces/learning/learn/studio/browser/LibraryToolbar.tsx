@@ -1,18 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  ArrowDownNarrowWide,
-  ArrowUpNarrowWide,
-  ArrowUpDown,
-  Eye,
-  EyeOff,
-  Keyboard,
-  ListTree,
-  Rows2,
-  Rows3,
-  Shuffle,
-  Sparkles,
-  Table2,
+  EyeIcon,
+  EyeOffIcon,
+  KeyboardIcon,
+  ListTreeIcon,
+  Rows2Icon,
+  Rows3Icon,
+  ShuffleIcon,
+  SparklesIcon,
+  Table2Icon,
 } from 'lucide-react';
+import { SortDropdown } from '@linearbits/design/ui/SortDropdown';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { canOpenAdminConsole } from '@/lib/adminAccess';
@@ -63,7 +61,7 @@ function ShortcutLegend() {
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        <Keyboard className="h-3.5 w-3.5" aria-hidden />
+        <KeyboardIcon className="h-3.5 w-3.5" aria-hidden />
       </button>
       {open ? (
         <div id={panelId} className="studio-library-keys__panel" data-testid="library-shortcuts">
@@ -111,43 +109,21 @@ function LibrarySortMenu({
   compact: boolean;
 }) {
   const keys = LIBRARY_SORT_KEYS.filter((key) => key !== 'game' || showGames);
-  const descending = sort.dir === 'desc';
-  const DirIcon = descending ? ArrowDownNarrowWide : ArrowUpNarrowWide;
   return (
-    <div className="studio-library-sort">
-      <label className="studio-library-tools__btn studio-library-sort__field">
-        <ArrowUpDown className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        {compact ? null : <span className="studio-library-sort__label">Sort</span>}
-        <select
-          className="studio-library-sort__select"
-          aria-label="Sort library"
-          value={sort.key}
-          onChange={(event) =>
-            onSortChange({ key: event.target.value as LibrarySortKey, dir: 'asc' })
-          }
-        >
-          {keys.map((key) => (
-            <option key={key} value={key}>
-              {LIBRARY_SORT_LABEL[key]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Tooltip
-        label={descending ? 'Reversed — click for normal order' : 'Reverse this order'}
-        side="left"
-      >
-        <button
-          type="button"
-          className="studio-library-tools__btn studio-library-tools__btn--icon"
-          aria-label="Reverse sort order"
-          aria-pressed={descending}
-          onClick={() => onSortChange({ key: sort.key, dir: descending ? 'asc' : 'desc' })}
-        >
-          <DirIcon className="h-3.5 w-3.5" aria-hidden />
-        </button>
-      </Tooltip>
-    </div>
+    <SortDropdown
+      label="Sort library"
+      labelPrefix={compact ? '' : 'Sort:'}
+      options={keys.map((key) => ({ value: key, label: LIBRARY_SORT_LABEL[key] }))}
+      value={`${sort.key}_${sort.dir}`}
+      onChange={(next) => {
+        const split = next.lastIndexOf('_');
+        onSortChange({
+          key: next.slice(0, split) as LibrarySortKey,
+          dir: next.endsWith('_desc') ? 'desc' : 'asc',
+        });
+      }}
+      className="studio-library-sort"
+    />
   );
 }
 
@@ -186,7 +162,7 @@ export function LibraryToolbar({
   showGames?: boolean;
 }) {
   const comfortable = density === 'comfortable';
-  const DensityIcon = comfortable ? Rows2 : Rows3;
+  const DensityIcon = comfortable ? Rows2Icon : Rows3Icon;
   const grouped = viewMode === 'grouped';
   const auth = useAuthOptional();
   const isAdmin = canOpenAdminConsole(auth?.profile ?? null);
@@ -214,7 +190,7 @@ export function LibraryToolbar({
           disabled={!canPick}
           aria-label={compact ? `Pick a random ${pickNoun}` : undefined}
         >
-          <Shuffle className="h-3.5 w-3.5" aria-hidden />
+          <ShuffleIcon className="h-3.5 w-3.5" aria-hidden />
           {compact ? null : <span>Pick one</span>}
         </button>
       </Tooltip>
@@ -231,7 +207,7 @@ export function LibraryToolbar({
             aria-label={compact ? 'Memory rooms grid' : undefined}
             data-testid="admin-memory-rooms-grid-btn"
           >
-            <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden />
+            <SparklesIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
             {compact ? null : <span>Memory Rooms</span>}
           </a>
         </Tooltip>
@@ -254,9 +230,9 @@ export function LibraryToolbar({
             onClick={() => onViewModeChange(grouped ? 'flat' : 'grouped')}
           >
             {grouped ? (
-              <Table2 className="h-3.5 w-3.5" aria-hidden />
+              <Table2Icon className="h-3.5 w-3.5" aria-hidden />
             ) : (
-              <ListTree className="h-3.5 w-3.5" aria-hidden />
+              <ListTreeIcon className="h-3.5 w-3.5" aria-hidden />
             )}
             {compact ? null : <span>{grouped ? 'Table' : 'By topic'}</span>}
           </button>
@@ -284,9 +260,9 @@ export function LibraryToolbar({
             onClick={() => onBlindModeChange(!blindMode)}
           >
             {blindMode ? (
-              <EyeOff className="h-3.5 w-3.5" aria-hidden />
+              <EyeOffIcon className="h-3.5 w-3.5" aria-hidden />
             ) : (
-              <Eye className="h-3.5 w-3.5" aria-hidden />
+              <EyeIcon className="h-3.5 w-3.5" aria-hidden />
             )}
             {compact ? null : <span>{blindMode ? 'Blind on' : 'Blind'}</span>}
           </button>

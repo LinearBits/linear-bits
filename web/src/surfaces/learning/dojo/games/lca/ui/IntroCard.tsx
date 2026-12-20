@@ -27,11 +27,5 @@ export function IntroCard() {
     ? `Then walk each leg down from ${forked ? 'the fork' : 'it'} and seal it: the two legs add up to the distance.`
     : `The level ends the moment ${forked ? 'the fork is declared' : 'the root reports'} — there is no distance to measure.`;
 
-  return (
-    <DojoGameIntro
-      game={game}
-      keys={KEY_LEGEND}
-      detail={`${FOLD_LABEL[level.fold]}. ${noFork}${ending}`}
-    />
-  );
+  return <DojoGameIntro game={game} detail={`${FOLD_LABEL[level.fold]}. ${noFork}${ending}`} />;
 }

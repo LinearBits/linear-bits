@@ -142,8 +142,8 @@ test('waits for the real Dojo catalog instead of its nested loading fallback', (
 
 test('waits for meaningful Memory Rooms content instead of its outer route wrapper', () => {
   const contract = routePerformanceSurfaceContract('/learn/memory/rooms');
-  assert.equal(contract?.expectedSelector, '.memory-rooms-page');
-  assert.match(contract?.readySelector ?? '', /mroom-preview/);
+  assert.equal(contract?.expectedSelector, '[data-testid="memory-hub-page"]');
+  assert.match(contract?.readySelector ?? '', /memory-rooms-foyer/);
 
   const pending = {
     route: 'learn-memory',

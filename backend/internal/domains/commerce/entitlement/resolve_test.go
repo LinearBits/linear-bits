@@ -305,20 +305,26 @@ func TestMinPlanFor(t *testing.T) {
 		t.Fatalf("ai_resume => %s", got)
 	}
 	for _, flag := range []string{
-		entitlementkit.FlagMemorization, entitlementkit.FlagPrintablePacks,
-		entitlementkit.FlagTimedAssessments, entitlementkit.FlagScheduling,
+		entitlementkit.FlagMemorization, entitlementkit.FlagScheduling,
 		entitlementkit.FlagPremiumContent, entitlementkit.FlagProblemScenes,
-		entitlementkit.FlagExtraSolutions,
 	} {
 		if got := MinPlanFor(nil, flag); got != planFree {
 			t.Fatalf("fallback %s => %s, want free", flag, got)
 		}
 	}
 	for _, flag := range []string{
+		entitlementkit.FlagDebugTrace, entitlementkit.FlagExtraSolutions,
+		entitlementkit.FlagGames, entitlementkit.FlagPlans,
+		entitlementkit.FlagPrintablePacks, entitlementkit.FlagTimedAssessments,
 		entitlementkit.FlagVideoCreatives, entitlementkit.FlagPersonalization,
 		entitlementkit.FlagCompanyLoops, entitlementkit.FlagDepthRooms,
 	} {
-		if got := MinPlanFor(eng, flag); got != planPro {
+		// Pass nil for `plans` because the partial registry above explicitly grants it to starter.
+		e := eng
+		if flag == entitlementkit.FlagPlans {
+			e = nil
+		}
+		if got := MinPlanFor(e, flag); got != planPro {
 			t.Fatalf("fallback with partial registry %s => %s, want pro", flag, got)
 		}
 	}

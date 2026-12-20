@@ -8,8 +8,7 @@ export interface RunnableProgram {
 }
 
 export type RunnableProgramResult =
-  | { ok: true; program: RunnableProgram }
-  | { ok: false; error: string };
+  { ok: true; program: RunnableProgram } | { ok: false; error: string };
 
 export interface Callable {
   name: string;

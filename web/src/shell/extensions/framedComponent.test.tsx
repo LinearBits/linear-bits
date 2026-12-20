@@ -20,7 +20,6 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
     pages: [{ path: '', title: 'Contacts', load: async () => ({ default: () => null }) }],
   });
   return {
-    installedPluginPacks: [],
     inTreePlatformModules: [contacts],
     isInstalledPackActive: (id: string, isFlagEnabled: (key: string) => boolean) =>
       id === contacts.id && isFlagEnabled('ext_contacts_enabled'),

@@ -195,7 +195,7 @@ describe('AdmissionRoster guest allowance', () => {
       ok: false,
       status: 402,
       error: 'usage limit reached',
-      usageLimit: { key: 'board_guests', limit: 2, period: 'never' },
+      usageLimit: { key: 'board_guests', limit: 2, period: 'never', minPlan: 'pro' },
     });
     render(<AdmissionRoster />);
     await advance(0);

@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel, plural } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -56,8 +54,7 @@ export function ElementarySortsGameProvider({
   gameId = RIPPLE_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<RippleLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -65,14 +62,9 @@ export function ElementarySortsGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<RippleState>(levelId, () => createState(level));
@@ -82,11 +74,6 @@ export function ElementarySortsGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: RippleMove) => {
@@ -239,77 +226,55 @@ export function ElementarySortsGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // The arrows are undocumented aliases — they are in neither the dock nor
+    // the pad — so they are claimed only in the modes where they mean
+    // something. Claiming them everywhere would let an exploring learner
+    // spend an action on a refusal for a key nothing ever offered.
+    switch (key) {
+      case 'n':
+        step({ kind: 'advance' });
+        break;
+      case 'ArrowRight':
+        if (level.mode === 'insertion') return false;
+        else step({ kind: 'advance' });
+        break;
+      case 's':
+        step({ kind: 'swap' });
+        break;
+      case 'ArrowLeft':
+        if (level.mode === 'selection') return false;
+        else step({ kind: 'swap' });
+        break;
+      case 'm':
+        step({ kind: 'mark' });
+        break;
+      case 't':
+        step({ kind: 'take' });
+        break;
+      case 'p':
+      case 'Enter':
+      case ' ':
+        step({ kind: 'place' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      // The arrows are undocumented aliases — they are in neither the dock nor
-      // the pad — so they are claimed only in the modes where they mean
-      // something. Claiming them everywhere would let an exploring learner
-      // spend an action on a refusal for a key nothing ever offered.
-      let handled = true;
-      switch (key) {
-        case 'n':
-          step({ kind: 'advance' });
-          break;
-        case 'ArrowRight':
-          if (level.mode === 'insertion') handled = false;
-          else step({ kind: 'advance' });
-          break;
-        case 's':
-          step({ kind: 'swap' });
-          break;
-        case 'ArrowLeft':
-          if (level.mode === 'selection') handled = false;
-          else step({ kind: 'swap' });
-          break;
-        case 'm':
-          step({ kind: 'mark' });
-          break;
-        case 't':
-          step({ kind: 'take' });
-          break;
-        case 'p':
-        case 'Enter':
-        case ' ':
-          step({ kind: 'place' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, level.mode, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <RippleGame.Provider
+      value={{
+        ...shell,
+        state,
+        mode: level.mode,
+        inversions,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </RippleGame.Provider>
   );
-
-  const value = useMemo<RippleGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      mode: level.mode,
-      inversions,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, inversions, resetLevel, handleKey],
-  );
-
-  return <RippleGame.Provider value={value}>{children}</RippleGame.Provider>;
 }

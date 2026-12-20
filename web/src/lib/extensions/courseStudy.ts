@@ -6,7 +6,7 @@ import type {
   CourseStudyPart,
   CourseStudyParts,
 } from '@linearbits/sdk';
-import type { DiscoveredStudyKit } from '@/lib/_generated/discoveredPacks';
+import type { DiscoveredStudyKit } from '@/lib/_generated/discoveredStudyKits';
 import { buildAppUrl, pagePath } from '@/lib/navigation/appRoute';
 import { courseLanguage } from './languageCoursePacks';
 

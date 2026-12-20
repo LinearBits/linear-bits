@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { installedPluginPacks, packCourseNavigation } from '@/lib/extensions/installedPacks';
+import { installedPluginPacks, packCourseNavigation } from '@/lib/extensions/installedPackContent';
 import { languageCourseId } from '@/lib/extensions/languageCoursePacks';
 import { packCourseMoves, packItemAliases } from '@/lib/content/courseContinuity';
 import { DISCOVERED_PACK_CURRICULA } from '@/plugins/_generated/discoveredCurricula';

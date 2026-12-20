@@ -24,8 +24,8 @@ export const PRACTICE_TOUR: PageTour = {
       kicker: 'Companies',
       title: 'Pick a company to see its problems',
       body: [
-        'Open a reported interview problem directly, or create a plan for the whole set.',
-        'Open the playbook to see what to expect in each interview round.',
+        'With Pro, open a reported interview problem directly, or create a plan for the whole set.',
+        'Open the playbook to see what to expect in each interview round. Junior playbooks are free.',
       ],
     },
     {
@@ -35,7 +35,9 @@ export const PRACTICE_TOUR: PageTour = {
       side: 'bottom',
       kicker: 'Problem sets',
       title: 'Start with a ready-made set',
-      body: ['Try Free Practice or choose a curated set by topic, difficulty and estimated time.'],
+      body: [
+        'Free Practice is open to everyone. With Pro, choose a curated set by topic, difficulty and estimated time.',
+      ],
     },
     {
       id: 'practice-session',
@@ -45,7 +47,7 @@ export const PRACTICE_TOUR: PageTour = {
       kicker: 'Sessions',
       title: 'Build a session or resume a plan',
       body: [
-        'Choose how long to practice and which topics to focus on. You can also resume saved sessions or try a timed assessment.',
+        'Choose how long to practice and which topics to focus on. You can also resume saved sessions or try a timed assessment. Sessions and assessments come with Pro.',
       ],
       primaryLabel: 'Done',
     },

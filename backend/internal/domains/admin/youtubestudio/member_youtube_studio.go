@@ -166,7 +166,33 @@ func (s memberYouTubeDB) Delete(ctx context.Context, owner, id string, revision 
 	return nil
 }
 
+// memberStudioActor admits a member whose plan includes Video Creatives.
 func (h *Handler) memberStudioActor(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {
+	p, ok := h.memberStudioOwner(w, r)
+	if !ok {
+		return nil, false
+	}
+	code, msg := entitlementkit.Require(r.Context(), h.engine, entitlementkit.ResolveOptions{
+		ProfileID: p.ID, PlanID: p.PlanID, SubscriptionStatus: p.SubscriptionStatus,
+		CurrentPeriodEnd: p.CurrentPeriodEnd, IsAdmin: p.HasStaffEntitlements(),
+	}, entitlementkit.FlagVideoCreatives)
+	if code != 0 {
+		httputil.WriteErr(w, code, msg)
+		return nil, false
+	}
+	return p, true
+}
+
+// memberStudioDocumentActor lets a downgraded member read and delete what they
+// already saved; only writing needs the plan.
+func (h *Handler) memberStudioDocumentActor(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {
+	if r.Method == http.MethodGet || r.Method == http.MethodDelete {
+		return h.memberStudioOwner(w, r)
+	}
+	return h.memberStudioActor(w, r)
+}
+
+func (h *Handler) memberStudioOwner(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
 	w.Header().Add("Vary", "Cookie")
@@ -189,14 +215,6 @@ func (h *Handler) memberStudioActor(w http.ResponseWriter, r *http.Request) (*id
 	}
 	if auth, ok := h.auth.(interface{ IsImpersonating(context.Context) bool }); ok && auth.IsImpersonating(r.Context()) {
 		httputil.WriteErr(w, http.StatusForbidden, "studio is unavailable during impersonation")
-		return nil, false
-	}
-	code, msg = entitlementkit.Require(r.Context(), h.engine, entitlementkit.ResolveOptions{
-		ProfileID: p.ID, PlanID: p.PlanID, SubscriptionStatus: p.SubscriptionStatus,
-		CurrentPeriodEnd: p.CurrentPeriodEnd, IsAdmin: p.HasStaffEntitlements(),
-	}, entitlementkit.FlagVideoCreatives)
-	if code != 0 {
-		httputil.WriteErr(w, code, msg)
 		return nil, false
 	}
 	return p, true
@@ -239,7 +257,7 @@ func validMemberScript(id string, raw json.RawMessage) bool {
 }
 
 func (h *Handler) handleMemberYouTubeScripts(w http.ResponseWriter, r *http.Request) {
-	actor, ok := h.memberStudioActor(w, r)
+	actor, ok := h.memberStudioDocumentActor(w, r)
 	if !ok {
 		return
 	}
@@ -257,7 +275,7 @@ func (h *Handler) handleMemberYouTubeScripts(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Request) {
-	actor, ok := h.memberStudioActor(w, r)
+	actor, ok := h.memberStudioDocumentActor(w, r)
 	if !ok {
 		return
 	}

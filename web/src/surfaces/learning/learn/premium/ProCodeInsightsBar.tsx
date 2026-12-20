@@ -3,13 +3,7 @@ import { cn } from '@/lib/utils/cn';
 import { useProCodeInsights } from './useProCodeInsights';
 
 export type CodeInsightToolId =
-  | '3d_shape'
-  | 'line_notes'
-  | 'explain'
-  | 'type_along'
-  | 'concepts'
-  | 'echoes'
-  | 'patterns';
+  '3d_shape' | 'line_notes' | 'explain' | 'type_along' | 'concepts' | 'echoes' | 'patterns';
 
 const INSIGHT_TOOLS: ReadonlyArray<{ id: CodeInsightToolId; label: string }> = [
   { id: '3d_shape', label: '3D Shape' },

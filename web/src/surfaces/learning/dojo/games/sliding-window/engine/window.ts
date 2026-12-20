@@ -219,8 +219,7 @@ export function createState(level: WindowLevel): WindowState {
 }
 
 export type MoveResult =
-  | { ok: true; state: WindowState; improved: boolean }
-  | { ok: false; forced: ForcedMove };
+  { ok: true; state: WindowState; improved: boolean } | { ok: false; forced: ForcedMove };
 
 /** Apply a player move; anything other than forcedMove(state) is rejected. */
 export function applyMove(state: WindowState, move: WindowMove): MoveResult {

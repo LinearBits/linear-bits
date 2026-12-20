@@ -76,6 +76,8 @@ function makeController(overrides: Partial<CompanyLoopsController> = {}): Compan
     refetch: vi.fn(),
     hasProLoops: false,
     canSyncCloud: false,
+    saveStatus: 'device',
+    retrySave: vi.fn(async () => undefined),
     signedIn: false,
     progressFor: () => undefined,
     setTargetLevel: vi.fn(),
@@ -217,6 +219,7 @@ describe('Wave 2 CompanyLoopPlaybookView', () => {
       playbooks: [proPlaybook],
       hasProLoops: true,
       canSyncCloud: true,
+      saveStatus: 'saved',
       signedIn: true,
     });
     render(

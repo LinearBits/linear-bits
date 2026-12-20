@@ -1,13 +1,12 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
+import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoFanfare, playDojoMelody, playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -46,8 +45,7 @@ export function FloodGameProvider({
   gameId = FLOOD_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<FloodLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -55,35 +53,21 @@ export function FloodGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const parsed = useMemo(() => parseGrid(level.grid), [level]);
   const reference = useMemo(() => referenceDistances(parsed), [parsed]);
   const maxDist = useMemo(() => maxDistance(reference), [reference]);
 
-  const [state, setState] = useState<FloodState>(() => createState(parsed));
-
-  // Reset synchronously during render so no frame ever pairs the new level's
-  // grid with the previous level's state (a mismatch crashes FloodBoard).
-  const [renderedLevelId, setRenderedLevelId] = useState(levelId);
-  if (renderedLevelId !== levelId) {
-    setRenderedLevelId(levelId);
-    setState(createState(parsed));
-    resetShell();
-    setShowIntro(true);
-  }
+  const [state, setState] = useLevelScopedState<FloodState>(levelId, () => createState(parsed));
 
   const resetLevel = useCallback(() => {
     resetShell();
     setState(createState(parsed));
-  }, [parsed, resetShell]);
+  }, [parsed, resetShell, setState]);
 
   const pickFrontier = useCallback(
     (pos: number) => {
@@ -142,56 +126,38 @@ export function FloodGameProvider({
         );
       }
     },
-    [actions, failAction, finishLevel, parsed, setActions, setError, setMessage, state],
+    [actions, failAction, finishLevel, parsed, setActions, setError, setMessage, state, setState],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      let handled = true;
-      if (key >= '1' && key <= '9') {
-        pickFrontier(Number(key));
-      } else {
-        switch (key) {
-          case 'Enter':
-          case ' ':
-            pickFrontier(1);
-            break;
-          case 'r':
-          case 'Escape':
-            resetLevel();
-            break;
-          case '[':
-            stepLevel(-1);
-            break;
-          case ']':
-            stepLevel(1);
-            break;
-          default:
-            handled = false;
-        }
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    if (key >= '1' && key <= '9') {
+      pickFrontier(Number(key));
+    } else {
+      switch (key) {
+        case 'Enter':
+        case ' ':
+          pickFrontier(1);
+          break;
+        default:
+          return false;
       }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, pickFrontier, resetLevel, setShowIntro, stepLevel],
-  );
+    }
+    return true;
+  });
 
-  const value = useMemo<FloodGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      parsed,
-      reference,
-      maxDist,
-      state,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, parsed, reference, maxDist, state, resetLevel, handleKey],
+  return (
+    <FloodGame.Provider
+      value={{
+        ...shell,
+        parsed,
+        reference,
+        maxDist,
+        state,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </FloodGame.Provider>
   );
-
-  return <FloodGame.Provider value={value}>{children}</FloodGame.Provider>;
 }

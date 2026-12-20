@@ -43,6 +43,16 @@ export function buildAllSmokeRoutes({
     expectedAnyText: [title],
   });
 
+  // The landing shell renders its own <main> inside the app's route region.
+  const LANDING_SELECTOR = '[data-route="home"] main#main-content';
+
+  const landingRedirect = (path) => ({
+    id: path,
+    path,
+    expectedPath: 'home',
+    expectedSelector: LANDING_SELECTOR,
+  });
+
   const semanticRoute = (id, path, route, label) => ({
     id,
     path,
@@ -77,9 +87,11 @@ export function buildAllSmokeRoutes({
   });
 
   const allRoutes = [
-    semanticRoute('root', '', 'home', 'Home'),
+    { id: 'root', path: '', expectedSelector: LANDING_SELECTOR },
     {
-      ...semanticRoute('home', 'home', 'home', 'Home'),
+      id: 'home',
+      path: 'home',
+      expectedSelector: LANDING_SELECTOR,
       alternatePath: '/',
     },
     semanticRoute('about', 'about', 'about', 'About LinearBits'),
@@ -95,32 +107,17 @@ export function buildAllSmokeRoutes({
         }
       : semanticRoute('help-refund', 'help/refund', 'help', 'Help'),
     { id: 'extension-root', path: 'ext', expectedAnyText: ['Extensions Hub'] },
-    semanticRoute(
-      'why-you-forget',
-      'why-you-forget',
-      'why-you-forget',
-      'Why you forget solved problems',
-    ),
-    semanticRoute(
-      'spaced-repetition',
-      'spaced-repetition',
-      'spaced-repetition',
-      'Spaced repetition for coding interviews',
-    ),
-    semanticRoute(
-      'anki-vs-memory-room',
-      'anki-vs-memory-room',
-      'anki-vs-memory-room',
-      'Anki vs a memory room for DSA',
-    ),
+    landingRedirect('why-you-forget'),
+    landingRedirect('spaced-repetition'),
+    landingRedirect('anki-vs-memory-room'),
     selectorRoute('blindspot-test', 'learn/dojo/quiz', '.blindspot-container'),
     selectorRoute('company-prep', 'learn/plans?practiceView=companies', '.plans-hub'),
     selectorRoute('dojo-duel', 'learn/dojo/duel', '.duel-arena'),
     selectorRoute('embed-room', 'embed/room', '[data-testid="embed-room-container"]'),
     selectorRoute('streak-badge', 'streak-badge', '.lb-badge-tool-title'),
-    selectorRoute('why-you-blank', 'why-you-blank', '.lb-blank-title'),
+    landingRedirect('why-you-blank'),
     selectorRoute('code-to-pattern', 'learn/memory/code-to-pattern', '.lb-c2p-editor-header'),
-    selectorRoute('vs-coding-drills', 'vs-coding-drills', '.lb-compare-title'),
+    landingRedirect('vs-coding-drills'),
     selectorRoute(
       'discord-bot',
       'integrations/discord',
@@ -144,7 +141,7 @@ export function buildAllSmokeRoutes({
     {
       id: 'certifications',
       path: 'learn/certifications',
-      expectedAnyText: ['Claim a shareable DSA award.'],
+      expectedSelector: '[aria-label="Certification ladder"]',
     },
     {
       id: 'articles',
@@ -167,7 +164,7 @@ export function buildAllSmokeRoutes({
       ...featureGatedRoute(
         'memory-rooms',
         'learn/memory/rooms',
-        '[data-testid="memory-rooms-page"]',
+        '[data-testid="memory-rooms-foyer"]',
       ),
       expectedPath: 'learn/memory/rooms',
     },
@@ -183,13 +180,11 @@ export function buildAllSmokeRoutes({
         free: {
           expectedPath: 'learn/memory/rooms',
           expectedHashPrefix: '#p/',
-          expectedSelector: '[role="dialog"] h2',
-          expectedAnyText: ['Two Sum II'],
+          expectedSelector: '[data-view="room"] .mroom-page__study',
         },
         pro: {
           expectedPath: 'learn/memory/rooms#p/two-sum-sorted',
-          expectedSelector:
-            '[data-testid="memory-rooms-page"] [data-view="room"] .mroom-page__study',
+          expectedSelector: '[data-view="room"] .mroom-page__study',
         },
       }[smokeRole],
     },
@@ -207,7 +202,7 @@ export function buildAllSmokeRoutes({
     featureGatedRoute(
       'memory-recall-graphs',
       'learn/memory/recall/graphs',
-      '[data-testid="mind-maps-page"]',
+      '.mind-map-puzzle__core',
       mindMapsEnabled,
     ),
     {
@@ -223,7 +218,13 @@ export function buildAllSmokeRoutes({
       path: 'learn/studio?page=gallery',
       expectedSelector: '.studio-gallery-body',
     },
-    studioContentRoute('studio-lesson', 'learn/studio?item=backtracking-pruning', '.lesson-layout'),
+    {
+      ...studioContentRoute(
+        'studio-lesson',
+        'learn/studio?item=backtracking-pruning',
+        '.lesson-layout',
+      ),
+    },
     studioContentRoute(
       'studio-problem',
       'learn/studio?item=n-queens',
@@ -282,7 +283,15 @@ export function buildAllSmokeRoutes({
       path: 'profile',
       ...profileContentExpectation(smokeRole),
     },
-    semanticRoute('store', 'store', 'store', 'Pricing'),
+    {
+      ...semanticRoute('store', 'store', 'pricing', 'Pricing — plans & billing'),
+      expectedPath: 'pricing',
+    },
+    {
+      id: 'company',
+      path: 'company',
+      expectedSelector: '[data-route="company"] main#main-content',
+    },
     {
       id: 'subscribed',
       path: 'subscribed',
@@ -291,8 +300,8 @@ export function buildAllSmokeRoutes({
     {
       id: 'calendly',
       path: 'calendly',
-      expectedPath: 'jobs/pipeline/scheduler',
-      expectedSelector: '#scheduling-panel-events:not([hidden])',
+      expectedPath: 'interviews/scheduling',
+      expectedSelector: '[role="dialog"] #scheduling-panel-events:not([hidden])',
       expectedAnyText: authenticated
         ? ['New event type']
         : ['Publish booking links and auto-provision interview rooms'],
@@ -336,8 +345,7 @@ export function buildAllSmokeRoutes({
       // welcome dock (src/surfaces/account/onboarding/freeRoom.ts).
       id: 'onboarding',
       path: 'start',
-      expectedPath: 'learn/studio?item=prep-arrays-two-sum',
-      expectedSelector: '.wdock[role="dialog"]',
+      expectedSelector: '[role="radiogroup"][aria-label="Learning goal"]',
     },
     {
       id: 'experiments',
@@ -518,8 +526,14 @@ export function buildAllSmokeRoutes({
     },
     legalRoute('legal-terms', 'terms', 'Terms of service'),
     legalRoute('legal-privacy', 'privacy', 'Privacy policy'),
-    legalRoute('legal-terms-alias', 'pages/terms', 'Terms of service'),
-    legalRoute('legal-privacy-alias', 'pages/privacy', 'Privacy policy'),
+    {
+      ...legalRoute('legal-terms-alias', 'pages/terms', 'Terms of service'),
+      expectedPath: 'terms',
+    },
+    {
+      ...legalRoute('legal-privacy-alias', 'pages/privacy', 'Privacy policy'),
+      expectedPath: 'privacy',
+    },
     legalRoute('legal-refunds', 'pages/refunds', 'Refund and cancellation policy'),
     legalRoute('legal-cookies', 'pages/cookies', 'Cookie policy'),
     legalRoute('legal-subprocessors', 'pages/subprocessors', 'Sub-processors'),

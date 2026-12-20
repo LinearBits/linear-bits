@@ -1,7 +1,8 @@
 import { CheckCircle2, CircleSlash, ShieldCheck } from 'lucide-react';
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
 import { CORE_MODULES, type CoreModuleSpec } from '@/lib/extensions/coreModules';
-import { installedPluginPacks, inTreePlatformModules } from '@/lib/extensions/installedPacks';
+import { installedPluginPacks } from '@/lib/extensions/installedPackContent';
+import { inTreePlatformModules } from '@/lib/extensions/installedPacks';
 import { isFeatureFlagEnabled } from '@/lib/featureFlags';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { GuardedLink } from '@admin/shell/navigationGuard';

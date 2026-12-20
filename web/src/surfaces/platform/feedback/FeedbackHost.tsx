@@ -30,8 +30,12 @@ export function FeedbackHost() {
   const email = profile?.email?.trim();
   const displayName = profile?.display_name?.trim();
   const operator = isFeedbackOperator(profile);
+  // ERP screens keep their primary action (a till's Take payment) in that corner.
   const triggerHidden =
-    route === 'learn-memory' || route === 'dojo' || (route === 'workspace' && problemFocused);
+    route === 'erp' ||
+    route === 'learn-memory' ||
+    route === 'dojo' ||
+    (route === 'workspace' && problemFocused);
   const triggerCompact = COMPACT_TRIGGER_ROUTES.has(route);
 
   const extraContext = useMemo(() => {

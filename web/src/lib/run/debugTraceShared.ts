@@ -20,8 +20,7 @@ interface DebugInstrumentation {
 }
 
 export type DebugInstrumentResult =
-  | { ok: true; instrumented: DebugInstrumentation }
-  | { ok: false; error: string };
+  { ok: true; instrumented: DebugInstrumentation } | { ok: false; error: string };
 
 /** Runtime cap on recorded steps — keeps hot loops from flooding stdout. */
 export const DEBUG_STEP_CAP = 400;

@@ -8,20 +8,19 @@ import {
 import { useLockedAccessPrompt } from '@/surfaces/learning/learn/premium/useLockedAccessPrompt';
 
 /**
- * Solutions in every language are free (migration 464 put `extra_solutions`
- * on every plan), so a withheld port is a server answer for a viewer the plan
- * read has not covered yet — usually a guest. The ask names the account, or
- * whichever plan the catalog says holds the ports, never a hard-coded Pro.
+ * Python solutions are free; the Go, Java and TypeScript ports need
+ * `extra_solutions` (Pro since 20261220033129_pro_gate_six_features.sql). The ask
+ * names whichever plan the catalog says holds the ports, never a hard-coded Pro.
  */
 export function useProSolutionLanguageAccess() {
-  const { allowed, resolved, minPlan } = usePremiumFeature(EXTRA_SOLUTIONS);
+  const { allowed, resolved, minPlan, sessionExpired } = usePremiumFeature(EXTRA_SOLUTIONS);
   const { offer, promptLockedAccess } = useLockedAccessPrompt();
   const planName = planDisplayName(minPlan);
 
   const requestAccess = (label: string): boolean => {
     if (allowed) return true;
     if (!resolved) return false;
-    const signIn = offer.ask === 'sign-in';
+    const signIn = offer.ask === 'sign-in' && (minPlan === 'free' || sessionExpired);
     promptLockedAccess({
       reason: signIn ? 'sign-in' : 'plan',
       feature: `${label} solutions and animation`,

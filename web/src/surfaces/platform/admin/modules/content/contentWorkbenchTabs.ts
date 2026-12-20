@@ -23,13 +23,7 @@ import type { AdminInfo } from '@admin/shell/InfoPopover';
  */
 
 export type ContentPageTab =
-  | 'catalog'
-  | 'courses'
-  | 'structure'
-  | 'memory'
-  | 'quality'
-  | 'access'
-  | 'plans';
+  'catalog' | 'courses' | 'structure' | 'memory' | 'quality' | 'access' | 'plans';
 export type MemoryTab = 'scenes' | 'rooms' | 'language' | 'articles';
 export type QualityTab = 'health' | 'coaching' | 'qa';
 export type AccessTab = 'paywalls' | 'rules' | 'set' | 'picker';

@@ -2,6 +2,11 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  addToIdeaBoard,
+  IDEA_BOARD_INBOX_KEY,
+  takeIdeaBoardInbox,
+} from '@/lib/navigation/ideaBoardInbox';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { getDojoProgressStore } from '@/store/dojo/dojoProgress';
 import {
@@ -259,6 +264,19 @@ describe('accountCleanupGate', () => {
     expect(sessionStorage.getItem(STORAGE_KEYS.APP_TABS)).toBeNull();
   });
 
+  it('drops cards still waiting for an Ideas board, and never sets them aside', () => {
+    addToIdeaBoard({ kind: 'problem', id: 'two-sum' }, { open: false });
+    sessionStorage.setItem(STORAGE_KEYS.PENDING_CANVAS_ADDITION, '{"kind":"problem","id":"a"}');
+    localStorage.setItem(STORAGE_KEYS.LOCAL_LEARNING_OWNER, 'free-1');
+    expect(localStorage.getItem(IDEA_BOARD_INBOX_KEY)).not.toBeNull();
+
+    requestAccountCleanup({ accountId: 'free-1' });
+
+    expect(takeIdeaBoardInbox()).toEqual([]);
+    expect(localStorage.getItem(vaulted('free-1', IDEA_BOARD_INBOX_KEY))).toBeNull();
+    expect(sessionStorage.getItem(STORAGE_KEYS.PENDING_CANVAS_ADDITION)).toBeNull();
+  });
+
   it('sets a Free account’s tagged learning data aside when no sync module is loaded', () => {
     // The same outcome as the sync module's own Free sign-out: progress and
     // notes leave the shared keys for the account's vault, so the next guest
@@ -314,6 +332,58 @@ describe('accountCleanupGate', () => {
     clearAccountOnlyBrowserState('profile-2');
 
     expect(localStorage.getItem(key)).toBe('{"two-sum":"mine"}');
+  });
+
+  describe('Tech Hub and company loop device copies', () => {
+    const keys = ['linear-pad:tech-prep:v1:', 'linear-pad:company-loops:v1:'];
+
+    it('sets each copy aside under the account it names and brings it back', () => {
+      for (const prefix of keys) {
+        localStorage.setItem(`${prefix}account:profile-1`, 'mine');
+        localStorage.setItem(`${prefix}account:profile-2`, 'theirs');
+      }
+
+      requestAccountCleanup({ accountId: 'profile-1' });
+
+      for (const prefix of keys) {
+        expect(localStorage.getItem(`${prefix}account:profile-1`)).toBeNull();
+        expect(localStorage.getItem(`${prefix}account:profile-2`)).toBeNull();
+        expect(localStorage.getItem(vaulted('profile-2', `${prefix}account:profile-2`))).toBe(
+          'theirs',
+        );
+        expect(localStorage.getItem(vaulted('profile-1', `${prefix}account:profile-2`))).toBeNull();
+      }
+      expect(restoreAccountLearningState('profile-1')).toBe(true);
+      for (const prefix of keys) {
+        expect(localStorage.getItem(`${prefix}account:profile-1`)).toBe('mine');
+        expect(localStorage.getItem(`${prefix}account:profile-2`)).toBeNull();
+      }
+    });
+
+    it('keeps an unmerged guest copy with the account that signed in over it', () => {
+      const key = `${keys[0]}guest`;
+      localStorage.setItem(key, 'guest work');
+
+      requestAccountCleanup({ accountId: 'profile-1' });
+
+      expect(localStorage.getItem(key)).toBeNull();
+      expect(restoreAccountLearningState('profile-2')).toBe(false);
+      expect(restoreAccountLearningState('profile-1')).toBe(true);
+      expect(localStorage.getItem(key)).toBe('guest work');
+    });
+
+    it('prunes them after 90 days unused and erases them with the account', () => {
+      const key = `${keys[0]}account:profile-1`;
+      localStorage.setItem(key, 'mine');
+      stashAccountLearningState('profile-1');
+      pruneAccountVaults(Date.now() + ACCOUNT_VAULT_TTL_MS + 60_000);
+      expect(localStorage.getItem(vaulted('profile-1', key))).toBeNull();
+
+      localStorage.setItem(key, 'mine');
+      requestAccountCleanup({ accountId: 'profile-1' });
+      eraseAccountVault('profile-1');
+      expect(Object.keys(localStorage).filter((name) => name.includes('profile-1'))).toEqual([]);
+    });
   });
 
   it('erases one account’s vault and its stamp, leaving the others', () => {

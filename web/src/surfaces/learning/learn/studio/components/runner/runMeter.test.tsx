@@ -139,12 +139,13 @@ describe('useRunMeter', () => {
 
     expect(result.current.allowRun('debug_trace', 'go')).toBe(false);
     expect(debugPlan.prompt).toHaveBeenCalledTimes(1);
-    expect(result.current.allowRun('debug_trace', 'javascript')).toBe(true);
-    expect(runAccess.requestDebug).not.toHaveBeenCalled();
+    expect(result.current.allowRun('debug_trace', 'javascript')).toBe(false);
+    expect(debugPlan.prompt).toHaveBeenCalledTimes(2);
     expect(runAccess.requestDebug).not.toHaveBeenCalled();
     // Runs are not the debug entitlement.
     expect(result.current.allowRun('code_run', 'go')).toBe(true);
-    expect(debugPlan.prompt).toHaveBeenCalledTimes(1);
+    expect(result.current.allowRun('code_run', 'javascript')).toBe(true);
+    expect(debugPlan.prompt).toHaveBeenCalledTimes(2);
   });
 
   afterEach(() => {

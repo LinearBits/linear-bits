@@ -431,7 +431,7 @@ func lowerFirst(s string) string {
 // entry is unknown.
 func (s *catalogSnapshot) skillName(id string) string {
 	if s != nil {
-		if sk := s.byID[id]; sk != nil && sk.Name != "" {
+		if sk := s.full.byID[id]; sk != nil && sk.Name != "" {
 			return sk.Name
 		}
 	}

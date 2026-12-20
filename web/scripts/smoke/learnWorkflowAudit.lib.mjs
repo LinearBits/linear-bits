@@ -58,11 +58,12 @@ export const ADMIN_WORKFLOW_MODULES = Object.freeze([
     id: 'jobs',
     path: 'jobs',
     title: 'Jobs',
-    readPath: '/api/jobs/admin/source-stats',
+    readPath: '/api/jobs/admin/kpis',
     mutation: {
       mode: 'read_only',
-      coverage: 'source yields, ingest settings, and board source reads',
-      reason: 'Source and board writes change live polling policy, so the audit only reads.',
+      coverage: 'pipeline numbers, AI Apply pacing, outbox, and extension token reads',
+      reason:
+        'Pacing, retry, and revoke writes act on live job applications, so the audit only reads.',
       auditResources: [],
     },
   },

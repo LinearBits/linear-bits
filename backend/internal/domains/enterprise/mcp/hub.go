@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
@@ -61,6 +62,7 @@ type mcpStore interface {
 	GetExternalServer(ctx context.Context, profileID, serverID string) (*externalServerWithSecret, error)
 	ListEnabledCoachServers(ctx context.Context, profileID string) ([]externalServerWithSecret, error)
 	UpdateExternalServer(ctx context.Context, profileID, serverID string, name, endpointURL, authType *string, secretEnc []byte, secretHint *string, clearSecret bool, enabled, allowInCoach *bool) (bool, error)
+	RecordExternalServerError(ctx context.Context, profileID, serverID, errMsg string) error
 	UpdateExternalServerCache(ctx context.Context, profileID, serverID string, tools, resources, prompts, serverInfo json.RawMessage, status, errMsg string) error
 	DeleteExternalServer(ctx context.Context, profileID, serverID string) (bool, error)
 	InsertAuditLog(ctx context.Context, profileID string, entry AuditEntry) error
@@ -202,6 +204,20 @@ func (s *Service) CreateExternalServer(ctx context.Context, profileID, name, end
 	return created, nil
 }
 
+// recordSyncFailure stores why a sync failed and returns the server as it now
+// reads. The failure is often ctx's own deadline, so the write outlives it.
+func (s *Service) recordSyncFailure(ctx context.Context, profileID string, rec *externalServerWithSecret, cause error) *ExternalServer {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := s.store.RecordExternalServerError(ctx, profileID, rec.ID, clampRunes(cause.Error(), 240)); err != nil {
+		slog.ErrorContext(ctx, "mcp: sync failure not recorded", "server", rec.ID, "error", err)
+	}
+	if updated, err := s.store.GetExternalServer(ctx, profileID, rec.ID); err == nil && updated != nil {
+		return &updated.ExternalServer
+	}
+	return &rec.ExternalServer
+}
+
 // SyncExternalServer connects to the remote MCP server, discovers tools/resources/prompts,
 // and updates the cached catalog in PostgreSQL.
 func (s *Service) SyncExternalServer(ctx context.Context, profileID, serverID string) (*ExternalServer, error) {
@@ -214,21 +230,11 @@ func (s *Service) SyncExternalServer(ctx context.Context, profileID, serverID st
 	}
 	client, err := s.newRemoteClient(ctx, profileID, rec)
 	if err != nil {
-		_ = s.store.UpdateExternalServerCache(ctx, profileID, serverID, nil, nil, nil, nil, "error", clampRunes(err.Error(), 240))
-		updated, _ := s.store.GetExternalServer(ctx, profileID, serverID)
-		if updated != nil {
-			return &updated.ExternalServer, err
-		}
-		return &rec.ExternalServer, err
+		return s.recordSyncFailure(ctx, profileID, rec, err), err
 	}
 	disc, err := client.Discover(ctx)
 	if err != nil {
-		_ = s.store.UpdateExternalServerCache(ctx, profileID, serverID, nil, nil, nil, nil, "error", clampRunes(err.Error(), 240))
-		updated, _ := s.store.GetExternalServer(ctx, profileID, serverID)
-		if updated != nil {
-			return &updated.ExternalServer, err
-		}
-		return &rec.ExternalServer, err
+		return s.recordSyncFailure(ctx, profileID, rec, err), err
 	}
 	toolsJSON, _ := json.Marshal(disc.Tools)
 	resJSON, _ := json.Marshal(disc.Resources)

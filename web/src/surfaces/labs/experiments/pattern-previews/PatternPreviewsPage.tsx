@@ -17,8 +17,7 @@ type PatternPreviewsPageProps = {
 };
 
 type RouteState =
-  | { mode: 'hub' }
-  | { mode: 'canvas'; canvas: PatternPreviewCanvasId; invalid: boolean };
+  { mode: 'hub' } | { mode: 'canvas'; canvas: PatternPreviewCanvasId; invalid: boolean };
 
 function routeState(): RouteState | null {
   if (typeof location === 'undefined') return { mode: 'hub' };

@@ -17,6 +17,7 @@ import {
   safeLocalStorage,
   safeSessionStorage,
 } from '@/lib/persistence/safeStorage';
+import { IDEA_BOARD_INBOX_KEY } from '@/lib/navigation/ideaBoardInbox';
 import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { announceStorageKey } from '@/store/persistence/announceStorageKey';
 import {
@@ -48,6 +49,8 @@ const ACCOUNT_LOCAL_KEYS: ReadonlySet<string> = new Set([
   STORAGE_KEYS.ASSESSMENTS,
   // A guest's checkpoint answers: replayed into the first account, never the next.
   STORAGE_KEYS.GUEST_CHECKPOINT_ANSWERS,
+  // "Add to board" requests still waiting for an Ideas board to open.
+  IDEA_BOARD_INBOX_KEY,
   STORAGE_KEYS.PREP_PLAN_ACTIVE,
   STORAGE_KEYS.REVIEW_SESSION,
   STORAGE_KEYS.PROBLEM_MEMORY_CARDS,
@@ -140,6 +143,28 @@ const ACCOUNT_LOCAL_KEYS: ReadonlySet<string> = new Set([
   'linear-youtube-studio:resources:v1',
 ]);
 
+/**
+ * Tech Hub and company loop work, one key per viewer: `<prefix>guest` or
+ * `<prefix>account:<id>`. The key names its owner, so a sweep run for one
+ * account must not take another's copy with it.
+ */
+const VIEWER_COPY_PREFIXES: readonly string[] = [
+  'linear-pad:tech-prep:v1:',
+  'linear-pad:company-loops:v1:',
+];
+
+function isViewerCopy(key: string): boolean {
+  return VIEWER_COPY_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
+
+/** The account a per-viewer copy names; null for a guest's copy and every other key. */
+function viewerCopyOwner(key: string): string | null {
+  const prefix = VIEWER_COPY_PREFIXES.find((candidate) => key.startsWith(candidate));
+  if (!prefix) return null;
+  const viewer = key.slice(prefix.length);
+  return viewer.startsWith('account:') ? viewer.slice('account:'.length).trim() || null : null;
+}
+
 const ACCOUNT_LOCAL_PREFIXES: readonly string[] = [
   STORAGE_KEYS.PREP_PLAN_ACTIVE_FOR_ACCOUNT(''),
   ...STORAGE_TYPEALONG_RECORD_PREFIXES,
@@ -174,6 +199,7 @@ const ACCOUNT_LOCAL_PREFIXES: readonly string[] = [
   // Jobs mail reply drafts and saved employer candidate filters.
   'jobs.mail.draft.',
   'linear-pad:jobs:employer-candidate-views:',
+  ...VIEWER_COPY_PREFIXES,
 ].map((prefix) => prefix.replace(/:+$/, ':'));
 
 /**
@@ -201,6 +227,7 @@ const ACCOUNT_SESSION_KEYS: ReadonlySet<string> = new Set([
   STORAGE_KEYS.APP_TABS,
   STORAGE_KEYS.INTERVIEW_GUEST_INVITE_TOKEN,
   STORAGE_KEYS.INTERVIEW_GUEST_INVITE_ROOM,
+  STORAGE_KEYS.PENDING_CANVAS_ADDITION,
   // Library searches, filters and the last-opened row name what this account looked at.
   STORAGE_KEYS.STUDIO_GALLERY_RECENT_QUERIES,
   STORAGE_KEYS.STUDIO_LIBRARY_VIEW,
@@ -239,6 +266,7 @@ const UNVAULTED_KEYS: ReadonlySet<string> = new Set([
   STORAGE_KEYS.LEARNER_PROBLEM_TAGS,
   STORAGE_KEYS.APP_TABS,
   STORAGE_KEYS.COMMAND_PALETTE_RECENTS,
+  IDEA_BOARD_INBOX_KEY,
   STORAGE_KEYS.LOCAL_LEARNING_OWNER,
   STORAGE_KEYS.PENDING_UNLOAD_FLUSHES,
 ]);
@@ -262,6 +290,23 @@ function removeStorageKey(key: string, storage: Storage | null = safeLocalStorag
   } catch {
     // Continue with independent keys when one storage operation is blocked.
   }
+}
+
+/** Moves one shared key into an account's vault. Returns whether it got there. */
+function moveToVault(key: string, accountId: string, storage: Storage): boolean {
+  const value = storage.getItem(key);
+  if (value === null) return false;
+  // Removed first so a store near its quota has room for the moved copy.
+  storage.removeItem(key);
+  storage.setItem(`${vaultPrefix(accountId)}${key}`, value);
+  return true;
+}
+
+function stampVaults(accountIds: ReadonlySet<string>): void {
+  if (accountIds.size === 0) return;
+  const now = Date.now();
+  for (const accountId of accountIds) stampVault(accountId, now);
+  pruneAccountVaults(now);
 }
 
 function stampVault(accountId: string, now: number): void {
@@ -336,29 +381,21 @@ function isVaulted(key: string, ownerQueueKeys: ReadonlySet<string>): boolean {
 export function stashAccountLearningState(accountId: string | null | undefined): void {
   const owner = accountId?.trim();
   if (!owner || owner === SHARED_LEARNING_OWNER) return;
-  const prefix = vaultPrefix(owner);
   const ownerQueueKeys = new Set([
     STORAGE_KEYS.LEARNING_EVENTS(owner),
     STORAGE_KEYS.LEARNING_EVENTS_QUARANTINE(owner),
   ]);
-  let moved = false;
+  const moved = new Set<string>();
   eachStorageKey('', (key, storage) => {
     if (key.startsWith(VAULT_NS) || !isVaulted(key, ownerQueueKeys)) return;
+    const keeper = viewerCopyOwner(key) ?? owner;
     try {
-      const value = storage.getItem(key);
-      if (value === null) return;
-      // Removed first so a store near its quota has room for the moved copy.
-      storage.removeItem(key);
-      storage.setItem(`${prefix}${key}`, value);
-      moved = true;
+      if (moveToVault(key, keeper, storage)) moved.add(keeper);
     } catch {
       // Continue with independent keys when one storage operation is blocked.
     }
   });
-  if (!moved) return;
-  const now = Date.now();
-  stampVault(owner, now);
-  pruneAccountVaults(now);
+  stampVaults(moved);
 }
 
 /**
@@ -414,6 +451,7 @@ export function clearAccountOnlyBrowserState(accountId?: string | null): void {
   const ownerQueueKeys = owner
     ? new Set([STORAGE_KEYS.LEARNING_EVENTS(owner), STORAGE_KEYS.LEARNING_EVENTS_QUARANTINE(owner)])
     : null;
+  const moved = new Set<string>();
   eachStorageKey('', (key, storage) => {
     if (
       ACCOUNT_DEVICE_KEYS.has(key) ||
@@ -422,13 +460,21 @@ export function clearAccountOnlyBrowserState(accountId?: string | null): void {
     ) {
       return;
     }
+    // These may not have reached any account yet, so they are set aside under
+    // the owner they name instead of dropped.
+    const keeper = isViewerCopy(key) ? (viewerCopyOwner(key) ?? owner) : null;
     try {
-      storage.removeItem(key);
+      if (keeper) {
+        if (moveToVault(key, keeper, storage)) moved.add(keeper);
+      } else {
+        storage.removeItem(key);
+      }
       announceRemoved(key, null);
     } catch {
       // Continue clearing independent keys when one storage operation is blocked.
     }
   });
+  stampVaults(moved);
   try {
     eachStorageKey(
       '',

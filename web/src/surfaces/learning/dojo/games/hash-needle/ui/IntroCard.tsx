@@ -13,7 +13,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="Rabin-Karp Rolling Hash: Slide window while hashes differ. Only verify characters when window hash matches pattern hash!"
     />
   );

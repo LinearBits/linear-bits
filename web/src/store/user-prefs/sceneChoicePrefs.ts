@@ -21,7 +21,7 @@ const KEY = STORAGE_KEYS.SCENE_CHOICES;
 const EMPTY: SceneChoices = Object.freeze(Object.create(null) as Record<string, string>);
 
 /** Ids are content slugs; keep the persisted map small and free of junk keys. */
-const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const ID = /^[a-z0-9][a-z0-9-]{0,119}$/;
 
 function clampChoices(data: Partial<Record<string, unknown>>): SceneChoices {
   const entries = Object.entries(data).filter(

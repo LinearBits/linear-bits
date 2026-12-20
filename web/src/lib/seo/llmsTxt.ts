@@ -105,7 +105,7 @@ function curriculumSection(content: LlmsContent): string[] {
     '',
     `${countLabel(content.courses.length, 'topic')} and ${countLabel(content.problemCount, 'problem')}.`,
     'Each topic is arranged into focused sections; every problem has a public page with its',
-    'statement, solutions, and practice tools free to every visitor.',
+    'statement. Python solutions are free with an account, and Easy problems open without one.',
     '',
   ];
 

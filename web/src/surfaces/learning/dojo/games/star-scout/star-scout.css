@@ -94,7 +94,6 @@
 .scout-board__cell--goal {
   border-color: var(--scout-green);
   background: color-mix(in srgb, var(--scout-green) 20%, var(--surface-2));
-  box-shadow: 0 0 16px rgba(74, 222, 128, 0.35);
 }
 
 .scout-board__cell--open {
@@ -110,7 +109,6 @@
 .scout-board__cell--path {
   border-color: var(--scout-gold);
   background: color-mix(in srgb, #f59e0b 25%, var(--surface-2));
-  box-shadow: 0 0 14px rgba(245, 158, 11, 0.4);
 }
 
 .scout-board__char {

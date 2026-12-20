@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import { countLabel } from '@/lib/utils/plural';
 import {
@@ -64,8 +62,7 @@ export function HorizonGameProvider({
   gameId = HORIZON_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<HorizonLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -73,14 +70,9 @@ export function HorizonGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<HorizonState>(levelId, () => createState(level));
@@ -90,11 +82,6 @@ export function HorizonGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: HorizonMove) => {
@@ -158,79 +145,57 @@ export function HorizonGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      // The board is made of numbers, so letters are free for controls — and
-      // +, − and ! are shifted on most layouts, hence the o/c/p aliases.
-      switch (key) {
-        case '+':
-        case 'o':
-        case 'O':
-          step({ kind: 'open' });
-          break;
-        case '-':
-        case 'c':
-        case 'C':
-          step({ kind: 'close' });
-          break;
-        case '!':
-        case 'p':
-        case 'P':
-          step({ kind: 'record' });
-          break;
-        case 'ArrowLeft':
-          step({ kind: 'marker', dir: -1 });
-          break;
-        case 'ArrowRight':
-          step({ kind: 'marker', dir: 1 });
-          break;
-        case 'Enter':
-        case ' ':
-          step({ kind: 'settle' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // The board is made of numbers, so letters are free for controls — and
+    // +, − and ! are shifted on most layouts, hence the o/c/p aliases.
+    switch (key) {
+      case '+':
+      case 'o':
+      case 'O':
+        step({ kind: 'open' });
+        break;
+      case '-':
+      case 'c':
+      case 'C':
+        step({ kind: 'close' });
+        break;
+      case '!':
+      case 'p':
+      case 'P':
+        step({ kind: 'record' });
+        break;
+      case 'ArrowLeft':
+        step({ kind: 'marker', dir: -1 });
+        break;
+      case 'ArrowRight':
+        step({ kind: 'marker', dir: 1 });
+        break;
+      case 'Enter':
+      case ' ':
+        step({ kind: 'settle' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   // Engine-derived only, so a refused key leaves the board view unchanged.
   const covered = useMemo(() => openSpans(level, state), [level, state]);
 
-  const value = useMemo<HorizonGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      events,
-      covered,
-      missed: peakMissed(state),
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, events, covered, resetLevel, handleKey],
+  return (
+    <HorizonGame.Provider
+      value={{
+        ...shell,
+        state,
+        events,
+        covered,
+        missed: peakMissed(state),
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </HorizonGame.Provider>
   );
-
-  return <HorizonGame.Provider value={value}>{children}</HorizonGame.Provider>;
 }

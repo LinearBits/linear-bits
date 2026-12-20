@@ -253,10 +253,9 @@ npm run test:sync-installed-packs # npm pack discovery, including ERP `./erp` ex
 npm --prefix web run check:extensions  # in-tree extensions import only the SDK
 npm run test:animations           # three animation packages shipped inside Learn
 npm run typecheck:animations      # their package-local TypeScript contracts
-npm --prefix packages/block-editor test
-npm --prefix packages/draft-editor test
-npm --prefix extensions/study-journal test
-npm --prefix extensions/course-workbench test
+npm run test:packages             # every other packages/* and extensions/* suite
+npm run typecheck:packages        # their TypeScript contracts
+npm --prefix extensions/study-journal test  # one of them alone
 go -C backend/shared test ./... -count=1
 go -C extensions/study-journal/backend test ./... -count=1
 make backend-check                # hermetic Pad API vet, tests, and builds
@@ -270,7 +269,8 @@ make docs-check                   # canonical docs and local links, plus the gat
 ```
 
 `make check` and `make test-all` include the animation tests; `typecheck:all` covers their package
-configs. Learn's own Vitest include is limited to `web/src`, so it does not run tests under
+configs. `make check` and PR Checks also run `test:packages`; `check:test-lanes` fails when a package
+with a `test` script is missing from it. Learn's own Vitest include is limited to `web/src`, so it does not run tests under
 `packages/anim-*`. The animations package runs both Vitest and its `.test.mjs` Node contracts.
 The workspace extension modules (`study-journal`, `course-workbench`, `animation-hub`) and `@linearbits/recording-tools` live in-tree under `extensions/` and `packages/recording-tools/`, while the three Chrome browser extensions live in the sibling `../linear-browser-extension/` repository (`npm --prefix ../linear-browser-extension test`).
 The service lane installs the AI Apply worker's pinned Chromium and runs it against loopback

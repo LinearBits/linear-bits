@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
+import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -76,8 +75,7 @@ export function CutDpGameProvider({
   gameId = SEAM_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<SeamLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -85,42 +83,17 @@ export function CutDpGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
-  // The table is stored with the level it belongs to. Selecting the next level
-  // re-renders before the reset effect below runs, so without the id the cards
-  // and the board would read the previous level's dp row against this level's
-  // cells — a shorter row reads back `undefined`.
-  const [tracked, setTracked] = useState<{ id: string; state: SeamState }>(() => ({
-    id: levelId,
-    state: createState(level),
-  }));
-  const state = useMemo(
-    () => (tracked.id === levelId ? tracked.state : createState(level)),
-    [tracked, levelId, level],
-  );
-  const setState = useCallback(
-    (next: SeamState) => setTracked({ id: levelId, state: next }),
-    [levelId],
-  );
+  const [state, setState] = useLevelScopedState<SeamState>(levelId, () => createState(level));
 
   const resetLevel = useCallback(() => {
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const explored = useMemo(() => exploredCuts(level, state), [level, state]);
   const pending = useMemo(() => {
@@ -266,83 +239,49 @@ export function CutDpGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    if (/^[0-9]$/.test(key)) {
+      step({ kind: 'seal', cut: Number(key) });
+    } else {
+      switch (key) {
+        case 'g':
+          step({ kind: 'grow' });
+          break;
+        case 'ArrowLeft':
+          if (level.direction === 'prefix') step({ kind: 'grow' });
+          else
+            failAction(
+              'This table fills from the right: the bracket grows rightward, with g or →.',
+            );
+          break;
+        case 'ArrowRight':
+          if (level.direction === 'suffix') step({ kind: 'grow' });
+          else
+            failAction('This table fills from the left: the bracket grows leftward, with g or ←.');
+          break;
+        case 'x':
+          step({ kind: 'dead' });
+          break;
+        default:
+          return false;
       }
+    }
+    return true;
+  });
 
-      let handled = true;
-      if (/^[0-9]$/.test(key)) {
-        step({ kind: 'seal', cut: Number(key) });
-      } else {
-        switch (key) {
-          case 'g':
-            step({ kind: 'grow' });
-            break;
-          case 'ArrowLeft':
-            if (level.direction === 'prefix') step({ kind: 'grow' });
-            else
-              failAction(
-                'This table fills from the right: the bracket grows rightward, with g or →.',
-              );
-            break;
-          case 'ArrowRight':
-            if (level.direction === 'suffix') step({ kind: 'grow' });
-            else
-              failAction(
-                'This table fills from the left: the bracket grows leftward, with g or ←.',
-              );
-            break;
-          case 'x':
-            step({ kind: 'dead' });
-            break;
-          case 'Escape':
-            resetLevel();
-            break;
-          case '[':
-            stepLevel(-1);
-            break;
-          case ']':
-            stepLevel(1);
-            break;
-          default:
-            handled = false;
-        }
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [
-      complete,
-      failAction,
-      handleCompleteKey,
-      level.direction,
-      resetLevel,
-      setShowIntro,
-      showIntro,
-      step,
-      stepLevel,
-    ],
+  return (
+    <CutDpGame.Provider
+      value={{
+        ...shell,
+        state,
+        explored,
+        pending,
+        trace,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </CutDpGame.Provider>
   );
-
-  const value = useMemo<CutDpGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      explored,
-      pending,
-      trace,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, explored, pending, trace, resetLevel, handleKey],
-  );
-
-  return <CutDpGame.Provider value={value}>{children}</CutDpGame.Provider>;
 }

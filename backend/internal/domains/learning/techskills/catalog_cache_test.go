@@ -159,7 +159,7 @@ func TestPublicCatalogLoadSurvivesTheLeadersCancellationAndIsBounded(t *testing.
 	waiter := make(chan error, 1)
 	go func() {
 		snap, err := h.publicCatalog(context.Background())
-		if err == nil && snap.byID["go"] == nil {
+		if err == nil && snap.full.byID["go"] == nil {
 			t.Errorf("waiter snapshot is missing the skill")
 		}
 		waiter <- err

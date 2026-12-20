@@ -25,38 +25,10 @@
   align-items: center;
   position: relative;
   border-radius: var(--radius-lg, 12px);
-  background: radial-gradient(
-    circle at 50% 30%,
-    color-mix(in srgb, var(--accent) 7%, transparent) 0%,
-    color-mix(in srgb, var(--panel2) 40%, transparent) 70%,
-    transparent 100%
-  );
+  background: var(--panel);
   border: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 4px 20px -8px rgba(0, 0, 0, 0.5);
   padding: 0.75rem 0.5rem;
   overflow: hidden;
-}
-
-.heap-board__tree-wrap::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--edge) 15%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--edge) 15%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 24px 24px;
-  pointer-events: none;
-  opacity: 0.4;
 }
 
 .heap-board__svg {
@@ -81,7 +53,6 @@
 .heap-board__edge--active {
   stroke: var(--accent);
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 6px var(--accent));
   stroke-dasharray: 6 3;
   animation: heapEdgeLaser 1s linear infinite;
 }
@@ -115,7 +86,6 @@
   fill: color-mix(in srgb, var(--accent) 24%, var(--panel2));
   stroke: var(--accent);
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 10px var(--accent));
 }
 
 .heap-board__node-circle--target {
@@ -123,14 +93,12 @@
   stroke: var(--warn);
   stroke-width: 2px;
   stroke-dasharray: 4 3;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--warn) 60%, transparent));
 }
 
 .heap-board__node-circle--complete {
   fill: color-mix(in srgb, var(--good) 20%, var(--panel2));
   stroke: var(--good);
   stroke-width: 2px;
-  filter: drop-shadow(0 0 10px var(--good));
 }
 
 /* Radar pulse ring around active sifting node */
@@ -200,7 +168,6 @@
   border-radius: var(--radius-lg, 12px);
   background: color-mix(in srgb, var(--panel) 90%, black);
   border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
 }
 
 .heap-board__array-header {
@@ -230,7 +197,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 6px var(--accent);
 }
 
 .heap-board__array-formula {
@@ -270,16 +236,12 @@
   font-weight: 700;
   color: var(--ink);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .heap-board__array-cell--active {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 18%, var(--panel2));
   color: var(--accent);
-  box-shadow:
-    0 0 14px color-mix(in srgb, var(--accent) 50%, transparent),
-    inset 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent);
   transform: translateY(-2px);
 }
 
@@ -288,14 +250,12 @@
   border-style: dashed;
   background: color-mix(in srgb, var(--warn) 14%, var(--panel2));
   color: var(--warn);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--warn) 35%, transparent);
 }
 
 .heap-board__array-cell--complete {
   border-color: var(--good);
   background: color-mix(in srgb, var(--good) 15%, var(--panel2));
   color: var(--good);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--good) 40%, transparent);
 }
 
 .heap-board__array-pointer {
@@ -308,7 +268,6 @@
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
   border-top: 6px solid var(--accent);
-  filter: drop-shadow(0 -1px 3px var(--accent));
   animation: heapPointerBob 0.8s ease-in-out infinite alternate;
 }
 
@@ -362,7 +321,6 @@
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--good);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--good) 35%, transparent);
   animation: heapServedPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

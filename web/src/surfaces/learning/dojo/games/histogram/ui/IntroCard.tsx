@@ -36,5 +36,5 @@ export function IntroCard() {
         ? `Matrix mode: ${rows} rows, each read as a histogram whose columns count the ones stacked above. Flushing the last bar of a row rebuilds the next row’s heights; the best area carries across rows.`
         : 'Area mode: every pop settles one rectangle — the popped bar’s height times the gap between the new top and the incoming bar. The largest one settled is the answer.';
 
-  return <DojoGameIntro game={game} keys={keyLegendFor(level.mode)} detail={detail} />;
+  return <DojoGameIntro game={game} detail={detail} />;
 }

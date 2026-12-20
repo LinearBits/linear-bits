@@ -3,11 +3,7 @@ import { clamp } from '@/lib/utils/clamp';
 
 export type InterviewFocus = 'coding' | 'system-design' | 'behavioral';
 type InterviewQuestionCategory =
-  | 'general'
-  | 'technical'
-  | 'behavioral'
-  | 'system-design'
-  | 'coding';
+  'general' | 'technical' | 'behavioral' | 'system-design' | 'coding';
 
 export interface InterviewPrepDraft {
   candidate: string;

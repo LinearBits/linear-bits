@@ -19,13 +19,7 @@ export interface RoomsStudioAccountState {
 
 /** `local`: kept in this browser (guest, Free, or Pro on "keep on this device"). */
 type SaveStatus =
-  | 'temporary'
-  | 'local'
-  | 'loading'
-  | 'saved'
-  | 'saving'
-  | 'load-error'
-  | 'save-error';
+  'temporary' | 'local' | 'loading' | 'saved' | 'saving' | 'load-error' | 'save-error';
 const ROOM_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
 /**

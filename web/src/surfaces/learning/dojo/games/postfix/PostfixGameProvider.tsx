@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -60,8 +58,7 @@ export function PostfixGameProvider({
   gameId = POSTFIX_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<PostfixLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -69,31 +66,21 @@ export function PostfixGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<PostfixState>(levelId, () => createState(level));
-  const [entry, setEntry] = useState('');
-  const [peak, setPeak] = useState(0);
+  const [entry, setEntry] = useLevelScopedState(levelId, () => '');
+  const [peak, setPeak] = useLevelScopedState(levelId, () => 0);
 
   const resetLevel = useCallback(() => {
     resetShell();
     setState(createState(level));
     setEntry('');
     setPeak(0);
-  }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
+  }, [level, resetShell, setEntry, setPeak, setState]);
 
   const step = useCallback(
     (move: PostfixMove) => {
@@ -220,6 +207,8 @@ export function PostfixGameProvider({
       }
     },
     [
+      setEntry,
+      setPeak,
       actions,
       entry,
       failAction,
@@ -255,7 +244,7 @@ export function PostfixGameProvider({
         return current.length >= 4 ? current : `${current}${key}`;
       });
     },
-    [failAction, level.mode, state.bench],
+    [failAction, level.mode, state.bench, setEntry],
   );
 
   const commit = useCallback(() => {
@@ -267,80 +256,48 @@ export function PostfixGameProvider({
     step({ kind: 'answer' });
   }, [entry, state.bench, step]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    if (/^[0-9]$/.test(key) || key === '-' || key === 'Backspace') {
+      typeDigit(key);
+    } else {
+      switch (key) {
+        case 'p':
+          step({ kind: 'push' });
+          break;
+        case 'r':
+          step({ kind: 'pop', slot: 'right' });
+          break;
+        case 'l':
+          step({ kind: 'pop', slot: 'left' });
+          break;
+        case 'Enter':
+        case '=':
+        case ' ':
+          commit();
+          break;
+        case 'a':
+          step({ kind: 'answer' });
+          break;
+        default:
+          return false;
       }
+    }
+    return true;
+  });
 
-      let handled = true;
-      if (/^[0-9]$/.test(key) || key === '-' || key === 'Backspace') {
-        typeDigit(key);
-      } else {
-        switch (key) {
-          case 'p':
-            step({ kind: 'push' });
-            break;
-          case 'r':
-            step({ kind: 'pop', slot: 'right' });
-            break;
-          case 'l':
-            step({ kind: 'pop', slot: 'left' });
-            break;
-          case 'Enter':
-          case '=':
-          case ' ':
-            commit();
-            break;
-          case 'a':
-            step({ kind: 'answer' });
-            break;
-          case 'Escape':
-            resetLevel();
-            break;
-          case '[':
-            stepLevel(-1);
-            break;
-          case ']':
-            stepLevel(1);
-            break;
-          default:
-            handled = false;
-        }
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [
-      commit,
-      complete,
-      handleCompleteKey,
-      resetLevel,
-      setShowIntro,
-      showIntro,
-      step,
-      stepLevel,
-      typeDigit,
-    ],
+  return (
+    <PostfixGame.Provider
+      value={{
+        ...shell,
+        state,
+        token: incoming(level, state),
+        entry,
+        peak,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </PostfixGame.Provider>
   );
-
-  const value = useMemo<PostfixGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      token: incoming(level, state),
-      entry,
-      peak,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, entry, peak, resetLevel, handleKey],
-  );
-
-  return <PostfixGame.Provider value={value}>{children}</PostfixGame.Provider>;
 }

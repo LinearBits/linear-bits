@@ -11,10 +11,8 @@ vi.mock('@/store/dojo/dojoAudio', () => ({
   playDojoTone: vi.fn(),
 }));
 
-import { pressableShortcuts } from '@/surfaces/learning/dojo/ui/DojoControlDock';
 import { HorizonGameProvider, useHorizonGame } from './HorizonGameProvider';
 import type { HorizonLevel } from './engine/horizon';
-import { KEY_LEGEND } from './ui/IntroCard';
 
 const twoSpans: HorizonLevel = {
   id: 'sl-probe',
@@ -35,7 +33,7 @@ beforeEach(() => {
 });
 
 describe('HorizonGameProvider', () => {
-  it('tells a dead run to press r, a key the dialog leaves to the game', () => {
+  it('tells a dead run to press r, which restarts it', () => {
     const { result } = renderHook(() => useHorizonGame(), {
       wrapper: ({ children }: { children: ReactNode }) => (
         <HorizonGameProvider levels={[twoSpans]}>{children}</HorizonGameProvider>
@@ -54,12 +52,9 @@ describe('HorizonGameProvider', () => {
     expect(result.current.message).toMatch(/press r to run it again/);
     expect(result.current.message).not.toMatch(/\besc\b/);
 
-    // The page restarts on `r` only when no move claims it.
-    expect(result.current.handleKey('r')).toBe(false);
-    expect(KEY_LEGEND.some(([key]) => pressableShortcuts(key).some((p) => p.key === 'r'))).toBe(
-      false,
-    );
-    act(() => result.current.resetLevel());
+    act(() => {
+      result.current.handleKey('r');
+    });
     expect(result.current.missed).toBe(false);
     expect(result.current.state.at).toBe(0);
   });

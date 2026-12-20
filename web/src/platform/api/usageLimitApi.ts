@@ -42,6 +42,11 @@ export function parseUsageLimitDenial(status: number, body: unknown): UsageLimit
   };
 }
 
+/** " Pro raises the limit." when a bigger plan exists; the server names none at the top. */
+export function usageLimitUpgradeNote(denial: Pick<UsageLimitDenial, 'minPlan'>): string {
+  return denial.minPlan ? ' Pro raises the limit.' : '';
+}
+
 const PERIOD_NOUN: Record<UsagePeriod, string> = {
   day: 'today',
   week: 'this week',
@@ -68,8 +73,9 @@ export function usageRefillLabel(resetsAt: string | undefined, now = new Date())
 }
 
 /**
- * "You have used this week's 3 free timed assessments. They refill on Mon,
- * Oct 20." — `noun` is the plural of the thing counted.
+ * "You have used this week's 3 timed assessments. They refill on Mon, Oct 20."
+ * `noun` is the plural of the thing counted. Paid plans have limits too, so the
+ * sentence never calls the allowance free.
  */
 export function usageLimitMessage(
   denial: UsageLimitDenial,
@@ -80,8 +86,8 @@ export function usageLimitMessage(
   const count = denial.limit > 0 ? `${denial.limit} ` : '';
   const used =
     denial.period === 'never'
-      ? `You have used your ${count}free ${noun}.`
-      : `You have used ${when === 'today' ? "today's" : `${when}'s`} ${count}free ${noun}.`;
+      ? `You have used your ${count}${noun}.`
+      : `You have used ${when === 'today' ? "today's" : `${when}'s`} ${count}${noun}.`;
   const refill = usageRefillLabel(denial.resetsAt, now);
   return refill ? `${used} They refill ${refill}.` : used;
 }

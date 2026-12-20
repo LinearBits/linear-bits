@@ -39,6 +39,36 @@ const PRESERVED_AUTH_KEYS = new Set<string>([
   STORAGE_KEYS.PENDING_OAUTH_METHOD,
 ]);
 
+/** One-shot hand-offs a reload must still find: sign-in, checkout, invites and first-run steps. */
+const PRESERVED_SESSION_KEYS = new Set<string>([
+  STORAGE_KEYS.PENDING_GUEST_MIGRATE,
+  STORAGE_KEYS.PENDING_OAUTH_METHOD,
+  STORAGE_KEYS.PENDING_PREMIUM_ACTION,
+  STORAGE_KEYS.PENDING_PLAN_CHECKOUT,
+  STORAGE_KEYS.PENDING_PLAN_PURCHASE,
+  STORAGE_KEYS.PENDING_PUBLIC_PROBLEM_ACTIVATION,
+  STORAGE_KEYS.PENDING_WALLET_WELCOME,
+  STORAGE_KEYS.LEARN_ONBOARDING,
+  STORAGE_KEYS.GUEST_IMPORT_IDEMPOTENCY,
+  STORAGE_KEYS.MEMORY_ALPHABET_SIGN_IN_DRAFT,
+  // The invite gate strips the token from the URL, so this copy is the only one.
+  STORAGE_KEYS.INTERVIEW_GUEST_INVITE_TOKEN,
+  STORAGE_KEYS.INTERVIEW_GUEST_INVITE_ROOM,
+  'linear-pad.catalog.checkout-return.v1',
+  'linear-pad:stale-chunk-reload',
+]);
+
+/** Live-room seats and unsaved drafts. */
+const PRESERVED_SESSION_PREFIXES: readonly string[] = [
+  'lp:one-time-token:',
+  STORAGE_KEYS.INTERVIEW_HOST_SESSION(''),
+  STORAGE_KEYS.INTERVIEW_CANDIDATE_JOINED(''),
+  'linear-pad:room-pid:',
+  'linear_notes_draft_',
+  'linear-pad:jobs:employer-job-draft:',
+  'linear-pad:jobs:employer-settings-draft:',
+];
+
 /**
  * Safe reset option that purges corrupted local workspace/session storage
  * keys while strictly preserving auth credentials and user consent.
@@ -50,21 +80,12 @@ const PRESERVED_AUTH_KEYS = new Set<string>([
 function resetSafeWorkspaceState(): void {
   try {
     if (typeof sessionStorage !== 'undefined') {
-      const preserveSession = new Set<string>([
-        STORAGE_KEYS.PENDING_GUEST_MIGRATE,
-        STORAGE_KEYS.PENDING_OAUTH_METHOD,
-        STORAGE_KEYS.PENDING_PREMIUM_ACTION,
-        STORAGE_KEYS.PENDING_PLAN_CHECKOUT,
-        STORAGE_KEYS.GUEST_IMPORT_IDEMPOTENCY,
-        'linear-pad.catalog.checkout-return.v1',
-        'linear-pad:stale-chunk-reload',
-      ]);
       const keysToRemove: string[] = [];
       for (let i = 0; i < sessionStorage.length; i++) {
         const key = sessionStorage.key(i);
-        if (key && !preserveSession.has(key) && !key.startsWith('lp:one-time-token:')) {
-          keysToRemove.push(key);
-        }
+        if (!key || PRESERVED_SESSION_KEYS.has(key)) continue;
+        if (PRESERVED_SESSION_PREFIXES.some((prefix) => key.startsWith(prefix))) continue;
+        keysToRemove.push(key);
       }
       for (const k of keysToRemove) {
         sessionStorage.removeItem(k);

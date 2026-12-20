@@ -37,6 +37,7 @@ const (
 type mcpContentGate interface {
 	ItemLockedForProfile(ctx context.Context, p *identitykit.Profile, item *content.ContentItem) bool
 	ProblemLockedForProfile(ctx context.Context, p *identitykit.Profile, problemID string) bool
+	GateProblemForProfile(ctx context.Context, p *identitykit.Profile, prob *content.ContentProblem) *content.ContentProblem
 }
 
 // Keep host tools on the same authenticated transport without giving a

@@ -169,14 +169,18 @@ function normalizedSessionCookie(value) {
   return cookie.includes('=') ? cookie : `linear_pad_session=${cookie}`;
 }
 
-async function hocusToken(apiUrl, learnUrl, documentName) {
-  const explicit = process.env.LEARN_DOCTOR_HOCUS_TOKEN?.trim();
+export async function hocusToken(apiUrl, learnUrl, documentName, env = process.env) {
+  const explicit = env.LEARN_DOCTOR_HOCUS_TOKEN?.trim();
   if (explicit) return { ok: true, token: explicit };
-  const secret =
-    process.env.LEARN_DOCTOR_HOCUS_SECRET?.trim() || process.env.HOCUSPOCUS_AUTH_SECRET?.trim();
-  if (secret) return { ok: true, token: mintCollabToken(secret, documentName) };
-  const cookie = normalizedSessionCookie(process.env.LEARN_DOCTOR_SESSION_COOKIE);
-  if (!cookie) return { ok: false, token: '' };
+  const cookie = normalizedSessionCookie(env.LEARN_DOCTOR_SESSION_COOKIE);
+  if (!cookie) {
+    // A relay with a live authorization check refuses this synthetic subject;
+    // only a real session can prove that configuration.
+    const secret = env.LEARN_DOCTOR_HOCUS_SECRET?.trim() || env.HOCUSPOCUS_AUTH_SECRET?.trim();
+    return secret
+      ? { ok: true, token: mintCollabToken(secret, documentName) }
+      : { ok: false, token: '' };
+  }
   const response = await fetchWithTimeout(`${apiUrl}/api/collab/token`, {
     method: 'POST',
     headers: {
@@ -564,7 +568,7 @@ async function main() {
       result(
         'Hocuspocus',
         false,
-        'authenticated credential unavailable; set HOCUSPOCUS_AUTH_SECRET or LEARN_DOCTOR_HOCUS_TOKEN',
+        'authenticated credential unavailable; set LEARN_DOCTOR_SESSION_COOKIE or LEARN_DOCTOR_HOCUS_TOKEN',
       );
     } else {
       const url = hocusUrl;

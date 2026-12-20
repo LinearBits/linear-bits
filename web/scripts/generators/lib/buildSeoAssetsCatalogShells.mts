@@ -157,7 +157,6 @@ function buildRouteExtraNodes(
         name: DOJO_HUB_LABEL,
         description: seoRoute('learn-dojo').description,
         teaches: 'Recognizing coding patterns and choosing the next step under time pressure',
-        accessibleForFree: true,
       }),
       itemListNode(
         origin,

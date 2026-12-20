@@ -74,12 +74,7 @@ export interface BoardBlueprint {
 }
 
 export type BoardPresetCategory =
-  | 'Interview'
-  | 'Hiring'
-  | 'Team'
-  | 'Thinking'
-  | 'Planning'
-  | 'Video';
+  'Interview' | 'Hiring' | 'Team' | 'Thinking' | 'Planning' | 'Video';
 export const BOARD_PRESET_CATEGORIES: readonly BoardPresetCategory[] = [
   'Interview',
   'Hiring',

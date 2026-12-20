@@ -371,7 +371,7 @@ func growthTemplateSpecs() []TemplateSpec {
 					},
 				},
 				Highlights: []string{
-					"**Every problem, lesson, and solution is free** to explore right in your browser.",
+					"**Every problem, lesson, and Python solution is free** to explore right in your browser.",
 					"**Connect your prep to real roles** with Linear Job and Resume Tooling.",
 				},
 				ActionURL:      sampleOrigin + WithCampaign("/learn", EmailDripCampaign),

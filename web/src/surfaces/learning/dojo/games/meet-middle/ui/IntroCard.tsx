@@ -23,5 +23,5 @@ export function IntroCard() {
   const game = useHalvesGame();
   const { level } = game;
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} detail={PHASE_DETAIL[level.phases]} />;
+  return <DojoGameIntro game={game} detail={PHASE_DETAIL[level.phases]} />;
 }

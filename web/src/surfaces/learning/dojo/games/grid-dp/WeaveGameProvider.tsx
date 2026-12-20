@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
+import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -124,8 +123,7 @@ export function WeaveGameProvider({
   gameId = WEAVE_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<WeaveLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -133,44 +131,17 @@ export function WeaveGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
-  // The weaving is stored WITH the floor it was woven on, so the two can never
-  // be told apart.
-  const [woven, setWoven] = useState<{ level: WeaveLevel; state: WeaveState }>(() => ({
-    level,
-    state: createState(level),
-  }));
-
-  // Selecting a level sets the level synchronously — "Next level", `[`/`]` and
-  // the level picker all do — so a table rebuilt in a post-commit effect would
-  // leave one render pairing the NEW floor with the PREVIOUS floor's weaving.
-  // Everything below (the cursor, the rule, the board) reads both at once, so
-  // the table is rebuilt here, during render: no frame ever sees a floor
-  // standing over a table that was woven somewhere else.
-  let state = woven.state;
-  if (woven.level !== level) {
-    state = createState(level);
-    setWoven({ level, state });
-  }
+  const [state, setState] = useLevelScopedState<WeaveState>(levelId, () => createState(level));
 
   const resetLevel = useCallback(() => {
     resetShell();
-    setWoven({ level, state: createState(level) });
-  }, [level, resetShell]);
-
-  useEffect(() => {
-    resetShell();
-    setShowIntro(true);
-  }, [levelId, resetShell, setShowIntro]);
+    setState(createState(level));
+  }, [level, resetShell, setState]);
 
   const step = useCallback(
     (key: WeaveKey) => {
@@ -181,7 +152,7 @@ export function WeaveGameProvider({
       }
       const spent = actions + 1;
       setActions(spent);
-      setWoven({ level, state: result.state });
+      setState(result.state);
       setError(false);
       playDojoTone(spent - 1);
       if (isComplete(result.state)) {
@@ -214,53 +185,28 @@ export function WeaveGameProvider({
         );
       }
     },
-    [actions, failAction, finishLevel, level, setActions, setError, setMessage, state],
+    [actions, failAction, finishLevel, level, setActions, setError, setMessage, state, setState],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      // The header symbols are DATA the player reads, never types, so every
-      // control is a plain unshifted letter — and the generated alphabets are
-      // drawn with these five letters (and the shell's own `r`) held back, so a
-      // header never prints a glyph the touch pad is offering as a button.
-      if ((WEAVE_KEY_ORDER as readonly string[]).includes(key)) {
-        step(key as WeaveKey);
-      } else {
-        switch (key) {
-          case 'Escape':
-            resetLevel();
-            break;
-          case '[':
-            stepLevel(-1);
-            break;
-          case ']':
-            stepLevel(1);
-            break;
-          default:
-            handled = false;
-        }
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // The header symbols are DATA the player reads, never types, so every
+    // control is a plain unshifted letter — and the generated alphabets are
+    // drawn with these five letters (and the shell's own `r`) held back, so a
+    // header never prints a glyph the touch pad is offering as a button.
+    if ((WEAVE_KEY_ORDER as readonly string[]).includes(key)) {
+      step(key as WeaveKey);
+    } else {
+      return false;
+    }
+    return true;
+  });
 
   // Engine-derived only, so a refused key leaves the board view unchanged.
   const rule = useMemo(() => ruleAt(level, state), [level, state]);
 
-  const value = useMemo<WeaveGameContextValue>(
-    () => ({ ...shell, ...levelSet, gameId, state, rule, resetLevel, handleKey }),
-    [shell, levelSet, gameId, state, rule, resetLevel, handleKey],
+  return (
+    <WeaveGame.Provider value={{ ...shell, state, rule, resetLevel, handleKey }}>
+      {children}
+    </WeaveGame.Provider>
   );
-
-  return <WeaveGame.Provider value={value}>{children}</WeaveGame.Provider>;
 }

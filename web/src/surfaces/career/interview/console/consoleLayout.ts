@@ -423,8 +423,7 @@ export function layoutConsolePanels(
     // is the final tiebreaker, so untouched columns render exactly as before.
     const orderOf = (id: string): number | undefined => {
       const d = nodeById.get(id)?.data as
-        | (ChannelState & { dockOrder?: number; dockPreset?: string })
-        | undefined;
+        (ChannelState & { dockOrder?: number; dockPreset?: string }) | undefined;
       return d?.dockPreset === preset ? d.dockOrder : undefined;
     };
     const templateIds = moveDockedVisitors(

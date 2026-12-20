@@ -15,7 +15,7 @@ import { FALLBACK_TINTS, type PlanTemplateView } from '../data/planTemplatesApi'
 import { DifficultyDots, formatMinutes, TimeChip } from './CardChrome';
 import { countLabel } from '@/lib/utils/plural';
 
-/** Published "a token" until the wallet prices a problem at something else. */
+/** Names a token only while the server prices a problem; otherwise the plan opens it. */
 export function planLockedNeed(
   hold: LockHold,
   signInUnlocks: boolean,
@@ -33,10 +33,12 @@ export function planLockedNeed(
   ) {
     return `${tokenCount(balance)} left cannot cover it, or Pro`;
   }
-  if (typeof problemCost === 'number' && problemCost > 1) {
-    return `${problemCost.toLocaleString('en-US')} tokens or Pro`;
+  if (typeof problemCost === 'number' && problemCost > 0) {
+    return problemCost === 1
+      ? 'a token or Pro'
+      : `${problemCost.toLocaleString('en-US')} tokens or Pro`;
   }
-  return 'a token or Pro';
+  return 'Pro';
 }
 import { PlanCompanyTags } from './PlanCompanyTags';
 import { usePlanTemplateImpression } from '../usePlanTemplateImpression';
@@ -51,6 +53,7 @@ export function PlanTemplateCard({
   busy,
   disabled,
   access,
+  plansLocked = false,
   onUse,
 }: {
   template: PlanTemplateView;
@@ -59,6 +62,8 @@ export function PlanTemplateCard({
   disabled: boolean;
   /** Resolved once by the hub for every card — see `planItemsAccessFor`. */
   access: PlanItemsAccess;
+  /** True when the viewer lacks the `plans` entitlement (clicking prompts Pro). */
+  plansLocked?: boolean;
   onUse: (template: PlanTemplateView) => void;
 }) {
   const impressionRef = usePlanTemplateImpression<HTMLDivElement>(template.id);
@@ -92,7 +97,7 @@ export function PlanTemplateCard({
         type="button"
         onClick={() => onUse(template)}
         disabled={disabled || busy || template.itemIds.length === 0}
-        aria-label={`Use plan: ${template.title} — ${countLabel(template.problemCount, 'problem')}${minutesLabel}${lockedLabel}`}
+        aria-label={`Use plan: ${template.title} — ${countLabel(template.problemCount, 'problem')}${minutesLabel}${plansLocked ? ', Pro' : lockedLabel}`}
         aria-describedby={companyDescriptionId}
         className="plan-art-card__hit flex w-full flex-col text-left disabled:cursor-not-allowed"
       >
@@ -115,10 +120,12 @@ export function PlanTemplateCard({
           >
             {busy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : plansLocked ? (
+              <Lock className="h-3.5 w-3.5" />
             ) : (
               <Plus className="h-3.5 w-3.5" />
             )}
-            Use plan
+            {plansLocked ? 'Pro plan' : 'Use plan'}
           </span>
         </div>
         <div className="flex w-full flex-col gap-1 p-4">

@@ -63,9 +63,6 @@ describe('PrefixSuffixGameProvider', () => {
 
   it('drives the canonical run to completion at par with the keys', () => {
     const { result } = setup();
-    act(() => {
-      result.current.dismissIntro();
-    });
     press(result, canonicalKeys(3));
     expect(result.current.complete).toBe(true);
     expect(result.current.actions).toBe(13);

@@ -290,8 +290,8 @@ setter-injection internal/domains/identity/profile/repository_credentials.go 1
 setter-injection internal/domains/identity/profile/storage_integrations.go 2
 setter-injection internal/domains/identity/profile/terms_api.go 1
 setter-injection internal/domains/learning/certifications/api.go 2
-setter-injection internal/domains/learning/content/api.go 1
 setter-injection internal/domains/learning/content/audit.go 1
+setter-injection internal/domains/learning/content/free_languages.go 1
 setter-injection internal/domains/learning/content/grade_key.go 1
 setter-injection internal/domains/learning/content/paywall.go 1
 setter-injection internal/domains/learning/content/paywall_positional.go 1

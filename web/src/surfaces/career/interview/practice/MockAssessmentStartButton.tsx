@@ -355,8 +355,8 @@ export function MockAssessmentStartButton({
       );
     }
     if (assessmentOffer.ask === 'sign-in') {
-      // The account is the free step; the subscription is past it.
-      const mockLede = `A four-problem, ${MOCK_DURATION_MINUTES}-minute mock with one clock. Sign in free to start it.`;
+      // Sign-in comes first: the account may already hold Pro.
+      const mockLede = `A four-problem, ${MOCK_DURATION_MINUTES}-minute mock with one clock. It comes with Pro.`;
       return (
         <div
           className={cn('flex flex-col items-start', compact ? 'gap-0' : 'gap-1.5', className)}
@@ -376,11 +376,10 @@ export function MockAssessmentStartButton({
                 source: 'locked-timed-assessment',
               })
             }
-            aria-label={compact ? 'Sign in free' : undefined}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
           >
             <LogIn className="h-3.5 w-3.5" aria-hidden />
-            {compact ? 'Sign in' : 'Sign in free'}
+            Sign in
           </button>
         </div>
       );

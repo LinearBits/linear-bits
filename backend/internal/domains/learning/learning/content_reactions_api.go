@@ -208,7 +208,7 @@ func splitSceneContentReactionID(entityID string) (string, string, bool) {
 	if n := utf8.RuneCountInString(problemID); n < 1 || n > 200 {
 		return "", "", false
 	}
-	if !memoryRoomIDPattern.MatchString(sceneID) {
+	if !validMemorySceneID(sceneID) {
 		return "", "", false
 	}
 	return problemID, sceneID, true

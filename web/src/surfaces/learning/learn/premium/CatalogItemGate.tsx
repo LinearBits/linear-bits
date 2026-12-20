@@ -147,7 +147,7 @@ function CatalogItemAuthWall({
         'Pro saves your learning to your account and adds hosted runs',
       ]
     : [
-        'The whole problem — solutions, scenes and its memory room',
+        'The whole problem — Python solutions, scenes and its memory room',
         'Your bookmarks and tags kept on your account',
         'Pro saves your progress, notes and plans to your account and adds hosted runs',
       ];
@@ -165,7 +165,7 @@ function CatalogItemAuthWall({
       lede={
         proOnly
           ? `This problem requires ${planLabel}. Sign in to open it with your plan.`
-          : 'Sign in free to open this problem whole — solutions, scenes and its memory room.'
+          : 'Sign in free to open this problem whole — its Python solutions, scenes and memory room.'
       }
       features={perks.map((label) => ({
         icon: <Unlock className="h-4 w-4" strokeWidth={1.5} aria-hidden />,

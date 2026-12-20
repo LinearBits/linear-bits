@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { recordBoundedFrames } from '@linear-anim/runtime/core/recordFrames';
-import { installedPluginPacks } from '@/lib/extensions/installedPacks';
+import { installedPluginPacks } from '@/lib/extensions/installedPackContent';
 
 let recorded = 0;
 for (const pack of installedPluginPacks) {
