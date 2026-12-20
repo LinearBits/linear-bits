@@ -1,0 +1,98 @@
+name: Release image
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit SHA or branch on LinearBits/linear-bits to build
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-image-${{ inputs.ref || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build-app-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      IMAGE_REPO: ghcr.io/linearbits/linear-bits
+      CACHE_REF: ghcr.io/linearbits/linear-bits:buildcache
+    steps:
+      - name: Check out linear-bits
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          path: linear-bits
+          persist-credentials: false
+
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        working-directory: linear-bits
+        run: |
+          set -euo pipefail
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
+          private_sha="$(python3 -c 'import json; print(json.load(open(".github/workspace-revisions.json"))["linear-private"])')"
+          echo "private_sha=$private_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Check out pinned public workspace dependencies
+        uses: ./linear-bits/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+
+      - name: Check out pinned linear-private tooling
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-private
+          ref: ${{ steps.workspace.outputs.private_sha }}
+          path: linear-private
+          ssh-key: ${{ secrets.PRIVATE_SOURCE_READ_KEY }}
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+
+      - name: Log in to GHCR
+        env:
+          GH_ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+
+      - name: Stage, build, cache, and push release image
+        env:
+          PUBLIC_BUILD_ARGS: ${{ vars.RELEASE_PUBLIC_BUILD_ARGS }}
+          LINEARBITS_BUILDX_CACHE_FROM: type=registry,ref=${{ env.CACHE_REF }}
+          LINEARBITS_BUILDX_CACHE_TO: type=registry,ref=${{ env.CACHE_REF }},mode=max
+          REVISION: ${{ steps.workspace.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PUBLIC_BUILD_ARGS:-}" ]; then
+            echo "ERROR: RELEASE_PUBLIC_BUILD_ARGS repository variable must be set (see docs/DEPLOYMENT.md)." >&2
+            exit 1
+          fi
+          stage="$(mktemp -d)"
+          vars_file="$(mktemp)"
+          trap 'rm -rf "$stage" "$vars_file"' EXIT
+          printf '%s\n' "$PUBLIC_BUILD_ARGS" > "$vars_file"
+          linear-private/linear-bits/scripts/stage-app-context.sh "$stage" --require-pushed
+          mkdir -p "$stage/.release-private/judge"
+          cp linear-private/linear-bits/judge/hidden-cases.json "$stage/.release-private/judge/hidden-cases.json"
+          docker buildx create --name linearbits-release --driver docker-container --use
+          python3 linear-private/linear-bits/scripts/release_image.py build \
+            --stage "$stage" \
+            --image "${IMAGE_REPO}:${REVISION}" \
+            --revision "$REVISION" \
+            --environment production \
+            --variables "$vars_file" \
+            --push

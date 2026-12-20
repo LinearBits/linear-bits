@@ -216,7 +216,12 @@ make ship-image
 
 `ship-image` runs `ship.sh app --registry-image ghcr.io/linearbits/linear-bits:<HEAD> --prebuilt`.
 It keeps every gate of the registry path below, but pulls the CI image instead of building
-one and never pushes. Every image is labelled with a digest of the public build configuration
+one and never pushes. Set `LINEARBITS_PREBUILT_MANIFEST_ONLY=1` to verify the OCI revision,
+public build-config label, and immutable digest via `docker buildx imagetools inspect` without
+downloading the full image locally. BuildKit layer caching can be enabled in `release_image.py`
+via `--cache-from` / `--cache-to` or the semicolon-separated `LINEARBITS_BUILDX_CACHE_FROM` and
+`LINEARBITS_BUILDX_CACHE_TO` environment variables (for example `type=gha` / `type=gha,mode=max`).
+Every image is labelled with a digest of the public build configuration
 baked into its bundle (`org.linearbits.public-build-args`). The script refuses an image whose
 label does not match Railway's current `VITE_*` and `CAPTURE_TRUSTED_ORIGINS` values, so a
 configuration change means updating the variable and rerunning the workflow.
@@ -535,7 +540,11 @@ It runs PostgreSQL 18 `pg_dump` inside the selected Postgres service so that
 only the compressed archive crosses SSH. The server must have the app owner's
 role and credentials in its Postgres environment. The gate checks the database
 OID on both connections and verifies the downloaded archive by restoring it
-through the tunnel into a temporary database. A failed stream stops the release.
+through the tunnel into a temporary database. Set `BACKUP_DATABASE_EXCLUDE_TABLE_DATA`
+to a comma-separated list of table patterns (for example
+`linear_job.jobtrace_observations,legacy_linear_job.*`) to preserve schema while
+excluding large historical or retired table payloads from the stream. A failed
+stream stops the release.
 The gate never retries with a full client-side export.
 
 For a public connection, use the selected Postgres service's active TCP proxy

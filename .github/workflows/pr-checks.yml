@@ -237,12 +237,17 @@ jobs:
           node --test web/scripts/generators/build-big-o-city-rooms.test.mjs web/scripts/lib/memoryLanguageSitemap.test.mjs
 
   # The whole Learn unit suite and the web script tests (the release tier's
-  # learn-test-ci gate, without coverage) against the pinned siblings.
+  # learn-test-ci gate, without coverage) against the pinned siblings, sharded
+  # across 4 parallel runners to cut wall-clock time ~4x.
   learn-web-unit:
     needs: docs-and-oss-proof
     if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       LINEARBITS_REQUIRE_COURSES_SOURCE: '1'
       LINEARBITS_REQUIRE_ENCYCLOPEDIA_SOURCE: '1'
@@ -279,12 +284,14 @@ jobs:
           key: memory-room-previews-${{ hashFiles('linear-memory-language/assets/memory-scene-previews/**') }}
       - name: Materialize preview images for the asset tests
         run: git -C ../linear-memory-language lfs pull --include="assets/memory-scene-previews/**"
-      - name: Learn unit suite and web script tests
+      - name: Learn unit suite (shard ${{ matrix.shard }}/4)
         run: |
           npm ci --no-audit --no-fund
           npm run build:workspaces
-          npm exec --workspace web -- vitest run
-          npm --prefix web run test:server
+          npm exec --workspace web -- vitest run --shard=${{ matrix.shard }}/4
+      - name: Web server and script tests
+        if: matrix.shard == 1
+        run: npm --prefix web run test:server
 
   # Learn without the linear-memory-language checkout, as an OSS fork builds
   # it: the unavailableMemoryLanguage stubs must typecheck and build, and the

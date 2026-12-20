@@ -39,11 +39,19 @@ RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/go/pkg/mod,tar
  && go build -tags "erp_embedded ext_study_journal jobs_embedded" -ldflags="-s -w" -o /out/bin/server ./cmd/server \
  && go build -tags erp_embedded -ldflags="-s -w" -o /out/bin/migrate ./cmd/migrate \
  && go build -ldflags="-s -w" -o /out/bin/rekey-secrets ./cmd/rekey-secrets \
- && go build -ldflags="-s -w" -o /out/bin/erp-migrate github.com/LinearBits/linear-erp/cmd/migrate \
- && go build -ldflags="-s -w" -o /out/bin/erp-seed github.com/LinearBits/linear-erp/cmd/seed \
- && go build -ldflags="-s -w" -o /out/bin/erp-create-admin github.com/LinearBits/linear-erp/cmd/create-admin \
- && go build -ldflags="-s -w" -o /out/bin/erp-script-runner github.com/LinearBits/linear-erp/cmd/script-runner \
- && go build -ldflags="-s -w" -o /out/bin/erp-outbox-dlq github.com/LinearBits/linear-erp/cmd/outbox-dlq \
+ && mkdir -p /tmp/erp-bin \
+ && go build -ldflags="-s -w" -o /tmp/erp-bin/ \
+      github.com/LinearBits/linear-erp/cmd/migrate \
+      github.com/LinearBits/linear-erp/cmd/seed \
+      github.com/LinearBits/linear-erp/cmd/create-admin \
+      github.com/LinearBits/linear-erp/cmd/script-runner \
+      github.com/LinearBits/linear-erp/cmd/outbox-dlq \
+ && mv /tmp/erp-bin/migrate /out/bin/erp-migrate \
+ && mv /tmp/erp-bin/seed /out/bin/erp-seed \
+ && mv /tmp/erp-bin/create-admin /out/bin/erp-create-admin \
+ && mv /tmp/erp-bin/script-runner /out/bin/erp-script-runner \
+ && mv /tmp/erp-bin/outbox-dlq /out/bin/erp-outbox-dlq \
+ && rmdir /tmp/erp-bin \
  && sh scripts/stage-runtime-private.sh private /out/private
 
 # --- Stage 2: Embedded Hocuspocus collaboration relay dependencies ---
@@ -90,11 +98,12 @@ RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,targ
     esac \
  && pin() { v="$(node -p "require('./node_modules/$1/package.json').version" 2>/dev/null || true)"; \
       if [ -n "$v" ]; then echo "$2@$v"; else echo "$2"; fi; } \
- && LINEARBITS_DEFER_CONTENT_SYNC=1 npm install --no-save --no-audit --no-fund \
-      "$(pin rollup "@rollup/rollup-linux-${native_arch}-gnu")" \
-      "$(pin rolldown "@rolldown/binding-linux-${native_arch}-gnu")" \
-      "$(pin lightningcss "lightningcss-linux-${native_arch}-gnu")" \
-      "$(pin @tailwindcss/oxide "@tailwindcss/oxide-linux-${native_arch}-gnu")"
+ && missing="" \
+ && for pair in "rollup:@rollup/rollup-linux-${native_arch}-gnu" "rolldown:@rolldown/binding-linux-${native_arch}-gnu" "lightningcss:lightningcss-linux-${native_arch}-gnu" "@tailwindcss/oxide:@tailwindcss/oxide-linux-${native_arch}-gnu"; do \
+      parent="${pair%%:*}"; pkg="${pair#*:}"; \
+      if [ ! -d "node_modules/$pkg" ]; then missing="$missing $(pin "$parent" "$pkg")"; fi; \
+    done \
+ && if [ -n "$missing" ]; then LINEARBITS_DEFER_CONTENT_SYNC=1 npm install --no-save --no-audit --no-fund $missing; fi
 
 # --- Stage 3b: Browser extension (Creators) build ---
 FROM node:24.19.0-bookworm-slim AS creators-build
@@ -113,10 +122,12 @@ RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,targ
     esac \
  && pin() { v="$(node -p "require('./node_modules/$1/package.json').version" 2>/dev/null || true)"; \
       if [ -n "$v" ]; then echo "$2@$v"; else echo "$2"; fi; } \
- && npm install --no-save --no-audit --no-fund \
-      "$(pin rolldown "@rolldown/binding-linux-${native_arch}-gnu")" \
-      "$(pin lightningcss "lightningcss-linux-${native_arch}-gnu")" \
-      "$(pin @tailwindcss/oxide "@tailwindcss/oxide-linux-${native_arch}-gnu")"
+ && missing="" \
+ && for pair in "rolldown:@rolldown/binding-linux-${native_arch}-gnu" "lightningcss:lightningcss-linux-${native_arch}-gnu" "@tailwindcss/oxide:@tailwindcss/oxide-linux-${native_arch}-gnu"; do \
+      parent="${pair%%:*}"; pkg="${pair#*:}"; \
+      if [ ! -d "node_modules/$pkg" ]; then missing="$missing $(pin "$parent" "$pkg")"; fi; \
+    done \
+ && if [ -n "$missing" ]; then npm install --no-save --no-audit --no-fund $missing; fi
 COPY .release-deps/linear-browser-extension/extensions/tsconfig.base.json extensions/
 COPY .release-deps/linear-browser-extension/extensions/creators extensions/creators
 COPY .release-deps/linear-browser-extension/scripts scripts
