@@ -95,4 +95,5 @@ jobs:
             --revision "$REVISION" \
             --environment production \
             --variables "$vars_file" \
+            --require-judge-hidden \
             --push
