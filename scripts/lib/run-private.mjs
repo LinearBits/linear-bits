@@ -48,6 +48,12 @@ const TARGETS = {
     cmd: 'bash',
     args: ['linear-bits/scripts/stage-app-context.sh', '--check'],
   },
+  'build-release-image': {
+    required: true,
+    passRoot: true,
+    cmd: 'python3',
+    args: ['-B', 'linear-bits/scripts/release_image.py', 'dispatch'],
+  },
   ship: {
     required: true,
     passRoot: true,
