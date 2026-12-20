@@ -1,11 +1,11 @@
 /** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRO_FEATURES, proFeatureForKey } from '@/lib/billing/proFeatures';
+import { PRO_FEATURES, proFacts, proFeatureForKey } from '@/lib/billing/proFeatures';
 import { buildPricingModel } from '@/surfaces/commerce/billing/catalog/pricingCatalog';
 import type { ProAccess } from '../hooks/proAccess';
 import type { ProUsageRow } from '../hooks/useProFeatureUsage';
-import type { ProViewer } from '../hooks/useProPlan';
+import type { ProViewer } from '../hooks/useProViewer';
 import { ProPage } from './ProPage';
 
 const state = vi.hoisted(() => ({
@@ -39,7 +39,12 @@ vi.mock('@/store/billing/premiumUpgradeContext', () => ({
   useOptionalPremiumUpgrade: () => ({ open: upgradeOpen }),
 }));
 vi.mock('../hooks/useProPlan', () => ({
-  useProPlan: () => ({ viewer: state.viewer, planName: 'Pro', freeHas: () => state.free }),
+  useProPlan: () => ({
+    viewer: state.viewer,
+    planName: 'Pro',
+    freeCovers: () => state.free,
+    facts: proFacts(undefined),
+  }),
 }));
 vi.mock('../hooks/useProFeatureAccess', () => ({
   useProFeatureAccess: () => () => state.access,
@@ -62,7 +67,7 @@ function show(
 const RUNS: ProUsageRow = {
   key: 'sandbox_runs',
   label: 'Hosted runs',
-  unit: 'runs',
+  unit: 'run',
   remaining: 3,
   limit: 200,
   resetsAt: null,
@@ -101,11 +106,25 @@ describe('Pro hub', () => {
     for (const [viewer, access] of [
       ['checking', 'checking'],
       ['unconfirmed', 'unconfirmed'],
+      ['withheld', 'unconfirmed'],
     ] as const) {
       const { unmount } = show('/pro', viewer, access);
       expect(screen.queryByRole('button', { name: /Upgrade/ })).toBeNull();
       unmount();
     }
+  });
+
+  it('asks a guest for the free account, not the plan', () => {
+    show('/pro', 'guest', 'signed-out');
+    expect(screen.queryByRole('button', { name: /Upgrade/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in free' }));
+    expect(openAuthDialog).toHaveBeenCalledWith({ tab: 'signup', source: 'pro:hub' });
+  });
+
+  it('asks a member whose session lapsed to sign in again', () => {
+    show('/pro', 'session-expired', 'session-expired');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in again' }));
+    expect(openAuthDialog).toHaveBeenCalledWith({ tab: 'login', source: 'pro:hub' });
   });
 
   it('shows waiting work only when there is some', () => {
@@ -187,6 +206,14 @@ describe('Pro feature page', () => {
 });
 
 describe('Pro registry against the catalog', () => {
+  it('only describes features the bundled Pro plan includes', () => {
+    const grants = buildPricingModel(null).plans.find((plan) => plan.id === 'pro')?.grants;
+    for (const { entitlement } of PRO_FEATURES) {
+      if (entitlement.kind === 'flag') expect(grants?.(entitlement.key)).toBe(true);
+      else expect(proFacts(undefined).pro(entitlement.meter)?.limit).not.toBe(0);
+    }
+  });
+
   it('explains everything Pro sells that Free does not', () => {
     const model = buildPricingModel(null);
     const grants = (id: string, key: string) =>

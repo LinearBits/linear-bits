@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import { QuotaWarningBanner } from '@/surfaces/commerce/billing/usage/QuotaWarningBanner';
 import { ProAllowanceHud } from '@/surfaces/commerce/billing/usage/ProAllowanceHud';
 import { ProCodeInsightsBar } from './ProCodeInsightsBar';
@@ -274,8 +274,10 @@ describe('Learner Pro Features suite', () => {
       },
       { ...free!, features: ['premium_content', 'problem_scenes'] },
     ];
+    onTestFinished(() => {
+      mockSharedEntitlements.fullCatalog.plans = mockPlans;
+    });
     render(<ProPerksShowcase />);
-    mockSharedEntitlements.fullCatalog.plans = mockPlans;
     const showcase = screen.getByTestId('pro-perks-showcase');
     // Free headliners follow the catalog grants and use the /pricing labels, so
     // the Pro list cannot imply that the library is paid.
@@ -295,7 +297,7 @@ describe('Learner Pro Features suite', () => {
     expect(body()).toContain('5 hosted runs a day on the hosted runner');
     expect(body()).toContain('200 hosted runs a day, with verified submissions');
     expect(body()).toMatch(/Check my twist.*Performance Lab/);
-    expect(body()).toContain('BYOK');
+    expect(body()).not.toContain('BYOK');
     openTab('practice');
     expect(screen.getByRole('link', { name: 'Depth Rooms' }).getAttribute('href')).toBe(
       '/pro/depth-rooms',
@@ -304,7 +306,7 @@ describe('Learner Pro Features suite', () => {
     expect(body()).toContain('Mid & Senior company interview loops');
     openTab('career');
     expect(body()).toContain('15 live boards with up to 10 guests each');
-    expect(body()).toContain('pilot');
+    expect(body()).not.toContain('pilot');
     expect(body()).not.toMatch(/hosted résumé drafts|priority job alerts|booking link/i);
     expect(showcase.textContent).not.toMatch(
       /\btokens?\b|zero-config|cryptographic|100 hosted cloud runs|20 zero-config/i,

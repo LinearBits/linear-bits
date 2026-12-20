@@ -532,6 +532,26 @@ describe('BillingUsagePage product filters', () => {
     expect(pending.me).toHaveLength(2);
   });
 
+  it('shows the host’s own allowances once, and keeps the ledger', async () => {
+    render(
+      <EntitlementsProvider
+        profile={{ id: 'u1', plan_id: 'pro', subscription_status: 'none' }}
+        isAnonymous={false}
+      >
+        <BillingUsagePage usageSummary={<p>Host allowances</p>} />
+      </EntitlementsProvider>,
+    );
+
+    pending.me[0]?.(ME);
+    pending.catalog[0]?.(CATALOG);
+    pending.catalog[1]?.(CATALOG);
+
+    expect(await screen.findByTestId('usage-ledger-explorer')).toBeTruthy();
+    expect(screen.getByText('Host allowances')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Usage' })).toBeNull();
+    expect(screen.queryByTestId('usage-standing-limits')).toBeNull();
+  });
+
   it('hides job meters and apply packs when a host filters for Learn', async () => {
     render(
       <EntitlementsProvider

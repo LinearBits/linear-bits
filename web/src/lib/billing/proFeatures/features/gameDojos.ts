@@ -9,7 +9,7 @@ export const gameDojos = defineProFeature({
   tagline: 'Play short pattern games until you recognize the move under pressure.',
   entitlement: { kind: 'flag', key: 'games' },
   free: 'Memory Rooms, quizzes and every written lesson.',
-  pro: 'Every Game Dojo, including the game made for each problem.',
+  pro: 'Every Game Dojo, including the games built for most problems.',
   details: [
     {
       title: 'One pattern at a time',
@@ -17,7 +17,7 @@ export const gameDojos = defineProFeature({
     },
     {
       title: 'Inside the problem',
-      body: 'Play a problem’s own game from its page, before or after you solve it.',
+      body: 'Where a problem has its own game, play it from the problem’s page, before or after you solve it.',
     },
     {
       title: 'Saved results',
@@ -26,7 +26,7 @@ export const gameDojos = defineProFeature({
   ],
   steps: [
     'Open Game Dojos and pick a pattern.',
-    'Play a round and read the explanation.',
+    'Play a round and read the results.',
     'Solve a problem that uses the same move.',
   ],
   open: { page: 'dojo', label: 'Open Game Dojos' },

@@ -2,6 +2,8 @@ import { Sparkles } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
+const REQUESTS = ['AI Coach request', 'AI Coach requests'] as const;
+
 export const aiCoach = defineProFeature({
   id: 'ai-coach',
   group: 'code',
@@ -9,14 +11,16 @@ export const aiCoach = defineProFeature({
   title: 'AI Coach',
   tagline: 'Get a hint, an explanation or a review that fits the problem you are on.',
   entitlement: { kind: 'allowance', meter: 'ai_requests' },
-  free: 'Every authored hint, lesson and Python solution, plus your own AI key (BYOK).',
+  free: (facts) => {
+    const requests = facts.free('ai_requests');
+    const authored = 'every authored hint, lesson and Python solution';
+    return requests && requests.limit !== 0
+      ? `${sentence(quota(requests, REQUESTS, ''))}, plus ${authored}.`
+      : `${sentence(authored)}.`;
+  },
   pro: (facts) =>
     `${sentence(
-      quota(
-        facts.pro('ai_requests'),
-        ['AI Coach request', 'AI Coach requests'],
-        'AI Coach help (when enabled)',
-      ),
+      quota(facts.pro('ai_requests'), REQUESTS, 'AI Coach help (when enabled)'),
     )}, including AI review of your solution.`,
   details: [
     {
@@ -29,17 +33,17 @@ export const aiCoach = defineProFeature({
     },
     {
       title: 'Saved replies',
-      body: 'Coach replies you save are kept in your library under Learning Analytics.',
+      body: 'Coach replies save to your account. Reopen them under Saved guidance in the coach.',
     },
   ],
   steps: [
     'Open a problem and start on it.',
     'Open the AI Coach and choose the kind of help you want.',
-    'Save the replies you want to come back to.',
+    'Reopen past replies under Saved guidance, or save one to My Scratch.',
   ],
   meters: ['ai_requests'],
   open: { page: 'workspace', label: 'Open Problems' },
-  links: [{ page: 'analytics', label: 'See saved replies' }],
+  links: [{ page: 'analytics', label: 'See recent coach replies' }],
   release: ['ai_coach'],
   rollout: 'ai_coach_customers',
 });

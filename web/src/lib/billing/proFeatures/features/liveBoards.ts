@@ -17,7 +17,7 @@ export const liveBoards = defineProFeature({
     `${sentence(
       boardCapacity(facts.pro('interview_boards'), facts.pro('board_guests')) ??
         'more live boards and guests',
-    )}. Saved Study Canvas versions are in pilot.`,
+    )}.`,
   details: [
     {
       title: 'More boards at once',
@@ -29,9 +29,9 @@ export const liveBoards = defineProFeature({
     },
   ],
   steps: [
-    'Open Interviews and create a board.',
-    'Share the invite link with your guests.',
-    'Draw, write and talk through the problem together.',
+    'Open Collaboration, name a board and choose Create board.',
+    'Choose Copy invite link and send it to your guests.',
+    'Draw, write and chat through the problem together.',
   ],
-  open: { page: 'interviews', label: 'Open Interviews' },
+  open: { page: 'interviews', label: 'Open Collaboration' },
 });

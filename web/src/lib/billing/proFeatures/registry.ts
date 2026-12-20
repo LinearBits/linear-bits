@@ -101,7 +101,7 @@ export function proFeatureForSource(source: string): ProFeature<ProFeatureId> | 
   return kind === 'pro:' ? findProFeature(key) : proFeatureForKey(key);
 }
 
-/** The feature that explains a plan key, such as `debug_trace` from an upgrade prompt. */
+/** The feature that explains a plan key or usage limit, such as `debug_trace` or `debug_traces`. */
 export function proFeatureForKey(key: string): ProFeature<ProFeatureId> | null {
   const derived = DERIVED_KEYS[key];
   if (derived) return proFeature(derived);
@@ -112,6 +112,7 @@ export function proFeatureForKey(key: string): ProFeature<ProFeatureId> | null {
     PRO_FEATURES.find(
       ({ entitlement }) => entitlement.kind === 'allowance' && entitlement.meter === key,
     ) ??
+    PRO_FEATURES.find(({ meters }) => meters?.some((meter) => meter === key)) ??
     null
   );
 }

@@ -8,7 +8,7 @@ export const learningInsights = defineProFeature({
   title: 'Mistake Journal & insights',
   tagline: 'Record why an attempt failed, and review it before it happens again.',
   entitlement: { kind: 'flag', key: 'personalization' },
-  free: 'Streak, weekly goal and solved counts from this browser.',
+  free: 'Your streak, weekly goal and solved counts in Learning Analytics.',
   pro: 'Mistake Journal, mastery calibration and ML insights, saved to your account.',
   details: [
     {

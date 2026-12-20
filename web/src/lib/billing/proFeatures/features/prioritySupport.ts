@@ -6,18 +6,18 @@ export const prioritySupport = defineProFeature({
   group: 'career',
   icon: LifeBuoy,
   title: 'Priority support',
-  tagline: 'Your messages to the team are marked priority.',
+  tagline: 'Your requests to the team are filed as high priority.',
   entitlement: { kind: 'flag', key: 'priority_support' },
   free: 'Support by message, with replies in your profile and by email.',
-  pro: 'The same support, with your threads marked priority.',
+  pro: 'The same support, with new requests filed as high priority.',
   details: [
     {
-      title: 'Ahead in the queue',
-      body: 'A message you send on Pro sorts above normal ones in the team’s inbox. It is not a promised reply time.',
+      title: 'Marked high priority',
+      body: 'New requests you send on Pro are filed as high priority. It is not a promised reply time.',
     },
     {
       title: 'One place for replies',
-      body: 'Everything you sent and every answer stays in your profile, and arrives by email.',
+      body: 'Everything stays in your profile. Replies and status updates also arrive by email.',
     },
   ],
   steps: [

@@ -21,8 +21,8 @@ export const hostedRuns = defineProFeature({
     `${sentence(quota(facts.pro('sandbox_runs'), RUNS, 'hosted runs'))}, with verified submissions.`,
   details: [
     {
-      title: 'Go, Python, Java and TypeScript',
-      body: 'These languages run on the hosted judge. JavaScript runs in your browser on any plan.',
+      title: 'Go, Python and Java',
+      body: 'These run on the hosted judge. JavaScript runs in your browser in My Scratch on any plan.',
     },
     {
       title: 'Verified submissions',
@@ -41,4 +41,5 @@ export const hostedRuns = defineProFeature({
   freeMeter: 'sandbox_runs',
   meters: ['sandbox_runs'],
   open: { page: 'workspace', label: 'Open Problems' },
+  release: ['code_runner'],
 });

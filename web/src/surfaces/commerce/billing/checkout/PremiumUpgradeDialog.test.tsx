@@ -343,6 +343,19 @@ describe('PremiumUpgradeDialog flow', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('does not link to the page that opened it', () => {
+    render(
+      <EmbeddedCheckoutProvider>
+        <PremiumUpgradeDialog
+          request={{ source: 'pro:debug-trace', planId: 'pro' }}
+          onClose={vi.fn()}
+        />
+      </EmbeddedCheckoutProvider>,
+    );
+    expect(screen.getByTestId('upgrade-feature-detail')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'See how it works' })).toBeNull();
+  });
+
   it('keeps the general offer when no feature asked for it', () => {
     render(
       <EmbeddedCheckoutProvider>

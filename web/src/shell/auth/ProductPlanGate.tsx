@@ -189,7 +189,7 @@ export function ProductPlanGate({
           {showPlan && detailsLink ? (
             <a
               {...detailsLink}
-              className="inline-flex items-center rounded-sm text-xs font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+              className="mt-3 inline-flex items-center rounded-sm text-xs font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
             >
               See how it works
             </a>

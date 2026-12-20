@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRO_FEATURES } from '@/lib/billing/proFeatures';
 import { BillingUsagePage } from './BillingUsagePage';
@@ -34,6 +35,7 @@ vi.mock('@linearbits/shared/billing', () => ({
     includeMeter?: (key: string) => boolean;
     includePackOffer?: () => boolean;
     includeAddonOffer?: () => boolean;
+    usageSummary?: ReactNode;
   }) => {
     shared.onOfferCheckoutEvent = props.onOfferCheckoutEvent ?? null;
     return (
@@ -45,9 +47,19 @@ vi.mock('@linearbits/shared/billing', () => ({
         data-personalization={String(props.includeMeter?.('personalization'))}
         data-packs={String(props.includePackOffer?.())}
         data-addons={String(props.includeAddonOffer?.())}
-      />
+      >
+        {props.usageSummary}
+      </div>
     );
   },
+}));
+vi.mock('@/hooks/useProRelease', () => ({
+  useProRelease: () => ({
+    settled: true,
+    pagesOpen: true,
+    entryOpen: () => true,
+    featureOpen: ({ id }: { id: string }) => id !== 'certificates',
+  }),
 }));
 vi.mock('@linearbits/shared/billing/api', () => ({
   fetchBillingUsage: vi.fn(async () => null),
@@ -84,6 +96,14 @@ describe('BillingUsagePage', () => {
     billing.me = null;
     billing.fullCatalog = null;
     auth.profile = null;
+  });
+
+  it('gives the shared page its allowance panels, so each limit is listed once', () => {
+    render(<BillingUsagePage />);
+    expect(screen.getAllByTestId('standing-limits-panel')).toHaveLength(1);
+    expect(
+      within(screen.getByTestId('shared-usage')).getByTestId('standing-limits-panel'),
+    ).toBeTruthy();
   });
 
   it('navigates the plan comparison by keyboard and labels each preview', () => {
@@ -131,12 +151,15 @@ describe('BillingUsagePage', () => {
     expect(screen.queryByTestId('pro-perks-card')).toBeNull();
   });
 
-  it('shows only current Pro benefits to a confirmed Pro account', () => {
+  it('shows only released Pro benefits to a confirmed Pro account', () => {
     billing.effectivePlanId = 'pro';
     render(<BillingUsagePage />);
     const perks = screen.getByTestId('pro-perks-card');
     expect(perks.textContent).toContain('Pro Active');
-    for (const { title } of PRO_FEATURES) expect(perks.textContent).toContain(title);
+    for (const { id, title } of PRO_FEATURES) {
+      if (id === 'certificates') expect(perks.textContent).not.toContain(title);
+      else expect(perks.textContent).toContain(title);
+    }
     expect(within(perks).getByRole('link', { name: 'Hosted runs' }).getAttribute('href')).toBe(
       '/pro/hosted-runs',
     );

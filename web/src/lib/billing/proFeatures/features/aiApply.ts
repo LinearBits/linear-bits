@@ -6,18 +6,18 @@ export const aiApply = defineProFeature({
   group: 'career',
   icon: Briefcase,
   title: 'AI Apply',
-  tagline: 'Pick the jobs. AI Apply fills in each application for you to review.',
+  tagline: 'Pick the jobs. AI Apply fills in and submits each application.',
   entitlement: { kind: 'flag', key: 'auto_apply' },
   free: 'Job search, the manual Apply Kit and application tracking.',
-  pro: 'Managed AI Apply: each application is filled in, then submitted after you review it.',
+  pro: 'Managed AI Apply: it fills in and submits applications for the jobs you pick, from your monthly application credits.',
   details: [
     {
       title: 'You stay in control',
-      body: 'You choose every job, and nothing is sent until you have reviewed it.',
+      body: 'You choose every job. By default AI Apply stops before Submit when AI wrote an answer or your cover letter, and waits for your approval. Other applications are sent without stopping.',
     },
     {
       title: 'Two ways to apply',
-      body: 'Applications go through the Chrome runner or by email.',
+      body: 'Applications go by email, or through the Job Companion Chrome extension for job sites.',
     },
     {
       title: 'Tracked for you',
@@ -26,9 +26,10 @@ export const aiApply = defineProFeature({
   ],
   steps: [
     'Open Jobs and search for roles.',
-    'Choose the jobs you want to apply to.',
-    'Review each filled application, then submit it.',
+    'Choose AI Apply on each job you want.',
+    'Approve any answers AI wrote. AI Apply then submits the application.',
   ],
   open: { page: 'jobs', to: '/search', label: 'Open Jobs' },
+  release: ['jobs_ai_apply'],
   rollout: 'jobs_customers',
 });

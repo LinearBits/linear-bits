@@ -7,6 +7,7 @@ import {
   proCopy,
   proEntryHref,
   proFacts,
+  proFeatureForKey,
   proFeatureForSource,
   proFeaturePath,
   proFeaturesIn,
@@ -58,6 +59,12 @@ describe('Pro feature registry', () => {
       expect(copy(id, 'pro', unknown)).not.toMatch(/undefined|null|NaN/);
       expect(copy(id, 'free', unknown)).not.toMatch(/undefined|null|NaN/);
     }
+  });
+
+  it('finds the feature a usage limit belongs to', () => {
+    expect(proFeatureForKey('debug_traces')?.id).toBe('debug-trace');
+    expect(proFeatureForKey('sandbox_runs')?.id).toBe('hosted-runs');
+    expect(proFeatureForKey('booking_links')).toBeNull();
   });
 
   it('finds the feature an upgrade prompt was opened for', () => {

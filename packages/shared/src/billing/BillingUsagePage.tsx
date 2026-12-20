@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as billingApi from './api';
 import { fetchBillingPurchases, removeBillingAddon, type BillingUsageResponse } from './api';
 import { planDisplayName, planPayloadUnread, safeExternalBillingUrl } from './helpers';
@@ -75,6 +75,8 @@ export type BillingUsagePageProps = {
   includeAddonOffer?: (offer: BillingOffer) => boolean;
   /** Heading above purchasable packs. Default matches the Jobs shelf. */
   packsSectionTitle?: string;
+  /** The host's own allowance panels, shown in place of the meter cards and plan capacities. */
+  usageSummary?: ReactNode;
   /** Product surface for scoped usage & ledger queries ('learn' or 'jobs'). */
   surface?: 'learn' | 'jobs';
   /** Optional analytics callback for pack/add-on checkout & purchase steps. */
@@ -103,6 +105,7 @@ export function BillingUsagePage({
   includePackOffer = isDefaultJobPackOffer,
   includeAddonOffer,
   packsSectionTitle = 'Buy more applies',
+  usageSummary,
   surface,
   onOfferCheckoutEvent,
   fallbackPlan,
@@ -427,30 +430,36 @@ export function BillingUsagePage({
         )}
       </section>
 
+      {usageSummary}
+
       {meterKeys.length ? (
         <section>
-          <h3 style={billingHeading}>Usage</h3>
-          <div
-            style={{
-              display: 'grid',
-              gap: 12,
-              gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 210px),1fr))',
-            }}
-          >
-            {meterKeys.map((key) => {
-              const def = fullCatalog?.entitlements.find((e) => e.key === key);
-              return (
-                <div key={key} style={sectionStyle}>
-                  <QuotaBar meter={key} label={def?.display_name ?? key} />
-                </div>
-              );
-            })}
-          </div>
+          {usageSummary ? null : (
+            <>
+              <h3 style={billingHeading}>Usage</h3>
+              <div
+                style={{
+                  display: 'grid',
+                  gap: 12,
+                  gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 210px),1fr))',
+                }}
+              >
+                {meterKeys.map((key) => {
+                  const def = fullCatalog?.entitlements.find((e) => e.key === key);
+                  return (
+                    <div key={key} style={sectionStyle}>
+                      <QuotaBar meter={key} label={def?.display_name ?? key} />
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
           <section
             aria-label="Usage ledger"
             data-testid="usage-ledger-explorer"
-            style={{ ...sectionStyle, marginTop: 12 }}
+            style={{ ...sectionStyle, marginTop: usageSummary ? 0 : 12 }}
           >
             <div
               style={{
@@ -590,7 +599,9 @@ export function BillingUsagePage({
         </section>
       ) : null}
 
-      {usageData?.standing_limits && Object.keys(usageData.standing_limits).length > 0 ? (
+      {!usageSummary &&
+      usageData?.standing_limits &&
+      Object.keys(usageData.standing_limits).length > 0 ? (
         <section data-testid="usage-standing-limits">
           <h3 style={billingHeading}>Plan capacities</h3>
           <div

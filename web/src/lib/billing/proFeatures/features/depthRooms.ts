@@ -17,17 +17,18 @@ export const depthRooms = defineProFeature({
     },
     {
       title: 'Cause-and-effect questions',
-      body: 'Predict what breaks when a step changes, then check your reasoning.',
+      body: 'See what breaks when a step changes, and hide the answers with Try it first.',
     },
     {
       title: 'Comparison solutions',
-      body: 'Read a second complete solution and see when it is the better choice.',
+      body: 'Some rooms show a second way to solve the problem and when it is the better choice.',
     },
   ],
   steps: [
     'Open Memory Rooms and choose a problem.',
     'Walk the regular room first.',
-    'Open its Depth Room for the code and the questions.',
+    'Open the Depth tab for the rule, the questions and the code.',
   ],
   open: { page: 'learn-memory', to: '/rooms', label: 'Open Memory Rooms' },
+  release: ['memory_rooms'],
 });

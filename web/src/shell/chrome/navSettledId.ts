@@ -103,6 +103,7 @@ export function settledNavIdForRoute({
   if (route === 'jobs') return 'jobs';
   if (route === 'profile') return 'profile';
   if (route === 'pricing') return 'pricing';
+  if (route === 'pro') return 'pro';
   if (route === 'about') return 'about';
   // Without these the settled id stayed null between a problem page and ERP
   // (or two extension pages), so the clicked pill's pending highlight never

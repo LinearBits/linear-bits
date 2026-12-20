@@ -20,19 +20,19 @@ export const companyLoops = defineProFeature({
       body: 'Rounds that end many loops are marked, with the reason.',
     },
     {
-      title: 'Exact company data',
-      body: 'Sort problems by how often and how recently a company asks them.',
+      title: 'Company frequency',
+      body: 'See a 0–100 frequency score and the latest report date for each problem, and sort the library by Most asked.',
     },
     {
       title: 'Tech Prep drills',
-      body: 'Timed interview drills and incident answers beyond the first for each skill.',
+      body: 'Timed interview drills, plus every incident answer after the first for each skill.',
     },
   ],
   steps: [
-    'Open Practice and choose a company.',
-    'Set the level you are interviewing for.',
-    'Mark rounds done as you prepare for them.',
+    'Open Practice, choose a company and select Playbook.',
+    'Choose the level you are interviewing for.',
+    'Select Mark prepared on each round as you finish it.',
   ],
-  open: { page: 'plans', label: 'Choose a company' },
+  open: { page: 'plans', to: '?practiceView=companies', label: 'Choose a company' },
   links: [{ page: 'tech', label: 'Open Tech Prep drills' }],
 });

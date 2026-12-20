@@ -5,13 +5,12 @@ import { useOptionalEntitlements } from '@linearbits/shared/billing/Entitlements
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useAppLink } from '@/hooks/useAppLink';
 import { useEntitlements } from '@/hooks/useEntitlements';
+import { useProRelease } from '@/hooks/useProRelease';
 import {
   PRO_FEATURE_GROUPS,
   proCopy,
-  proFacts,
   proFeaturePath,
   proFeaturesIn,
-  type ProFeature,
   type ProFeatureGroupId,
 } from '@/lib/billing/proFeatures';
 import { pagePath } from '@/lib/navigation/appRoute';
@@ -21,6 +20,7 @@ import {
   buildPricingModel,
   featureLabeler,
 } from '@/surfaces/commerce/billing/catalog/pricingCatalog';
+import { useProCatalog } from './useProCatalog';
 
 const TAB_STEP: Readonly<Record<string, (index: number, count: number) => number>> = {
   ArrowRight: (index, count) => (index + 1) % count,
@@ -39,29 +39,29 @@ const FREE_HEADLINERS = ['premium_content', 'problem_scenes'];
 export function ProPerksShowcase({ className }: { className?: string }) {
   const { planId } = useEntitlements();
   const fullCatalog = useOptionalEntitlements()?.fullCatalog ?? null;
+  const { facts, proAdds } = useProCatalog();
+  const { pagesOpen, featureOpen } = useProRelease();
   const upgrade = useOptionalPremiumUpgrade();
   const link = useAppLink();
   const baseId = useId();
   const [activeId, setActiveId] = useState<ProFeatureGroupId | null>(null);
 
-  const { facts, groups, freeLabels } = useMemo(() => {
-    const model = buildPricingModel(fullCatalog);
-    const free = model.plans.find((plan) => plan.id === 'free');
-    const pro = model.plans.find((plan) => plan.id === 'pro');
-    const planFacts = proFacts(fullCatalog?.plans);
-    const sold = ({ entitlement }: ProFeature) =>
-      entitlement.kind === 'flag'
-        ? (pro?.grants(entitlement.key) ?? false) && !free?.grants(entitlement.key)
-        : (planFacts.pro(entitlement.meter)?.limit ?? 0) !== 0;
-    return {
-      facts: planFacts,
-      freeLabels: FREE_HEADLINERS.filter((key) => free?.grants(key)).map(featureLabeler(model)),
-      groups: PRO_FEATURE_GROUPS.flatMap((group) => {
-        const features = proFeaturesIn(group.id).filter(sold);
+  const groups = useMemo(
+    () =>
+      PRO_FEATURE_GROUPS.flatMap((group) => {
+        const features = proFeaturesIn(group.id).filter(
+          (feature) => featureOpen(feature) && proAdds(feature),
+        );
         return features.length > 0 ? [{ ...group, features }] : [];
       }),
-    };
+    [featureOpen, proAdds],
+  );
+  const freeLabels = useMemo(() => {
+    const model = buildPricingModel(fullCatalog);
+    const free = model.plans.find((plan) => plan.id === 'free');
+    return FREE_HEADLINERS.filter((key) => free?.grants(key)).map(featureLabeler(model));
   }, [fullCatalog]);
+  if (!pagesOpen) return null;
 
   const active = groups.find((group) => group.id === activeId) ?? groups[0];
   const tabId = (id: string) => `${baseId}-${id}`;

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
 import { useNavItems } from './navItems';
+import { settledNavIdForRoute } from './navSettledId';
 
 const nav = vi.hoisted(() => ({
   route: 'workspace' as string,
@@ -1075,6 +1076,21 @@ describe('the Invite friends row', () => {
     expect(
       result.current.groups.find((group) => group.id === 'account')?.items.map((item) => item.id),
     ).not.toContain('invite-friends');
+  });
+});
+
+describe('the Pro features row', () => {
+  it('settles on its own route, so its highlight clears after leaving', () => {
+    const settled = (route: string, pathname: string) =>
+      settledNavIdForRoute({
+        route,
+        pathname,
+        inHub: () => false,
+        onMap: false,
+        extensionNavEntries: [],
+      });
+    expect(settled('pro', '/pro/debug-trace')).toBe('pro');
+    expect(settled('workspace', '/problems/two-sum')).toBeNull();
   });
 });
 

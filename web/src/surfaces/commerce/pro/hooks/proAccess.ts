@@ -1,5 +1,6 @@
 import type { PlanAllowance } from '@/lib/billing/planAllowances';
-import type { ProFeature } from '@/lib/billing/proFeatures';
+import { exceedsAllowance, type ProFeature } from '@/lib/billing/proFeatures';
+import type { ProViewer } from './useProViewer';
 
 export type ProAccess =
   /** The plan or the site config has not answered yet. */
@@ -11,47 +12,51 @@ export type ProAccess =
   /** A free account comes before any plan. */
   | 'signed-out'
   | 'session-expired'
-  /** Billing could not be read, so a plan the viewer may hold is unknown. */
+  /** The viewer's plan is not known, so nothing is offered. */
   | 'unconfirmed'
-  /** A release flag keeps it, or the page it opens, off for this viewer. */
+  /** Off for this viewer: a release flag, or a catalog where Pro does not include it. */
   | 'unavailable';
 
 export interface ProAccessInput {
   readonly configSettled: boolean;
   readonly released: boolean;
-  readonly staff: boolean;
-  readonly signedIn: boolean;
-  readonly planResolved: boolean;
-  readonly sessionExpired: boolean;
-  readonly planConfirmed: boolean;
+  readonly viewer: ProViewer;
   /** The plan flag's answer; ignored for a feature an allowance opens. */
   readonly flagAllowed: boolean;
   /** The viewer's limit on the meter that opens the feature, or part of it. */
   readonly currentLimit: number | null;
+  readonly proIncludes: boolean;
   readonly proAllowance: PlanAllowance | null;
 }
 
-function raisedByPro(current: number, pro: PlanAllowance | null): boolean {
-  if (!pro || current < 0) return false;
-  return pro.limit < 0 || pro.limit > current;
-}
+const WITHOUT_A_PLAN: Readonly<Partial<Record<ProViewer, ProAccess>>> = {
+  checking: 'checking',
+  guest: 'signed-out',
+  'session-expired': 'session-expired',
+  unconfirmed: 'unconfirmed',
+  withheld: 'unconfirmed',
+};
 
 export function resolveProAccess(
   entitlement: ProFeature['entitlement'],
   input: ProAccessInput,
 ): ProAccess {
+  const { viewer, proIncludes } = input;
   if (!input.configSettled) return 'checking';
   if (!input.released) return 'unavailable';
-  if (input.staff) return 'included';
+  if (viewer === 'staff') return 'included';
   if (entitlement.kind === 'flag' && input.flagAllowed) return 'included';
-  if (!input.planResolved) return 'checking';
-  if (input.sessionExpired) return 'session-expired';
-  if (!input.signedIn) return 'signed-out';
-  if (!input.planConfirmed) return 'unconfirmed';
+
   const current = input.currentLimit ?? 0;
+  if (current === 0 && !proIncludes) return 'unavailable';
+  const unplanned = WITHOUT_A_PLAN[viewer];
+  if (unplanned) return unplanned;
+
+  if (viewer === 'member') return current === 0 ? 'unavailable' : 'included';
   if (current === 0) return 'locked';
-  if (entitlement.kind === 'flag') return 'limited';
-  return raisedByPro(current, input.proAllowance) ? 'limited' : 'included';
+  const proHasMore =
+    entitlement.kind === 'flag' ? proIncludes : exceedsAllowance(input.proAllowance, current);
+  return proHasMore ? 'limited' : 'included';
 }
 
 export function canOpenProFeature(access: ProAccess): boolean {

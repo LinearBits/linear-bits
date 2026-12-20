@@ -6,10 +6,12 @@ import { PRO_FEATURE_GROUPS, proFeaturesIn } from '@/lib/billing/proFeatures';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
+import { ProFeatureActionButton } from '../components/ProFeatureActionButton';
 import { ProFeatureRow } from '../components/ProFeatureRow';
 import { ProNextSteps } from '../components/ProNextSteps';
+import { viewerNote } from '../components/viewerNote';
 import { useProFeatureAccess } from '../hooks/useProFeatureAccess';
-import { useProFeatureAction } from '../hooks/useProFeatureAction';
+import { signInAction, useProFeatureAction } from '../hooks/useProFeatureAction';
 import { useProFeatureUsage } from '../hooks/useProFeatureUsage';
 import { useProPlan, type ProPlan } from '../hooks/useProPlan';
 
@@ -19,14 +21,12 @@ function subtitle({ viewer, planName }: ProPlan): string {
       return 'This account has every feature. Nothing is counted.';
     case 'member':
       return `${planName} is active. Open any feature below.`;
-    case 'checking':
-      return 'Checking your plan…';
-    case 'unconfirmed':
-      return 'We could not read your plan. Reload the page to try again. Nothing was charged.';
     case 'free':
       return `Every problem and lesson is free. ${planName} adds the features below.`;
     case 'guest':
       return `Learning is free. See what a free account and ${planName} add.`;
+    default:
+      return viewerNote(viewer) ?? 'Checking your plan…';
   }
 }
 
@@ -70,6 +70,12 @@ export function ProHubPage() {
               >
                 Upgrade to {plan.planName}
               </Button>
+            ) : null}
+            {plan.viewer === 'guest' || plan.viewer === 'session-expired' ? (
+              <ProFeatureActionButton
+                action={signInAction('pro:hub', plan.viewer === 'session-expired')}
+                variant="primary"
+              />
             ) : null}
           </>
         }

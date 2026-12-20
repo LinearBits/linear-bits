@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { MeterKey } from '@/lib/billing/planAllowances';
 import type { ProFeature } from '@/lib/billing/proFeatures';
+import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useStreakFreezeSummary } from '@/platform/api/queries/streakFreezeQueries';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useAllAllowances } from '@/surfaces/commerce/billing/usage/useAllAllowances';
@@ -8,6 +9,7 @@ import { useAllAllowances } from '@/surfaces/commerce/billing/usage/useAllAllowa
 export interface ProUsageRow {
   readonly key: string;
   readonly label: string;
+  /** Singular noun. */
   readonly unit: string;
   /** Null for a standing limit, which is a capacity and not a running count. */
   readonly remaining: number | null;
@@ -30,6 +32,7 @@ export function useProFeatureUsage(): (feature: ProFeature) => readonly ProUsage
   const signedIn = Boolean(auth?.profile && !auth.isAnonymous);
   const { meters, standingLimits } = useAllAllowances();
   const freezes = useStreakFreezeSummary(signedIn);
+  const freezeLimit = useOptionalEntitlements()?.me?.limits?.[FREEZE_METER];
 
   return useMemo(() => {
     const rows = new Map<string, ProUsageRow>();
@@ -57,14 +60,16 @@ export function useProFeatureUsage(): (feature: ProFeature) => readonly ProUsage
         });
       }
       if (freezes) {
+        // The summary counts an unlimited plan as one freeze for each day of the month.
+        const unlimited = freezeLimit !== undefined && freezeLimit < 0;
         rows.set(FREEZE_METER, {
           key: FREEZE_METER,
           label: 'Streak freezes',
-          unit: 'freezes',
-          remaining: freezes.tokensAvailable,
-          limit: freezes.monthlyAllowance,
+          unit: 'freeze',
+          remaining: unlimited ? -1 : freezes.tokensAvailable,
+          limit: unlimited ? -1 : freezes.monthlyAllowance,
           resetsAt: null,
-          low: freezes.tokensAvailable <= 0,
+          low: !unlimited && freezes.tokensAvailable <= 0,
         });
       }
     }
@@ -73,5 +78,5 @@ export function useProFeatureUsage(): (feature: ProFeature) => readonly ProUsage
         const row = rows.get(key);
         return row ? [row] : [];
       });
-  }, [freezes, meters, signedIn, standingLimits]);
+  }, [freezeLimit, freezes, meters, signedIn, standingLimits]);
 }

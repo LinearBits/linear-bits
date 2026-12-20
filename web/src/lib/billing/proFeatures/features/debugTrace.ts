@@ -13,7 +13,7 @@ export const debugTrace = defineProFeature({
   pro: (facts) =>
     `${sentence(
       quota(facts.pro('debug_traces'), ['hosted trace', 'hosted traces'], 'hosted debug traces'),
-    )}, plus traces recorded in this browser.`,
+    )}.`,
   details: [
     {
       title: 'Move in both directions',
@@ -30,9 +30,10 @@ export const debugTrace = defineProFeature({
   ],
   steps: [
     'Open a problem and write or paste your solution.',
-    'Choose Debug in the run toolbar and pick a test case.',
+    'Open the menu next to Run, choose Debug, pick a test case and choose Record trace.',
     'Step through the recording with the arrow keys or the scrubber.',
   ],
   meters: ['debug_traces'],
   open: { page: 'workspace', label: 'Open Problems' },
+  release: ['debug_trace', 'code_runner'],
 });

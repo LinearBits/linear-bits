@@ -9,7 +9,7 @@ export const studyPacks = defineProFeature({
   title: 'Printable study packs',
   tagline: 'Turn a practice plan into paper, or a PDF to read offline.',
   entitlement: { kind: 'flag', key: 'printable_packs' },
-  free: 'The same plans and problems on screen.',
+  free: 'The Free Practice Plan and every problem on screen.',
   pro: (facts) =>
     `${sentence(
       quota(
@@ -20,8 +20,8 @@ export const studyPacks = defineProFeature({
     )}, to print or save as PDF.`,
   details: [
     {
-      title: 'The whole plan in one document',
-      body: 'Each step prints with its statement, approach and complexity.',
+      title: 'Three packs for each plan',
+      body: 'A study plan with checkboxes, problem sheets with room to work, and a cheat sheet with patterns, complexity and code.',
     },
     {
       title: 'Made for paper',
@@ -30,8 +30,8 @@ export const studyPacks = defineProFeature({
   ],
   steps: [
     'Open your sessions in Practice and choose a plan.',
-    'Choose Print, then wait for the preview.',
-    'Print it, or save it as a PDF from the print window.',
+    'Choose Study plan, Problems or Cheat sheet.',
+    'Choose Print / Save as PDF.',
   ],
   meters: ['printable_pack_exports'],
   open: { page: 'plans', to: '?practiceView=sessions', label: 'Open sessions' },

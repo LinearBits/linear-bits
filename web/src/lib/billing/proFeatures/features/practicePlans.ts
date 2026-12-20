@@ -17,11 +17,11 @@ export const practicePlans = defineProFeature({
     },
     {
       title: 'Company sets',
-      body: 'Practice the problems asked at the company you are interviewing with.',
+      body: 'Practice the problems candidates have reported from the company you are interviewing with.',
     },
     {
       title: 'Session builder',
-      body: 'Choose topics, difficulty and length, then save the result as your own plan.',
+      body: 'Set a time budget and focus topics for today, or build a multi-week schedule by weekly hours and difficulty, then save it as a plan.',
     },
   ],
   steps: [

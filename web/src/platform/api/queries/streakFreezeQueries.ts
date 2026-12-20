@@ -2,6 +2,7 @@
 import { getStreakFreezes, type StreakFreezeSummary } from '../learningMistakeApi';
 import {
   accountQuery,
+  invalidateAccountQueries,
   platformData,
   useAccountQuery,
   type AccountQuery,
@@ -16,4 +17,9 @@ const streakFreezeQuery: AccountQuery<StreakFreezeSummary | null> = accountQuery
 export function useStreakFreezeSummary(enabled: boolean): StreakFreezeSummary | null {
   const query = useAccountQuery(streakFreezeQuery, { enabled });
   return enabled ? (query.data ?? null) : null;
+}
+
+/** Re-reads the balance after a freeze was spent somewhere that keeps its own copy. */
+export function refreshStreakFreezeSummary(): void {
+  void invalidateAccountQueries(streakFreezeQuery.key);
 }

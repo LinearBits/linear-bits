@@ -14,6 +14,15 @@ export type ProFeatureAction =
   | { readonly kind: 'open'; readonly label: string; readonly href: string }
   | { readonly kind: 'ask'; readonly label: string; readonly run: () => void };
 
+/** Asks for the free account, or for the session that lapsed. */
+export function signInAction(source: string, expired: boolean): ProFeatureAction {
+  return {
+    kind: 'ask',
+    label: expired ? 'Sign in again' : 'Sign in free',
+    run: () => openAuthDialog({ tab: expired ? 'login' : 'signup', source }),
+  };
+}
+
 /** The one next step a viewer can take on a feature, or null when there is none yet. */
 export function useProFeatureAction(
   planName: string,
@@ -28,12 +37,7 @@ export function useProFeatureAction(
       }
       const source = `pro:${feature.id}`;
       if (access === 'signed-out' || access === 'session-expired') {
-        const expired = access === 'session-expired';
-        return {
-          kind: 'ask',
-          label: expired ? 'Sign in again' : 'Sign in free',
-          run: () => openAuthDialog({ tab: expired ? 'login' : 'signup', source }),
-        };
+        return signInAction(source, access === 'session-expired');
       }
       if (access !== 'locked') return null;
       return {

@@ -81,6 +81,13 @@ export function BillingUsagePage({ onBack }: Props) {
         includePackOffer={includeLearnPackOffer}
         includeAddonOffer={includeLearnAddonOffer}
         packsSectionTitle="Add-ons & packs"
+        usageSummary={
+          <div className="min-w-0 space-y-3.5">
+            <QuotaWarningBanner />
+            <ProAllowanceHud />
+            <StandingLimitsPanel />
+          </div>
+        }
         onOfferCheckoutEvent={(offer, quantity, stage) => {
           // Minor units per currency: a yen pack is not 1/100 of its price.
           const unitPrice = minorToMajor(offer.price_cents ?? 0, offer.currency || 'usd');
@@ -100,9 +107,6 @@ export function BillingUsagePage({ onBack }: Props) {
         }}
       />
 
-      <QuotaWarningBanner className="mt-3.5" />
-      <ProAllowanceHud className="mt-3.5" />
-      <StandingLimitsPanel className="mt-3.5" />
       <BillingValueRoiCard className="mt-3.5" />
       {proActive ? <ProPerksCard className="mt-3.5" /> : <ProPerksShowcase className="mt-3.5" />}
     </div>

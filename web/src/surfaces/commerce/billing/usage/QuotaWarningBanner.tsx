@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { countLabel } from '@/lib/utils/plural';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { useAllAllowances } from './useAllAllowances';
@@ -61,10 +62,8 @@ export function QuotaWarningBanner({ className }: { className?: string }) {
       <div className="flex min-w-0 items-center gap-2.5">
         <AlertTriangle className="h-4 w-4 shrink-0 text-warn" aria-hidden />
         <p className="min-w-0">
-          <strong>
-            {visible.remaining} {visible.unit}
-          </strong>{' '}
-          left on <strong>{visible.label}</strong> ({visible.percentUsed}% used
+          <strong>{countLabel(visible.remaining, visible.unit)}</strong> left on{' '}
+          <strong>{visible.label}</strong> ({visible.percentUsed}% used
           {resetLabel ? ` · resets ${resetLabel}` : ''}
           {extraCount > 0 ? ` · +${extraCount} more near limit` : ''}).
         </p>

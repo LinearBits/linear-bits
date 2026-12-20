@@ -18,7 +18,7 @@ export const streakFreezes = defineProFeature({
   details: [
     {
       title: 'Covers a missed day',
-      body: 'Use a freeze on the day you missed and your streak carries on from there.',
+      body: 'Spend a freeze on a day you missed, up to 14 days back, and your streak carries on.',
     },
     {
       title: 'Refills each month',
@@ -26,10 +26,9 @@ export const streakFreezes = defineProFeature({
     },
   ],
   steps: [
-    'Open My Learning and find your streak.',
-    'Choose the freeze next to it.',
-    'Study the next day to keep the streak going.',
+    'Open Learning Analytics and find Streak Freeze Shield.',
+    'Pick the day you missed and choose Activate Shield.',
+    'Study today to keep the streak going.',
   ],
-  open: { page: 'learn', label: 'Open My Learning' },
-  links: [{ page: 'analytics', label: 'See your streak in analytics' }],
+  open: { page: 'analytics', label: 'Open Learning Analytics' },
 });

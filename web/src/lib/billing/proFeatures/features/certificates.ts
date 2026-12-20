@@ -2,6 +2,8 @@ import { Award } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
+const CLAIMS = ['verified certificate claim', 'verified certificate claims'] as const;
+
 export const certificates = defineProFeature({
   id: 'certificates',
   group: 'career',
@@ -9,19 +11,19 @@ export const certificates = defineProFeature({
   title: 'Verified certificates',
   tagline: 'Claim a signed award for a track you have finished.',
   entitlement: { kind: 'allowance', meter: 'certificate_claims' },
-  free: 'Practice every certification track and see your progress.',
+  free: (facts) => {
+    const claims = facts.free('certificate_claims');
+    const tracks = 'practice every certification track and see your progress';
+    return claims && claims.limit !== 0
+      ? `${sentence(quota(claims, CLAIMS, ''))}. You can ${tracks}.`
+      : `${sentence(tracks)}.`;
+  },
   pro: (facts) =>
-    `${sentence(
-      quota(
-        facts.pro('certificate_claims'),
-        ['verified certificate claim', 'verified certificate claims'],
-        'verified certificate claims',
-      ),
-    )}.`,
+    `${sentence(quota(facts.pro('certificate_claims'), CLAIMS, 'verified certificate claims'))}.`,
   details: [
     {
       title: 'Earned from real work',
-      body: 'Tracks count solves, courses, streaks and reviews. Every requirement must be met.',
+      body: 'Tracks count solves, courses, streaks, daily challenges and reviews. Every requirement must be met.',
     },
     {
       title: 'Anyone can check it',

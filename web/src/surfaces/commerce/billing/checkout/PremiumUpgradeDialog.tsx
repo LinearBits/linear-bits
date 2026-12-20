@@ -165,7 +165,6 @@ export function PremiumUpgradeDialog({
   const isJobsApply =
     askedFor?.id === 'ai-apply' ||
     request.featureLabel === 'AI Apply' ||
-    request.source === 'feature:auto_apply' ||
     request.source.startsWith('jobs:');
   const jobAppliesLimit = paidPlan?.jobApplies?.limit ?? null;
   const benefits = proBenefits(paidRunSummary, isJobsApply, jobAppliesLimit, paidPlan?.aiRequests);
@@ -328,7 +327,12 @@ export function PremiumUpgradeDialog({
             </p>
             {included ? null : (
               <>
-                {feature ? <UpgradeFeatureDetail feature={feature} onFollow={onClose} /> : null}
+                {feature ? (
+                  <UpgradeFeatureDetail
+                    feature={feature}
+                    onFollow={request.source === `pro:${feature.id}` ? null : onClose}
+                  />
+                ) : null}
                 <ul className="premium-upgrade-dialog__benefits" aria-label="Included with Pro">
                   {benefits.map((benefit) => (
                     <li key={benefit}>

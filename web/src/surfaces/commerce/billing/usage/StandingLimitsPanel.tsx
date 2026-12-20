@@ -1,5 +1,6 @@
 import { Layers, Users } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { countLabel, plural } from '@/lib/utils/plural';
 import { useAllAllowances } from './useAllAllowances';
 
 const LIMIT_ICON = {
@@ -51,12 +52,17 @@ export function StandingLimitsPanel({ className }: { className?: string }) {
                   {row.unlimited ? 'Unlimited' : row.currentLimit}
                 </span>
                 {!row.unlimited ? (
-                  <span className="text-[length:var(--fs-2xs)] text-ink3">{row.unit}</span>
+                  <span className="text-[length:var(--fs-2xs)] text-ink3">
+                    {plural(row.currentLimit, row.unit)}
+                  </span>
                 ) : null}
               </div>
               {!isPro && row.proLimit !== null && row.proLimit !== row.currentLimit ? (
                 <p className="mt-1 text-xs text-ink3">
-                  Pro includes {row.proLimit < 0 ? 'unlimited' : row.proLimit} {row.unit}
+                  Pro includes{' '}
+                  {row.proLimit < 0
+                    ? `unlimited ${plural(2, row.unit)}`
+                    : countLabel(row.proLimit, row.unit)}
                 </p>
               ) : null}
             </div>

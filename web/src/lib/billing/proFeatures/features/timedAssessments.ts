@@ -25,18 +25,19 @@ export const timedAssessments = defineProFeature({
     },
     {
       title: 'Only problems that can be graded',
-      body: 'Each problem has a full test suite, so your score reflects your code.',
+      body: 'Each problem has runnable tests, so your score reflects your code.',
     },
     {
-      title: 'Review after you submit',
-      body: 'Solutions and explanations stay closed until the assessment ends.',
+      title: 'Results after you submit',
+      body: 'Your score, time per problem and topics to review appear when you submit or time runs out.',
     },
   ],
   steps: [
-    'Open Practice and choose Custom sessions.',
-    'Start a timed assessment from a plan.',
+    'Open Practice and choose Sessions.',
+    'In Practice tools, choose a practice set and select Start mock.',
     'Submit, then review each problem you missed.',
   ],
   meters: ['timed_assessment_starts'],
   open: { page: 'plans', to: '?practiceView=sessions', label: 'Open sessions' },
+  release: ['code_runner'],
 });

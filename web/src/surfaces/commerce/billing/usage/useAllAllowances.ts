@@ -6,12 +6,16 @@ import { accountStandingKey } from '@/platform/session/accountStanding';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { useStaffAccess } from '@/store/billing/staffAccess';
-import { resolvePlanAllowance } from '@/surfaces/commerce/billing/catalog/planAllowances';
+import {
+  resolvePlanAllowance,
+  type PlanAllowance,
+} from '@/surfaces/commerce/billing/catalog/planAllowances';
 import { isLearnUsageMeter } from '@/surfaces/commerce/billing/catalog/pricingCatalog';
 
 export type AllowanceRow = {
   key: string;
   label: string;
+  /** Singular noun, as the catalog stores it. */
   unit: string;
   used: number;
   limit: number;
@@ -22,11 +26,13 @@ export type AllowanceRow = {
   exhausted: boolean;
   period: string;
   resetsAt: string | null;
+  proAllowance: PlanAllowance | null;
 };
 
 export type StandingLimitRow = {
   key: 'interview_boards' | 'board_guests';
   label: string;
+  /** Singular noun. */
   unit: string;
   currentLimit: number;
   proLimit: number | null;
@@ -53,12 +59,12 @@ const HIDDEN_METER_KEYS = new Set([
 ]);
 
 const METER_META_DEFAULTS: Record<string, { label: string; unit: string }> = {
-  sandbox_runs: { label: 'Code runs', unit: 'runs' },
-  debug_traces: { label: 'Debug traces', unit: 'traces' },
-  ai_requests: { label: 'AI Coach', unit: 'requests' },
-  printable_pack_exports: { label: 'Printable study packs', unit: 'packs' },
-  timed_assessment_starts: { label: 'Timed assessments', unit: 'tests' },
-  certificate_claims: { label: 'Certificate claims', unit: 'claims' },
+  sandbox_runs: { label: 'Code runs', unit: 'run' },
+  debug_traces: { label: 'Debug traces', unit: 'trace' },
+  ai_requests: { label: 'AI Coach', unit: 'request' },
+  printable_pack_exports: { label: 'Printable study packs', unit: 'pack' },
+  timed_assessment_starts: { label: 'Timed assessments', unit: 'assessment' },
+  certificate_claims: { label: 'Certificate claims', unit: 'claim' },
 };
 
 const STANDING_LIMIT_LABELS: Array<{
@@ -66,8 +72,8 @@ const STANDING_LIMIT_LABELS: Array<{
   label: string;
   unit: string;
 }> = [
-  { key: 'interview_boards', label: 'Interview boards', unit: 'boards' },
-  { key: 'board_guests', label: 'Board guest seats', unit: 'guests' },
+  { key: 'interview_boards', label: 'Interview boards', unit: 'board' },
+  { key: 'board_guests', label: 'Board guest seats', unit: 'guest' },
 ];
 
 // Shared by the meters mounted at once, but only within one account session:
@@ -162,6 +168,7 @@ export function useAllAllowances(): {
       ),
     );
 
+    const plans = shared?.fullCatalog?.plans ?? catalog ?? [];
     const meters: AllowanceRow[] = [];
     for (const key of keys) {
       const def = defMap.get(key);
@@ -179,7 +186,7 @@ export function useAllAllowances(): {
       meters.push({
         key,
         label: def?.display_name ?? METER_META_DEFAULTS[key]?.label ?? key.replace(/_/g, ' '),
-        unit: def?.unit ?? METER_META_DEFAULTS[key]?.unit ?? 'units',
+        unit: def?.unit ?? METER_META_DEFAULTS[key]?.unit ?? 'unit',
         used,
         limit,
         remaining: unlimited ? -1 : Math.max(0, remaining),
@@ -189,10 +196,10 @@ export function useAllAllowances(): {
         exhausted,
         period: meta?.period ?? def?.reset_period ?? 'month',
         resetsAt: meta?.resets_at ?? null,
+        proAllowance: resolvePlanAllowance(plans, 'pro', key),
       });
     }
 
-    const plans = shared?.fullCatalog?.plans ?? catalog ?? [];
     const standingLimits: StandingLimitRow[] = STANDING_LIMIT_LABELS.map((item) => {
       const currentLimit =
         usage?.standing_limits?.[item.key] ??

@@ -1,15 +1,14 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
-import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { PageContainer, WorkspacePageHeader } from '@linearbits/design';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useAppLink } from '@/hooks/useAppLink';
 import { usePageSeo } from '@/hooks/usePageSeo';
+import { useProRelease } from '@/hooks/useProRelease';
 import {
   PRO_FEATURE_GROUPS,
   proCopy,
   proEntryHref,
-  proFacts,
   proFeaturePath,
   proFeaturesIn,
   type ProFeature,
@@ -24,25 +23,25 @@ import { ProAccessBadge } from '../components/ProAccessBadge';
 import { ProFeatureActionButton } from '../components/ProFeatureActionButton';
 import { ProPanel } from '../components/ProPanel';
 import { ProUsagePanel } from '../components/ProUsagePanel';
+import { viewerNote } from '../components/viewerNote';
 import { canOpenProFeature, type ProAccess } from '../hooks/proAccess';
 import { useProFeatureAccess } from '../hooks/useProFeatureAccess';
 import { useProFeatureAction } from '../hooks/useProFeatureAction';
 import { useProFeatureUsage } from '../hooks/useProFeatureUsage';
-import { useProPlan } from '../hooks/useProPlan';
+import { useProPlan, type ProPlan } from '../hooks/useProPlan';
 
 const LINK_CLS =
   'rounded-sm text-[0.8125rem] font-medium text-ink no-underline hover:underline pointer-coarse:min-h-11';
 
-function accessNote(access: ProAccess, planName: string): string | null {
+function accessNote(access: ProAccess, { planName, viewer }: ProPlan): string | null {
   switch (access) {
     case 'limited':
       return `Your plan includes some of this. ${planName} gives you more.`;
     case 'signed-out':
       return 'Start with a free account. You can upgrade later.';
     case 'session-expired':
-      return 'Your session ended. Sign in again to use your plan.';
     case 'unconfirmed':
-      return 'We could not read your plan. Reload the page to try again. Nothing was charged.';
+      return viewerNote(viewer);
     case 'unavailable':
       return 'This feature is not available on your account yet.';
     default:
@@ -61,19 +60,20 @@ export function ProFeaturePage({ feature }: { feature: ProFeature<ProFeatureId> 
   const backToHub = useCallback(() => void navigateToAppUrl(pagePath('pro')), [navigateToAppUrl]);
   useAppHeader({ title: feature.title, onBack: backToHub, backLabel: 'All Pro features' });
 
-  const { planName, freeHas } = useProPlan();
+  const plan = useProPlan();
+  const { planName, freeCovers, facts } = plan;
+  const { entryOpen } = useProRelease();
   const access = useProFeatureAccess()(feature);
   const usage = useProFeatureUsage()(feature);
   const actionFor = useProFeatureAction(planName);
   const action = actionFor(feature, access);
   const upgradeAction = actionFor(feature, 'locked');
   const link = useAppLink();
-  const plans = useOptionalEntitlements()?.fullCatalog?.plans;
-  const facts = useMemo(() => proFacts(plans), [plans]);
 
   const Icon = feature.icon;
   const open = canOpenProFeature(access);
-  const note = accessNote(access, planName);
+  const note = accessNote(access, plan);
+  const links = open ? (feature.links ?? []).filter(entryOpen) : [];
   const group = PRO_FEATURE_GROUPS.find(({ id }) => id === feature.group);
   const related = proFeaturesIn(feature.group).filter(({ id }) => id !== feature.id);
 
@@ -137,7 +137,9 @@ export function ProFeaturePage({ feature }: { feature: ProFeature<ProFeatureId> 
                 <div>
                   <dt className="text-xs font-medium text-ink3">Free</dt>
                   <dd className="mt-0.5 text-pretty text-[0.8125rem] leading-relaxed text-ink2">
-                    {freeHas(feature) ? 'Included in the Free plan.' : proCopy(feature.free, facts)}
+                    {freeCovers(feature)
+                      ? 'Included in the Free plan.'
+                      : proCopy(feature.free, facts)}
                   </dd>
                 </div>
                 <div>
@@ -153,10 +155,10 @@ export function ProFeaturePage({ feature }: { feature: ProFeature<ProFeatureId> 
                 <ProUsagePanel rows={usage} />
               </ProPanel>
             ) : null}
-            {open && feature.links ? (
+            {links.length > 0 ? (
               <ProPanel title="Also here">
                 <ul className="space-y-2">
-                  {feature.links.map((entry) => (
+                  {links.map((entry) => (
                     <li key={entry.label}>
                       <a
                         {...link(proEntryHref(entry))}

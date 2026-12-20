@@ -16,7 +16,8 @@ export function UpgradeFeatureDetail({
   onFollow,
 }: {
   feature: ProFeature<ProFeatureId>;
-  onFollow: () => void;
+  /** Closes the dialog on the way to the feature's page; null when that page opened it. */
+  onFollow: (() => void) | null;
 }) {
   const link = useAppLink();
   const plans = useOptionalEntitlements()?.fullCatalog?.plans;
@@ -42,12 +43,14 @@ export function UpgradeFeatureDetail({
           </li>
         ))}
       </ul>
-      <a
-        {...link(proFeaturePath(feature.id), onFollow)}
-        className="mt-2 inline-flex items-center rounded-sm text-xs font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
-      >
-        See how it works
-      </a>
+      {onFollow ? (
+        <a
+          {...link(proFeaturePath(feature.id), onFollow)}
+          className="mt-2 inline-flex items-center rounded-sm text-xs font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+        >
+          See how it works
+        </a>
+      ) : null}
     </div>
   );
 }

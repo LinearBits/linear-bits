@@ -12,6 +12,12 @@ export function proFacts(catalog: PlanCatalog, paidPlanId = 'pro'): ProFacts {
   };
 }
 
+/** Whether a plan's allowance is more than `current`. Negative is unlimited. */
+export function exceedsAllowance(allowance: PlanAllowance | null, current: number): boolean {
+  if (!allowance || current < 0) return false;
+  return allowance.limit < 0 || allowance.limit > current;
+}
+
 export function proCopy(copy: ProCopy, facts: ProFacts): string {
   return typeof copy === 'string' ? copy : copy(facts);
 }

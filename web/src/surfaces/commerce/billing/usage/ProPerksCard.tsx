@@ -1,11 +1,12 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useAppLink } from '@/hooks/useAppLink';
-import { PRO_FEATURES, proCopy, proFacts, proFeaturePath } from '@/lib/billing/proFeatures';
+import { useProRelease } from '@/hooks/useProRelease';
+import { PRO_FEATURES, proCopy, proFeaturePath } from '@/lib/billing/proFeatures';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { cn } from '@/lib/utils/cn';
+import { useProCatalog } from './useProCatalog';
 
 const OPEN_KEY = 'lb:billing-pro-perks';
 
@@ -17,14 +18,15 @@ function readOpen(): boolean {
   }
 }
 
-/** Everything a Pro member holds, each linked to its own page. */
+/** Every released feature Pro includes, each linked to its own page. */
 export function ProPerksCard({ className }: { className?: string }) {
   const titleId = useId();
   const listId = useId();
   const link = useAppLink();
   const [open, setOpen] = useState(readOpen);
-  const plans = useOptionalEntitlements()?.fullCatalog?.plans;
-  const facts = useMemo(() => proFacts(plans), [plans]);
+  const { facts, proHas } = useProCatalog();
+  const { pagesOpen, featureOpen } = useProRelease();
+  if (!pagesOpen) return null;
 
   const toggle = () => {
     const next = !open;
@@ -85,7 +87,7 @@ export function ProPerksCard({ className }: { className?: string }) {
           id={listId}
           className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-6 border-t border-border-muted px-4 py-2"
         >
-          {PRO_FEATURES.map((feature) => {
+          {PRO_FEATURES.filter((f) => featureOpen(f) && proHas(f)).map((feature) => {
             const Icon = feature.icon;
             return (
               <li key={feature.id} className="group relative flex min-w-0 gap-3 py-2.5">

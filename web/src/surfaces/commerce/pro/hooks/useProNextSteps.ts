@@ -24,7 +24,7 @@ export function useProNextSteps(): readonly ProNextStep[] {
   const jobsAccess = useJobsAccess();
   const jobsReleased = useFeatureFlag('jobs');
   const jobsOpen = jobsAccess && jobsReleased;
-  const { allowed: journalOpen } = usePremiumFeature(PERSONALIZATION);
+  const { allowed: savesToAccount } = usePremiumFeature(PERSONALIZATION);
 
   return useMemo(() => {
     if (!metrics) return [];
@@ -33,13 +33,13 @@ export function useProNextSteps(): readonly ProNextStep[] {
     return [
       {
         id: 'reviews',
-        count: metrics.dueReviews,
+        count: savesToAccount ? metrics.dueReviews : 0,
         label: `${countLabel(metrics.dueReviews, 'review')} due`,
         href: learn,
       },
       {
         id: 'mistakes',
-        count: journalOpen ? metrics.mistakeJournalCount : 0,
+        count: savesToAccount ? metrics.mistakeJournalCount : 0,
         label: `${countLabel(metrics.mistakeJournalCount, 'open mistake')} in your journal`,
         href: learn,
       },
@@ -56,5 +56,5 @@ export function useProNextSteps(): readonly ProNextStep[] {
         href: pipeline,
       },
     ].flatMap(({ count, ...step }) => (count > 0 ? [step] : []));
-  }, [jobsOpen, journalOpen, metrics]);
+  }, [jobsOpen, metrics, savesToAccount]);
 }

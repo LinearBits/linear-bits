@@ -27,7 +27,7 @@ export const accountSync = defineProFeature({
   steps: [
     'Sign in on each device you study on.',
     'Keep learning. Saving happens as you go.',
-    'Check or change where learning is saved in your profile.',
+    'Open Saved learning in your profile to check or change where it is saved.',
   ],
-  open: { page: 'profile', label: 'Open profile' },
+  open: { page: 'profile', to: '#data', label: 'Open Saved learning' },
 });
