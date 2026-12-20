@@ -1,4 +1,5 @@
 import { memo, useMemo, useState, type ReactNode } from 'react';
+import { Accordion, AccordionItem } from '@linearbits/design/ui/Accordion';
 import type { ProblemPlugin } from '@/core';
 import type { Item } from '@/content/types';
 import type { CanvasActions, InputFrameCounts } from '@/lib/canvas';
@@ -173,61 +174,60 @@ function ProblemBookEchoesProbe() {
   };
 
   return (
-    <details className="rounded-lg border border-edge/70 bg-bg/60 p-2.5 text-xs">
-      <summary className="cursor-pointer font-semibold text-ink2">
-        Explore Code Echoes across catalog
-      </summary>
-      <div className="mt-2 space-y-2">
-        <p className="text-ink3">Search the catalog for problems that share a code pattern.</p>
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            aria-label="Code pattern to search for echoes"
-            value={snippet}
-            onChange={(e) => setSnippet(e.target.value)}
-            placeholder="e.g. left, right = 0, len(nums) - 1"
-            className="flex-1 rounded border border-edge bg-panel px-2 py-1 font-mono text-xs text-ink"
-          />
-          <button
-            type="button"
-            disabled={loading || !snippet.trim()}
-            onClick={() => void runEchoSearch()}
-            className="rounded bg-accent/15 px-2.5 py-1 font-semibold text-accent hover:bg-accent/25"
-          >
-            {loading ? 'Scanning…' : 'Find echoes'}
-          </button>
+    <Accordion>
+      <AccordionItem title="Explore Code Echoes across catalog">
+        <div className="space-y-2">
+          <p className="text-ink3">Search the catalog for problems that share a code pattern.</p>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              aria-label="Code pattern to search for echoes"
+              value={snippet}
+              onChange={(e) => setSnippet(e.target.value)}
+              placeholder="e.g. left, right = 0, len(nums) - 1"
+              className="flex-1 rounded border border-edge bg-panel px-2 py-1 font-mono text-xs text-ink"
+            />
+            <button
+              type="button"
+              disabled={loading || !snippet.trim()}
+              onClick={() => void runEchoSearch()}
+              className="rounded bg-accent/15 px-2.5 py-1 font-semibold text-accent hover:bg-accent/25"
+            >
+              {loading ? 'Scanning…' : 'Find echoes'}
+            </button>
+          </div>
+          {outcome === 'failed' && !loading ? (
+            <p role="alert" className="text-bad">
+              Code Echoes could not load. Try again.
+            </p>
+          ) : outcome === 'done' && !loading ? (
+            groups.length === 0 ? (
+              <p className="text-ink3">No structural echoes matched this snippet yet.</p>
+            ) : (
+              <ul className="space-y-1.5 pt-1">
+                {groups.map((g) => (
+                  <li key={g.key} className="rounded border border-edge/60 bg-panel/70 p-2">
+                    <div className="font-semibold text-ink">
+                      {g.label} · {g.members.length} matching problems
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {g.members.slice(0, 5).map((m) => (
+                        <span
+                          key={m.problemId}
+                          className="rounded bg-bg px-1.5 py-0.5 font-mono text-2xs text-ink2 border border-edge/50"
+                        >
+                          {m.problemId}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : null}
         </div>
-        {outcome === 'failed' && !loading ? (
-          <p role="alert" className="text-bad">
-            Code Echoes could not load. Try again.
-          </p>
-        ) : outcome === 'done' && !loading ? (
-          groups.length === 0 ? (
-            <p className="text-ink3">No structural echoes matched this snippet yet.</p>
-          ) : (
-            <ul className="space-y-1.5 pt-1">
-              {groups.map((g) => (
-                <li key={g.key} className="rounded border border-edge/60 bg-panel/70 p-2">
-                  <div className="font-semibold text-ink">
-                    {g.label} · {g.members.length} matching problems
-                  </div>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {g.members.slice(0, 5).map((m) => (
-                      <span
-                        key={m.problemId}
-                        className="rounded bg-bg px-1.5 py-0.5 font-mono text-2xs text-ink2 border border-edge/50"
-                      >
-                        {m.problemId}
-                      </span>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )
-        ) : null}
-      </div>
-    </details>
+      </AccordionItem>
+    </Accordion>
   );
 }
 

@@ -2,12 +2,12 @@ import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } fro
 import {
   ArrowRight,
   BookOpen,
+  Check,
   ChevronDown,
   HardDrive,
   LayoutGrid,
   List,
   Search,
-  Sparkles,
   Star,
   Swords,
   Trophy,
@@ -144,17 +144,13 @@ function DojoGameCard({
     <button
       type="button"
       onClick={handleClick}
-      style={{ '--card-c1': game.c1, '--card-c2': game.c2 } as CSSProperties}
-      className={cn('dojo-card text-left', upNext && 'ring-2 ring-accent/50')}
+      style={{ '--card-c1': game.c1 } as CSSProperties}
+      className={'dojo-card text-left'}
       aria-label={`Open ${game.title}`}
       aria-describedby={`dojo-game-stats-${game.id}`}
     >
       <div className="dojo-card__identity flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className="dojo-card__icon"
-          style={{ background: `linear-gradient(135deg, ${game.c1}, ${game.c2})` }}
-        >
+        <span aria-hidden="true" className="dojo-card__icon">
           <Icon className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -164,17 +160,11 @@ function DojoGameCard({
           </p>
         </div>
         {upNext ? (
-          <span className="mt-0.5 shrink-0 rounded-full border border-accent/40 bg-accentbg px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-ink">
-            Up next
-          </span>
+          <span className="mt-0.5 shrink-0 text-2xs font-medium text-accent">Up next</span>
         ) : stats.mastered ? (
           <Tooltip label="Mastered" className="mt-0.5 shrink-0">
-            <span
-              className="grid h-5 w-5 place-items-center rounded-full text-white"
-              style={{ background: `linear-gradient(135deg, ${game.c1}, ${game.c2})` }}
-              aria-label="Mastered"
-            >
-              <Swords className="h-3 w-3" aria-hidden />
+            <span className="text-good" aria-label="Mastered">
+              <Check className="h-4 w-4" aria-hidden />
             </span>
           </Tooltip>
         ) : null}
@@ -275,35 +265,6 @@ export function DojoHubBrowser() {
         {...tourAnchor(TOUR_ANCHORS.dojoFilters)}
       >
         {searchBox}
-
-        {upNext ? (
-          <div className="rounded-xl border border-edge bg-panel p-3 shadow-theme-sm">
-            <p className="mb-2 text-2xs font-bold uppercase tracking-wide text-ink3">Up next</p>
-            <div className="mb-2.5 flex items-center gap-2.5">
-              <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white"
-                style={{
-                  background: `linear-gradient(135deg, ${upNext.c1}, ${upNext.c2})`,
-                }}
-                aria-hidden
-              >
-                <upNext.icon className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-ink">{upNext.title}</p>
-                <p className="truncate text-2xs text-ink3">{upNext.concept}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => open(upNext)}
-              className="flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast transition hover:opacity-90"
-            >
-              Continue training
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </button>
-          </div>
-        ) : null}
 
         <FilterGroup
           title="Realm"
@@ -472,29 +433,18 @@ export function DojoHubBrowser() {
 
           {!filtered && upNext ? (
             <div
-              className="dojo-hub__spotlight flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
+              className="dojo-hub__spotlight flex flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-4"
+              style={{ '--card-c1': upNext.c1 } as CSSProperties}
               {...tourAnchor(TOUR_ANCHORS.dojoUpNext)}
             >
-              <div className="flex items-start gap-3.5">
-                <span
-                  className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white shadow-theme-md"
-                  style={{
-                    background: `linear-gradient(135deg, ${upNext.c1}, ${upNext.c2})`,
-                  }}
-                  aria-hidden
-                >
-                  <upNext.icon className="h-6 w-6" />
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="dojo-card__icon" aria-hidden>
+                  <upNext.icon className="size-5" />
                 </span>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="hidden min-[375px]:inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 text-2xs font-bold uppercase tracking-wider text-accent">
-                      <Sparkles className="h-2.5 w-2.5" />
-                      Spotlight Arena
-                    </span>
-                    <span className="text-2xs font-semibold text-ink3">{upNext.concept}</span>
-                  </div>
-                  <h2 className="mt-1 text-base font-bold text-ink sm:text-lg">{upNext.title}</h2>
-                  <p className="mt-0.5 text-xs text-ink2">{upNext.tagline}</p>
+                  <p className="text-xs text-ink3">Up next · {upNext.concept}</p>
+                  <h2 className="text-base font-semibold text-ink">{upNext.title}</h2>
+                  <p className="text-xs text-ink2">{upNext.tagline}</p>
                 </div>
               </div>
               <button
@@ -503,35 +453,18 @@ export function DojoHubBrowser() {
                   playDojoClick();
                   open(upNext);
                 }}
-                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-xs font-bold text-accent-contrast shadow-theme-sm transition hover:opacity-90 active:scale-[0.98]"
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-contrast transition hover:opacity-90"
               >
-                Enter Arena
+                Play
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </button>
             </div>
-          ) : !filtered &&
-            !upNext &&
-            viewportStats.masteredCount === games.length &&
-            games.length > 0 ? (
-            <div className="dojo-hub__spotlight flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-good/40 bg-goodbg/30">
-              <div className="flex items-start gap-3.5">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-good/20 text-good shadow-theme-md">
-                  <Trophy className="h-6 w-6" aria-hidden />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-good/20 px-2 py-0.5 text-2xs font-bold uppercase tracking-wider text-good">
-                      <Sparkles className="h-2.5 w-2.5" />
-                      Grandmaster
-                    </span>
-                  </div>
-                  <h2 className="mt-1 text-base font-bold text-ink sm:text-lg">
-                    All Pattern Dojos Mastered!
-                  </h2>
-                  <p className="mt-0.5 text-xs text-ink2">
-                    You have completed every pattern arena. Revisit any dojo to hone speed.
-                  </p>
-                </div>
+          ) : !filtered && games.length > 0 && viewportStats.masteredCount === games.length ? (
+            <div className="dojo-hub__spotlight flex items-center gap-3.5">
+              <Trophy className="h-5 w-5 shrink-0 text-good" aria-hidden />
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-ink">Every dojo mastered</h2>
+                <p className="text-xs text-ink2">Replay any game to finish it in fewer moves.</p>
               </div>
             </div>
           ) : null}

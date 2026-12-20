@@ -26,7 +26,6 @@ export function keyLegend(level: UfLevel): [string, string][] {
 
 export function IntroCard() {
   const game = useBridgeGame();
-  const { level } = game;
 
-  return <DojoGameIntro game={game} keys={keyLegend(level)} />;
+  return <DojoGameIntro game={game} />;
 }

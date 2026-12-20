@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, HelpCircle, Layers, RotateCcw, Sparkles, XCircle } from 'lucide-react';
 import flashcardsData from '@linearbits/encyclopedia/flashcards.json';
-import { enrichTechSkillWithAuthoredExtras } from '@/content/techSkillExtras';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { buildSkillQuizQuestions } from './techPrepModel';
 import { TechProUpgradeBanner } from './TechSkillDrills';
@@ -22,6 +21,17 @@ const ALL_FLASHCARDS: readonly EncyclopediaFlashcard[] = Array.isArray(flashcard
   : (((flashcardsData as { cards?: readonly EncyclopediaFlashcard[] }).cards ??
       []) as readonly EncyclopediaFlashcard[]);
 
+function scoreSaveLine({ saveStatus, deviceOnly }: TechPrepController): string {
+  if (saveStatus === 'saved') return 'Score synced to your LinearBits learning profile.';
+  if (saveStatus === 'loading') return 'Saving your score…';
+  if (saveStatus !== 'device') {
+    return "Saved on this device. It hasn't reached your account yet.";
+  }
+  return deviceOnly
+    ? 'Saved on this device only, as you chose in settings.'
+    : 'Saved on this device. Upgrade to Pro to sync quiz mastery across devices.';
+}
+
 export function TechQuizAndFlashcardsPanel({
   skill,
   allSkills,
@@ -32,12 +42,8 @@ export function TechQuizAndFlashcardsPanel({
   controller: TechPrepController;
 }) {
   const [subMode, setSubMode] = useState<'quiz' | 'flashcards'>('quiz');
-  const enriched = useMemo(() => enrichTechSkillWithAuthoredExtras(skill), [skill]);
 
-  const allQuestions = useMemo(
-    () => buildSkillQuizQuestions(enriched, allSkills),
-    [enriched, allSkills],
-  );
+  const allQuestions = useMemo(() => buildSkillQuizQuestions(skill, allSkills), [skill, allSkills]);
   const accessibleQuestions = useMemo(
     () =>
       controller.canProDrills ? allQuestions : allQuestions.filter((q) => q.tier === 'starter'),
@@ -184,7 +190,7 @@ export function TechQuizAndFlashcardsPanel({
           >
             <Sparkles className="mr-1 inline h-3 w-3" aria-hidden />
             Keyboard Quiz ({accessibleQuestions.length}
-            {lockedCount > 0 ? ` + ${lockedCount} Pro` : ''})
+            {lockedCount > 0 && controller.proDrillsLocked ? ` + ${lockedCount} Pro` : ''})
           </button>
           <button
             type="button"
@@ -217,11 +223,7 @@ export function TechQuizAndFlashcardsPanel({
               You scored {correctCount} / {accessibleQuestions.length} (
               {Math.round((correctCount * 100) / accessibleQuestions.length)}%)
             </h4>
-            <p className="mt-1 text-xs text-ink3">
-              {controller.canSyncCloud
-                ? 'Score synced to your LinearBits learning profile.'
-                : 'Saved on this device. Upgrade to Pro to sync quiz mastery across devices.'}
-            </p>
+            <p className="mt-1 text-xs text-ink3">{scoreSaveLine(controller)}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className="tech-primary-btn" onClick={restartQuiz}>
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden />
@@ -235,7 +237,7 @@ export function TechQuizAndFlashcardsPanel({
                 Drill {skillCards.length} flashcards →
               </button>
             </div>
-            {lockedCount > 0 ? (
+            {lockedCount > 0 && controller.proDrillsLocked ? (
               <div className="mt-4">
                 <TechProUpgradeBanner
                   title={`${lockedCount} more Senior & Incident quiz questions in Pro`}
@@ -338,7 +340,7 @@ export function TechQuizAndFlashcardsPanel({
               </div>
             )}
 
-            {lockedCount > 0 ? (
+            {lockedCount > 0 && controller.proDrillsLocked ? (
               <div className="mt-4">
                 <TechProUpgradeBanner
                   title={`Unlock all ${allQuestions.length} mastery questions for ${skill.name}`}

@@ -58,7 +58,7 @@ export function DojoCompleteCard({
   const takeaway = problemTakeaway ?? (gameId ? getDojoTakeaway(gameId) : null);
   return (
     <DojoOutcomeOverlay ariaLabel="Level complete">
-      <StarRating stars={stars} size="lg" animate className="justify-center" />
+      <StarRating stars={stars} size="lg" animate />
       <h2 className="mt-2 text-center text-xl font-semibold tracking-tight text-ink">
         {titles[stars]}
       </h2>

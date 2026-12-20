@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -50,8 +48,7 @@ export function BracketGameProvider({
   gameId = BRACKETS_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<BracketLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -59,13 +56,9 @@ export function BracketGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<BracketState>(levelId, () => createState(level));
@@ -74,11 +67,6 @@ export function BracketGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: BracketMove) => {
@@ -132,54 +120,36 @@ export function BracketGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'p':
+        step('push');
+        break;
+      case 'o':
+        step('pop');
+        break;
+      case 'x':
+        step('declareInvalid');
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      switch (key) {
-        case 'p':
-          step('push');
-          break;
-        case 'o':
-          step('pop');
-          break;
-        case 'x':
-          step('declareInvalid');
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, step, stepLevel],
+  return (
+    <BracketGame.Provider
+      value={{
+        ...shell,
+        state,
+        token: incoming(level, state),
+        top: topToken(level, state),
+        broken: isBroken(level, state),
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </BracketGame.Provider>
   );
-
-  const value = useMemo<BracketGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      token: incoming(level, state),
-      top: topToken(level, state),
-      broken: isBroken(level, state),
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, resetLevel, handleKey],
-  );
-
-  return <BracketGame.Provider value={value}>{children}</BracketGame.Provider>;
 }

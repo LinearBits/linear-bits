@@ -4,7 +4,7 @@ import { AddToBoardButton } from '@/components/shared/surfaceSlots';
 import { useOptionalDojoShell } from '@/store/dojo/dojoShell';
 import { getDojoGame } from '@/content/dojo/dojoRegistry';
 import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
-import type { DojoFrameIdentity } from './DojoLevelsSidebar';
+import type { DojoFrameIdentity } from './dojoFrameIdentity';
 
 /** App header only when not inside the dialog overlay (dialog has its own chrome). */
 export function DojoRouteHeader({

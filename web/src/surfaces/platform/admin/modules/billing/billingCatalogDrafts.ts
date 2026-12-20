@@ -23,12 +23,7 @@ import type {
 } from '@linearbits/shared/billing/types';
 
 export type CatalogDraftKind =
-  | 'services'
-  | 'entitlements'
-  | 'plans'
-  | 'offers'
-  | 'grant-rules'
-  | 'paywalls';
+  'services' | 'entitlements' | 'plans' | 'offers' | 'grant-rules' | 'paywalls';
 
 export const DRAFT_LABELS: Record<CatalogDraftKind, string> = {
   services: 'service',

@@ -16,7 +16,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="Each cavern shows arrival/low-link. The crew always takes its lowest-numbered unchecked tunnel, so the route is never a guess — the verdicts are."
     />
   );

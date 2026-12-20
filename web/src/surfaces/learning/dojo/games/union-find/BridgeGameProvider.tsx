@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -50,8 +48,7 @@ export function BridgeGameProvider({
   gameId = UNION_FIND_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<UfLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -59,13 +56,9 @@ export function BridgeGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [dsu, setDsu] = useLevelScopedState<DsuState>(levelId, () => createLevelDsu(level));
@@ -80,11 +73,6 @@ export function BridgeGameProvider({
     setBridges([...level.preBridges]);
     setOpIndex(0);
   }, [level, resetShell, setBridges, setDsu, setOpIndex]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const op = level.ops[opIndex] ?? null;
 
@@ -209,57 +197,34 @@ export function BridgeGameProvider({
     [dsu, failAction, k, op, succeedAction],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    if (op?.type === 'connected' && (key === 'y' || key === 'n')) {
+      answerConnected(key === 'y');
+    } else if (op?.type === 'union' && /^[1-9]$/.test(key)) {
+      const idx = Number(key) - 1;
+      if (idx < level.islands.length) pressIsland(idx);
+      else return false;
+    } else if (op?.type === 'edge' && (key === 'c' || key === 'u')) {
+      answerEdge(key);
+    } else {
+      return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      if (key === 'r' || key === 'Escape') {
-        resetLevel();
-      } else if (key === '[' || key === ']') {
-        stepLevel(key === '[' ? -1 : 1);
-      } else if (op?.type === 'connected' && (key === 'y' || key === 'n')) {
-        answerConnected(key === 'y');
-      } else if (op?.type === 'union' && /^[1-9]$/.test(key)) {
-        const idx = Number(key) - 1;
-        if (idx < level.islands.length) pressIsland(idx);
-        else handled = false;
-      } else if (op?.type === 'edge' && (key === 'c' || key === 'u')) {
-        answerEdge(key);
-      } else {
-        handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [
-      answerConnected,
-      answerEdge,
-      complete,
-      handleCompleteKey,
-      level.islands.length,
-      op,
-      pressIsland,
-      resetLevel,
-      setShowIntro,
-      stepLevel,
-    ],
+  return (
+    <BridgeGame.Provider
+      value={{
+        ...shell,
+        dsu,
+        bridges,
+        opIndex,
+        op,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </BridgeGame.Provider>
   );
-
-  const value = useMemo<BridgeGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      dsu,
-      bridges,
-      opIndex,
-      op,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, dsu, bridges, opIndex, op, resetLevel, handleKey],
-  );
-
-  return <BridgeGame.Provider value={value}>{children}</BridgeGame.Provider>;
 }

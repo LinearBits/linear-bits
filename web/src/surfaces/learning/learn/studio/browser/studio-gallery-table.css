@@ -302,6 +302,7 @@
 }
 
 .studio-library-table {
+  container: library-table / inline-size;
   display: flex;
   min-height: 0;
   flex: 1 1 auto;
@@ -332,6 +333,7 @@
 .studio-library-table__num,
 .studio-library-table__title,
 .studio-library-table__topic,
+.studio-library-table__freq,
 .studio-library-table__game,
 .studio-library-table__diff {
   height: 2rem;
@@ -398,6 +400,10 @@
 
 .studio-library-table__th--topic {
   width: 8.25rem;
+}
+
+.studio-library-table__th--freq {
+  width: 6.5rem;
 }
 
 .studio-library-table__th--game {
@@ -683,6 +689,16 @@
 .studio-library-table__diff {
   width: 5.25rem;
   white-space: nowrap;
+}
+
+/* The fixed columns add up to more than a narrow pane; the title keeps its room. */
+@container library-table (max-width: 48rem) {
+  .studio-library-table__th--topic,
+  .studio-library-table__topic,
+  .studio-library-table__th--freq,
+  .studio-library-table__freq {
+    display: none;
+  }
 }
 
 .studio-library-table__time {

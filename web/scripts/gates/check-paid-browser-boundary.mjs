@@ -10,6 +10,9 @@ export const PAID_CONTENT_CANARIES = [
   'Neighbors:[0,2,4]',
   'The entire state is 3 counters',
   'The whole design is one class owning three countdown counters',
+  'under-provisioned autovacuum workers preventing',
+  'jitter all TTLs by +/-15%',
+  'meta-ocean-view-phone',
 ];
 
 function javascriptFiles(root) {

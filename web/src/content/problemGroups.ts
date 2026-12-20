@@ -814,8 +814,7 @@ export function groupIdForItem(itemId: string): string | undefined {
 }
 
 export type GroupedProblemEntry<T extends { id: string }> =
-  | { kind: 'single'; item: T }
-  | { kind: 'stack'; group: ProblemGroup; items: T[] };
+  { kind: 'single'; item: T } | { kind: 'stack'; group: ProblemGroup; items: T[] };
 
 /**
  * Collapse a flat item list into singles and stacks. A stack forms only when

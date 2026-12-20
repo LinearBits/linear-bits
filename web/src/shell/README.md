@@ -16,8 +16,11 @@ left rail (`TechPrepRail`, `AppSidebarLearnSections`, `ErpSidebarContent`, and t
 
 Individual workspace pages own at most one static single-row page header rendered inside the page
 using `WorkspacePageHeader` from `@linearbits/design` (`icon`, static `<h1>`, concise `subtitle`,
-optional `meta`, one compact tab row using `<nav aria-current="page">` for route links or ARIA
-`role="tablist"` for in-page views, and trailing `actions`).
+optional `meta`, `eyebrow`, and `tools`, one compact tab row using `<nav aria-current="page">` for route links or ARIA
+`role="tablist"` for in-page views, and trailing `actions`). `ErpPage`, the SDK `PageFrame`, the
+Admin `ModuleHeader`, and the Jobs `JobsCommandRow`, `JobsSectionBar`, and settings shell all render
+that header; add to it instead of drawing a new title row. Use `variant="section"` inside a page body
+and `variant="inline"` inside a row that already has its own surface.
 
 Learn Studio links to Practice Plans, My Scratch, Learning Analytics, and Certifications cleanly
 through the persistent rail and tool menus. Extension toolbars (such as `AnimationHubRoute`) and
@@ -47,7 +50,9 @@ tight, collapse secondary labels first, and retain accessible names for icon but
 Both the unified platform rail (`ErpSidebarHost`) and the Admin Console sidebar (`AdminShell`)
 share the Supabase-style 3-mode control (`Expanded`, `Collapsed`, `Expand on hover`, defaulting to
 `Expand on hover`) anchored in the bottom footer (`SidebarControlMenu` in `@linearbits/design`)
-and synced with `Settings → Appearance`. In `Expand on hover` mode the rail reserves only the 48px
+and synced with `Settings → Appearance`. Their content is one anatomy from
+`@linearbits/design/ui/SidebarFrame`: `SidebarFrame` (header, tools, labelled `nav`, footer),
+`SidebarGroup`, and `sidebarRowClass` / `SidebarRowIcon` / `SidebarRowLabel` for each link. In `Expand on hover` mode the rail reserves only the 48px
 icon strip in layout flow and floats open over content after a ~120ms hover-intent delay with zero
 layout shift. Pages follow a 4-tier smart collapse policy: marketing and standalone pages hide the
 rail (`sidebar: false`); full-canvas and inner-sidebar screens (open coding problems, 3D worlds,

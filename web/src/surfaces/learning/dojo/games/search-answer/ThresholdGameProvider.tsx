@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -49,8 +47,7 @@ export function ThresholdGameProvider({
   gameId = THRESHOLD_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<ThresholdLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -58,14 +55,9 @@ export function ThresholdGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<ThresholdState>(levelId, () => createState(level));
@@ -74,11 +66,6 @@ export function ThresholdGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: ThresholdMove) => {
@@ -143,62 +130,41 @@ export function ThresholdGameProvider({
 
   const keep = useCallback((half: ThresholdHalf) => step({ kind: 'keep', half }), [step]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // `l` and `u` are plain-letter aliases for the two verdict keys: `-` is
+    // one keystroke on a US layout but not on every one, and no gameplay data
+    // in this game is a letter, so the letters are free to take.
+    switch (key) {
+      case 'm':
+        step({ kind: 'dial' });
+        break;
+      case 'Enter':
+      case ' ':
+      case 'l':
+        keep('lower');
+        break;
+      case '-':
+      case 'u':
+        keep('upper');
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      // `l` and `u` are plain-letter aliases for the two verdict keys: `-` is
-      // one keystroke on a US layout but not on every one, and no gameplay data
-      // in this game is a letter, so the letters are free to take.
-      switch (key) {
-        case 'm':
-          step({ kind: 'dial' });
-          break;
-        case 'Enter':
-        case ' ':
-        case 'l':
-          keep('lower');
-          break;
-        case '-':
-        case 'u':
-          keep('upper');
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, keep, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <ThresholdGame.Provider
+      value={{
+        ...shell,
+        state,
+        nextMid:
+          state.probe !== null || state.done ? null : dialMid(level.mode, state.lo, state.hi),
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </ThresholdGame.Provider>
   );
-
-  const value = useMemo<ThresholdGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      nextMid: state.probe !== null || state.done ? null : dialMid(level.mode, state.lo, state.hi),
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, resetLevel, handleKey],
-  );
-
-  return <ThresholdGame.Provider value={value}>{children}</ThresholdGame.Provider>;
 }

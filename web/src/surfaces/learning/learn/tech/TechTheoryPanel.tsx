@@ -15,7 +15,7 @@ import {
   evaluateTechSkillAnswer,
   type SkillAnswerEvaluationResult,
 } from '@/platform/api/techPrepApi';
-import { TechProUpgradeBanner } from './TechSkillDrills';
+import { TechPlanPending, TechProUpgradeBanner } from './TechSkillDrills';
 import type { TechPrepController } from './useTechPrepController';
 import type { ResumeSkillMatch } from './useResumeSkillOverlay';
 
@@ -216,7 +216,7 @@ export function TechTheoryPanel({
             >
               <Clock className="h-3.5 w-3.5" aria-hidden />
               {drillOpen ? 'Hide timer' : 'Timed drill'}
-              {!controller.canProDrills ? <Lock className="h-3 w-3" aria-hidden /> : null}
+              {controller.proDrillsLocked ? <Lock className="h-3 w-3" aria-hidden /> : null}
             </button>
           ) : null}
         </div>
@@ -259,12 +259,14 @@ export function TechTheoryPanel({
 
           <p className="tech-drill-card__prompt">{activePrompt.question}</p>
 
-          {!controller.canProDrills ? (
+          {controller.proDrillsLocked ? (
             <TechProUpgradeBanner
               title="Unlock Timed Interview Drills & Rubric History"
               detail="Run live timed scenario drills with self-grading rubrics and PostgreSQL attempt tracking across all 160 technologies."
               signedIn={controller.signedIn}
             />
+          ) : !controller.canProDrills ? (
+            <TechPlanPending controller={controller} />
           ) : (
             <div className="mt-3 space-y-3">
               <div className="flex flex-wrap items-center gap-2">

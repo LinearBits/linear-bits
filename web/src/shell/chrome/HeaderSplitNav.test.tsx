@@ -76,8 +76,22 @@ describe('HeaderSplitNav', () => {
     const other: NavItem = { ...item, id: 'mastery', label: 'Mastery' };
     render(
       <>
-        <HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />
-        <HeaderSplitNav item={other} trigger={<button type="button">Mastery</button>} />
+        <HeaderSplitNav
+          item={item}
+          trigger={
+            <button type="button" tabIndex={0}>
+              Interviews
+            </button>
+          }
+        />
+        <HeaderSplitNav
+          item={other}
+          trigger={
+            <button type="button" tabIndex={0}>
+              Mastery
+            </button>
+          }
+        />
       </>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'More Interviews pages' }));

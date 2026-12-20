@@ -55,9 +55,7 @@ import './operator-content-info.css';
 import './problem-staff-panel.css';
 
 type Load<T> =
-  | { state: 'idle' | 'loading' }
-  | { state: 'ready'; value: T }
-  | { state: 'error'; error: string };
+  { state: 'idle' | 'loading' } | { state: 'ready'; value: T } | { state: 'error'; error: string };
 
 const errorText = (failure: unknown, fallback: string) =>
   failure instanceof Error && failure.message ? failure.message : fallback;

@@ -14,7 +14,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="The card is a hypothesis and the dial is its life — the strict majority is the only party that cannot be cancelled away."
     />
   );

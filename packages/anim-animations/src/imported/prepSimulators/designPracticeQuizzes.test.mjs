@@ -29,7 +29,7 @@ const slugs = [
 test('all affected Design simulators use concrete, valid practice questions', () => {
   for (const slug of slugs) {
     const simulator = readFileSync(new URL(`./problems/${slug}.tsx`, import.meta.url), 'utf8');
-    assert.match(simulator, new RegExp(`designPracticeQuiz\\('${slug}'\\)`), slug);
+    assert.match(simulator, new RegExp(`designPracticeQuiz\\(\\s*'${slug}',?\\s*\\)`), slug);
 
     const quiz = designPracticeQuiz(slug);
     assert.equal(quiz.length, 4, slug);

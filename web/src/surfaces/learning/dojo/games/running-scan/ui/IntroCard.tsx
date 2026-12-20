@@ -43,7 +43,5 @@ export function IntroCard() {
   const game = useRunningScanGame();
   const { level } = game;
 
-  return (
-    <DojoGameIntro game={game} keys={KEY_LEGEND[level.mode]} detail={MODE_DETAIL[level.mode]} />
-  );
+  return <DojoGameIntro game={game} detail={MODE_DETAIL[level.mode]} />;
 }

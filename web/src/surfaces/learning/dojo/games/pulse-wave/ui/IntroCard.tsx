@@ -13,7 +13,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="Kadane's invariant: if prior sum > 0, extend; if prior sum < 0, reset!"
     />
   );

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiUrl } from '@linearbits/shared/api/request';
-import { Skeleton } from '@linearbits/sdk/ui';
-import { ArrowLeft, FileText, Link2 } from 'lucide-react';
+import { Skeleton, WorkspacePageHeader } from '@linearbits/sdk/ui';
+import { FileTextIcon, Link2Icon } from 'lucide-react';
 import { BrowserRouter } from 'react-router-dom';
 import { canOpenYouTubeStudio } from '@/lib/adminAccess';
 import { getAdminUrl } from '@/lib/adminUrl';
@@ -29,6 +29,10 @@ type GeneratedDraft = {
   invariant: string;
 };
 type StudioTab = 'articles' | 'resources';
+const TABS = [
+  { id: 'articles', label: 'Articles', icon: <FileTextIcon /> },
+  { id: 'resources', label: 'Shared resources', icon: <Link2Icon /> },
+];
 type LeaveGuard = () => boolean;
 
 function ArticlesLoading() {
@@ -134,39 +138,15 @@ function AdminArticlesContent() {
       className="yt-studio flex h-full min-h-0 w-full flex-col"
       data-testid="admin-articles-page"
     >
-      <header className="yt-topbar">
-        <a className="yt-topbar__back" href={getAdminUrl()} aria-label="Back to Admin">
-          <ArrowLeft size={16} aria-hidden="true" /> <span>Admin</span>
-        </a>
-        <h1>Articles admin</h1>
-        <nav aria-label="Admin publishing tools" className="yt-top-tabs">
-          <button
-            type="button"
-            className={`yt-top-tab ${tab === 'articles' ? 'is-active' : ''}`}
-            aria-current={tab === 'articles' ? 'page' : undefined}
-            onClick={() => chooseTab('articles')}
-          >
-            <FileText size={15} aria-hidden="true" /> Articles
-          </button>
-          <button
-            type="button"
-            className={`yt-top-tab ${tab === 'resources' ? 'is-active' : ''}`}
-            aria-current={tab === 'resources' ? 'page' : undefined}
-            onClick={() => chooseTab('resources')}
-          >
-            <Link2 size={15} aria-hidden="true" /> Shared resources
-          </button>
-        </nav>
-        <select
-          aria-label="Admin publishing tools"
-          className="yt-topbar__picker"
-          value={tab}
-          onChange={(event) => chooseTab(event.currentTarget.value as StudioTab)}
-        >
-          <option value="articles">Articles</option>
-          <option value="resources">Shared resources</option>
-        </select>
-      </header>
+      <WorkspacePageHeader
+        backHref={getAdminUrl()}
+        backLabel="Back to Admin"
+        title="Articles admin"
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={(id) => chooseTab(id as StudioTab)}
+        tabsLabel="Admin publishing tools"
+      />
       {tab === 'resources' ? (
         <StudioResourcesPage onLeaveGuardChange={registerResourceLeaveGuard} />
       ) : null}

@@ -43,11 +43,5 @@ export function IntroCard() {
   const game = useTwoHeapsGame();
   const { level } = game;
 
-  return (
-    <DojoGameIntro
-      game={game}
-      keys={keyLegend(level.policy)}
-      detail={POLICY_DETAIL[level.policy]}
-    />
-  );
+  return <DojoGameIntro game={game} detail={POLICY_DETAIL[level.policy]} />;
 }

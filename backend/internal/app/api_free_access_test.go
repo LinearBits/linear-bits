@@ -119,7 +119,7 @@ func TestPublicFreeSetAndIndexCatalogAgainstSeededContent(t *testing.T) {
 			t.Fatalf("the anonymous catalog does not open %s: %+v", id, item)
 		}
 	}
-	var sawEasy, sawPro int
+	var sawEasy, sawSignIn int
 	for id, item := range items {
 		if item.Kind == "problem" {
 			if strings.EqualFold(item.Difficulty, "Easy") {
@@ -128,17 +128,20 @@ func TestPublicFreeSetAndIndexCatalogAgainstSeededContent(t *testing.T) {
 					t.Fatalf("Easy problem %s remains locked: %+v", id, item)
 				}
 			} else {
-				sawPro++
-				if !item.Locked || item.AccessTier != "pro" {
-					t.Fatalf("non-Easy problem %s (%s) must be locked Pro: %+v", id, item.Difficulty, item)
+				if slices.Contains(plan, id) {
+					continue
+				}
+				sawSignIn++
+				if !item.Locked || item.AccessTier != "free" || !strings.Contains(string(item.Unlock), `"requires_auth":true`) {
+					t.Fatalf("non-Easy problem %s (%s) must ask a guest to sign in, not to buy: locked=%v tier=%s unlock=%s", id, item.Difficulty, item.Locked, item.AccessTier, item.Unlock)
 				}
 			}
 		} else if item.Locked || (item.AccessTier != "" && item.AccessTier != "free") {
 			t.Fatalf("non-problem item %s (%s) must remain free: %+v", id, item.Kind, item)
 		}
 	}
-	if sawEasy == 0 || sawPro == 0 {
-		t.Fatalf("unexpected problem split: sawEasy=%d sawPro=%d", sawEasy, sawPro)
+	if sawEasy == 0 || sawSignIn == 0 {
+		t.Fatalf("unexpected problem split: sawEasy=%d sawSignIn=%d", sawEasy, sawSignIn)
 	}
 	var representative struct {
 		Locked       bool              `json:"locked"`
@@ -155,8 +158,8 @@ func TestPublicFreeSetAndIndexCatalogAgainstSeededContent(t *testing.T) {
 	for _, solution := range representative.SolutionMeta {
 		languages = append(languages, solution.Language)
 	}
-	if representative.Locked || len(representative.Solutions) != 0 || !slices.Contains(languages, "go") || !slices.Contains(languages, "python") {
-		t.Fatalf("guest Two Sum is locked, leaked raw solutions (%d), or missing authored solutionMeta languages: %v", len(representative.Solutions), languages)
+	if representative.Locked || len(representative.Solutions) == 0 || !slices.Contains(languages, "python") || slices.Contains(languages, "go") {
+		t.Fatalf("guest Two Sum must carry its Python solutions only: locked=%v solutions=%d languages=%v", representative.Locked, len(representative.Solutions), languages)
 	}
 	var representativeSolutions struct {
 		Locked    bool `json:"locked"`
@@ -207,8 +210,7 @@ func TestPublicFreeSetAndIndexCatalogAgainstSeededContent(t *testing.T) {
 	}
 	t.Logf("catalog bytes: full %d, index %d", len(full), len(index))
 
-	// The curated 25-stop Memory Gallery tour opens its 8 Easy rooms and keeps
-	// its 17 Medium/Hard stops locked without room images or copy.
+	// Every stop of the curated 25-stop Memory Gallery tour is open with its room.
 	var tour struct {
 		Items []struct {
 			ItemID     string `json:"itemId"`
@@ -224,26 +226,13 @@ func TestPublicFreeSetAndIndexCatalogAgainstSeededContent(t *testing.T) {
 	if err := json.Unmarshal(getBody(t, ts.URL+"/api/content/public-previews"), &tour); err != nil {
 		t.Fatal(err)
 	}
-	open := []string{}
-	lockedCount := 0
 	for _, item := range tour.Items {
-		if strings.EqualFold(item.Difficulty, "Easy") {
-			if item.Locked || strings.TrimSpace(item.Room.ImageURL) == "" {
-				t.Fatalf("Easy tour item %s is locked or missing room image: %+v", item.ItemID, item)
-			}
-			open = append(open, item.ItemID)
-		} else {
-			if !item.Locked {
-				t.Fatalf("non-Easy tour item %s (%s) must be locked", item.ItemID, item.Difficulty)
-			}
-			if item.Room.ImageURL != "" || item.Room.Caption != "" || item.Room.Cue != "" {
-				t.Fatalf("locked tour item %s leaked room payload: %+v", item.ItemID, item.Room)
-			}
-			lockedCount++
+		if item.Locked || strings.TrimSpace(item.Room.ImageURL) == "" {
+			t.Fatalf("tour item %s (%s) is locked or missing its room image: %+v", item.ItemID, item.Difficulty, item)
 		}
 	}
-	if len(tour.Items) != 25 || len(open) != 8 || lockedCount != 17 || !slices.Contains(open, "prep-arrays-two-sum") {
-		t.Fatalf("gallery tour = %d items (%d open, %d locked): %v", len(tour.Items), len(open), lockedCount, open)
+	if len(tour.Items) != 25 {
+		t.Fatalf("gallery tour = %d items, want 25", len(tour.Items))
 	}
 	for _, id := range site.FreeAccess.ItemIDs {
 		item, ok := items[id]
@@ -253,7 +242,7 @@ func TestPublicFreeSetAndIndexCatalogAgainstSeededContent(t *testing.T) {
 	}
 }
 
-func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
+func TestFreeAndStarterOpenEveryProblemWithPythonSolutionsOnly(t *testing.T) {
 	url := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set; use an explicit disposable database")
@@ -327,7 +316,7 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 			if easy := items["prep-arrays-two-sum"]; easy.Locked || easy.AccessTier != "free" {
 				t.Fatalf("%s Easy catalog entry = %+v", viewer.name, easy)
 			}
-			if med := items["course-schedule"]; !med.Locked || med.AccessTier != "pro" {
+			if med := items["course-schedule"]; med.Locked || med.AccessTier != "free" {
 				t.Fatalf("%s Medium catalog entry = %+v", viewer.name, med)
 			}
 
@@ -343,8 +332,8 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 			if err := json.Unmarshal(easyProbBody, &easyProb); err != nil {
 				t.Fatal(err)
 			}
-			if easyProb.Locked || len(easyProb.SolutionMeta) == 0 || len(easyProb.Solutions) != 0 {
-				t.Fatalf("%s Easy problem gated or unredacted: %+v", viewer.name, easyProb)
+			if easyProb.Locked || len(easyProb.SolutionMeta) == 0 || len(easyProb.Solutions) == 0 {
+				t.Fatalf("%s Easy problem gated: locked=%v solutions=%d", viewer.name, easyProb.Locked, len(easyProb.Solutions))
 			}
 			solStatus, easySolBody := reqJSON(viewer.client, http.MethodGet, "/api/content/problems/prep-arrays-two-sum/solutions", "")
 			if solStatus != http.StatusOK {
@@ -373,8 +362,19 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 			if err := json.Unmarshal(medProbBody, &medProb); err != nil {
 				t.Fatal(err)
 			}
-			if !medProb.Locked || len(medProb.Solutions) != 0 || len(medProb.SolutionMeta) != 0 {
-				t.Fatalf("%s Medium problem must be read-preview only: %+v", viewer.name, medProb)
+			if medProb.Locked || len(medProb.SolutionMeta) == 0 {
+				t.Fatalf("%s Medium problem gated: locked=%v solutions=%d", viewer.name, medProb.Locked, len(medProb.Solutions))
+			}
+			if inline, _ := solutionLanguages(t, medProbBody); !slices.Equal(inline, []string{"python"}) {
+				t.Fatalf("%s problem body carries %v solutions; want Python only", viewer.name, inline)
+			}
+			solStatus, medSolBody := reqJSON(viewer.client, http.MethodGet, "/api/content/problems/course-schedule/solutions", "")
+			if solStatus != http.StatusOK {
+				t.Fatalf("%s Medium problem /solutions status=%d", viewer.name, solStatus)
+			}
+			open, paid := solutionLanguages(t, medSolBody)
+			if !slices.Equal(open, []string{"python"}) || !slices.Contains(paid, "go") {
+				t.Fatalf("%s solution languages = %v with %v on Pro; want Python only", viewer.name, open, paid)
 			}
 
 			roomStatus, roomBody := reqJSON(viewer.client, http.MethodGet, "/api/learn/memory-rooms/prep-arrays-two-sum", "")
@@ -382,14 +382,13 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 				t.Fatalf("%s Easy memory room status=%d body=%s", viewer.name, roomStatus, roomBody)
 			}
 			medRoomStatus, medRoomBody := reqJSON(viewer.client, http.MethodGet, "/api/learn/memory-rooms/course-schedule", "")
-			if medRoomStatus != http.StatusPaymentRequired && medRoomStatus != http.StatusForbidden {
-				t.Fatalf("%s Medium memory room status=%d body=%s, want 402/403", viewer.name, medRoomStatus, medRoomBody)
+			if medRoomStatus != http.StatusOK {
+				t.Fatalf("%s Medium memory room status=%d body=%s", viewer.name, medRoomStatus, medRoomBody)
 			}
 		})
 	}
 
-	// Legacy Starter retains account progress sync (personalization) for Easy
-	// problems, while the gate still rejects Medium progress writes.
+	// Legacy Starter keeps account progress sync (personalization) for every problem.
 	progStatus, progBody := reqJSON(starterClient, http.MethodPut, "/api/progress",
 		`{"problems":[{"problemId":"prep-arrays-two-sum","attempts":1,"correct":1},{"problemId":"course-schedule","attempts":1,"correct":1}]}`)
 	if progStatus != http.StatusOK {
@@ -403,8 +402,8 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 	if err := json.Unmarshal(progBody, &saved); err != nil {
 		t.Fatal(err)
 	}
-	if len(saved.Problems) != 1 || saved.Problems[0].ProblemID != "prep-arrays-two-sum" {
-		t.Fatalf("starter progress accepted locked Medium problem or dropped Easy: %+v", saved.Problems)
+	if len(saved.Problems) != 2 {
+		t.Fatalf("starter progress dropped an open problem: %+v", saved.Problems)
 	}
 
 	// Pro opens Medium problem body, memory room, and progress writes.
@@ -420,8 +419,8 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 	if err := json.Unmarshal(proMedBytes, &proMedBody); err != nil {
 		t.Fatal(err)
 	}
-	if proMedBody.Locked || len(proMedBody.SolutionMeta) == 0 || len(proMedBody.Solutions) != 0 {
-		t.Fatalf("pro Medium problem still locked or unredacted: %+v", proMedBody)
+	if proMedBody.Locked || len(proMedBody.SolutionMeta) == 0 {
+		t.Fatalf("pro Medium problem still locked: solutions=%d", len(proMedBody.Solutions))
 	}
 	proSolStatus, proMedSolBytes := reqJSON(proClient, http.MethodGet, "/api/content/problems/course-schedule/solutions", "")
 	if proSolStatus != http.StatusOK {
@@ -437,6 +436,9 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 	if proMedSols.Locked || len(proMedSols.Solutions) == 0 {
 		t.Fatalf("pro Medium /solutions still locked: %+v", proMedSols)
 	}
+	if open, paid := solutionLanguages(t, proMedSolBytes); !slices.Contains(open, "go") || len(paid) != 0 {
+		t.Fatalf("pro solution languages = %v with %v withheld; want every language", open, paid)
+	}
 	proRoomStatus, proRoomBody := reqJSON(proClient, http.MethodGet, "/api/learn/memory-rooms/course-schedule", "")
 	if proRoomStatus != http.StatusOK && proRoomStatus != http.StatusNotFound {
 		t.Fatalf("pro Medium memory room status=%d body=%s", proRoomStatus, proRoomBody)
@@ -446,4 +448,25 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 	if proProgStatus != http.StatusOK || !strings.Contains(string(proProgBody), "course-schedule") {
 		t.Fatalf("pro PUT /api/progress status=%d body=%s", proProgStatus, proProgBody)
 	}
+}
+
+// solutionLanguages lists the languages a /solutions body carries source for,
+// and the ones it names as Pro.
+func solutionLanguages(t *testing.T, body []byte) (open, paid []string) {
+	t.Helper()
+	var payload struct {
+		Solutions []struct {
+			Language string `json:"language"`
+		} `json:"solutions"`
+		ProSolutionLanguages []string `json:"proSolutionLanguages"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		t.Fatal(err)
+	}
+	for _, solution := range payload.Solutions {
+		if !slices.Contains(open, solution.Language) {
+			open = append(open, solution.Language)
+		}
+	}
+	return open, payload.ProSolutionLanguages
 }

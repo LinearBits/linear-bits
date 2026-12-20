@@ -58,7 +58,5 @@ export function IntroCard() {
   const game = useSpliceGame();
   const { level } = game;
 
-  return (
-    <DojoGameIntro game={game} keys={keyLegend(level.mode)} detail={MODE_DETAIL[level.mode]} />
-  );
+  return <DojoGameIntro game={game} detail={MODE_DETAIL[level.mode]} />;
 }

@@ -80,17 +80,17 @@ export function buildFreeTierCopy(
     ? `${phrase}, verified submissions`
     : 'hosted code execution and verified submissions';
   const proProblemUnlock = full ? '' : 'opens every Medium and Hard problem, ';
-  const proBlurb = `Pro ${proProblemUnlock}saves your progress, notes, and plans to your account on every device. You also get ${hosted}, AI coaching and solution review, Mid & Senior company loops, Depth Rooms, more live Canvas boards, and AI Apply in Linear Jobs.`;
+  const proBlurb = `Pro ${proProblemUnlock}saves your progress, notes, and plans to your account on every device. You also get Go, Java, and TypeScript solutions, Game Dojos, curated practice plans, timed assessments, printable study packs, ${hosted}, AI coaching and solution review, Mid & Senior company loops, Depth Rooms, more live Canvas boards, and AI Apply in Linear Jobs.`;
   const keepsLine = freeTierKeepsLine();
   return {
     readLead: lead,
     freeLead: lead,
-    freeBlurb: `${lead}, reference solutions in every language, Doodles, Code Insights, Similarity, and practice saved in this browser, with ${
+    freeBlurb: `${lead}, Python reference solutions, Doodles, Code Insights, Similarity, and practice saved in this browser, with ${
       freeTaste ? `${freeTaste} and ` : ''
     }one live Canvas board.`,
     proBlurb,
     faqAnswer: full
-      ? `Open the full problem library, reference solutions, lessons, and Memory Rooms free with an account, or explore Easy problems and the Free Practice set without signing in. ${keepsLine} Free also includes ${
+      ? `Open the full problem library, Python reference solutions, lessons, and Memory Rooms free with an account, or explore Easy problems and the Free Practice set without signing in. ${keepsLine} Free also includes ${
           freeTaste ? `${freeTaste}, ` : ''
         }one live Canvas board, job search, and application tracking.`
       : `Browse ${library.charAt(0).toLowerCase()}${library.slice(1)}, lessons, and Memory Rooms without an account. You can also preview Medium and Hard problem statements. ${keepsLine} Free also includes ${
@@ -98,7 +98,7 @@ export function buildFreeTierCopy(
         }one live Canvas board, job search, and application tracking.`,
     heroLede: `${lead}. ${proBlurb}`,
     ctaLede: full
-      ? 'Start learning with the full problem library, reference solutions, lessons, Memory Rooms, and recall practice.'
+      ? 'Start learning with the full problem library, Python reference solutions, lessons, Memory Rooms, and recall practice.'
       : 'Start learning with free Easy problems, lessons, Memory Rooms, and recall practice.',
     profileLede: full
       ? 'Sign in free to open every problem and keep your bookmarks and tags. Pro saves your progress, notes, and plans to your account on every device.'

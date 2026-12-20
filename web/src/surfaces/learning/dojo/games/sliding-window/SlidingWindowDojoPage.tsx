@@ -16,7 +16,7 @@ function SlidingWindowDojoPageBody() {
     <DojoGamePage
       game={game}
       controls={windowLegend(level)}
-      guidedAction={game.showIntro || game.complete ? null : guidedActionForWindow(game.state)}
+      guidedAction={game.complete ? null : guidedActionForWindow(game.state)}
       status={null}
       board={<WindowBoard />}
       message={<DojoMessage tone={error ? 'bad' : 'neutral'}>{message}</DojoMessage>}

@@ -14,6 +14,7 @@ import {
 const viewportMocks = vi.hoisted(() => ({ mobile: false }));
 const progressMocks = vi.hoisted(() => ({ restoring: false }));
 const heapPage = vi.hoisted(() => ({ renders: 0 }));
+const slowPage = vi.hoisted(() => ({ load: () => {} }));
 const audio = vi.hoisted(() => ({ suspend: vi.fn() }));
 
 const tokens = vi.hoisted(() => ({
@@ -70,7 +71,17 @@ vi.mock('@/store/dojo/dojoAudio', async (importOriginal) => ({
   suspendDojoAudio: audio.suspend,
 }));
 
-vi.mock('../dojoGamePages', () => {
+vi.mock('../dojoGamePages', async () => {
+  const { lazy } = await import('react');
+  const SlowPage = lazy(
+    () =>
+      new Promise<{ default: () => React.ReactNode }>((resolve) => {
+        slowPage.load = () =>
+          resolve({
+            default: () => <div data-dojo-scroll-region data-testid="slow" tabIndex={0} />,
+          });
+      }),
+  );
   const HeapPage = () => {
     heapPage.renders += 1;
     return <div data-testid="dojo-game-heap">Heap</div>;
@@ -82,6 +93,7 @@ vi.mock('../dojoGamePages', () => {
         'two-pointers': () => <div data-testid="dojo-game-two-pointers">Two Pointers</div>,
         heap: HeapPage,
       };
+      if (id === 'problem-arcade:slow') return SlowPage;
       if (id.startsWith('problem-arcade:')) {
         return () => <div data-testid="dojo-game-problem-arcade">Problem Arcade Dojo</div>;
       }
@@ -276,6 +288,16 @@ describe('DojoDialogHost', () => {
     expect(screen.getByTestId('dojo-game-problem-arcade')).toBeTruthy();
     expect(screen.queryByTestId('dojo-token-gate')).toBeNull();
     expect(tokens.refresh).not.toHaveBeenCalled();
+  });
+
+  it('moves focus to the playfield once a slow game loads', async () => {
+    render(<DojoDialogHost />);
+    act(() => openDojo({ gameId: 'problem-arcade:slow' }));
+    await screen.findByText('Loading dojo…');
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    await act(async () => slowPage.load());
+
+    expect(document.activeElement).toBe(await screen.findByTestId('slow'));
   });
 
   it('does not re-render the game page when only the played level changes', () => {

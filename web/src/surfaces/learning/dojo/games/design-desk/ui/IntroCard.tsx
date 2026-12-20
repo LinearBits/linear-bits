@@ -14,7 +14,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="One rule runs the desk: an arrival always takes the lowest-numbered free slot."
     />
   );

@@ -30,18 +30,12 @@ const LEVELS: TestLevel[] = [
   { id: 'l2', par: 2 },
   { id: 'l3', par: 2 },
 ];
-const LEVEL_IDS = LEVELS.map((l) => l.id);
-
-const getLevel = (id: string) => LEVELS.find((l) => l.id === id);
-const nextLevelId = (id: string) => LEVEL_IDS[LEVEL_IDS.indexOf(id) + 1] ?? null;
 
 let seq = 0;
 
 function setup() {
   const gameId = `shell-test-${++seq}`;
-  const hook = renderHook(() =>
-    useDojoGameShell({ gameId, levels: LEVELS, levelIds: LEVEL_IDS, getLevel, nextLevelId }),
-  );
+  const hook = renderHook(() => useDojoGameShell({ gameId, levels: LEVELS }));
   return { hook, gameId };
 }
 
@@ -67,7 +61,6 @@ describe('useDojoGameShell', () => {
     expect(shell.message).toBeUndefined();
     expect(shell.error).toBe(false);
     expect(shell.complete).toBe(false);
-    expect(shell.showIntro).toBe(false);
   });
 
   it('failAction costs an action, sets the cue, and plays the error thud', () => {
@@ -258,16 +251,9 @@ describe('useDojoGameShell', () => {
     expect(hook.result.current).toBe(after);
   });
 
-  it('dismissIntro hides the intro card', () => {
-    const { hook } = setup();
-    act(() => hook.result.current.dismissIntro());
-    expect(hook.result.current.showIntro).toBe(false);
-  });
-
   it('never shows the next level a completion it did not earn', () => {
-    // Providers reset the shell from an effect, which runs after the render
-    // that first pairs the new level with the old `complete` — long enough for
-    // the previous level's completion card to paint against the new board.
+    // A reset in an effect would run after a render that pairs the new level
+    // with the old `complete`, painting the old win card on the new board.
     const gameId = `shell-test-${++seq}`;
     const seen: Array<{ levelId: string; complete: boolean; actions: number }> = [];
     let shell!: ReturnType<typeof useDojoGameShell<TestLevel>>;
@@ -276,13 +262,7 @@ describe('useDojoGameShell', () => {
       return null;
     }
     function Host() {
-      shell = useDojoGameShell({
-        gameId,
-        levels: LEVELS,
-        levelIds: LEVEL_IDS,
-        getLevel,
-        nextLevelId,
-      });
+      shell = useDojoGameShell({ gameId, levels: LEVELS });
       return <Board value={shell} />;
     }
     render(<Host />);

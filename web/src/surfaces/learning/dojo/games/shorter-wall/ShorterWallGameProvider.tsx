@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -69,8 +67,7 @@ export function ShorterWallGameProvider({
   gameId = WALLS_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<WallsLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -78,14 +75,9 @@ export function ShorterWallGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<WallsState>(levelId, () => createState(level));
@@ -94,11 +86,6 @@ export function ShorterWallGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: WallsMove) => {
@@ -210,72 +197,50 @@ export function ShorterWallGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'l':
+      case 'ArrowRight':
+        step({ kind: 'left' });
+        break;
+      case 'h':
+      case 'ArrowLeft':
+        step({ kind: 'right' });
+        break;
+      case 's':
+        step({ kind: 'stamp' });
+        break;
+      case 'Enter':
+      case ' ':
+        // The shell's confirm key: it stamps where stamping exists, and is
+        // swallowed on rain levels rather than charged as a refused action.
+        if (level.mode === 'area') step({ kind: 'stamp' });
+        break;
+      case 'f':
+        step({ kind: 'fill' });
+        break;
+      case 'u':
+        step({ kind: 'raise' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'l':
-        case 'ArrowRight':
-          step({ kind: 'left' });
-          break;
-        case 'h':
-        case 'ArrowLeft':
-          step({ kind: 'right' });
-          break;
-        case 's':
-          step({ kind: 'stamp' });
-          break;
-        case 'Enter':
-        case ' ':
-          // The shell's confirm key: it stamps where stamping exists, and is
-          // swallowed on rain levels rather than charged as a refused action.
-          if (level.mode === 'area') step({ kind: 'stamp' });
-          break;
-        case 'f':
-          step({ kind: 'fill' });
-          break;
-        case 'u':
-          step({ kind: 'raise' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, level, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <WallsGame.Provider
+      value={{
+        ...shell,
+        state,
+        phase: phaseOf(level, state),
+        area: state.done ? 0 : pairArea(level, state),
+        shorter: state.done ? 'tie' : shorterSide(level, state),
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </WallsGame.Provider>
   );
-
-  const value = useMemo<WallsGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      phase: phaseOf(level, state),
-      area: state.done ? 0 : pairArea(level, state),
-      shorter: state.done ? 'tie' : shorterSide(level, state),
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, resetLevel, handleKey],
-  );
-
-  return <WallsGame.Provider value={value}>{children}</WallsGame.Provider>;
 }

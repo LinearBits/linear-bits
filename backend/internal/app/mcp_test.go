@@ -11,6 +11,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/domains/collab/canvas"
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
@@ -18,6 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
@@ -279,6 +281,64 @@ func (stubMCPContentGate) ItemLockedForProfile(_ context.Context, p *identitykit
 
 func (stubMCPContentGate) ProblemLockedForProfile(_ context.Context, p *identitykit.Profile, _ string) bool {
 	return p == nil || p.PlanID != "pro" || p.SubscriptionStatus != "active"
+}
+
+func (stubMCPContentGate) GateProblemForProfile(_ context.Context, _ *identitykit.Profile, prob *content.ContentProblem) *content.ContentProblem {
+	return prob
+}
+
+// openProblemGate opens every problem and leaves the language rule to the real
+// content handler, as production does for a signed-in Free account.
+type openProblemGate struct{ *content.Handler }
+
+func (openProblemGate) ItemLockedForProfile(context.Context, *identitykit.Profile, *content.ContentItem) bool {
+	return false
+}
+
+func (openProblemGate) ProblemLockedForProfile(context.Context, *identitykit.Profile, string) bool {
+	return false
+}
+
+type placedProblemStore struct{ content.Store }
+
+func (placedProblemStore) PublicItemIDsByProblemID(context.Context, string) ([]string, error) {
+	return []string{"item-1"}, nil
+}
+
+func TestPlatformMCPWithholdsProSolutionLanguagesFromFree(t *testing.T) {
+	ext := &mcpExtendedFake{}
+	handler := content.NewHandler(placedProblemStore{}, nil)
+	handler.SetFreeSolutionLanguages(func(context.Context) []string { return []string{"python"} })
+	handler.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagExtraSolutions},
+	}, map[string]entitlement.EntitlementDef{
+		entitlementkit.FlagExtraSolutions:  {Key: entitlementkit.FlagExtraSolutions, Kind: "flag", Active: true},
+		entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
+	}))
+	host := platformMCP{
+		flags: featureflags.StaticGate{featureflags.Learn: true}, content: ext, contentGate: openProblemGate{handler},
+	}
+	call := func(plan, tool, args string) string {
+		t.Helper()
+		p := &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111", PlanID: plan, SubscriptionStatus: "active"}
+		server := mcp.Server{Scopes: []string{learnRead}, Tools: host.catalog(t.Context(), p).Tools}
+		rec := httptest.NewRecorder()
+		server.ServeHTTP(rec, httptest.NewRequest("POST", "/api/mcp", strings.NewReader(
+			`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"`+tool+`","arguments":`+args+`}}`)))
+		return rec.Body.String()
+	}
+	for _, tool := range []string{"get_problem", "get_problem_solutions"} {
+		free := call("free", tool, `{"problemId":"p1"}`)
+		if strings.Contains(free, "func twoSum") || !strings.Contains(free, "def two_sum") || !strings.Contains(free, "proSolutionLanguages") {
+			t.Errorf("%s for Free = %s; want Python only, with Go named as Pro", tool, free)
+		}
+		if pro := call("pro", tool, `{"problemId":"p1"}`); !strings.Contains(pro, "func twoSum") {
+			t.Errorf("%s for Pro = %s; want the Go solution", tool, pro)
+		}
+	}
+	if got := call("free", "get_problem_solutions", `{"problemId":"p1","language":"go"}`); !strings.Contains(got, "come with Pro") || strings.Contains(got, "func twoSum") {
+		t.Errorf("Go for Free = %s; want a Pro refusal", got)
+	}
 }
 
 func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing.T) {

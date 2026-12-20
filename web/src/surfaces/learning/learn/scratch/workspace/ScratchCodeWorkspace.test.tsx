@@ -109,6 +109,18 @@ vi.mock('@/hooks/useTokens', () => ({
   useTokensUnlimited: () => false,
 }));
 
+vi.mock('@/surfaces/learning/learn/premium/premiumFeatures', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/surfaces/learning/learn/premium/premiumFeatures')>();
+  return {
+    ...actual,
+    usePremiumFeature: (feature: Parameters<typeof actual.usePremiumFeature>[0]) => ({
+      ...actual.usePremiumFeature(feature),
+      ...(flags.debug_trace ? { allowed: true, resolved: true } : {}),
+    }),
+  };
+});
+
 const meterLocks = vi.hoisted(() => ({ run: false, debug: false }));
 vi.mock('@/surfaces/learning/learn/studio/components/runner/runMeter', async (importOriginal) => {
   const actual =

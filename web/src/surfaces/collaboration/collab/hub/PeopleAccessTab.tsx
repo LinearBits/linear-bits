@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { Compass, Eye, EyeOff, Lock, Play, ShieldCheck, Unlock, Users } from 'lucide-react';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import type { BoardShareSettings } from '@/lib/session/types';
-import { initialsOf } from '@/lib/utils/initials';
+import { ProfileImage } from '@linearbits/design/ui/ProfileImage';
 import { updateInterviewSession } from '@/platform/api/interviewApi';
 import { useCollabBridgeStore } from '@/store/collab';
 import { useCanvasCollab, useCanvasPresence } from '../canvasCollabContext';
@@ -44,6 +44,7 @@ function HubSwitch({
         {hint ? <span className="block text-[11px] text-ink3">{hint}</span> : null}
       </label>
       <button
+        tabIndex={0}
         id={id}
         type="button"
         role="switch"
@@ -141,6 +142,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
           </div>
           {collab.isCollaborating && collab.isHost ? (
             <button
+              tabIndex={0}
               type="button"
               className="collab-hub__btn-ghost"
               data-active={hostFollow || selfSummoning}
@@ -167,6 +169,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
             </span>
             {!collab.isCollaborating ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="collab-hub__btn-ghost"
                 onClick={() => setHubTab('room')}
@@ -186,13 +189,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                   className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-edge bg-surface-75 px-3 py-2"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className="collab-hub__avatar"
-                      style={{ backgroundColor: peer.color }}
-                      aria-hidden
-                    >
-                      {initialsOf(peer.name)}
-                    </span>
+                    <ProfileImage name={peer.name} color={peer.color} />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate text-xs font-semibold text-ink">
@@ -216,6 +213,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                     <div className="flex shrink-0 items-center gap-1.5">
                       {isElsewhere && peer.location ? (
                         <button
+                          tabIndex={0}
                           type="button"
                           className="collab-hub__btn-ghost"
                           onClick={() => {
@@ -228,6 +226,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                         </button>
                       ) : null}
                       <button
+                        tabIndex={0}
                         type="button"
                         className="collab-hub__btn-ghost"
                         data-active={isFollowing}
@@ -258,6 +257,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
             <h4 className="collab-hub__section-title">Room &amp; board controls</h4>
             <div className="collab-hub__row">
               <button
+                tabIndex={0}
                 type="button"
                 className="collab-hub__btn-ghost"
                 data-active={locked}
@@ -269,6 +269,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                 {locked ? 'Unlock board' : 'Lock board'}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="collab-hub__btn-ghost"
                 data-active={hostFrameFollow}
@@ -297,6 +298,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
             <div className="collab-hub__segmented" role="group" aria-label="Guest access">
               {(['edit', 'comment'] as const).map((mode) => (
                 <button
+                  tabIndex={0}
                   key={mode}
                   type="button"
                   className="collab-hub__seg-btn"
@@ -356,6 +358,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                 const hidden = boardShare.hiddenTools.includes(t.id);
                 return (
                   <button
+                    tabIndex={0}
                     key={t.id}
                     type="button"
                     className="collab-hub__btn-ghost"

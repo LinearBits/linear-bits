@@ -1,14 +1,12 @@
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoFanfare, playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -49,8 +47,7 @@ export function ForgeGameProvider({
   gameId = FORGE_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<ForgeLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -58,13 +55,9 @@ export function ForgeGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    setShowIntro,
     failAction,
     finishLevel: finishShell,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [dp, setDp] = useLevelScopedState<DpCell[]>(levelId, () => createDp(level));
@@ -97,11 +90,6 @@ export function ForgeGameProvider({
     setTrace(null);
     setFlash(null);
   }, [level, resetShell, setDp, setFlash, setTrace]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const cursor = currentCell(dp);
 
@@ -210,61 +198,34 @@ export function ForgeGameProvider({
     setDp,
   ]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      let handled = true;
-      if (/^[1-9]$/.test(key) && level.coins.includes(Number(key))) {
-        pressCoin(Number(key));
-      } else {
-        switch (key) {
-          case 'x':
-            pressStamp();
-            break;
-          case 'r':
-          case 'Escape':
-            resetLevel();
-            break;
-          case '[':
-            stepLevel(-1);
-            break;
-          case ']':
-            stepLevel(1);
-            break;
-          default:
-            handled = false;
-        }
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    if (/^[1-9]$/.test(key) && level.coins.includes(Number(key))) {
+      pressCoin(Number(key));
+    } else {
+      switch (key) {
+        case 'x':
+          pressStamp();
+          break;
+        default:
+          return false;
       }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [
-      complete,
-      handleCompleteKey,
-      level.coins,
-      pressCoin,
-      pressStamp,
-      resetLevel,
-      setShowIntro,
-      stepLevel,
-    ],
-  );
+    }
+    return true;
+  });
 
-  const value = useMemo<ForgeGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      dp,
-      cursor,
-      trace,
-      flash,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, dp, cursor, trace, flash, resetLevel, handleKey],
+  return (
+    <ForgeGame.Provider
+      value={{
+        ...shell,
+        dp,
+        cursor,
+        trace,
+        flash,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </ForgeGame.Provider>
   );
-
-  return <ForgeGame.Provider value={value}>{children}</ForgeGame.Provider>;
 }

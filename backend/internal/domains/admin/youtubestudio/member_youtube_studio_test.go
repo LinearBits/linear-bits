@@ -123,18 +123,12 @@ func TestMemberYouTubeStudioRejectsInvalidScript(t *testing.T) {
 func TestMemberYouTubeStudioRequiresPro(t *testing.T) {
 	store := &memberStudioFake{records: map[string]map[string]memberYouTubeRecord{}}
 	free := bookAuth{profile: &identitykit.Profile{ID: "free", PlanID: "free"}}
-	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodDelete} {
-		path := "/api/studio/youtube/scripts"
-		if method != http.MethodGet {
-			path += "/draft-one"
-		}
-		if got := memberStudioRequest(t, store, free, method, path, ""); got.Code != http.StatusPaymentRequired {
-			t.Fatalf("%s returned %d, want Pro gate", method, got.Code)
-		}
+	if got := memberStudioRequest(t, store, free, http.MethodPut, "/api/studio/youtube/scripts/draft-one", ""); got.Code != http.StatusPaymentRequired {
+		t.Fatalf("PUT returned %d, want Pro gate", got.Code)
 	}
 	for _, role := range []string{identitykit.RoleSupport, identitykit.RoleEditor} {
 		staffWithoutPro := bookAuth{profile: &identitykit.Profile{ID: "staff-" + role, PlanID: "free", AdminRole: role}}
-		if got := memberStudioRequest(t, store, staffWithoutPro, http.MethodGet, "/api/studio/youtube/scripts", ""); got.Code != http.StatusPaymentRequired {
+		if got := memberStudioRequest(t, store, staffWithoutPro, http.MethodPut, "/api/studio/youtube/scripts/draft-one", ""); got.Code != http.StatusPaymentRequired {
 			t.Fatalf("role %s on free plan returned %d, want 402", role, got.Code)
 		}
 	}

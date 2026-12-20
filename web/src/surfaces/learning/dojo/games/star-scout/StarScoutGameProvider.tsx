@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone, playDojoFanfare } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -42,8 +40,7 @@ export function StarScoutGameProvider({
   gameId = STAR_SCOUT_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<ScoutLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -52,12 +49,9 @@ export function StarScoutGameProvider({
     setMessage,
     setError,
     complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<ScoutState>(levelId, () => createState(level));
@@ -66,11 +60,6 @@ export function StarScoutGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const attemptExpand = useCallback(() => {
     if (complete) return;
@@ -109,40 +98,26 @@ export function StarScoutGameProvider({
     state,
   ]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    const lower = key.toLowerCase();
+    if (lower === 'e' || key === ' ' || key === 'Enter') {
+      attemptExpand();
+    } else {
+      return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      const lower = key.toLowerCase();
-      if (lower === 'e' || key === ' ' || key === 'Enter') {
-        attemptExpand();
-      } else if (key === 'Escape' || lower === 'r') {
-        resetLevel();
-      } else if (key === '[') {
-        stepLevel(-1);
-      } else if (key === ']') {
-        stepLevel(1);
-      } else {
-        handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [attemptExpand, complete, handleCompleteKey, resetLevel, setShowIntro, stepLevel],
+  return (
+    <ScoutGame.Provider
+      value={{
+        ...shell,
+        state,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </ScoutGame.Provider>
   );
-
-  const value = useMemo<ScoutGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, resetLevel, handleKey],
-  );
-
-  return <ScoutGame.Provider value={value}>{children}</ScoutGame.Provider>;
 }

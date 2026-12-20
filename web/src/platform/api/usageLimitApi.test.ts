@@ -42,7 +42,7 @@ describe('usageLimitMessage', () => {
       'new boards',
       now,
     );
-    expect(message).toMatch(/^You have used today's 5 free new boards\. They refill at /);
+    expect(message).toMatch(/^You have used today's 5 new boards\. They refill at /);
   });
 
   it('names the weekday for a weekly refill', () => {
@@ -51,14 +51,12 @@ describe('usageLimitMessage', () => {
       'timed assessments',
       new Date('2026-10-16T12:00:00Z'),
     );
-    expect(message).toMatch(
-      /^You have used this week's 3 free timed assessments\. They refill on /,
-    );
+    expect(message).toMatch(/^You have used this week's 3 timed assessments\. They refill on /);
   });
 
   it('has no refill for a total allowance', () => {
     expect(usageLimitMessage({ key: 'k', limit: 2, period: 'never' }, 'packs', now)).toBe(
-      'You have used your 2 free packs.',
+      'You have used your 2 packs.',
     );
   });
 
@@ -68,16 +66,24 @@ describe('usageLimitMessage', () => {
 });
 
 describe('premiumOperationRefusalMessage', () => {
-  it('turns a spent allowance into the limit sentence plus the upgrade', () => {
-    const message = premiumOperationRefusalMessage('printable-packs', {
-      ok: false,
-      status: 402,
-      error: 'usage limit reached',
-      usageLimit: { key: 'printable_pack_exports', limit: 10, period: 'month' },
-    });
-    expect(message).toBe(
-      "You have used this month's 10 free printable packs. Pro raises the limit.",
+  it('offers the upgrade only when a bigger plan exists', () => {
+    const refusal = (minPlan?: string) =>
+      premiumOperationRefusalMessage('printable-packs', {
+        ok: false,
+        status: 402,
+        error: 'usage limit reached',
+        usageLimit: {
+          key: 'printable_pack_exports',
+          limit: 10,
+          period: 'month',
+          ...(minPlan ? { minPlan } : {}),
+        },
+      });
+    expect(refusal('pro')).toBe(
+      "You have used this month's 10 printable packs. Pro raises the limit.",
     );
+    // A Pro member at the cap is not told to buy the plan they hold.
+    expect(refusal()).toBe("You have used this month's 10 printable packs.");
   });
 
   it('asks a guest to sign in', () => {

@@ -15,8 +15,6 @@
 }
 
 /* Shared inline alignment helpers */
-.study-heading,
-.study-heading nav,
 .learn-arcade__telemetry,
 .learn-arcade__section-head,
 .study-link,
@@ -39,28 +37,11 @@
 
 /* ── Masthead ─────────────────────────────────────────────────────────── */
 
-.study-heading {
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.study-heading h1 {
-  margin: 0;
-  font-size: clamp(1.625rem, 2.35cqi, 2rem);
-  font-weight: 680;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-}
-
 .learn-arcade__telemetry {
   flex-wrap: wrap;
   gap: 0.25rem 1.125rem;
   padding: 0;
-  margin: 0.35rem 0 0;
+  margin: 0;
   list-style: none;
   color: var(--text-3);
   font-size: 0.8125rem;
@@ -70,12 +51,6 @@
 .learn-arcade__telemetry b {
   color: var(--text-2);
   font-weight: 600;
-}
-
-.study-heading nav {
-  flex-wrap: wrap;
-  gap: 0.125rem 0.25rem;
-  max-width: 100%;
 }
 
 .arcade-launch {
@@ -832,26 +807,12 @@
   .study-problems button[aria-pressed='true']::before {
     display: none;
   }
-
-  .study-heading {
-    align-items: flex-start;
-  }
 }
 
 @container learn-dash (width < 40rem) {
   .learn-arcade {
     gap: 1.5rem;
     padding-block: 0.75rem 1.25rem;
-  }
-
-  .study-heading {
-    gap: 0.625rem;
-    padding-bottom: 0.875rem;
-  }
-
-  .study-heading nav {
-    gap: 0.125rem 0.25rem;
-    margin-inline: -0.45rem;
   }
 
   .arcade-launch {

@@ -291,14 +291,7 @@ export function applyArchitectureLintFix(
    ========================================================================= */
 
 export type SystemAlignMode =
-  | 'left'
-  | 'center'
-  | 'right'
-  | 'top'
-  | 'middle'
-  | 'bottom'
-  | 'distribute-h'
-  | 'distribute-v';
+  'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'distribute-h' | 'distribute-v';
 
 export function tierColumnForType(type: SystemPrimitiveType): 0 | 1 | 2 | 3 {
   switch (type) {

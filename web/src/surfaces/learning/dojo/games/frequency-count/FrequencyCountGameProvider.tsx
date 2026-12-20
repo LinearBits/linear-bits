@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -76,8 +74,7 @@ export function FrequencyCountGameProvider({
   gameId = TALLY_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<TallyLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -85,14 +82,9 @@ export function FrequencyCountGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<TallyState>(levelId, () => createState(level));
@@ -102,11 +94,6 @@ export function FrequencyCountGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: TallyMove) => {
@@ -354,66 +341,44 @@ export function FrequencyCountGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    if (/^[1-9]$/.test(key)) {
+      step({ kind: 'touch', cell: Number(key) - 1 });
+    } else {
+      switch (key) {
+        case 'e':
+        case 'Enter':
+        case ' ':
+          step({ kind: 'yes' });
+          break;
+        case 'x':
+          step({ kind: 'no' });
+          break;
+        case 'q':
+          step({ kind: 'stop' });
+          break;
+        default:
+          return false;
       }
-
-      let handled = true;
-      if (/^[1-9]$/.test(key)) {
-        step({ kind: 'touch', cell: Number(key) - 1 });
-      } else {
-        switch (key) {
-          case 'e':
-          case 'Enter':
-          case ' ':
-            step({ kind: 'yes' });
-            break;
-          case 'x':
-            step({ kind: 'no' });
-            break;
-          case 'q':
-            step({ kind: 'stop' });
-            break;
-          case 'Escape':
-            resetLevel();
-            break;
-          case '[':
-            stepLevel(-1);
-            break;
-          case ']':
-            stepLevel(1);
-            break;
-          default:
-            handled = false;
-        }
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+    }
+    return true;
+  });
 
   const rail = useMemo(() => currentRail(level, state), [level, state]);
 
-  const value = useMemo<TallyGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      keys,
-      rail,
-      item: rail[state.at] ?? null,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, keys, rail, resetLevel, handleKey],
+  return (
+    <TallyGame.Provider
+      value={{
+        ...shell,
+        state,
+        keys,
+        rail,
+        item: rail[state.at] ?? null,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </TallyGame.Provider>
   );
-
-  return <TallyGame.Provider value={value}>{children}</TallyGame.Provider>;
 }

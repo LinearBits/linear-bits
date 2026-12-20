@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -54,8 +52,7 @@ export function PrefixSuffixGameProvider({
   gameId = SIDES_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<SidesLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -63,14 +60,9 @@ export function PrefixSuffixGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<SidesState>(levelId, () => createState(level));
@@ -80,11 +72,6 @@ export function PrefixSuffixGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: SidesMove) => {
@@ -160,61 +147,39 @@ export function PrefixSuffixGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'w':
-          step({ kind: 'write' });
-          break;
-        case 'm':
-          step({ kind: 'fold' });
-          break;
-        case 'Enter':
-        case ' ':
-          step({ kind: 'turn' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'w':
+        step({ kind: 'write' });
+        break;
+      case 'm':
+        step({ kind: 'fold' });
+        break;
+      case 'Enter':
+      case ' ':
+        step({ kind: 'turn' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   const finals = state.out.filter((_, index) => cellStage(state, index) === 'final').length;
 
-  const value = useMemo<PrefixSuffixGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      goal,
-      phase: phaseOf(state),
-      finals,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, goal, finals, resetLevel, handleKey],
+  return (
+    <PrefixSuffixGame.Provider
+      value={{
+        ...shell,
+        state,
+        goal,
+        phase: phaseOf(state),
+        finals,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </PrefixSuffixGame.Provider>
   );
-
-  return <PrefixSuffixGame.Provider value={value}>{children}</PrefixSuffixGame.Provider>;
 }

@@ -1,7 +1,16 @@
 import { useEffect, useMemo, type CSSProperties } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { getDojoGame } from '@/content/dojo/dojoRegistry';
 import { useDojoDialogSelector } from '@/store/dojo/dojoDialogStore';
-import type { DojoFrameIdentity } from './DojoLevelsSidebar';
+
+/** Problem-specific display identity when many Dojos share one renderer. */
+export interface DojoFrameIdentity {
+  title: string;
+  concept?: string | undefined;
+  c1: string;
+  c2: string;
+  icon?: LucideIcon | undefined;
+}
 
 /**
  * The name and colours a game page wears. A per-problem instance of a game is

@@ -48,6 +48,10 @@ describe('TechEncyclopediaTools (v1.2.0 160-entry upgrade)', () => {
     );
     expect(screen.getByLabelText('Operational envelope')).toBeTruthy();
     expect(screen.getByText('Production incident playbooks')).toBeTruthy();
+    expect(screen.getByText(goSkill!.incidentPlaybooks![0]!.rootCause)).toBeTruthy();
+    expect(
+      screen.getAllByText('The root cause and mitigation for this incident are part of Pro.'),
+    ).toHaveLength(goSkill!.incidentPlaybooks!.length - 1);
     expect(screen.getByText('Hands-on LinearBits courses')).toBeTruthy();
   });
 

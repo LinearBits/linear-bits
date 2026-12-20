@@ -32,5 +32,5 @@ export function IntroCard() {
   const game = useLevelOrderGame();
   const { level } = game;
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} detail={detailFor(level)} />;
+  return <DojoGameIntro game={game} detail={detailFor(level)} />;
 }

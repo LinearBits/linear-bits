@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -45,8 +43,7 @@ export function BallotGameProvider({
   gameId = BALLOT_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<BallotLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -54,14 +51,9 @@ export function BallotGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<BallotState>(levelId, () => createState(level));
@@ -70,11 +62,6 @@ export function BallotGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: BallotMove) => {
@@ -130,60 +117,38 @@ export function BallotGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // Party glyphs are data on the chips, never keys: the three decisions live
+    // on ↵, + and -, which no ballot can be.
+    switch (key) {
+      case 'Enter':
+      case ' ':
+        step({ kind: 'adopt' });
+        break;
+      case '+':
+      case '=': // "+" shares a physical key with "=" — accept both, no shift needed.
+        step({ kind: 'support' });
+        break;
+      case '-':
+        step({ kind: 'against' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      // Party glyphs are data on the chips, never keys: the three decisions live
-      // on ↵, + and -, which no ballot can be.
-      switch (key) {
-        case 'Enter':
-        case ' ':
-          step({ kind: 'adopt' });
-          break;
-        case '+':
-        case '=': // "+" shares a physical key with "=" — accept both, no shift needed.
-          step({ kind: 'support' });
-          break;
-        case '-':
-          step({ kind: 'against' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <BallotGame.Provider
+      value={{
+        ...shell,
+        state,
+        ballot: currentBallot(level, state),
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </BallotGame.Provider>
   );
-
-  const value = useMemo<BallotGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      ballot: currentBallot(level, state),
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, resetLevel, handleKey],
-  );
-
-  return <BallotGame.Provider value={value}>{children}</BallotGame.Provider>;
 }

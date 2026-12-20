@@ -88,11 +88,11 @@ type Plan struct {
 // Catalog() (in plan_catalog.go) prefers the DB-backed cache.
 //
 // The descriptions are pinned BYTE-IDENTICAL in three places — the owning
-// migration 20261122070000_saved_learning_requires_pro, this list, and
+// migration 20261220033129_pro_gate_six_features, this list, and
 // linear-learn's FALLBACK_PLANS. A DB outage is exactly when a
 // visitor is most likely to be reading a plan card and nothing is watching, so
 // drift here quietly advertises a product we no longer sell.
-// TestDefaultCatalogMirrorsHostedProMigration is the guard.
+// TestDefaultCatalogMirrorsOpenLibraryMigration is the guard.
 //
 // Only the month price lives here — this list has no cycle rows, so migration
 // 179's weekly and yearly cycles are not sold while the DB catalog is

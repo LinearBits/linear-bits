@@ -1,19 +1,14 @@
 export interface ProblemAssociation {
   catalogId: number;
   companyIds: string[];
-  datasetCompanyIds: string[];
+  /** Present only when the dataset backs some of the companies, not all. */
+  datasetCompanyIds?: string[];
 }
 
+/** Public company names only. Scores and report dates come from the Pro API. */
 export interface CompanyInterviewData {
   retrievedAt: string;
   dataset: { sourceId: string; label: string };
-  reports: {
-    sourceId: string;
-    companyId: string;
-    label: string;
-    catalogIds: number[];
-    reportedAt?: string;
-  }[];
   aliases: Record<string, string>;
   problems: Record<string, ProblemAssociation>;
 }

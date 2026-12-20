@@ -28,5 +28,5 @@ export function IntroCard() {
     ? LAW_DETAIL[level.mode]
     : `${LAW_DETAIL[level.mode]} This row arrives jumbled: press the number of the bar with the earliest start, repeatedly, before the sweep opens.`;
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} detail={detail} />;
+  return <DojoGameIntro game={game} detail={detail} />;
 }

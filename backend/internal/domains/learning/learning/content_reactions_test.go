@@ -100,6 +100,10 @@ func TestContentReactionNormalizeTarget(t *testing.T) {
 	if err != nil || entityType != ContentReactionScene || entityID != "climbing-stairs:front-scene" {
 		t.Fatalf("scene target = %s %s %v", entityType, entityID, err)
 	}
+	long := "prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another"
+	if _, _, err := normalizeContentReactionTarget("scene", long+":"+long+"-popped-on-backtrack"); err != nil {
+		t.Fatalf("a shipped scene with an 89-character id was refused: %v", err)
+	}
 	if _, _, err := normalizeContentReactionTarget("scene", "climbing-stairs"); err == nil {
 		t.Fatal("scene id without a colon was accepted")
 	}

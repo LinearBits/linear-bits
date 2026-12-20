@@ -58,9 +58,9 @@ function proBenefits(
         ? `${jobAppliesLimit} monthly job applies`
         : 'More managed applications';
     return [
-      'AI Apply: match deck, autopilot, Chrome runner, and email auto-apply',
+      'You pick the jobs; AI Apply fills in and submits each application after you review it',
       applyQuota,
-      'More monitored saved searches',
+      'Apply through the Chrome runner or by email',
     ];
   }
   const coach =
@@ -69,6 +69,8 @@ function proBenefits(
       : 'AI Coach and AI solution review';
   return [
     'Progress, notes, and plans saved to your account on every device',
+    'Go, Java, and TypeScript solutions, plus every Game Dojo',
+    'Curated practice plans, company sets, timed assessments, and printable packs',
     limits
       ? `${limits.charAt(0).toUpperCase()}${limits.slice(1)}, with verified submissions`
       : 'Hosted code runs, debug traces, and verified submissions',
@@ -177,7 +179,7 @@ export function PremiumUpgradeDialog({
     : request.lede?.trim() ||
       (!isJobsApply && namedLede) ||
       (isJobsApply
-        ? 'AI Apply matches roles, fills and submits applications on employer sites, and works across your Chrome runner and Jobs inbox.'
+        ? 'Pick the jobs you want. AI Apply fills in each application and submits it after you review it.'
         : 'Save your learning to your account on every device, run and verify code on the hosted judge, and get AI help when you are stuck.');
 
   // Once per dialog, keyed on the source that opened it. `feature:<key>` sources

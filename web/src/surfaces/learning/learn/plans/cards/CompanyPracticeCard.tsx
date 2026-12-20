@@ -20,12 +20,18 @@ import type { Difficulty, Item } from '@/content/types';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { countLabel } from '@/lib/utils/plural';
 import type { ProblemStat } from '@/store/persistence/progress';
+import {
+  useLiveProblemUnlockBalance,
+  useLiveProblemUnlockCost,
+  useLockHold,
+} from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { getCompanyPrepPatterns } from '../companyLoops/companyPrepPatterns';
 import type { PlanTemplateView } from '../data/planTemplatesApi';
 import { planItemFallbackTitle } from '../planItemLabel';
 import type { PlanItemsAccess } from '../planState/usePlanItemsAccess';
 import { usePlanTemplateImpression } from '../usePlanTemplateImpression';
 import { formatMinutes } from './CardChrome';
+import { planLockedNeed } from './PlanTemplateCard';
 import './company-practice.css';
 
 const DIFFICULTY_ORDER: readonly Difficulty[] = ['Easy', 'Medium', 'Hard'];
@@ -110,6 +116,12 @@ export function CompanyPracticeCard({
   const [openOnly, setOpenOnly] = useState(false);
 
   const { lockedCount, openCount, signInUnlocks } = access;
+  const lockedNeed = planLockedNeed(
+    useLockHold(),
+    signInUnlocks,
+    useLiveProblemUnlockCost(),
+    useLiveProblemUnlockBalance(),
+  );
   const count = countLabel(template.problemCount, 'problem');
   const ActionIcon = busy ? Loader2 : plansLocked ? Lock : existing ? ArrowRight : Plus;
   const prepPatterns = useMemo(() => getCompanyPrepPatterns(company.id), [company.id]);
@@ -364,8 +376,8 @@ export function CompanyPracticeCard({
                             ? 'more problem opens with a free account'
                             : 'more problems open with a free account'
                           : lockedCount === 1
-                            ? 'more problem requires Pro or a token'
-                            : 'more problems require Pro or a token'}
+                            ? `more problem needs ${lockedNeed}`
+                            : `more problems need ${lockedNeed}`}
                       </span>
                     </div>
                   )}

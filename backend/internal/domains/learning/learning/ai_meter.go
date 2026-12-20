@@ -51,7 +51,7 @@ func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
 			return 999999, nil
 		}
 		if limit <= 0 {
-			return 0, nil
+			return h.aiCreditAtZeroLimit(ctx, req)
 		}
 		meter := e.MeteredAllowance(ctx, entitlementkit.MeterAIRequests, time.Now())
 		remaining, err := meter.Balance(ctx, req.OwnerID, limit)
@@ -64,9 +64,7 @@ func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
 		if limit == entitlementkit.Unlimited {
 			return 999999, true, nil
 		}
-		if limit <= 0 {
-			return 0, false, nil
-		}
+		limit = max(limit, 0)
 		meter := e.MeteredAllowance(ctx, entitlementkit.MeterAIRequests, time.Now())
 		res, err := meter.Spend(ctx, ownerID, limit, "learning_ai", meterRef)
 		if err != nil {
@@ -90,20 +88,7 @@ func (h *Handler) aiLimitForRequest(ctx context.Context, req LearningAIRequest) 
 	if h.engine == nil {
 		return defaultAIDailyLimit, nil
 	}
-	opts := entitlementkit.ResolveOptions{
-		ProfileID:          req.OwnerID,
-		PlanID:             req.PlanID,
-		SubscriptionStatus: req.SubscriptionStatus,
-		CurrentPeriodEnd:   req.CurrentPeriodEnd,
-		IsAdmin:            req.IsAdmin,
-	}
-	if opts.PlanID == "" {
-		opts.PlanID = "free"
-	}
-	if opts.SubscriptionStatus == "" {
-		opts.SubscriptionStatus = "none"
-	}
-	resolved, err := h.engine.Resolve(ctx, opts)
+	resolved, err := h.engine.Resolve(ctx, aiResolveOptions(req))
 	if err != nil {
 		return 0, fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
 	}
@@ -117,6 +102,36 @@ func (h *Handler) aiLimitForRequest(ctx context.Context, req LearningAIRequest) 
 	// back to defaultAIDailyLimit here gave every account on a plan whose rule
 	// an operator removed 20 paid LLM calls a day.
 	return 0, nil
+}
+
+// aiCreditAtZeroLimit is the purchased or admin-granted ai_requests credit an
+// account holds on a plan whose own allowance is 0.
+func (h *Handler) aiCreditAtZeroLimit(ctx context.Context, req LearningAIRequest) (int, error) {
+	if h.engine == nil {
+		return 0, nil
+	}
+	a, _, err := h.engine.AllowanceFor(ctx, aiResolveOptions(req), entitlementkit.MeterAIRequests, time.Now())
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
+	}
+	return a.Remaining, nil
+}
+
+func aiResolveOptions(req LearningAIRequest) entitlementkit.ResolveOptions {
+	opts := entitlementkit.ResolveOptions{
+		ProfileID:          req.OwnerID,
+		PlanID:             req.PlanID,
+		SubscriptionStatus: req.SubscriptionStatus,
+		CurrentPeriodEnd:   req.CurrentPeriodEnd,
+		IsAdmin:            req.IsAdmin,
+	}
+	if opts.PlanID == "" {
+		opts.PlanID = "free"
+	}
+	if opts.SubscriptionStatus == "" {
+		opts.SubscriptionStatus = "none"
+	}
+	return opts
 }
 
 // resolveAIDailyLimit resolves the learner's AI allowance once in the HTTP

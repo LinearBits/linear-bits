@@ -117,7 +117,7 @@ var featureSurfaces = map[string]FeatureSurface{
 	},
 	entitlementkit.FlagCompanyLoops: {
 		Module: "study", Order: 4, Enforcement: "api+app", OffMeans: "closed",
-		Surface: "Mid and Senior company interview loop playbooks (rubrics, high-cut rationales, candidate tips, prep links), exact company frequency/recency analytics, and Tech Prep timed interview drills & incident rubrics. Junior loops and basic company counts stay free.",
+		Surface: "Mid and Senior company interview loop playbooks (rubrics, high-cut rationales, candidate tips, prep links), and Tech Prep timed interview drills & incident answers past the first per skill, and exact company frequency/recency scores, all checked by the API. Junior loops and basic company counts stay free.",
 	},
 	entitlementkit.FlagPersonalization: {
 		Module: "saved", Order: 0, Enforcement: "api+app", OffMeans: "open",
@@ -167,7 +167,7 @@ var featureSurfaces = map[string]FeatureSurface{
 	entitlementkit.FlagAutoApply: {
 		Module: "career", Order: 2, Enforcement: "api+app", OffMeans: "closed",
 		Meters:  []string{entitlementkit.MeterJobApplies},
-		Surface: "AI Apply in Jobs: match deck, autopilot, automated queue & browser runner, email auto-apply, simulator, and pre-flight. Requires Pro.",
+		Surface: "AI Apply in Jobs: the member picks the jobs, and AI Apply fills in each application and submits it after review, through the browser runner or by email. Requires Pro.",
 	},
 	entitlementkit.FlagPrioritySupport: {
 		Module: "perks", Order: 0, Enforcement: "api", OffMeans: "closed",

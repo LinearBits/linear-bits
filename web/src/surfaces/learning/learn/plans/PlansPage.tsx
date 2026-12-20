@@ -43,11 +43,7 @@ const PlanDetailView = lazy(() =>
   import('./PlanDetailView').then(({ PlanDetailView }) => ({ default: PlanDetailView })),
 );
 
-type PlanDetailState = {
-  id: string;
-  audience: string;
-  status: 'loading' | 'ready' | 'failed';
-};
+type PlanDetailState = { id: string; audience: string; status: 'loading' | 'ready' | 'failed' };
 
 /** Practice hub: Free Practice Plan and Junior loops open; sets/custom/saved plans gated on `plans`. */
 export function PlansSurface() {
@@ -55,15 +51,15 @@ export function PlansSurface() {
   const auth = useAuthOptional();
   const billing = useOptionalEntitlements();
   const accountId = auth?.isAnonymous ? null : (auth?.userId ?? null);
-  const loading = Boolean(
-    auth?.loading ||
-    (accountId &&
-      !auth?.authUnavailable &&
-      billing &&
-      !billing.me &&
-      !billing.meError &&
-      !billing.meHidden),
+  const waitingForBilling = Boolean(
+    accountId &&
+    !auth?.authUnavailable &&
+    billing &&
+    !billing.me &&
+    !billing.meError &&
+    !billing.meHidden,
   );
+  const loading = Boolean(auth?.loading || waitingForBilling);
   const { enterWorkspace, openProblem, navigateToAppUrl } = useWorkspaceNavigation();
   const { catalog } = useCatalog();
   const lockVerdictFor = useCatalogItemVerdict();
@@ -698,6 +694,8 @@ export function PlansSurface() {
             onSelectLevel={companyLoop.selectLevel}
             onNavigateUrl={navigateToAppUrl}
             onUseTemplate={(template) => {
+              // Prompt before clearing the route, so a declined upsell leaves the playbook open.
+              if (plansLocked && !isFreePracticeTemplate(template)) return plansGate.prompt();
               companyLoop.clearRouteOnly();
               void handleUseTemplate(template);
             }}

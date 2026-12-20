@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { authoringCatalog } from '../../src/plugins/authoringCatalog.testSupport';
 import { INTERVIEW_COMPANIES } from '../../src/content/interviewCompanies';
+import { companyFrequency, type CompanyReport } from '../lib/companyFrequency.mts';
 import {
   resolvePrivateBitsPath,
   writablePrivateBitsPath,
@@ -15,12 +16,15 @@ const sourcePath = fileURLToPath(new URL('sources.json', here));
 const reviewedPath = fileURLToPath(new URL('reviewed-matches.json', here));
 const snapshotRel = 'web/scripts/data/company-interviews/snapshot.json';
 const outputRel = 'web/src/content/companyInterviews.data.json';
+const frequencyRel = 'backend/private/company-interviews/frequency.json';
 const coverageRel = 'web/scripts/data/company-interviews/coverage.json';
 const snapshotPath = resolvePrivateBitsPath(monorepoRoot, snapshotRel);
 const outputPath = resolvePrivateBitsPath(monorepoRoot, outputRel);
+const frequencyPath = resolvePrivateBitsPath(monorepoRoot, frequencyRel);
 const coveragePath = resolvePrivateBitsPath(monorepoRoot, coverageRel);
 const writeSnapshotPath = writablePrivateBitsPath(monorepoRoot, snapshotRel);
 const writeOutputPath = writablePrivateBitsPath(monorepoRoot, outputRel);
+const writeFrequencyPath = writablePrivateBitsPath(monorepoRoot, frequencyRel);
 const writeCoveragePath = writablePrivateBitsPath(monorepoRoot, coverageRel);
 const sources = JSON.parse(readFileSync(sourcePath, 'utf8'));
 const reviewed: Record<string, { leetcodeId: number; reason: string }> = JSON.parse(
@@ -33,7 +37,7 @@ for (const option of options) {
 if (options.has('--check') && options.has('--refresh'))
   throw new Error('Check and refresh are separate actions.');
 
-if (options.has('--check') && !snapshotPath && !outputPath && !coveragePath) {
+if (options.has('--check') && !snapshotPath && !outputPath && !frequencyPath && !coveragePath) {
   console.log('Company interview evidence is absent from this checkout.');
   process.exit(0);
 }
@@ -99,7 +103,7 @@ if (unknownReviewed.length)
   throw new Error(`Reviewed item ids no longer exist: ${unknownReviewed.join(', ')}`);
 const problems: Record<
   string,
-  { catalogId: number; companyIds: string[]; datasetCompanyIds: string[]; sourceLine: number }
+  { catalogId: number; companyIds: string[]; datasetCompanyIds?: string[] }
 > = {};
 const aliases: Record<string, string> = {};
 const coverage = items.map((item) => {
@@ -126,13 +130,13 @@ const coverage = items.map((item) => {
   if (directIdentity && !matchingReports.length)
     throw new Error(`Direct identity has no interview report: ${item.id}`);
   if (match && companyIds.size) {
+    const datasetBacksAll = [...companyIds].every((id) => match.companies.includes(id));
     problems[item.id] = {
       companyIds: INTERVIEW_COMPANIES.filter((company) => companyIds.has(company.id)).map(
         (company) => company.id,
       ),
-      datasetCompanyIds: match.companies,
-      sourceLine: match.sourceLine,
       catalogId: match.id,
+      ...(datasetBacksAll ? {} : { datasetCompanyIds: match.companies }),
     };
     if (item.pluginId && item.pluginId !== item.id) aliases[item.pluginId] = item.id;
   }
@@ -154,31 +158,35 @@ const coverage = items.map((item) => {
   };
 });
 
-const { reports, retrievedAt } = sources;
-const { sourceId, label, kind } = sources.dataset;
-const shippedReports = reports.map(
+const { retrievedAt } = sources;
+const { sourceId, label } = sources.dataset;
+const reports: CompanyReport[] = sources.reports.map(
   (report: {
     sourceId: string;
     companyId: string;
     label: string;
-    kind: string;
     leetcodeIds: number[];
     reportedAt?: string;
   }) => ({
     sourceId: report.sourceId,
     companyId: report.companyId,
     label: report.label,
-    kind: report.kind,
     ...(report.reportedAt ? { reportedAt: report.reportedAt } : {}),
     catalogIds: report.leetcodeIds,
   }),
 );
-const output = {
-  retrievedAt,
-  dataset: { sourceId, label, kind },
-  reports: shippedReports,
+// Ships in the browser bundle, so it names companies only. Exact scores, report
+// dates and counts are Pro and go to the server's private file.
+const output = { retrievedAt, dataset: { sourceId, label }, aliases, problems };
+const frequency = {
+  maxCompanies: INTERVIEW_COMPANIES.length,
   aliases,
-  problems,
+  items: Object.fromEntries(
+    Object.entries(problems).map(([id, problem]) => [
+      id,
+      companyFrequency(problem, reports, INTERVIEW_COMPANIES.length),
+    ]),
+  ),
 };
 const audit = {
   retrievedAt,
@@ -197,6 +205,7 @@ const audit = {
 let stale = false;
 for (const [readPath, writePath, value] of [
   [outputPath, writeOutputPath, output],
+  [frequencyPath, writeFrequencyPath, frequency],
   [coveragePath, writeCoveragePath, audit],
 ] as const) {
   const text = `${JSON.stringify(value, null, 2)}\n`;

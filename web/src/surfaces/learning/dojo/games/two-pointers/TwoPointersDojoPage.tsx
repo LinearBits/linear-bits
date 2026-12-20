@@ -16,9 +16,7 @@ function TwoPointersDojoPageBody() {
     <DojoGamePage
       game={game}
       controls={KEY_LEGEND}
-      guidedAction={
-        game.showIntro || game.complete ? null : guidedActionForPincer(level, game.state)
-      }
+      guidedAction={game.complete ? null : guidedActionForPincer(level, game.state)}
       status={null}
       board={<PincerBoard />}
       message={<DojoMessage tone={error ? 'bad' : 'neutral'}>{message}</DojoMessage>}

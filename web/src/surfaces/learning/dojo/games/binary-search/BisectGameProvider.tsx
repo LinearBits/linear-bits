@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone, playDojoBisect } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -51,8 +49,7 @@ export function BisectGameProvider({
   gameId = BISECT_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<BisectLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -62,12 +59,9 @@ export function BisectGameProvider({
     setError,
     complete,
     nextId,
-    setShowIntro,
     failAction,
     finishLevel: finishShell,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<BisectState>(levelId, () => createState(level));
@@ -78,11 +72,6 @@ export function BisectGameProvider({
     setState(createState(level));
     setFoundIndex(null);
   }, [level, resetShell, setFoundIndex, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const vals = level.values;
   const t = level.target;
@@ -250,53 +239,27 @@ export function BisectGameProvider({
     );
   }, [actions, failAction, finishLevel, level, setError, state, t]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      let handled = true;
-      switch (key) {
-        case 'm':
-        case 'Enter':
-        case ' ':
-          probeMid();
-          break;
-        case 'l':
-          discardHalf('l');
-          break;
-        case 'h':
-          discardHalf('h');
-          break;
-        case 'x':
-          declareNotHere();
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [
-      complete,
-      declareNotHere,
-      discardHalf,
-      handleCompleteKey,
-      probeMid,
-      resetLevel,
-      setShowIntro,
-      stepLevel,
-    ],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'm':
+      case 'Enter':
+      case ' ':
+        probeMid();
+        break;
+      case 'l':
+        discardHalf('l');
+        break;
+      case 'h':
+        discardHalf('h');
+        break;
+      case 'x':
+        declareNotHere();
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   const guidedAction = useMemo(() => {
     if (complete) {
@@ -305,20 +268,19 @@ export function BisectGameProvider({
     return guidedActionForBisect(level, state);
   }, [complete, level, nextId, state]);
 
-  const value = useMemo<BisectGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      empty,
-      foundIndex,
-      guidedAction,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, empty, foundIndex, guidedAction, resetLevel, handleKey],
+  return (
+    <BisectGame.Provider
+      value={{
+        ...shell,
+        state,
+        empty,
+        foundIndex,
+        guidedAction,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </BisectGame.Provider>
   );
-
-  return <BisectGame.Provider value={value}>{children}</BisectGame.Provider>;
 }

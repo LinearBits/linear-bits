@@ -2,7 +2,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { setDojoMuted, useDojoMuted } from '@/store/dojo/dojoAudio';
 
-/** Sound on/off for every dojo, shared by the levels rail and the arena. */
+/** Sound on/off for every dojo. */
 export function MuteButton() {
   const muted = useDojoMuted();
   return (
@@ -15,7 +15,7 @@ export function MuteButton() {
           if (event.detail > 0) event.currentTarget.blur();
           setDojoMuted(!muted);
         }}
-        className="dojo-chrome-bar__btn"
+        className="dojo-tool-btn"
       >
         {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
       </button>

@@ -75,10 +75,6 @@ describe('NextPermutationGameProvider', () => {
       act(() => {
         result.current.selectLevel(level.id);
       });
-      // Dismiss the intro so the first Enter is a move, not a "start".
-      act(() => {
-        result.current.setShowIntro(false);
-      });
       let guard = 0;
       while (!result.current.complete && guard < 60) {
         press(result, [canonicalKey(result.current)]);

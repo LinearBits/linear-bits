@@ -1,5 +1,6 @@
 import { buildInterviewInviteUrl } from '../../../../src/store/navigation/shareState.ts';
 
+const INTERVIEW_ROOM_TILE = '.collab-launchpad__tile:has(.collab-launchpad__icon--good)';
 const resizeObserverLayoutWarning = {
   kind: 'error',
   text: 'ResizeObserver loop completed with undelivered notifications.',
@@ -51,9 +52,11 @@ async function verifyGuestAdmission(ctx) {
   try {
     await withAuditedBrowser(async (host, network) => {
       await installCredential(host, config.credentials.pro);
-      await navigateAndAssert(host, '/interviews', { selector: '#new-study-board-title' });
-      await setBrowserInput(host, '#new-study-board-title', title);
-      await clickBrowser(host, '.study-hub-hero__form button[type="submit"]');
+      await navigateAndAssert(host, '/interviews?tab=boards', {
+        selector: '#collab-boards-new-title',
+      });
+      await setBrowserInput(host, '#collab-boards-new-title', title);
+      await clickBrowser(host, '.collab-boards__create button[type="submit"]');
 
       const board = await findBoard(ctx, title);
       sessionId = board.id;
@@ -168,35 +171,8 @@ async function verifyInterviewAdmission(ctx) {
   try {
     await withAuditedBrowser(async (host, network) => {
       await installCredential(host, config.credentials.pro);
-      await navigateAndAssert(host, '/interviews', {
-        selector: '.study-hub-hero__action-btn--ideas',
-      });
-      await clickBrowser(host, '.study-hub-hero__action-btn--ideas');
-      await waitForBrowser(
-        host,
-        'interview prep launch',
-        `(() => ({
-        ready: Boolean(document.querySelector('[data-testid="prep-header-start"]')),
-        detail: 'start visible=' + Boolean(document.querySelector('[data-testid="prep-header-start"]')),
-      }))()`,
-      );
-      await clickBrowser(host, '[data-testid="prep-header-start"]');
-      await waitForBrowser(
-        host,
-        'interview launch decision',
-        `(() => ({
-        ready: Boolean(document.querySelector('[data-testid="prep-readiness-popover"]')) ||
-          !document.querySelector('[data-testid="prep-header-start"]'),
-        detail: 'gaps=' + Boolean(document.querySelector('[data-testid="prep-readiness-popover"]')),
-      }))()`,
-      );
-      if (
-        await host.evaluate(
-          `Boolean(document.querySelector('[data-testid="prep-readiness-popover"]'))`,
-        )
-      ) {
-        await clickBrowser(host, '[data-testid="prep-header-start"]');
-      }
+      await navigateAndAssert(host, '/interviews', { selector: INTERVIEW_ROOM_TILE });
+      await clickBrowser(host, INTERVIEW_ROOM_TILE);
 
       const deadline = Date.now() + config.timeoutMs;
       let interview;
@@ -216,6 +192,28 @@ async function verifyInterviewAdmission(ctx) {
         await delay(100);
       } while (Date.now() < deadline);
       if (!interview) throw new Error('live interview did not acquire a candidate invite');
+      for (const type of ['keyDown', 'keyUp']) {
+        await host.send('Input.dispatchKeyEvent', {
+          type,
+          key: 'Escape',
+          code: 'Escape',
+          windowsVirtualKeyCode: 27,
+        });
+      }
+      await waitForBrowser(
+        host,
+        'collaboration dialog closed',
+        `({ ready: !document.querySelector('.collab-launchpad__tile, [role="dialog"] .collab-hub') })`,
+      );
+      await clickBrowserByText(host, 'button', 'Open live board');
+      await waitForBrowser(
+        host,
+        'interview host canvas',
+        `(() => ({
+        ready: Boolean(document.querySelector('[data-testid="studio-transport"]')),
+        detail: 'canvas=' + Boolean(document.querySelector('[data-testid="studio-transport"]')),
+      }))()`,
+      );
 
       const invite = new URL(
         buildInterviewInviteUrl(

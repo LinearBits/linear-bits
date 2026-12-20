@@ -773,7 +773,7 @@ describe('ProfilePage section navigation', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(
       screen.getByText(
-        /Every problem, reference solution, and lesson is free with an account, and your work saves in this browser/,
+        /Every problem, lesson, and Python reference solution is free with an account, and your work saves in this browser/,
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/20 core problems/)).toBeNull();

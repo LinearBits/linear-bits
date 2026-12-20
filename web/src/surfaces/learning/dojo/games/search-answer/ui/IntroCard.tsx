@@ -14,7 +14,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="The dial always rounds toward the half that would keep the value it just checked."
     />
   );

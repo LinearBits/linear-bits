@@ -135,7 +135,7 @@ export function useFreeTierPolicy(
       // request to print a sentence. Surfaces holding `useTokens()` print the
       // real balance instead.
       summary:
-        'Open every problem, reference solution, lesson, topic checkpoint, and Memory Room free with an account, or explore Easy problems without signing in. Pro adds account sync, hosted runs, and AI coaching.',
+        'Open every problem, Python reference solution, lesson, topic checkpoint, and Memory Room free with an account, or explore Easy problems without signing in. Pro adds account sync, hosted runs, and AI coaching.',
     }),
     [enabled, coursePolicyEnabled, rules, isFree, courseTitle],
   );

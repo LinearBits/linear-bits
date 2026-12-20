@@ -121,3 +121,40 @@ func TestWSHandlerValidatesMethodAndMultiOriginBeforeSessionLookup(t *testing.T)
 		t.Fatalf("multi-Origin /ws: code=%d sessionCalled=%v, want 403,false", rec2.Code, sessionCalled)
 	}
 }
+
+type sessionKey struct{}
+
+// sessionContextAdmission resolves the profile the way the app does: from the
+// context the session middleware filled in.
+type sessionContextAdmission struct {
+	forbiddenProfileAdmission
+	admitted *string
+}
+
+func (sessionContextAdmission) ProfileFromRequest(ctx context.Context, _ *http.Request) (*identitykit.Profile, int, string) {
+	id, ok := ctx.Value(sessionKey{}).(string)
+	if !ok {
+		return nil, http.StatusUnauthorized, "missing session"
+	}
+	return &identitykit.Profile{ID: id}, 0, ""
+}
+
+func (a sessionContextAdmission) InterviewRoomAdmission(_ context.Context, _, profileID string) (bool, bool, string, error) {
+	*a.admitted = profileID
+	return false, true, "", nil
+}
+
+func TestWSHandlerAdmitsTheSignedInProfile(t *testing.T) {
+	withSession := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionKey{}, "host-profile")))
+		})
+	}
+	admitted := ""
+	api := sessionContextAdmission{admitted: &admitted}
+	handler := wsHandlerWithSession(hub.New(), nil, api, false, clientip.Resolver{}, withSession)
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/ws?room=ABCDEFGHJK23", nil))
+	if admitted != "host-profile" {
+		t.Fatalf("admission saw profile %q, want the signed-in host", admitted)
+	}
+}

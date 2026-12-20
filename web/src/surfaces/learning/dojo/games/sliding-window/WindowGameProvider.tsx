@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoMelody, playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -48,8 +46,7 @@ export function WindowGameProvider({
   gameId = WINDOW_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<WindowLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -57,13 +54,9 @@ export function WindowGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<WindowState>(levelId, () => createState(level));
@@ -72,11 +65,6 @@ export function WindowGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const meter = meterValue(state);
   const valid = isValidWindow(state);
@@ -167,52 +155,34 @@ export function WindowGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'l':
+      case 'ArrowRight':
+        attemptMove('grow');
+        break;
+      case 'h':
+      case 'ArrowLeft':
+        attemptMove('shrink');
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      switch (key) {
-        case 'l':
-        case 'ArrowRight':
-          attemptMove('grow');
-          break;
-        case 'h':
-        case 'ArrowLeft':
-          attemptMove('shrink');
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [attemptMove, complete, handleCompleteKey, resetLevel, setShowIntro, stepLevel],
+  return (
+    <WindowGame.Provider
+      value={{
+        ...shell,
+        state,
+        meter,
+        valid,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </WindowGame.Provider>
   );
-
-  const value = useMemo<WindowGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      meter,
-      valid,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, meter, valid, resetLevel, handleKey],
-  );
-
-  return <WindowGame.Provider value={value}>{children}</WindowGame.Provider>;
 }

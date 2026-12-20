@@ -8,7 +8,7 @@ export function isFreePracticePlan(
   return candidate?.sourceTemplateId === FREE_PRACTICE_TEMPLATE_ID;
 }
 
-export function PlanLockedDetailView({ onBack }: { onBack: () => void }) {
+function PlanLockedDetailView({ onBack }: { onBack: () => void }) {
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col items-start gap-4 overflow-y-auto p-6">
       <FeaturePlanGate

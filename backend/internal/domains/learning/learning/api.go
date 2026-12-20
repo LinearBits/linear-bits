@@ -185,6 +185,8 @@ type Handler struct {
 	runCeiling runCeilingLimits
 	// Cached embedded-catalog snapshot shared by the similar-items rankers.
 	embeddedItems embeddedCatalogCache
+	// Exact company scores and report dates, read from the private dataset.
+	companyFrequency companyFrequencyData
 	// TTL cache for GET /api/learning/mastery responses.
 	masteryCache        masteryResponseCache
 	recommendationCache recommendationResponseCache
@@ -408,6 +410,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	h.registerActivityDayRoutes(mux)
 	h.registerTechPrepRoutes(mux)
 	h.registerCompanyLoopRoutes(mux)
+	h.registerCompanyFrequencyRoutes(mux)
 	h.registerStudyListRoutes(mux)
 }
 

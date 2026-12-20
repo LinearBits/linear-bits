@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -69,8 +67,7 @@ export function ChainGameProvider({
   gameId = CHAIN_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<ChainLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -78,14 +75,9 @@ export function ChainGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<ChainState>(levelId, () => createState(level));
@@ -94,11 +86,6 @@ export function ChainGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: ChainMove) => {
@@ -160,60 +147,38 @@ export function ChainGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'n':
-          step('save');
-          break;
-        case 'w':
-          step('rewire');
-          break;
-        case 'p':
-          step('movePrev');
-          break;
-        case 'c':
-          step('moveCurr');
-          break;
-        case 's':
-          step('slow');
-          break;
-        case 'f':
-          step('fast');
-          break;
-        case 'Enter':
-        case ' ':
-          step('declareCycle');
-          break;
-        case 'x':
-          step('declareNone');
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'n':
+        step('save');
+        break;
+      case 'w':
+        step('rewire');
+        break;
+      case 'p':
+        step('movePrev');
+        break;
+      case 'c':
+        step('moveCurr');
+        break;
+      case 's':
+        step('slow');
+        break;
+      case 'f':
+        step('fast');
+        break;
+      case 'Enter':
+      case ' ':
+        step('declareCycle');
+        break;
+      case 'x':
+        step('declareNone');
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   const hint =
     state.mode === 'reverse'
@@ -226,18 +191,17 @@ export function ChainGameProvider({
             ? 'slow hops one (s)'
             : 'fast hops two (f)';
 
-  const value = useMemo<ChainGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      hint,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, hint, resetLevel, handleKey],
+  return (
+    <ChainGame.Provider
+      value={{
+        ...shell,
+        state,
+        hint,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </ChainGame.Provider>
   );
-
-  return <ChainGame.Provider value={value}>{children}</ChainGame.Provider>;
 }

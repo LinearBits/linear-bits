@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Compass, Layers, Search, Sparkles, X } from 'lucide-react';
+import { CompassIcon, Layers, Search, X } from 'lucide-react';
+import { Button } from '@linearbits/design/ui/formControls';
+import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { cn } from '@admin/lib/cn';
 import { useCatalog } from '@/content/catalogLive';
 import { getCategoryById } from '@/content/taxonomy';
@@ -116,60 +118,34 @@ export function CategoryMemoryRoomsGridPage() {
 
   return (
     <div className="cat-mrooms-grid-page" data-testid="cat-mrooms-grid-page">
-      {/* Header */}
-      <header className="cat-mrooms-header">
-        <div className="cat-mrooms-header__top">
-          <div>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  void navigate('/admin');
-                }}
-                className="inline-flex items-center gap-1.5 text-xs text-ink3 hover:text-ink transition-colors"
-                title="Return to Admin Launcher"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Admin Console</span>
-              </button>
-              <span className="text-edge text-xs">/</span>
-              <a
-                href="/learn/studio"
-                className="inline-flex items-center gap-1 text-xs text-ink3 hover:text-ink transition-colors"
-              >
-                <span>Studio Library</span>
-              </a>
-            </div>
-            <div className="mt-2.5">
-              <span className="cat-mrooms-header__eyebrow">
-                <Sparkles className="w-3.5 h-3.5" />
-                Memory Palace Catalog · Admin View
-              </span>
-              <h1 className="cat-mrooms-header__title">
-                {activeWing?.title ?? 'Category'} Memory Rooms
-              </h1>
-              <p className="cat-mrooms-header__desc">
-                {categoryTaxonomy?.description ??
-                  categoryTaxonomy?.summary ??
-                  `Glimpse every memory room scene, invariant painting, and recall state for ${activeWing?.title ?? 'this category'}.`}
-              </p>
-            </div>
-          </div>
-
-          {walkUrl && (
-            <div className="flex items-center gap-3">
-              <a
-                href={walkUrl}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent text-[var(--accent-contrast,#000)] text-sm font-semibold hover:opacity-95 shadow-md shadow-accent/20 transition-all"
-                title="Start sequential walk of this category's memory rooms"
-              >
-                <Compass className="w-4 h-4" />
-                <span>Start Category Walk</span>
-              </a>
-            </div>
-          )}
-        </div>
-      </header>
+      <WorkspacePageHeader
+        onBack={() => {
+          void navigate('/admin');
+        }}
+        backLabel="Back to Admin"
+        eyebrow="Memory Palace catalog"
+        title={`${activeWing?.title ?? 'Category'} Memory Rooms`}
+        subtitle={
+          categoryTaxonomy?.description ??
+          categoryTaxonomy?.summary ??
+          `Glimpse every memory room scene, invariant painting, and recall state for ${activeWing?.title ?? 'this category'}.`
+        }
+        actions={
+          <>
+            <Button asChild variant="default" size="sm">
+              <a href="/learn/studio">Studio Library</a>
+            </Button>
+            {walkUrl ? (
+              <Button asChild variant="primary" size="sm">
+                <a href={walkUrl} title="Start sequential walk of this category's memory rooms">
+                  <CompassIcon className="size-4" aria-hidden="true" />
+                  Start Category Walk
+                </a>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
       {/* Category Switcher Tabs */}
       <nav aria-label="Memory room categories" className="cat-mrooms-tabs-wrap">

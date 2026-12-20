@@ -276,14 +276,15 @@ describe('PremiumUpgradeDialog flow', () => {
     );
     expect(screen.getByText('Automate your applications.')).toBeTruthy();
     expect(screen.getByText('250 monthly job applies')).toBeTruthy();
+    expect(screen.queryByText(/match deck|autopilot|saved searches/i)).toBeNull();
     expect(screen.queryByText(/prepare for your Google interview/)).toBeNull();
   });
 
   it('leads the Pro offer with account saving, hosted execution and AI', async () => {
     mocks.pricingModel = pricingModel({
       // A catalog that still lists free-plan grants on the paid card must not
-      // reach the benefit list: memorization and printable packs are free.
-      plans: [free, { ...pro, cardFeatures: ['memorization', 'printable_packs'] }],
+      // reach the benefit list: memorization is free.
+      plans: [free, { ...pro, cardFeatures: ['memorization'] }],
     });
     view();
     fireEvent.click(screen.getByRole('button', { name: 'Open upgrade' }));
@@ -296,6 +297,8 @@ describe('PremiumUpgradeDialog flow', () => {
         .map((li) => li.textContent),
     ).toEqual([
       'Progress, notes, and plans saved to your account on every device',
+      'Go, Java, and TypeScript solutions, plus every Game Dojo',
+      'Curated practice plans, company sets, timed assessments, and printable packs',
       '100 hosted runs and 200 debug traces a day, with verified submissions',
       'AI Coach and AI solution review',
       'Mid & Senior company interview loops, Depth Rooms & Mistake Journal',
@@ -303,7 +306,7 @@ describe('PremiumUpgradeDialog flow', () => {
     ]);
     // Free features never reach the Pro list, and neither do retired claims.
     expect(benefits.textContent).not.toMatch(
-      /problem library|spaced review|printable|\btokens?\b|pro solutions/i,
+      /problem library|spaced review|\btokens?\b|pro solutions/i,
     );
     const compare = screen.getByRole('button', { name: 'Compare Free vs. Pro' });
     expect(compare.getAttribute('aria-expanded')).toBe('false');

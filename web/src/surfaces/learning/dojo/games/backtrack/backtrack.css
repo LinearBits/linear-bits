@@ -25,10 +25,6 @@
   border-radius: var(--radius-lg, 12px);
   border: 1.5px solid color-mix(in srgb, var(--accent) 35%, var(--edge));
   background: color-mix(in srgb, var(--panel) 92%, black);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 10px 30px -10px rgba(0, 0, 0, 0.7),
-    0 0 20px -8px color-mix(in srgb, var(--accent) 25%, transparent);
   overflow: hidden;
   padding: 0;
 }
@@ -91,9 +87,6 @@
 .queens-board__cell--cursor {
   z-index: 15;
   background: color-mix(in srgb, var(--accent) 22%, var(--panel2)) !important;
-  box-shadow:
-    inset 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent),
-    0 0 16px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .queens-board__cursor-brackets {
@@ -124,11 +117,7 @@
 .queens-board__threat-overlay {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--bad) 20%, transparent) 0%,
-    transparent 80%
-  );
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
   pointer-events: none;
 }
 
@@ -138,7 +127,6 @@
   height: 5px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--bad) 70%, transparent);
-  box-shadow: 0 0 6px var(--bad);
 }
 
 /* Safe Placement Column Hint */
@@ -153,9 +141,7 @@
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--good) 45%, transparent);
   }
   50% {
-    box-shadow:
-      inset 0 0 0 2px color-mix(in srgb, var(--good) 85%, transparent),
-      0 0 10px color-mix(in srgb, var(--good) 30%, transparent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--good) 85%, transparent);
   }
 }
 
@@ -166,7 +152,6 @@
   display: inline-block;
   line-height: 1;
   color: var(--accent);
-  filter: drop-shadow(0 0 10px var(--accent));
   animation: queensCrownEmerge 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: center;
 }
@@ -184,7 +169,6 @@
 
 .queens-board__queen--locked {
   color: var(--ink2);
-  filter: drop-shadow(0 0 4px var(--ink3));
   opacity: 0.75;
 }
 
@@ -210,12 +194,8 @@
 /* Completed Victory Matrix */
 .queens-board__frame--complete {
   border-color: var(--good);
-  box-shadow:
-    0 0 30px -5px color-mix(in srgb, var(--good) 45%, transparent),
-    inset 0 0 15px color-mix(in srgb, var(--good) 20%, transparent);
 }
 
 .queens-board__frame--complete .queens-board__queen {
   color: var(--good);
-  filter: drop-shadow(0 0 12px var(--good));
 }

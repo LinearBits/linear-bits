@@ -68,7 +68,7 @@ export const SCOPED_ACCESS_TOKEN_SCOPES: readonly TokenScopeDefinition[] = [
     id: 'jobs:write',
     category: 'jobs',
     label: 'Jobs (write)',
-    description: 'Save jobs, approve matches (spends credits), toggle autopilot, and update notes.',
+    description: 'Save jobs, approve matches (spends credits), and update notes.',
     risk: 'high',
   },
 ];

@@ -466,21 +466,6 @@
   border-color: var(--yt-accent-bright);
 }
 
-@media (max-width: 1250px) {
-  .yt-top-tabs {
-    flex-shrink: 0;
-  }
-
-  .yt-top-tab small {
-    display: none;
-  }
-
-  .yt-top-tab {
-    height: 30px;
-    padding: 0 8px;
-  }
-}
-
 @media (max-width: 899px) {
   .yt-articles-tab-shell,
   .yt-articles-tab-shell.is-list-collapsed {

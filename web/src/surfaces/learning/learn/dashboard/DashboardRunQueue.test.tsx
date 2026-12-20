@@ -64,8 +64,12 @@ vi.mock('@/hooks/useFreeSetConfig', () => ({
   }),
 }));
 vi.mock('@/surfaces/learning/learn/premium/premiumFeatures', () => ({
-  PREMIUM_CONTENT: 'premium_content',
-  usePremiumFeature: () => ({ allowed: free.allowed, resolved: free.resolved, loading: false }),
+  // Free holds `premium_content`, so only `plans` tells a subscriber apart.
+  usePremiumFeature: (feature: string) => ({
+    allowed: feature === 'plans' ? free.allowed : true,
+    resolved: free.resolved,
+    loading: false,
+  }),
 }));
 vi.mock('@/surfaces/learning/learn/plans/data/planTemplatesApi', () => ({
   useFreePracticeTemplate: () => ({ template: free.template, loading: false }),
@@ -354,7 +358,7 @@ describe('DashboardRunQueue', () => {
     expect(screen.getByTestId('plan-panel')).toBeTruthy();
   });
 
-  it('offers the free practice plan to a viewer without the practice entitlement', () => {
+  it('offers the free practice plan to a viewer without the plans entitlement', () => {
     render(<DashboardRunQueue {...baseProps()} steps={steps} />);
 
     expect(screen.getByText('Free Practice Plan')).toBeTruthy();

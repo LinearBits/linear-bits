@@ -172,6 +172,57 @@ returning id::text`).Scan(&ownerID); err != nil {
 	grant(200, legacyDay, 10)
 }
 
+// Credit an operator granted or a member bought still pays for AI replies on a
+// plan whose own daily allowance is 0, one reply per credit.
+func TestAICreditWorksOnAZeroAllowancePlanPostgres(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if err := database.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	var ownerID string
+	if err := pool.QueryRow(ctx, `
+insert into public.profiles (display_name, is_anonymous)
+values ('AI credit test', false)
+returning id::text`).Scan(&ownerID); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+	}()
+	engine := entitlement.NewEngine(database.NewDB(pool))
+	h := NewHandler(nil, nil)
+	h.SetEntitlementEngine(engine)
+	req := LearningAIRequest{OwnerID: ownerID, PlanID: "free"}
+	if limit, err := h.aiLimitForRequest(ctx, req); err != nil || limit != 0 {
+		t.Fatalf("free limit = %d, %v; want 0", limit, err)
+	}
+	if left, err := h.aiCreditAtZeroLimit(ctx, req); err != nil || left != 0 {
+		t.Fatalf("credit before a grant = %d, %v; want 0", left, err)
+	}
+	if _, err := engine.Refund(ctx, ownerID, entitlementkit.MeterAIRequests, 2, "test_credit", "credit-1"); err != nil {
+		t.Fatal(err)
+	}
+	for want := 2; want >= 0; want-- {
+		left, err := h.aiCreditAtZeroLimit(ctx, req)
+		if err != nil || left != want {
+			t.Fatalf("credit left = %d, %v; want %d", left, err, want)
+		}
+		if _, err := engine.MeteredAllowance(ctx, entitlementkit.MeterAIRequests, time.Now()).
+			Spend(ctx, ownerID, 0, "learning_ai", fmt.Sprintf("reply-%d", want)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // aiDailyGrantDayRef is the day-only ref claimed before the limit joined it.
 func aiDailyGrantDayRef(now time.Time) string {
 	return "day:" + now.UTC().Format("2006-01-02")

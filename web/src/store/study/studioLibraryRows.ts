@@ -10,9 +10,10 @@ import {
   type TrackId,
 } from '@/content/browse';
 import { getInterviewCompany } from '@/content/companyInterviews';
-import { getProblemCompanyFrequency } from '@/content/companyFrequency';
+import { companyAskedRank, getProblemCompanyBreadth } from '@/content/companyFrequency';
 import { problemFamilySlot, type ProblemFamilySlot } from '@/content/problemFamilies';
 import type { Difficulty, Item } from '@/content/types';
+import type { CompanyFrequencyPayload } from '@/platform/api/companyFrequencyApi';
 import { parseSearchTerms, scoreDocument } from '@/lib/search/score';
 import type { SearchDocument } from '@/lib/search/types';
 import type { LibraryGameProgress, LibraryGameStage } from './libraryGames';
@@ -295,6 +296,8 @@ export interface LibrarySortContext {
   topicTitle?: (item: Item) => string | null;
   /** Share of game levels cleared, or null when the row has no game. */
   gameShare?: (item: Item) => number | null;
+  /** Exact company scores when the viewer's plan includes them. */
+  companyFrequency?: CompanyFrequencyPayload | undefined;
 }
 
 type ValueSortKey = Exclude<LibrarySortKey, 'default' | 'path' | 'free'>;
@@ -306,9 +309,9 @@ function librarySortValue(
 ): string | number | null {
   switch (key) {
     case 'asked': {
-      // Highest company frequency score first when ascending; rows with no company reports sink.
-      const freq = getProblemCompanyFrequency(item);
-      return freq.companyCount > 0 ? -(freq.score * 100 + freq.companyCount) : null;
+      // Most asked first when ascending; rows with no company reports sink.
+      if (getProblemCompanyBreadth(item).companyCount === 0) return null;
+      return -companyAskedRank(item, context.companyFrequency);
     }
     case 'title':
       return item.title;

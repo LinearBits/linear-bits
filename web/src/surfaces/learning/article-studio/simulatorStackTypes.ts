@@ -49,10 +49,7 @@ export interface SimulatorSpec {
     | 'AI History & Neural Nets'
     | 'Algorithmic Invariants';
   readonly seriesId:
-    | 'ml-mathematics'
-    | 'spatial-mind'
-    | 'build-the-palace'
-    | 'machines-that-learned';
+    'ml-mathematics' | 'spatial-mind' | 'build-the-palace' | 'machines-that-learned';
   readonly articleSlug: string;
   readonly articleTitle: string;
   readonly stopNumber?: number;

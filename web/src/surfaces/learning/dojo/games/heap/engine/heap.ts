@@ -27,9 +27,7 @@ export interface HeapLevel {
 }
 
 type HeapPhase =
-  | { kind: 'siftUp'; index: number }
-  | { kind: 'siftDown'; index: number }
-  | { kind: 'done' };
+  { kind: 'siftUp'; index: number } | { kind: 'siftDown'; index: number } | { kind: 'done' };
 
 export interface HeapState {
   level: HeapLevel;
@@ -44,13 +42,7 @@ export interface HeapState {
 export type HeapMove = 'up' | 'left' | 'right' | 'settle';
 
 type HeapMoveErrorReason =
-  | 'done'
-  | 'atRoot'
-  | 'invariantHolds'
-  | 'mustSift'
-  | 'wrongPhase'
-  | 'noChild'
-  | 'notSmaller';
+  'done' | 'atRoot' | 'invariantHolds' | 'mustSift' | 'wrongPhase' | 'noChild' | 'notSmaller';
 
 export type HeapMoveResult =
   | { ok: true; state: HeapState; kind: 'swap' | 'settle'; index: number; servedNow: number[] }

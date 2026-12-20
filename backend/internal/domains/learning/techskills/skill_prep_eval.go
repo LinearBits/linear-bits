@@ -32,9 +32,9 @@ func (h *Handler) EvaluateSkillAnswer(ctx context.Context, req EvaluateSkillAnsw
 	}
 	var skill *Skill
 	if id := strings.TrimSpace(req.SkillID); id != "" {
-		skill = snap.byID[id]
+		skill = snap.full.byID[id]
 		if skill == nil {
-			skill = snap.lookup[strings.ToLower(id)]
+			skill = snap.full.lookup[strings.ToLower(id)]
 		}
 	}
 	return evaluateSkillAnswerWithCatalog(skill, req, answer), nil

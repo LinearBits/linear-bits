@@ -101,6 +101,8 @@ export const GENERATED_ARTIFACTS = [
       'web/src/plugins/_generated/pluginMetaSummary.ts',
       'web/src/plugins/_generated/courses.ts',
       'web/src/lib/_generated/packProblemMeta.ts',
+      'web/src/lib/_generated/packActivation.ts',
+      'web/src/lib/_generated/packProblemLinks.ts',
     ],
     gated: true,
     buildGenerated: true,
@@ -135,6 +137,7 @@ export const GENERATED_ARTIFACTS = [
     outputs: [],
     optionalOutputs: [
       'web/src/content/companyInterviews.data.json',
+      'backend/private/company-interviews/frequency.json',
       'web/scripts/data/company-interviews/coverage.json',
     ],
     gated: true,

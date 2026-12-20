@@ -70,6 +70,21 @@ it('resumes the Pro account room on a plain Rooms Studio visit', async () => {
   expect(saved.rememberRoom).not.toHaveBeenCalled();
 });
 
+it('keeps the world picked in the Memory hub when saved progress names another one', async () => {
+  window.history.replaceState(null, '', '/learn/memory/worlds/algorithms-quest?kind=3d');
+  const quest = PALACES.find((entry) => entry.id === 'algorithms-quest')!;
+  const page = render(<RoomsStudioContent forcedWorldId={quest.id} focusedStage />);
+  saved.lastRoom = { palaceId: 'data-structures-cabin', roomId: 'stack' };
+  saved.hydrationVersion = 1;
+  saved.status = 'saved';
+  page.rerender(<RoomsStudioContent forcedWorldId={quest.id} focusedStage />);
+
+  await waitFor(() =>
+    expect(screen.getByRole('heading', { name: quest.rooms[0]!.room, level: 2 })).toBeTruthy(),
+  );
+  expect(new URLSearchParams(window.location.search).get('palace')).toBe(quest.id);
+});
+
 it('keeps a Quest deep link until Pro progress loads, then opens its saved door', async () => {
   window.history.replaceState(
     null,

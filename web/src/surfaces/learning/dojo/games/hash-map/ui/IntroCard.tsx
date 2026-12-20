@@ -13,11 +13,5 @@ export function IntroCard() {
   const game = useBucketGame();
   const { level } = game;
 
-  return (
-    <DojoGameIntro
-      game={game}
-      keys={KEY_LEGEND}
-      detail={`m = ${level.buckets} buckets · separate chaining`}
-    />
-  );
+  return <DojoGameIntro game={game} detail={`m = ${level.buckets} buckets · separate chaining`} />;
 }

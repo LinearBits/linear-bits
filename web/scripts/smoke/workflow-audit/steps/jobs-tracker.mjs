@@ -59,7 +59,7 @@ async function verifyTrackerBrowser(ctx, title, markSaveAttempted) {
   } = ctx;
   await withAuditedBrowser(async (browser) => {
     await installCredential(browser, config.credentials.free);
-    await navigateAndAssert(browser, tracker, { selector: add, text: 'Tracker' });
+    await navigateAndAssert(browser, tracker, { selector: add, text: 'Pipeline' });
     await clickBrowser(browser, add);
     await waitForBrowser(
       browser,
@@ -78,7 +78,10 @@ async function verifyTrackerBrowser(ctx, title, markSaveAttempted) {
     const titleVisible = `({ ready: document.querySelector('main')?.innerText.includes(${JSON.stringify(title)}) && !document.querySelector('${form}') })`;
     await waitForBrowser(browser, 'saved application appears', titleVisible);
 
-    await navigateAndAssert(browser, '/jobs/settings', { selector: weeklyGoal });
+    await navigateAndAssert(browser, '/jobs/settings/search', {
+      selector: weeklyGoal,
+      text: 'Synced between Jobs Home',
+    });
     await browser.evaluate(`(() => {
       const select = document.querySelector('${weeklyGoal}');
       select.value = '15';

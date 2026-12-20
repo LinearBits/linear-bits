@@ -481,6 +481,9 @@ register(
     'TestProfileAndPreferenceExtrasRoundTrip',
     'TestReviewHardeningRepository',
     'TestSearchRolesSplitPreferencesAndTagApplications',
+    'TestCapturedJobDetailsReachTheApplicationPostgres',
+    'TestListJobTargetsAgreesWithGetJob',
+    'TestFollowUpCandidatesRankBeforeTheRowLimit',
   ],
 );
 register(
@@ -908,6 +911,7 @@ register(
   'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
   [
     'TestNextFrom_HonoursTheFloorAndStaysUnique',
+    'TestNext_BurstAtRepeatableReadIsRetriedToGapFreeNumbers',
     'TestNext_ConcurrentTransactionsGetGapFreeUniqueNumbers',
     'TestPeekClaim_ConcurrentTransactionsRetryToGapFreeUniqueNumbers',
   ],

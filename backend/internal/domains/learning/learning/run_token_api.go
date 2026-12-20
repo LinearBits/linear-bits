@@ -601,7 +601,7 @@ func (h *Handler) handleRunQuota(w http.ResponseWriter, r *http.Request) {
 	// the coach's own route still decides. A release flag sits above the
 	// allowance: only an admin or an enabled customer can be offered AI Coach.
 	if ai, aiKnown, aiErr := h.engine.AllowanceFor(r.Context(), tokenResolveOptions(p), entitlementkit.MeterAIRequests, now); aiErr == nil && aiKnown &&
-		(ai.Unlimited || ai.Limit > 0) && featureflags.Enabled(r.Context(), h.flags, featureflags.AICoach) &&
+		(ai.Unlimited || ai.Limit > 0 || ai.Remaining > 0) && featureflags.Enabled(r.Context(), h.flags, featureflags.AICoach) &&
 		(p.IsAdminTier() || featureflags.Enabled(r.Context(), h.flags, featureflags.AICoachCustomers)) {
 		body["ai_allowed"] = ai.Unlimited || ai.Remaining > 0
 		body["ai"] = ai.Body()

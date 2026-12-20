@@ -89,12 +89,12 @@ describe('Articles admin tabs', () => {
     render(<AdminArticlesPage />);
     await screen.findByText('Articles tab loaded', {}, settle);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Shared resources' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Shared resources' }));
     expect(screen.getByText('Articles tab loaded')).toBeTruthy();
     expect(screen.queryByText('Shared resources loaded')).toBeNull();
 
     composer.allowLeave = true;
-    fireEvent.click(screen.getByRole('button', { name: 'Shared resources' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Shared resources' }));
     expect(screen.getByText('Shared resources loaded')).toBeTruthy();
   });
 
@@ -105,12 +105,12 @@ describe('Articles admin tabs', () => {
     expect(screen.getByText('Shared resources loaded')).toBeTruthy();
 
     linkForm.allowLeave = false;
-    fireEvent.click(screen.getByRole('button', { name: 'Articles' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Articles' }));
     expect(screen.getByText('Shared resources loaded')).toBeTruthy();
     expect(window.location.search).toBe('?tab=resources');
 
     linkForm.allowLeave = true;
-    fireEvent.click(screen.getByRole('button', { name: 'Articles' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Articles' }));
     expect(screen.queryByText('Shared resources loaded')).toBeNull();
     expect(await screen.findByText('Articles tab loaded', {}, settle)).toBeTruthy();
   });

@@ -88,8 +88,7 @@ export function DojoGamePage({
     () => controls.filter(([, help]) => !/^restart\b/i.test(help.trim())),
     [controls],
   );
-  // The restart button advertises `r`, and in the dialog Esc closes instead of
-  // restarting — so `r` restarts every game whose own moves leave it free.
+  // The restart button names `r` only where the game has not made it a move.
   const rIsMove = useMemo(
     () =>
       controllerKeys.some(([key]) =>
@@ -97,16 +96,7 @@ export function DojoGamePage({
       ),
     [controllerKeys],
   );
-  const handlePageKey = useCallback(
-    (key: string) => {
-      if (handleKey(key)) return true;
-      if (key !== 'r' || rIsMove) return false;
-      resetLevel();
-      return true;
-    },
-    [handleKey, resetLevel, rIsMove],
-  );
-  useDojoGameKeyboard(handlePageKey);
+  useDojoGameKeyboard(handleKey);
 
   return (
     <DojoArena

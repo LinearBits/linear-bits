@@ -5,45 +5,12 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
-
-func findPrivateBitsAsset(localRel, repoRel string) string {
-	if _, err := os.Stat(localRel); err == nil {
-		return localRel
-	}
-	if priv, ok := os.LookupEnv("LINEARBITS_PRIVATE_ROOT"); ok {
-		priv = strings.TrimSpace(priv)
-		if priv == "" {
-			return localRel
-		}
-		candidate := filepath.Join(priv, "linear-bits", filepath.FromSlash(repoRel))
-		if _, statErr := os.Stat(candidate); statErr == nil {
-			return candidate
-		}
-		return localRel
-	}
-	dir, err := os.Getwd()
-	if err != nil {
-		return localRel
-	}
-	for range 7 {
-		candidate := filepath.Join(dir, "linear-private", "linear-bits", filepath.FromSlash(repoRel))
-		if _, statErr := os.Stat(candidate); statErr == nil {
-			return candidate
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			break
-		}
-		dir = parent
-	}
-	return localRel
-}
 
 func (h *Handler) handleProblemMemoryRoomsBook(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -62,7 +29,7 @@ func (h *Handler) handleProblemMemoryRoomsBook(w http.ResponseWriter, r *http.Re
 	}
 	path := strings.TrimSpace(os.Getenv("PROBLEM_MEMORY_ROOMS_PDF"))
 	if path == "" {
-		path = findPrivateBitsAsset("private/books/problem-memory-rooms.pdf", "backend/private/books/problem-memory-rooms.pdf")
+		path = config.PrivateAsset("private/books/problem-memory-rooms.pdf", "backend/private/books/problem-memory-rooms.pdf")
 	}
 	file, err := os.Open(path)
 	if err != nil {

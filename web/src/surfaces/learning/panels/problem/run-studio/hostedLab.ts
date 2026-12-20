@@ -32,9 +32,7 @@ export function useHostedLab(): HostedLab | null {
 }
 
 export type HostedLabRun =
-  | { kind: 'ran'; result: RunResult }
-  | { kind: 'denied' }
-  | { kind: 'failed'; message: string };
+  { kind: 'ran'; result: RunResult } | { kind: 'denied' } | { kind: 'failed'; message: string };
 
 /**
  * One metered execution with a charge key that survives a retry: a run that

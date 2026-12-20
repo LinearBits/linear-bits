@@ -73,16 +73,10 @@ async function verifyProBrowserAndColdReload({
   waitForBrowser,
   withAuditedBrowser,
 }) {
-  const printable = await apiRequest(
-    'free',
-    '/api/learning/premium-operations/printable-packs/authorize',
-    {
-      method: 'POST',
-    },
-  );
-  if (printable.body?.authorized !== true || printable.body?.operation !== 'printable-packs') {
-    throw new Error('Free printable packs did not return their authorization contract');
-  }
+  await apiRequest('free', '/api/learning/premium-operations/printable-packs/authorize', {
+    method: 'POST',
+    expected: 402,
+  });
   await apiRequest('pro', '/api/learning/premium-operations/timed-assessments/authorize', {
     method: 'POST',
     expected: 200,
@@ -93,7 +87,7 @@ async function verifyProBrowserAndColdReload({
     await browser.send('Network.setCacheDisabled', { cacheDisabled: true });
     await navigateAndAssert(browser, '/learn/plans', {
       selector: 'main#main-content[data-route="plans"]',
-      text: 'Free Practice Plan',
+      text: 'Problem sets',
     });
     const reviewInDrawer = await browser.evaluate(
       `!document.querySelector(${JSON.stringify(REVIEW_START_SELECTOR)})`,
@@ -249,7 +243,7 @@ async function verifyProBrowserAndColdReload({
     });
     await navigateAndAssert(browser, '/learn', {
       selector: 'main#main-content[data-route="learn"]',
-      anyText: ['Your notes', 'My Learning'],
+      anyText: ['Your notes', 'MY LEARNING STUDIO'],
     });
     const snapshot = {
       notes: await browserJson(browser, '/api/notes'),

@@ -13,10 +13,7 @@ import { countLabel } from '@/lib/utils/plural';
 import { Meter } from '@linearbits/design/components';
 import { microCodingLogo } from '@/content/microCodingLogos';
 import { useFreeSetConfig } from '@/hooks/useFreeSetConfig';
-import {
-  PREMIUM_CONTENT,
-  usePremiumFeature,
-} from '@/surfaces/learning/learn/premium/premiumFeatures';
+import { usePremiumFeature } from '@/surfaces/learning/learn/premium/premiumFeatures';
 import { tokenCostLabel, useTokenPriceSheet, type TokenPriceSheet } from '@/hooks/tokenPriceSheet';
 import {
   TOKEN_ACTION_CODE_RUN,
@@ -101,7 +98,7 @@ function stateText(state: string, hasCta: boolean): string {
 /**
  * Free-plan row: the one plan a non-Pro account can practise end to end.
  *
- * Rendered for anyone without the practice entitlement — guests included, since
+ * Rendered for anyone without the `plans` entitlement — guests included, since
  * signing in is what turns the row into a full plan. Subscribers never see it:
  * their queue should not advertise a subset of what they already have.
  *
@@ -154,7 +151,7 @@ function FreePracticeRow() {
   const entitlements = useOptionalEntitlements();
   const planUnconfirmed = entitlements?.meError === true;
   const freeSet = useFreeSetConfig();
-  const { allowed, resolved } = usePremiumFeature(PREMIUM_CONTENT);
+  const { allowed, resolved } = usePremiumFeature('plans');
   const { template } = useFreePracticeTemplate();
   const { openCount, lockedCount, signInUnlocks } = usePlanItemsAccess(
     template?.itemIds ?? EMPTY_IDS,

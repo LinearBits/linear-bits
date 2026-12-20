@@ -77,6 +77,10 @@
       "types": "./dist/tokens.d.ts",
       "import": "./dist/tokens.js"
     },
+    "./ui/Accordion": {
+      "types": "./dist/ui/Accordion.d.ts",
+      "import": "./dist/ui/Accordion.js"
+    },
     "./ui/Admonition": {
       "types": "./dist/ui/Admonition.d.ts",
       "import": "./dist/ui/Admonition.js"
@@ -100,6 +104,10 @@
     "./ui/BannerStack": {
       "types": "./dist/ui/BannerStack.d.ts",
       "import": "./dist/ui/BannerStack.js"
+    },
+    "./ui/ButtonGroup": {
+      "types": "./dist/ui/ButtonGroup.d.ts",
+      "import": "./dist/ui/ButtonGroup.js"
     },
     "./ui/Chip": {
       "types": "./dist/ui/Chip.d.ts",
@@ -141,6 +149,14 @@
       "types": "./dist/ui/DataInput.d.ts",
       "import": "./dist/ui/DataInput.js"
     },
+    "./ui/DisableInteraction": {
+      "types": "./dist/ui/DisableInteraction.d.ts",
+      "import": "./dist/ui/DisableInteraction.js"
+    },
+    "./ui/DocsButton": {
+      "types": "./dist/ui/DocsButton.d.ts",
+      "import": "./dist/ui/DocsButton.js"
+    },
     "./ui/DocumentReader": {
       "types": "./dist/ui/DocumentReader.d.ts",
       "import": "./dist/ui/DocumentReader.js"
@@ -157,6 +173,10 @@
       "types": "./dist/ui/ExpandingTextArea.d.ts",
       "import": "./dist/ui/ExpandingTextArea.js"
     },
+    "./ui/ExportMenu": {
+      "types": "./dist/ui/ExportMenu.d.ts",
+      "import": "./dist/ui/ExportMenu.js"
+    },
     "./ui/FeatureSelectorPopover": {
       "types": "./dist/ui/FeatureSelectorPopover.d.ts",
       "import": "./dist/ui/FeatureSelectorPopover.js"
@@ -164,6 +184,14 @@
     "./ui/FilterBar": {
       "types": "./dist/ui/FilterBar.d.ts",
       "import": "./dist/ui/FilterBar.js"
+    },
+    "./ui/FilterPopover": {
+      "types": "./dist/ui/FilterPopover.d.ts",
+      "import": "./dist/ui/FilterPopover.js"
+    },
+    "./ui/FloatingPlate": {
+      "types": "./dist/ui/FloatingPlate.d.ts",
+      "import": "./dist/ui/FloatingPlate.js"
     },
     "./ui/FormCard": {
       "types": "./dist/ui/FormCard.d.ts",
@@ -188,6 +216,10 @@
     "./ui/LiveButton": {
       "types": "./dist/ui/LiveButton.d.ts",
       "import": "./dist/ui/LiveButton.js"
+    },
+    "./ui/LoadMoreSentinel": {
+      "types": "./dist/ui/LoadMoreSentinel.d.ts",
+      "import": "./dist/ui/LoadMoreSentinel.js"
     },
     "./ui/LoadingOpacity": {
       "types": "./dist/ui/LoadingOpacity.d.ts",
@@ -237,6 +269,18 @@
       "types": "./dist/ui/PasswordStrengthBar.d.ts",
       "import": "./dist/ui/PasswordStrengthBar.js"
     },
+    "./ui/ProfileImage": {
+      "types": "./dist/ui/ProfileImage.d.ts",
+      "import": "./dist/ui/ProfileImage.js"
+    },
+    "./ui/RawJsonView": {
+      "types": "./dist/ui/RawJsonView.d.ts",
+      "import": "./dist/ui/RawJsonView.js"
+    },
+    "./ui/ResourceList": {
+      "types": "./dist/ui/ResourceList.d.ts",
+      "import": "./dist/ui/ResourceList.js"
+    },
     "./ui/SectionedDialog": {
       "types": "./dist/ui/SectionedDialog.d.ts",
       "import": "./dist/ui/SectionedDialog.js"
@@ -253,6 +297,10 @@
       "types": "./dist/ui/SidebarControl.d.ts",
       "import": "./dist/ui/SidebarControl.js"
     },
+    "./ui/SidebarFrame": {
+      "types": "./dist/ui/SidebarFrame.d.ts",
+      "import": "./dist/ui/SidebarFrame.js"
+    },
     "./ui/Skeleton": {
       "types": "./dist/ui/Skeleton.d.ts",
       "import": "./dist/ui/Skeleton.js"
@@ -260,6 +308,10 @@
     "./ui/SkipToContent": {
       "types": "./dist/ui/SkipToContent.d.ts",
       "import": "./dist/ui/SkipToContent.js"
+    },
+    "./ui/SortDropdown": {
+      "types": "./dist/ui/SortDropdown.d.ts",
+      "import": "./dist/ui/SortDropdown.js"
     },
     "./ui/SparkBar": {
       "types": "./dist/ui/SparkBar.d.ts",
@@ -296,6 +348,10 @@
     "./ui/TelemetryPrimitives": {
       "types": "./dist/ui/TelemetryPrimitives.d.ts",
       "import": "./dist/ui/TelemetryPrimitives.js"
+    },
+    "./ui/TextLink": {
+      "types": "./dist/ui/TextLink.d.ts",
+      "import": "./dist/ui/TextLink.js"
     },
     "./ui/Toc": {
       "types": "./dist/ui/Toc.d.ts",
@@ -364,6 +420,10 @@
     "./ui/pageSeo": {
       "types": "./dist/ui/pageSeo.d.ts",
       "import": "./dist/ui/pageSeo.js"
+    },
+    "./ui/popoverMenu": {
+      "types": "./dist/ui/popoverMenu.d.ts",
+      "import": "./dist/ui/popoverMenu.js"
     },
     "./ui/reducedMotion": {
       "types": "./dist/ui/reducedMotion.d.ts",

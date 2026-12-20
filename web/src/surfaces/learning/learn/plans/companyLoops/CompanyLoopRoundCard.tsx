@@ -1,19 +1,20 @@
 import { useMemo } from 'react';
 import {
-  AlertTriangle,
-  BookOpen,
-  CheckCircle2,
-  Circle,
-  Clock,
-  Code2,
-  Compass,
-  Flame,
-  Layers,
-  Lock,
-  MessageSquareText,
-  Sparkles,
-  Users,
+  AlertTriangleIcon,
+  BookOpenIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  ClockIcon,
+  Code2Icon,
+  CompassIcon,
+  FlameIcon,
+  LayersIcon,
+  LockIcon,
+  MessageSquareTextIcon,
+  SparklesIcon,
+  UsersIcon,
 } from 'lucide-react';
+import { Accordion, AccordionItem } from '@linearbits/design/ui/Accordion';
 import { useLiveTechSkills } from '@/content/techSkillsLive';
 import { pagePath } from '@/lib/navigation/appRoute';
 import type { CompanyInterviewRound, CompanyRoundKind } from '@/platform/api/companyLoopsApi';
@@ -76,14 +77,14 @@ function formatSkillLabel(skillId: string): string {
 function RoundKindIcon({ kind }: { kind: CompanyRoundKind }) {
   switch (kind) {
     case 'coding':
-      return <Code2 className="h-3.5 w-3.5" aria-hidden />;
+      return <Code2Icon className="h-3.5 w-3.5" aria-hidden />;
     case 'fullstack_debug':
-      return <Flame className="h-3.5 w-3.5" aria-hidden />;
+      return <FlameIcon className="h-3.5 w-3.5" aria-hidden />;
     case 'system_design':
     case 'architecture':
-      return <Layers className="h-3.5 w-3.5" aria-hidden />;
+      return <LayersIcon className="h-3.5 w-3.5" aria-hidden />;
     case 'behavioral':
-      return <Users className="h-3.5 w-3.5" aria-hidden />;
+      return <UsersIcon className="h-3.5 w-3.5" aria-hidden />;
   }
 }
 
@@ -125,12 +126,12 @@ export function CompanyLoopRoundCard({
                 {ROUND_KIND_LABEL[round.roundKind]}
               </span>
               <span className="company-round-duration">
-                <Clock className="h-3 w-3" aria-hidden />
+                <ClockIcon className="h-3 w-3" aria-hidden />
                 {round.durationMinutes} min
               </span>
               {round.highCut ? (
                 <span className="company-round-cut-pill">
-                  <AlertTriangle className="h-3 w-3" aria-hidden />
+                  <AlertTriangleIcon className="h-3 w-3" aria-hidden />
                   High-cut round
                 </span>
               ) : null}
@@ -147,15 +148,15 @@ export function CompanyLoopRoundCard({
             onClick={onToggleComplete}
           >
             {completed ? (
-              <CheckCircle2 className="h-4 w-4" aria-hidden />
+              <CheckCircle2Icon className="h-4 w-4" aria-hidden />
             ) : (
-              <Circle className="h-4 w-4" aria-hidden />
+              <CircleIcon className="h-4 w-4" aria-hidden />
             )}
             <span>{completed ? 'Prepared' : 'Mark prepared'}</span>
           </button>
         ) : (
           <span className="company-round-locked-pill">
-            <Lock className="h-3 w-3" aria-hidden />
+            <LockIcon className="h-3 w-3" aria-hidden />
             Pro rubric
           </span>
         )}
@@ -167,7 +168,7 @@ export function CompanyLoopRoundCard({
         <>
           {round.highCut && round.highCutReason ? (
             <div className="company-round-warning">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
+              <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
               <p>
                 <strong>Why candidates miss here: </strong>
                 {round.highCutReason}
@@ -178,7 +179,7 @@ export function CompanyLoopRoundCard({
           {round.whatItTests.length > 0 ? (
             <div className="company-round-rubric">
               <p className="company-round-subhead">
-                <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden />
+                <SparklesIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
                 What this round evaluates
               </p>
               <ul>
@@ -190,14 +191,15 @@ export function CompanyLoopRoundCard({
           ) : null}
 
           {round.candidateTips.length > 0 ? (
-            <details className="company-round-tips">
-              <summary>Tips from candidates ({round.candidateTips.length})</summary>
-              <ul>
-                {round.candidateTips.map((tip) => (
-                  <li key={tip}>{tip}</li>
-                ))}
-              </ul>
-            </details>
+            <Accordion>
+              <AccordionItem title="Tips from candidates" meta={round.candidateTips.length}>
+                <ul className="m-0 flex list-disc flex-col gap-1 ps-4">
+                  {round.candidateTips.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </AccordionItem>
+            </Accordion>
           ) : null}
 
           {round.skillIds.length > 0 || round.courseSlugs.length > 0 ? (
@@ -209,7 +211,7 @@ export function CompanyLoopRoundCard({
                   className="company-round-bridge-chip company-round-bridge-chip--course"
                   onClick={() => onNavigateUrl(`/learn/map/${encodeURIComponent(slug)}`)}
                 >
-                  <Compass className="h-3 w-3" aria-hidden />
+                  <CompassIcon className="h-3 w-3" aria-hidden />
                   {COURSE_LABELS[slug] ?? slug}
                 </button>
               ))}
@@ -222,7 +224,7 @@ export function CompanyLoopRoundCard({
                     className="company-round-bridge-chip"
                     onClick={() => onNavigateUrl(href)}
                   >
-                    <BookOpen className="h-3 w-3" aria-hidden />
+                    <BookOpenIcon className="h-3 w-3" aria-hidden />
                     {formatSkillLabel(skillId)}
                   </button>
                 );
@@ -251,7 +253,7 @@ export function CompanyLoopRoundCard({
                   className="company-round-bridge-chip company-round-bridge-chip--course"
                   onClick={() => onNavigateUrl(drillAllHref)}
                 >
-                  <MessageSquareText className="h-3 w-3" aria-hidden />
+                  <MessageSquareTextIcon className="h-3 w-3" aria-hidden />
                   Drill all round skills in Interview Bank →
                 </button>
               ) : null}

@@ -1,8 +1,4 @@
-import {
-  companyInterviewData,
-  type CompanyInterviewData,
-  type ProblemAssociation,
-} from './companyInterviewData';
+import { companyInterviewData, type ProblemAssociation } from './companyInterviewData';
 import { getInterviewCompany, type InterviewCompany } from './interviewCompanies';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 
@@ -14,7 +10,6 @@ interface CompanyInterviewEvidence {
   url?: string;
   kind: 'community-report' | 'community-dataset';
   retrievedAt: string;
-  reportedAt?: string;
 }
 
 export interface ProblemCompanyEvidence {
@@ -22,21 +17,22 @@ export interface ProblemCompanyEvidence {
   readonly evidence: readonly CompanyInterviewEvidence[];
 }
 
-type ProblemIdentity = string | { id: string; pluginId?: string; source?: { url: string } };
+export type ProblemIdentity = string | { id: string; pluginId?: string; source?: { url: string } };
 const evidenceCache = new Map<ProblemAssociation, readonly ProblemCompanyEvidence[]>();
 const NO_EVIDENCE: readonly ProblemCompanyEvidence[] = Object.freeze([]);
 
-function associationFor(
+export function resolveProblemEntry<T>(
   problem: ProblemIdentity,
-  { aliases, problems }: CompanyInterviewData,
-): ProblemAssociation | undefined {
+  aliases: Readonly<Record<string, string>>,
+  entries: Readonly<Record<string, T>>,
+): T | undefined {
   const ids = typeof problem === 'string' ? [problem] : [problem.id, problem.pluginId];
   for (const rawId of ids) {
     if (!rawId) continue;
     const id = rawId.trim();
     const alias = hasOwn(aliases, id) ? aliases[id] : undefined;
-    const association = hasOwn(problems, id) ? problems[id] : alias ? problems[alias] : undefined;
-    if (association) return association;
+    const entry = hasOwn(entries, id) ? entries[id] : alias ? entries[alias] : undefined;
+    if (entry) return entry;
   }
   return undefined;
 }
@@ -46,36 +42,29 @@ export function getProblemCompanyEvidence(
 ): readonly ProblemCompanyEvidence[] {
   const data = companyInterviewData;
   if (!data) return NO_EVIDENCE;
-  const association = associationFor(problem, data);
+  const association = resolveProblemEntry(problem, data.aliases, data.problems);
   if (!association) return NO_EVIDENCE;
   const cached = evidenceCache.get(association);
   if (cached) return cached;
   const matches = association.companyIds.flatMap((companyId) => {
     const company = getInterviewCompany(companyId);
     if (!company) return [];
-    const reports = data.reports.filter(
-      (report) =>
-        report.companyId === companyId && report.catalogIds.includes(association.catalogId),
-    );
-    const evidence: CompanyInterviewEvidence[] = reports.map((report) => {
-      const item: CompanyInterviewEvidence = {
-        sourceId: report.sourceId,
-        label: report.label,
-        kind: 'community-report',
-        retrievedAt: data.retrievedAt,
-      };
-      if (typeof report.reportedAt === 'string') {
-        item.reportedAt = report.reportedAt;
-      }
-      return item;
-    });
-    if (association.datasetCompanyIds.includes(companyId))
-      evidence.push({
-        sourceId: data.dataset.sourceId,
-        label: data.dataset.label,
-        kind: 'community-dataset',
-        retrievedAt: data.retrievedAt,
-      });
+    const inDataset = (association.datasetCompanyIds ?? association.companyIds).includes(companyId);
+    const evidence: CompanyInterviewEvidence[] = [
+      inDataset
+        ? {
+            sourceId: data.dataset.sourceId,
+            label: data.dataset.label,
+            kind: 'community-dataset',
+            retrievedAt: data.retrievedAt,
+          }
+        : {
+            sourceId: 'community-report',
+            label: 'Community interview report',
+            kind: 'community-report',
+            retrievedAt: data.retrievedAt,
+          },
+    ];
     return [
       Object.freeze({
         company,

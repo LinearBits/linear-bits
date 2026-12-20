@@ -102,6 +102,5 @@ describe('TopoGameProvider', () => {
     expect(result.current.locked).toEqual([]);
     expect(result.current.actions).toBe(0);
     expect(result.current.complete).toBe(false);
-    expect(result.current.showIntro).toBe(false);
   });
 });

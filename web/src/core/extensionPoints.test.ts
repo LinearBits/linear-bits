@@ -17,17 +17,23 @@ import { getInstalledLanguageAdapter } from '@/lib/extensions/installedLanguages
 
 vi.hoisted(() => vi.resetModules());
 
-vi.mock('@/lib/extensions/installedPacks', async () => {
-  const { createElement } = await import('react');
+vi.mock('@/lib/extensions/installedPackContent', async () => {
   const { buildPluginRegistry, definePluginPack } = await import('@linearbits/sdk/plugin');
-  const { defineModule } = await import('@linearbits/sdk');
-  const { Puzzle } = await import('lucide-react');
   const fixture = definePluginPack({
     id: 'zig-demo',
     apiVersion: 1,
     version: '0.1.0',
     languages: [{ id: 'zig', label: 'Zig', aliases: ['ziglang'], fileExtension: '.zig' }],
   });
+  const registry = buildPluginRegistry([{ source: 'zig-demo.ts', pack: fixture }]);
+  return { installedPluginPacks: registry.packs, isRegisteredPackActive: registry.isPackActive };
+});
+
+vi.mock('@/lib/extensions/installedPacks', async () => {
+  const { createElement } = await import('react');
+  const { defineModule } = await import('@linearbits/sdk');
+  const { Puzzle } = await import('lucide-react');
+  const { isRegisteredPackActive } = await import('@/lib/extensions/installedPackContent');
   const tools = defineModule({
     id: 'zig-tools',
     title: 'Zig Tools',
@@ -78,18 +84,16 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
       },
     ],
   });
-  const registry = buildPluginRegistry([{ source: 'zig-demo.ts', pack: fixture }]);
   return {
-    installedPluginPacks: registry.packs,
     inTreePlatformModules: [tools],
     isInstalledPackActive: (id: string, isOn: (key: string) => boolean) =>
-      id === 'zig-tools' || registry.isPackActive(id, isOn),
+      id === 'zig-tools' || isRegisteredPackActive(id, isOn),
   };
 });
 
 vi.mock('@/lib/_generated/packLanguages', async () => {
-  const { installedPluginPacks, isInstalledPackActive } =
-    await import('@/lib/extensions/installedPacks');
+  const { installedPluginPacks, isRegisteredPackActive } =
+    await import('@/lib/extensions/installedPackContent');
   const { moduleActivationFlags } = await import('../../scripts/lib/moduleActivation.mts');
   return {
     PACK_LANGUAGES: installedPluginPacks.flatMap((pack) =>
@@ -97,7 +101,7 @@ vi.mock('@/lib/_generated/packLanguages', async () => {
         ? [
             {
               packId: pack.id,
-              activation: moduleActivationFlags(pack.id, isInstalledPackActive),
+              activation: moduleActivationFlags(pack.id, isRegisteredPackActive),
               languages: pack.languages,
             },
           ]

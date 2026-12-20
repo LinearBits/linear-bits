@@ -29,16 +29,12 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, var(--surface-2) 88%, var(--surface));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 0 16px rgba(0, 240, 255, 0.06);
 }
 
 .forge-board__banner--complete {
   border-color: var(--good);
   color: var(--good-text);
   background: color-mix(in srgb, var(--good) 12%, var(--surface-2));
-  box-shadow: 0 0 16px color-mix(in srgb, var(--good) 30%, transparent);
 }
 
 /* DP Register Grid */
@@ -51,14 +47,7 @@
   border-radius: var(--radius);
   padding: 0.5rem;
   border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
-  background:
-    radial-gradient(
-      circle at 50% 50%,
-      color-mix(in srgb, var(--accent) 4%, transparent),
-      transparent 70%
-    ),
-    var(--surface-2);
-  box-shadow: inset 0 0 18px color-mix(in srgb, var(--text) 10%, transparent);
+  background: var(--surface-2);
 }
 
 .forge-board__column {
@@ -81,7 +70,6 @@
 
 .forge-board__header--cursor {
   color: var(--dojo-accent-ink, var(--accent-text));
-  text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .forge-board__cell {
@@ -102,7 +90,6 @@
   border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
   background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
   color: var(--text);
-  box-shadow: inset 0 0 8px rgba(0, 240, 255, 0.05);
 }
 
 .forge-board__cell--cursor {
@@ -110,23 +97,17 @@
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 22%, var(--surface));
   color: var(--dojo-accent-ink, var(--accent-text));
-  box-shadow:
-    inset 0 0 0 1.5px var(--accent),
-    0 0 16px color-mix(in srgb, var(--accent) 50%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
   animation: forgeCursorPulse 1.8s ease-in-out infinite;
 }
 
 @keyframes forgeCursorPulse {
   0%,
   100% {
-    box-shadow:
-      inset 0 0 0 1.5px var(--accent),
-      0 0 10px color-mix(in srgb, var(--accent) 40%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
   }
   50% {
-    box-shadow:
-      inset 0 0 0 1.5px var(--accent),
-      0 0 20px color-mix(in srgb, var(--accent) 80%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
   }
 }
 
@@ -135,9 +116,7 @@
   border-color: var(--good);
   background: color-mix(in srgb, var(--good) 18%, var(--surface));
   color: var(--good-text);
-  box-shadow:
-    inset 0 0 0 1.5px var(--good),
-    0 0 16px color-mix(in srgb, var(--good) 55%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--good);
 }
 
 /* Tactical Coin Keypad */
@@ -162,13 +141,11 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .forge-board__coin-btn:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 40%, transparent);
   transform: translateY(-1px);
 }

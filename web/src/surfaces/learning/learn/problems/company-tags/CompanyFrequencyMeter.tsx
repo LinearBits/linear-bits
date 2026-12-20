@@ -1,10 +1,12 @@
 import { Lock, TrendingUp } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
-import { getProblemCompanyFrequency } from '@/content/companyFrequency';
+import { exactCompanyFrequency, getProblemCompanyBreadth } from '@/content/companyFrequency';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { cn } from '@/lib/utils/cn';
+import { COMPANY_LOOPS, usePremiumFeature } from '../../premium/premiumFeatures';
+import { useCompanyFrequency } from './useCompanyFrequency';
 
-type ProblemIdentity = Parameters<typeof getProblemCompanyFrequency>[0];
+type ProblemIdentity = Parameters<typeof getProblemCompanyBreadth>[0];
 
 /**
  * Compact LeetCode-style interview frequency / company-breadth indicator.
@@ -13,7 +15,8 @@ type ProblemIdentity = Parameters<typeof getProblemCompanyFrequency>[0];
  * - Guest & Free viewers see the basic company breadth bar (`N companies`) so
  *   high-yield problems are visibly discoverable.
  * - Pro viewers (`company_loops`) unlock exact frequency scores (0–100),
- *   recency indicators (`2024+` direct reports), and tier breakdowns.
+ *   recency indicators (`2024+` direct reports), and tier breakdowns. Those come
+ *   from the Pro API, so until it answers they see the breadth bar too.
  */
 export function CompanyFrequencyMeter({
   problem,
@@ -22,10 +25,13 @@ export function CompanyFrequencyMeter({
   problem: ProblemIdentity;
   className?: string;
 }) {
-  const freq = getProblemCompanyFrequency(problem);
+  const breadth = getProblemCompanyBreadth(problem);
+  const exact = exactCompanyFrequency(useCompanyFrequency(), problem);
+  const freq = exact ?? breadth;
   const entitlements = useOptionalEntitlements();
-  const canSeeAnalytics =
-    typeof entitlements?.can === 'function' ? entitlements.can('company_loops') : false;
+  const gate = usePremiumFeature(COMPANY_LOOPS);
+  // No lock or upsell until the plan is known; a failed billing read says nothing.
+  const locked = gate.resolved && !gate.allowed && entitlements?.meError !== true;
 
   if (freq.companyCount === 0) {
     return (
@@ -41,11 +47,13 @@ export function CompanyFrequencyMeter({
   const barTone =
     freq.tier === 'high' ? 'bg-amber-500' : freq.tier === 'medium' ? 'bg-accent' : 'bg-ink3/50';
 
-  const tooltipText = canSeeAnalytics
-    ? `Frequency index ${freq.score}/100 · Asked at ${freq.companyCount}/${freq.maxCompanies} tracked companies${
-        freq.latestReportedAt ? ` · Recent report (${freq.latestReportedAt})` : ''
+  const tooltipText = exact
+    ? `Frequency index ${exact.score}/100 · Asked at ${exact.companyCount}/${breadth.maxCompanies} tracked companies${
+        exact.latestReportedAt ? ` · Recent report (${exact.latestReportedAt})` : ''
       }`
-    : `Reported at ${freq.companyCount} companies · Upgrade to Pro for exact frequency scores & recency analytics`;
+    : `Reported at ${freq.companyCount} companies${
+        locked ? ' · Upgrade to Pro for exact frequency scores & recency analytics' : ''
+      }`;
 
   return (
     <Tooltip label={tooltipText} side="top" className="inline-flex shrink-0">
@@ -57,21 +65,21 @@ export function CompanyFrequencyMeter({
           <div
             className={cn('h-full rounded-full transition-all', barTone)}
             style={{
-              width: `${canSeeAnalytics ? freq.score : Math.round((freq.companyCount / freq.maxCompanies) * 100)}%`,
+              width: `${exact ? exact.score : Math.round((freq.companyCount / breadth.maxCompanies) * 100)}%`,
             }}
           />
         </div>
-        {canSeeAnalytics ? (
+        {exact ? (
           <span className="inline-flex items-center gap-0.5 font-mono text-[10px] tabular-nums text-ink2">
-            {freq.recency === 'recent' ? (
+            {exact.recency === 'recent' ? (
               <TrendingUp className="h-3 w-3 text-amber-500" aria-hidden="true" />
             ) : null}
-            {freq.score}%
+            {exact.score}%
           </span>
         ) : (
           <span className="inline-flex items-center gap-0.5 font-mono text-[10px] tabular-nums text-ink3">
             {freq.companyCount}
-            <Lock className="h-2.5 w-2.5 opacity-60" aria-hidden="true" />
+            {locked ? <Lock className="h-2.5 w-2.5 opacity-60" aria-hidden="true" /> : null}
           </span>
         )}
       </div>

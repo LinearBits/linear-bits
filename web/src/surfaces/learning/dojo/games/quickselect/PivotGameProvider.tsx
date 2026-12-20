@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import { countLabel } from '@/lib/utils/plural';
 import {
@@ -46,8 +44,7 @@ export function PivotGameProvider({
   gameId = PIVOT_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<PivotLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -55,14 +52,9 @@ export function PivotGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<PivotState>(levelId, () => createState(level));
@@ -71,11 +63,6 @@ export function PivotGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: PivotMove) => {
@@ -162,71 +149,49 @@ export function PivotGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 's':
+        step({ kind: 'small' });
+        break;
+      case 'k':
+        step({ kind: 'keep' });
+        break;
+      case 'p':
+        step({ kind: 'place' });
+        break;
+      case 'Enter':
+      case ' ':
+        step({ kind: 'settle' });
+        break;
+      // `<` and `>` are shifted on QWERTY and dead on some layouts, so the
+      // plain letters under the same fingers answer for them.
+      case '<':
+      case 'a':
+        step({ kind: 'left' });
+        break;
+      case '>':
+      case 'd':
+        step({ kind: 'right' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 's':
-          step({ kind: 'small' });
-          break;
-        case 'k':
-          step({ kind: 'keep' });
-          break;
-        case 'p':
-          step({ kind: 'place' });
-          break;
-        case 'Enter':
-        case ' ':
-          step({ kind: 'settle' });
-          break;
-        // `<` and `>` are shifted on QWERTY and dead on some layouts, so the
-        // plain letters under the same fingers answer for them.
-        case '<':
-        case 'a':
-          step({ kind: 'left' });
-          break;
-        case '>':
-        case 'd':
-          step({ kind: 'right' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <PivotGame.Provider
+      value={{
+        ...shell,
+        state,
+        marker: pivotValue(state),
+        scanned: scannedValue(state),
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </PivotGame.Provider>
   );
-
-  const value = useMemo<PivotGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      marker: pivotValue(state),
-      scanned: scannedValue(state),
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, resetLevel, handleKey],
-  );
-
-  return <PivotGame.Provider value={value}>{children}</PivotGame.Provider>;
 }

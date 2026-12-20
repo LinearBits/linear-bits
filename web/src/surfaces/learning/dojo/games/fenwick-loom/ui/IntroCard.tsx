@@ -12,7 +12,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="The power of Least Significant Bit (i & -i): Prefix query removes LSB (i -= i & -i), Point update propagates up by adding LSB (i += i & -i)."
     />
   );

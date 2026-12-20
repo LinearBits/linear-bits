@@ -42,7 +42,7 @@ function fillTitle(value: unknown, title: string): unknown {
  * reads them from the entitlement-checked `GET /api/learn/depth-rooms/{itemId}`
  * and never bundles them; a local authoring build reads the authoring modules,
  * drafts included. null when the item has no depth room or the viewer may not
- * open them.
+ * open them; any other failure throws, so an outage never reads as "no room".
  */
 export async function loadDepthRooms(itemId: string): Promise<DepthRoomLookup | null> {
   if (import.meta.env.DEV) {
@@ -52,6 +52,9 @@ export async function loadDepthRooms(itemId: string): Promise<DepthRoomLookup | 
   const result = await platformFetchResult<DepthRoomLookup>(
     `/api/learn/depth-rooms/${encodeURIComponent(itemId)}`,
   );
+  if (!result.ok && ![401, 402, 403, 404].includes(result.status)) {
+    throw new Error('depth rooms unavailable');
+  }
   if (!result.ok || !result.data) return null;
   const { primary, second, solutions } = result.data;
   return { primary: withCatalogUrl(primary), second: withCatalogUrl(second), solutions };

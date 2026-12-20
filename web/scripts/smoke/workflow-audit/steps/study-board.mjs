@@ -63,12 +63,11 @@ async function verifyStudyBoardLaunch(ctx) {
   try {
     await withAuditedBrowser(async (browser, network) => {
       await installCredential(browser, config.credentials.free);
-      await navigateAndAssert(browser, '/interviews', {
-        selector: '#new-study-board-title',
-        text: 'A world-class canvas to',
+      await navigateAndAssert(browser, '/interviews?tab=boards', {
+        selector: '#collab-boards-new-title',
       });
-      await setBrowserInput(browser, '#new-study-board-title', title);
-      await clickBrowser(browser, '.study-hub-hero__form button[type="submit"]');
+      await setBrowserInput(browser, '#collab-boards-new-title', title);
+      await clickBrowser(browser, '.collab-boards__create button[type="submit"]');
       await waitForBrowser(
         browser,
         'new study board canvas',
@@ -338,9 +337,8 @@ async function verifyStudyBoardBrowser(
       deviceScaleFactor: 1,
       mobile: false,
     });
-    await navigateAndAssert(browser, '/interviews', {
-      selector: '#new-study-board-title',
-      text: 'A world-class canvas to',
+    await navigateAndAssert(browser, '/interviews?tab=boards', {
+      selector: '#collab-boards-new-title',
     });
     const openBoard = `button[aria-label="Open study board ${title}"]`;
     await waitForBrowser(

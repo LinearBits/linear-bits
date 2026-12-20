@@ -18,14 +18,20 @@ import {
   builtInFoundationAliases,
   courseLessonLeafCategories,
 } from '@/content/builtInCourseSources';
-import { getPackAnimationMeta, packAnimations, packVariants } from '@/core/packAnimations';
+import {
+  getPackAnimationMeta,
+  getPackProblemStudy,
+  packAnimations,
+  packVariants,
+} from '@/core/packAnimations';
 import { DISCOVERED_NPM_PACKS } from '@/lib/_generated/discoveredPacks';
+// Not `installedPacks`: that module reads `packActivation`, which is written here.
 import {
   installedPluginPacks,
-  inTreePlatformModules,
-  isInstalledPackActive,
+  isRegisteredPackActive,
   packCourseNavigation,
-} from '@/lib/extensions/installedPacks';
+} from '@/lib/extensions/installedPackContent';
+import { inTreePlatformModules } from '@/lib/extensions/inTreeModules';
 import { installedTrackId } from '@/lib/extensions/languageCoursePacks';
 import { moduleActivationFlags } from '../lib/moduleActivation.mts';
 // `@linear-anim/animations` ships its own copy of the content types, in which a
@@ -370,13 +376,50 @@ const packLanguages = [
   ...languagePacks.map(
     ({ pack }, index) =>
       `  { packId: ${JSON.stringify(pack.id)}, activation: ${JSON.stringify(
-        moduleActivationFlags(pack.id, isInstalledPackActive),
+        moduleActivationFlags(pack.id, isRegisteredPackActive),
       )}, languages: language_pack_${index}.languages ?? [] },`,
   ),
   '];',
   '',
 ].join('\n');
 targets.push([join(outDir, '../../lib/_generated/packLanguages.ts'), packLanguages]);
+
+// What the shells and every problem page ask about a pack, so that answering
+// does not import the packs themselves.
+const packActivation = [
+  BANNER,
+  '/** Per course pack: flags that must all be on for it to be active; null when it never is. */',
+  `export const PACK_ACTIVATION: Readonly<Record<string, readonly string[] | null>> = ${JSON.stringify(
+    Object.fromEntries(
+      installedPluginPacks.map(({ id }) => [id, moduleActivationFlags(id, isRegisteredPackActive)]),
+    ),
+    null,
+    2,
+  )};`,
+  '',
+].join('\n');
+targets.push([join(outDir, '../../lib/_generated/packActivation.ts'), packActivation]);
+
+const packProblemLinks = [
+  BANNER,
+  'export interface PackProblemLinks {',
+  '  readonly doodles?: boolean;',
+  '  readonly similar?: readonly string[];',
+  '}',
+  '',
+  `export const PACK_PROBLEM_LINKS: Readonly<Record<string, PackProblemLinks>> = ${JSON.stringify(
+    Object.fromEntries(
+      [...packAnimations.keys()].flatMap((id) => {
+        const { doodles, similar } = getPackProblemStudy(id) ?? {};
+        return doodles === undefined && similar === undefined ? [] : [[id, { doodles, similar }]];
+      }),
+    ),
+    null,
+    2,
+  )};`,
+  '',
+].join('\n');
+targets.push([join(outDir, '../../lib/_generated/packProblemLinks.ts'), packProblemLinks]);
 
 const { check } = parseArgs(process.argv.slice(2), ['--check']);
 

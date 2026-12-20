@@ -2,8 +2,10 @@ package learning
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -61,5 +63,53 @@ func TestStreakFreezeRejectsMalformedBodyWithoutWriting(t *testing.T) {
 		if (rec.Code != 400 && rec.Code != 413) || len(store.freezes) != 0 {
 			t.Fatalf("status=%d freezes=%v", rec.Code, store.freezes)
 		}
+	}
+}
+
+func TestStreakFreezeRefusesAStudiedDayWithoutSpending(t *testing.T) {
+	days := newZonedActivityDays()
+	store := &commercialLearningFakeStore{}
+	h := NewHandler(store, freeAuth())
+	h.SetActivityDayStore(days)
+	// 03:00 UTC on the 15th is still 20:00 on the 14th for this learner.
+	now := time.Date(2026, time.December, 15, 3, 0, 0, 0, time.UTC)
+	h.now = func() time.Time { return now }
+	id := freeAuth().profile.ID
+	_ = days.RecordActivityDay(context.Background(), id, ActivityReview, now.AddDate(0, 0, -1))
+
+	freeze := func(body string) *httptest.ResponseRecorder {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		h.handleUseStreakFreeze(rec, httptest.NewRequest("POST", "/api/learning/streak-freezes?tz=Etc%2FGMT%2B7", strings.NewReader(body)))
+		return rec
+	}
+	// No date means yesterday, which is the 13th on the learner's calendar.
+	for _, body := range []string{"", `{"date":"2026-12-13"}`} {
+		if rec := freeze(body); rec.Code != 409 || len(store.freezes) != 0 {
+			t.Fatalf("body %q: status=%d freezes=%v %s", body, rec.Code, store.freezes, rec.Body.String())
+		}
+	}
+	// A missed day is still freezable, and the summary names the studied one.
+	rec := freeze(`{"date":"2026-12-12"}`)
+	if rec.Code != 200 || len(store.freezes) != 1 {
+		t.Fatalf("missed day: status=%d freezes=%v %s", rec.Code, store.freezes, rec.Body.String())
+	}
+	var summary streakFreezeSummaryResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &summary); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(summary.StudiedDates, []string{"2026-12-13"}) {
+		t.Fatalf("studiedDates = %v", summary.StudiedDates)
+	}
+}
+
+func TestStreakFreezeDoesNotSpendWhenActivityCannotBeRead(t *testing.T) {
+	store := &commercialLearningFakeStore{}
+	h := NewHandler(store, freeAuth())
+	h.SetActivityDayStore(failingFreezeActivityStore{})
+	rec := httptest.NewRecorder()
+	h.handleUseStreakFreeze(rec, httptest.NewRequest("POST", "/api/learning/streak-freezes", nil))
+	if rec.Code != 503 || len(store.freezes) != 0 {
+		t.Fatalf("status=%d freezes=%v body=%s", rec.Code, store.freezes, rec.Body.String())
 	}
 }

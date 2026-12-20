@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -47,7 +48,7 @@ func (h *Handler) handleMemoryLanguageReview(w http.ResponseWriter, r *http.Requ
 	}
 	root := strings.TrimSpace(os.Getenv("MEMORY_LANGUAGE_REVIEW_ROOT"))
 	if root == "" {
-		root = findPrivateBitsAsset(memoryLanguageReviewRoot, "backend/private/memory-language/review-2026-10-24")
+		root = config.PrivateAsset(memoryLanguageReviewRoot, "backend/private/memory-language/review-2026-10-24")
 	}
 	file, err := os.Open(filepath.Join(root, kind, name))
 	if err != nil {

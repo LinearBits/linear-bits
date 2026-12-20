@@ -163,8 +163,7 @@ export const SystemArchitectureLinterPopover: React.FC<SystemArchitectureLinterP
 interface SystemQuickInsertPaletteProps {
   onAddPrimitive: (type: SystemPrimitiveType) => void;
   onApplyTemplate?:
-    | ((templateId: string, versionId?: SystemDesignTemplateVersionId) => void)
-    | undefined;
+    ((templateId: string, versionId?: SystemDesignTemplateVersionId) => void) | undefined;
   onClose: () => void;
 }
 

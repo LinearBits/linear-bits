@@ -6,8 +6,18 @@ import {
   type StreakFreezeSummary,
 } from '@/platform/api/learningMistakeApi';
 import { cn } from '@/lib/utils/cn';
+import { dayKey } from '@/store/persistence/activity';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
+
+/** The server also lists the recent days that already have activity. */
+type ShieldSummary = StreakFreezeSummary & { studiedDates?: string[] };
+
+function yesterdayKey(): string {
+  const day = new Date();
+  day.setDate(day.getDate() - 1);
+  return dayKey(day);
+}
 
 /**
  * Interactive Streak Freeze Shield card (#14):
@@ -100,6 +110,9 @@ export function StreakFreezeShieldCard({
       ? summary.tokensAvailable
       : Math.max(0, allowance - used);
   const isProAllowance = allowance >= 4;
+  const studiedDates = (summary as ShieldSummary).studiedDates;
+  const targetDate = selectedDate.trim() || yesterdayKey();
+  const alreadyStudied = Array.isArray(studiedDates) && studiedDates.includes(targetDate);
 
   return (
     <section
@@ -136,7 +149,8 @@ export function StreakFreezeShieldCard({
           <button
             type="button"
             data-testid="activate-streak-shield-btn"
-            disabled={busy || available <= 0}
+            disabled={busy || available <= 0 || alreadyStudied}
+            aria-describedby={alreadyStudied ? 'streak-shield-studied' : undefined}
             onClick={() => void handleActivate()}
             className="inline-flex items-center gap-1 rounded-lg border border-edge bg-panel px-2.5 py-1 font-semibold text-ink transition hover:border-accent/50 disabled:opacity-50"
           >
@@ -155,6 +169,13 @@ export function StreakFreezeShieldCard({
           ) : null}
         </div>
       </div>
+
+      {alreadyStudied && available > 0 ? (
+        <p id="streak-shield-studied" data-testid="streak-shield-studied" className="text-ink2">
+          You studied {selectedDate.trim() ? `on ${targetDate}` : 'yesterday'}, so that day needs no
+          shield. Pick a missed day to protect.
+        </p>
+      ) : null}
 
       {freezes.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5 text-2xs text-ink3">

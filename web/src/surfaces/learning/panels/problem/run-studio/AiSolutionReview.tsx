@@ -9,7 +9,7 @@ import {
   type LearningAiResult,
 } from '@/platform/api/learningAi';
 import { useAiCoachAvailable } from '@/surfaces/learning/learn/ai/useAiCoachAvailable';
-import { useRunQuota } from '@/surfaces/learning/learn/premium/useRunQuota';
+import { runQuotaResetLabel, useRunQuota } from '@/surfaces/learning/learn/premium/useRunQuota';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { cn, CTRL_BTN, nodeText } from './runStudioStyles';
 
@@ -97,7 +97,9 @@ export function AiSolutionReview({
   }, [snapshot, item.id]);
   useEffect(() => () => pending.current?.abort(), []);
 
-  const locked = !quota.loading && !quota.errored && !quota.aiAllowed;
+  const spent = quota.aiSpent;
+  const refill = runQuotaResetLabel(spent?.resetsAt ?? null);
+  const locked = !quota.loading && !quota.errored && !quota.aiAllowed && !spent;
   const fits = snapshot !== null && solutionReviewFits(snapshot);
 
   const start = useCallback(async () => {
@@ -113,7 +115,7 @@ export function AiSolutionReview({
       });
       return;
     }
-    if (!fits) return;
+    if (!fits || spent) return;
     const controller = new AbortController();
     pending.current = controller;
     setState({ kind: 'loading' });
@@ -143,7 +145,7 @@ export function AiSolutionReview({
     } finally {
       if (pending.current === controller) pending.current = null;
     }
-  }, [fits, item, language, locked, premiumUpgrade, quota, snapshot, state.kind]);
+  }, [fits, item, language, locked, premiumUpgrade, quota, snapshot, spent, state.kind]);
 
   if (!available || !snapshot) return null;
 
@@ -159,7 +161,9 @@ export function AiSolutionReview({
           type="button"
           className={cn(CTRL_BTN, nodeText['2xs'])}
           onClick={() => void start()}
-          disabled={state.kind === 'loading' || quota.loading || (!fits && !locked)}
+          disabled={
+            state.kind === 'loading' || quota.loading || Boolean(spent) || (!fits && !locked)
+          }
           aria-describedby={`ai-review-note-${item.id}`}
         >
           <ProLockGlyph locked={locked}>
@@ -175,9 +179,11 @@ export function AiSolutionReview({
         <span id={`ai-review-note-${item.id}`} className="text-ink3">
           {locked
             ? 'Pro: edge cases, cost, and how it compares with the best approach.'
-            : fits
-              ? 'Sends this solution to the AI coach and uses one AI reply.'
-              : 'This solution is longer than a review reads (5,600 bytes of code).'}
+            : spent
+              ? `No AI replies left right now${refill ? `; they refill ${refill}` : ''}.`
+              : fits
+                ? 'Sends this solution to the AI coach and uses one AI reply.'
+                : 'This solution is longer than a review reads (5,600 bytes of code).'}
         </span>
       </div>
       {state.kind === 'loading' ? (

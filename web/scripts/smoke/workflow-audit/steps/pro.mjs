@@ -234,7 +234,9 @@ async function verifyProWorkflows({
           .filter((button) => /^(Start mock|In progress)$/.test(button.textContent?.trim() ?? ''));
         const alert = document.querySelector('[role="alert"]');
         return {
-          ready: Boolean(document.querySelector('[aria-label="Timed assessment in progress"]')),
+          // Starting opens the first problem, which mounts the bar again there.
+          ready: location.pathname === '/learn/studio' &&
+            Boolean(document.querySelector('[aria-label="Timed assessment in progress"]')),
           detail: 'buttons=' + buttons.map((button) => button.textContent?.trim() + ':' + button.disabled).join('|') +
             ', alert=' + (alert?.textContent?.trim().slice(0, 160) ?? '') +
             ', path=' + location.pathname,

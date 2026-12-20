@@ -4,7 +4,7 @@ import { dojoColumnShare } from '@/surfaces/learning/dojo/ui/dojoBoardSizing';
 import { answerLabel, useSkylineBoard } from '../SkylineGameProvider';
 
 const CHART_H = 148;
-const MIN_BAR_H = 12;
+const MIN_BAR_H = 32;
 
 export const SkylineBoard = memo(function SkylineBoard() {
   const { level, state, complete, sweeping } = useSkylineBoard();

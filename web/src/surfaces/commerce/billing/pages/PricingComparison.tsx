@@ -21,7 +21,7 @@ type LeadRow = Readonly<{
 
 /**
  * Public learning rows the billing catalog has no entitlement key for. Every
- * authored problem, lesson, and solution is free, so the first row names the
+ * authored problem, lesson, and Python solution is free, so the first row names the
  * live library size and no paid split; the board line names the free board
  * allowance from the catalog and the one paid plan that raises it.
  */
@@ -32,8 +32,6 @@ function leadRows({
   paidBoards,
   freeGuests,
   paidGuests,
-  freeSearches,
-  paidSearches,
   paidName,
 }: {
   freeCount: number;
@@ -42,18 +40,12 @@ function leadRows({
   paidBoards: number | null;
   freeGuests: number | null;
   paidGuests: number | null;
-  freeSearches: number | null;
-  paidSearches: number | null;
   paidName: string;
 }): readonly LeadRow[] {
   const boardLimit = (boards: number | null, guests: number | null) =>
     boards !== null && boards >= 0 && guests !== null && guests >= 0
       ? `${countLabel(boards, 'active board')} with up to ${countLabel(guests, 'guest')} each`
       : 'live board access';
-  const searchLimits =
-    freeSearches !== null && paidSearches !== null && freeSearches >= 0 && paidSearches >= 0
-      ? `Free monitors up to ${countLabel(freeSearches, 'saved search')}. ${paidName} monitors up to ${paidSearches}.`
-      : `${paidName} expands saved search capacity.`;
   return [
     {
       key: 'always_free',
@@ -61,9 +53,9 @@ function leadRows({
         freeCount && problemCount && freeCount < problemCount
           ? `All ${countLabel(freeCount, 'Easy problem')}, lessons, and checkpoints`
           : problemCount && problemCount > 0
-            ? `All ${countLabel(problemCount, 'problem')}, lessons, and reference solutions`
-            : 'The full problem library, lessons, and reference solutions',
-      hint: 'Reference solutions in every language, alternate solutions, Memory Rooms, Scene Book, Doodles, Similarity, games, and supported browser-local runs.',
+            ? `All ${countLabel(problemCount, 'problem')}, lessons, and Python solutions`
+            : 'The full problem library, lessons, and Python solutions',
+      hint: 'Python reference solutions, Memory Rooms, Scene Book, Doodles, Code Insights, Similarity, and supported browser-local runs.',
       includedEverywhere: true,
     },
     {
@@ -74,8 +66,8 @@ function leadRows({
     },
     {
       key: 'jobs_search',
-      label: 'Job search, alerts, and application tracking',
-      hint: searchLimits,
+      label: 'Job search and application tracking',
+      hint: 'Job search, the manual Apply Kit, and the application tracker.',
       includedEverywhere: true,
     },
   ];
@@ -138,8 +130,6 @@ export function PricingComparison({
     paidBoards: resolvePlanAllowance(catalogPlans, paidId, 'interview_boards')?.limit ?? null,
     freeGuests: resolvePlanAllowance(catalogPlans, 'free', 'board_guests')?.limit ?? null,
     paidGuests: resolvePlanAllowance(catalogPlans, paidId, 'board_guests')?.limit ?? null,
-    freeSearches: resolvePlanAllowance(catalogPlans, 'free', 'saved_searches')?.limit ?? null,
-    paidSearches: resolvePlanAllowance(catalogPlans, paidId, 'saved_searches')?.limit ?? null,
     paidName,
   });
   if (!plans.length || !groups.length) return null;

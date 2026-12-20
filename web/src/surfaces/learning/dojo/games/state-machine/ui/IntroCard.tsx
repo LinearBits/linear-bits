@@ -14,7 +14,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="Each step appends every symbol once, and every gate still HOLDING travellers is answered once per symbol — f when it opens, x when the constraint bricked it up. A gate holding nobody adds nothing, so the fold skips straight past it."
     />
   );

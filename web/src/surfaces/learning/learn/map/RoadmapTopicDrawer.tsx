@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, CircleDot, Play, X } from 'lucide-react';
-import { getProblemCompanyFrequency } from '@/content/companyFrequency';
+import { getProblemCompanyBreadth } from '@/content/companyFrequency';
 import type { Difficulty } from '@/content/types';
 import type { RoadmapNodeLayout } from '@/domain/learn/skillRoadmap';
 import { cn } from '@/lib/utils/cn';
@@ -247,7 +247,7 @@ export function RoadmapTopicDrawer({
               const isAttempted = !isSolved && attemptedIds.has(item.id);
               const verdict = verdictFor(item.id);
               const lock = catalogLockPresentation(item, verdict, lockHold);
-              const freq = getProblemCompanyFrequency(item);
+              const freq = getProblemCompanyBreadth(item);
               return (
                 <li
                   key={item.id}

@@ -11,15 +11,25 @@ import {
   LogOut,
   Menu,
   Moon,
+  Pin,
   Sun,
   X,
+  type LucideIcon,
 } from 'lucide-react';
+import { altShortcutHint } from '@/lib/utils/keyboard';
 import {
   SidebarControlMenu,
   SidebarTooltip,
   useHoverExpandSidebar,
   type SidebarBehavior,
 } from '@linearbits/design/ui/SidebarControl';
+import {
+  SidebarFrame,
+  SidebarGroup,
+  sidebarRowClass,
+  SidebarRowIcon,
+  SidebarRowLabel,
+} from '@linearbits/design/ui/SidebarFrame';
 import { resolveAdminRole } from '@linearbits/shared/permissions';
 import {
   ADMIN_MODULE_GROUPS,
@@ -34,7 +44,7 @@ import { CommandPalette, openAdminCommandPalette } from './CommandPalette';
 import { ErrorBoundary } from './ErrorBoundary';
 import { AdminDetailHost } from './detail/AdminDetailHost';
 import { hasAdminUnsavedChanges } from './forms/adminFormUi';
-import { useAdminModuleShortcuts } from './moduleShortcuts';
+import { moduleShortcutKey, useAdminModuleShortcuts } from './moduleShortcuts';
 import { AdminNavigationGuard, useGuardedAction, useGuardedNavigate } from './navigationGuard';
 import { Popover, useBodyScrollLock, useEscape, useFocusTrap } from './overlays';
 import { useToast } from './ToastProvider';
@@ -51,6 +61,9 @@ import { KeyboardShortcutsDialog, openAdminKeyboardShortcuts } from './KeyboardS
 import { cn } from '@admin/lib/cn';
 import { AdminAppLauncher, AdminModeSwitcher } from './AdminHeaderNavigation';
 
+/** Expanded rows already name themselves, so the shortcut hint waits for a resting pointer. */
+const SHORTCUT_HINT_DELAY_MS = 1000;
+
 type AdminNavigationProps = {
   email: string;
   role: string;
@@ -66,7 +79,6 @@ type AdminNavigationProps = {
   onSignOut: () => void;
   /** Both copies of the nav are mounted at once, so their headings need distinct ids. */
   idPrefix: string;
-  compact?: boolean;
   /** Icon-only rail (desktop sidebar collapsed). */
   rail?: boolean;
   /** Show instant right-side tooltips only when locked collapsed (avoid 120ms hover-expand flicker). */
@@ -83,7 +95,6 @@ function AccountMenu({
   role,
   rail,
   showTooltips,
-  compact,
   dark,
   onToggleTheme,
   onSignOut,
@@ -94,7 +105,6 @@ function AccountMenu({
   role: string;
   rail: boolean;
   showTooltips: boolean;
-  compact: boolean;
   dark: boolean;
   onToggleTheme: () => void;
   onSignOut: () => void;
@@ -162,9 +172,7 @@ function AccountMenu({
             'flex items-center rounded-[var(--radius)] text-start transition hover:bg-surface-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
             rail
               ? 'mx-auto size-(--studio-control-h) justify-center'
-              : compact
-                ? 'min-h-[max(2.25rem,var(--studio-control-h))] min-w-0 flex-1 gap-2 px-1.5'
-                : 'min-h-12 w-full gap-2.5 px-2.5',
+              : 'min-h-[max(2.25rem,var(--studio-control-h))] min-w-0 flex-1 gap-2 px-1.5',
           )}
         >
           <span
@@ -262,7 +270,6 @@ function AdminNavigation({
   onToggleTheme,
   onSignOut,
   idPrefix,
-  compact = false,
   rail = false,
   showTooltips = false,
   sidebarBehavior,
@@ -285,177 +292,124 @@ function AdminNavigation({
     }
     onNavigate?.();
   };
-  const rowCls = rail
-    ? 'mx-auto size-(--studio-control-h) justify-center px-0'
-    : compact
-      ? 'min-h-(--studio-row-h) gap-2 px-2 text-[length:var(--studio-nav-font)]'
-      : 'min-h-11 gap-2.5 px-3 text-sm';
-  // Collapsed links use aria-label for their name and title for the hover hint.
-  const railName = (label: string) => (rail ? { title: label, 'aria-label': label } : {});
-  const labelCls = rail ? 'sr-only' : 'truncate';
-  const linkCls = ({ isActive }: { isActive: boolean }) =>
-    cn(
-      'admin-module-link group flex items-center rounded-md font-medium transition-colors',
-      rowCls,
-      isActive
-        ? 'font-medium text-ink'
-        : 'text-foreground-light hover:bg-surface-200 hover:text-ink',
-    );
-
-  const moduleLink = (module: (typeof adminModules)[number], keyPrefix: string) => {
-    const Icon = module.icon;
-    const target = `/admin/${module.path}`;
-    return (
-      <li key={keyPrefix + module.id}>
-        <SidebarTooltip label={module.title} enabled={showTooltips}>
-          <NavLink
-            to={target}
-            onClick={guardLink(target)}
-            style={{ ['--module-accent' as string]: module.accent }}
-            {...railName(module.title)}
-            className={linkCls}
-          >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className={labelCls}>{module.title}</span>
-          </NavLink>
-        </SidebarTooltip>
-      </li>
-    );
-  };
-
-  const groupHeading = (id: string, label: string) => (
-    <h2
-      id={id}
-      className={cn(
-        rail
-          ? 'sr-only'
-          : cn(
-              'heading-meta text-[11px] text-foreground-lighter',
-              compact ? 'px-2 pb-1' : 'px-3 pb-1.5',
-            ),
-      )}
+  const navLink = (
+    to: string,
+    label: string,
+    icon: LucideIcon,
+    { end = false, shortcut }: { end?: boolean; shortcut?: string | undefined } = {},
+  ) => (
+    <SidebarTooltip
+      label={label}
+      shortcut={shortcut}
+      enabled={showTooltips}
+      expandedDelayMs={shortcut ? SHORTCUT_HINT_DELAY_MS : undefined}
     >
-      {label}
-    </h2>
+      <NavLink
+        to={to}
+        end={end}
+        onClick={guardLink(to)}
+        className={sidebarRowClass({ collapsed: rail })}
+      >
+        <SidebarRowIcon icon={icon} />
+        <SidebarRowLabel collapsed={rail}>{label}</SidebarRowLabel>
+      </NavLink>
+    </SidebarTooltip>
+  );
+
+  const moduleList = (modules: typeof adminModules) => (
+    <ul className="flex flex-col gap-0.5">
+      {modules.map((module) => {
+        const key = moduleShortcutKey(visibleModules, module);
+        return (
+          <li key={module.id}>
+            {navLink(`/admin/${module.path}`, module.title, module.icon, {
+              shortcut: key ? altShortcutHint(key) : undefined,
+            })}
+          </li>
+        );
+      })}
+    </ul>
   );
 
   return (
-    <>
-      {onClose ? (
-        <div className="grid gap-2 border-b border-border-default px-3 py-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <h2 className="min-w-0 flex-1 heading-subSection text-ink">Admin navigation</h2>
-            <EnvironmentChip environment={environment} short />
-            <button
-              type="button"
-              aria-label="Dismiss navigation"
-              onClick={onClose}
-              className="grid size-11 shrink-0 place-items-center rounded-[var(--radius)] text-foreground-lighter transition hover:bg-surface-200 hover:text-ink"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </button>
+    <SidebarFrame
+      collapsed={rail}
+      label="Admin modules"
+      footerClassName="admin-sidebar__account"
+      header={
+        onClose ? (
+          <div className="grid shrink-0 gap-2 border-b border-border-default px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="min-w-0 flex-1 heading-subSection text-ink">Admin navigation</h2>
+              <EnvironmentChip environment={environment} short />
+              <button
+                type="button"
+                aria-label="Dismiss navigation"
+                onClick={onClose}
+                className="grid size-11 shrink-0 place-items-center rounded-[var(--radius)] text-foreground-lighter transition hover:bg-surface-200 hover:text-ink"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </button>
+            </div>
+            <AdminSearchButton onClick={onSearch} inDrawer />
           </div>
-          <AdminSearchButton onClick={onSearch} inDrawer />
-        </div>
-      ) : null}
-
-      <nav
-        className={cn(
-          'min-h-0 flex-1 overflow-y-auto overscroll-contain',
-          rail ? 'px-px py-1.5' : compact ? 'px-2 py-1.5' : 'px-2 py-3',
-        )}
-        aria-label="Admin modules"
-      >
-        <ul className={cn('space-y-0.5', compact || rail ? 'mb-3' : 'mb-4')}>
-          <li>
-            <SidebarTooltip label="Home" enabled={showTooltips}>
-              <NavLink
-                to="/admin"
-                end
-                onClick={guardLink('/admin')}
-                {...railName('Home')}
-                className={linkCls}
-              >
-                <House className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className={labelCls}>Home</span>
-              </NavLink>
-            </SidebarTooltip>
-          </li>
-          {role === 'owner' ? (
-            <li>
-              <SidebarTooltip label={ADMIN_OVERVIEW_TITLE} enabled={showTooltips}>
-                <NavLink
-                  to="/admin/overview"
-                  onClick={guardLink('/admin/overview')}
-                  {...railName(ADMIN_OVERVIEW_TITLE)}
-                  className={linkCls}
-                >
-                  <Gauge className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className={labelCls}>{ADMIN_OVERVIEW_TITLE}</span>
-                </NavLink>
-              </SidebarTooltip>
-            </li>
+        ) : null
+      }
+      footer={
+        <>
+          {sidebarBehavior && onChangeSidebarBehavior ? (
+            <SidebarControlMenu
+              value={sidebarBehavior}
+              onChange={onChangeSidebarBehavior}
+              onOpenChange={onPopoverOpenChange}
+              triggerRef={controlTriggerRef}
+            />
           ) : null}
-        </ul>
-
-        <div className={compact || rail ? 'space-y-3' : 'space-y-4'}>
-          {pinnedModules.length ? (
-            <section
-              aria-labelledby={`${idPrefix}-group-pinned`}
-              className={rail ? 'border-b border-border-muted pb-2' : undefined}
-            >
-              {groupHeading(`${idPrefix}-group-pinned`, 'Pinned')}
-              <ul className="space-y-0.5">
-                {pinnedModules.map((module) => moduleLink(module, 'pin:'))}
-              </ul>
-            </section>
-          ) : null}
-          {ADMIN_MODULE_GROUPS.map((group) => {
-            const modules = visibleModules.filter((module) => group.moduleIds.includes(module.id));
-            if (!modules.length) return null;
-            const headingId = `${idPrefix}-group-${group.label.toLowerCase()}`;
-            return (
-              <section
-                key={group.label}
-                aria-labelledby={headingId}
-                className={rail ? 'border-b border-border-muted pb-2 last:border-b-0' : undefined}
-              >
-                {groupHeading(headingId, group.label)}
-                <ul className="space-y-0.5">{modules.map((module) => moduleLink(module, ''))}</ul>
-              </section>
-            );
-          })}
-        </div>
-      </nav>
-
-      <div
-        className={cn(
-          'admin-sidebar__account flex shrink-0 items-center border-t border-border-default',
-          rail ? 'flex-col gap-1 p-1.5' : compact ? 'gap-1 p-1.5' : 'p-2',
-        )}
-      >
-        {sidebarBehavior && onChangeSidebarBehavior ? (
-          <SidebarControlMenu
-            value={sidebarBehavior}
-            onChange={onChangeSidebarBehavior}
+          <AccountMenu
+            email={email}
+            role={role}
+            rail={rail}
+            showTooltips={showTooltips}
+            dark={dark}
+            onToggleTheme={onToggleTheme}
+            onSignOut={onSignOut}
+            onOpenShortcuts={onOpenShortcuts}
             onOpenChange={onPopoverOpenChange}
-            triggerRef={controlTriggerRef}
           />
+        </>
+      }
+    >
+      <ul className="flex flex-col gap-0.5">
+        <li>{navLink('/admin', 'Home', House, { end: true })}</li>
+        {role === 'owner' ? (
+          <li>{navLink('/admin/overview', ADMIN_OVERVIEW_TITLE, Gauge)}</li>
         ) : null}
-        <AccountMenu
-          email={email}
-          role={role}
-          rail={rail}
-          showTooltips={showTooltips}
-          compact={compact}
-          dark={dark}
-          onToggleTheme={onToggleTheme}
-          onSignOut={onSignOut}
-          onOpenShortcuts={onOpenShortcuts}
-          onOpenChange={onPopoverOpenChange}
-        />
-      </div>
-    </>
+      </ul>
+      {pinnedModules.length ? (
+        <SidebarGroup
+          label="Pinned"
+          icon={Pin}
+          headingId={`${idPrefix}-group-pinned`}
+          collapsed={rail}
+        >
+          {moduleList(pinnedModules)}
+        </SidebarGroup>
+      ) : null}
+      {ADMIN_MODULE_GROUPS.map((group) => {
+        const modules = visibleModules.filter((module) => group.moduleIds.includes(module.id));
+        if (!modules.length) return null;
+        return (
+          <SidebarGroup
+            key={group.label}
+            label={group.label}
+            headingId={`${idPrefix}-group-${group.label.toLowerCase()}`}
+            collapsed={rail}
+          >
+            {moduleList(modules)}
+          </SidebarGroup>
+        );
+      })}
+    </SidebarFrame>
   );
 }
 
@@ -653,7 +607,6 @@ export function AdminShell() {
               <AdminNavigation
                 {...navigationProps}
                 idPrefix="nav"
-                compact
                 rail={rail}
                 showTooltips={rail && !isOverlayMode}
                 sidebarBehavior={sidebarBehavior}

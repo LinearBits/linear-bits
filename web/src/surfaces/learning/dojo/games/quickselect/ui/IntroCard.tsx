@@ -22,5 +22,5 @@ export function IntroCard() {
     `The marker is always the last wagon in the window, so there is nothing to guess — only to compare. ` +
     `Ranks count up from the short end: rank ${level.k} is ${rankPhrase(level)}.`;
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} detail={detail} />;
+  return <DojoGameIntro game={game} detail={detail} />;
 }

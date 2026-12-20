@@ -12,7 +12,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="Two lines run everything here — n mod 10 claims a digit, n / 10 drops it."
     />
   );

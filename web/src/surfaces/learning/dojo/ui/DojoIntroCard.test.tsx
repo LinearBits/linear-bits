@@ -11,12 +11,7 @@ import { DojoShellProvider } from '@/store/dojo/dojoShell';
 import { DpCoinsDojoPage } from '@/surfaces/learning/dojo/games/dp-coins/DpCoinsDojoPage';
 import { FORGE_GAME_ID } from '@/surfaces/learning/dojo/games/dp-coins/ForgeGameProvider';
 import { KnapsackDojoPage } from '@/surfaces/learning/dojo/games/knapsack/KnapsackDojoPage';
-import {
-  DojoPlayBrief,
-  firstLessonSentence,
-  resolveBriefNote,
-  scribbleInkForLevel,
-} from './DojoPlayBrief';
+import { DojoPlayBrief, firstLessonSentence, resolveBriefNote } from './DojoPlayBrief';
 
 vi.mock('@/shell/AppHeaderContext', () => ({
   useAppHeader: () => undefined,
@@ -84,12 +79,6 @@ describe('DojoPlayBrief', () => {
 
     const scribble = screen.getByText('Once-only items sweep right-to-left (←).').closest('p');
     expect(scribble?.className).toContain('dojo-scribble');
-    expect(scribble?.getAttribute('data-ink')).toBe('green');
-    expect(scribbleInkForLevel(1)).toBe('green');
-    expect(scribbleInkForLevel(2)).toBe('blue');
-    expect(scribbleInkForLevel(3)).toBe('pink');
-    expect(scribbleInkForLevel(4)).toBe('purple');
-    expect(scribbleInkForLevel(5)).toBe('green');
   });
 });
 

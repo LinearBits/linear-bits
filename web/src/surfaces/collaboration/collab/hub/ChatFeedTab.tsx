@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, Radio, Send } from 'lucide-react';
 import { ReactionBar } from '@/components/chat';
-import { initialsOf } from '@/lib/utils/initials';
+import { ProfileImage } from '@linearbits/design/ui/ProfileImage';
 import { useCollabBridgeStore } from '@/store/collab';
 import { useCanvasCollab, useCanvasHostActivity } from '../canvasCollabContext';
 import { renderMentionText, useMentionPicker } from './mentionUtils';
@@ -125,13 +125,11 @@ export function ChatFeedTab() {
                   }
                 >
                   {!mine ? (
-                    <span
-                      className="collab-hub__avatar mt-0.5 size-6 text-[9.5px]"
-                      style={{ backgroundColor: peerColor ?? 'var(--accent)' }}
-                      aria-hidden
-                    >
-                      {initialsOf(msg.name)}
-                    </span>
+                    <ProfileImage
+                      name={msg.name}
+                      color={peerColor ?? 'var(--accent)'}
+                      className="mt-0.5 size-6"
+                    />
                   ) : null}
                   <div className="min-w-0">
                     <div

@@ -65,9 +65,9 @@ export const ROUTE_SEO_ROWS = [
     path: '/pricing',
     title: 'Pricing · LinearBits',
     description:
-      'Learn with free problems, solutions, Memory Rooms, and recall. Pro adds hosted code execution, learning saved to your account, AI coaching, and managed Jobs tools.',
+      'Learn with free problems, Python solutions, Memory Rooms, and recall. Pro adds hosted code execution, learning saved to your account, AI coaching, and Jobs tools.',
     summary:
-      'Plan comparison and prices. Every problem, lesson, reference solution in every language, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.',
+      'Plan comparison and prices. Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds Go, Java, and TypeScript solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.',
     changefreq: 'monthly',
     priority: 0.8,
     section: 'product',
@@ -102,10 +102,9 @@ export const ROUTE_SEO_ROWS = [
     key: 'learn-dojo',
     path: '/learn/dojo',
     title: 'Game Dojos · LinearBits',
-    description:
-      'Play every published pattern game with no account. Results save in this browser; Pro saves them to your account.',
+    description: 'Play every published pattern game with Pro.',
     summary:
-      'Hands-on pattern games for recognizing algorithm moves under time pressure. Play published sessions free with results saved in this browser, or save them to your account with Pro.',
+      'Hands-on pattern games for recognizing algorithm moves under time pressure. Game Dojos come with Pro, which saves your results to your account.',
     changefreq: 'weekly',
     priority: 0.7,
     section: 'learn',

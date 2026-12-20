@@ -99,6 +99,7 @@ const backtickSkipExact = new Set([
   'packages/anim-animations/manifest.json',
   'web/src/plugins/_generated/discoveredCurricula.ts',
   'web/src/lib/_generated/discoveredPacks.ts',
+  'web/src/lib/_generated/discoveredStudyKits.ts',
   'web/src/lib/_generated/packProblemMeta.ts',
 ]);
 const backtickSkipPrefixes = [

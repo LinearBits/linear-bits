@@ -2,8 +2,7 @@ import type { DesignLabStep } from './designLabLevels';
 import { choose } from './designLabSimpleTraces';
 
 export type DictionaryOp =
-  | { kind: 'search'; word: string }
-  | { kind: 'suggest'; prefix: string; limit: number };
+  { kind: 'search'; word: string } | { kind: 'suggest'; prefix: string; limit: number };
 
 export function dictionaryTrace(
   words: readonly string[],

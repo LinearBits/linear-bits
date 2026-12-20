@@ -447,32 +447,13 @@
   color: var(--ink);
 }
 
-.company-round-rubric ul,
-.company-round-tips ul {
+.company-round-rubric ul {
   margin: 0;
   padding-left: 1.15rem;
   list-style: disc;
   font-size: 0.8125rem;
   line-height: 1.55;
   color: var(--ink2);
-}
-
-.company-round-tips {
-  padding: 0.55rem 0.75rem;
-  border: 1px dashed var(--edge);
-  border-radius: 0.65rem;
-  background: color-mix(in oklab, var(--panel2) 55%, transparent);
-  font-size: 0.8125rem;
-}
-
-.company-round-tips summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.company-round-tips ul {
-  margin-top: 0.45rem;
 }
 
 .company-round-bridges {

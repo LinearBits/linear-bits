@@ -151,7 +151,7 @@ test('a package with all four study exports becomes a lazy study kit named by it
     { packageName: '@acme/course-rust', id: 'rust-micro', title: 'Rust (Micro)' },
   ]);
   syncInstalledPacks({ root });
-  const kits = generated(root, 'discoveredPacks.ts');
+  const kits = generated(root, 'discoveredStudyKits.ts');
   assert.match(kits, /id: "rust-micro",\n {4}title: "Rust \(Micro\)",/);
   for (const part of ['toolkit', 'flashcards', 'glossary', 'cheatsheet']) {
     assert.match(kits, new RegExp(`${part}: \\(\\) => import\\("@acme/course-rust/${part}"\\),`));

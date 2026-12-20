@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { DisableInteraction } from '@linearbits/design/ui/DisableInteraction';
 import { cn } from '@/lib/utils/cn';
 import { usePokerStrings } from '../strings';
 import { POKER_DECKS, type PokerDeckId } from '../decks';
@@ -159,11 +160,9 @@ export function HandPanel({
       ) : null}
 
       {!revealed ? (
-        <div
-          className={cn(
-            'mt-2 grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-1 transition-opacity',
-            countingDown && 'pointer-events-none opacity-60',
-          )}
+        <DisableInteraction
+          disabled={countingDown}
+          className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-1"
         >
           {cards.map((face) => {
             const selected = myVote === face;
@@ -188,7 +187,7 @@ export function HandPanel({
               </button>
             );
           })}
-        </div>
+        </DisableInteraction>
       ) : null}
 
       {!revealed && myVote ? (

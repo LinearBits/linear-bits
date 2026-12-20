@@ -4,6 +4,7 @@ import { EMPTY_RESPONSE_ERROR_MESSAGE, requestAbortScope } from '@linearbits/sha
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
 import { takeFreshCatalogAfterCheckout } from './catalogFreshness';
 import {
+  getPlatformFetchAudience,
   getPlatformFetchAudienceKey,
   platformFetch,
   platformFetchResult,
@@ -226,6 +227,7 @@ export interface ApiTechSkillCatalog {
       symptom: string;
       rootCause: string;
       mitigation: string;
+      locked?: boolean;
     }>;
     courseLinks?: Array<{
       courseSlug: string;
@@ -251,9 +253,11 @@ let techSkillsRequest: {
   startedAt: number;
 } | null = null;
 
-export function pullTechSkills(): Promise<PlatformResult<ApiTechSkillCatalog>> {
+export function pullTechSkills({ fresh = false }: { fresh?: boolean } = {}): Promise<
+  PlatformResult<ApiTechSkillCatalog>
+> {
   const now = Date.now();
-  if (techSkillsRequest && now - techSkillsRequest.startedAt < TECH_SKILLS_FRESH_MS) {
+  if (!fresh && techSkillsRequest && now - techSkillsRequest.startedAt < TECH_SKILLS_FRESH_MS) {
     return techSkillsRequest.promise;
   }
   const promise = platformFetchResult<ApiTechSkillCatalog>('/api/tech-skills', {
@@ -375,8 +379,18 @@ function problemCacheKeyMatches(key: string, id: string): boolean {
   return key === target || key.startsWith(`${target}\0`) || key.startsWith(`brief\0${target}\0`);
 }
 
-function loadProblemResult(key: string, path: string): Promise<PlatformResult<ApiContentProblem>> {
-  return problemRequests.getOrLoad(key, () => {
+/**
+ * A cleared cache aborts the GET under it. The same viewer's readers are still
+ * waiting, so they join a fresh read: the abort would reach them as status 0,
+ * which the studio shows as an outage.
+ */
+async function loadProblemResult(
+  key: string,
+  path: string,
+  rereads = 3,
+): Promise<PlatformResult<ApiContentProblem>> {
+  const audience = getPlatformFetchAudience();
+  const result = await problemRequests.getOrLoad(key, () => {
     const controller = new AbortController();
     problemFlights.set(key, controller);
     return platformFetchResult<ApiContentProblem>(path, { signal: controller.signal }).finally(
@@ -385,6 +399,10 @@ function loadProblemResult(key: string, path: string): Promise<PlatformResult<Ap
       },
     );
   });
+  const abandoned =
+    !result.ok && (result.reason === 'aborted' || result.reason === 'audience-changed');
+  if (!abandoned || rereads === 0 || audience !== getPlatformFetchAudience()) return result;
+  return loadProblemResult(key, path, rereads - 1);
 }
 
 /**
@@ -540,49 +558,4 @@ export async function pullContentCheckpointResult(id: string, init: { signal?: A
   }
 }
 
-/** The server's verdict on one committed Pattern Quest answer. */
-export interface PatternQuestAnswerVerdict {
-  correct: boolean;
-  correctChoiceId: string;
-  explain: string;
-  contentVersion: string;
-}
-
-/**
- * Ask the server to judge one Pattern Quest pick. The checkpoint payload never
- * carries the answer key, so this is the only source of right/wrong and of the
- * explanation. It records nothing — a POST only because it carries a body, so
- * it is never replayed and each call owns its own signal.
- *
- * A 200 that is not a whole verdict is reported as a failure: installing it
- * would mark an answer the server never judged.
- */
-export async function checkPatternQuestAnswer(
-  checkpointId: string,
-  answer: { questionId: string; choiceId: string; expectedContentVersion: string },
-  init: { signal?: AbortSignal } = {},
-): Promise<PlatformResult<PatternQuestAnswerVerdict>> {
-  const scope = requestAbortScope(init.signal, 8_000);
-  let result: PlatformResult<PatternQuestAnswerVerdict>;
-  try {
-    result = await platformFetchResult<PatternQuestAnswerVerdict>(
-      `/api/content/checkpoints/${encodeURIComponent(checkpointId)}/answer`,
-      { method: 'POST', body: JSON.stringify(answer), signal: scope.signal },
-    );
-  } finally {
-    scope.cleanup();
-  }
-  if (!result.ok) return result;
-  const verdict = result.data;
-  if (
-    !verdict ||
-    typeof verdict.correct !== 'boolean' ||
-    typeof verdict.correctChoiceId !== 'string' ||
-    !verdict.correctChoiceId ||
-    typeof verdict.explain !== 'string' ||
-    typeof verdict.contentVersion !== 'string'
-  ) {
-    return { ok: false, status: result.status, error: EMPTY_RESPONSE_ERROR_MESSAGE };
-  }
-  return result;
-}
+export { checkPatternQuestAnswer, type PatternQuestAnswerVerdict } from './patternQuestApi';

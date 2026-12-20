@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -39,8 +37,7 @@ export function HeapGameProvider({
   gameId = HEAP_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<HeapLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -48,13 +45,9 @@ export function HeapGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<HeapState>(levelId, () => createState(level));
@@ -63,11 +56,6 @@ export function HeapGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const playMove = useCallback(
     (move: HeapMove) => {
@@ -111,58 +99,40 @@ export function HeapGameProvider({
     [actions, failAction, finishLevel, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'u':
+      case 'ArrowUp':
+        playMove('up');
+        break;
+      case 'h':
+      case 'ArrowLeft':
+        playMove('left');
+        break;
+      case 'l':
+      case 'ArrowRight':
+        playMove('right');
+        break;
+      case 'Enter':
+      case ' ':
+        playMove('settle');
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      switch (key) {
-        case 'u':
-        case 'ArrowUp':
-          playMove('up');
-          break;
-        case 'h':
-        case 'ArrowLeft':
-          playMove('left');
-          break;
-        case 'l':
-        case 'ArrowRight':
-          playMove('right');
-          break;
-        case 'Enter':
-        case ' ':
-          playMove('settle');
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, playMove, resetLevel, setShowIntro, stepLevel],
+  return (
+    <HeapGame.Provider
+      value={{
+        ...shell,
+        state,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </HeapGame.Provider>
   );
-
-  const value = useMemo<HeapGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, resetLevel, handleKey],
-  );
-
-  return <HeapGame.Provider value={value}>{children}</HeapGame.Provider>;
 }

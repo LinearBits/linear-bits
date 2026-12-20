@@ -12,7 +12,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="A* Heuristic Search: Always expand the candidate node with the lowest f(n) = g(n) + h(n), where h is the admissible Manhattan distance to the goal."
     />
   );

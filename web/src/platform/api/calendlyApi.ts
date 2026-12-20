@@ -217,10 +217,10 @@ export class BookingLinkLimitError extends Error {
 }
 
 /** "Your plan keeps 1 active booking link. Archive one, or upgrade for more." */
-function bookingLinkLimitMessage(denial: Pick<UsageLimitDenial, 'limit'>): string {
+function bookingLinkLimitMessage(denial: Pick<UsageLimitDenial, 'limit' | 'minPlan'>): string {
   if (denial.limit <= 0) return 'Booking links need an upgrade on your plan.';
   const links = denial.limit === 1 ? 'link' : 'links';
-  return `Your plan keeps ${denial.limit} active booking ${links}. Archive one, or upgrade for more.`;
+  return `Your plan keeps ${denial.limit} active booking ${links}. Archive one${denial.minPlan ? ', or upgrade for more' : ' to add another'}.`;
 }
 
 export async function createEventType(

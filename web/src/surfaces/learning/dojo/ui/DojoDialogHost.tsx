@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useId, useMemo, useRef, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Swords, X } from 'lucide-react';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
@@ -47,11 +47,27 @@ function sheetSize(gameId: string): 'compact' | 'wide' | 'canvas' {
   return getDojoGameDefinition(catalogGameId(gameId))?.sheetSize ?? 'wide';
 }
 
+const PLAYFIELD = '[data-dojo-scroll-region]';
+
+/**
+ * The loading panel stands in as the playfield so the focus trap never settles
+ * on the game picker, where a typed move would switch games. This hands focus on
+ * once a slow game arrives.
+ */
+function FocusPlayfieldOnLoad({ panelRef }: { panelRef: RefObject<HTMLElement | null> }): null {
+  useEffect(() => {
+    panelRef.current?.querySelector<HTMLElement>(PLAYFIELD)?.focus({ preventScroll: true });
+  }, [panelRef]);
+  return null;
+}
+
 function DojoDialogLoading({ restoring = false }: { restoring?: boolean }) {
   return (
     <div
-      className="flex flex-1 flex-col items-center justify-center gap-3 text-center"
+      className="flex flex-1 flex-col items-center justify-center gap-3 text-center outline-none"
       role="status"
+      data-dojo-scroll-region
+      tabIndex={-1}
     >
       <div className="grid h-14 w-14 place-items-center rounded-3xl border border-edge bg-panel/80 shadow-theme">
         <Swords className="h-6 w-6 text-accent" />
@@ -80,7 +96,7 @@ function DojoDialogBody() {
 
   useFocusTrap(open, panelRef, {
     onEscape: goHome,
-    initialFocusSelector: '[data-dojo-scroll-region]',
+    initialFocusSelector: PLAYFIELD,
   });
   useBodyScrollLock(open);
   // Only the dialog plays sound, and it mounts for exactly as long as it is
@@ -150,11 +166,7 @@ function DojoDialogBody() {
       >
         <header className="dojo-dialog__chrome">
           {Icon ? (
-            <span
-              className="dojo-dialog__game-icon"
-              style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}
-              aria-hidden
-            >
+            <span className="dojo-dialog__game-icon" aria-hidden>
               <Icon className="h-[1.125rem] w-[1.125rem]" />
             </span>
           ) : isolatedProblemDojo ? (
@@ -235,6 +247,7 @@ function DojoDialogBody() {
                         so its page counts the play past that gate instead. */}
                     {isolatedProblemDojo ? null : <DojoGameStarted gameId={gameId} />}
                     <GamePage key={gameId} />
+                    <FocusPlayfieldOnLoad panelRef={panelRef} />
                   </Suspense>
                 )}
               </DojoSessionGate>

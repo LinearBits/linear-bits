@@ -15,6 +15,9 @@ private build artifact and upload its `.js.map` files under the same exact relea
 Admin → Error reporting → Private source maps. The manifest records the release and asset list.
 The Docker runtime copies only `dist`, never this private directory; the production artifact gate
 continues rejecting every `.map` left under `dist`. Older releases without maps retain raw stacks.
+After the gates, `web/scripts/precompress-dist.mjs` stores a maximum-quality `.br` copy beside each
+hashed script and stylesheet. The production server sends those copies to browsers that accept
+Brotli, and compresses on request when a build has none.
 Learn copies public assets with the production exclusions applied. Full-resolution workshop
 previews and private book inputs stay in the source tree and use no temporary space in `dist`.
 A local build with no build id uses the `local` artifact directory; hosted release builds must keep

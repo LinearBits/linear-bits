@@ -365,10 +365,11 @@
   }
   .mas-bar-meta {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
   }
   .mas-bar-meta .mas-button {
-    flex: 0 0 auto;
+    flex: 1 0 auto;
     font-size: 12px;
   }
   .mas-account-note {

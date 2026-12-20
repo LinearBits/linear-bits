@@ -3,12 +3,10 @@ import { playDojoTone } from '@/store/dojo/dojoAudio';
 import { DojoGamePage } from '@/surfaces/learning/dojo/ui/DojoGamePage';
 import { DojoGameIntro, DojoGameOutcome } from '@/surfaces/learning/dojo/ui/DojoGameCards';
 import { DojoMessage } from '@/surfaces/learning/dojo/ui/DojoStage';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { DojoBadge } from '@/surfaces/learning/dojo/ui/shared';
 import {
   buildDesignLabArcadeLevels,
@@ -23,8 +21,7 @@ export function DesignLabDojoPage({
   gameId = 'design-lab',
   levels = DEFAULT_LEVELS,
 }: DojoGameInstanceProps<DesignLabLevel> = {}) {
-  const levelSet = useDojoLevelSet(levels);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels });
   const { level, levelId, actions, setActions, setError, setMessage, complete } = shell;
   const [stepAt, setStepAt] = useLevelScopedState(levelId, () => 0);
   const step = level.steps[Math.min(stepAt, level.steps.length - 1)]!;
@@ -56,28 +53,14 @@ export function DesignLabDojoPage({
     [actions, complete, level, setActions, setError, setMessage, setStepAt, shell, step, stepAt],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return shell.handleCompleteKey(key, resetLevel);
-      if (key === 'Escape') {
-        resetLevel();
-        return true;
-      }
-      if (key === '[' || key === ']') {
-        shell.stepLevel(key === '[' ? -1 : 1);
-        return true;
-      }
-      const choice = designLabChoiceIndex(key, step.choices.length);
-      if (choice !== null) {
-        choose(choice);
-        return true;
-      }
-      return false;
-    },
-    [choose, complete, resetLevel, shell, step.choices.length],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    const choice = designLabChoiceIndex(key, step.choices.length);
+    if (choice === null) return false;
+    choose(choice);
+    return true;
+  });
 
-  const game = { ...shell, ...levelSet, gameId, handleKey, resetLevel };
+  const game = { ...shell, handleKey, resetLevel };
 
   return (
     <DojoGamePage
@@ -139,7 +122,6 @@ export function DesignLabDojoPage({
     >
       <DojoGameIntro
         game={game}
-        keys={keys}
         detail="Read the live state, apply the next call, and keep the invariant through every move."
       />
       {complete && (

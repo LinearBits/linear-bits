@@ -2,24 +2,13 @@ import './toposort.css';
 import { DojoGamePage } from '@/surfaces/learning/dojo/ui/DojoGamePage';
 import { DojoMessage } from '@/surfaces/learning/dojo/ui/DojoStage';
 import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
-import { DojoBadge, DojoCallout, DojoKbd } from '@/surfaces/learning/dojo/ui/shared';
+import { DojoCallout, DojoKbd } from '@/surfaces/learning/dojo/ui/shared';
 import { LEVELS, type TopoLevel } from './engine/graph';
 import { TOPO_GAME_ID, TopoGameProvider, useTopoGame } from './TopoGameProvider';
 import { CompleteCard } from './ui/CompleteCard';
 import { GraphBoard } from './ui/GraphBoard';
 import { IntroCard, topoLegend } from './ui/IntroCard';
 import { MelodyStrip } from './ui/MelodyStrip';
-
-function StatusChips() {
-  const { level, levelIndex } = useTopoGame();
-  return (
-    <>
-      <DojoBadge tone="accent">
-        Level {levelIndex + 1} · {level.title}
-      </DojoBadge>
-    </>
-  );
-}
 
 function StageMessage() {
   const { level, message, error, showHint, ready, stuck, complete } = useTopoGame();
@@ -28,7 +17,7 @@ function StageMessage() {
   if (!text && showHint) {
     tone = 'neutral';
     text = ready.length
-      ? `Ready now: ${ready.map((i) => level.nodes[i]!.key).join(', ')} — glowing notes have no prerequisites left.`
+      ? `Ready now: ${ready.map((i) => level.nodes[i]!.key).join(', ')} — highlighted notes have no prerequisites left.`
       : 'Nothing has in-degree 0 right now.';
   }
   const showStuck = level.cyclic && stuck && !complete;
@@ -53,7 +42,7 @@ function TopoBody() {
     <DojoGamePage
       game={game}
       controls={topoLegend(level)}
-      status={<StatusChips />}
+      status={null}
       board={
         <>
           <GraphBoard />

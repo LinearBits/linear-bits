@@ -7,38 +7,21 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import type { DojoLevelSet } from './dojoLevelSet';
 import type { DojoGameShell } from './useDojoGameShell';
 
 /**
- * What a dojo game publishes to its own boards, cards and page: the shared
- * shell exactly as `useDojoGameShell` returns it, the two level-set fields the
- * frame and the cards read, the progress namespace this instance plays under,
- * the two entry points the page frame calls — and, in `Own`, whatever that one
- * game keeps for itself (its engine state and any derived board data).
- *
- * Every game used to restate the shell's members three times over: once in a
- * hand-written context interface, once in the destructure off the hook, and
- * once in the context memo's dependency array. Three copies of one list drift
- * in three different ways — a member added to the shell reached a game's board
- * only if someone edited all three places in all 58 games; a member left out of
- * one game's interface was still readable off the object at runtime, so the
- * type said less than the value; and a dependency array that fell one name
- * short of the object it built handed stale closures to the boards. Naming the
- * shell once as an intersection makes all three impossible to disagree.
+ * What a dojo game publishes to its board, cards and page: the shared shell, the
+ * two entry points the page calls, and in `Own` whatever the game itself keeps.
  */
 export type DojoGameContextValue<
   L extends { id: string; par: number },
   Own = unknown,
-> = DojoGameShell<L> &
-  Pick<DojoLevelSet<L>, 'levels' | 'levelIds'> & {
-    /** Progress namespace: the catalog id, or one problem's arcade id. */
-    gameId: string;
-    /** Restart this level — shell state plus the game's own board. */
-    resetLevel: () => void;
-    /** True when the game consumed the key; see `useDojoGameKeyboard`. */
-    handleKey: (key: string) => boolean;
-  } & Own;
+> = DojoGameShell<L> & {
+  /** Restart this level: shell state plus the game's own board. */
+  resetLevel: () => void;
+  /** True when the game consumed the key; see `useDojoGameKeyboard`. */
+  handleKey: (key: string) => boolean;
+} & Own;
 
 /**
  * Fields a refused key changes: the shell's action count, message and error, and
@@ -95,16 +78,18 @@ function useBoardView<V extends DojoKeyedValue>(value: V): DojoGameBoardValue<V>
   return cache.current!.view as DojoGameBoardValue<V>;
 }
 
+/** The previous object while every field is unchanged, so consumers can skip. */
+function useStableFields<V extends object>(value: V): V {
+  const stable = useRef(value);
+  if (!sameFields(stable.current as Record<string, unknown>, value as Record<string, unknown>)) {
+    stable.current = value;
+  }
+  return stable.current;
+}
+
 /**
- * One dojo game's React context: the provider plus the reading hooks.
- *
- * The three pieces this replaces — `createContext(null)`, a `useContext` call,
- * and the `if (!ctx) throw` that turns the null default into a usable message —
- * were copied into all 58 games, and a copied throw is only as good as the copy:
- * a hook that forgets it hands `null` to a board, which then fails somewhere
- * far away with `Cannot read properties of null`, naming neither the game nor
- * the missing provider. Both names are arguments so the message stays the one
- * each game already printed.
+ * One dojo game's React context: the provider plus the reading hooks. Games pass
+ * a plain object literal; the provider keeps its identity while no field changed.
  */
 export function createDojoGameContext<V extends DojoKeyedValue>(
   hookName: string,
@@ -115,12 +100,13 @@ export function createDojoGameContext<V extends DojoKeyedValue>(
   const BoardContext = createContext<DojoGameBoardValue<V> | null>(null);
   BoardContext.displayName = `${providerName}Board`;
 
-  function Provider({ value, children }: { value: V; children?: ReactNode }): ReactElement {
+  function Provider(props: { value: V; children?: ReactNode }): ReactElement {
+    const value = useStableFields(props.value);
     const board = useBoardView(value);
     return createElement(
       Context.Provider,
       { value },
-      createElement(BoardContext.Provider, { value: board }, children),
+      createElement(BoardContext.Provider, { value: board }, props.children),
     );
   }
 

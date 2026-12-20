@@ -20,7 +20,7 @@ import {
 import { analyzeBitwidthOrModuloChip } from './boundLimitsBitwidth';
 import { analyzeCharsetOrDomainChip } from './boundLimitsCharset';
 
-export type { BoundCapacityStatus, BoundCategory, BoundLimitsAnalysis } from './boundLimitsFormat';
+export type { BoundCategory, BoundLimitsAnalysis } from './boundLimitsFormat';
 export {
   INT32_MAX,
   INT32_MIN,

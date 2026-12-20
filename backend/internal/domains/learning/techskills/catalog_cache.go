@@ -24,11 +24,31 @@ const catalogLoadTimeout = 10 * time.Second
 // reads derive from it. It is shared across requests and must not be mutated.
 type catalogSnapshot struct {
 	catalog        *Catalog
-	catalogJSON    []byte
 	categoriesJSON []byte
-	byID           map[string]*Skill
-	lookup         map[string]*Skill
+	full           catalogView
+	locked         catalogView
 	expires        time.Time
+}
+
+// catalogView is the catalog as one kind of viewer may read it.
+type catalogView struct {
+	catalogJSON []byte
+	byID        map[string]*Skill
+	lookup      map[string]*Skill
+}
+
+func newCatalogView(catalog *Catalog) (catalogView, error) {
+	catalogJSON, err := encodeJSONLine(catalog)
+	if err != nil {
+		return catalogView{}, err
+	}
+	byID := make(map[string]*Skill, len(catalog.Skills))
+	for i := range catalog.Skills {
+		if _, exists := byID[catalog.Skills[i].ID]; !exists {
+			byID[catalog.Skills[i].ID] = &catalog.Skills[i]
+		}
+	}
+	return catalogView{catalogJSON: catalogJSON, byID: byID, lookup: buildLookupIndex(catalog)}, nil
 }
 
 type catalogCache struct {
@@ -90,26 +110,23 @@ func (c *catalogCache) storeSnapshot(gen uint64, snap *catalogSnapshot) {
 }
 
 func newCatalogSnapshot(catalog *Catalog, expires time.Time) (*catalogSnapshot, error) {
-	catalogJSON, err := encodeJSONLine(catalog)
-	if err != nil {
-		return nil, err
-	}
 	categoriesJSON, err := encodeJSONLine(catalog.Categories)
 	if err != nil {
 		return nil, err
 	}
-	byID := make(map[string]*Skill, len(catalog.Skills))
-	for i := range catalog.Skills {
-		if _, exists := byID[catalog.Skills[i].ID]; !exists {
-			byID[catalog.Skills[i].ID] = &catalog.Skills[i]
-		}
+	full, err := newCatalogView(catalog)
+	if err != nil {
+		return nil, err
+	}
+	locked, err := newCatalogView(withoutProIncidentAnswers(catalog))
+	if err != nil {
+		return nil, err
 	}
 	return &catalogSnapshot{
 		catalog:        catalog,
-		catalogJSON:    catalogJSON,
 		categoriesJSON: categoriesJSON,
-		byID:           byID,
-		lookup:         buildLookupIndex(catalog),
+		full:           full,
+		locked:         locked,
 		expires:        expires,
 	}, nil
 }

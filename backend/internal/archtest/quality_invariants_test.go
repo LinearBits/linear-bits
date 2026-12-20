@@ -41,7 +41,6 @@ var oversizeFileRatchet = map[string]int{
 	"internal/domains/commerce/billing/support_ops.go":                            681,
 	"internal/domains/enterprise/feedback/ml.go":                                  684,
 	"internal/domains/identity/auth/api_session.go":                               643,
-	"internal/domains/learning/content/api.go":                                    677,
 	"internal/domains/learning/content/catalog_cache.go":                          618,
 	"internal/domains/learning/credential/repository.go":                          625,
 	"internal/domains/learning/learndrip/drip.go":                                 689,

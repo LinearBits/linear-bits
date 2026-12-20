@@ -22,7 +22,7 @@ const executeScratch = vi.hoisted(() =>
   })),
 );
 
-vi.mock('@/lib/extensions/installedPacks', async () => {
+vi.mock('@/lib/extensions/installedPackContent', async () => {
   const { buildModuleRegistry, defineLanguageAdapter, definePluginPack } =
     await import('@linearbits/sdk/plugin');
   const sql = defineLanguageAdapter({
@@ -54,16 +54,17 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
     ],
     { hostModules: [{ id: 'billing', flag: 'billing' }] },
   );
-  return {
-    installedPluginPacks: registry.packs,
-    inTreePlatformModules: [],
-    isInstalledPackActive: registry.isPackActive,
-  };
+  return { installedPluginPacks: registry.packs, isRegisteredPackActive: registry.isPackActive };
+});
+
+vi.mock('@/lib/extensions/installedPacks', async () => {
+  const { isRegisteredPackActive } = await import('@/lib/extensions/installedPackContent');
+  return { inTreePlatformModules: [], isInstalledPackActive: isRegisteredPackActive };
 });
 
 vi.mock('@/lib/_generated/packLanguages', async () => {
-  const { installedPluginPacks, isInstalledPackActive } =
-    await import('@/lib/extensions/installedPacks');
+  const { installedPluginPacks, isRegisteredPackActive } =
+    await import('@/lib/extensions/installedPackContent');
   const { moduleActivationFlags } = await import('../../../scripts/lib/moduleActivation.mts');
   return {
     PACK_LANGUAGES: installedPluginPacks.flatMap((pack) =>
@@ -71,7 +72,7 @@ vi.mock('@/lib/_generated/packLanguages', async () => {
         ? [
             {
               packId: pack.id,
-              activation: moduleActivationFlags(pack.id, isInstalledPackActive),
+              activation: moduleActivationFlags(pack.id, isRegisteredPackActive),
               languages: pack.languages,
             },
           ]

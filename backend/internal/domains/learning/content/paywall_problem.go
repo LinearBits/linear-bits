@@ -22,6 +22,25 @@ func (h *Handler) ProblemLockedForProfile(ctx context.Context, p *identitykit.Pr
 	return h.evaluateProblemAccess(ctx, p, canonicalID, "").locked
 }
 
+// GateProblemForProfile returns a copy of prob holding only what p may read, by
+// the rules the problem API applies: paid solution languages are removed and
+// named in ProSolutionLanguages. Callers that load a problem straight from the
+// repository must pass it through here before returning solution source.
+func (h *Handler) GateProblemForProfile(ctx context.Context, p *identitykit.Profile, prob *ContentProblem) *ContentProblem {
+	if prob == nil {
+		return nil
+	}
+	gated := *prob
+	gated.Solutions = slices.Clone(prob.Solutions)
+	gated.ProSolutionLanguages = slices.Clone(prob.ProSolutionLanguages)
+	if h == nil {
+		gated.Solutions = nil
+		return &gated
+	}
+	h.gateProblemAccess(ctx, h.evaluateProblemAccess(ctx, p, gated.ID, ""), &gated)
+	return &gated
+}
+
 // problemAccess is the request-scoped paywall decision for one problem GET.
 // Built once so secrets loading and response gating share Resolve + placement discovery.
 type problemAccess struct {

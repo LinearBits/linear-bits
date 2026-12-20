@@ -74,7 +74,6 @@
   border-color: var(--fenwick-purple);
   background: color-mix(in srgb, var(--fenwick-purple-dim) 18%, var(--surface-2));
   transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
 }
 
 .fenwick-board__val {

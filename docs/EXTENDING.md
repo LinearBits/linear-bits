@@ -706,7 +706,7 @@ and `./continuity`) and generates the gitignored manifests in
 `web/src/plugins/_generated/discoveredCurricula.ts` with zero manual
 bridge files. Any dependency that exports all four study entries (`./toolkit`,
 `./flashcards`, `./glossary`, `./cheatsheet`) is also listed in
-`web/src/lib/_generated/discoveredPacks.ts` as a study kit, named by its
+`web/src/lib/_generated/discoveredStudyKits.ts` as a study kit, named by its
 cheatsheet's `courseId` and `courseTitle`, and served lazily through
 `host.courseStudy`.
 

@@ -3,7 +3,6 @@ import { DojoCompleteCard } from './DojoCompleteCard';
 import { DojoPlayBrief } from './DojoPlayBrief';
 import { starsForMoves, type DojoStars } from './shared';
 import type { DojoGameContextValue } from './dojoGameContext';
-import type { DojoStep } from './DojoStage';
 
 /** Every dojo level carries the four fields the brief and outcome card read off it. */
 interface DojoCardLevel {
@@ -21,9 +20,7 @@ export const DojoBriefDetailContext = createContext<((detail: string | undefined
 );
 
 export interface DojoGameIntroProps {
-  game: Pick<DojoGameCardValue, 'level' | 'levelIds' | 'dismissIntro'>;
-  /** Key rows, in the wording of the level on screen. */
-  keys: DojoStep[];
+  game: Pick<DojoGameCardValue, 'level' | 'levelIds'>;
   /** The one rule or bit of context this level's briefing adds. */
   detail?: string | undefined;
 }

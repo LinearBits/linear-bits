@@ -109,7 +109,7 @@
     {
       "key": "jobs_ai_apply",
       "label": "AI Apply",
-      "description": "Match deck, autopilot and AI-run applications (/jobs/apply/ai). Off also pauses the autopilot, email-apply and apply-identity workers.",
+      "description": "AI-run applications for the jobs a member picks (/jobs/apply/ai). Off also pauses the email-apply, AI Apply sweep and apply-identity workers.",
       "defaultOn": true,
       "dependencies": [
         "jobs_resumes"

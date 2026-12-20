@@ -115,8 +115,7 @@ const SHORT_GROUP_LABELS: Record<SystemPrimitiveGroupId, string> = {
 interface SystemPanelProps {
   onAddPrimitive: (type: SystemPrimitiveType) => void;
   onApplyTemplate?:
-    | ((templateId: string, versionId?: SystemDesignTemplateVersionId) => void)
-    | undefined;
+    ((templateId: string, versionId?: SystemDesignTemplateVersionId) => void) | undefined;
   activeTemplateId?: string | null | undefined;
   activeTemplateVersion?: SystemDesignTemplateVersionId | undefined;
   readOnly?: boolean;

@@ -354,10 +354,13 @@ export function CatalogProvider({
   /**
    * Billing/me is a second RTT after auth. Until it lands, treat entitlements
    * as pending so the first catalog pull is not discarded the moment flags fill
-   * in. Real plan changes after hydration still refresh.
+   * in. Real plan changes after hydration still refresh. A guest has no
+   * billing/me: their flags fill in from the public price list, which says
+   * nothing about what the server already gave this visitor.
    */
+  const guest = Boolean(auth?.isAnonymous || !profile?.id);
   const entitlementsHydrated = Boolean(
-    !entitlements || entitlements.meError || auth?.isAnonymous || !profile?.id || entitlements.me,
+    !entitlements || entitlements.meError || (guest ? entitlements.fullCatalog : entitlements.me),
   );
   const entitlementsAudienceKey = useMemo(() => {
     if (!entitlementsHydrated) return 'pending';

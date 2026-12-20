@@ -7,6 +7,7 @@ import { clipboardWriteSupported } from '@/platform/clipboard';
 import { useToast } from '@/shell/ToastProvider';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
+import type { TechPrepController } from './useTechPrepController';
 
 export function useTechCopy(): { copied: boolean; copy: (text: string) => void } {
   const { copied, copy: copyWithFeedback } = useCopyFeedback(1600);
@@ -24,6 +25,24 @@ export function useTechCopy(): { copied: boolean; copy: (text: string) => void }
     [copyWithFeedback, pushToast],
   );
   return { copied, copy };
+}
+
+/** Holds the place of a Pro drill while the plan is unknown: no lock, no upsell. */
+export function TechPlanPending({ controller }: { controller: TechPrepController }) {
+  return (
+    <p role="status" className="mt-3 text-xs text-ink3">
+      {controller.planCheckFailed ? "Couldn't confirm your plan. " : 'Checking your plan…'}
+      {controller.planCheckFailed ? (
+        <button
+          type="button"
+          className="font-semibold text-accent hover:underline"
+          onClick={() => void controller.recheckPlan()}
+        >
+          Try again
+        </button>
+      ) : null}
+    </p>
+  );
 }
 
 export function TechProUpgradeBanner({

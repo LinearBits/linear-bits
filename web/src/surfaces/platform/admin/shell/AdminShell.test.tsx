@@ -128,7 +128,7 @@ describe('AdminShell', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Expanded/ }));
     expect(sidebar?.getAttribute('data-rail')).toBe('false');
     expect(within(navigation).getByRole('link', { name: 'Content Studio' }).className).toContain(
-      'min-h-(--studio-row-h)',
+      'min-h-[var(--studio-row-h',
     );
   });
 
@@ -165,7 +165,7 @@ describe('AdminShell', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(within(dialog).getByRole('link', { name: 'Content Studio' }).className).toContain(
-      'min-h-11',
+      'min-h-[var(--studio-row-h',
     );
     expect(
       within(dialog).getByRole('button', { name: /Search modules and records/ }).className,
@@ -452,7 +452,7 @@ describe('AdminShell', () => {
     expect(aside().getAttribute('data-rail')).toBe('true');
     expect(aside().getAttribute('data-behavior')).toBe('closed');
     const link = within(navigation()).getByRole('link', { name: 'Content Studio' });
-    expect(link.getAttribute('title')).toBe('Content Studio');
+    expect(link.textContent).toContain('Content Studio');
     expect(localStorage.getItem('linear-pad.admin.sidebar.behavior.v1')).toBe('closed');
     expect(localStorage.getItem('linear-pad.admin.sidebar.rail.v1')).toBe('1');
 

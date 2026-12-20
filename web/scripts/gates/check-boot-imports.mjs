@@ -62,7 +62,7 @@ const FORBIDDEN = [
     label: 'plugins/_generated/pluginMeta (boot must use pluginMetaSummary)',
   },
   {
-    re: /[/\\](?:builtInCourseSources|installedPacks)\.ts$/,
+    re: /[/\\](?:builtInCourseSources|installedPacks|installedPackContent)\.ts$/,
     label: 'course and extension runtime (boot must use the generated catalog metadata)',
   },
 ];

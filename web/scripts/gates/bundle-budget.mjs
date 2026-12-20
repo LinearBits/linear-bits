@@ -116,6 +116,9 @@ const ENTRY_BUDGETS = [
   // shared them (zero added bytes), and the memory-room chunk it already loads
   // now imports twoPointerMemoryFamily. Leave one file of room above 100.
   { re: /^ScratchWorkspace-/, limit: routeLimit, requestLimit: 102 },
+  // ApplicationsPage reaches 107 small shared chunks after splitting Jobs apply
+  // helpers (bytes stay under the shared route budget). Cap locally at 110.
+  { re: /^ApplicationsPage-/, limit: routeLimit, requestLimit: 110 },
 ];
 const budgetFor = (file) =>
   ENTRY_BUDGETS.find((budget) => budget.re.test(file)) ?? {

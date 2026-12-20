@@ -268,9 +268,7 @@ describe('DojoHubBrowser up next', () => {
   it('never leads a guest with no history on the warm-up drill', () => {
     render(<DojoHubBrowser />);
 
-    const filters = screen.getByRole('complementary', { name: 'Dojo filters' });
-    expect(within(filters).queryByText('Vim Dojo')).toBeNull();
-    expect(within(filters).getByText('Bisect')).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Vim Dojo' })).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Bisect' })).toBeTruthy();
   });
 
@@ -278,8 +276,7 @@ describe('DojoHubBrowser up next', () => {
     writeLastItemId('two-sum-sorted');
     render(<DojoHubBrowser />);
 
-    const filters = screen.getByRole('complementary', { name: 'Dojo filters' });
-    expect(within(filters).getByText('Pincer')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Pincer' })).toBeTruthy();
   });
 
   it('keeps internal process words out of the review note', () => {

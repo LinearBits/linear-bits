@@ -9,6 +9,7 @@ import {
   RotateCcw,
   ShieldAlert,
 } from 'lucide-react';
+import { RawJsonView } from '@linearbits/design/ui/RawJsonView';
 import type { Item } from '@/content/types';
 import { clipboardWriteSupported, copyText } from '@/platform/clipboard';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
@@ -57,6 +58,7 @@ export function CoachAnswer({
             <em>Grounded response</em>
           )}
           <button
+            tabIndex={0}
             type="button"
             aria-label={pinned ? `${label} pinned to board` : `Pin ${label} to board`}
             onClick={() => {
@@ -68,6 +70,7 @@ export function CoachAnswer({
             {pinned ? 'Pinned' : 'Pin to board'}
           </button>
           <button
+            tabIndex={0}
             type="button"
             aria-label={savedToScratch ? `${label} saved to scratch` : `Save ${label} to scratch`}
             onClick={() => {
@@ -86,6 +89,7 @@ export function CoachAnswer({
             {savedToScratch ? 'Saved' : 'Save to scratch'}
           </button>
           <button
+            tabIndex={0}
             type="button"
             data-testid="ai-coach-log-mistake-btn"
             aria-label={
@@ -118,6 +122,7 @@ export function CoachAnswer({
           </button>
           {canCopy ? (
             <button
+              tabIndex={0}
               type="button"
               aria-label={copyStatus === 'idle' ? `Copy ${label}` : `${label} ${copyStatus}`}
               onClick={() => {
@@ -177,14 +182,17 @@ export function CoachAnswer({
                 tool.
               </p>
               {result.pendingConfirmation.arguments != null ? (
-                <pre className="mt-1 overflow-x-auto rounded bg-panel/70 px-2 py-1 font-mono text-[11px] text-ink2">
-                  {JSON.stringify(result.pendingConfirmation.arguments, null, 2)}
-                </pre>
+                <RawJsonView
+                  data={result.pendingConfirmation.arguments}
+                  copyLabel="Copy tool arguments"
+                  className="mt-1 max-h-64"
+                />
               ) : null}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
+              tabIndex={0}
               type="button"
               data-testid="ai-coach-confirm-tool-btn"
               disabled={confirmDisabled}
@@ -194,6 +202,7 @@ export function CoachAnswer({
               Approve &amp; run
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setDismissedConfirmation(true)}
               className="rounded border border-edge px-2.5 py-1 text-ink2 hover:text-ink"

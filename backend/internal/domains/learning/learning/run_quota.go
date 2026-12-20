@@ -16,9 +16,9 @@ import (
 // Running code is the paid service, but a learner who can never run anything
 // never reaches the first green test that makes the plan worth paying for. A
 // Free account therefore holds a small per-UTC-day allowance on the
-// sandbox_runs meter; Pro and Starter resolve it to Unlimited and never touch
-// the ledger. Debug traces are not on the meter: they stay behind the
-// code_execution flag.
+// sandbox_runs meter; Pro and Starter spend larger allowances on the same
+// meter. Debug traces are separate: they need the debug_trace flag (Pro) and
+// spend the debug_traces meter (run_token_debug.go).
 //
 // The limit is the plan's grant-rule amount, read through the entitlement
 // engine, so an operator retunes it from the admin Billing Catalog without a

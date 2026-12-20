@@ -178,26 +178,31 @@ func validStudyPackKind(kind string) bool {
 	}
 }
 
-func (h *Handler) viewerHasEntitlementFlag(ctx context.Context, viewer *identitykit.Profile, flag string) bool {
+// viewerHasEntitlementFlag reports whether the viewer holds flag. A non-zero
+// code means the lookup itself failed: the caller answers with it instead of
+// treating a paying member as unentitled.
+func (h *Handler) viewerHasEntitlementFlag(
+	ctx context.Context, viewer *identitykit.Profile, flag string,
+) (held bool, code int, msg string) {
 	if viewer == nil {
-		return false
+		return false, 0, ""
 	}
-	opts := tokenResolveOptions(viewer)
-	if entitlementkit.Bypass(opts) {
-		return true
+	code, msg = entitlement.Require(ctx, h.engine, tokenResolveOptions(viewer), flag)
+	switch code {
+	case 0:
+		return true, 0, ""
+	case http.StatusServiceUnavailable:
+		return false, code, msg
+	default:
+		return false, 0, ""
 	}
-	if h.engine == nil {
-		return false
-	}
-	status, _ := entitlement.Require(ctx, h.engine, opts, flag)
-	return status == 0
 }
 
-func (h *Handler) viewerHasPersonalization(ctx context.Context, viewer *identitykit.Profile) bool {
+func (h *Handler) viewerHasPersonalization(ctx context.Context, viewer *identitykit.Profile) (bool, int, string) {
 	return h.viewerHasEntitlementFlag(ctx, viewer, entitlementkit.FlagPersonalization)
 }
 
-func (h *Handler) viewerHasCompanyLoops(ctx context.Context, viewer *identitykit.Profile) bool {
+func (h *Handler) viewerHasCompanyLoops(ctx context.Context, viewer *identitykit.Profile) (bool, int, string) {
 	return h.viewerHasEntitlementFlag(ctx, viewer, entitlementkit.FlagCompanyLoops)
 }
 
@@ -441,10 +446,16 @@ func (h *Handler) handlePostTechPrepAttempt(w http.ResponseWriter, r *http.Reque
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid durationSeconds")
 		return
 	}
-	if (body.Mode == techPrepModeTimedDrill || body.Mode == techPrepModeIncident) &&
-		!h.viewerHasCompanyLoops(r.Context(), viewer) {
-		httputil.WriteErr(w, http.StatusForbidden, "pro required for timed interview and incident drills")
-		return
+	if body.Mode == techPrepModeTimedDrill || body.Mode == techPrepModeIncident {
+		hasPro, code, msg := h.viewerHasCompanyLoops(r.Context(), viewer)
+		if code != 0 {
+			httputil.WriteErr(w, code, msg)
+			return
+		}
+		if !hasPro {
+			httputil.WriteErr(w, http.StatusForbidden, "pro required for timed interview and incident drills")
+			return
+		}
 	}
 	created, stats, skillState, err := store.InsertTechPrepAttempt(r.Context(), viewer.ID, TechPrepAttemptDTO{
 		SkillID:         skillID,

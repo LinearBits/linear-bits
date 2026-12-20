@@ -76,4 +76,45 @@ describe('WorkspacePageHeader', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Skill Roadmap' }));
     expect(onNavigate).toHaveBeenCalledWith('roadmap', expect.any(Object));
   });
+
+  it('names the area before the title and keeps tools beside wrapped actions', () => {
+    const { container } = render(
+      <WorkspacePageHeader
+        id="orders-title"
+        data-tour="page"
+        eyebrow="Sales"
+        title="Orders"
+        actions={<button type="button">New order</button>}
+        tools={<button type="button">Pin</button>}
+      />,
+    );
+    const heading = screen.getByRole('heading', { level: 1, name: 'Orders' });
+    expect(heading.id).toBe('orders-title');
+    expect(container.querySelector('header')?.getAttribute('data-tour')).toBe('page');
+    expect(screen.getByText('Sales')).toBeTruthy();
+    const tools = container.querySelector('[data-slot="workspace-page-header-tools"]');
+    const actions = container.querySelector('[data-slot="workspace-page-header-actions"]');
+    expect(tools?.textContent).toBe('Pin');
+    expect(actions?.textContent).toBe('New order');
+  });
+
+  it('keeps a long summary on phones, clamped to two lines', () => {
+    render(<WorkspacePageHeader title="Pipeline" subtitle="Every role from saved to offer" />);
+    expect(screen.getByText('Every role from saved to offer').className).toContain('line-clamp-2');
+  });
+
+  it('drops the bar surface inside a page body', () => {
+    const { container } = render(
+      <WorkspacePageHeader variant="section" headingLevel={2} title="Candidates" />,
+    );
+    expect(container.querySelector('header')?.className).not.toContain('bg-panel');
+    expect(screen.getByRole('heading', { level: 2, name: 'Candidates' })).toBeTruthy();
+  });
+
+  it('goes back through a real link when the way back is another page', () => {
+    render(
+      <WorkspacePageHeader title="Articles admin" backHref="/admin" backLabel="Back to Admin" />,
+    );
+    expect(screen.getByRole('link', { name: 'Back to Admin' }).getAttribute('href')).toBe('/admin');
+  });
 });

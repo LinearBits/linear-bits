@@ -176,7 +176,8 @@ export function useCodeRunAccess(source = 'code-run'): CodeRunAccess {
   // decides whether a higher plan is left to offer.
   const paidMetered =
     !executionInactive && access.canMark && quota.ready && !quota.unlimited && quota.limit > 0;
-  const topTier = paidMetered && Boolean(quota.isPro);
+  // The server's own answer, so a billing outage never pitches Pro to a Pro member.
+  const topTier = Boolean(quota.isPro);
   const isExhausted = quota.ready && !quota.unlimited && quota.limit > 0 && quota.exhausted;
 
   // An allowance that could not be read is unknown, not spent: let the run go
@@ -228,7 +229,6 @@ export function useCodeRunAccess(source = 'code-run'): CodeRunAccess {
     access.canMark &&
     quota.ready &&
     Boolean(quota.debug && !quota.debug.unlimited && quota.debug.limit > 0);
-  const debugTopTier = paidDebugMetered && Boolean(quota.isPro);
   const isDebugExhausted = Boolean(
     quota.ready &&
     quota.debug &&
@@ -264,7 +264,7 @@ export function useCodeRunAccess(source = 'code-run'): CodeRunAccess {
     }
     if (debugExhausted && quota.debug) {
       track('run_quota_exhausted', { origin: analyticsOriginOf(source) });
-      if (!debugTopTier && premiumUpgrade) {
+      if (!topTier && premiumUpgrade) {
         premiumUpgrade.open({
           source: `${source}-debug-quota`,
           planId,
@@ -285,13 +285,13 @@ export function useCodeRunAccess(source = 'code-run'): CodeRunAccess {
     debugFeatureAllowed,
     debugPlan.minPlan,
     debugPlan.resolved,
-    debugTopTier,
     pending,
     planId,
     planName,
     premiumUpgrade,
     quota.debug,
     source,
+    topTier,
   ]);
 
   return {

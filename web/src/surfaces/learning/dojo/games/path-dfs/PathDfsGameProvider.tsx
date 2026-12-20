@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -56,8 +54,7 @@ export function PathDfsGameProvider({
   gameId = DELVE_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<DelveLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -65,14 +62,9 @@ export function PathDfsGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<DelveState>(levelId, () => createState(level));
@@ -81,11 +73,6 @@ export function PathDfsGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const label = useCallback((node: number) => delveLabel(level, node), [level]);
 
@@ -234,69 +221,48 @@ export function PathDfsGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case '1':
+      case '2':
+      case '3':
+      case '4':
+        step({ kind: 'go', slot: Number(key) });
+        break;
+      case 'e':
+      case 'Enter':
+      case ' ':
+        step({ kind: 'act' });
+        break;
+      case 'u':
+      case 'Backspace':
+        step({ kind: 'pop' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
+  const frame = top(state);
+  const here = frame ? frame.node : null;
+  const slot = nextOpenSlot(level, state);
 
-      let handled = true;
-      switch (key) {
-        case '1':
-        case '2':
-        case '3':
-        case '4':
-          step({ kind: 'go', slot: Number(key) });
-          break;
-        case 'e':
-        case 'Enter':
-        case ' ':
-          step({ kind: 'act' });
-          break;
-        case 'u':
-        case 'Backspace':
-          step({ kind: 'pop' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <PathDfsGame.Provider
+      value={{
+        ...shell,
+        state,
+        here,
+        atTarget: here !== null && isTarget(level, here),
+        nextSlot: slot === null ? null : slot + 1,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </PathDfsGame.Provider>
   );
-
-  const value = useMemo<PathDfsGameContextValue>(() => {
-    const frame = top(state);
-    const here = frame ? frame.node : null;
-    const slot = nextOpenSlot(level, state);
-
-    return {
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      here,
-      atTarget: here !== null && isTarget(level, here),
-      nextSlot: slot === null ? null : slot + 1,
-      resetLevel,
-      handleKey,
-    };
-  }, [shell, levelSet, gameId, level, state, resetLevel, handleKey]);
-
-  return <PathDfsGame.Provider value={value}>{children}</PathDfsGame.Provider>;
 }
 
 /** The buffer as labels, bottom to top — what the tray and the ledger print. */

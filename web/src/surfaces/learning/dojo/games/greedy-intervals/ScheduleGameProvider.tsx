@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -43,8 +41,7 @@ export function ScheduleGameProvider({
   gameId = SCHEDULE_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<ScheduleLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -53,12 +50,9 @@ export function ScheduleGameProvider({
     setMessage,
     setError,
     complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   // Level-scoped: a passive-effect reset left one render pairing the new
@@ -70,11 +64,6 @@ export function ScheduleGameProvider({
     resetShell();
     setBooked([]);
   }, [resetShell, setBooked]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const bookMeeting = useCallback(
     (index: number) => {
@@ -119,64 +108,38 @@ export function ScheduleGameProvider({
     [actions, booked, failAction, finishLevel, level, setActions, setError, setMessage, setBooked],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      let handled = true;
-      if (key >= '1' && key <= '9' && Number(key) <= level.meetings.length) {
-        bookMeeting(Number(key) - 1);
-      } else {
-        switch (key) {
-          case '?':
-            setHints((h) => !h);
-            break;
-          case 'r':
-          case 'Escape':
-            resetLevel();
-            break;
-          case '[':
-            stepLevel(-1);
-            break;
-          case ']':
-            stepLevel(1);
-            break;
-          default:
-            handled = false;
-        }
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    if (key >= '1' && key <= '9' && Number(key) <= level.meetings.length) {
+      bookMeeting(Number(key) - 1);
+    } else {
+      switch (key) {
+        case '?':
+          setHints((h) => !h);
+          break;
+        default:
+          return false;
       }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [
-      bookMeeting,
-      complete,
-      handleCompleteKey,
-      level.meetings.length,
-      resetLevel,
-      setShowIntro,
-      stepLevel,
-    ],
-  );
+    }
+    return true;
+  });
 
   const hintIndices = useMemo(
     () => (hints && !complete ? earliestEndCandidates(level, booked) : []),
     [booked, complete, hints, level],
   );
 
-  const value = useMemo<ScheduleGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      booked,
-      hintIndices,
-      hints,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, booked, hintIndices, hints, resetLevel, handleKey],
+  return (
+    <ScheduleGame.Provider
+      value={{
+        ...shell,
+        booked,
+        hintIndices,
+        hints,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </ScheduleGame.Provider>
   );
-
-  return <ScheduleGame.Provider value={value}>{children}</ScheduleGame.Provider>;
 }

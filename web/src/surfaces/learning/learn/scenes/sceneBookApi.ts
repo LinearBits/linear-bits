@@ -269,7 +269,7 @@ function normalizeEntry(value: unknown): SceneBookEntry | null {
     method: str(value.method),
     accent,
     ...(typeof value.platformDefaultSceneId === 'string' &&
-    /^[a-z0-9][a-z0-9-]{0,79}$/.test(value.platformDefaultSceneId)
+    /^[a-z0-9][a-z0-9-]{0,119}$/.test(value.platformDefaultSceneId)
       ? { platformDefaultSceneId: value.platformDefaultSceneId }
       : {}),
     requiredMotifIds: strList(value.requiredMotifIds) as SceneMotifId[],

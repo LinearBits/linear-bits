@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone, playDojoClick } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -59,8 +57,7 @@ export function SkylineGameProvider({
   gameId = MONO_STACK_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<SkylineLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -69,12 +66,9 @@ export function SkylineGameProvider({
     setMessage,
     setError,
     complete,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<SkylineState>(levelId, () => createState(level));
@@ -87,11 +81,6 @@ export function SkylineGameProvider({
     setState(createState(level));
     setSweeping(false);
   }, [level, resetShell, setState, setSweeping]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const heights = level.heights;
 
@@ -202,73 +191,40 @@ export function SkylineGameProvider({
     setSweeping,
   ]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // The sweep is automatic: swallow the move keys so nothing misfires.
+    if (sweeping) return key === 'p' || key === 'Enter' || key === ' ';
 
-      if (sweeping) {
-        if (key === 'r' || key === 'Escape') {
-          resetLevel();
-          return true;
-        }
-        // The sweep is automatic — swallow game keys so nothing misfires.
-        return key === 'p' || key === 'Enter' || key === ' ';
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'p':
-          popTop();
-          break;
-        case 'Enter':
-        case ' ':
-          pushIncoming();
-          break;
-        case 'r':
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [
-      complete,
-      handleCompleteKey,
-      popTop,
-      pushIncoming,
-      resetLevel,
-      setShowIntro,
-      stepLevel,
-      sweeping,
-    ],
-  );
+    switch (key) {
+      case 'p':
+        popTop();
+        break;
+      case 'Enter':
+      case ' ':
+        pushIncoming();
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   const mustPopNow = mustPop(state);
   const canPushNow = canPush(state);
 
-  const value = useMemo<SkylineGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      sweeping,
-      canPushNow,
-      mustPopNow,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, sweeping, canPushNow, mustPopNow, resetLevel, handleKey],
+  return (
+    <SkylineGame.Provider
+      value={{
+        ...shell,
+        state,
+        sweeping,
+        canPushNow,
+        mustPopNow,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </SkylineGame.Provider>
   );
-
-  return <SkylineGame.Provider value={value}>{children}</SkylineGame.Provider>;
 }

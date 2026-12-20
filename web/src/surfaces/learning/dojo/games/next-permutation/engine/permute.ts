@@ -38,11 +38,7 @@ export interface PermuteState {
 }
 
 export type PermuteMove =
-  | { kind: 'step' }
-  | { kind: 'pin' }
-  | { kind: 'exchange' }
-  | { kind: 'swap' }
-  | { kind: 'seal' };
+  { kind: 'step' } | { kind: 'pin' } | { kind: 'exchange' } | { kind: 'swap' } | { kind: 'seal' };
 
 type PermuteMoveError =
   | 'done'

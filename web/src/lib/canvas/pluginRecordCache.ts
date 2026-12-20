@@ -41,8 +41,7 @@ export function clearPluginFrameCache(): void {
 function trimCachedBytes(): void {
   while (totalCachedBytes > MAX_CACHED_FRAME_BYTES) {
     const oldest = caches.entries().next().value as
-      | [ProblemPlugin<any, any>, PluginFrameCache]
-      | undefined;
+      [ProblemPlugin<any, any>, PluginFrameCache] | undefined;
     if (!oldest) break;
     const [plugin, cache] = oldest;
     const sample = cache.bySampleId.entries().next().value as [string, CachedRecording] | undefined;

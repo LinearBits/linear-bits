@@ -136,7 +136,7 @@ describe('PracticeLockedNotice asks in the product order', () => {
     expect(screen.getByText('Run starts with a free account')).toBeTruthy();
     expect(
       screen.getByText(
-        'Every problem, reference solution, Doodle, and Memory Room is free with an account, and Easy problems open without signing in. A free account also keeps your bookmarks and tags.',
+        'Every problem, Python reference solution, Doodle, and Memory Room is free with an account, and Easy problems open without signing in. A free account also keeps your bookmarks and tags.',
       ),
     ).toBeTruthy();
     expect(screen.queryByTestId('pro-tease-highlights')).toBeNull();

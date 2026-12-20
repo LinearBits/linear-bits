@@ -56,17 +56,10 @@ export interface TurnstileState {
 }
 
 export type TurnstileMove =
-  | { kind: 'forward' }
-  | { kind: 'blocked' }
-  | { kind: 'digit'; digit: number };
+  { kind: 'forward' } | { kind: 'blocked' } | { kind: 'digit'; digit: number };
 
 type TurnstileMoveError =
-  | 'done'
-  | 'noGate'
-  | 'gateOpen'
-  | 'notCounting'
-  | 'notResolving'
-  | 'wrongDigit';
+  'done' | 'noGate' | 'gateOpen' | 'notCounting' | 'notResolving' | 'wrongDigit';
 
 export type TurnstileMoveResult =
   | {

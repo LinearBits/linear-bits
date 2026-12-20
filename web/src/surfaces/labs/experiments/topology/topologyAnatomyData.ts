@@ -1,9 +1,5 @@
 export type TopologyChapterId =
-  | 'primitives'
-  | 'neighborhoods'
-  | 'structures'
-  | 'components'
-  | 'systems';
+  'primitives' | 'neighborhoods' | 'structures' | 'components' | 'systems';
 
 export type TopologyAccent = 'blue' | 'violet' | 'mint' | 'amber' | 'pink';
 

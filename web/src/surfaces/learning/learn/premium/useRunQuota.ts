@@ -42,6 +42,8 @@ export interface RunQuotaView {
   };
   /** The server offers this Free member an AI coach taster with replies left. */
   aiAllowed: boolean;
+  /** The plan includes AI replies and this period's are used up: wait, not upgrade. */
+  aiSpent?: { resetsAt: Date | null };
   /**
    * The viewer already holds the top run allowance on sale, so a spent
    * allowance is a limit notice, not an upgrade pitch. Read from the server's
@@ -170,6 +172,11 @@ export function useRunQuota(): RunQuotaView {
           };
         })()
       : undefined;
+    const aiRefill = state.ai?.resets_at ? new Date(state.ai.resets_at) : null;
+    const aiSpent =
+      state.ai && !state.ai.unlimited && (state.ai.limit ?? 0) > 0 && state.ai_allowed !== true
+        ? { resetsAt: aiRefill && !Number.isNaN(aiRefill.getTime()) ? aiRefill : null }
+        : undefined;
     if (state.unlimited) {
       return {
         ...base,
@@ -178,6 +185,7 @@ export function useRunQuota(): RunQuotaView {
         debugAllowed: state.debug_allowed,
         ...(debug ? { debug } : {}),
         aiAllowed: state.ai_allowed === true,
+        ...(aiSpent ? { aiSpent } : {}),
         loading: false,
         ready: true,
         // Unmetered says nothing about the debug meter, which still upsells Free.
@@ -199,6 +207,7 @@ export function useRunQuota(): RunQuotaView {
       debugAllowed: state.debug_allowed === true,
       ...(debug ? { debug } : {}),
       aiAllowed: state.ai_allowed === true,
+      ...(aiSpent ? { aiSpent } : {}),
       errored: false,
       loading: false,
       ready: true,

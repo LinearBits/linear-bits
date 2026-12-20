@@ -169,6 +169,23 @@ vi.mock('./PlansHub', () => ({
     </div>
   ),
 }));
+vi.mock('./companyLoops/CompanyLoopRouteHost', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./companyLoops/CompanyLoopRouteHost')>()),
+  CompanyLoopRouteHost: ({
+    route,
+    onUseTemplate,
+  }: {
+    route: { companyId: string };
+    onUseTemplate: (template: typeof curatedTemplate) => void;
+  }) => (
+    <div data-testid="company-loop">
+      {route.companyId}
+      <button type="button" onClick={() => onUseTemplate(curatedTemplate)}>
+        Start Coding Plan
+      </button>
+    </div>
+  ),
+}));
 vi.mock('./PlanStudyTools', () => ({
   PlanStudyTools: ({ loading, plans }: { loading: boolean; plans: { id: string }[] }) => (
     <>
@@ -314,6 +331,20 @@ describe('PlansSurface', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start saved session' }));
     await waitFor(() => expect(plansAccess.prompt).toHaveBeenCalledTimes(4));
     expect(navApi.openProblem).not.toHaveBeenCalled();
+  });
+
+  it('prompts from an open Junior playbook without leaving it when plans is locked', async () => {
+    plansAccess.open = false;
+    plansAccess.locked = true;
+    window.history.replaceState(null, '', '/learn/plans?company=google');
+    await renderSurface();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start Coding Plan' }));
+
+    expect(plansAccess.prompt).toHaveBeenCalledTimes(1);
+    expect(planApi.repo.create).not.toHaveBeenCalled();
+    expect(screen.getByTestId('company-loop').textContent).toContain('google');
+    expect(window.location.search).toContain('company=google');
   });
 
   it('closes the active plan when the hub deletes it', async () => {

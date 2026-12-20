@@ -113,6 +113,15 @@ vi.mock('@/hooks/useEntitlements', () => ({
   }),
 }));
 
+const billing = vi.hoisted(() => ({
+  value: null as { me: object | null; meError: boolean; refresh: () => Promise<boolean> } | null,
+}));
+
+vi.mock('@linearbits/shared/billing/EntitlementsProvider', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@linearbits/shared/billing/EntitlementsProvider')>()),
+  useOptionalEntitlements: () => billing.value,
+}));
+
 vi.mock('./data/prepPlansApi', () => ({
   listPrepPlans: vi.fn(async () => ({ ok: true, status: 200, data: [] })),
   createPrepPlan: vi.fn(),
@@ -170,6 +179,7 @@ describe('PlanContext', () => {
     mockAuth.isAnonymous = false;
     mockAuth.userId = 'user-1';
     mockCan.mockReturnValue(true);
+    billing.value = null;
     projectionState.freeSet = {
       enabled: true,
       itemIds: ['two-sum', 'lru-cache'],
@@ -1795,6 +1805,44 @@ describe('PlanContext', () => {
     expect(result.current.repo.kind).toBe('guest');
     expect(result.current.activePlan).toBeNull();
     expect(result.current.itemIds).toEqual([]);
+  });
+
+  it('keeps the confirmed account plans when a later billing read fails', async () => {
+    const refresh = vi.fn(async () => false);
+    billing.value = { me: {}, meError: false, refresh };
+    const { result, rerender } = renderHook(() => usePlan(), { wrapper });
+    const confirmed = result.current.repo;
+    await act(async () => {
+      await result.current.loadPlan('plan-1');
+    });
+
+    billing.value = { me: null, meError: true, refresh };
+    mockCan.mockReturnValue(false);
+    await act(async () => rerender());
+
+    expect(result.current.repo).toBe(confirmed);
+    expect(result.current.activePlan?.id).toBe('plan-1');
+  });
+
+  it('refuses to list device plans as the account’s until billing answers, then retries', async () => {
+    createGuestPrepPlan('Device plan', ['two-sum'], {
+      origin: 'template',
+      sourceTemplateId: 'device-plan',
+    });
+    const refresh = vi.fn(async () => true);
+    billing.value = { me: null, meError: true, refresh };
+    mockCan.mockReturnValue(false);
+    const { result, rerender } = renderHook(() => usePlan(), { wrapper });
+
+    await expect(result.current.repo.summaries()).rejects.toThrow("Couldn't confirm your plan");
+    await expect(result.current.repo.summaries()).rejects.toThrow("Couldn't confirm your plan");
+    expect(refresh).toHaveBeenCalled();
+
+    billing.value = { me: {}, meError: false, refresh };
+    mockCan.mockReturnValue(true);
+    await act(async () => rerender());
+    expect(result.current.repo.kind).toBe('cloud');
+    await expect(result.current.repo.summaries()).resolves.toEqual([]);
   });
 
   it('keeps signed-out completion on this device even with dev unlock', async () => {

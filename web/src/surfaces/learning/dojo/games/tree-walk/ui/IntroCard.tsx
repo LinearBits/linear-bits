@@ -13,5 +13,5 @@ export function IntroCard() {
   const game = useCanopyGame();
   const { level } = game;
 
-  return <DojoGameIntro game={game} keys={KEY_LEGEND} detail={ORDER_LABEL[level.order]} />;
+  return <DojoGameIntro game={game} detail={ORDER_LABEL[level.order]} />;
 }

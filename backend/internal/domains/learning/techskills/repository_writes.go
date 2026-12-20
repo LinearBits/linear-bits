@@ -22,16 +22,16 @@ var (
 
 // SkillInput is the admin write payload for a skill.
 type SkillInput struct {
-	ID                  string            `json:"id"`
-	Name                string            `json:"name"`
-	LexiconName         string            `json:"lexiconName"`
-	Kind                string            `json:"kind"`
-	CategoryIDs         []string          `json:"categoryIds"`
-	Aliases             []string          `json:"aliases"`
-	Summary             string            `json:"summary"`
-	Description         string            `json:"description"`
-	WhenToUse           []string          `json:"whenToUse"`
-	WhenNot             []string          `json:"whenNot"`
+	ID                  string                     `json:"id"`
+	Name                string                     `json:"name"`
+	LexiconName         string                     `json:"lexiconName"`
+	Kind                string                     `json:"kind"`
+	CategoryIDs         []string                   `json:"categoryIds"`
+	Aliases             []string                   `json:"aliases"`
+	Summary             string                     `json:"summary"`
+	Description         string                     `json:"description"`
+	WhenToUse           []string                   `json:"whenToUse"`
+	WhenNot             []string                   `json:"whenNot"`
 	Pitfalls            []Pitfall                  `json:"pitfalls"`
 	InterviewAngles     []InterviewAngle           `json:"interviewAngles"`
 	InterviewQuestions  []CuratedInterviewQuestion `json:"interviewQuestions"`
@@ -45,9 +45,9 @@ type SkillInput struct {
 	IncidentPlaybooks   []IncidentPlaybook         `json:"incidentPlaybooks"`
 	CourseLinks         []CourseBridge             `json:"courseLinks"`
 	Related             []Relation                 `json:"related"`
-	Icon                string            `json:"icon"`
-	SortOrder           *int              `json:"sortOrder"`
-	Metadata            json.RawMessage   `json:"metadata"`
+	Icon                string                     `json:"icon"`
+	SortOrder           *int                       `json:"sortOrder"`
+	Metadata            json.RawMessage            `json:"metadata"`
 }
 
 // CategoryInput is the admin write payload for a category.
@@ -276,7 +276,7 @@ func prepareSkill(in SkillInput) (preparedSkill, error) {
 		out.scaleProfileArg = string(b)
 	}
 	if in.IncidentPlaybooks != nil {
-		b, err := json.Marshal(in.IncidentPlaybooks)
+		b, err := json.Marshal(storedIncidents(in.IncidentPlaybooks))
 		if err != nil {
 			return preparedSkill{}, err
 		}

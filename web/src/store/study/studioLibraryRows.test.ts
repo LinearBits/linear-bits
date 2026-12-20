@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '@/content/catalog';
+import { companyAskedRank } from '@/content/companyFrequency';
 import { setLiveTaxonomy } from '@/content/taxonomyLive';
 import type { Item } from '@/content/types';
 
@@ -674,5 +675,35 @@ describe('pickLibraryItem', () => {
 
   it('returns null for an empty list', () => {
     expect(pickLibraryItem([], { isSolved: () => false })).toBeNull();
+  });
+});
+
+describe('most asked order', () => {
+  it('uses the exact Pro scores when they are loaded and sinks unreported rows', () => {
+    const catalog = buildCatalog([]);
+    const item = (id: string) => ({ id, title: id, kind: 'problem' }) as Item;
+    const items = [item('unreported'), item('two-sum-sorted')];
+    const order = (context = {}) =>
+      sortLibraryItems(items, catalog, 'asked', 'asc', context).map((row) => row.id);
+    expect(order()).toEqual(['two-sum-sorted', 'unreported']);
+
+    const score = (value: number) => ({
+      available: true,
+      maxCompanies: 14,
+      aliases: {},
+      items: {
+        'two-sum-sorted': {
+          companyCount: 1,
+          score: value,
+          tier: 'low' as const,
+          reportCount: 0,
+          recency: 'classic' as const,
+          reports: [],
+        },
+      },
+    });
+    expect(companyAskedRank('two-sum-sorted', undefined)).toBe(601);
+    expect(companyAskedRank('two-sum-sorted', score(80))).toBe(8001);
+    expect(companyAskedRank('two-sum-sorted', { ...score(80), available: false })).toBe(601);
   });
 });

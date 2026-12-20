@@ -27,12 +27,16 @@ const SHOWCASE_FEATURES = [
   'code_execution',
   'ai_coach',
   'post_solve_tools',
+  'extra_solutions',
+  'games',
+  'plans',
+  'timed_assessments',
+  'printable_packs',
   'company_loops',
   'depth_rooms',
   'auto_apply',
   'priority_support',
   'premium_content',
-  'extra_solutions',
   'problem_scenes',
 ];
 
@@ -76,8 +80,6 @@ function buildPillars(plans: Parameters<typeof resolvePlanAllowance>[0], paidId:
   const paidBookingLinks = allow(paidId, 'booking_links');
   const freeFreezes = allow('free', 'streak_freezes');
   const paidFreezes = allow(paidId, 'streak_freezes');
-  const freeSearches = allow('free', 'saved_searches');
-  const paidSearches = allow(paidId, 'saved_searches');
   const paidCerts = allow(paidId, 'certificate_claims');
   const hostedDrafts = allow(paidId, 'hosted_resume_drafts');
   const freeFreezeNote =
@@ -99,9 +101,6 @@ function buildPillars(plans: Parameters<typeof resolvePlanAllowance>[0], paidId:
   const proCareerParts = [
     'Mid & Senior company interview loops, Depth Rooms',
     'Managed AI Apply',
-    ...(paidSearches && paidSearches.limit > 0
-      ? [`up to ${countLabel(paidSearches.limit, 'saved search', 'saved searches')}`]
-      : []),
     ...(hostedDrafts && hostedDrafts.limit !== 0 ? ['hosted résumé drafts (pilot)'] : []),
     ...(paidCerts && (paidCerts.limit === -1 || paidCerts.limit > 0)
       ? [
@@ -134,7 +133,7 @@ function buildPillars(plans: Parameters<typeof resolvePlanAllowance>[0], paidId:
       id: 'coach',
       label: 'AI Coach & Go further',
       icon: Wand2,
-      free: 'Every authored hint, lesson, and reference solution, the post-solve review checklist, local fallback coaching, and bring-your-own AI key (BYOK).',
+      free: 'Every authored hint, lesson, and Python reference solution, the post-solve review checklist, local fallback coaching, and bring-your-own AI key (BYOK).',
       pro: `${sentence(
         ai && ai.limit !== 0
           ? describeAllowance(ai, ['AI Coach request', 'AI Coach requests'])
@@ -154,11 +153,7 @@ function buildPillars(plans: Parameters<typeof resolvePlanAllowance>[0], paidId:
       id: 'career',
       label: 'Mastery, Jobs & credentials',
       icon: Briefcase,
-      free: `Junior company loops, basic company counts, regular Memory Rooms, job search${
-        freeSearches && freeSearches.limit > 0
-          ? `, ${countLabel(freeSearches.limit, 'saved search', 'saved searches')}`
-          : ''
-      }, the manual Apply Kit, and application tracking.`,
+      free: 'Junior company loops, basic company counts, regular Memory Rooms, job search, the manual Apply Kit, and application tracking.',
       pro: `${proCareerParts.join(', ')}.`,
     },
   ];

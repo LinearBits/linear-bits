@@ -88,7 +88,6 @@
 .mask-board__lamp--lit {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 30%, var(--surface-2));
-  box-shadow: 0 0 0.625rem color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* The dial a membership test is asking about. */

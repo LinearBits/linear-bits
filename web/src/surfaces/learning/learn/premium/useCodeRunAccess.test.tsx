@@ -251,6 +251,14 @@ describe('useCodeRunAccess', () => {
     expect(track).toHaveBeenCalledWith('run_quota_exhausted', { origin: 'other' });
   });
 
+  it('never pitches Pro to a Pro member whose entitlements could not be read', () => {
+    quota.current = quotaView({ isPro: true, limit: 500, remaining: 0, exhausted: true });
+    const { result } = renderHook(() => useCodeRunAccess('test'));
+
+    expect(result.current.requestRun()).toBe(false);
+    expect(upgrade.open).not.toHaveBeenCalled();
+  });
+
   it('turns the Debug click into a refill-aware debug-trace upgrade prompt once the Free debug taster is spent', () => {
     const resetsAt = new Date(Date.now() + 3 * 3600_000);
     quota.current = quotaView({

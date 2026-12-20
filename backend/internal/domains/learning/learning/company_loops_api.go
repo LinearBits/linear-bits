@@ -3,6 +3,7 @@ package learning
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -198,8 +199,16 @@ func (h *Handler) handleGetCompanyLoops(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	viewer := h.optionalViewer(r)
-	hasPro := h.viewerHasCompanyLoops(r.Context(), viewer)
-	canReadSaved := h.viewerHasPersonalization(r.Context(), viewer)
+	hasPro, code, msg := h.viewerHasCompanyLoops(r.Context(), viewer)
+	if code != 0 {
+		httputil.WriteErr(w, code, msg)
+		return
+	}
+	canReadSaved, code, msg := h.viewerHasPersonalization(r.Context(), viewer)
+	if code != 0 {
+		httputil.WriteErr(w, code, msg)
+		return
+	}
 
 	progress := map[string]CompanyLoopProgressDTO{}
 	if viewer != nil && canReadSaved {
@@ -220,6 +229,21 @@ func (h *Handler) handleGetCompanyLoops(w http.ResponseWriter, r *http.Request) 
 		Progress:    progress,
 		HasProLoops: hasPro,
 	})
+}
+
+// keepHiddenLoopProgress adds the mid and senior level and rounds stored for a
+// company to a save from a viewer who can only see the junior ones.
+func keepHiddenLoopProgress(stored CompanyLoopProgressDTO, roundLevels map[string]string, level string, rounds []string) (string, []string) {
+	kept := slices.Clone(rounds)
+	for _, id := range stored.CompletedRoundIDs {
+		if isProCompanyLoopLevel(roundLevels[id]) && !slices.Contains(kept, id) {
+			kept = append(kept, id)
+		}
+	}
+	if isProCompanyLoopLevel(stored.TargetLevel) {
+		level = stored.TargetLevel
+	}
+	return level, kept
 }
 
 func (h *Handler) handlePutCompanyLoopProgress(w http.ResponseWriter, r *http.Request) {
@@ -268,7 +292,11 @@ func (h *Handler) handlePutCompanyLoopProgress(w http.ResponseWriter, r *http.Re
 		httputil.WriteErr(w, http.StatusNotFound, "company playbook not found")
 		return
 	}
-	hasPro := h.viewerHasCompanyLoops(r.Context(), viewer)
+	hasPro, code, msg := h.viewerHasCompanyLoops(r.Context(), viewer)
+	if code != 0 {
+		httputil.WriteErr(w, code, msg)
+		return
+	}
 	if isProCompanyLoopLevel(body.TargetLevel) && !hasPro {
 		httputil.WriteErr(w, http.StatusForbidden, "pro required for mid and senior company loop playbooks")
 		return
@@ -296,6 +324,17 @@ func (h *Handler) handlePutCompanyLoopProgress(w http.ResponseWriter, r *http.Re
 		seen[roundID] = struct{}{}
 		cleanRounds = append(cleanRounds, roundID)
 	}
+	visibleLevel, visibleRounds := body.TargetLevel, cleanRounds
+	if !hasPro {
+		// This viewer was never shown their saved mid and senior work, so a save
+		// that leaves it out must not erase it.
+		stored, err := store.ListCompanyLoopProgress(r.Context(), viewer.ID)
+		if err != nil {
+			h.writeErr(w, r, err, http.StatusServiceUnavailable, "company loop progress unavailable")
+			return
+		}
+		body.TargetLevel, cleanRounds = keepHiddenLoopProgress(stored[companyID], roundLevels, body.TargetLevel, cleanRounds)
+	}
 	saved, err := store.UpsertCompanyLoopProgress(r.Context(), viewer.ID, CompanyLoopProgressDTO{
 		CompanyID:         companyID,
 		TargetLevel:       body.TargetLevel,
@@ -306,5 +345,6 @@ func (h *Handler) handlePutCompanyLoopProgress(w http.ResponseWriter, r *http.Re
 		h.writeErr(w, r, err, http.StatusInternalServerError, "company loop progress save failed")
 		return
 	}
+	saved.TargetLevel, saved.CompletedRoundIDs = visibleLevel, visibleRounds
 	httputil.WriteJSON(w, http.StatusOK, CompanyLoopProgressResponse{Progress: saved})
 }

@@ -204,7 +204,9 @@ describe('SidebarTooltip', () => {
           enabled={collapsed}
           expandedDelayMs={1000}
         >
-          <button type="button">Home</button>
+          <button type="button" tabIndex={0}>
+            Home
+          </button>
         </SidebarTooltip>
       );
     }
@@ -234,7 +236,9 @@ describe('SidebarTooltip', () => {
         enabled={false}
         expandedDelayMs={1000}
       >
-        <button type="button">Home</button>
+        <button type="button" tabIndex={0}>
+          Home
+        </button>
       </SidebarTooltip>,
     );
     const button = screen.getByRole('button', { name: 'Home' });

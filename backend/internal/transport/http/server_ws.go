@@ -77,6 +77,8 @@ func wsHandlerWithSession(
 		admissionCtx, cancelAdmission := context.WithTimeout(r.Context(), wsAdmissionTimeout)
 		defer cancelAdmission()
 		serve := func(w http.ResponseWriter, r *http.Request) {
+			// Derived from admissionCtx, and the only context the session is in.
+			admissionCtx := r.Context()
 			name := sanitizeName(r.URL.Query().Get("name"))
 			// A caller without a session still uses a client-minted reconnect token,
 			// namespaced (hub.GuestPID) so it can never equal a signed-in player's seat
@@ -189,11 +191,12 @@ func wsHandlerWithSession(
 			hub.Serve(h, conn, code, name, pid, opts)
 			slog.Info("room disconnected", "request_id", r.Header.Get("X-Request-ID"))
 		}
+		admitted := r.WithContext(admissionCtx)
 		if withSession != nil {
-			withSession(http.HandlerFunc(serve)).ServeHTTP(w, r.WithContext(admissionCtx))
+			withSession(http.HandlerFunc(serve)).ServeHTTP(w, admitted)
 			return
 		}
-		serve(w, r)
+		serve(w, admitted)
 	}
 }
 

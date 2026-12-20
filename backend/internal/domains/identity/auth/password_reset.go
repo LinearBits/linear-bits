@@ -282,7 +282,7 @@ func welcomeNotificationData(displayName string) mail.NotificationData {
 		Hero:      mail.HeroWelcome,
 		Message:   msg,
 		Highlights: []string{
-			"**Every problem, lesson, and solution is free**, and your work saves in your browser as you go.",
+			"**Every problem, lesson, and Python solution is free**, and your work saves in your browser as you go.",
 			"**Every account can run code on the hosted runner a few times a day**, plus run JavaScript right in the browser with zero setup.",
 			"**Pro saves your progress to your account** on every device, raises the hosted run limit, and adds debug traces, AI coaching, and solution reviews.",
 		},

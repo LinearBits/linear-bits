@@ -22,7 +22,8 @@ vi.mock('@/store/persistence/progress', () => ({
 vi.mock('@/surfaces/learning/learn/ai/useAiCoachAvailable', () => ({
   useAiCoachAvailable: () => mocks.aiAvailable,
 }));
-vi.mock('@/surfaces/learning/learn/premium/useRunQuota', () => ({
+vi.mock('@/surfaces/learning/learn/premium/useRunQuota', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/surfaces/learning/learn/premium/useRunQuota')>()),
   useRunQuota: () => ({ loading: false, errored: false, aiAllowed: false, refresh: vi.fn() }),
 }));
 vi.mock('@/surfaces/learning/learn/review', () => ({

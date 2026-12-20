@@ -1,8 +1,7 @@
 /*
  * Shared dojo chrome: what a dojo surface needs before it knows which game it
  * is opening — the Vim Dojo primitives every board reuses, the Dojo Hub, the
- * Dojo Frame and its levels sidebar, GridBoard cells, the Dojo stage and its
- * command deck, the dialog host, and the design-system polish pass.
+ * dialog host, GridBoard cells, and the board card every game sits in.
  *
  * Loaded by DojoHubPage and DojoDialogHost, the two hosts every dojo surface
  * goes through, exactly as the sheet this was split out of was.
@@ -15,31 +14,6 @@
  * fails the build if one appears, because a board element styled from here is
  * weight every other game pays for.
  */
-
-/* Excalifont (SIL OFL 1.1) — the handwritten face for the level scribble.
-   Same descriptors as the notebook skin; browsers dedupe identical @font-face. */
-@font-face {
-  font-family: 'Excalifont';
-  src: url('/assets/fonts/excalifont/excalifont-latin.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range:
-    U+20-7e, U+a0-a3, U+a5-a6, U+a8-ab, U+ad-b1, U+b4, U+b6-b8, U+ba-ff, U+131, U+152-153, U+2bc,
-    U+2c6, U+2da, U+2dc, U+304, U+308, U+2013-2014, U+2018-201a, U+201c-201e, U+2020, U+2022,
-    U+2024-2026, U+2030, U+2039-203a, U+20ac, U+2122, U+2212;
-}
-
-@font-face {
-  font-family: 'Excalifont';
-  src: url('/assets/fonts/excalifont/excalifont-latin-ext.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range:
-    U+100-130, U+132-137, U+139-149, U+14c-151, U+154-17e, U+192, U+1fc-1ff, U+218-21b, U+237,
-    U+1e80-1e85, U+1ef2-1ef3, U+2113;
-}
 
 /*
  * The legacy aliases this stylesheet leans on (66 rules use `var(--panel)`,
@@ -63,22 +37,12 @@
   --panel2: var(--surface-2);
 }
 
-/*
- * One geometry and one type ladder for the whole game surface. The two rails
- * (levels on the left, keys on the right) share a width so the stage sits on
- * the centre line, and every chrome label reads off the same five sizes.
- */
-.dojo-dialog,
-.dojo-frame {
-  --dojo-rail-w: 16rem;
-  --dojo-gutter: 0.75rem;
-  --dojo-rail-pad: 0.85rem;
+/* One type ladder for the whole game surface. */
+.dojo-dialog {
   --dojo-fs-title: 1.0625rem;
-  --dojo-fs-lead: 1rem;
   --dojo-fs-body: 0.9375rem;
   --dojo-fs-meta: 0.8125rem;
-  --dojo-fs-eyebrow: 0.75rem;
-  /* Accent-coloured ink for tinted chips and callouts. The frame pins
+  /* Accent-coloured ink for tinted chips and callouts. The arena pins
      `--accent-contrast` to white for fills, so tinted text needs its own tone. */
   --dojo-accent-ink: color-mix(in srgb, var(--dojo-c1) 36%, var(--ink));
 }
@@ -86,31 +50,7 @@
 /* ── Vim Dojo ─────────────────────────────────────────────────────────── */
 
 .vim-dojo-page {
-  background:
-    radial-gradient(
-      circle at 18% 12%,
-      color-mix(in srgb, var(--accent) 10%, transparent) 0,
-      transparent 34%
-    ),
-    radial-gradient(
-      circle at 82% 82%,
-      color-mix(in srgb, var(--good) 8%, transparent) 0,
-      transparent 32%
-    ),
-    linear-gradient(145deg, color-mix(in srgb, var(--bg) 96%, var(--accent) 4%), var(--bg));
-}
-
-.vim-dojo-page::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.14;
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--edge) 28%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--edge) 28%, transparent) 1px, transparent 1px);
-  background-size: 26px 26px;
-  mask-image: radial-gradient(circle at 50% 48%, black, transparent 72%);
+  background: var(--bg);
 }
 
 .vim-maze-board {
@@ -127,14 +67,11 @@
 }
 
 .vim-maze-cell.blocked {
-  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 :root.dark .vim-maze-cell.blocked {
   border-color: color-mix(in srgb, var(--team1-stroke) 30%, var(--border-strong));
-  box-shadow:
-    inset 0 1px 3px color-mix(in srgb, #000 30%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--team1-stroke) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team1-stroke) 12%, transparent);
 }
 
 .vim-maze-board--complete {
@@ -171,22 +108,6 @@
   }
 }
 
-/* Last-key change in the control dock: grow, then settle smaller. */
-@keyframes dojoLiveKeyPulse {
-  0% {
-    transform: scale(0.78);
-  }
-  38% {
-    transform: scale(1.36);
-  }
-  68% {
-    transform: scale(0.9);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
 /* Shared live keyboard feedback — compact in game docks, cinematic in Vim. */
 .dojo-key-feedback {
   display: inline-flex;
@@ -210,11 +131,9 @@
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--edge) 76%, var(--dojo-c1) 24%);
   border-radius: 0.45rem;
-  background: linear-gradient(180deg, var(--surface), var(--panel2));
+  background: var(--surface);
   padding: 0 0.4rem;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 65%, transparent),
-    0 1px 0 color-mix(in srgb, var(--edge) 70%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--edge) 70%, transparent);
   color: var(--ink);
   font-family: var(--mono);
   font-size: var(--dojo-fs-meta, 0.8125rem);
@@ -228,11 +147,7 @@
 
 .dojo-key-feedback__combo--current .dojo-key-feedback__cap {
   border-color: color-mix(in srgb, var(--hud-tone, var(--dojo-c1)) 52%, var(--edge));
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--hud-tone, var(--dojo-c1)) 13%, var(--surface)),
-    color-mix(in srgb, var(--hud-tone, var(--dojo-c1)) 6%, var(--panel2))
-  );
+  background: color-mix(in srgb, var(--hud-tone, var(--dojo-c1)) 13%, var(--surface));
   color: color-mix(in srgb, var(--hud-tone, var(--dojo-c1)) 78%, var(--ink));
 }
 
@@ -243,10 +158,7 @@
 
 .dojo-key-feedback__combo--pressed .dojo-key-feedback__cap {
   animation: vimKeyPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 60%, transparent),
-    0 0 0 2px color-mix(in srgb, var(--hud-tone, var(--dojo-c1)) 18%, transparent),
-    0 5px 14px color-mix(in srgb, var(--hud-tone, var(--dojo-c1)) 20%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hud-tone, var(--dojo-c1)) 18%, transparent);
 }
 
 .dojo-key-feedback__combo--ok {
@@ -298,11 +210,7 @@
 .vim-progress-bar__fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    var(--good),
-    color-mix(in srgb, var(--good) 55%, var(--accent))
-  );
+  background: var(--good);
   transition: width 0.3s ease;
 }
 
@@ -349,10 +257,7 @@
 }
 
 .vim-btn:focus-visible,
-.dojo-dialog__close:focus-visible,
-.dojo-frame__levels-close:focus-visible,
-.dojo-frame__levels-tab:focus-visible,
-.dojo-chrome-popover__close:focus-visible {
+.dojo-dialog__close:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
   outline-offset: 2px;
 }
@@ -366,7 +271,6 @@
   place-items: center;
   padding: 1rem;
   background: color-mix(in srgb, var(--bg) 52%, transparent);
-  backdrop-filter: blur(5px);
   animation: vimOverlayIn 0.22s ease both;
 }
 
@@ -376,13 +280,7 @@
   overflow-y: auto;
   border-radius: calc(var(--radius) + 6px);
   border: 1px solid color-mix(in srgb, var(--edge) 62%, var(--accent) 38%);
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--accent) 9%, transparent) 0,
-      transparent 42%
-    ),
-    var(--panel);
+  background: var(--panel);
   box-shadow: var(--vim-elev-shadow, var(--node-shadow));
   /* No blur of its own: it sits on .vim-overlay, which already blurs the stage,
      and a nested backdrop-filter is a second full render pass. */
@@ -410,17 +308,6 @@
   gap: 0.3rem;
   padding: 0;
   text-align: start;
-}
-
-/* Keep the first column clear of the collapsed levels tab. */
-.dojo-frame--levels-collapsed .dojo-play-brief {
-  padding-inline-start: 2.75rem;
-}
-
-@media (max-width: 640px) {
-  .dojo-frame--levels-collapsed .dojo-play-brief {
-    padding-inline-start: 3rem;
-  }
 }
 
 .dojo-play-brief__cols {
@@ -565,31 +452,15 @@
   margin: 0;
   min-width: 0;
   padding: 0;
-  color: var(--dojo-scribble-ink, light-dark(#246832, #9ed48a));
+  color: var(--ink2);
   text-align: start;
-}
-
-.dojo-scribble[data-ink='green'] {
-  --dojo-scribble-ink: light-dark(#246832, #9ed48a);
-}
-
-.dojo-scribble[data-ink='blue'] {
-  --dojo-scribble-ink: light-dark(#1f4f96, #a8c8f5);
-}
-
-.dojo-scribble[data-ink='pink'] {
-  --dojo-scribble-ink: light-dark(#9a2f64, #f3b0cc);
-}
-
-.dojo-scribble[data-ink='purple'] {
-  --dojo-scribble-ink: light-dark(#5a3d86, #d0b6ef);
 }
 
 .dojo-scribble__line {
   position: relative;
   display: block;
   overflow-wrap: anywhere;
-  color: var(--dojo-scribble-ink, var(--ink));
+  color: var(--ink2);
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -615,11 +486,6 @@
   line-height: 1.45;
 }
 
-.dojo-stage__top:has(.dojo-play-brief__lesson[open]) {
-  z-index: 2;
-  overflow: visible;
-}
-
 .dojo-play-brief__lesson summary {
   width: fit-content;
   margin-inline: 0;
@@ -640,7 +506,6 @@
   border: 1px solid var(--edge);
   border-radius: 0.75rem;
   background: var(--panel2);
-  box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--ink) 12%, transparent);
   text-align: left;
   white-space: pre-line;
 }
@@ -703,6 +568,8 @@
 }
 
 .vim-stars--lg {
+  display: flex;
+  justify-content: center;
   gap: 0.375rem;
 }
 
@@ -716,7 +583,6 @@
 .vim-stars .vim-star--filled {
   color: var(--warn, #eab308);
   fill: currentColor;
-  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--warn, #eab308) 45%, transparent));
 }
 
 .vim-star--pop {

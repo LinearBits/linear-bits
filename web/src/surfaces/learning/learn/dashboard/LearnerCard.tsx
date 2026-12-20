@@ -138,9 +138,9 @@ export function LearnerCard({
 
       <div className="learn-card__identity">
         <p className="learn-card__eyebrow heading-meta">My Learning Studio</p>
-        <h2 className="learn-card__name heading-section">
+        <h1 id="learning-dashboard-title" className="learn-card__name heading-section">
           {companionSalute(learnerLabel ?? '', new Date(now()).getHours())}
-        </h2>
+        </h1>
         <p className="learn-card__meta">Level {level}</p>
         <button
           type="button"

@@ -124,3 +124,33 @@ export function invalidateAccountQueries(parts: readonly unknown[] = []): Promis
     queryKey: [currentAccountSession().identity, ...parts],
   });
 }
+
+/**
+ * Runs one async task at a time per `[identity, ...parts]` via the shared
+ * QueryClient, coalescing concurrent callers without module-level maps that
+ * can outlive a sign-out.
+ */
+export function coalesceAccountTask(
+  identity: string,
+  parts: AccountKeyParts,
+  run: () => Promise<void>,
+  onJoinedDone?: () => void,
+): void {
+  const queryKey = accountQueryKey(identity, parts);
+  const existing = queryClient.getQueryCache().find({ queryKey });
+  if (existing?.promise) {
+    if (onJoinedDone) void existing.promise.then(onJoinedDone, onJoinedDone);
+    return;
+  }
+  void queryClient
+    .fetchQuery({
+      queryKey,
+      queryFn: async () => {
+        await run();
+        return true;
+      },
+      staleTime: 0,
+      gcTime: 0,
+    })
+    .catch(() => {});
+}

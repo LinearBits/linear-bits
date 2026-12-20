@@ -172,7 +172,7 @@ export function PlanStudyTools({
           </span>
           <span className={studioChrome.metaLabel}>Under pressure</span>
           <h3>Timed assessment</h3>
-          <p>A blank editor and a clock. Timed assessments are free; Pro saves your results.</p>
+          <p>A blank editor and a clock. Timed assessments come with Pro.</p>
           <span className="plan-study-tools__detail">
             Up to {MOCK_PROBLEM_COUNT} problems · {MOCK_DURATION_MINUTES} minutes
           </span>

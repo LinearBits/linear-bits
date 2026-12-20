@@ -70,9 +70,8 @@ export class LessonImageTool extends SimpleImageBase {
         ...(options.data.height != null ? { height: options.data.height } : {}),
       };
     }
-    this.onSaveBlockedChange = (
-      options.config as UploadGuardConfig | undefined
-    )?.onSaveBlockedChange;
+    this.onSaveBlockedChange = (options.config as UploadGuardConfig | undefined)
+      ?.onSaveBlockedChange;
   }
 
   static get toolbox() {

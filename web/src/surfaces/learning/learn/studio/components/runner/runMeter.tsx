@@ -29,9 +29,10 @@ type RunTokenAction = 'code_run' | 'debug_trace';
 /**
  * The wallet, as the Run and Debug controls need to see it.
  *
- * Published runs and traces are free. If a server temporarily advertises an
- * active price, the controls can still show and enforce that price; the server
- * remains the authority for the final run-token verdict.
+ * Runs and traces are limited by the plan, not priced in tokens. If a server
+ * temporarily advertises an active price, the controls can still show and
+ * enforce that price; the server remains the authority for the final run-token
+ * verdict.
  *
  * Prices are never constants here — they come from `billing.token_prices` with
  * the token state, so an operator can reprice a run without shipping a client.

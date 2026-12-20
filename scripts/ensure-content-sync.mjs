@@ -43,6 +43,7 @@ const OUTPUT_FILES = [
   'packages/anim-animations/src/curated.generated.ts',
   'packages/anim-animations/src/publicCurated.generated.ts',
   'web/src/lib/_generated/discoveredPacks.ts',
+  'web/src/lib/_generated/discoveredStudyKits.ts',
   'web/src/lib/_generated/discoveredContinuity.ts',
   'web/src/plugins/_generated/discoveredCurricula.ts',
   'web/src/lib/_generated/discoveredPacksPresence.ts',
@@ -54,6 +55,8 @@ const OUTPUT_FILES = [
   'web/src/lib/_generated/catalogBoot.ts',
   'web/src/lib/_generated/packProblemMeta.ts',
   'web/src/lib/_generated/packLanguages.ts',
+  'web/src/lib/_generated/packActivation.ts',
+  'web/src/lib/_generated/packProblemLinks.ts',
   'web/src/plugins/_generated/courses.ts',
 ];
 
@@ -67,7 +70,7 @@ const SOURCE_FILES = [
   'web/package.json',
   'web/scripts/generators/build-plugin-meta.mts',
   'web/src/content/builtInCourseSources.ts',
-  'web/src/lib/extensions/installedPacks.ts',
+  'web/src/lib/extensions/installedPackContent.ts',
   'package-lock.json',
 ];
 

@@ -5,6 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
+import { extname } from 'node:path';
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
 import { proxyHeadersTrusted } from './clientIp.mjs';
 import { firstHeaderValue, relayBody, sendText, withoutHopByHopHeaders } from './http.mjs';
@@ -42,13 +43,13 @@ export const HASHED_ASSET =
   /^\/assets\/[^/]+-(?!(?:[a-z]+\d*|\d+)(?:-(?:[a-z]+\d*|\d+))*\.)[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+(?:\.map)?$/;
 /**
  * Media copied from public/ into a subdirectory of /assets (landing videos,
- * onboarding plates, quiz art). The names are stable but the bytes can change on
+ * onboarding plates, quiz art), and the self-hosted fonts. The names are stable but the bytes can change on
  * a deploy, so they must not be immutable — yet a one-hour lifetime re-downloaded
  * the landing videos (1.3 MB) for every returning visitor. A day plus background
  * revalidation keeps repeat visits free and still picks up a new deploy.
  */
 const UNHASHED_NESTED_MEDIA =
-  /^\/assets\/[^/]+\/(?:[^/]+\/)*[^/]+\.(?:avif|gif|jpe?g|mp4|png|svg|webm|webp)$/i;
+  /^\/(?:assets\/[^/]+\/(?:[^/]+\/)*[^/]+\.(?:avif|gif|jpe?g|mp4|png|svg|webm|webp)|fonts\/files\/[^/]+\.woff2)$/i;
 /**
  * Art for outbound email (backend/shared/mail). Mail clients and their image
  * proxies load it from other sites, so the zone-wide `same-site` resource
@@ -95,6 +96,16 @@ export function cacheControlFor(pathname) {
     return 'public, max-age=86400, stale-while-revalidate=604800';
   }
   return 'public, max-age=3600';
+}
+
+const PRECOMPRESSED_TYPES = new Map([
+  ['.js', 'application/javascript; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'],
+]);
+
+/** Bundles that `precompress-dist.mjs` stores a `.br` copy of at build time. */
+export function isPrecompressedAsset(pathname) {
+  return HASHED_ASSET.test(pathname) && PRECOMPRESSED_TYPES.has(extname(pathname));
 }
 
 const MISSING_HASHED_MODULE = /^\/(?:remoteEntry-|assets\/[^/]+-)[A-Za-z0-9_-]{8}\.(?:js|mjs)$/;
@@ -598,6 +609,50 @@ function sendSpaShell(request, response, port, pathname, env, noindex) {
   });
 }
 
+/**
+ * Answer with the build's `.br` copy of a bundle, or call `onMissing` when the
+ * build has none. `serve` would compress the same file again on every request,
+ * at a quality that ships about a sixth more bytes.
+ */
+function sendPrecompressed(request, response, port, pathname, { env, noindex }, onMissing) {
+  const headers = { host: `127.0.0.1:${port}`, 'accept-encoding': 'identity' };
+  const ifNoneMatch = request.headers['if-none-match'];
+  if (ifNoneMatch) headers['if-none-match'] = ifNoneMatch;
+  const upstream = httpRequest(
+    { hostname: '127.0.0.1', port, path: `${pathname}.br`, method: request.method, headers },
+    (upstreamResponse) => {
+      const status = upstreamResponse.statusCode ?? 502;
+      if (status !== 200 && status !== 304) {
+        upstreamResponse.resume();
+        onMissing();
+        return;
+      }
+      const next = staticResponseHeaders(pathname, upstreamResponse.headers, {
+        env,
+        status,
+        noindex,
+      });
+      // `serve` described the `.br` file itself.
+      delete next['content-disposition'];
+      delete next['accept-ranges'];
+      next.vary = 'Accept-Encoding';
+      if (status === 200) {
+        next['content-type'] = PRECOMPRESSED_TYPES.get(extname(pathname));
+        next['content-encoding'] = 'br';
+      }
+      response.writeHead(status, next);
+      relayBody(upstreamResponse, response);
+    },
+  );
+  response.once('close', () => upstream.destroy());
+  upstream.setTimeout(15_000, () => upstream.destroy());
+  upstream.on('error', () => {
+    if (response.headersSent || response.destroyed) response.destroy();
+    else onMissing();
+  });
+  upstream.end();
+}
+
 export function proxyStaticRequest(request, response, port, env = runtimeEnv()) {
   let pathname = '/';
   try {
@@ -634,6 +689,22 @@ export function proxyStaticRequest(request, response, port, env = runtimeEnv()) 
     return;
   }
 
+  const forward = () => forwardStaticRequest(request, response, port, pathname, { env, noindex });
+  if (
+    canFallback &&
+    isPrecompressedAsset(pathname) &&
+    !request.headers.range &&
+    negotiateShellEncoding(request.headers['accept-encoding']) === 'br'
+  ) {
+    sendPrecompressed(request, response, port, pathname, { env, noindex }, forward);
+    return;
+  }
+  forward();
+}
+
+function forwardStaticRequest(request, response, port, pathname, { env, noindex }) {
+  const method = request.method ?? 'GET';
+  const canFallback = method === 'GET' || method === 'HEAD';
   const upstream = httpRequest(
     {
       hostname: '127.0.0.1',

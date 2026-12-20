@@ -18,8 +18,8 @@ import {
   type Filter,
 } from './InterviewSessionTypes';
 
-function countsTowardCap(session: InterviewSummary, personalRoomCode: string): boolean {
-  return session.status !== 'ended' && !(personalRoomCode && session.roomCode === personalRoomCode);
+function countsTowardCap(session: InterviewSummary): boolean {
+  return session.status !== 'ended';
 }
 
 export function useInterviewSessions(options?: { enabled?: boolean | undefined }) {
@@ -28,7 +28,6 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
   const userId = auth?.userId;
   const isAnonymous = auth?.isAnonymous ?? true;
   const ensureSignedInAccount = auth?.ensureSignedInAccount;
-  const personalRoomCode = auth?.profile?.personal_room_code?.trim() ?? '';
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [items, setItems] = useState<InterviewSummary[]>([]);
   /** Server offset of the rows in `items`. */
@@ -214,42 +213,39 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
     if (configured) void refresh(neededOffset);
   }, [configured, refresh, userId, isAnonymous, neededOffset]);
 
-  const removeSession = useCallback(
-    async (session: InterviewSummary) => {
-      setDeleteError(null);
-      setDeletingId(session.id);
-      try {
-        const result = await deleteInterviewSession(session.id);
-        if (!result.ok) {
-          setDeleteError(
-            result.status === 409
-              ? 'End this room before deleting it.'
-              : humanizeRequestError(result, 'Could not delete this room.'),
-          );
-          return;
-        }
-        setConfirmDeleteId(null);
-        // The room is gone; its audio takes on this device must not outlive it.
-        void import('../console/recording/recordingLibrary')
-          .then((library) => library.deleteTakesForSession(session.id))
-          .catch(() => null);
-        setItems((current) => current.filter((row) => row.id !== session.id));
-        setTotal((current) => Math.max(0, current - 1));
-        if (countsTowardCap(session, personalRoomCode)) {
-          setReportedActiveCount((current) =>
-            current === null ? current : Math.max(0, current - 1),
-          );
-        }
-        // The window has a hole now; refill the page (and view) the user is on now.
-        void refreshRef.current(filteringRef.current ? 0 : windowOffsetFor(pageRef.current));
-      } catch {
-        setDeleteError('Could not delete this room.');
-      } finally {
-        setDeletingId(null);
+  const removeSession = useCallback(async (session: InterviewSummary) => {
+    setDeleteError(null);
+    setDeletingId(session.id);
+    try {
+      const result = await deleteInterviewSession(session.id);
+      if (!result.ok) {
+        setDeleteError(
+          result.status === 409
+            ? 'End this room before deleting it.'
+            : humanizeRequestError(result, 'Could not delete this room.'),
+        );
+        return;
       }
-    },
-    [personalRoomCode],
-  );
+      setConfirmDeleteId(null);
+      // The room is gone; its audio takes on this device must not outlive it.
+      void import('../console/recording/recordingLibrary')
+        .then((library) => library.deleteTakesForSession(session.id))
+        .catch(() => null);
+      setItems((current) => current.filter((row) => row.id !== session.id));
+      setTotal((current) => Math.max(0, current - 1));
+      if (countsTowardCap(session)) {
+        setReportedActiveCount((current) =>
+          current === null ? current : Math.max(0, current - 1),
+        );
+      }
+      // The window has a hole now; refill the page (and view) the user is on now.
+      void refreshRef.current(filteringRef.current ? 0 : windowOffsetFor(pageRef.current));
+    } catch {
+      setDeleteError('Could not delete this room.');
+    } finally {
+      setDeletingId(null);
+    }
+  }, []);
 
   const toggleArchived = useCallback(
     async (session: InterviewSummary) => {
@@ -342,11 +338,11 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
   const hasItems = items.length > 0 || total > 0;
   const roomCount = boardFilter === 'all' ? Math.max(total, counts.all) : counts.all;
   // What the interview_boards allowance counts (CountActiveInterviewBoards):
-  // boards not yet ended, the personal room excluded. The server count covers
+  // boards not yet ended, the personal room included. The server count covers
   // every window; the loaded rows are only a fallback for an older response.
   const windowActiveCount = useMemo(
-    () => items.filter((session) => countsTowardCap(session, personalRoomCode)).length,
-    [items, personalRoomCode],
+    () => items.filter((session) => countsTowardCap(session)).length,
+    [items],
   );
   const activeBoardCount = reportedActiveCount ?? windowActiveCount;
 

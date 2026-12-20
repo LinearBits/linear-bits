@@ -10,7 +10,7 @@ import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 
-export interface ResumeSkillMatchEvidence {
+interface ResumeSkillMatchEvidence {
   readonly source: 'skills' | 'experience' | 'project' | 'summary';
   readonly role?: string | undefined;
   readonly company?: string | undefined;

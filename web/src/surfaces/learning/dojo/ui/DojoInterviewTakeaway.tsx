@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Lightbulb, Sparkles } from 'lucide-react';
+import { Check, Copy, Lightbulb } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { copyText } from '@/platform/clipboard';
 import { playDojoClick } from '@/store/dojo/dojoAudio';
@@ -51,7 +51,7 @@ export function DojoInterviewTakeaway({
   return (
     <div
       className={cn(
-        'dojo-interview-takeaway mt-3 w-full rounded-xl border border-accent/30 bg-panel/90 p-3.5 text-left shadow-theme-md transition backdrop-blur',
+        'dojo-interview-takeaway mt-3 w-full border-t border-edge pt-3 text-left',
         className,
       )}
     >
@@ -62,15 +62,13 @@ export function DojoInterviewTakeaway({
             playDojoClick();
             setExpanded((v) => !v);
           }}
-          className="flex items-center gap-2 text-left group"
+          className="flex items-center gap-2 text-left"
         >
-          <span className="grid h-6 w-6 place-items-center rounded-md bg-accent/20 text-accent group-hover:bg-accent group-hover:text-accent-contrast transition">
+          <span className="text-accent">
             <Lightbulb className="h-3.5 w-3.5" aria-hidden />
           </span>
           <div>
-            <p className="text-2xs font-bold uppercase tracking-wider text-accent">
-              Interview Master Takeaway
-            </p>
+            <p className="text-2xs text-ink3">Interview takeaway</p>
             <p className="text-xs font-semibold text-ink">{data.patternTitle}</p>
           </div>
         </button>
@@ -83,25 +81,20 @@ export function DojoInterviewTakeaway({
           {copied ? (
             <>
               <Check className="h-3 w-3 text-good" />
-              <span className="text-good font-bold">Copied!</span>
+              <span className="text-good font-bold">Copied</span>
             </>
           ) : (
             <>
               <Copy className="h-3 w-3 text-ink3" />
-              <span>Copy Script</span>
+              <span>Copy script</span>
             </>
           )}
         </button>
       </div>
 
-      <div
-        className={cn(
-          'mt-2.5 flex flex-col gap-2 border-t border-edge/60 pt-2.5 text-xs',
-          !expanded && 'line-clamp-3',
-        )}
-      >
+      <div className="mt-2 flex flex-col gap-2 text-xs">
         <div>
-          <span className="font-semibold text-ink">The Invariant: </span>
+          <span className="font-semibold text-ink">Invariant: </span>
           <span className="text-ink2">{data.invariant}</span>
         </div>
 
@@ -114,21 +107,24 @@ export function DojoInterviewTakeaway({
           </span>
         </div>
 
-        <div className="rounded-lg border border-accent/20 bg-accent/5 p-2 text-ink">
-          <div className="mb-1 flex items-center gap-1 text-[length:var(--fs-2xs)] font-bold uppercase tracking-wider text-accent">
-            <Sparkles className="h-2.5 w-2.5" />
-            <span>Verbal Script on Interview Day</span>
-          </div>
-          <p className="italic text-[length:var(--fs-2xs)] leading-relaxed text-ink2">
-            "{data.interviewScript}"
-          </p>
-        </div>
+        {expanded ? (
+          <>
+            <div className="border-l-2 border-edge pl-2.5 text-ink">
+              <div className="mb-1 text-[length:var(--fs-2xs)] text-ink3">
+                Say it in the interview
+              </div>
+              <p className="text-[length:var(--fs-2xs)] leading-relaxed text-ink2">
+                "{data.interviewScript}"
+              </p>
+            </div>
 
-        {data.pitfall ? (
-          <div className="text-[length:var(--fs-2xs)] text-ink3">
-            <span className="font-semibold text-warn">Classic Trap: </span>
-            {data.pitfall}
-          </div>
+            {data.pitfall ? (
+              <div className="text-[length:var(--fs-2xs)] text-ink3">
+                <span className="font-semibold text-warn">Common trap: </span>
+                {data.pitfall}
+              </div>
+            ) : null}
+          </>
         ) : null}
       </div>
 

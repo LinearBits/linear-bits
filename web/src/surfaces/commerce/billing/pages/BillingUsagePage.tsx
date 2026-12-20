@@ -77,6 +77,22 @@ const SAVED_LEARNING_PERK = {
 
 const OTHER_PRO_PERKS = [
   {
+    title: 'Go, Java & TypeScript Solutions',
+    description: 'Every reference solution in four languages, with replay in each one.',
+    badge: 'Every language',
+  },
+  {
+    title: 'Game Dojos',
+    description: 'Every pattern game, including the one made for each problem.',
+    badge: 'Practice',
+  },
+  {
+    title: 'Practice Plans, Assessments & Study Packs',
+    description:
+      'Curated plans, company problem sets, custom sessions, saved plans, timed assessments, and printable packs.',
+    badge: 'Interview prep',
+  },
+  {
     title: 'Verified Submissions',
     description:
       'Submit code to the hosted judge and save your verified results on supported problems.',
@@ -108,7 +124,7 @@ const OTHER_PRO_PERKS = [
   {
     title: 'AI Apply & Verified Credentials',
     description:
-      'Managed applications through the match deck, Chrome runner, and email, plus monthly certificate claims.',
+      'Pick the jobs you want. AI Apply fills in each application and submits it after you review it. Pro also includes verified certificates.',
     badge: 'Pro Career',
   },
 ];

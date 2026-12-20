@@ -21,8 +21,7 @@ const auth = vi.hoisted(() => ({
 
 const shared = vi.hoisted(() => ({
   onOfferCheckoutEvent: null as
-    | null
-    | ((offer: Record<string, unknown>, quantity: number, stage: string) => void),
+    null | ((offer: Record<string, unknown>, quantity: number, stage: string) => void),
 }));
 const ga4 = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/analytics/ga4Ecommerce', () => ({ trackGa4Ecommerce: ga4 }));
@@ -138,6 +137,14 @@ describe('BillingUsagePage', () => {
     expect(perks.textContent).toContain('Pro Active');
     expect(perks.textContent).toContain('Verified Submissions');
     expect(perks.textContent).toContain('Larger Live Boards');
+    for (const feature of [
+      'Go, Java & TypeScript Solutions',
+      'Game Dojos',
+      'timed assessments, and printable packs',
+    ]) {
+      expect(perks.textContent).toContain(feature);
+    }
+    expect(perks.textContent).not.toMatch(/match deck|autopilot|monthly certificate/i);
     expect(perks.textContent).toContain('100 hosted runs and 200 debug traces a day.');
     // Account saving is the lead Pro benefit; AI names its catalog allowance.
     const [firstPerk] = within(perks).getAllByRole('listitem');

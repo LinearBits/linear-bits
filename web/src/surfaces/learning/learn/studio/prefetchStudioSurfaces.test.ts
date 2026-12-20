@@ -242,8 +242,7 @@ describe('prefetchStudioSurfaces', () => {
     });
     const mod = await import('./prefetchStudioSurfaces');
     const warmer = registerStudioSurfaceWarmer.mock.calls[0]?.[0] as
-      | ((kind: string) => void)
-      | undefined;
+      ((kind: string) => void) | undefined;
 
     warmer?.('problem');
     const book = mod.studioProblemBookImport();
@@ -263,8 +262,7 @@ describe('prefetchStudioSurfaces', () => {
     vi.stubEnv('MODE', 'production');
     const mod = await import('./prefetchStudioSurfaces');
     const warmer = registerStudioSurfaceWarmer.mock.calls[0]?.[0] as
-      | ((kind: string) => void)
-      | undefined;
+      ((kind: string) => void) | undefined;
     expect(warmer).toEqual(expect.any(Function));
     warmer?.('problem');
     await mod.prefetchStudioProblemCanvas();

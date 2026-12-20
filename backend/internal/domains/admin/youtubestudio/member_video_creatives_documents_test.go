@@ -83,12 +83,19 @@ func TestMemberCreativeDocumentsStayPrivateAndProGated(t *testing.T) {
 	if got := creativeRequest(store, alice, http.MethodGet, "/api/studio/youtube/documents/article", ""); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), "Private draft") {
 		t.Fatalf("owner cannot read draft: %d %s", got.Code, got.Body.String())
 	}
-	for _, actor := range []bookAuth{free, {}, {profile: memberProProfile("alice"), impersonating: true}} {
+	if got := creativeRequest(store, free, http.MethodPut, path, article); got.Code != http.StatusPaymentRequired {
+		t.Fatalf("free save: %d, want Pro gate", got.Code)
+	}
+	downgraded := bookAuth{profile: &identitykit.Profile{ID: "alice", PlanID: "free"}}
+	if got := creativeRequest(store, downgraded, http.MethodGet, "/api/studio/youtube/documents/article", ""); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), "Private draft") {
+		t.Fatalf("downgraded owner cannot read their draft: %d %s", got.Code, got.Body.String())
+	}
+	for _, actor := range []bookAuth{{}, {profile: memberProProfile("alice"), impersonating: true}} {
 		if got := creativeRequest(store, actor, http.MethodGet, "/api/studio/youtube/documents/article", ""); got.Code == http.StatusOK {
 			t.Fatal("unauthorized account read documents")
 		}
 	}
-	if got := creativeRequest(store, alice, http.MethodDelete, path, `{"revision":1}`); got.Code != http.StatusNoContent {
+	if got := creativeRequest(store, downgraded, http.MethodDelete, path, `{"revision":1}`); got.Code != http.StatusNoContent {
 		t.Fatalf("delete: %d %s", got.Code, got.Body.String())
 	}
 }

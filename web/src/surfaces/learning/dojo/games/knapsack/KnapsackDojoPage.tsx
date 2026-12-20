@@ -19,7 +19,7 @@ function KnapsackDojoPageBody() {
     <DojoGamePage
       game={game}
       controls={keyLegendFor(level.mode)}
-      guidedAction={game.showIntro ? null : guidedActionForSack(level, state)}
+      guidedAction={guidedActionForSack(level, state)}
       status={
         <>
           <DojoBadge tone="muted">

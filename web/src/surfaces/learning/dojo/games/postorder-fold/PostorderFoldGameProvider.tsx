@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
+import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -111,8 +110,7 @@ export function PostorderFoldGameProvider({
   gameId = FOLD_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<FoldLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -120,38 +118,17 @@ export function PostorderFoldGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
-  const [heldState, setState] = useState<FoldState>(() => createState(level));
-  // The state is only ever read against the level it was built for. A level
-  // switch mid-run (tab, '[' / ']') lands here before the reset effect below,
-  // so the switch-over render starts a fresh state instead of indexing the new
-  // level's nodes with the old cursor.
-  const [stateFor, setStateFor] = useState(levelId);
-  const stale = stateFor !== levelId;
-  if (stale) {
-    setStateFor(levelId);
-    setState(createState(level));
-  }
-  const state = stale ? createState(level) : heldState;
+  const [state, setState] = useLevelScopedState<FoldState>(levelId, () => createState(level));
 
   const resetLevel = useCallback(() => {
     resetShell();
     setState(createState(level));
-  }, [level, resetShell]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
+  }, [level, resetShell, setState]);
 
   const step = useCallback(
     (move: FoldMove) => {
@@ -279,62 +256,41 @@ export function PostorderFoldGameProvider({
         setMessage(`${node.value} returned ${what} — back at ${parentValue}.`);
       }
     },
-    [actions, failAction, finishLevel, level, setActions, setError, setMessage, state],
+    [actions, failAction, finishLevel, level, setActions, setError, setMessage, state, setState],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 'd':
-          step({ kind: 'descend' });
-          break;
-        case 'h':
-          step({ kind: 'child', slot: 0 });
-          break;
-        case 'l':
-          step({ kind: 'child', slot: 1 });
-          break;
-        case '1':
-        case '2':
-        case '3':
-        case '4':
-          step({ kind: 'child', slot: Number(key) - 1 });
-          break;
-        case '-':
-          step({ kind: 'sentinel' });
-          break;
-        case 'b':
-          step({ kind: 'bump' });
-          break;
-        case 'Enter':
-        case ' ':
-          step({ kind: 'return' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'd':
+        step({ kind: 'descend' });
+        break;
+      case 'h':
+        step({ kind: 'child', slot: 0 });
+        break;
+      case 'l':
+        step({ kind: 'child', slot: 1 });
+        break;
+      case '1':
+      case '2':
+      case '3':
+      case '4':
+        step({ kind: 'child', slot: Number(key) - 1 });
+        break;
+      case '-':
+        step({ kind: 'sentinel' });
+        break;
+      case 'b':
+        step({ kind: 'bump' });
+        break;
+      case 'Enter':
+      case ' ':
+        step({ kind: 'return' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   // Engine-derived only, so a refused key leaves the board view unchanged.
   const view = useMemo(
@@ -346,10 +302,9 @@ export function PostorderFoldGameProvider({
     [level, state],
   );
 
-  const value = useMemo<FoldGameContextValue>(
-    () => ({ ...shell, ...levelSet, gameId, state, ...view, resetLevel, handleKey }),
-    [shell, levelSet, gameId, state, view, resetLevel, handleKey],
+  return (
+    <FoldGame.Provider value={{ ...shell, state, ...view, resetLevel, handleKey }}>
+      {children}
+    </FoldGame.Provider>
   );
-
-  return <FoldGame.Provider value={value}>{children}</FoldGame.Provider>;
 }

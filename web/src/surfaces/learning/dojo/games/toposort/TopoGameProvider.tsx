@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playDojoMelody, playDojoTone } from '@/store/dojo/dojoAudio';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import {
   LEVELS,
   inDegrees,
@@ -26,7 +24,6 @@ export const TOPO_GAME_ID = 'toposort';
  * that was refused, which the board also uses to light that node's edges.
  */
 export type TopoGameContextValue = Omit<DojoGameContextValue<TopoLevel>, 'resetLevel'> & {
-  levelIndex: number;
   locked: number[];
   lockedSet: ReadonlySet<number>;
   ready: number[];
@@ -59,9 +56,7 @@ export function TopoGameProvider({
   gameId = TOPO_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<TopoLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const { levelIds } = levelSet;
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -70,13 +65,9 @@ export function TopoGameProvider({
     setMessage,
     setError,
     complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [locked, setLocked] = useState<number[]>([]);
@@ -97,7 +88,6 @@ export function TopoGameProvider({
   const layers = useMemo(() => layerOf(level.nodes, level.edges), [level]);
 
   const stuck = !complete && ready.length === 0 && locked.length < level.nodes.length;
-  const levelIndex = levelIds.indexOf(level.id);
 
   const resetLevel = useCallback(
     (keepHint = false) => {
@@ -120,7 +110,6 @@ export function TopoGameProvider({
   if (renderedLevelId !== levelId) {
     setRenderedLevelId(levelId);
     resetLevel();
-    setShowIntro(true);
   }
 
   useEffect(
@@ -175,113 +164,58 @@ export function TopoGameProvider({
     finishLevel(spent, undefined);
   }, [actions, finishLevel, refuse, setActions, setError, stuck]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    if (key === '?') {
+      toggleHint();
+      return true;
+    }
+    if (key === 'Escape') {
+      resetLevel(true);
+      return true;
+    }
+    if (key === 'c') {
+      if (!level.cyclic) return false;
+      callCycle();
+      return true;
+    }
+    const idx = /^[1-9]$/.test(key) ? level.nodes.findIndex((node) => node.key === key) : -1;
+    if (idx < 0) return false;
+    if (readySet.has(idx)) {
+      lock(idx);
+    } else if (!lockedSet.has(idx)) {
+      const prereq = unmetPrereq({ level, locked }, idx);
+      const label = level.nodes[idx]!.label;
+      refuse(
+        prereq != null
+          ? `«${label}» still needs «${level.nodes[prereq]!.label}»`
+          : `«${label}» is not ready yet`,
+        idx,
+      );
+    }
+    return true;
+  });
 
-      let handled = false;
-
-      if (key === '?') {
-        toggleHint();
-        handled = true;
-      } else if (key === 'r') {
-        resetLevel();
-        handled = true;
-      } else if (key === 'Escape') {
-        resetLevel(true);
-        handled = true;
-      } else if (key === '[' || key === ']') {
-        stepLevel(key === '[' ? -1 : 1);
-        handled = true;
-      } else if (key === 'c') {
-        if (level.cyclic) {
-          callCycle();
-          handled = true;
-        }
-      } else if (/^[1-9]$/.test(key)) {
-        const idx = level.nodes.findIndex((n) => n.key === key);
-        if (idx >= 0) {
-          handled = true;
-          if (lockedSet.has(idx)) {
-            // already in the melody — no-op
-          } else if (readySet.has(idx)) {
-            lock(idx);
-          } else {
-            const prereq = unmetPrereq({ level, locked }, idx);
-            const label = level.nodes[idx]!.label;
-            refuse(
-              prereq != null
-                ? `«${label}» still needs «${level.nodes[prereq]!.label}»`
-                : `«${label}» is not ready yet`,
-              idx,
-            );
-          }
-        }
-      }
-
-      if (handled && showIntro) setShowIntro(false);
-      return handled;
-    },
-    [
-      callCycle,
-      complete,
-      handleCompleteKey,
-      level,
-      lock,
-      locked,
-      lockedSet,
-      readySet,
-      refuse,
-      resetLevel,
-      setShowIntro,
-      showIntro,
-      stepLevel,
-      toggleHint,
-    ],
+  return (
+    <TopoGame.Provider
+      value={{
+        ...shell,
+        locked,
+        lockedSet,
+        ready,
+        readySet,
+        indegs,
+        layers,
+        mistakes,
+        shake,
+        calledCycle,
+        stuck,
+        showHint,
+        resetLevel,
+        toggleHint,
+        handleKey,
+      }}
+    >
+      {children}
+    </TopoGame.Provider>
   );
-
-  const value = useMemo<TopoGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      levelIndex,
-      locked,
-      lockedSet,
-      ready,
-      readySet,
-      indegs,
-      layers,
-      mistakes,
-      shake,
-      calledCycle,
-      stuck,
-      showHint,
-      resetLevel,
-      toggleHint,
-      handleKey,
-    }),
-    [
-      shell,
-      levelSet,
-      gameId,
-      levelIndex,
-      locked,
-      lockedSet,
-      ready,
-      readySet,
-      indegs,
-      layers,
-      mistakes,
-      shake,
-      calledCycle,
-      stuck,
-      showHint,
-      resetLevel,
-      toggleHint,
-      handleKey,
-    ],
-  );
-
-  return <TopoGame.Provider value={value}>{children}</TopoGame.Provider>;
 }

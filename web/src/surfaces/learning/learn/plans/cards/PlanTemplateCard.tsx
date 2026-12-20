@@ -15,7 +15,7 @@ import { FALLBACK_TINTS, type PlanTemplateView } from '../data/planTemplatesApi'
 import { DifficultyDots, formatMinutes, TimeChip } from './CardChrome';
 import { countLabel } from '@/lib/utils/plural';
 
-/** Published "a token" until the wallet prices a problem at something else. */
+/** Names a token only while the server prices a problem; otherwise the plan opens it. */
 export function planLockedNeed(
   hold: LockHold,
   signInUnlocks: boolean,
@@ -33,10 +33,12 @@ export function planLockedNeed(
   ) {
     return `${tokenCount(balance)} left cannot cover it, or Pro`;
   }
-  if (typeof problemCost === 'number' && problemCost > 1) {
-    return `${problemCost.toLocaleString('en-US')} tokens or Pro`;
+  if (typeof problemCost === 'number' && problemCost > 0) {
+    return problemCost === 1
+      ? 'a token or Pro'
+      : `${problemCost.toLocaleString('en-US')} tokens or Pro`;
   }
-  return 'a token or Pro';
+  return 'Pro';
 }
 import { PlanCompanyTags } from './PlanCompanyTags';
 import { usePlanTemplateImpression } from '../usePlanTemplateImpression';

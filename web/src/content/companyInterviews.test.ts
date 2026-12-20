@@ -86,21 +86,20 @@ describe('company interview evidence', () => {
     expect(data.problems['sorted-matrix-search-core']?.catalogId).toBe(240);
   });
 
-  evidenceIt('places direct reports first and retains historical dates and source labels', () => {
-    const report = getProblemCompanyEvidence('prep-design-snapshot-array').find(
-      (entry) => entry.company.id === 'google',
-    );
-    expect(report?.evidence[0]).toMatchObject({
-      kind: 'community-report',
-      reportedAt: '2019-01',
-      label: expect.stringMatching(/google/i),
-    });
+  evidenceIt('cites a source for every company without report dates or scores', () => {
+    assert(data);
+    expect(Object.keys(data).sort()).toEqual(['aliases', 'dataset', 'problems', 'retrievedAt']);
+    for (const entry of Object.values(data.problems)) {
+      for (const key of Object.keys(entry)) {
+        expect(['catalogId', 'companyIds', 'datasetCompanyIds']).toContain(key);
+      }
+    }
     for (const problem of authoringCatalog.items.filter((item) => item.kind === 'problem')) {
       for (const group of getProblemCompanyEvidence(problem)) {
         expect(group.evidence.length).toBeGreaterThan(0);
         for (const evidence of group.evidence) {
           expect(evidence.label).toBeTruthy();
-          expect(evidence.url).toBeUndefined();
+          expect(evidence).not.toHaveProperty('reportedAt');
           expect(evidence.retrievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
           expect(['community-report', 'community-dataset']).toContain(evidence.kind);
         }
@@ -140,9 +139,6 @@ describe('company interview evidence', () => {
       const matches = getProblemCompanyEvidence('prep-stacks-queues-buildings-with-an-ocean-view');
       expect(matches.map((match) => match.company.id)).toEqual(['meta']);
       expect(matches[0]!.evidence.every((source) => source.kind === 'community-report')).toBe(true);
-      expect(
-        matches[0]!.evidence.some((source) => source.sourceId === 'meta-ocean-view-phone'),
-      ).toBe(true);
     },
   );
 

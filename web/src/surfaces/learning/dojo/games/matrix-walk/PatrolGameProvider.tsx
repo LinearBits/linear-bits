@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -86,8 +84,7 @@ export function PatrolGameProvider({
   gameId = PATROL_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<PatrolLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -95,14 +92,9 @@ export function PatrolGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<PatrolState>(levelId, () => createState(level));
@@ -111,11 +103,6 @@ export function PatrolGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: PatrolMove) => {
@@ -143,59 +130,37 @@ export function PatrolGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // The arrows ARE the gameplay data, so every control lives on other keys.
+    switch (key) {
+      case 'ArrowUp':
+        step({ kind: 'step', dir: 'up' });
+        break;
+      case 'ArrowDown':
+        step({ kind: 'step', dir: 'down' });
+        break;
+      case 'ArrowLeft':
+        step({ kind: 'step', dir: 'left' });
+        break;
+      case 'ArrowRight':
+        step({ kind: 'step', dir: 'right' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      // The arrows ARE the gameplay data, so every control lives on other keys.
-      switch (key) {
-        case 'ArrowUp':
-          step({ kind: 'step', dir: 'up' });
-          break;
-        case 'ArrowDown':
-          step({ kind: 'step', dir: 'down' });
-          break;
-        case 'ArrowLeft':
-          step({ kind: 'step', dir: 'left' });
-          break;
-        case 'ArrowRight':
-          step({ kind: 'step', dir: 'right' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <PatrolGame.Provider
+      value={{
+        ...shell,
+        state,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </PatrolGame.Provider>
   );
-
-  const value = useMemo<PatrolGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, resetLevel, handleKey],
-  );
-
-  return <PatrolGame.Provider value={value}>{children}</PatrolGame.Provider>;
 }

@@ -674,7 +674,7 @@ describe('CatalogItemGate', () => {
         'Sign in free to open this problem whole',
       );
       const perks = screen.getByTestId('auth-gate-perks').textContent ?? '';
-      expect(perks).toContain('The whole problem — solutions, scenes and its memory room');
+      expect(perks).toContain('The whole problem — Python solutions, scenes and its memory room');
       expect(perks).toContain('Pro saves your progress, notes and plans to your account');
       expect(perks).not.toMatch(/token/i);
       expect(perks).not.toContain('Pro adds code runs');
@@ -707,7 +707,7 @@ describe('CatalogItemGate', () => {
         </CatalogItemGate>,
       );
       expect(screen.getByTestId('auth-gate-perks').textContent).toContain(
-        'The whole problem — solutions, scenes and its memory room',
+        'The whole problem — Python solutions, scenes and its memory room',
       );
       expect(screen.queryByTestId('plan-gate')).toBeNull();
     });
@@ -726,7 +726,7 @@ describe('CatalogItemGate', () => {
         </CatalogItemGate>,
       );
       const perks = screen.getByTestId('auth-gate-perks').textContent ?? '';
-      expect(perks).toContain('The whole problem — solutions, scenes and its memory room');
+      expect(perks).toContain('The whole problem — Python solutions, scenes and its memory room');
       expect(perks).not.toContain('retired-course');
     });
 

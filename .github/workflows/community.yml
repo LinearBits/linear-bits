@@ -104,6 +104,7 @@ jobs:
           bash scripts/check-migrations.sh
           GOWORK=off go -C backend test ./internal/domains/admin/admin
           for path in 'Claude outputs' agent-queue output backend/private/books \
+            backend/private/company-interviews \
             backend/private/memory-language backend/private/youtube-studio/{assets,bin,data,transcripts} \
             backend/private/youtube-studio/js/data/{curated-bundle,linear-video-imports,merged-transcripts,transcript-review-ledger,videos-origin,videos-vision}.js \
             backend/private/youtube-studio/scripts/generate_data.py \

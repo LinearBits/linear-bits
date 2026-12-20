@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoError, playDojoMelody, playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -51,8 +49,7 @@ export function BacktrackGameProvider({
   gameId = BACKTRACK_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<QueensLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -61,18 +58,15 @@ export function BacktrackGameProvider({
     setMessage,
     setError,
     complete,
-    setShowIntro,
     triggerShake,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<QueensState>(levelId, () => createState(level));
   const [cursorCol, setCursorCol] = useLevelScopedState(levelId, () => 0);
-  const [showHint, setShowHint] = useState(false);
+  const [showHint, setShowHint] = useLevelScopedState(levelId, () => false);
 
   const resetLevel = useCallback(
     (keepHint = false) => {
@@ -81,13 +75,8 @@ export function BacktrackGameProvider({
       setCursorCol(0);
       if (!keepHint) setShowHint(false);
     },
-    [level, resetShell, setCursorCol, setState],
+    [level, resetShell, setCursorCol, setShowHint, setState],
   );
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const row = activeRow(state);
   const deadEnd = !complete && isDeadEnd(state);
@@ -159,68 +148,51 @@ export function BacktrackGameProvider({
     setMessage(`Backtracked — row ${result.removed[0] + 1} is open again. Try the next column.`);
   }, [setActions, setCursorCol, setError, setMessage, setState, state, triggerShake]);
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 'h':
+      case 'ArrowLeft':
+        moveCursor(-1);
+        break;
+      case 'l':
+      case 'ArrowRight':
+        moveCursor(1);
+        break;
+      case 'j':
+      case 'Enter':
+      case ' ':
+        place();
+        break;
+      case 'u':
+      case 'Backspace':
+        undo();
+        break;
+      case 'Escape':
+        resetLevel(true);
+        break;
+      case '?':
+        setShowHint((h) => !h);
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      let handled = true;
-      switch (key) {
-        case 'h':
-        case 'ArrowLeft':
-          moveCursor(-1);
-          break;
-        case 'l':
-        case 'ArrowRight':
-          moveCursor(1);
-          break;
-        case 'j':
-        case 'Enter':
-        case ' ':
-          place();
-          break;
-        case 'u':
-        case 'Backspace':
-          undo();
-          break;
-        case 'r':
-          resetLevel();
-          break;
-        case 'Escape':
-          resetLevel(true);
-          break;
-        case '?':
-          setShowHint((h) => !h);
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, moveCursor, place, resetLevel, setShowIntro, stepLevel, undo],
+  return (
+    <BacktrackGame.Provider
+      value={{
+        ...shell,
+        state,
+        cursorCol,
+        activeRow: row,
+        deadEnd,
+        showHint,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </BacktrackGame.Provider>
   );
-
-  const value = useMemo<BacktrackGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      cursorCol,
-      activeRow: row,
-      deadEnd,
-      showHint,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, cursorCol, row, deadEnd, showHint, resetLevel, handleKey],
-  );
-
-  return <BacktrackGame.Provider value={value}>{children}</BacktrackGame.Provider>;
 }

@@ -21,16 +21,24 @@ type Loaded = Readonly<{
   plugin: DepthRoomLookup | null;
 }>;
 
-function lookup(id: string | undefined): Promise<DepthRoomLookup | null> {
-  // An outage or a refusal leaves the server rooms, as a lost chunk used to.
-  return id ? loadDepthRooms(id).catch(() => null) : Promise.resolve(null);
+const RETRY_DELAYS_MS = [2_000, 8_000] as const;
+
+type Answer = { lookup: DepthRoomLookup | null; failed: boolean };
+
+async function lookup(id: string | undefined): Promise<Answer> {
+  if (!id) return { lookup: null, failed: false };
+  try {
+    return { lookup: await loadDepthRooms(id), failed: false };
+  } catch {
+    return { lookup: null, failed: true };
+  }
 }
 
 /**
  * The depth rooms a door opens, under its own id first and its plugin id next.
  * `enabled` is the viewer's right to walk every room (or a local authoring
  * build). Turning it off drops rooms already loaded, so a plan that lapses
- * mid-visit closes them.
+ * mid-visit closes them. An outage leaves the server rooms and is retried.
  */
 export function useDepthRooms(
   itemId: string,
@@ -44,11 +52,20 @@ export function useDepthRooms(
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    void Promise.all([lookup(itemId), lookup(plugin)]).then(([own, fromPlugin]) => {
-      if (active) setLoaded({ key, own, plugin: fromPlugin });
-    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async (attempt: number) => {
+      const [own, fromPlugin] = await Promise.all([lookup(itemId), lookup(plugin)]);
+      if (!active) return;
+      setLoaded({ key, own: own.lookup, plugin: fromPlugin.lookup });
+      const delay = RETRY_DELAYS_MS[attempt];
+      if ((own.failed || fromPlugin.failed) && delay !== undefined) {
+        timer = setTimeout(() => void load(attempt + 1), delay);
+      }
+    };
+    void load(0);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [enabled, itemId, key, plugin]);
   return useMemo(() => {

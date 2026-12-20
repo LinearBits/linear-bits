@@ -3,7 +3,7 @@ import { CalendarRange, ChevronDown, Loader2, Play, Save, Sparkles } from 'lucid
 import { useCatalog } from '@/content/catalogLive';
 import type { CatalogAccessVerdict } from '@/content/catalogLock';
 import { browseBreadcrumbForItem } from '@/content/browse';
-import { getProblemCompanyFrequency } from '@/content/companyFrequency';
+import { getProblemCompanyBreadth } from '@/content/companyFrequency';
 import type { Difficulty } from '@/content/types';
 import {
   buildMultiWeekGenerationParams,
@@ -70,7 +70,7 @@ export function MultiWeekScheduleBuilder({
       if (item.kind !== 'problem') continue;
       const crumb = browseBreadcrumbForItem(item.id, catalog);
       const st = learningStateFor(item);
-      const freq = getProblemCompanyFrequency(item);
+      const freq = getProblemCompanyBreadth(item);
       out.push({
         id: item.id,
         title: item.title,

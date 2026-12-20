@@ -7,14 +7,21 @@ import type { LearningAiResult } from '@/platform/api/learningAi';
 
 const mocks = vi.hoisted(() => ({
   available: true,
-  quota: { loading: false, errored: false, aiAllowed: true, refresh: vi.fn() },
+  quota: { loading: false, errored: false, aiAllowed: true, refresh: vi.fn() } as {
+    loading: boolean;
+    errored: boolean;
+    aiAllowed: boolean;
+    aiSpent?: { resetsAt: Date | null };
+    refresh: ReturnType<typeof vi.fn>;
+  },
   request: vi.fn(),
 }));
 
 vi.mock('@/surfaces/learning/learn/ai/useAiCoachAvailable', () => ({
   useAiCoachAvailable: () => mocks.available,
 }));
-vi.mock('@/surfaces/learning/learn/premium/useRunQuota', () => ({
+vi.mock('@/surfaces/learning/learn/premium/useRunQuota', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/surfaces/learning/learn/premium/useRunQuota')>()),
   useRunQuota: () => mocks.quota,
 }));
 vi.mock('@/platform/api/learningAi', async (importOriginal) => ({
@@ -94,6 +101,20 @@ describe('AiSolutionReview', () => {
     expect(open).toHaveBeenCalledWith(
       expect.objectContaining({ source: 'run-solution-review', planId: 'pro' }),
     );
+  });
+
+  it('tells a member who used up their replies when they refill, without a Pro prompt', () => {
+    mocks.quota = {
+      ...mocks.quota,
+      aiAllowed: false,
+      aiSpent: { resetsAt: new Date(Date.now() + 3 * 3_600_000) },
+    };
+    const open = renderReview();
+    const button = screen.getByRole('button', { name: 'Interviewer review' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button);
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByText(/No AI replies left right now; they refill in 3 hours/)).toBeTruthy();
   });
 
   it('says no replies are left instead of showing a canned fallback', async () => {

@@ -334,6 +334,58 @@ describe('accountCleanupGate', () => {
     expect(localStorage.getItem(key)).toBe('{"two-sum":"mine"}');
   });
 
+  describe('Tech Hub and company loop device copies', () => {
+    const keys = ['linear-pad:tech-prep:v1:', 'linear-pad:company-loops:v1:'];
+
+    it('sets each copy aside under the account it names and brings it back', () => {
+      for (const prefix of keys) {
+        localStorage.setItem(`${prefix}account:profile-1`, 'mine');
+        localStorage.setItem(`${prefix}account:profile-2`, 'theirs');
+      }
+
+      requestAccountCleanup({ accountId: 'profile-1' });
+
+      for (const prefix of keys) {
+        expect(localStorage.getItem(`${prefix}account:profile-1`)).toBeNull();
+        expect(localStorage.getItem(`${prefix}account:profile-2`)).toBeNull();
+        expect(localStorage.getItem(vaulted('profile-2', `${prefix}account:profile-2`))).toBe(
+          'theirs',
+        );
+        expect(localStorage.getItem(vaulted('profile-1', `${prefix}account:profile-2`))).toBeNull();
+      }
+      expect(restoreAccountLearningState('profile-1')).toBe(true);
+      for (const prefix of keys) {
+        expect(localStorage.getItem(`${prefix}account:profile-1`)).toBe('mine');
+        expect(localStorage.getItem(`${prefix}account:profile-2`)).toBeNull();
+      }
+    });
+
+    it('keeps an unmerged guest copy with the account that signed in over it', () => {
+      const key = `${keys[0]}guest`;
+      localStorage.setItem(key, 'guest work');
+
+      requestAccountCleanup({ accountId: 'profile-1' });
+
+      expect(localStorage.getItem(key)).toBeNull();
+      expect(restoreAccountLearningState('profile-2')).toBe(false);
+      expect(restoreAccountLearningState('profile-1')).toBe(true);
+      expect(localStorage.getItem(key)).toBe('guest work');
+    });
+
+    it('prunes them after 90 days unused and erases them with the account', () => {
+      const key = `${keys[0]}account:profile-1`;
+      localStorage.setItem(key, 'mine');
+      stashAccountLearningState('profile-1');
+      pruneAccountVaults(Date.now() + ACCOUNT_VAULT_TTL_MS + 60_000);
+      expect(localStorage.getItem(vaulted('profile-1', key))).toBeNull();
+
+      localStorage.setItem(key, 'mine');
+      requestAccountCleanup({ accountId: 'profile-1' });
+      eraseAccountVault('profile-1');
+      expect(Object.keys(localStorage).filter((name) => name.includes('profile-1'))).toEqual([]);
+    });
+  });
+
   it('erases one account’s vault and its stamp, leaving the others', () => {
     localStorage.setItem(STORAGE_KEYS.LEARNER_NOTES, '{"two-sum":"mine"}');
     stashAccountLearningState('profile-1');

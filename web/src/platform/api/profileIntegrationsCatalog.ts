@@ -2,7 +2,7 @@ import { AI_PROVIDER_LABELS, type AIProviderId } from '@/lib/integrations/aiProv
 
 export type StorageProviderId = 'google_drive' | 'onedrive' | 'dropbox' | 's3';
 
-export type AIProviderCategory = 'cloud' | 'local' | 'custom';
+type AIProviderCategory = 'cloud' | 'local' | 'custom';
 
 export interface AIProviderDefinition {
   id: AIProviderId;

@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarCheck, ChevronRight, Download, Search, TriangleAlert, X } from 'lucide-react';
+import { CalendarCheck, ChevronRight, Search, TriangleAlert, X } from 'lucide-react';
+import { ExportMenu } from '@linearbits/design/ui/ExportMenu';
 import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/shared/formControls';
 import { Pager } from '@/components/shared/Pager';
@@ -23,16 +24,6 @@ import { PAST_BOOKINGS_PER_PAGE, useBookingsList } from './useBookingsList';
  * mutation, unlike a booking row that can move sections (Upcoming → Past) or
  * disappear from the current search/page out from under the closing sheet. */
 const BOOKINGS_SEARCH_INPUT_ID = 'bookings-search-input';
-
-/**
- * One CSV field. Invitee names and emails are typed by anyone holding the public
- * booking link, so a leading formula character opens as text, and every field
- * that can hold a comma or quote is quoted (the email check admits commas).
- */
-export function bookingCsvCell(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
 
 const BookingRow = memo(function BookingRow({
   booking,
@@ -174,40 +165,17 @@ export function BookingsList({
     [bookings],
   );
 
-  const exportCsv = useCallback(() => {
-    const header = [
-      'Booking ID',
-      'Starts At (UTC)',
-      'Ends At (UTC)',
-      'Invitee Name',
-      'Invitee Email',
-      'Status',
-      'Event Title',
-      'Interview Session ID',
-    ];
-    const rows = bookings.map((b) => [
-      b.id,
-      b.startsAt,
-      b.endsAt,
-      b.inviteeName || '',
-      b.inviteeEmail,
-      b.status,
-      etMap.get(b.eventTypeId)?.title ?? '',
-      b.interviewSessionId || '',
-    ]);
-    const csv = [header, ...rows].map((r) => r.map(bookingCsvCell).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `bookings-export-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    // Revoked a beat later: Firefox and Safari cancel a download whose URL is
-    // revoked in the same task as the click.
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, [bookings, etMap]);
+  const exportRows = () =>
+    bookings.map((b) => ({
+      'Booking ID': b.id,
+      'Starts At (UTC)': b.startsAt,
+      'Ends At (UTC)': b.endsAt,
+      'Invitee Name': b.inviteeName || '',
+      'Invitee Email': b.inviteeEmail,
+      Status: b.status,
+      'Event Title': etMap.get(b.eventTypeId)?.title ?? '',
+      'Interview Session ID': b.interviewSessionId || '',
+    }));
 
   if (loading) return <CalLoading />;
 
@@ -370,15 +338,12 @@ export function BookingsList({
         </div>
 
         {canWrite && bookings.length > 0 ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={exportCsv}
-            className="self-start gap-1.5 text-xs text-ink2 sm:self-auto"
-            aria-label="Export bookings to CSV"
-          >
-            <Download className="h-3.5 w-3.5" /> Export CSV
-          </Button>
+          <ExportMenu
+            getRows={exportRows}
+            fileName={`bookings-export-${new Date().toISOString().slice(0, 10)}`}
+            accessibleLabel="Export bookings"
+            className="self-start sm:self-auto"
+          />
         ) : null}
       </div>
 

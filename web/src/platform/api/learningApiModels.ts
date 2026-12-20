@@ -6,7 +6,7 @@ import {
   platformFetchResult,
   type PlatformResult,
 } from './platformClient';
-import { usageLimitMessage } from './usageLimitApi';
+import { usageLimitMessage, usageLimitUpgradeNote } from './usageLimitApi';
 import type {
   ActivityDayRow,
   AssessmentRow,
@@ -56,7 +56,7 @@ export function premiumOperationRefusalMessage(
   result: PlatformResult<unknown>,
 ): string {
   if (!result.ok && result.usageLimit) {
-    return `${usageLimitMessage(result.usageLimit, PREMIUM_OPERATION_NOUNS[operation])} Pro raises the limit.`;
+    return `${usageLimitMessage(result.usageLimit, PREMIUM_OPERATION_NOUNS[operation])}${usageLimitUpgradeNote(result.usageLimit)}`;
   }
   if (!result.ok && result.status === 401) {
     return `Sign in free to use ${PREMIUM_OPERATION_NOUNS[operation]}.`;

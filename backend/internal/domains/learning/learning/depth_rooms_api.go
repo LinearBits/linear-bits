@@ -98,7 +98,8 @@ func (h *Handler) handleGetDepthRooms(w http.ResponseWriter, r *http.Request) {
 	_ = requestedID
 	entry, ok := book.Items[itemID]
 	if !ok {
-		httputil.WriteErr(w, http.StatusNotFound, "unknown depth room")
+		// Every lesson and problem page asks; most items have no depth room.
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, entry)

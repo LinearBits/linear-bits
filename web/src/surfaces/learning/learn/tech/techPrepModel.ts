@@ -1,3 +1,4 @@
+import { incidentWithheld, openIncidents } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
 import type { TechPrepMastery, TechPrepSkillState } from '@/platform/api/techPrepApi';
@@ -395,10 +396,10 @@ export function buildSkillQuizQuestions(
   });
 
   // 5. Incident mitigation (Pro)
-  const incidents = skill.incidentPlaybooks ?? [];
+  const incidents = openIncidents(skill);
   const mitigationPool = [
     ...incidents.map((inc) => inc.mitigation),
-    ...donorPool.flatMap((d) => (d.incidentPlaybooks ?? []).map((inc) => inc.mitigation)),
+    ...donorPool.flatMap((d) => openIncidents(d).map((inc) => inc.mitigation)),
   ];
   incidents.slice(0, 1).forEach((inc, idx) => {
     const distractors = pickDistractors(
@@ -432,12 +433,12 @@ export function buildIncidentTriageChoices(
   allSkills: readonly TechSkillDef[],
 ): { options: string[]; correctIndex: number } | null {
   const incident = skill.incidentPlaybooks?.[incidentIdx];
-  if (!incident) return null;
+  if (!incident || incidentWithheld(incident)) return null;
   const pool = [
-    ...(skill.incidentPlaybooks ?? []).map((i) => i.rootCause),
+    ...openIncidents(skill).map((i) => i.rootCause),
     ...allSkills
       .filter((s) => s.id !== skill.id)
-      .flatMap((s) => (s.incidentPlaybooks ?? []).map((i) => i.rootCause)),
+      .flatMap((s) => openIncidents(s).map((i) => i.rootCause)),
   ];
   const distractors = pickDistractors(
     `${skill.id}:triage:${incidentIdx}`,

@@ -43,6 +43,8 @@ type Handler struct {
 	auth  identitykit.Authenticator
 	flags featureflags.Gate
 	cache catalogCache
+
+	incidentAccess IncidentAccess
 }
 
 func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
@@ -59,9 +61,16 @@ func (h *Handler) publicFeature(next http.HandlerFunc) http.HandlerFunc {
 }
 
 // NewHandler constructs a techskills Handler. auth may be nil (reads still work).
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth}
+func NewHandler(repo Store, auth identitykit.Authenticator, opts ...Option) *Handler {
+	h := &Handler{repo: repo, auth: auth}
+	for _, opt := range opts {
+		opt(h)
+	}
+	return h
 }
+
+// Option configures an optional Handler dependency.
+type Option func(*Handler)
 
 // Register mounts the read and admin routes.
 //
@@ -116,7 +125,7 @@ func (h *Handler) LookupSkills(ctx context.Context, names []string) (map[string]
 		if key == "" {
 			continue
 		}
-		out[raw] = cloneSkill(snap.lookup[key])
+		out[raw] = cloneSkill(snap.full.lookup[key])
 	}
 	return out, nil
 }
@@ -208,8 +217,8 @@ func (h *Handler) handleCatalog(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tech skills unavailable")
 		return
 	}
-	setCatalogNoStore(w)
-	writeJSONBytes(w, snap.catalogJSON)
+	setViewerNoStore(w)
+	writeJSONBytes(w, h.viewFor(r, snap).catalogJSON)
 }
 
 func (h *Handler) handleCategories(w http.ResponseWriter, r *http.Request) {
@@ -229,8 +238,8 @@ func (h *Handler) handleSkill(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tech skills unavailable")
 		return
 	}
-	if skill := snap.byID[id]; skill != nil {
-		setCatalogNoStore(w)
+	if skill := h.viewFor(r, snap).byID[id]; skill != nil {
+		setViewerNoStore(w)
 		httputil.WriteJSON(w, http.StatusOK, skill)
 		return
 	}
@@ -253,7 +262,7 @@ func (h *Handler) handleLookup(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tech skills unavailable")
 		return
 	}
-	byLower := snap.lookup
+	byLower := h.viewFor(r, snap).lookup
 
 	results := make(map[string]*Skill, len(body.Names))
 	for _, raw := range body.Names {
@@ -263,7 +272,7 @@ func (h *Handler) handleLookup(w http.ResponseWriter, r *http.Request) {
 		}
 		results[raw] = byLower[key] // nil when unmatched
 	}
-	setCatalogNoStore(w)
+	setViewerNoStore(w)
 	httputil.WriteJSON(w, http.StatusOK, LookupResult{Results: results})
 }
 

@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, useContext } from 'react';
 import type { PrepPlan } from '../data/prepPlansApi';
 import type { PlansRepository } from '../data/planRepository';
 
@@ -102,3 +102,25 @@ export type PlanRunState = Pick<
 >;
 
 export const PlanRunStateContext = createContext<PlanRunState | null>(null);
+
+export function usePlan(): PlanBuilderApi {
+  const ctx = useContext(PlanContext);
+  if (!ctx) throw new Error('usePlan must be used within a PlanProvider');
+  return ctx;
+}
+
+export const useOptionalPlan = (): PlanBuilderApi | null => useContext(PlanContext);
+
+/** Stable plan actions only — never re-renders the caller for a state flip. */
+export function usePlanActions(): PlanActions {
+  const ctx = useContext(PlanActionsContext);
+  if (!ctx) throw new Error('usePlanActions must be used within a PlanProvider');
+  return ctx;
+}
+
+/** The run/navigation slice only — untouched by toggles, saves and re-exposes. */
+export function usePlanRunState(): PlanRunState {
+  const ctx = useContext(PlanRunStateContext);
+  if (!ctx) throw new Error('usePlanRunState must be used within a PlanProvider');
+  return ctx;
+}

@@ -181,6 +181,12 @@ async function connectCdp(webSocketDebuggerUrl) {
   return session;
 }
 
+/**
+ * The header's star count. GitHub allows 60 anonymous calls an hour, so a long
+ * run would fail on its 403s; answer it here instead.
+ */
+const GITHUB_STARS_PATTERN = 'https://api.github.com/repos/*';
+
 async function installNetworkPolicy(session) {
   const catalogTarget = parseLocalCatalogTarget(process.env.LINEAR_LEARN_LOCAL_CATALOG_URL);
   const rawLocalOnly = process.env.LINEAR_LEARN_REQUIRE_LOOPBACK_NETWORK?.trim() || '0';
@@ -199,7 +205,17 @@ async function installNetworkPolicy(session) {
         catalogTarget,
       });
       try {
-        if (violation) {
+        if (requestedUrl.startsWith(GITHUB_STARS_PATTERN.slice(0, -1))) {
+          await session.send('Fetch.fulfillRequest', {
+            requestId: event.requestId,
+            responseCode: 200,
+            responseHeaders: [
+              { name: 'Access-Control-Allow-Origin', value: '*' },
+              { name: 'Content-Type', value: 'application/json' },
+            ],
+            body: globalThis.Buffer.from('{"stargazers_count":1}').toString('base64'),
+          });
+        } else if (violation) {
           failures.push(violation);
           await session.send('Fetch.failRequest', {
             requestId: event.requestId,
@@ -223,16 +239,12 @@ async function installNetworkPolicy(session) {
   paused.add(onPaused);
   session.listeners.set('Fetch.requestPaused', paused);
 
-  if (localOnly || catalogTarget) {
-    await session.send('Fetch.enable', {
-      patterns: [
-        {
-          urlPattern: localOnly ? '*' : CATALOG_FETCH_PATTERN,
-          requestStage: 'Request',
-        },
-      ],
-    });
-  }
+  const patterns = localOnly
+    ? ['*']
+    : [GITHUB_STARS_PATTERN, ...(catalogTarget ? [CATALOG_FETCH_PATTERN] : [])];
+  await session.send('Fetch.enable', {
+    patterns: patterns.map((urlPattern) => ({ urlPattern, requestStage: 'Request' })),
+  });
 
   return {
     failure() {

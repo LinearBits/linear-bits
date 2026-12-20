@@ -171,11 +171,7 @@ vi.mock('@linearbits/shared/api/contentApi', () => ({
   })),
 }));
 
-vi.mock('@/lib/extensions/installedPacks', () => ({
-  installedPluginPacks: [],
-  inTreePlatformModules: [],
-  packTrackSections: new Map(),
-}));
+vi.mock('@/lib/extensions/installedPackContent', () => ({ installedPluginPacks: [] }));
 
 vi.mock('../catalogFocus', () => ({ requestCatalogCourseFocus: focus }));
 

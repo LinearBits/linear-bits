@@ -11,14 +11,7 @@ export const MIND_MAP_ATLAS_TAB_IDS = [...DS_IDS, ...ALG_IDS, ...DESIGN_IDS] as 
 export type MindMapAtlasTabId = (typeof MIND_MAP_ATLAS_TAB_IDS)[number];
 export type MindMapAtlasGroupId = 'data-structures' | 'algorithms' | 'design';
 export type MindMapAtlasTone =
-  | 'cyan'
-  | 'blue'
-  | 'violet'
-  | 'pink'
-  | 'amber'
-  | 'orange'
-  | 'mint'
-  | 'lime';
+  'cyan' | 'blue' | 'violet' | 'pink' | 'amber' | 'orange' | 'mint' | 'lime';
 
 export type MindMapAtlasBranch = {
   id: string;

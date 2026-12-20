@@ -48,10 +48,11 @@ export function routePerformanceSurfaceContract(pathname) {
     };
   }
   if (pathname === '/learn/memory/rooms') {
-    const readySelector = '.mroom-preview, .mroom-page__study, .mroom-page__empty';
+    const readySelector =
+      '[data-testid="memory-rooms-foyer"], .mroom-page__study, .mroom-page__empty';
     return {
       expectedPathname: pathname,
-      expectedSelector: '.memory-rooms-page',
+      expectedSelector: '[data-testid="memory-hub-page"]',
       meaningfulSelector: readySelector,
       readySelector,
       pendingSelector: '[data-testid="memory-rooms-chunk-loading"]',

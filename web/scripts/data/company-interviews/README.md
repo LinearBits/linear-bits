@@ -13,11 +13,17 @@ The research input is a pinned revision of a community dataset. Its source URLs,
 retrieval date, checksum, and manually reviewed problem identities live in
 `web/scripts/data/company-interviews/`. See [Attributions](../../../../ATTRIBUTIONS.md)
 for the distributor's notice and the earlier data source. Direct interview reports
-are recorded separately and shown first when available. No interview narrative,
-solution, or frequency score is copied into the product.
+are recorded separately. No interview narrative, solution, or upstream frequency score is copied
+into the product.
+
+The browser file names companies only. Our own scores, report dates and report counts are a Pro
+feature, so they go to `backend/private/company-interviews/frequency.json`, which
+`GET /api/learning/company-frequency` serves to accounts with `company_loops`. Both files live in the
+private sibling repository. Without the server file the endpoint reports `available: false` and Pro
+accounts see company counts.
 
 `build-company-interviews.mts` reviews the complete authoring problem inventory against exact
-normalized titles and explicit semantic identity mappings, emits the runtime associations, and
+normalized titles and explicit semantic identity mappings, emits both runtime files, and
 accounts for every unmatched item in `coverage.json`. Local problem numbers are authoring ordinals
 and must never be treated as LeetCode numbers; similar algorithms, stock variants, sorted versus
 unsorted Two Sum, and binary versus n-ary trees require separate identities.

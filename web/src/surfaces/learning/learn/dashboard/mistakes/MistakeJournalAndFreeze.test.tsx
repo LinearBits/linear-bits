@@ -245,6 +245,40 @@ describe('Mistake Journal (#13), Streak Freeze (#14), and Billing ROI (#19)', ()
     );
   });
 
+  it('#14c will not offer a shield for a day that was already studied', async () => {
+    const day = (ago: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() - ago);
+      return dayKey(date);
+    };
+    apiMocks.getStreakFreezes.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: {
+        freezes: [],
+        monthlyAllowance: 1,
+        usedThisMonth: 0,
+        tokensAvailable: 1,
+        streak: 1,
+        streakWithFreezes: 1,
+        bestStreakWithFreezes: 1,
+        studiedDates: [day(1)],
+      },
+    });
+
+    render(<StreakFreezeShieldCard />);
+    const button = (await screen.findByTestId('activate-streak-shield-btn')) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByTestId('streak-shield-studied').textContent).toContain(
+      'You studied yesterday',
+    );
+
+    fireEvent.change(screen.getByLabelText(/Freeze date/), { target: { value: day(3) } });
+    expect(button.disabled).toBe(false);
+    expect(screen.queryByTestId('streak-shield-studied')).toBeNull();
+    expect(apiMocks.activateStreakFreeze).not.toHaveBeenCalled();
+  });
+
   it('#13c keeps the newest filter when an older list response lands last', async () => {
     const entry = (id: string, title: string) => ({
       id,

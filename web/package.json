@@ -31,7 +31,7 @@
     "articles:import": "node scripts/article-studio/import-articles.mjs",
     "articles:check": "node scripts/article-studio/import-articles.mjs --check",
     "rooms:check": "node scripts/rooms-studio/check-worlds.mjs",
-    "postbuild": "node scripts/gates/strip-private-memory-language-2026-10-24.mjs --verify",
+    "postbuild": "node scripts/gates/strip-private-memory-language-2026-10-24.mjs --verify && node scripts/precompress-dist.mjs",
     "build:judge": "vite-node server/judge/generateJudgeBundle.mts",
     "check:judge-artifacts": "vite-node server/judge/generateJudgeBundle.mts -- --check",
     "check:runner-production-compat": "vite-node --options.deps.external=lucide-react scripts/check-production-runner-compatibility.mts",

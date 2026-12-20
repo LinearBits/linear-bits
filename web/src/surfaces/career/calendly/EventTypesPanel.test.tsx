@@ -24,6 +24,11 @@ vi.mock('@/platform/api/calendlyApi', async (importOriginal) => ({
   getAvailability: mockAvailability,
 }));
 
+const { openUpgrade } = vi.hoisted(() => ({ openUpgrade: vi.fn() }));
+vi.mock('@/store/billing/premiumUpgradeContext', () => ({
+  useOptionalPremiumUpgrade: () => ({ open: openUpgrade }),
+}));
+
 import { BookingLinkLimitError } from '@/platform/api/calendlyApi';
 import { EventTypesPanel } from './EventTypesPanel';
 
@@ -401,6 +406,27 @@ describe('EventTypesPanel', () => {
       'Your plan keeps 1 active booking link.',
     );
     expect(screen.queryByText('Create event type')).toBeNull();
+    // No plan lifts this cap, so there is nothing to sell.
+    expect(openUpgrade).not.toHaveBeenCalled();
+  });
+
+  it('offers Pro with its real link allowance when a bigger plan lifts the cap', async () => {
+    mockList.mockResolvedValue([]);
+    mockCreate.mockRejectedValue(
+      new BookingLinkLimitError({
+        key: 'booking_links',
+        limit: 1,
+        period: 'never',
+        minPlan: 'pro',
+      }),
+    );
+    render(<EventTypesPanel canWrite />);
+
+    fireEvent.click(await screen.findByText('New event type'));
+    fireEvent.click(await screen.findByText('Create event type'));
+
+    await waitFor(() => expect(openUpgrade).toHaveBeenCalledTimes(1));
+    expect(openUpgrade.mock.calls[0]![0].lede).toMatch(/Pro keeps up to \d+ links live at once\.$/);
   });
 
   it('moves between segmented choices with the arrow keys', async () => {

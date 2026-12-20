@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
+import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -65,8 +64,7 @@ export function ReversalGameProvider({
   gameId = FLIP_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<FlipLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -74,31 +72,13 @@ export function ReversalGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
-  const [heldState, setState] = useState<FlipState>(() => createState(level));
-  const [heldSwaps, setSwaps] = useState(0);
-  // The markers are only ever read against the level they were seated on. A
-  // level switch mid-run (the nav, '[' / ']') renders the NEW level's segments
-  // before the reset effect below runs, so re-seat them in the same render:
-  // otherwise a segment index from the old ladder indexes a shorter new one.
-  const [stateFor, setStateFor] = useState(levelId);
-  const stale = stateFor !== levelId;
-  if (stale) {
-    setStateFor(levelId);
-    setState(createState(level));
-    setSwaps(0);
-  }
-  const state = stale ? createState(level) : heldState;
-  const swaps = stale ? 0 : heldSwaps;
+  const [state, setState] = useLevelScopedState<FlipState>(levelId, () => createState(level));
+  const [swaps, setSwaps] = useLevelScopedState(levelId, () => 0);
   const segments = useMemo(() => segmentsFor(level), [level]);
   const goal = useMemo(() => goalRow(level), [level]);
 
@@ -106,12 +86,7 @@ export function ReversalGameProvider({
     resetShell();
     setState(createState(level));
     setSwaps(0);
-  }, [level, resetShell]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
+  }, [level, resetShell, setState, setSwaps]);
 
   const step = useCallback(
     (move: FlipMove) => {
@@ -186,6 +161,8 @@ export function ReversalGameProvider({
       }
     },
     [
+      setState,
+      setSwaps,
       actions,
       failAction,
       finishLevel,
@@ -199,62 +176,40 @@ export function ReversalGameProvider({
     ],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    switch (key) {
+      case 's':
+        step({ kind: 'swap' });
+        break;
+      case '.':
+      case 'c':
+        step({ kind: 'close' });
+        break;
+      case 'Enter':
+      case ' ':
+        step({ kind: 'seal' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      switch (key) {
-        case 's':
-          step({ kind: 'swap' });
-          break;
-        case '.':
-        case 'c':
-          step({ kind: 'close' });
-          break;
-        case 'Enter':
-        case ' ':
-          step({ kind: 'seal' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
+  return (
+    <ReversalGame.Provider
+      value={{
+        ...shell,
+        state,
+        segments,
+        segment: segments[state.seg] ?? segments[0]!,
+        goal,
+        phase: phaseOf(state),
+        swaps,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </ReversalGame.Provider>
   );
-
-  const value = useMemo<ReversalGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      segments,
-      segment: segments[state.seg] ?? segments[0]!,
-      goal,
-      phase: phaseOf(state),
-      swaps,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, state, segments, goal, swaps, resetLevel, handleKey],
-  );
-
-  return <ReversalGame.Provider value={value}>{children}</ReversalGame.Provider>;
 }

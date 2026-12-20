@@ -97,8 +97,7 @@
 }
 
 .admin-shell-icon-button:focus-visible,
-.admin-shell-search:focus-visible,
-.admin-module-link:focus-visible {
+.admin-shell-search:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
@@ -231,34 +230,6 @@
   }
 }
 
-.admin-module-link {
-  --module-accent: var(--accent);
-}
-
-.admin-module-link svg {
-  color: var(--studio-ink, var(--text-2));
-}
-
-.admin-module-link[aria-current='page'] {
-  position: relative;
-  background: var(--studio-selected);
-  color: var(--text);
-}
-
-.admin-module-link[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block: 0.45rem;
-  inline-size: 2px;
-  background: var(--brand-default, var(--accent));
-  border-radius: 2px;
-}
-
-.admin-module-link[aria-current='page'] svg {
-  color: var(--accent-text);
-}
-
 .admin-table :is(th, td) + :is(th, td) {
   border-inline-start: 1px solid var(--border-muted, var(--border));
 }
@@ -285,52 +256,6 @@ a.admin-kpi-tile:focus-visible {
 .admin-main {
   container: admin-main / inline-size;
   isolation: isolate;
-}
-
-.admin-module-header__subtitle {
-  display: none;
-}
-
-@container admin-main (min-width: 48rem) {
-  .admin-module-header__subtitle {
-    display: block;
-  }
-}
-
-@container admin-main (max-width: 39rem) {
-  .admin-module-header:has(.admin-module-header__tabs) .admin-module-header__identity,
-  .admin-module-header__tabs {
-    flex-basis: 100%;
-  }
-
-  .admin-module-header__identity {
-    flex-wrap: wrap;
-  }
-
-  .admin-module-header__title {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .admin-module-header:has(.admin-module-header__tabs) .admin-module-header__actions {
-    margin-inline-start: 0;
-    justify-content: flex-start;
-  }
-
-  .admin-module-header__actions > * {
-    max-inline-size: 100%;
-  }
-}
-
-@media (pointer: coarse) {
-  .admin-module-header__info,
-  .admin-module-header__actions > :is(a, button, input, select) {
-    min-block-size: 2.75rem;
-  }
-
-  .admin-module-header__info {
-    min-inline-size: 2.75rem;
-  }
 }
 
 .module-launch-card {

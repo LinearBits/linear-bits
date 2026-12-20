@@ -5,15 +5,14 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   FileText,
   Link2,
   Star,
 } from 'lucide-react';
+import { DocsButton } from '@linearbits/design/ui/DocsButton';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
-import { enrichTechSkillWithAuthoredExtras } from '@/content/techSkillExtras';
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
 import { TechSkillIcon, TechCategoryIcon, techSkillBrandColor } from './TechSkillIcon';
 import { TechSkillScaleStrip } from './TechEncyclopediaTools';
@@ -126,13 +125,11 @@ export function TechSkillDetail({
   if ((skill.cheatSheet?.length ?? 0) > 0)
     sections.push({ id: 'cheatsheet', label: 'Cheat sheet' });
   if ((skill.usageExamples?.length ?? 0) > 0) sections.push({ id: 'usage', label: 'Usage' });
-  const enrichedSkill = enrichTechSkillWithAuthoredExtras(skill);
   if ((skill.productionChecklist?.length ?? 0) > 0)
     sections.push({ id: 'checklist', label: 'Checklist' });
-  if ((enrichedSkill.incidentPlaybooks?.length ?? 0) > 0)
+  if ((skill.incidentPlaybooks?.length ?? 0) > 0)
     sections.push({ id: 'incidents', label: 'Incidents' });
-  if ((enrichedSkill.courseLinks?.length ?? 0) > 0)
-    sections.push({ id: 'courses', label: 'Courses' });
+  if ((skill.courseLinks?.length ?? 0) > 0) sections.push({ id: 'courses', label: 'Courses' });
   if (related.length > 0) sections.push({ id: 'related', label: 'Related' });
 
   const activeSection = useScrollSpy(
@@ -196,15 +193,7 @@ export function TechSkillDetail({
               </button>
             ) : null}
             {skill.docsUrl ? (
-              <a
-                href={skill.docsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tech-header-action"
-              >
-                Docs
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              <DocsButton href={skill.docsUrl} topic={skill.name} size="xs" />
             ) : null}
             <button
               type="button"

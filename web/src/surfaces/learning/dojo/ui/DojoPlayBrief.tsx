@@ -21,17 +21,6 @@ export function firstLessonSentence(lesson?: string): string | undefined {
   return (match?.[0] ?? trimmed).trim();
 }
 
-const SCRIBBLE_INKS = ['green', 'blue', 'pink', 'purple'] as const;
-
-export type DojoScribbleInk = (typeof SCRIBBLE_INKS)[number];
-
-/** Marker color for the rule line, cycling with the level so a ladder
- *  doesn't stamp the same ink on every rung. */
-export function scribbleInkForLevel(levelNum: number): DojoScribbleInk {
-  const index = Math.abs(Math.trunc(levelNum) - 1) % SCRIBBLE_INKS.length;
-  return SCRIBBLE_INKS[index] ?? 'green';
-}
-
 export function resolveBriefNote(
   detail?: string,
   lesson?: string,
@@ -157,11 +146,7 @@ export function DojoPlayBrief({
           <div className="dojo-brief-col dojo-brief-col--clauses">
             <dt className="sr-only">Rules</dt>
             <dd>
-              <div
-                className="dojo-brief-clauses dojo-scribble"
-                data-ink={scribbleInkForLevel(levelNum)}
-                title={fullText}
-              >
+              <div className="dojo-brief-clauses dojo-scribble" title={fullText}>
                 {clauses.map((clause) => (
                   <div className="dojo-brief-clause" key={clause.name}>
                     <span className="dojo-brief-kicker">{clause.name}</span>
@@ -180,7 +165,6 @@ export function DojoPlayBrief({
                   'dojo-play-brief__note dojo-scribble',
                   expandedLesson && 'dojo-play-brief__note--expandable',
                 )}
-                data-ink={scribbleInkForLevel(levelNum)}
                 title={fullText}
               >
                 <span className="dojo-scribble__line">{ruleText}</span>

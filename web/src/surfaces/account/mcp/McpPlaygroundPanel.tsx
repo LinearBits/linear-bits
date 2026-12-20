@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Check, Copy, Loader2, Play, RefreshCw, TerminalSquare } from 'lucide-react';
+import { RawJsonView } from '@linearbits/design/ui/RawJsonView';
 import { Button } from '@/components/shared/formControls';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import {
@@ -350,18 +351,13 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                       </span>
                       <div className="flex items-center gap-2">
                         <span className="tabular-nums">{toolResult.durationMs} ms</span>
-                        <ResultCopyButton
-                          text={JSON.stringify(
-                            toolResult.structuredContent ?? toolResult.content,
-                            null,
-                            2,
-                          )}
-                        />
                       </div>
                     </div>
-                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-border-muted bg-field p-2.5 font-mono text-[11px] text-ink">
-                      {JSON.stringify(toolResult.structuredContent ?? toolResult.content, null, 2)}
-                    </pre>
+                    <RawJsonView
+                      data={toolResult.structuredContent ?? toolResult.content}
+                      copyLabel="Copy tool result"
+                      className="max-h-64"
+                    />
                   </div>
                 ) : null}
               </>

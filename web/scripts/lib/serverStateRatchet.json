@@ -504,7 +504,6 @@
     "surfaces/learning/learn/studio/notebook/problem/ProblemRecallCheck.tsx": 1,
     "surfaces/learning/learn/submissions/SubmissionApproachChip.tsx": 1,
     "surfaces/learning/learn/submissions/useSubmissionHistory.ts": 1,
-    "surfaces/learning/learn/tech/TechEncyclopediaPage.tsx": 1,
     "surfaces/learning/learn/tech/TechEncyclopediaTools.tsx": 1,
     "surfaces/learning/sync/useLearningSync.ts": 1,
     "surfaces/learning/sync/useProblemBrief.ts": 1,

@@ -168,14 +168,6 @@
   }
 }
 
-/* Shared module header (`shell/ModuleHeader.tsx`). */
-.admin-module-header__icon {
-  --admin-page-accent-resolved: var(--admin-page-accent, var(--accent));
-  border-color: color-mix(in srgb, var(--admin-page-accent-resolved) 24%, var(--border));
-  background: color-mix(in srgb, var(--admin-page-accent-resolved) 12%, transparent);
-  color: var(--admin-page-accent-resolved);
-}
-
 .admin-module-header [role='tablist'] {
   scrollbar-width: none;
 }

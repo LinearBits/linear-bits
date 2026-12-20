@@ -14,7 +14,7 @@ export const DOJO_TOUR: PageTour = {
       title: 'Know where your progress lives',
       body: [
         'Each game here drills one algorithm concept through a run of levels, with up to three stars per level.',
-        'This note says where results are kept: this browser on Free, your account on Pro — where they also feed Learn mastery and your streak.',
+        'Games come with Pro. Results save to your account, where they also feed Learn mastery and your streak; this note says if they are staying in this browser.',
       ],
     },
     {

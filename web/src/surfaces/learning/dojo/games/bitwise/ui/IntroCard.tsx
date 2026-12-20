@@ -17,7 +17,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="The lamps are the number — every tool is an identity, never a loop."
     />
   );

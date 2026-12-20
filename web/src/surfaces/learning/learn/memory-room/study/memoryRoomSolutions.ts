@@ -116,13 +116,21 @@ export function loadMemoryRoomSolution(
       }
       // Pro solutions: the entitlement-checked depth-room API in production,
       // the authoring modules in a local build. Never a bundled chunk.
-      return loadDepthRooms(itemId).then((lookup): MemoryRoomSolution => {
-        if (audienceKey && memoryRoomCacheAudience() !== audienceKey) {
-          return { itemId, variants: [], unavailable: true, unreachable: false };
-        }
-        const variants = solutionCodeVariants(lookup?.solutions ?? []);
-        return { itemId, variants, unavailable: variants.length === 0, unreachable: false };
-      });
+      return loadDepthRooms(itemId).then(
+        (lookup): MemoryRoomSolution => {
+          if (audienceKey && memoryRoomCacheAudience() !== audienceKey) {
+            return { itemId, variants: [], unavailable: true, unreachable: false };
+          }
+          const variants = solutionCodeVariants(lookup?.solutions ?? []);
+          return { itemId, variants, unavailable: variants.length === 0, unreachable: false };
+        },
+        (): MemoryRoomSolution => ({
+          itemId,
+          variants: [],
+          unavailable: true,
+          unreachable: true,
+        }),
+      );
     }
     return pullProblemSolutions(contentId, itemId).then((result): MemoryRoomSolution => {
       // An account or entitlement switch can happen while the request is in

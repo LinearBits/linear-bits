@@ -413,7 +413,7 @@ export function AppFrame() {
   const erpPublicPage = useErpPublicPage(route);
   // LandingShell routes render their own <header>, <nav>, <main id="main-content">, and <footer>.
   const usesLandingShell =
-    (route === 'home' && !onLandingAlias) || route === 'company' || erpPublicPage || jobsPublicPage;
+    route === 'home' || route === 'company' || erpPublicPage || jobsPublicPage;
   const MainRegion = usesLandingShell ? 'div' : 'main';
   const hiddenSidebarSurface = useHiddenSidebarSurface(route, problemFocused);
   const showUnifiedErpRail =

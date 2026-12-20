@@ -10,13 +10,14 @@ import {
   type InterviewParticipant,
   type InterviewRosterCounts,
 } from '@/platform/api/interviewApi';
+import type { UsageLimitDenial } from '@/platform/api/usageLimitApi';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 
 /** The host's board_guests allowance is full (migration 301; the admin sets it). */
-function guestLimitMessage(limit: number): string {
+function guestLimitMessage({ limit, minPlan }: UsageLimitDenial): string {
   if (limit <= 0) return 'Your plan does not include guests on this board.';
-  return `Your plan admits ${limit} ${limit === 1 ? 'guest' : 'guests'} per board. Remove one, or upgrade for more.`;
+  return `Your plan admits ${limit} ${limit === 1 ? 'guest' : 'guests'} per board. Remove one${minPlan ? ', or upgrade for more' : ' to admit another'}.`;
 }
 
 const POLL_MS = 3000;
@@ -268,7 +269,7 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
     if (sessionRef.current !== sessionId) return;
     if (!result.ok) {
       if (action === 'approve' && result.usageLimit) {
-        const message = guestLimitMessage(result.usageLimit.limit);
+        const message = guestLimitMessage(result.usageLimit);
         setError(message);
         premiumUpgrade?.open({
           source: 'interview-guest-limit',

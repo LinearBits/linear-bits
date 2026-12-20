@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
+import { useDojoGameKeys } from '@/surfaces/learning/dojo/ui/useDojoGameKeys';
 import { useDojoGameShell } from '@/surfaces/learning/dojo/ui/useDojoGameShell';
 import { useLevelScopedState } from '@/surfaces/learning/dojo/ui/useLevelScopedState';
 import {
   createDojoGameContext,
   type DojoGameContextValue,
 } from '@/surfaces/learning/dojo/ui/dojoGameContext';
-import {
-  useDojoLevelSet,
-  type DojoGameInstanceProps,
-} from '@/surfaces/learning/dojo/ui/dojoLevelSet';
+import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
 import { playDojoTone } from '@/store/dojo/dojoAudio';
 import {
   LEVELS,
@@ -48,8 +46,7 @@ export function PressGameProvider({
   gameId = PRESS_GAME_ID,
   levels: levelList = LEVELS,
 }: DojoGameInstanceProps<PressLevel> & { children: ReactNode }) {
-  const levelSet = useDojoLevelSet(levelList);
-  const shell = useDojoGameShell({ gameId, ...levelSet });
+  const shell = useDojoGameShell({ gameId, levels: levelList });
   const {
     levelId,
     level,
@@ -57,14 +54,9 @@ export function PressGameProvider({
     setActions,
     setMessage,
     setError,
-    complete,
-    showIntro,
-    setShowIntro,
     failAction,
     finishLevel,
     resetShell,
-    stepLevel,
-    handleCompleteKey,
   } = shell;
 
   const [state, setState] = useLevelScopedState<PressState>(levelId, () => createState(level));
@@ -73,11 +65,6 @@ export function PressGameProvider({
     resetShell();
     setState(createState(level));
   }, [level, resetShell, setState]);
-
-  useEffect(() => {
-    resetLevel();
-    setShowIntro(true);
-  }, [levelId, resetLevel, setShowIntro]);
 
   const step = useCallback(
     (move: PressMove) => {
@@ -150,67 +137,45 @@ export function PressGameProvider({
     [actions, failAction, finishLevel, level, setActions, setError, setMessage, setState, state],
   );
 
-  const handleKey = useCallback(
-    (key: string): boolean => {
-      if (complete) return handleCompleteKey(key, resetLevel);
-
-      if (showIntro && (key === 'Enter' || key === ' ')) {
-        setShowIntro(false);
-        return true;
-      }
-
-      let handled = true;
-      // Gameplay never types letters — the tiles are data, so a–z stays free
-      // and the controls live on keys no text can contain.
-      switch (key) {
-        case 'ArrowRight':
-          step({ kind: 'absorb' });
-          break;
-        case '=':
-          step({ kind: 'match' });
-          break;
-        case 'Enter':
-        case ' ':
-          step({ kind: 'settle' });
-          break;
-        case '-':
-          step({ kind: 'mismatch' });
-          break;
-        case 'Escape':
-          resetLevel();
-          break;
-        case '[':
-          stepLevel(-1);
-          break;
-        case ']':
-          stepLevel(1);
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) setShowIntro(false);
-      return handled;
-    },
-    [complete, handleCompleteKey, resetLevel, setShowIntro, showIntro, step, stepLevel],
-  );
+  const handleKey = useDojoGameKeys(shell, resetLevel, (key) => {
+    // Gameplay never types letters — the tiles are data, so a–z stays free
+    // and the controls live on keys no text can contain.
+    switch (key) {
+      case 'ArrowRight':
+        step({ kind: 'absorb' });
+        break;
+      case '=':
+        step({ kind: 'match' });
+        break;
+      case 'Enter':
+      case ' ':
+        step({ kind: 'settle' });
+        break;
+      case '-':
+        step({ kind: 'mismatch' });
+        break;
+      default:
+        return false;
+    }
+    return true;
+  });
 
   // Engine-derived only, so a refused key leaves the board view unchanged.
   const pair = useMemo(() => mirrorPair(level, state), [level, state]);
 
-  const value = useMemo<PressGameContextValue>(
-    () => ({
-      ...shell,
-      ...levelSet,
-      gameId,
-      state,
-      op: currentOp(level, state),
-      tile: nextTile(level, state),
-      pair,
-      resetLevel,
-      handleKey,
-    }),
-    [shell, levelSet, gameId, level, state, pair, resetLevel, handleKey],
+  return (
+    <PressGame.Provider
+      value={{
+        ...shell,
+        state,
+        op: currentOp(level, state),
+        tile: nextTile(level, state),
+        pair,
+        resetLevel,
+        handleKey,
+      }}
+    >
+      {children}
+    </PressGame.Provider>
   );
-
-  return <PressGame.Provider value={value}>{children}</PressGame.Provider>;
 }

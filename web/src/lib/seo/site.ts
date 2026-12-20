@@ -64,8 +64,8 @@ export const SITE_ABSTRACT =
  * it from `useSiteStats()`; `staticCopyCounts.test.ts` keeps them out of here.
  */
 export const LEARNING_ACCESS_CLAIM =
-  'Every problem, lesson, reference solution in every language, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. ' +
-  'Pro saves your learning to your account on every device, and adds hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.';
+  'Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. ' +
+  'Pro saves your learning to your account on every device, and adds Go, Java, and TypeScript solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.';
 
 /**
  * Courses dashboard pitch. The live page and SEO both quote this so a
@@ -105,20 +105,19 @@ export const MEMORY_ALPHABET_PROMISE =
 /** Public name for `/learn/dojo` while problem Recall sessions stay retired. */
 export const DOJO_HUB_LABEL = 'Game Dojos';
 
-/** Game Dojos pitch. */
-export const DOJO_PROMISE =
-  'Play every published pattern game with no account. Results save in this browser; Pro saves them to your account.';
+/** Game Dojos pitch — the same sentence the live hub shows while games are on Pro. */
+export const DOJO_PROMISE = 'Play every published pattern game with Pro.';
 
 /** Longer Game Dojos summary for search and answer engines. */
 export const DOJO_SUMMARY =
-  'Hands-on pattern games for recognizing algorithm moves under time pressure. Play published sessions free with results saved in this browser, or save them to your account with Pro.';
+  'Hands-on pattern games for recognizing algorithm moves under time pressure. Game Dojos come with Pro, which saves your results to your account.';
 
 /** Sidebar and document name for `/learn/problems` — a gallery into memory rooms. */
 export const MEMORY_GALLERY_LABEL = 'Memory gallery';
 
 /** Memory gallery pitch — readable without an account. */
 export const FREE_PROBLEMS_PROMISE =
-  'Explore interview problems, reference solutions, visual explanations, and Memory Rooms for free — sign in free to practice every Medium and Hard problem.';
+  'Explore interview problems, Python reference solutions, visual explanations, and Memory Rooms for free — sign in free to practice every Medium and Hard problem.';
 
 export const SITE_AUTHOR = 'Ahmed Abdelmaaboud';
 

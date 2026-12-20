@@ -53,6 +53,13 @@ describe('CalendlyRoute', () => {
     });
   });
 
+  it('shows the scheduler inside the Collaboration dialog for Jobs viewers', () => {
+    access.jobs = true;
+    render(<CalendlyRoute embedded />);
+    expect(screen.getByText('standalone scheduling')).toBeTruthy();
+    expect(navigateToAppUrl).not.toHaveBeenCalled();
+  });
+
   it('preserves a Google Calendar callback when handing standalone Scheduling to Jobs', () => {
     access.jobs = true;
     window.history.replaceState(null, '', '/calendly?googleCalendar=connected#availability');

@@ -16,7 +16,6 @@ export function IntroCard() {
   return (
     <DojoGameIntro
       game={game}
-      keys={KEY_LEGEND}
       detail="A tower's width is the stretch it guards. A tower reading — has no total yet, and u only ever raises one whose two children already do. Towers wholly outside a query's range are skipped for you."
     />
   );

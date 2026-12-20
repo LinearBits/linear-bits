@@ -1,12 +1,7 @@
 import { BROAD_MEMORY_PROFILES } from './broadMemoryProfiles';
 
 type BroadMemoryCue =
-  | 'broad-setup'
-  | 'broad-loop'
-  | 'broad-inner'
-  | 'broad-gate'
-  | 'broad-action'
-  | 'broad-result';
+  'broad-setup' | 'broad-loop' | 'broad-inner' | 'broad-gate' | 'broad-action' | 'broad-result';
 
 export interface BroadMemoryNote {
   cue: BroadMemoryCue;
@@ -80,12 +75,10 @@ const CONSTANT_NAMES = new Set([
 /** The counter a counting loop declares; undefined for a loop over data or a `while`. */
 function indexVariable(line: string): string | undefined {
   const code = line.trim();
-  return (
-    /^for\s+(\w+)(?:\s*,\s*_)?\s*:=\s*range\b/.exec(code) ??
+  return (/^for\s+(\w+)(?:\s*,\s*_)?\s*:=\s*range\b/.exec(code) ??
     /^for\s+(\w+)\s*:=[^;{]*;/.exec(code) ??
     /^for\s*\(\s*(?:(?:int|long|let|var|auto|size_t)\s+)?(\w+)\s*=[^;]*;/.exec(code) ??
-    /^for\s+(\w+)\s+in\s+range\(/.exec(code)
-  )?.[1];
+    /^for\s+(\w+)\s+in\s+range\(/.exec(code))?.[1];
 }
 
 /** Replaces each `head(…)` call with `0`, matching its parentheses. */

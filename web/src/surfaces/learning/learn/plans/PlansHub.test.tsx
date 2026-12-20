@@ -561,7 +561,7 @@ describe('PlansHub', () => {
 
     const chip = screen.getByTestId('plan-template-locked');
     expect(chip.textContent).toMatch(/1/);
-    expect(chip.getAttribute('title')).toBe('1 problem needs a token or Pro');
+    expect(chip.getAttribute('title')).toBe('1 problem needs Pro');
     expect(
       screen.getByRole('button', { name: /Use plan: Graphs Deep Dive.*1 locked/ }),
     ).toBeTruthy();

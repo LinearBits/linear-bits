@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -112,6 +113,12 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			}
 			return pid
 		}
+		gateSolutions := func(ctx context.Context, prob *content.ContentProblem) *content.ContentProblem {
+			if h.contentGate == nil {
+				return prob
+			}
+			return h.contentGate.GateProblemForProfile(ctx, idProfile, prob)
+		}
 		formatSolutions := func(solutions []content.ContentSolution, langFilter string) []map[string]any {
 			wantLang := strings.ToLower(strings.TrimSpace(langFilter))
 			out := make([]map[string]any, 0, len(solutions))
@@ -180,13 +187,17 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 					"spaceComplexity": prob.SpaceComplexity,
 				}
 				if includeSolutions {
-					out["solutions"] = formatSolutions(prob.Solutions, "")
+					gated := gateSolutions(ctx, prob)
+					out["solutions"] = formatSolutions(gated.Solutions, "")
+					if len(gated.ProSolutionLanguages) > 0 {
+						out["proSolutionLanguages"] = gated.ProSolutionLanguages
+					}
 				}
 				return out, nil
 			})
 
 		add(learnRead, "get_problem_solutions", "Read problem reference solutions",
-			"Read a coding problem's open reference and alternate solution implementations across languages.",
+			"Read a coding problem's reference and alternate solutions in the languages your plan includes. Languages that need Pro are listed in proSolutionLanguages.",
 			mcp.ReadOnly(),
 			mcp.Input(mcp.Fields{
 				"problemId": mcp.Text("Problem ID.", 200),
@@ -207,11 +218,20 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				if h.contentGate != nil && (!mcpSignedInProfile(idProfile) || h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
 					return nil, mcp.UserError("This problem requires an active plan upgrade.")
 				}
-				return map[string]any{
+				gated := gateSolutions(ctx, prob)
+				language := strings.ToLower(strings.TrimSpace(mcpStringArg(args, "language")))
+				if language != "" && slices.Contains(gated.ProSolutionLanguages, language) {
+					return nil, mcp.UserError("Solutions in this language come with Pro. Leave the language out to read the free ones.")
+				}
+				out := map[string]any{
 					"problemId": prob.ID,
 					"title":     prob.Title,
-					"solutions": formatSolutions(prob.Solutions, mcpStringArg(args, "language")),
-				}, nil
+					"solutions": formatSolutions(gated.Solutions, language),
+				}
+				if len(gated.ProSolutionLanguages) > 0 {
+					out["proSolutionLanguages"] = gated.ProSolutionLanguages
+				}
+				return out, nil
 			})
 	}
 

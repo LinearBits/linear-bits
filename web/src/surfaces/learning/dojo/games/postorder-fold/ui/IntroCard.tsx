@@ -49,5 +49,5 @@ export function IntroCard() {
   const game = useFoldGame();
   const { level } = game;
 
-  return <DojoGameIntro game={game} keys={keyLegendFor(level)} detail={MODE_DETAIL[level.mode]} />;
+  return <DojoGameIntro game={game} detail={MODE_DETAIL[level.mode]} />;
 }

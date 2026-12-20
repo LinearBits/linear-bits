@@ -60,12 +60,12 @@ async function verifyPublicWorkflows({
 
   await withAuditedBrowser(async (browser, network) => {
     await navigateAndAssert(browser, '/', {
-      selector: 'main#main-content[data-route="home"]',
+      selector: '[data-route="home"] main#main-content',
     });
     await navigateAndAssert(browser, '/pricing', {
       selector: 'main#main-content[data-route="pricing"]',
     });
-    await navigateAndAssert(browser, '/start', { selector: '[aria-label="Progress"]' });
+    await navigateAndAssert(browser, '/start', { selector: '[aria-label="Learning goal"]' });
     await navigateAndAssert(browser, '/reset-password', { selector: 'input[type="email"]' });
     await setBrowserInput(browser, 'input[type="email"]', `${noteMarker}@invalid.example`);
     await clickBrowser(browser, 'form:has(input[type="email"]) button[type="submit"]');
@@ -114,9 +114,9 @@ async function verifyPublicWorkflows({
     );
     await network.drainAndAssert('public invalid-token recovery fallback');
 
-    await navigateAndAssert(browser, '/learn/memory/rooms#p/two-sum-sorted', {
-      selector: '[data-testid="memory-rooms-page"]',
-      text: 'Two Sum II - Input Array Is Sorted',
+    await navigateAndAssert(browser, '/learn/memory/rooms#p/reverse-linked-list', {
+      selector: '[data-view="room"] .mroom-page__study',
+      text: 'Reverse Linked List',
     });
     await waitForBrowser(
       browser,

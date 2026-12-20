@@ -52,9 +52,7 @@ type AuditDiffRow = {
   status: AuditDiffStatus;
 };
 export type AuditDiff =
-  | { kind: 'object'; rows: AuditDiffRow[] }
-  | { kind: 'raw' }
-  | { kind: 'none' };
+  { kind: 'object'; rows: AuditDiffRow[] } | { kind: 'raw' } | { kind: 'none' };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

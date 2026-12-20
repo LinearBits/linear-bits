@@ -104,14 +104,14 @@ function hostOf(uri: string): string {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center bg-studio px-4 py-8">
+    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center bg-studio px-4 py-8">
       <section
         aria-labelledby="connect-title"
         className="flex min-w-0 flex-col gap-4 rounded-lg border border-border-default bg-surface-100 p-6 shadow-theme-sm"
       >
         {children}
       </section>
-    </main>
+    </div>
   );
 }
 

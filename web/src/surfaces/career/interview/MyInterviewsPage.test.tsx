@@ -3,6 +3,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { pushAppUrl } from '@/lib/navigation/appRoute';
 import { IDLE_COLLAB_SUMMARY, useCollabBridgeStore } from '@/store/collab';
 
 const { mockEnterCanvas, mockEnterLearn } = vi.hoisted(() => ({
@@ -78,6 +79,13 @@ describe('MyInterviewsPage unified route shell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Back to Learn/ }));
     expect(mockEnterLearn).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the hub closed when the address moves to an interview board', () => {
+    render(<MyInterviewsPage />);
+    act(() => useCollabBridgeStore.setState({ hubOpen: false }));
+    act(() => pushAppUrl('/interview?mode=visualize&focus=canvas&variant=interview'));
+    expect(useCollabBridgeStore.getState().hubOpen).toBe(false);
   });
 
   it('renders embedded boards panel when embedded=true', () => {

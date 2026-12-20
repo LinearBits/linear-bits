@@ -37,7 +37,6 @@ import {
   isAiKeyNudgeSuppressed,
   resolveAiKeyNudgeSurface,
   snoozeAiKeyNudge,
-  type AiKeyNudgeSurface,
 } from './aiKeyNudgeState';
 export {
   AI_KEY_NUDGE_SNOOZE_MS,
@@ -45,7 +44,6 @@ export {
   isAiKeyNudgeSuppressed,
   resolveAiKeyNudgeSurface,
   snoozeAiKeyNudge,
-  type AiKeyNudgeSurface,
 };
 
 // Per-session cache so route changes never spam `/api/profiles/me/integrations`.

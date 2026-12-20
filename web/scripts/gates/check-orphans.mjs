@@ -17,8 +17,6 @@ const ENTRIES = ['src/main.tsx', 'src/main.ts'];
 const EXTS = ['.ts', '.tsx'];
 const TEST_ONLY_VISUAL_MODULES = new Set([
   'src/surfaces/collaboration/games/shell/ui/PanelGuard.tsx',
-  'src/surfaces/learning/dojo/ui/DojoFrame.tsx',
-  'src/surfaces/learning/dojo/ui/dojoWheelLayout.ts',
   // Admin console test scaffolding. Test files are excluded from the walk, so
   // their only importers are invisible to it.
   'src/surfaces/platform/admin/test/memoryStorage.ts',
