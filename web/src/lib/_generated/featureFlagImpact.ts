@@ -44,7 +44,7 @@ export const FEATURE_FLAG_IMPACT: Readonly<Record<FeatureFlagKey, FeatureFlagImp
   jobs_extension: {"routes":[],"navItems":[],"seoPaths":[],"seoFamilies":[],"seoPathsWhenEnabled":[],"seoFamiliesWhenEnabled":[],"dependents":[]},
   jobs_connectors: {"routes":[],"navItems":[],"seoPaths":[],"seoFamilies":[],"seoPathsWhenEnabled":[],"seoFamiliesWhenEnabled":[],"dependents":[]},
   plans: {"routes":[{"route":"plans","path":"/learn/plans","feature":"Practice"}],"navItems":["plans"],"seoPaths":[],"seoFamilies":[],"seoPathsWhenEnabled":[],"seoFamiliesWhenEnabled":[],"dependents":[]},
-  billing: {"routes":[{"route":"pricing","path":"/pricing","feature":"Pricing"}],"navItems":["pricing"],"seoPaths":["/pricing"],"seoFamilies":[],"seoPathsWhenEnabled":["/pricing"],"seoFamiliesWhenEnabled":[],"dependents":[]},
+  billing: {"routes":[{"route":"enterprise","path":"/enterprise","feature":"Enterprise"},{"route":"pricing","path":"/pricing","feature":"Pricing"},{"route":"pro","path":"/pro","feature":"Pro features"}],"navItems":["pricing","pro"],"seoPaths":["/enterprise","/pricing","/pro"],"seoFamilies":[],"seoPathsWhenEnabled":["/enterprise","/pricing","/pro"],"seoFamiliesWhenEnabled":[],"dependents":[]},
   scenes: {"routes":[],"navItems":[],"seoPaths":[],"seoFamilies":[],"seoPathsWhenEnabled":[],"seoFamiliesWhenEnabled":[],"dependents":[]},
   orbit: {"routes":[],"navItems":[],"seoPaths":[],"seoFamilies":[],"seoPathsWhenEnabled":[],"seoFamiliesWhenEnabled":[],"dependents":[]},
   memory_rooms: {"routes":[],"navItems":[],"seoPaths":[],"seoFamilies":[],"seoPathsWhenEnabled":[],"seoFamiliesWhenEnabled":[],"dependents":[]},

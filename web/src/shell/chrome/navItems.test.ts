@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
 import { useNavItems } from './navItems';
+import { settledNavIdForRoute } from './navSettledId';
 
 const nav = vi.hoisted(() => ({
   route: 'workspace' as string,
@@ -31,6 +32,7 @@ const nav = vi.hoisted(() => ({
   enterCalendly: vi.fn(),
   enterStore: vi.fn(),
   enterPricing: vi.fn(),
+  enterPro: vi.fn(),
   enterProfile: vi.fn(),
   enterAbout: vi.fn(),
   enterAdmin: vi.fn(),
@@ -1077,6 +1079,21 @@ describe('the Invite friends row', () => {
   });
 });
 
+describe('the Pro features row', () => {
+  it('settles on its own route, so its highlight clears after leaving', () => {
+    const settled = (route: string, pathname: string) =>
+      settledNavIdForRoute({
+        route,
+        pathname,
+        inHub: () => false,
+        onMap: false,
+        extensionNavEntries: [],
+      });
+    expect(settled('pro', '/pro/debug-trace')).toBe('pro');
+    expect(settled('workspace', '/problems/two-sum')).toBeNull();
+  });
+});
+
 describe('the pricing row as an upgrade', () => {
   beforeEach(() => {
     entitlements.present = false;
@@ -1128,6 +1145,19 @@ describe('the pricing row as an upgrade', () => {
     expect(row?.label).not.toBe('Pricing');
     row?.onSelect();
     expect(nav.enterPricing).toHaveBeenCalled();
+  });
+
+  it('gives a signed-in member the Pro page and keeps it out of a guest menu', () => {
+    const pro = (groups: ReturnType<typeof useNavItems>['groups']) =>
+      groups.find((group) => group.id === 'account')?.items.find((item) => item.id === 'pro');
+    mockAuth.present = false;
+    mockAuth.profile = null;
+    expect(pro(renderHook(() => useNavItems()).result.current.groups)).toBeUndefined();
+    signIn();
+    const row = pro(renderHook(() => useNavItems()).result.current.groups);
+    expect(row?.label).toBe('Pro features');
+    row?.onSelect();
+    expect(nav.enterPro).toHaveBeenCalled();
   });
 
   it('keeps "Pricing" for a paying member and for staff', () => {

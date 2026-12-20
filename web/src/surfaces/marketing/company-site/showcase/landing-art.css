@@ -173,25 +173,6 @@
 
 /* ── Synchronized Triptych Stage ────────────────────────────────────────── */
 
-.lb-hero-editorial {
-  display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
-}
-
-.lb-hero-intro {
-  display: grid;
-  gap: 1.25rem;
-  align-items: end;
-}
-
-@media (min-width: 1024px) {
-  .lb-hero-intro {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-    gap: 2rem;
-  }
-}
-
 .lb-triptych-grid {
   display: grid;
   gap: 0.75rem;

@@ -4,6 +4,7 @@ import {
 } from '@linearbits/shared/billing/offerCheckoutSnapshot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CalendarClock, CreditCard, Loader2, XCircle } from 'lucide-react';
+import { BillingReturnMessage } from './BillingReturnMessage';
 import { CancelPlanDialog } from './CancelPlanDialog';
 import { cn } from '@/lib/utils/cn';
 import { replaceAppUrl } from '@/lib/navigation/appRoute';
@@ -31,6 +32,7 @@ import {
   checkoutBlockedNotice,
 } from '../catalog/pricingCatalog';
 import { usePlanCheckout } from '../checkout/usePlanCheckout';
+import { CompanyCoverageNotice } from '../enterprise/CompanyCoverageNotice';
 import { PromoCodeField } from '../promo/PromoCodeField';
 import { useParkedPromoCode, usePromoCode } from '../promo/usePromoCode';
 import { isTrustedBillingRedirect } from '../checkout/billingRedirectUrl';
@@ -50,6 +52,7 @@ import {
   billingProblemMessage,
   canManageBilling,
   cancelOffered,
+  companySeatLive,
   hasBillingRelationship,
   isIncludedAccess,
   manageUnavailableNotice,
@@ -429,6 +432,8 @@ export function BillingSection({
   // A gift has no portal behind it: "Switch to Free in billing" only ever
   // reached a portal error, and the access lapses to Free on its own anyway.
   const includedAccess = !isStaff && !showManage && isIncludedAccess(billingStatus);
+  const companyCovers = companySeatLive(sharedEntitlements?.me, profile);
+  const companyIncludes = includedAccess && companyCovers;
   // Already cancelled in the portal: the plan runs to the end of its period.
   // Offering "Cancel plan" again read as though the cancellation had not taken.
   const scheduledCancel = isStaff
@@ -512,6 +517,11 @@ export function BillingSection({
           void refreshEntitlementsRef.current?.();
         }}
       />
+      <CompanyCoverageNotice
+        signedIn={Boolean(userId && !profile?.is_anonymous)}
+        covered={companyCovers}
+        ownPlanRenews={!isStaff && cancelOffered(billingStatus) && !scheduledCancel}
+      />
       <section
         aria-label="Plan summary"
         className="overflow-hidden rounded-lg border border-border-default bg-surface-100"
@@ -533,10 +543,13 @@ export function BillingSection({
                   {scheduledCancel ??
                     (refund
                       ? 'Period refunded'
-                      : subscriptionStatusLabel(
-                          billingStatus,
-                          sharedEntitlements?.me?.current_period_end ?? profile?.current_period_end,
-                        ))}
+                      : companyIncludes
+                        ? 'Included with your company plan'
+                        : subscriptionStatusLabel(
+                            billingStatus,
+                            sharedEntitlements?.me?.current_period_end ??
+                              profile?.current_period_end,
+                          ))}
                   {checkoutBlockedNotice(model, billingEnabled)
                     ? ' · Upgrades are unavailable'
                     : null}
@@ -662,7 +675,9 @@ export function BillingSection({
               promoTrial={promo.appliedFor(plan.id, cycle)}
               {...(includedAccess
                 ? {
-                    freeActionLabel: 'Starts when your included access ends',
+                    freeActionLabel: companyIncludes
+                      ? 'Your company pays for Pro'
+                      : 'Starts when your included access ends',
                     freeActionDisabled: true,
                   }
                 : scheduledCancel
@@ -690,29 +705,7 @@ export function BillingSection({
         />
       ) : null}
 
-      {successMessage ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-3 text-sm font-medium text-good"
-        >
-          <span>{successMessage}</span>
-          {successMessage === learnErrors.billing.checkoutUnconfirmed ? (
-            <button
-              type="button"
-              onClick={() =>
-                void Promise.allSettled([
-                  refreshProfile(),
-                  refreshEntitlementsRef.current?.(),
-                  refreshTokens(),
-                ])
-              }
-              className="rounded-xl border border-edge bg-panel px-2.5 py-1 text-xs font-semibold text-ink hover:border-accent"
-            >
-              Re-check subscription status
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      {successMessage ? <BillingReturnMessage message={successMessage} /> : null}
       {checkout.billingUnreadable && !successMessage ? (
         <p role="status" className="text-sm text-ink2">
           We could not confirm your plan just now. Nothing was charged.

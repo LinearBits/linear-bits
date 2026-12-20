@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { learnErrors } from '@/lib/errors/learnErrors';
 import { storePendingPlanPurchaseAnalytics } from '@/store/billing/pendingPurchaseAnalytics';
 import {
@@ -135,6 +135,26 @@ describe('SubscribedPage', () => {
     render(<SubscribedPage />);
     expect(screen.getByRole('heading', { name: SUBSCRIBED_COPY.alreadyProTitle })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: SUBSCRIBED_COPY.idleTitle })).toBeNull();
+  });
+
+  it('gives a subscriber somewhere to start', () => {
+    effectivePlanId = 'pro';
+    subscriptionStatus = 'active';
+    billingMe = { plan_id: 'pro' };
+    profile = {
+      id: 'p1',
+      is_anonymous: false,
+      plan_id: 'pro',
+      subscription_status: 'active',
+    };
+    render(<SubscribedPage />);
+    const start = within(screen.getByRole('navigation', { name: SUBSCRIBED_COPY.startHeading }));
+    expect(start.getByRole('link', { name: 'Hosted runs' }).getAttribute('href')).toBe(
+      '/pro/hosted-runs',
+    );
+    expect(
+      start.getByRole('link', { name: SUBSCRIBED_COPY.allFeatures }).getAttribute('href'),
+    ).toBe('/pro');
   });
 
   it('does not claim a purchase while billing has not loaded for a free account', () => {

@@ -28,7 +28,7 @@ describe('ProAllowanceHud', () => {
     const row: AllowanceRow = {
       key: 'sandbox_runs',
       label: 'Code runs',
-      unit: 'runs',
+      unit: 'run',
       used: 8,
       limit: 10,
       remaining: 2,
@@ -38,6 +38,7 @@ describe('ProAllowanceHud', () => {
       exhausted: false,
       period: 'day',
       resetsAt: null,
+      proAllowance: { limit: 200, period: 'day' },
     };
     usage.meters = [
       row,
@@ -49,5 +50,35 @@ describe('ProAllowanceHud', () => {
     expect(meter.getAttribute('aria-valuetext')).toBe('80% used, 2 runs left');
     expect(screen.getAllByRole('meter')).toHaveLength(1);
     expect(screen.getByText('Unlimited')).toBeTruthy();
+    expect(screen.getByText('of 10 runs left')).toBeTruthy();
+  });
+
+  it('names what Pro adds instead of counting an allowance the plan does not have', () => {
+    const none: AllowanceRow = {
+      key: 'debug_traces',
+      label: 'Debug traces',
+      unit: 'trace',
+      used: 0,
+      limit: 0,
+      remaining: 0,
+      unlimited: false,
+      percentUsed: 0,
+      nearCap: false,
+      exhausted: false,
+      period: 'day',
+      resetsAt: null,
+      proAllowance: { limit: 200, period: 'day' },
+    };
+    usage.meters = [
+      none,
+      { ...none, key: 'retired', label: 'Retired', proAllowance: { limit: 0, period: 'day' } },
+    ];
+    render(<ProAllowanceHud />);
+    expect(screen.queryByRole('meter')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Debug traces' }).getAttribute('href')).toBe(
+      '/pro/debug-trace',
+    );
+    expect(screen.getByText('200 a day')).toBeTruthy();
+    expect(screen.queryByText('Retired')).toBeNull();
   });
 });

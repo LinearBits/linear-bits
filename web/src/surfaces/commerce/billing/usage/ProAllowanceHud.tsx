@@ -1,18 +1,33 @@
 import { AlertTriangle, CheckCircle2, Clock, Sparkles } from 'lucide-react';
+import { focusRing } from '@linearbits/design/ui/typography';
+import { useProFeatureLink } from '@/hooks/useProFeatureLink';
+import { describeAllowance } from '@/lib/billing/planAllowances';
 import { cn } from '@/lib/utils/cn';
+import { countLabel } from '@/lib/utils/plural';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
-import { useAllAllowances } from './useAllAllowances';
+import { formatResetDate } from './resetLabel';
+import { useAllAllowances, type AllowanceRow } from './useAllAllowances';
 
-function formatResetDate(iso: string | null): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const diffMs = d.getTime() - Date.now();
-  if (diffMs > 0 && diffMs < 24 * 60 * 60 * 1000) {
-    const hrs = Math.max(1, Math.ceil(diffMs / (60 * 60 * 1000)));
-    return `Resets in ~${hrs}h`;
-  }
-  return `Resets ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+function ProOnlyAllowance({ meter }: { meter: AllowanceRow }) {
+  const link = useProFeatureLink(meter.key);
+  return (
+    <li className="flex items-baseline gap-1.5 text-xs text-ink3">
+      {link ? (
+        <a
+          {...link}
+          className={cn(
+            focusRing,
+            'inline-flex items-center rounded-sm font-medium text-ink no-underline hover:underline pointer-coarse:min-h-11',
+          )}
+        >
+          {meter.label}
+        </a>
+      ) : (
+        <span className="font-medium text-ink">{meter.label}</span>
+      )}
+      {meter.proAllowance ? <span>{describeAllowance(meter.proAllowance)}</span> : null}
+    </li>
+  );
 }
 
 /**
@@ -34,9 +49,13 @@ export function ProAllowanceHud({
   const { loading, isPro, meters } = useAllAllowances();
   const upgrade = useOptionalPremiumUpgrade();
 
-  if (!loading && meters.length === 0) return null;
+  const held = meters.filter((m) => m.limit !== 0);
+  const proOnly = isPro
+    ? []
+    : meters.filter((m) => m.limit === 0 && m.proAllowance && m.proAllowance.limit !== 0);
+  if (!loading && held.length === 0 && proOnly.length === 0) return null;
 
-  const elevated = meters.some((m) => m.nearCap || m.exhausted);
+  const elevated = held.some((m) => m.nearCap || m.exhausted);
 
   return (
     <section
@@ -58,7 +77,7 @@ export function ProAllowanceHud({
               ? 'All Pro meters are comfortably within limits.'
               : isPro
                 ? 'One or more meters are above 80% for this cycle.'
-                : 'Hosted runs, study packs, and timed assessments left this period.'}
+                : 'What you have left, and what Pro adds.'}
           </p>
         </div>
         {!isPro && (upgrade || onNavigatePricing) ? (
@@ -85,7 +104,7 @@ export function ProAllowanceHud({
         </p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2.5">
-          {meters.map((meter) => {
+          {held.map((meter) => {
             const reset = formatResetDate(meter.resetsAt);
             const highlightWarn = meter.nearCap || meter.exhausted;
             const toneClass = meter.exhausted
@@ -114,7 +133,7 @@ export function ProAllowanceHud({
                   </span>
                   {!meter.unlimited ? (
                     <span className="text-[length:var(--fs-2xs)] text-foreground-lighter">
-                      / {meter.limit} {meter.unit} left
+                      of {countLabel(meter.limit, meter.unit)} left
                     </span>
                   ) : null}
                 </div>
@@ -126,7 +145,7 @@ export function ProAllowanceHud({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={meter.percentUsed}
-                    aria-valuetext={`${meter.percentUsed}% used, ${meter.remaining} ${meter.unit} left`}
+                    aria-valuetext={`${meter.percentUsed}% used, ${countLabel(meter.remaining, meter.unit)} left`}
                     className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-200"
                   >
                     <div
@@ -140,7 +159,9 @@ export function ProAllowanceHud({
                 ) : null}
 
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 text-[length:var(--fs-2xs)] text-ink3">
-                  <span>per {meter.period.replace('_', ' ')}</span>
+                  {meter.period === 'never' ? null : (
+                    <span>per {meter.period.replace('_', ' ')}</span>
+                  )}
                   {reset ? (
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3 w-3" aria-hidden />
@@ -153,6 +174,16 @@ export function ProAllowanceHud({
           })}
         </div>
       )}
+      {proOnly.length > 0 ? (
+        <div className={cn(held.length > 0 && 'mt-3 border-t border-border-muted pt-3')}>
+          <h4 className="text-xs font-medium text-ink2">Added by Pro</h4>
+          <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
+            {proOnly.map((meter) => (
+              <ProOnlyAllowance key={meter.key} meter={meter} />
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

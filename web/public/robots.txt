@@ -42,6 +42,10 @@ Disallow: /connect
 Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
 Disallow: /embed
+# tokenized company invitation flow
+Disallow: /enterprise/join
+# company plan administration — per-account data
+Disallow: /enterprise/manage
 # Linear ERP — signed-in tenant workspaces
 Disallow: /erp
 # local-dev sandbox; 404s in production
@@ -163,6 +167,10 @@ Disallow: /connect
 Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
 Disallow: /embed
+# tokenized company invitation flow
+Disallow: /enterprise/join
+# company plan administration — per-account data
+Disallow: /enterprise/manage
 # Linear ERP — signed-in tenant workspaces
 Disallow: /erp
 # local-dev sandbox; 404s in production
@@ -287,6 +295,10 @@ Disallow: /connect
 Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
 Disallow: /embed
+# tokenized company invitation flow
+Disallow: /enterprise/join
+# company plan administration — per-account data
+Disallow: /enterprise/manage
 # Linear ERP — signed-in tenant workspaces
 Disallow: /erp
 # local-dev sandbox; 404s in production

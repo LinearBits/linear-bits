@@ -94,6 +94,8 @@ export const STORAGE_KEYS = {
   PENDING_PLAN_PURCHASE: k('pending-plan-purchase'),
   /** Locked Learn destination restored only after an authoritative paid-plan refresh. */
   PENDING_PREMIUM_ACTION: k('pending-premium-action'),
+  /** sessionStorage: the company order typed before signing in or going to Stripe. */
+  PENDING_COMPANY_ORDER: k('pending-company-order'),
   /**
    * Which provider button started an OAuth redirect. The callback only says
    * that sign-in succeeded, so without this the sign_up/sign_in event that

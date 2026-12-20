@@ -39,6 +39,7 @@ returning
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -71,6 +72,7 @@ type CreateEmailProfileRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -104,6 +106,7 @@ func (q *Queries) CreateEmailProfile(ctx context.Context, arg CreateEmailProfile
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -132,6 +135,7 @@ returning
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -160,6 +164,7 @@ type CreateGuestProfileRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -186,6 +191,7 @@ func (q *Queries) CreateGuestProfile(ctx context.Context, arg CreateGuestProfile
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -212,6 +218,7 @@ select
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -238,6 +245,7 @@ type GetProfileByEmailRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -265,6 +273,7 @@ func (q *Queries) GetProfileByEmail(ctx context.Context, email string) (GetProfi
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -293,6 +302,7 @@ select
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -319,6 +329,7 @@ type GetProfileByIDRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -346,6 +357,7 @@ func (q *Queries) GetProfileByID(ctx context.Context, id pgtype.UUID) (GetProfil
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -372,6 +384,7 @@ select
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -400,6 +413,7 @@ type GetProfileByIdentifierRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -427,6 +441,7 @@ func (q *Queries) GetProfileByIdentifier(ctx context.Context, identifier string)
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -454,6 +469,7 @@ select
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -479,6 +495,7 @@ type GetProfileByTokenRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -505,6 +522,7 @@ func (q *Queries) GetProfileByToken(ctx context.Context, sessionToken pgtype.Tex
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -545,6 +563,7 @@ select
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -575,6 +594,7 @@ type GetProfileWithAuthFieldsByIDRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -608,6 +628,7 @@ func (q *Queries) GetProfileWithAuthFieldsByID(ctx context.Context, id pgtype.UU
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -638,6 +659,7 @@ select
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -663,6 +685,7 @@ type ListProfilesByIDsRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -695,6 +718,7 @@ func (q *Queries) ListProfilesByIDs(ctx context.Context, ids []pgtype.UUID) ([]L
 			&i.PlanID,
 			&i.SubscriptionStatus,
 			&i.CurrentPeriodEnd,
+			&i.CompanyAccessUntil,
 			&i.AccountStatus,
 			&i.SuspendedAt,
 			&i.SuspensionReason,
@@ -731,6 +755,7 @@ returning
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -759,6 +784,7 @@ type RotateSessionTokenRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -785,6 +811,7 @@ func (q *Queries) RotateSessionToken(ctx context.Context, arg RotateSessionToken
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -871,6 +898,7 @@ returning
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -900,6 +928,7 @@ type UpdateProfileRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -926,6 +955,7 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (U
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -961,6 +991,7 @@ returning
   plan_id,
   subscription_status,
   current_period_end,
+  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
@@ -993,6 +1024,7 @@ type UpgradeGuestToEmailProfileRow struct {
 	PlanID               string             `json:"plan_id"`
 	SubscriptionStatus   string             `json:"subscription_status"`
 	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -1030,6 +1062,7 @@ func (q *Queries) UpgradeGuestToEmailProfile(ctx context.Context, arg UpgradeGue
 		&i.PlanID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
+		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,

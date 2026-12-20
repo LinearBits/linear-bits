@@ -61,6 +61,11 @@ Where the plan decision is enforced:
 | App only — the data is public or client-side, so the learner app walls the surface | `dojo`, `games` (Pro-only), `canvas`, `scheduling`, `memorization`, `plans` (Pro-only for curated sets, company problem sets, session builder, saved plans & Plan Runner; Free Practice Plan & Junior playbooks stay open), `problem_scenes`                                                                           |
 | Label only here                                                                    | `learn` (the release flag takes Learn offline), `resumes`, `jobtrace`, `ai_resume` (Jobs service), `unlimited_ai`, `new_features`, `problem_videos` (retired) |
 
+What a learner reads about each feature comes from one registry,
+`web/src/lib/billing/proFeatures/`. The [Pro pages](../web/src/surfaces/commerce/pro/README.md)
+(`/pro` and `/pro/<feature>`), the usage page, the plan gates and the upgrade dialog all render from
+it. It describes features and never grants them; a new Pro-only flag needs an entry there too.
+
 Metered surfaces stay enforced by the API whatever the flag says: runs (`sandbox_runs`), debug
 traces (`debug_traces`), boards and guests, booking links, packs, assessments and AI replies.
 
@@ -194,13 +199,56 @@ The response includes `profile_id`; the client discards plan, grant, and admin d
 If active add-ons cannot be read, `/api/billing/me` fails rather than reporting an empty add-on list; the billing UI shows a retry state and blocks checkout while account holdings are unconfirmed.
 `/api/billing/usage` returns an error when balances or ledger history cannot be read, rather than reporting zero or empty history. Unlimited meters report balance and limit as `-1` with zero used, without a balance read.
 
+## Enterprise plan
+
+A company buys seats and everyone in it has Pro. The owner sells it at `/enterprise`, the company runs it at `/enterprise/manage`, and an invited person joins at `/enterprise/join`.
+
+**Price.** `billing.seat_prices` holds one row per cycle: the price per person, the fewest seats a company can buy, and `price_cap_seats`. The total is `min(seats, price_cap_seats) × unit_cents`, so it stops rising at the cap, and a company paying for that many seats may add any number of people. The migration seeds $17 a month and $79 a year per person, at least 2 seats, capped at 100 seats ($1,700 a month or $7,900 a year). Nothing is on sale until the owner puts a cycle on sale in the console's [Company Plans module](../web/src/surfaces/platform/admin/modules/companies/README.md), which creates the matching Stripe price; until then `/enterprise` shows an email address instead of a price. A company keeps the price and cap it bought under.
+
+**Company.** `billing.company_accounts` is one company and its subscription. It has its own Stripe customer, so a buyer's personal plan and the company's plan never share a card or a portal. `company_members` keys on the profile, so a person belongs to one company at a time, with the role `owner`, `admin` or `member`. Owners and admins manage seats, people, invitations and payment. An admin can hold the role without using a seat.
+
+**Who gets in.** An admin invites people by email, or lets everyone with a verified address at the admin's own domain join (`auto_join_domain`). Shared mailboxes are refused: free mail in every country (gmail.com, yahoo.de, hotmail.it) and the addresses internet providers hand out (comcast.net, t-online.de, wp.pl), from `identitykit.IsWebmailDomain`. A company that gives no Pro gives its domain up to the first company that asks for it. Nobody joins a company while it gives no Pro. An invitation lasts 30 days, reserves a seat while it is open, and can be accepted from any account, because people often sign up with another address than the one their company knows. Signing in with the invited address claims the seat without opening the link. The claim runs on every profile load, so it waits at most a second for a company busy with Stripe and tries again on the next load. Someone who left or was removed is not added back by their domain; a new invitation is needed (`company_exclusions`).
+
+**Access.** A seat is a second source of Pro. It never writes the member's own `plan_id`, status or Stripe ids: database triggers copy the company's `access_until` into `profiles.company_access_until`, and `EffectivePlanIDAt` reads a live date there as Pro whatever the person's own subscription says. `/api/billing/me` reports it as `company_access_until`. A member who also pays for Pro is told on the billing page that they can cancel their own plan.
+
+| Company subscription | Members have Pro until |
+|---|---|
+| `active`, `trialing` | The paid period's end plus 5 days, so a late renewal webhook locks nobody out |
+| `active`, set to cancel | The paid period's end |
+| `past_due`, `unpaid` | 14 days after the first failed payment, or the period's end if that is sooner |
+| Anything else, or a full refund or dispute of the charge for the current period | Now |
+
+Money back for an earlier period, or for the top-up that paid for added seats, leaves access alone; the operator is still alerted about every dispute. Seated members lose that period's job-apply credits when the company's access ends this way.
+
+**Seats.** Adding seats charges the difference at once, and the seats open only when that payment succeeds; a period that gives no Pro sells none. Removing seats credits the next invoice and cannot go below the seats in use, or below the fewest the cycle sells (`min_seats`, or the company's own count when it bought fewer). Above the cap nothing more is charged.
+
+**Buying again.** A company whose plan ended keeps its people and may buy again. It must buy a seat for everyone who still has one, or reach the cap, so a small plan never turns Pro back on for a large company.
+
+**Stripe.** Checkout puts `kind=company` and the company id on the session and subscription. `CompanyPlans.applyWebhookEvent` sees every event first and claims those, by metadata or by customer; the rest go on to individual billing. A claimed event re-reads the subscription from Stripe under the company's row lock, so events may arrive in any order, and the billing reconciler re-reads companies Stripe has been quiet about; one it cannot read waits a day before the next try. A company opens one checkout at a time: under a per-company lock, checkout, deleting a draft, and closing an owner's account each close the open sessions and ask Stripe whether the company already pays, because that webhook may be late. If it does, the plan is recorded and the request refused. Managers hear about a failed payment on Stripe's first and last attempt, the operator on the first.
+
+**Companies that pay by invoice.** The owner adds them in Company Plans with a seat count (or no limit) and a last day. No Stripe object is created; access ends with the last day.
+
+When an owner closes their account, the longest-standing admin who is not suspended becomes the owner. When the last owner or admin who can sign in is suspended or closes their account, the plan stops renewing: at once if nobody else is in the company, otherwise at the end of the paid period, with an alert to the operator. Lifting the suspension gives their place back. Once a plan has ended its owner may leave, and an admin takes over. Staff can give a company nobody runs an owner from Company Plans: someone already in it takes over at once, anyone else is invited.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/api/enterprise/pricing` | Seat prices on sale (public) |
+| POST | `/api/enterprise/checkout` | `{ company_name, seats, interval, expected_unit_cents }`: returns the Stripe Checkout `{url, session_id}` |
+| GET/PATCH/DELETE | `/api/enterprise/company` | The caller's company, its name and email domain, or an unpaid draft to discard |
+| POST | `/api/enterprise/company/seats`, `/api/enterprise/company/portal` | Change seats; open the Stripe portal for the company |
+| POST/DELETE | `/api/enterprise/company/invitations[/{id}[/resend]]` | Invite, resend, cancel |
+| PATCH/DELETE | `/api/enterprise/company/members/{id}` | Change a role or seat; remove a person (or leave) |
+| POST | `/api/enterprise/invitations/preview`, `/api/enterprise/invitations/accept` | Read and accept an invitation (the token stays in the body) |
+| GET/PUT, GET/POST/PATCH | `/api/admin/enterprise/pricing`, `/api/admin/enterprise/companies` | Owner console: seat prices and companies |
+| POST | `/api/admin/enterprise/companies/{id}/owner` | `{ owner_email }`: give a company without an owner one |
+
 ## Access tiers
 
 | Viewer | Learning | Account-linked state |
 |---|---|---|
 | Guest | All Easy problems and the 24-problem Free Practice Plan (Python reference solutions, Doodles, and Memory Rooms), Junior company playbooks, read-only statement previews on Medium and Hard problems, all 25 Memory Gallery Tour room showcases, and supported browser-local plain runs; progress, notes, drafts, and review history saved in this browser | Sign in free to open every Medium and Hard problem, keep bookmarks and tags, use one scheduling link, or start a live board |
 | Signed-in Free | Full problem library across Easy, Medium, and Hard with Python reference solutions, Code Insights, Doodles, Memory Rooms, Free Practice Plan, Junior company playbooks, a daily taste of hosted runs (3/day), one scheduling link, and one active board with one guest | Bookmarks, tags, profile, and Jobs settings follow the account; learning and appearance stay in this browser (`personalization` is Pro) |
-| Pro | Free experience plus learning saved to the account on every device (or kept on one device), Go/Java/TypeScript solutions & multi-language replay, Debug Trace (hosted + browser-local JS), Game Dojos, curated practice plans & company problem sets, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, capped hosted execution and verified submissions, AI Coach, larger live collaboration, and managed Jobs tools | Live limits come from the billing catalog |
+| Pro | Free experience plus learning saved to the account on every device (or kept on one device), Go/Java solutions & multi-language replay, Debug Trace (hosted + browser-local JS), Game Dojos, curated practice plans & company problem sets, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, capped hosted execution and verified submissions, AI Coach, larger live collaboration, and managed Jobs tools | Live limits come from the billing catalog |
 | Legacy Starter subscriber | Free learning and existing Starter allowances (without the six Pro-only features moved by `20261220033129_pro_gate_six_features.sql`) | Existing subscription renews under its own plan |
 
 Release flags may still hide unfinished features. Content publication and hidden judge cases remain separate from subscription access. `EffectivePlanIDAt` handles active, trialing, comp, dunning, and lapsed subscription status. Basic account management and deletion are not learning entitlements.
@@ -260,6 +308,7 @@ Frontend: use `useEntitlementsContext()` (`can(key)`, `meter(key)`, `hasContent(
 - `20261218221333_pro_entitlements_and_streak_freezes.sql` — registers dedicated Pro-only `company_loops` and `depth_rooms` flags (re-gating Mid/Senior company loops, exact company frequency/recency, Tech Prep timed drills/incidents, and Depth Rooms away from `premium_content`) and registers the DB-driven `streak_freezes` monthly meter (Free 1, Starter 1, Pro 4), syncing `public.plan_catalog.features` on Pro
 - `20261220033129_pro_gate_six_features.sql` — makes `debug_trace`, `extra_solutions`, `games`, `timed_assessments`, `printable_packs`, and `plans` strictly Pro-only (removed from both `free` and legacy `starter`), zeroes `debug_traces`, `timed_assessment_starts`, and `printable_pack_exports` on `free`/`starter`, narrows `siteLayout.freeSolutionLanguages` to `["python"]`, and updates `billing.plans`, `public.plan_catalog`, and Help CMS copy (while keeping the 24-problem Free Practice Plan and Junior company playbooks open in-app)
 - `20261214114248_billing_drop_legacy_plan_price_columns.sql` — drops the plan-level `price_cents_annual`, `stripe_price_id` and `stripe_price_id_annual` mirrors and the one-time Standard Pro cutover machinery (`billing.reconcile_pro_legacy_price_amounts`, its triggers and `billing.plan_price_cutovers`)
+- `20261220185027_billing_company_plans.sql` — the [Enterprise plan](#enterprise-plan): `billing.seat_prices` (seeded, off sale), `company_accounts`, `company_members`, `company_invitations`, `company_exclusions`, and `profiles.company_access_until` with the triggers that write it
 - `20261201013502_platform_fk_indexes_and_hardening.sql` — supporting indexes for every single-column foreign key in the `public`, `linear_job`, and `billing` schemas, and the drop of indexes that duplicate a wider one's leading prefix
 
 Catalog cents alone do not change what Stripe charges. A repriced cycle must stay inactive until its matching Stripe Price ID is attached; activate the cycles together so the public amount and Checkout amount cannot split. The billing schema stores displaced IDs in `billing.plan_price_aliases`; the plan-level amount is a derived projection that admin writes cannot change. Historical aliases are reverse-lookup-only for existing subscriptions and are never checkout destinations. If the normalized cycle set is incomplete, the paid plan is withheld and checkout fails closed rather than showing an older price.

@@ -1,16 +1,16 @@
-import { Calendar, Layers, Users } from 'lucide-react';
+import { Layers, Users } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { countLabel, plural } from '@/lib/utils/plural';
 import { useAllAllowances } from './useAllAllowances';
 
 const LIMIT_ICON = {
   interview_boards: Layers,
-  booking_links: Calendar,
   board_guests: Users,
 } as const;
 
 /**
  * Displays standing non-decaying plan capacities (`interview_boards`,
- * `booking_links`, `board_guests`) returned by the billing usage engine.
+ * `board_guests`) returned by the billing usage engine.
  */
 export function StandingLimitsPanel({ className }: { className?: string }) {
   const { isPro, standingLimits } = useAllAllowances();
@@ -28,11 +28,9 @@ export function StandingLimitsPanel({ className }: { className?: string }) {
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-[length:var(--fs-sm)] font-semibold text-ink">
-            Collaboration & booking capacities
-          </h3>
+          <h3 className="text-[length:var(--fs-sm)] font-semibold text-ink">Live board capacity</h3>
           <p className="text-[length:var(--fs-xs)] text-ink3">
-            Active board, scheduling link, and guest seat allowances on your plan.
+            How many boards you can keep open and how many guests each one holds.
           </p>
         </div>
       </div>
@@ -54,12 +52,17 @@ export function StandingLimitsPanel({ className }: { className?: string }) {
                   {row.unlimited ? 'Unlimited' : row.currentLimit}
                 </span>
                 {!row.unlimited ? (
-                  <span className="text-[length:var(--fs-2xs)] text-ink3">{row.unit}</span>
+                  <span className="text-[length:var(--fs-2xs)] text-ink3">
+                    {plural(row.currentLimit, row.unit)}
+                  </span>
                 ) : null}
               </div>
               {!isPro && row.proLimit !== null && row.proLimit !== row.currentLimit ? (
                 <p className="mt-1 text-xs text-ink3">
-                  Pro includes {row.proLimit < 0 ? 'unlimited' : row.proLimit} {row.unit}
+                  Pro includes{' '}
+                  {row.proLimit < 0
+                    ? `unlimited ${plural(2, row.unit)}`
+                    : countLabel(row.proLimit, row.unit)}
                 </p>
               ) : null}
             </div>

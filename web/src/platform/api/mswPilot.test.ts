@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { http, HttpResponse, useMswServer } from '../../../test/msw';
 
+// eslint-disable-next-line react-hooks/rules-of-hooks -- a Vitest lifecycle helper, not a React hook
 const server = useMswServer(
   http.get('https://msw.linearbits.test/api/health', () =>
     HttpResponse.json({ status: 'ok', service: 'learn' }),

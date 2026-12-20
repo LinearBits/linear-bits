@@ -23,14 +23,21 @@ func (a billingMailAdapter) SendNotification(ctx context.Context, to string, dat
 	if a.svc == nil {
 		return nil
 	}
+	label, reason := data.Label, data.Reason
+	if label == "" {
+		label = "Billing"
+	}
+	if reason == "" {
+		reason = "You received this because it concerns the subscription on your LinearBits account."
+	}
 	return a.svc.SendNotification(ctx, to, mail.NotificationData{
-		Label:      "Billing",
+		Label:      label,
 		Tone:       data.Tone,
 		Title:      data.Title,
 		Message:    data.Message,
 		ActionURL:  data.ActionURL,
 		ActionText: data.ActionText,
-		Reason:     "You received this because it concerns the subscription on your LinearBits account.",
+		Reason:     reason,
 	})
 }
 

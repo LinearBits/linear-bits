@@ -6,6 +6,7 @@ import { useAuthOptional } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { scrollToBillingAnchor } from '@/lib/navigation/scrollToBillingAnchor';
 import { useEntitlements } from '@/hooks/useEntitlements';
+import { useProFeatureLink } from '@/hooks/useProFeatureLink';
 import { useStaffAccess } from '@/store/billing/staffAccess';
 import { SessionExpiredNotice } from '@/surfaces/commerce/billing/checkout/SessionExpiredNotice';
 import { useSessionIntegrity } from '@/surfaces/commerce/billing/checkout/sessionIntegrity';
@@ -63,6 +64,7 @@ export function PremiumFeatureUpsell({
   const planName = planDisplayName(minPlan(feature), catalog);
   const offer = useUnlockOffer(token ?? null);
   const staff = useStaffAccess();
+  const detailsLink = useProFeatureLink(feature);
   const guest = offer.ask === 'sign-in';
   const spendable = offer.outcome === 'token' && offer.target && offer.cost !== null;
   // Priced here, and the wallet is KNOWN not to cover it. Without this the
@@ -231,6 +233,14 @@ export function PremiumFeatureUpsell({
               ? `Unlock with ${planName}`
               : `Unlock ${FEATURE_LABELS[feature]} with ${planName}`}
       </button>
+      {!compact && detailsLink ? (
+        <a
+          {...detailsLink}
+          className="inline-flex items-center rounded-sm text-xs font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+        >
+          See how it works
+        </a>
+      ) : null}
     </div>
   );
 }

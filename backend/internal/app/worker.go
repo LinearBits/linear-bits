@@ -172,6 +172,7 @@ func (s *Service) waitForWorkers(timeout time.Duration) {
 		s.workers.Wait()
 		s.feedback.WaitNotifications()
 		s.auth.WaitNotifications()
+		s.billing.WaitNotifications()
 		s.company.WaitNotifications()
 		s.learning.WaitNotifications()
 	})

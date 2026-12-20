@@ -15,6 +15,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/planaccess"
 )
 
 // SetEngine wires the entitlement engine into billing HTTP handlers.
@@ -346,7 +347,18 @@ func (h *Handler) handleBillingMe(w http.ResponseWriter, r *http.Request) {
 		// past_due in that state, and without this the page called a refund a
 		// failed payment.
 		"refunded_period_end": refundedPeriodEnd,
+		// Set while a company seat gives this member Pro, whatever they also
+		// pay for themselves. portal_available and the cancel fields above stay
+		// about their own subscription.
+		"company_access_until": liveCompanyAccess(state, now),
 	})
+}
+
+func liveCompanyAccess(state *BillingState, now time.Time) *time.Time {
+	if state == nil || !planaccess.SeatLive(state.CompanyAccessUntil, now) {
+		return nil
+	}
+	return state.CompanyAccessUntil
 }
 
 // refundedPlanPeriodEnd is the end of the refunded period the plan subscription

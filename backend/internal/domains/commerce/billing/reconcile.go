@@ -119,6 +119,9 @@ func (h *Handler) reconcileOnce(ctx context.Context, store staleSubscriptionStor
 	// would double the Stripe calls to reach the same answer, and the answer is
 	// applied through the same serialized path either way.
 	ran, err := store.WithSubscriptionReconcileLock(ctx, func(ctx context.Context) error {
+		if h.company != nil {
+			h.company.reconcileStale(ctx)
+		}
 		stale, err := store.ListStaleSubscriptions(ctx, time.Now().Add(-reconcileStaleAfter), reconcileBatch)
 		if err != nil {
 			return err

@@ -279,6 +279,60 @@
 
 /* Bands ------------------------------------------------------------------- */
 
+.pxp-enterprise {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem 1.5rem;
+  margin-block-start: var(--pxp-band);
+  border: 1px solid var(--mk-line);
+  border-radius: var(--radius-lg, 0.5rem);
+  padding: 1.125rem 1.25rem;
+}
+
+.pxp-enterprise > div {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.pxp-enterprise h2 {
+  margin: 0;
+  color: var(--mk-ink);
+  font-size: var(--mk-fs-h3, 1.25rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.pxp-enterprise p {
+  margin: 0.25rem 0 0;
+  color: var(--mk-ink-2);
+  font-size: var(--mk-fs-sm);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pxp-enterprise__action {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--mk-line);
+  border-radius: 0.5rem;
+  color: var(--mk-ink);
+  font-size: var(--mk-fs-sm);
+  font-weight: 600;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+}
+
+.pxp-enterprise__action:hover {
+  border-color: var(--mk-cta);
+}
+
+.pxp-enterprise__action:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--mk-cta));
+  outline-offset: 2px;
+}
+
 .pxp-section {
   padding-block: var(--pxp-band) 0;
 }

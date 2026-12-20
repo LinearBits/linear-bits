@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/stripe/stripe-go/v82"
 )
@@ -108,6 +109,9 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 		if state != nil && strings.EqualFold(strings.TrimSpace(state.SubscriptionStatus), "comp") &&
 			EffectivePlanIDAt(state.PlanID, state.SubscriptionStatus, state.CurrentPeriodEnd, time.Now().UTC()) == planID {
 			return "", "", "", ErrAlreadySubscribed
+		}
+		if state != nil && planaccess.SeatLive(state.CompanyAccessUntil, time.Now()) {
+			return "", "", "", ErrCoveredByCompany
 		}
 	}
 

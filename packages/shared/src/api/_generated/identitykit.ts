@@ -25,6 +25,7 @@ export interface Profile {
   plan_id: string;
   subscription_status: string;
   current_period_end?: string;
+  company_access_until?: string;
   account_status: string;
   created_at: string;
   updated_at: string;

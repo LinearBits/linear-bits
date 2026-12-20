@@ -61,10 +61,12 @@ const notMailedTodaySQL = `
 // dunning only count while their period lasts (entitlement.EffectivePlanIDAt;
 // same rule as reviewDigestSignalQuery): nothing resets an expired comp's
 // status, so a bare 'comp' match dropped every gifted or referred learner
-// from all lifecycle mail for good. $1 is the pass's now in every caller.
+// from all lifecycle mail for good. A live company seat is paid for too. $1 is
+// the pass's now in every caller.
 const notPaidSQL = `
   and not (
-    lower(btrim(coalesce(p.subscription_status, ''))) in ('active', 'trialing')
+    (p.company_access_until is not null and p.company_access_until > $1)
+    or lower(btrim(coalesce(p.subscription_status, ''))) in ('active', 'trialing')
     or (
       lower(btrim(coalesce(p.subscription_status, ''))) = 'comp'
       and (p.current_period_end is null or p.current_period_end > $1)

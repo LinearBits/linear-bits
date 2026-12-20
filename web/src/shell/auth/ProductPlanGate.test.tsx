@@ -2,7 +2,8 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { proFeature } from '@/lib/billing/proFeatures';
 import { ProductPlanGate } from './ProductPlanGate';
 import { scrollToBillingAnchor } from '@/lib/navigation/scrollToBillingAnchor';
 import { resetConsentForTests, setConsent } from '@/lib/consent/consentStore';
@@ -125,6 +126,20 @@ describe('ProductPlanGate upgrade CTA', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: /^Unlock / })).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  });
+
+  it('shows what the walled feature does and links to its page', () => {
+    auth.current = { profile: { id: 'user-1' }, isAnonymous: false };
+    billing.current = { me: { plan_id: 'free' }, meError: false };
+    render(<ProductPlanGate feature="debug_trace" />);
+
+    const about = within(screen.getByRole('complementary', { name: 'About Debug Trace' }));
+    for (const { title } of proFeature('debug-trace').details) {
+      expect(about.getByText(title)).toBeTruthy();
+    }
+    expect(screen.getByRole('link', { name: 'See how it works' }).getAttribute('href')).toBe(
+      '/pro/debug-trace',
+    );
   });
 
   it('quotes no token price while the server prices nothing', () => {

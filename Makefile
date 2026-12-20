@@ -560,8 +560,16 @@ ship-learn: ship ## Compatibility alias for `make ship`
 
 ship-prod: ship ## Compatibility alias for `make ship`
 
+RELEASE_TARGET ?= app
+
+build-release-image: ## [maintainers] Build the hosted release artifact for HEAD (RELEASE_TARGET=app|ml|both)
+	node scripts/lib/run-private.mjs build-release-image --target "$(RELEASE_TARGET)"
+
 ship-image: ## [maintainers] Deploy the CI-built app image for HEAD by digest (requires private overlay)
-	LINEARBITS_PREBUILT_MANIFEST_ONLY="$${LINEARBITS_PREBUILT_MANIFEST_ONLY:-1}" node scripts/lib/run-private.mjs ship app --env production --registry-image "ghcr.io/linearbits/linear-bits:$$(git rev-parse HEAD)" --prebuilt
+	LINEARBITS_PREBUILT_MANIFEST_ONLY="$${LINEARBITS_PREBUILT_MANIFEST_ONLY:-1}" node scripts/lib/run-private.mjs ship app --env production --registry-image "ghcr.io/linearbits/linear-bits:$$(git rev-parse HEAD)" --prebuilt $(SHIP_ARGS)
+
+ship-ml-image: ## [maintainers] Deploy the CI-built ML image for HEAD by digest (requires private overlay)
+	node scripts/lib/run-private.mjs ship ml --env production --registry-image "ghcr.io/linearbits/linear-bits:ml-$$(git rev-parse HEAD)" --prebuilt $(SHIP_ARGS)
 
 ship-ml: ## [maintainers] Deploy unified linearbits-ml gateway to Railway production (requires private overlay)
 	node scripts/lib/run-private.mjs ship ml --env production
@@ -665,7 +673,7 @@ _free-port:
         build build-all typecheck typecheck-all test test-all smoke-split test-edge-workers test-services \
         check-content check-design check-generated check-architecture check-runner-compat-attestation docs-check launch-state check test-gates \
 	        backend-build backend-vet backend-test backend-check backend-sqlc-diff backend-sqlc-generate backend-integration-check backend-check-integration erp-vet erp-test erp-arch erp-build-tools jobs-vet jobs-test jobs-arch learn-doctor learn-functional-audit learn-local-qa \
-        db-check db-migrate db-schema-audit db-resync-checksums content-seed jobtrace-seed app-stage-check learn-stage-check ship ship-learn ship-prod ship-image ship-ml ship-worker railway-deploy piston-linode-deploy piston-linode-destroy \
+        db-check db-migrate db-schema-audit db-resync-checksums content-seed jobtrace-seed app-stage-check learn-stage-check ship ship-learn ship-prod build-release-image ship-image ship-ml-image ship-ml ship-worker railway-deploy piston-linode-deploy piston-linode-destroy \
         workspace-tui workspace-up workspace-down workspace-list workspace-sync workspace-check-sync workspace-verify \
         clean backend-clean \
 	        _resume-parser-backend-run _require-node _require-shipping-node _require-go _require-uv _require-deps _require-docker \

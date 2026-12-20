@@ -2,6 +2,7 @@ import {
   BookOpenText,
   Building2,
   ClipboardList,
+  Crown,
   Film,
   FlaskConical,
   Footprints,
@@ -44,6 +45,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
       enterArticles,
       enterProfile,
       enterPricing,
+      enterPro,
       enterLearn,
       enterAbout,
     },
@@ -126,6 +128,15 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
         requestReferralFocus();
         enterProfile();
       }),
+    });
+  }
+  if (signedIn && navGate('pro')) {
+    accountItems.push({
+      id: 'pro',
+      label: 'Pro features',
+      icon: Crown,
+      active: navActive('pro', route === 'pro'),
+      onSelect: navSelect('pro', enterPro),
     });
   }
   if (navGate('pricing')) {

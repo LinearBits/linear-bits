@@ -329,6 +329,7 @@ func consoleHandlers(auth *accessTestAuth, flags featureflags.Gate) (*http.Serve
 	svc := inventoryService()
 	svc.platform = admin.NewHandler(nil, nil, nil, nil, auth)
 	svc.billing = billing.NewHandler(nil, auth, config.Config{})
+	svc.enterprise = billing.NewCompanyPlans(svc.billing, nil)
 	svc.erp = erpbridge.NewHandler(nil, nil, auth)
 	if jobcontract.HasProvider() {
 		if rt, err := jobcontract.Open(jobcontract.Deps{Auth: newJobsAuthAdapter(auth)}, jobcontract.Config{HostManagedMCP: true}); err == nil {

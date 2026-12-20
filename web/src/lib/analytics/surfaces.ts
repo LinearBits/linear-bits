@@ -9,6 +9,9 @@ export const ANALYTICS_SURFACES = [
   'booking',
   'certifications',
   'dojo',
+  'enterprise',
+  'enterprise_join',
+  'enterprise_manage',
   'experiments',
   // Pages contributed by installed extensions; never replay-safe.
   'extension',
@@ -37,6 +40,7 @@ export const ANALYTICS_SURFACES = [
   'onboarding',
   'pattern_verse',
   'pricing',
+  'pro_features',
   'profile',
   'published_page',
   'reset_password',

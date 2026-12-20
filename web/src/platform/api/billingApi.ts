@@ -81,7 +81,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   problem_scenes: 'Memory House rooms',
   debug_trace: 'Debug tracing',
   memorization: 'Spaced review practice',
-  extra_solutions: 'Go, Java & TypeScript solutions',
+  extra_solutions: 'Go & Java solutions',
   scheduling: 'Personal availability & booking links',
   printable_packs: 'Printable study packs',
   timed_assessments: 'Timed assessments',
@@ -102,7 +102,7 @@ const PLAN_NAMES: Record<PlanId, string> = {
 };
 
 const PRO_FALLBACK_DESCRIPTION =
-  'Your progress, notes, drafts, and plans saved to your account on every device, plus Go, Java, and TypeScript solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply.';
+  'Your progress, notes, drafts, and plans saved to your account on every device, plus Go and Java solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply.';
 const FREE_FALLBACK_FEATURES: FeatureKey[] = [
   'canvas',
   'learn',

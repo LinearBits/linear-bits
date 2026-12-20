@@ -75,6 +75,8 @@ type Handler struct {
 	// promos backs admin-minted trial codes (promo.go); nil answers every code as unknown.
 	promos       PromoCodes
 	jobsProgress JobsProgressSource // the Jobs half of the value summary; nil without Jobs
+	// company runs the Enterprise plan; nil until NewCompanyPlans adds it.
+	company *CompanyPlans
 }
 
 type authCacheInvalidator interface {
@@ -426,7 +428,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 			errors.Is(err, ErrCycleNotConfigured), errors.Is(err, ErrInvalidInterval),
 			errors.Is(err, ErrInvalidCheckoutUIMode):
 			httputil.WriteClientErr(w, err, http.StatusBadRequest, "invalid request")
-		case errors.Is(err, ErrAlreadySubscribed):
+		case errors.Is(err, ErrAlreadySubscribed), errors.Is(err, ErrCoveredByCompany):
 			httputil.WriteClientErr(w, err, http.StatusConflict, "already subscribed")
 		case errors.Is(err, ErrCheckoutPriceChanged):
 			httputil.WriteErr(w, http.StatusConflict, ErrCheckoutPriceChanged.Error())

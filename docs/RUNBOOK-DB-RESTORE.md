@@ -182,7 +182,13 @@ Work through it top to bottom; every box is evidence for the handoff.
 `make ship-prod` (`../linear-private/linear-bits/scripts/ship.sh app --env production`) takes a snapshot before shipping `linearbits-app` to
 **production** when this release changes `backend/db/migrations/` or `backend/db/seeds/`.
 The gate skips the snapshot when comparison with the exact deployed SHA confirms
-there are no migration or seed changes.
+there are no migration or seed changes. The ship script can discover a current
+successful deployment's immutable GHCR revision or clean source revision when
+`DEPLOY_DATABASE_BASE_REF` is unset. It rechecks an inferred baseline before
+shipping, and requests a restore point when the baseline cannot be proven.
+For a retained, independently verified archive of this release, use the existing
+receipt with the [CI-built image deploy command](DEPLOYMENT.md#ci-built-release-image)
+to avoid taking a second snapshot.
 
 With a logged-in Railway CLI and a registered SSH key, prefer a server-side
 dump. The gate resolves the application owner's URL and checks that it belongs

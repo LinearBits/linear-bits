@@ -297,7 +297,7 @@ describe('PremiumUpgradeDialog flow', () => {
         .map((li) => li.textContent),
     ).toEqual([
       'Progress, notes, and plans saved to your account on every device',
-      'Go, Java, and TypeScript solutions, plus every Game Dojo',
+      'Go and Java solutions, plus every Game Dojo',
       'Curated practice plans, company sets, timed assessments, and printable packs',
       '100 hosted runs and 200 debug traces a day, with verified submissions',
       'AI Coach and AI solution review',
@@ -321,6 +321,48 @@ describe('PremiumUpgradeDialog flow', () => {
     expect(comparison.textContent).toContain(
       'Includes 100 hosted runs and 200 debug traces a day.',
     );
+  });
+
+  it('leads with the feature that opened it, then the general benefits', () => {
+    const onClose = vi.fn();
+    render(
+      <EmbeddedCheckoutProvider>
+        <PremiumUpgradeDialog
+          request={{ source: 'feature:debug_trace', planId: 'pro' }}
+          onClose={onClose}
+        />
+      </EmbeddedCheckoutProvider>,
+    );
+    const detail = within(screen.getByTestId('upgrade-feature-detail'));
+    expect(detail.getByText('Debug Trace')).toBeTruthy();
+    expect(detail.getByText('Move in both directions')).toBeTruthy();
+    const link = detail.getByRole('link', { name: 'See how it works' });
+    expect(link.getAttribute('href')).toBe('/pro/debug-trace');
+    expect(screen.getByRole('list', { name: 'Included with Pro' })).toBeTruthy();
+    fireEvent.click(link);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('does not link to the page that opened it', () => {
+    render(
+      <EmbeddedCheckoutProvider>
+        <PremiumUpgradeDialog
+          request={{ source: 'pro:debug-trace', planId: 'pro' }}
+          onClose={vi.fn()}
+        />
+      </EmbeddedCheckoutProvider>,
+    );
+    expect(screen.getByTestId('upgrade-feature-detail')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'See how it works' })).toBeNull();
+  });
+
+  it('keeps the general offer when no feature asked for it', () => {
+    render(
+      <EmbeddedCheckoutProvider>
+        <PremiumUpgradeDialog request={{ source: 'pro:hub', planId: 'pro' }} onClose={vi.fn()} />
+      </EmbeddedCheckoutProvider>,
+    );
+    expect(screen.queryByTestId('upgrade-feature-detail')).toBeNull();
   });
 
   it('names the AI Coach allowance from the catalog', async () => {

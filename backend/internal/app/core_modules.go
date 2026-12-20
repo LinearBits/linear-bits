@@ -124,6 +124,7 @@ func (s *Service) coreModules() []coreModule {
 		{name: "certifications", category: CategoryLearning, routes: s.certifications, flag: featureflags.Certifications},
 		{name: "auth", category: CategoryPlatform, routes: s.auth},
 		{name: "billing", category: CategoryCommerce, routes: s.billing, flag: featureflags.Billing},
+		{name: "enterprise", category: CategoryCommerce, routes: s.enterprise},
 		{name: "scheduling", category: CategoryCareer, routes: s.calendly, flag: featureflags.Interview},
 		{name: "company", category: CategoryCareer, routes: s.company},
 		{name: "feedback", category: CategoryPlatform, routes: s.feedback, flag: featureflags.Feedback},

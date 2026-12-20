@@ -128,8 +128,10 @@ past `MIGRATIONS_APPROVED_THROUGH`.
       attestation it was tested with — regenerating after the fact proves nothing
       about what shipped.
 - [ ] If migrations or canonical seeds changed: `BACKUP_DATABASE_URL` uses
-      the public Postgres TCP proxy and the live app's database name, `DEPLOY_DATABASE_BASE_REF`
-      is the previously deployed SHA, and the pre-deploy snapshot succeeded
+      the public Postgres TCP proxy and the live app's database name (or use the scoped
+      Railway SSH path). `DEPLOY_DATABASE_BASE_REF` is the previously deployed SHA or is
+      inferred from the current verified deployment. A pre-deploy snapshot and restore
+      verification succeeded for this release, or a matching verified receipt is accepted
       before shipping `linearbits-app`.
       Fresh disposable-Postgres migrate/seed passes twice.
 - [ ] Before applying the identity migration (`003_identity_and_access.sql`) to
@@ -139,8 +141,9 @@ past `MIGRATIONS_APPROVED_THROUGH`.
 - [ ] The production app is deployed with `make ship-image` (the Release image workflow's
       image for this commit, by digest), or with `make ship-prod`
       (`../linear-private/linear-bits/scripts/ship.sh app --env production`) until the
-      [CI-built image](DEPLOYMENT.md#ci-built-release-image) is set up. Both take the
-      snapshot and then set `MIGRATIONS_APPROVED_THROUGH` when needed.
+      [CI-built image](DEPLOYMENT.md#ci-built-release-image) is set up. Both validate the
+      restore point and then set `MIGRATIONS_APPROVED_THROUGH` when needed. ML updates can
+      use `make ship-ml-image` after building the approved ML artifact.
 
 ## Local release QA
 

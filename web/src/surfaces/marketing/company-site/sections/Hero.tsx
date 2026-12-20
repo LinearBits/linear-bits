@@ -1,7 +1,11 @@
-import { ArrowRight, BookOpen, Cpu, Terminal } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, BookOpen, Cpu, Sparkles } from 'lucide-react';
+import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { useSiteStats } from '@/shell/config/siteStats';
+import { HeroLiveCode } from '../showcase/HeroLiveCode';
 import { HeroTriptychStage } from '../showcase/HeroTriptychStage';
+import { PatternMarquee } from '../showcase/PatternMarquee';
 import { useAnimatedCount } from '../showcase/useStudioMotion';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
@@ -10,6 +14,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
   const { problemCount, districtCount } = useSiteStats();
   const animatedProblems = useAnimatedCount(problemCount);
   const animatedDistricts = useAnimatedCount(districtCount);
+  const [motionPaused, setMotionPaused] = useState(false);
 
   const learnPrimaryHref = viewer.continueItem
     ? `/learn/studio?item=${encodeURIComponent(viewer.continueItem.id)}`
@@ -26,78 +31,59 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
   return (
     <section
       id="top"
-      className="lb-band lb-band--hero lb-hero-cinema"
+      className={cn(
+        'lb-band lb-band--hero lb-hero-cinema lbx-hero',
+        motionPaused && 'is-motion-paused',
+      )}
       aria-labelledby="platform-hero-title"
     >
-      <div className="lb-hero-aura" aria-hidden="true" />
+      <div className="lbx-aurora" aria-hidden="true">
+        <span className="lbx-aurora__blob lbx-aurora__blob--a" />
+        <span className="lbx-aurora__blob lbx-aurora__blob--b" />
+        <span className="lbx-aurora__blob lbx-aurora__blob--c" />
+        <span className="lbx-aurora__blob lbx-aurora__blob--d" />
+      </div>
       <div className="lb-hero-grid-bg" aria-hidden="true" />
-      <div className="lb-landing__container lb-hero-editorial relative z-[1]">
-        <div className="lb-hero-intro">
-          <div>
-            <p className="lb-eyebrow lb-hero-stagger">
-              <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
+
+      <div className="lb-landing__container relative z-[1]">
+        <div className="lbx-hero-split">
+          <div className="lbx-hero-copy">
+            <LandingLink href="/#interview-prep" className="lbx-pill lb-hero-stagger">
+              <span className="lbx-pill__dot" aria-hidden="true" />
               <span>
                 Memory-First Interview Studio ·{' '}
                 <span className="whitespace-nowrap">SWE to Staff</span>
               </span>
-            </p>
+              <span className="lbx-pill__divider" aria-hidden="true" />
+              <span className="lbx-pill__cta">
+                Mock interviews
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </span>
+            </LandingLink>
 
             <h1
               id="platform-hero-title"
-              className="lb-hero-title lb-hero-stagger lb-hero-stagger--d1"
+              className="lbx-hero-title lb-hero-stagger lb-hero-stagger--d1"
             >
-              Never forget an algorithm.{' '}
-              <span className="lb-hero-accent-sheen whitespace-nowrap">Recall in seconds.</span>
+              <span className="lbx-hero-title__line">Never forget an algorithm.</span>{' '}
+              <span className="lbx-hero-title__line lbx-gradient-text">Recall in seconds.</span>
             </h1>
 
-            <p className="lb-hero-lede lb-hero-stagger lb-hero-stagger--d2">
+            <p className="lbx-hero-lede lb-hero-stagger lb-hero-stagger--d2">
               Turn invisible invariants into tactile Memory Rooms, watch live animations trace every
-              pointer, and rebuild working code from memory across Python, Go, Java, and TypeScript.
+              pointer, rebuild working code from memory, then rehearse the whole on-site loop with
+              live mock interviews.
             </p>
-          </div>
 
-          <div className="lb-hero-stagger lb-hero-stagger--d3 space-y-3">
-            {/* Compact Studio Telemetry Strip */}
-            <dl className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y border-border-muted py-2.5 font-mono text-xs tabular-nums text-foreground-light">
-              <div className="inline-flex items-center gap-1.5">
-                <dt className="sr-only">Curriculum</dt>
-                <dd>
-                  <strong className="font-semibold text-foreground">7 Courses</strong> + Tech Prep
-                </dd>
-              </div>
-              {problemCount > 0 && (
-                <div className="inline-flex items-center gap-1.5">
-                  <dt className="sr-only">Problems</dt>
-                  <dd>
-                    <strong className="font-semibold text-foreground">
-                      {countLabel(animatedProblems, 'problem')}
-                    </strong>
-                  </dd>
-                </div>
-              )}
-              {districtCount > 0 && (
-                <div className="inline-flex items-center gap-1.5">
-                  <dt className="sr-only">Memory world</dt>
-                  <dd>
-                    BigO City ·{' '}
-                    <strong className="font-semibold text-foreground">
-                      {countLabel(animatedDistricts, 'district')}
-                    </strong>
-                  </dd>
-                </div>
-              )}
-              <div className="inline-flex items-center gap-1.5">
-                <dt className="sr-only">Target levels</dt>
-                <dd>Python · Go · Java · TS</dd>
-              </div>
-            </dl>
-
-            <div className="lb-hero-actions mt-0">
+            <div className="lb-hero-actions lb-hero-stagger lb-hero-stagger--d3">
               {viewer.loading ? (
-                <span className="lb-header__skeleton h-10 w-40" aria-hidden="true" />
+                <span className="lb-header__skeleton h-11 w-44" aria-hidden="true" />
               ) : (
                 <>
-                  <LandingLink href={learnPrimaryHref} className="lb-btn lb-btn--primary">
+                  <LandingLink
+                    href={learnPrimaryHref}
+                    className="lb-btn lb-btn--primary lbx-btn-glow"
+                  >
                     <span>{learnPrimaryLabel}</span>
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </LandingLink>
@@ -121,7 +107,8 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
                         Explore curriculum
                       </LandingLink>
                       <LandingLink href="/start#room" className="lb-btn lb-btn--subtle">
-                        Try a free room →
+                        <Sparkles className="size-4" aria-hidden="true" />
+                        <span>Try a free room</span>
                       </LandingLink>
                     </>
                   )}
@@ -129,16 +116,58 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
               )}
             </div>
 
+            <dl className="lbx-stats lb-hero-stagger lb-hero-stagger--d3">
+              <div className="lbx-stat lbx-stat--emerald">
+                <dt>Curriculum</dt>
+                <dd>
+                  <strong>7 courses</strong> + Tech Prep
+                </dd>
+              </div>
+              {problemCount > 0 && (
+                <div className="lbx-stat lbx-stat--sky">
+                  <dt>Problems</dt>
+                  <dd>
+                    <strong>{countLabel(animatedProblems, 'problem')}</strong>
+                  </dd>
+                </div>
+              )}
+              {districtCount > 0 && (
+                <div className="lbx-stat lbx-stat--violet">
+                  <dt>BigO City</dt>
+                  <dd>
+                    <strong>{countLabel(animatedDistricts, 'district')}</strong>
+                  </dd>
+                </div>
+              )}
+              <div className="lbx-stat lbx-stat--amber">
+                <dt>Languages</dt>
+                <dd>
+                  <strong>4</strong> languages
+                </dd>
+              </div>
+            </dl>
+
             {!viewer.loading && !viewer.signedIn && (
-              <p className="lb-hero-fine">
+              <p className="lb-hero-fine lb-hero-stagger lb-hero-stagger--d3">
                 Free Memory Rooms, live animations, and code practice right in this browser.
               </p>
             )}
           </div>
-        </div>
 
-        <div className="lb-hero-stagger--stage">
-          <HeroTriptychStage viewer={viewer} />
+          <div className="lbx-hero-console lb-hero-stagger--stage">
+            <HeroLiveCode paused={motionPaused} onTogglePaused={() => setMotionPaused((p) => !p)} />
+          </div>
+        </div>
+      </div>
+
+      <PatternMarquee />
+
+      <div className="lb-landing__container relative z-[1]">
+        <div className="lbx-stage-frame">
+          <span className="lbx-stage-frame__beam" aria-hidden="true" />
+          <div className="lbx-stage-frame__inner">
+            <HeroTriptychStage viewer={viewer} />
+          </div>
         </div>
       </div>
     </section>

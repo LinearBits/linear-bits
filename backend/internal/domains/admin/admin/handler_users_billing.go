@@ -96,6 +96,7 @@ func stripBillingProfileFields(p *identitykit.Profile) {
 	p.PlanID = ""
 	p.SubscriptionStatus = ""
 	p.CurrentPeriodEnd = nil
+	p.CompanyAccessUntil = nil
 }
 
 func (h *Handler) handlePatchUser(w http.ResponseWriter, r *http.Request) {

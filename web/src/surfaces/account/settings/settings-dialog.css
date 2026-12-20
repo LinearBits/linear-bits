@@ -55,4 +55,9 @@
     max-height: none;
     overflow: visible;
   }
+
+  .settings-dialog .settings-dialog__tabs {
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
 }

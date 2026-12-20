@@ -36,6 +36,15 @@ type BillingState struct {
 	CancelAtPeriodEnd    bool       `json:"cancel_at_period_end"`
 	CancelAt             *time.Time `json:"cancel_at"`
 	AccessRevokedThrough *time.Time `json:"access_revoked_through"`
+	// CompanyAccessUntil is the end of a company seat's Pro, kept apart from
+	// the member's own subscription, which every other field here describes.
+	CompanyAccessUntil *time.Time `json:"company_access_until"`
+}
+
+// AccessPlan is the plan, status and period end that decide access at now,
+// with a live company seat counted.
+func (s BillingState) AccessPlan(now time.Time) (string, string, *time.Time) {
+	return planaccess.WithCompanySeat(s.PlanID, s.SubscriptionStatus, s.CurrentPeriodEnd, s.CompanyAccessUntil, now)
 }
 
 // RefundTotals is the aggregate the ops dashboard shows.

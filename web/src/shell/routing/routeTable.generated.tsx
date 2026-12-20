@@ -62,6 +62,19 @@ const DojoRouteRoot = lazy(() =>
 const EmbedRoomPage = lazy(() =>
   import('@/surfaces/platform/embed/EmbedRoomPage').then((m) => ({ default: m.EmbedRoomPage })),
 );
+const EnterprisePage = lazy(() =>
+  import('@/surfaces/commerce/billing/enterprise/EnterprisePage').then((m) => ({
+    default: m.EnterprisePage,
+  })),
+);
+const JoinCompanyPage = lazy(() =>
+  import('@/shell/auth/JoinCompanyPage').then((m) => ({ default: m.JoinCompanyPage })),
+);
+const CompanyPlanPage = lazy(() =>
+  import('@/surfaces/commerce/billing/enterprise/CompanyPlanPage').then((m) => ({
+    default: m.CompanyPlanPage,
+  })),
+);
 const ErpApp = routedApp(() => import('@erp/ErpApp').then((m) => ({ default: m.ErpApp })));
 const ExtensionPageEntry = routedApp(() => import('@/shell/extensions/ExtensionPageEntry'));
 const GamesApp = routedApp(() =>
@@ -90,6 +103,9 @@ const OnboardingPage = lazy(() =>
 const PricingPage = lazy(() => prefetchPricingPage().then((m) => ({ default: m.PricingPage })));
 const PrivacyPage = lazy(() =>
   import('@/surfaces/marketing/legal/LegalPageRoute').then((m) => ({ default: m.PrivacyPage })),
+);
+const ProPage = lazy(() =>
+  import('@/surfaces/commerce/pro/pages/ProPage').then((m) => ({ default: m.ProPage })),
 );
 const ProfilePage = lazy(() =>
   import('@/surfaces/account/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
@@ -145,6 +161,9 @@ export const GENERATED_ROUTES = {
   'discord-bot': { Component: DiscordIntegrationPage, label: 'Discord coding riddles' },
   dojo: { Component: DojoRouteRoot, label: 'Game Dojos — algorithm arcade', sync: true },
   'embed-room': { Component: EmbedRoomPage, label: 'Embed Memory Room', chrome: 'none' },
+  enterprise: { Component: EnterprisePage, label: 'Enterprise — Pro for your company' },
+  'enterprise-join': { Component: JoinCompanyPage, label: 'Join your company', chrome: 'none' },
+  'enterprise-manage': { Component: CompanyPlanPage, label: 'Company plan' },
   erp: { Component: ErpApp, label: 'Linear ERP' },
   experiments: {
     Component: ExperimentsRoute,
@@ -181,6 +200,7 @@ export const GENERATED_ROUTES = {
   plans: { Component: LearnStudioRoute, label: 'Practice', sync: true },
   pricing: { Component: PricingPage, label: 'Pricing — plans & billing', catalog: true },
   privacy: { Component: PrivacyPage, label: 'Privacy Policy' },
+  pro: { Component: ProPage, label: 'Pro features' },
   profile: { Component: ProfilePage, label: 'Your profile', sync: true },
   redeem: { Component: RedeemGiftPage, label: 'Claim your free access', chrome: 'none' },
   'reset-password': { Component: ResetPasswordPage, label: 'Reset your password', chrome: 'none' },

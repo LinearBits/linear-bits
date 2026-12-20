@@ -569,7 +569,7 @@ func (h *Handler) learningUsageBlock(ctx context.Context, profileID string) (map
 			return nil, err
 		}
 		if state != nil {
-			opts.PlanID, opts.SubscriptionStatus, opts.CurrentPeriodEnd = state.PlanID, state.SubscriptionStatus, state.CurrentPeriodEnd
+			opts.PlanID, opts.SubscriptionStatus, opts.CurrentPeriodEnd = state.AccessPlan(time.Now())
 		}
 	}
 	res, err := h.engine.Resolve(ctx, opts)

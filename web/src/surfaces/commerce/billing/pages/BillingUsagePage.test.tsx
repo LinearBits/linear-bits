@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRO_FEATURES } from '@/lib/billing/proFeatures';
 import { BillingUsagePage } from './BillingUsagePage';
 
 const billing = vi.hoisted(() => ({
@@ -33,6 +35,7 @@ vi.mock('@linearbits/shared/billing', () => ({
     includeMeter?: (key: string) => boolean;
     includePackOffer?: () => boolean;
     includeAddonOffer?: () => boolean;
+    usageSummary?: ReactNode;
   }) => {
     shared.onOfferCheckoutEvent = props.onOfferCheckoutEvent ?? null;
     return (
@@ -44,9 +47,19 @@ vi.mock('@linearbits/shared/billing', () => ({
         data-personalization={String(props.includeMeter?.('personalization'))}
         data-packs={String(props.includePackOffer?.())}
         data-addons={String(props.includeAddonOffer?.())}
-      />
+      >
+        {props.usageSummary}
+      </div>
     );
   },
+}));
+vi.mock('@/hooks/useProRelease', () => ({
+  useProRelease: () => ({
+    settled: true,
+    pagesOpen: true,
+    entryOpen: () => true,
+    featureOpen: ({ id }: { id: string }) => id !== 'certificates',
+  }),
 }));
 vi.mock('@linearbits/shared/billing/api', () => ({
   fetchBillingUsage: vi.fn(async () => null),
@@ -83,6 +96,14 @@ describe('BillingUsagePage', () => {
     billing.me = null;
     billing.fullCatalog = null;
     auth.profile = null;
+  });
+
+  it('gives the shared page its allowance panels, so each limit is listed once', () => {
+    render(<BillingUsagePage />);
+    expect(screen.getAllByTestId('standing-limits-panel')).toHaveLength(1);
+    expect(
+      within(screen.getByTestId('shared-usage')).getByTestId('standing-limits-panel'),
+    ).toBeTruthy();
   });
 
   it('navigates the plan comparison by keyboard and labels each preview', () => {
@@ -130,27 +151,26 @@ describe('BillingUsagePage', () => {
     expect(screen.queryByTestId('pro-perks-card')).toBeNull();
   });
 
-  it('shows only current Pro benefits to a confirmed Pro account', () => {
+  it('shows only released Pro benefits to a confirmed Pro account', () => {
     billing.effectivePlanId = 'pro';
     render(<BillingUsagePage />);
     const perks = screen.getByTestId('pro-perks-card');
     expect(perks.textContent).toContain('Pro Active');
-    expect(perks.textContent).toContain('Verified Submissions');
-    expect(perks.textContent).toContain('Larger Live Boards');
-    for (const feature of [
-      'Go, Java & TypeScript Solutions',
-      'Game Dojos',
-      'timed assessments, and printable packs',
-    ]) {
-      expect(perks.textContent).toContain(feature);
+    for (const { id, title } of PRO_FEATURES) {
+      if (id === 'certificates') expect(perks.textContent).not.toContain(title);
+      else expect(perks.textContent).toContain(title);
     }
+    expect(within(perks).getByRole('link', { name: 'Hosted runs' }).getAttribute('href')).toBe(
+      '/pro/hosted-runs',
+    );
     expect(perks.textContent).not.toMatch(/match deck|autopilot|monthly certificate/i);
-    expect(perks.textContent).toContain('100 hosted runs and 200 debug traces a day.');
+    expect(perks.textContent).toContain('100 hosted runs a day, with verified submissions.');
+    expect(perks.textContent).toContain('200 hosted traces a day');
     // Account saving is the lead Pro benefit; AI names its catalog allowance.
     const [firstPerk] = within(perks).getAllByRole('listitem');
-    expect(firstPerk?.textContent).toContain('Saved to Your Account');
+    expect(firstPerk?.textContent).toContain('Account sync');
     expect(perks.textContent).toContain(
-      '20 AI Coach requests a day, plus an AI review of your solution.',
+      '20 AI Coach requests a day, including AI review of your solution.',
     );
     expect(perks.textContent).toContain('Check my twist');
     expect(perks.textContent).not.toMatch(
@@ -173,8 +193,9 @@ describe('BillingUsagePage', () => {
     };
     render(<BillingUsagePage />);
     const perks = screen.getByTestId('pro-perks-card');
-    expect(perks.textContent).toContain('1000 hosted runs and 100 debug traces a week.');
-    expect(perks.textContent).not.toMatch(/a day/);
+    expect(perks.textContent).toContain('1000 hosted runs a week');
+    expect(perks.textContent).toContain('100 hosted traces a week');
+    expect(perks.textContent).not.toMatch(/(runs|traces) a day/);
   });
 
   it('does not claim Pro from an expired profile plan', () => {

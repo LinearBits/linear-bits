@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BadgeCheck, Calculator, Eye, ShieldCheck, Sparkles } from 'lucide-react';
-import { getBillingValueSummary, type BillingValueSummary } from '@/platform/api/billingValueApi';
-import { accountStandingKey } from '@/platform/session/accountStanding';
-import { useAuthOptional } from '@/platform/session/authContext';
+import { useBillingValueSummary } from '@/platform/api/queries/billingValueQueries';
 import { formatAmount } from '../catalog/pricingCatalog';
 import { cn } from '@/lib/utils/cn';
 
@@ -20,43 +18,23 @@ export function BillingValueRoiCard({
   compact?: boolean;
   className?: string;
 }) {
-  const auth = useAuthOptional();
-  const accountKey = signedIn
-    ? `${auth?.profile?.id ?? auth?.userId ?? 'signed-in'}:${auth?.identityEpoch ?? 0}:${accountStandingKey(auth?.profile ?? null)}`
-    : '';
-  const [summaryState, setSummaryState] = useState<{
-    key: string;
-    data: BillingValueSummary;
-  } | null>(null);
+  const summary = useBillingValueSummary(signedIn);
   const [portfolioPreviewOpen, setPortfolioPreviewOpen] = useState(false);
-
-  useEffect(() => {
-    setPortfolioPreviewOpen(false);
-    if (!accountKey) return;
-    let alive = true;
-    void getBillingValueSummary()
-      .then((res) => {
-        if (alive && res.ok && res.data) {
-          setSummaryState({ key: accountKey, data: res.data });
-        }
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [accountKey]);
-
-  const summary = summaryState?.key === accountKey ? summaryState.data : null;
   if (!signedIn || !summary) return null;
 
   const { metrics, pricing, highlights } = summary;
   const hasSavings = pricing.annualSavingsCents > 0 && pricing.annualCents > 0;
-  const hasUsage =
-    metrics.solvedProblems > 0 ||
-    metrics.trackedApplications > 0 ||
-    metrics.dueReviews > 0 ||
-    metrics.resumesCount > 0 ||
-    metrics.bestStreakDays > 0;
+  const stats = [
+    { label: 'Problems solved', value: metrics.solvedProblems, always: true },
+    { label: 'Reviews due', value: metrics.dueReviews, always: true },
+    { label: 'Open mistakes', value: metrics.mistakeJournalCount },
+    { label: 'Best streak', value: metrics.bestStreakDays, unit: 'd', always: true },
+    { label: 'Active days in 30', value: metrics.activeDays30, always: !compact },
+    { label: 'Applications tracked', value: metrics.trackedApplications },
+    { label: 'At interview', value: metrics.interviewingCount },
+    { label: 'Offers', value: metrics.offersCount },
+  ].filter((stat) => stat.value > 0 || stat.always);
+  const hasUsage = metrics.resumesCount > 0 || stats.some((stat) => stat.value > 0);
 
   if (!hasSavings && !hasUsage) return null;
 
@@ -97,39 +75,16 @@ export function BillingValueRoiCard({
       </div>
 
       {hasUsage ? (
-        <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
-          <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
-            <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
-              Problems solved
-            </dt>
-            <dd className="font-semibold tabular-nums text-ink">{metrics.solvedProblems}</dd>
-          </div>
-          <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
-            <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
-              Applications tracked
-            </dt>
-            <dd className="font-semibold tabular-nums text-ink">{metrics.trackedApplications}</dd>
-          </div>
-          <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
-            <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
-              Due FSRS cards
-            </dt>
-            <dd className="font-semibold tabular-nums text-ink">{metrics.dueReviews}</dd>
-          </div>
-          <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
-            <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
-              Best streak
-            </dt>
-            <dd className="font-semibold tabular-nums text-ink">{metrics.bestStreakDays}d</dd>
-          </div>
-          {!compact ? (
-            <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
-              <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
-                30d active days
-              </dt>
-              <dd className="font-semibold tabular-nums text-ink">{metrics.activeDays30}</dd>
+        <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-3">
+          {stats.map((stat) => (
+            <div key={stat.label} className="min-w-0">
+              <dt className="text-xs text-foreground-lighter">{stat.label}</dt>
+              <dd className="text-base font-semibold tabular-nums text-ink">
+                {stat.value}
+                {stat.unit}
+              </dd>
             </div>
-          ) : null}
+          ))}
         </dl>
       ) : null}
 

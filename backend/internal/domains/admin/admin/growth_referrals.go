@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -339,20 +340,6 @@ type referralClaimRow struct {
 
 var referralClaimStatuses = map[string]bool{"pending": true, "activated": true, "revoked": true}
 
-// referralWebmailDomains are shared consumer inboxes: two strangers on
-// gmail.com share nothing, two accounts on acme-corp.io probably share a desk.
-var referralWebmailDomains = map[string]bool{
-	"gmail.com": true, "googlemail.com": true, "outlook.com": true, "hotmail.com": true,
-	"live.com": true, "msn.com": true, "yahoo.com": true, "ymail.com": true, "icloud.com": true,
-	"me.com": true, "mac.com": true, "aol.com": true, "proton.me": true, "protonmail.com": true,
-	"pm.me": true, "gmx.com": true, "gmx.de": true, "gmx.net": true, "mail.com": true,
-	"yandex.com": true, "yandex.ru": true, "zoho.com": true, "fastmail.com": true, "hey.com": true,
-	"qq.com": true, "163.com": true, "126.com": true, "naver.com": true, "web.de": true,
-	"hotmail.co.uk": true, "yahoo.co.uk": true, "live.co.uk": true, "outlook.fr": true,
-	"hotmail.fr": true, "yahoo.fr": true, "orange.fr": true, "libero.it": true, "mail.ru": true,
-	"rediffmail.com": true, "yahoo.co.in": true, "tutanota.com": true, "duck.com": true,
-}
-
 func referralEmailDomain(email string) string {
 	email = strings.ToLower(strings.TrimSpace(email))
 	at := strings.LastIndexByte(email, '@')
@@ -373,7 +360,7 @@ func referralEmailDomain(email string) string {
 func referralClaimFlags(claimantEmail, referrerEmail string, burstClaims int) []string {
 	flags := []string{}
 	cd, rd := referralEmailDomain(claimantEmail), referralEmailDomain(referrerEmail)
-	if cd != "" && cd == rd && !referralWebmailDomains[cd] {
+	if cd != "" && cd == rd && !identitykit.IsWebmailDomain(cd) {
 		flags = append(flags, "same_domain")
 	}
 	if burstClaims >= referralBurstClaims {

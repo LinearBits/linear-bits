@@ -426,6 +426,7 @@ describe('proxyStaticRequest SPA vs asset 404', () => {
       dojo: 'unindexed',
       interviews: 'unindexed',
       games: 'structural',
+      pro: 'unindexed',
     };
 
     for (const page of NESTED_PAGE_FAMILIES) {

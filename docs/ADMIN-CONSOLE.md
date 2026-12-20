@@ -68,19 +68,19 @@ public client bundle.
 
 ## What is in it
 
-Twenty-five built-in modules (plus any `adminModules` a platform module contributes), grouped
+Twenty-six built-in modules (plus any `adminModules` a platform module contributes), grouped
 as the sidebar groups them (`ADMIN_MODULE_GROUPS` in `src/surfaces/platform/admin/shell/adminRegistry.tsx`):
 
 | Group      | Modules                                                                          |
 | ---------- | -------------------------------------------------------------------------------- |
 | Content    | Content Studio, Pages & Docs                                                     |
 | Operations | Interview ops, Jobs, Feedback, Community                                         |
-| Customers  | Accounts, People, Revenue, Billing Catalog, Free Access, Growth                  |
+| Customers  | Accounts, People, Revenue, Billing Catalog, Company Plans, Free Access, Growth   |
 | Insights   | Product Analytics, ML Lab                                                        |
 | Settings   | Site Config, Feature Flags, Templates, Admin Access                              |
 | Platform   | System, Extensions, Database, Audit log, Error reporting, Docs, ERP Platform Ops |
 
-Revenue, Billing Catalog, Free Access, Growth, System, Extensions, Admin Access, ML Lab, and Docs
+Revenue, Billing Catalog, Company Plans, Free Access, Growth, System, Extensions, Admin Access, ML Lab, and Docs
 are platform-owner only. Jobs opens with a Site Config **manage** grant (see
 [Jobs operations](../web/src/surfaces/platform/admin/modules/jobs/README.md)). People rides the
 Users grant and shows ERP accounts only to the owner or an `erp-platform` grant (see
@@ -111,6 +111,7 @@ are in the [console shell README](../web/src/surfaces/platform/admin/README.md).
 | Community | [community](../web/src/surfaces/platform/admin/modules/community/README.md) |
 | Accounts | [users](../web/src/surfaces/platform/admin/modules/users/README.md) |
 | Revenue, Billing Catalog | [billing](../web/src/surfaces/platform/admin/modules/billing/README.md): Revenue, Billing Catalog, Content access, token prices |
+| Company Plans | [companies](../web/src/surfaces/platform/admin/modules/companies/README.md): seat prices, companies, invoice-billed companies |
 | Free Access | [comps](../web/src/surfaces/platform/admin/modules/comps/README.md) |
 | Growth | [growth](../web/src/surfaces/platform/admin/modules/growth/README.md) |
 | Product Analytics | [analytics](../web/src/surfaces/platform/admin/modules/analytics/README.md) |
@@ -207,7 +208,7 @@ A **grantable** module (an `admin` role can receive view/manage):
 5. Update `src/surfaces/platform/admin/shell/adminRegistry.test.tsx` (group membership and order) and
    `src/surfaces/platform/admin/modules/access/accessGrants.test.ts` (catalog and registry stay in sync).
 
-An **owner-only** module (`access`, `comps`, `growth`, `system`) skips the grant catalog and the Go
+An **owner-only** module (`access`, `companies`, `comps`, `growth`, `system`) skips the grant catalog and the Go
 grant id, sets `ownerOnly: true`, and uses the extra union on `AdminModule.id`. Financial modules
 (`billing`, `billing-catalog`) keep their catalog ids for shared parity, but their `ownerOnly` flag
 prevents a scoped grant from opening them. A view that rides another module's grant (`audit` →

@@ -68,6 +68,17 @@ var wirePackages = []wirePackage{
 		},
 	},
 	{
+		Dir: "internal/domains/commerce/billing",
+		Roots: []root{
+			// /api/enterprise and /api/admin/enterprise.
+			{"enterprisePricingView", response},
+			{"companyPageView", response},
+			{"staffPricingView", response},
+			{"staffCompaniesView", response},
+			{"ownerInvitedView", response},
+		},
+	},
+	{
 		Dir: "internal/platform/entitlementkit",
 		Roots: []root{
 			{"UnlockHint", response},
@@ -114,6 +125,12 @@ var nonNilFields = map[string]string{
 	"content.catalogIndexCourse.Topics":   "catalogIndexOf uses make",
 	"content.ContentCheckpoint.Questions": "checkpoint.go builds it with make",
 	"content.ContentQuestion.Choices":     "[]ContentChoice{} at every literal; loadQuestionChoices uses make",
+
+	"billing.enterprisePricingView.Prices": "handlePricing starts from an empty slice",
+	"billing.companyPageView.Members":      "companyPage starts from an empty slice",
+	"billing.companyPageView.Invitations":  "companyPage starts from an empty slice",
+	"billing.staffPricingView.Prices":      "handleStaffPricing starts from an empty slice",
+	"billing.staffCompaniesView.Companies": "handleStaffCompanies starts from an empty slice",
 
 	"entitlement.Catalog.Entitlements": "catalogFromSnapshot uses make",
 	"entitlement.Catalog.Plans":        "catalogFromSnapshot uses make",

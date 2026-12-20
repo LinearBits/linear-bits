@@ -50,3 +50,33 @@ func TestAllowancePeriodRef(t *testing.T) {
 		t.Errorf("week reset = %v, want next Monday", resets)
 	}
 }
+
+func TestWithCompanySeat(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	seat := now.AddDate(0, 1, 0)
+	soon, past := now.AddDate(0, 0, 3), now.AddDate(0, 0, -1)
+	for _, tc := range []struct {
+		name       string
+		plan       string
+		status     string
+		periodEnd  *time.Time
+		seatUntil  *time.Time
+		wantPlan   string
+		wantStatus string
+	}{
+		{"no seat", PlanFree, "", nil, nil, PlanFree, ""},
+		{"ended seat", PlanFree, "", nil, &past, PlanFree, ""},
+		{"free person seated", PlanFree, "", nil, &seat, PlanPro, SeatStatus},
+		{"own subscription wins", PlanPro, "active", &soon, &seat, PlanPro, "active"},
+		{"seat outlasts a gift", PlanPro, "comp", &soon, &seat, PlanPro, SeatStatus},
+		{"lapsed plan seated", PlanPro, "canceled", &past, &seat, PlanPro, SeatStatus},
+	} {
+		plan, status, until := WithCompanySeat(tc.plan, tc.status, tc.periodEnd, tc.seatUntil, now)
+		if plan != tc.wantPlan || status != tc.wantStatus {
+			t.Errorf("%s: %s/%s, want %s/%s", tc.name, plan, status, tc.wantPlan, tc.wantStatus)
+		}
+		if status == SeatStatus && (until == nil || !until.Equal(seat)) {
+			t.Errorf("%s: seat Pro until %v, want %v", tc.name, until, seat)
+		}
+	}
+}

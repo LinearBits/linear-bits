@@ -6,6 +6,7 @@ import type { SeoRoute } from './routes';
 export type RouteSeoKey =
   | 'about'
   | 'discord-bot'
+  | 'enterprise'
   | 'help'
   | 'home'
   | 'learn-articles'
@@ -18,6 +19,7 @@ export type RouteSeoKey =
   | 'mcp'
   | 'pricing'
   | 'privacy'
+  | 'pro'
   | 'streak-badge'
   | 'terms';
 
@@ -67,9 +69,21 @@ export const ROUTE_SEO_ROWS = [
     description:
       'Learn with free problems, Python solutions, Memory Rooms, and recall. Pro adds hosted code execution, learning saved to your account, AI coaching, and Jobs tools.',
     summary:
-      'Plan comparison and prices. Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds Go, Java, and TypeScript solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.',
+      'Plan comparison and prices. Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds Go and Java solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.',
     changefreq: 'monthly',
     priority: 0.8,
+    section: 'product',
+    flags: ['billing'],
+  },
+  {
+    key: 'enterprise',
+    path: '/enterprise',
+    title: 'Enterprise plan · LinearBits',
+    description:
+      'Give every developer in your company LinearBits Pro on one bill. Pay per person up to a fixed maximum, then add as many people as you like at the same price.',
+    summary: 'Pro for a whole company: per-person pricing with a fixed maximum.',
+    changefreq: 'monthly',
+    priority: 0.7,
     section: 'product',
     flags: ['billing'],
   },
@@ -172,6 +186,18 @@ export const ROUTE_SEO_ROWS = [
     flags: ['tech'],
   },
   {
+    key: 'pro',
+    path: '/pro',
+    title: 'Pro features · LinearBits',
+    description:
+      'What Pro adds to free learning: hosted runs, Debug Trace, AI Coach, practice plans, company loops, Depth Rooms, and learning saved to your account.',
+    summary: 'Every Pro feature, what Free includes instead, and how to use it.',
+    changefreq: 'monthly',
+    priority: 0.6,
+    section: 'product',
+    flags: ['billing'],
+  },
+  {
     key: 'about',
     path: '/about',
     title: 'About · LinearBits',
@@ -230,6 +256,8 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/connect', reason: 'OAuth consent screen' },
   { path: '/dojo/duel', reason: 'merged into /learn/dojo/duel' },
   { path: '/embed', reason: 'iframe embed surface — rendered inside external sites' },
+  { path: '/enterprise/join', reason: 'tokenized company invitation flow' },
+  { path: '/enterprise/manage', reason: 'company plan administration — per-account data' },
   { path: '/erp', reason: 'Linear ERP — signed-in tenant workspaces' },
   { path: '/experiments', reason: 'local-dev sandbox; 404s in production' },
   {

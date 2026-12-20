@@ -27,6 +27,7 @@ type identityBillingBundle struct {
 	entEngine             *entitlement.Engine
 	billingRepo           *billing.Repository
 	billingHandler        *billing.Handler
+	companyPlans          *billing.CompanyPlans
 	opsNotifier           *opsalert.Notifier
 	aiGuard               *aispend.Guard
 	hostedDraftSpendGuard *aispend.AccountGuard
@@ -45,7 +46,12 @@ func openIdentityAndBilling(
 ) (*identityBillingBundle, error) {
 	databaseURL := strings.TrimSpace(cfg.DatabaseURL)
 	profileRepo := profile.NewRepository(db, privacyPlan)
-	authSvc, err := auth.NewHandler(auth.NewAccounts(db, profileRepo), databaseURL, mailSvc)
+	// Built below, once billing exists: nobody signs in before wiring is done.
+	var companyPlans *billing.CompanyPlans
+	authSvc, err := auth.NewHandler(auth.NewAccounts(db, profileRepo), databaseURL, mailSvc,
+		auth.WithCompanySeatClaim(func(ctx context.Context, profileID, verifiedEmail string) (bool, error) {
+			return companyPlans.ClaimSeat(ctx, profileID, verifiedEmail)
+		}))
 	if err != nil {
 		if authSvc != nil {
 			authSvc.Close()
@@ -72,6 +78,7 @@ func openIdentityAndBilling(
 	billingHandler.SetAlertSink(opsAlertAdapter{notifier: opsNotifier})
 	billingHandler.SetTermsRecorder(termsRecorderAdapter{repo: profileRepo})
 	billingHandler.SetPromoCodes(billing.NewPromoCodeStore(db.Pool()))
+	companyPlans = billing.NewCompanyPlans(billingHandler, billing.NewCompanyStore(db))
 
 	aiUsageLedger := aispend.NewPostgresLedger(db.Pool())
 	aiGuard := aispend.NewGuardFromEnv(aiUsageLedger, opsAlertAdapter{notifier: opsNotifier})
@@ -111,6 +118,7 @@ func openIdentityAndBilling(
 		entEngine:             entEngine,
 		billingRepo:           billingRepo,
 		billingHandler:        billingHandler,
+		companyPlans:          companyPlans,
 		opsNotifier:           opsNotifier,
 		aiGuard:               aiGuard,
 		hostedDraftSpendGuard: hostedDraftSpendGuard,

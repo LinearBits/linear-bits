@@ -162,12 +162,15 @@ make ship-worker                                                 # optional; kee
 ```
 
 Production app releases run the restore-point and migration approval gates
-when migrations or canonical seeds change. See
+when migrations or canonical seeds change. When the current successful deployment
+identifies an unambiguous source commit, the database gate can infer its baseline
+and avoid a redundant snapshot for unchanged migrations and seeds. See
 [Production database gate](#production-database-gate).
 The app preflight runs the changed Go packages and collab relay tests;
 `--full-check` runs all backend module tests.
 When Railway records a successful deployment's source SHA, affected tests span
-every commit since that deployment. Older deployments without a source SHA fall
+every commit since that deployment. For immutable GHCR deployments, the ship script
+reads the revision from the deployed image manifest. Older deployments without a source SHA fall
 back to the newest commit; run `make check` for a normal production release.
 
 Hosted app releases also require the sibling `linear-erp` and `linear-job` checkouts;
@@ -207,33 +210,76 @@ fails it prints the tail of that deployment's build and deploy logs.
 
 ### CI-built release image
 
-The hosted deployment uses a private build pipeline and maintainer tooling. It produces `ghcr.io/linearbits/linear-bits:<full SHA>` from pinned source revisions. Self-hosters can follow the production instructions above without this pipeline. Deploy that image by digest from a
-clean checkout of the same commit:
+The hosted deployment builds the app or ML gateway in a remote Linux builder and
+publishes the image to the existing private `ghcr.io/linearbits/linear-bits`
+package. App tags use the full release SHA. ML tags use `ml-<full SHA>`, with a
+separate build cache so either service can be built independently. The same
+package gives both targets the repository's existing Actions access.
+
+From a clean checkout at the pushed production commit, request the artifact
+while running the local release checks and preparing the database restore point:
+
+```bash
+make build-release-image                    # app
+make build-release-image RELEASE_TARGET=ml  # ML only
+make build-release-image RELEASE_TARGET=both
+```
+
+The command verifies the private package and pinned release tooling, reads only
+Dockerfile-declared public build arguments from the scoped Railway app, and
+synchronizes `RELEASE_PUBLIC_BUILD_ARGS` when they differ. It dispatches the
+workflow for the exact commit with the expected public configuration digest.
+A configuration change while the build is queued aborts that build before it
+can produce an incorrectly configured image. The workflow builds artifacts and
+does not deploy or replace the local release checks.
+
+Once the image tag exists, deploy its verified immutable digest:
 
 ```bash
 make ship-image
+make ship-ml-image                          # only when the ML update is approved
 ```
 
-`ship-image` runs `ship.sh app --registry-image ghcr.io/linearbits/linear-bits:<HEAD> --prebuilt`.
-It keeps every gate of the registry path below, but pulls the CI image instead of building
-one and never pushes. Set `LINEARBITS_PREBUILT_MANIFEST_ONLY=1` to verify the OCI revision,
-public build-config label, and immutable digest via `docker buildx imagetools inspect` without
-downloading the full image locally. BuildKit layer caching can be enabled in `release_image.py`
-via `--cache-from` / `--cache-to` or the semicolon-separated `LINEARBITS_BUILDX_CACHE_FROM` and
-`LINEARBITS_BUILDX_CACHE_TO` environment variables (for example `type=gha` / `type=gha,mode=max`).
-Every image is labelled with a digest of the public build configuration
-baked into its bundle (`org.linearbits.public-build-args`). The script refuses an image whose
-label does not match Railway's current `VITE_*` and `CAPTURE_TRUSTED_ORIGINS` values, so a
-configuration change means updating the variable and rerunning the workflow.
+By default, these commands resolve and verify the image manifest, Linux/amd64
+platform, revision, service target, and public build configuration before
+preflight and the database gate. They recheck the immutable digest and Railway
+configuration before changing the source. There is no local image download,
+build, source upload, or image push. Set `LINEARBITS_PREBUILT_MANIFEST_ONLY=0`
+for a full local pull and baked release-id check. The hosted app builder stages
+all pinned source dependencies. The deploy client needs the clean app checkout
+and pinned private tooling but does not restage the hosted build context.
 
-The workflow needs one-time setup in the `linear-bits` repository, and Railway needs one too:
+For an already verified isolated PostgreSQL 18 restore of this exact release and
+production baseline, use the existing receipt through the same deploy entry
+point. The receipt is fully verified before the deploy and checked again against
+live production before changing the image source:
 
-- a `PRIVATE_SOURCE_READ_KEY` secret: a read-only deploy key for `linear-private`
-- the `ERP`, `JOBS`, `BROWSER_EXTENSION` and `MEMORY_LANGUAGE` `*_SOURCE_READ_KEY` secrets that PR checks use
-- a `RELEASE_PUBLIC_BUILD_ARGS` repository variable: a JSON object of Railway's public build values
-- Railway's private-registry pull credentials for `ghcr.io`
+```bash
+make ship-image SHIP_ARGS="--from-commit $(git rev-parse HEAD) --verified-isolated-local-restore /absolute/private/expectation.json"
+```
 
-Until all of that is in place, `make ship-prod` (source upload) remains the release path.
+`--verified-local-restore` and `--verified-restore-receipt` also work for their
+respective evidence formats. When the complete release preflight for the exact
+commit already passed, add `--no-check` to `SHIP_ARGS`. This does not skip the
+database gate or the image verification.
+
+One-time hosted setup:
+
+- Give `LinearBits/linear-bits` **Write** under Manage Actions access in the
+  [private GHCR package settings](https://github.com/orgs/LinearBits/packages/container/linear-bits/settings).
+  Keep the package private. The app and ML tags and caches use this same access. The
+  workflow tests upload authorization before building with an empty registry
+  upload session. It attempts to cancel the session immediately; the registry
+  expires it if cancellation is unavailable.
+- Configure `PRIVATE_SOURCE_READ_KEY` as a read-only deploy key for `linear-private`.
+  Configure the workspace source keys required for private sibling repositories.
+- Configure Railway private GHCR pull credentials for each service that will
+  consume registry images. The hosted builder does not require Railway credentials.
+- Run `make build-release-image` to synchronize the public configuration and
+  request a build. For a manual workflow dispatch, set `RELEASE_PUBLIC_BUILD_ARGS`
+  to the app's current public values first.
+
+`make ship-prod` and `make ship-ml` remain available for deliberate source uploads.
 
 Both paths must supply the private hidden judge corpus. Staging copies
 `linear-private/linear-bits/judge/hidden-cases.json` to

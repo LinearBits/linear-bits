@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
@@ -16,6 +17,7 @@ import { CycleSavingsBanner } from '../cards/CycleSavingsBanner';
 import { CycleToggle } from '../cards/CycleToggle';
 import { BillingValueRoiCard } from '../cards/BillingValueRoiCard';
 import { PlanCard, type BillingCycle } from '../cards/PlanCard';
+import { PaidPlanStatus } from './PaidPlanStatus';
 import { PricingComparison } from './PricingComparison';
 import {
   PRICING_COMPARE_ANCHOR,
@@ -36,7 +38,9 @@ import {
   checkoutBlocked,
   checkoutBlockedNotice,
 } from '../catalog/pricingCatalog';
+import { companySeatLive, isIncludedAccess } from '../section/billingStatus';
 import { usePlanCheckout } from '../checkout/usePlanCheckout';
+import { EnterpriseBand } from '../enterprise/EnterpriseBand';
 import { PromoCodeField } from '../promo/PromoCodeField';
 import { useParkedPromoCode, usePromoCode } from '../promo/usePromoCode';
 import {
@@ -156,6 +160,7 @@ export function PricingPage() {
     backLabel: 'Back to home',
   });
   const auth = useAuthOptional();
+  const billingMe = useOptionalEntitlements()?.me;
   const signedIn = !!auth?.profile && !auth.isAnonymous;
   const openLibrary = useCallback(() => {
     enterBrowse();
@@ -240,6 +245,10 @@ export function PricingPage() {
   const currentPlanMeta = model.plans.find((plan) => plan.id === checkout.currentPlan);
   const onStaffAccess = checkout.staffAccess;
   const onPaidPlan = checkout.signedIn && !onStaffAccess && checkout.currentPlan !== 'free';
+  const companyPays =
+    onPaidPlan &&
+    isIncludedAccess(billingMe?.subscription_status) &&
+    companySeatLive(billingMe, auth?.profile);
   // Never default to "Pro": a subscriber on any other paid plan was being told
   // they were on Pro, and then told the Pro-only tools were theirs.
   const currentPlanName = currentPlanMeta?.name ?? planDisplayName(checkout.currentPlan);
@@ -305,22 +314,12 @@ export function PricingPage() {
               </p>
             ) : null}
             {onPaidPlan ? (
-              <div className="pxp-status" role="status">
-                <span className="pxp-status__icon" aria-hidden>
-                  ★
-                </span>
-                <div className="pxp-status__copy">
-                  <strong>{currentPlanName} is active on this account</strong>
-                  <p>
-                    {showYearOffer
-                      ? 'Open billing to switch this weekly plan to yearly, update payment, or cancel.'
-                      : 'Open billing to switch billing cycle, update payment, or cancel.'}
-                  </p>
-                </div>
-                <button type="button" onClick={enterProfile} className="pxp-status__action">
-                  Manage billing
-                </button>
-              </div>
+              <PaidPlanStatus
+                planName={currentPlanName}
+                companyPays={companyPays}
+                yearOffer={showYearOffer}
+                onManage={enterProfile}
+              />
             ) : null}
           </header>
 
@@ -374,7 +373,11 @@ export function PricingPage() {
                     labelFor={labelFor}
                     {...(plan.priceCents <= 0 ? freePlanCardMeter(plan) : {})}
                     {...(plan.priceCents <= 0 && onPaidPlan
-                      ? { freeActionLabel: 'Switch to Free in billing' }
+                      ? {
+                          freeActionLabel: companyPays
+                            ? 'Open billing'
+                            : 'Switch to Free in billing',
+                        }
                       : {})}
                     isCurrent={membership.isCurrent}
                     isPlanActive={membership.isPlanActive}
@@ -493,6 +496,8 @@ export function PricingPage() {
             ) : null}
             <BillingValueRoiCard signedIn={checkout.signedIn} className="mt-5" />
           </section>
+
+          <EnterpriseBand />
 
           <section
             id={PRICING_COMPARE_ANCHOR}

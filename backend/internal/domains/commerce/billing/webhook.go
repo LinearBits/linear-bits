@@ -223,6 +223,11 @@ func checkoutSessionPaid(sess *stripe.CheckoutSession) bool {
 // success; otherwise the HTTP status to answer with and, for server faults, the
 // underlying error.
 func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, error) {
+	if h.company != nil {
+		if handled, code, err := h.company.applyWebhookEvent(r, event); handled {
+			return code, err
+		}
+	}
 	switch event.Type {
 	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
 		var sess stripe.CheckoutSession

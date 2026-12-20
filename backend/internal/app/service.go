@@ -81,6 +81,7 @@ type Service struct {
 	techskills      *techskills.Handler
 	certifications  *certifications.Handler
 	billing         *billing.Handler
+	enterprise      *billing.CompanyPlans
 	calendly        *calendly.Handler
 	company         *company.Handler
 	feedback        *feedback.Handler
@@ -367,6 +368,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		techskills:      learnBundle.techskillsHandler,
 		certifications:  learnBundle.certHandler,
 		billing:         identity.billingHandler,
+		enterprise:      identity.companyPlans,
 		calendly:        careerBundle.calendlyHandler,
 		company:         careerBundle.companyHandler,
 		feedback:        identity.feedbackHandler,

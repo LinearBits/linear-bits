@@ -4,6 +4,7 @@ import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
 import { webPageNode } from '@/lib/seo/structuredData';
 import { LandingShell } from '@/shell/landing/LandingShell';
 import { AnimationStudioShowcase } from './showcase/AnimationStudioShowcase';
+import { InterviewPrepShowcase } from './showcase/InterviewPrepShowcase';
 import { MemoryLanguageShowcase } from './showcase/MemoryLanguageShowcase';
 import { PlatformFeatureBento } from './showcase/PlatformFeatureBento';
 import { RecallEngineShowcase } from './showcase/RecallEngineShowcase';
@@ -11,6 +12,7 @@ import { SuiteShowcase } from './showcase/SuiteShowcase';
 import { WorkShowcaseReel } from './showcase/WorkShowcaseReel';
 import './showcase/landing-art.css';
 import './showcase/studio-cinema.css';
+import './showcase/landing-world.css';
 import { Hero } from './sections/Hero';
 import { Products } from './sections/Products';
 import { CallToAction } from './sections/CallToAction';
@@ -51,7 +53,7 @@ export default function CompanySitePage() {
   }, []);
 
   return (
-    <LandingShell level={1} pillar="platform" testId="company-site">
+    <LandingShell level={1} pillar="platform" testId="company-site" className="lbx-world">
       {(viewer) => (
         <>
           <Hero viewer={viewer} />
@@ -59,6 +61,7 @@ export default function CompanySitePage() {
           <MemoryLanguageShowcase viewer={viewer} />
           <RecallEngineShowcase viewer={viewer} />
           <AnimationStudioShowcase viewer={viewer} />
+          <InterviewPrepShowcase viewer={viewer} />
           <PlatformFeatureBento viewer={viewer} />
           <Products viewer={viewer} />
           <SuiteShowcase />

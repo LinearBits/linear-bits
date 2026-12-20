@@ -495,8 +495,15 @@ const currentPeriodChargeSlack = time.Hour
 // Relying on (1) alone silently no-ops revocation for every charge after the
 // first, since renewal invoices are never attached to a Checkout Session.
 func (h *Handler) chargeSubscriptionID(ctx context.Context, ch *stripe.Charge) (string, error) {
+	subID, _, err := h.chargeSubscription(ctx, ch)
+	return subID, err
+}
+
+// chargeSubscription is chargeSubscriptionID with why Stripe billed the charge:
+// a new period, or a change in the middle of one.
+func (h *Handler) chargeSubscription(ctx context.Context, ch *stripe.Charge) (string, stripe.InvoiceBillingReason, error) {
 	if ch.PaymentIntent == nil || ch.PaymentIntent.ID == "" {
-		return "", nil
+		return "", "", nil
 	}
 	sessionCtx, sessionCancel := boundStripeContext(ctx)
 	defer sessionCancel()
@@ -509,11 +516,11 @@ func (h *Handler) chargeSubscriptionID(ctx context.Context, ch *stripe.Charge) (
 		s := iter.CheckoutSession()
 		if s != nil && s.Subscription != nil && s.Subscription.ID != "" {
 			slog.Info("billing: resolved charge subscription via checkout session", "charge", ch.ID)
-			return s.Subscription.ID, nil
+			return s.Subscription.ID, stripe.InvoiceBillingReasonSubscriptionCreate, nil
 		}
 	}
 	if err := iter.Err(); err != nil {
-		return "", fmt.Errorf("list checkout sessions for charge %s: %w", ch.ID, err)
+		return "", "", fmt.Errorf("list checkout sessions for charge %s: %w", ch.ID, err)
 	}
 
 	// Independent bound from the session.List call above (not shared): time
@@ -536,19 +543,19 @@ func (h *Handler) chargeSubscriptionID(ctx context.Context, ch *stripe.Charge) (
 		// above): refreshInvoice applies its own fresh boundStripeContext.
 		inv, err := h.stripe.refreshInvoice(ctx, ip.Invoice.ID)
 		if err != nil {
-			return "", fmt.Errorf("refresh invoice for charge %s: %w", ch.ID, err)
+			return "", "", fmt.Errorf("refresh invoice for charge %s: %w", ch.ID, err)
 		}
 		if subID := invoiceSubscriptionID(inv); subID != "" {
 			slog.Info("billing: resolved charge subscription via invoice payment", "charge", ch.ID)
-			return subID, nil
+			return subID, inv.BillingReason, nil
 		}
 	}
 	if err := invoiceIter.Err(); err != nil {
-		return "", fmt.Errorf("list invoice payments for charge %s: %w", ch.ID, err)
+		return "", "", fmt.Errorf("list invoice payments for charge %s: %w", ch.ID, err)
 	}
 	// Neither path found a subscription — normal for a one-time add-on or
 	// credit-pack charge, not worth a warning on its own.
-	return "", nil
+	return "", "", nil
 }
 
 func chargeFullyRefunded(ch *stripe.Charge) bool {

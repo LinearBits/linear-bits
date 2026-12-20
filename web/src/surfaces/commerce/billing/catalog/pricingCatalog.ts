@@ -262,7 +262,7 @@ const LEARN_FEATURE_LABELS: Record<string, string> = {
   video_creatives: 'Video Creatives',
   personalization: 'Progress, notes & plans saved to your account',
   memorization: 'Spaced review practice',
-  extra_solutions: 'Go, Java & TypeScript solutions',
+  extra_solutions: 'Go & Java solutions',
   printable_packs: 'Printable study packs',
   timed_assessments: 'Timed assessments',
   // Rebuilt with the live library size when the caller passes one.

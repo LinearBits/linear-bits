@@ -9,6 +9,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
 	"github.com/LinearBits/linear-bits/internal/domains/career/voiceclone"
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
@@ -57,6 +58,7 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		interview.PrivacyPlan(),
 		calendly.PrivacyPlan(),
 		entitlement.PrivacyPlan(),
+		billing.PrivacyPlan(),
 		clienterror.PrivacyPlan(),
 		feedback.PrivacyPlan(),
 		mcp.PrivacyPlan(),

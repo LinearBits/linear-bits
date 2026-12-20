@@ -558,4 +558,4 @@ export async function pullContentCheckpointResult(id: string, init: { signal?: A
   }
 }
 
-export { checkPatternQuestAnswer, type PatternQuestAnswerVerdict } from './patternQuestApi';
+export { checkPatternQuestAnswer } from './patternQuestApi';

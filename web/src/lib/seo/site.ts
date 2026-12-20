@@ -65,7 +65,7 @@ export const SITE_ABSTRACT =
  */
 export const LEARNING_ACCESS_CLAIM =
   'Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. ' +
-  'Pro saves your learning to your account on every device, and adds Go, Java, and TypeScript solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.';
+  'Pro saves your learning to your account on every device, and adds Go and Java solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.';
 
 /**
  * Courses dashboard pitch. The live page and SEO both quote this so a

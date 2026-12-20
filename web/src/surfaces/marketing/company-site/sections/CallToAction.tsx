@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ChevronDown, Clapperboard, Cpu, Mail } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronDown, Clapperboard, Cpu, Mail, Video } from 'lucide-react';
 import { HOME_FAQ } from '@/lib/seo/faq';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
@@ -37,6 +37,15 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
                 <LandingLink href="/learn/tech" className="lb-btn lb-btn--ghost lb-btn--sm">
                   <Cpu className="size-3.5" aria-hidden="true" />
                   Tech Prep
+                </LandingLink>
+              )}
+              {(viewer.canOpenInterviews || viewer.canOpenPlans) && (
+                <LandingLink
+                  href={viewer.canOpenInterviews ? '/interviews' : '/learn/plans'}
+                  className="lb-btn lb-btn--ghost lb-btn--sm"
+                >
+                  <Video className="size-3.5" aria-hidden="true" />
+                  Interview prep
                 </LandingLink>
               )}
             </div>
@@ -78,12 +87,17 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
           </div>
         </div>
 
-        <div className="lb-card lb-cta-band lb-cta-cinema flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
-          <div className="max-w-xl">
-            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Lock in your first invariant right now
+        <div className="lb-card lb-cta-band lb-cta-cinema lbx-cta flex flex-wrap items-center justify-between gap-6 p-7 sm:p-12">
+          <div className="lbx-aurora lbx-aurora--cta" aria-hidden="true">
+            <span className="lbx-aurora__blob lbx-aurora__blob--a" />
+            <span className="lbx-aurora__blob lbx-aurora__blob--b" />
+            <span className="lbx-aurora__blob lbx-aurora__blob--c" />
+          </div>
+          <div className="max-w-2xl">
+            <h2 className="lbx-cta__title">
+              Lock in your <span className="lbx-gradient-text">first invariant</span> right now
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-foreground-light">
+            <p className="mt-3 text-base leading-relaxed text-foreground-light">
               Open the Two Sum room, step the hash-map trace frame by frame, and write the solution
               from a blank editor in under five minutes.
             </p>
@@ -91,13 +105,17 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
           <div className="flex flex-wrap items-center gap-2.5">
             <LandingLink
               href="/learn/studio?item=two-sum-sorted"
-              className="lb-btn lb-btn--primary"
+              className="lb-btn lb-btn--primary lbx-btn-glow"
             >
               <span>Start learning free</span>
               <ArrowRight className="size-4" aria-hidden="true" />
             </LandingLink>
             <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost">
               Browse all courses
+            </LandingLink>
+            <LandingLink href="/#interview-prep" className="lb-btn lb-btn--subtle">
+              <Video className="size-4" aria-hidden="true" />
+              <span>Plan your interview loop</span>
             </LandingLink>
           </div>
         </div>

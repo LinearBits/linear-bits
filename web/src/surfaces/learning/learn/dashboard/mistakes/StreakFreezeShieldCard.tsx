@@ -5,6 +5,7 @@ import {
   getStreakFreezes,
   type StreakFreezeSummary,
 } from '@/platform/api/learningMistakeApi';
+import { refreshStreakFreezeSummary } from '@/platform/api/queries/streakFreezeQueries';
 import { cn } from '@/lib/utils/cn';
 import { dayKey } from '@/store/persistence/activity';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -78,6 +79,7 @@ export function StreakFreezeShieldCard({
         setSummaryState({ key: accountKey, data: res.data });
         setStatusMsg('Streak shield applied — your consecutive study streak is protected.');
         onFreezeActivated?.(res.data);
+        refreshStreakFreezeSummary();
       } else {
         setStatusMsg('Could not apply streak shield right now.');
       }

@@ -9,16 +9,18 @@ serves pre-rendered semantic learning content before JavaScript runs;
 personalized practice surfaces hydrate in the browser. This file is the
 authoritative plain-text map of the public learning experience.
 
-Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds Go, Java, and TypeScript solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.
+Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds Go and Java solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.
 
 ## Product
 
 - [LinearBits — Never forget an algorithm. Recall in seconds.](https://linearbits.com/): LinearBits Learn prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.
 - [LinearBits Learn — Coding interview practice with Memory Rooms](https://linearbits.com/home): Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.
-- [Pricing](https://linearbits.com/pricing): Plan comparison and prices. Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds Go, Java, and TypeScript solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.
+- [Pricing](https://linearbits.com/pricing): Plan comparison and prices. Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds Go and Java solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.
+- [Enterprise plan](https://linearbits.com/enterprise): Pro for a whole company: per-person pricing with a fixed maximum.
 - [Discord coding riddles](https://linearbits.com/integrations/discord): A Discord webhook template for sharing coding riddles with a study group.
 - [MCP server](https://linearbits.com/mcp): Install the official LinearBits MCP server (com.linearbits/linearbits) across AI assistants and IDEs over OAuth 2.1 or Personal Access Tokens.
 - [Self-reported streak badge](https://linearbits.com/streak-badge): Downloadable, self-reported SVG streak badge for a GitHub profile README.
+- [Pro features](https://linearbits.com/pro): Every Pro feature, what Free includes instead, and how to use it.
 - [About](https://linearbits.com/about): Why we built LinearBits and how visual examples, coding practice, and review work together.
 
 ## Learning surfaces

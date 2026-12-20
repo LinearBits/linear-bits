@@ -458,7 +458,6 @@
     "surfaces/collaboration/collab/SavedCanvasesWidget.tsx": 1,
     "surfaces/collaboration/collab/yjs/useYjsCanvasCollab.ts": 1,
     "surfaces/collaboration/games/shell/post-match/LeaderboardTab.tsx": 1,
-    "surfaces/commerce/billing/cards/BillingValueRoiCard.tsx": 1,
     "surfaces/commerce/billing/catalog/pricingCatalog.ts": 1,
     "surfaces/commerce/billing/section/CancelPlanDialog.tsx": 1,
     "surfaces/commerce/billing/usage/useAllAllowances.ts": 1,

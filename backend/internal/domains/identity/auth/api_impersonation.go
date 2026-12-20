@@ -89,6 +89,8 @@ func impersonationSecretsPath(path string) bool {
 	case strings.HasPrefix(path, "/api/billing/me"),
 		strings.HasPrefix(path, "/api/billing/usage"),
 		strings.HasPrefix(path, "/api/billing/purchases"),
+		// The plan, names and emails of a whole company.
+		strings.HasPrefix(path, "/api/enterprise/company"),
 		path == "/api/profiles/me/export",
 		strings.HasPrefix(path, "/api/profiles/me/integrations"),
 		path == "/api/jobs/private-workspace",

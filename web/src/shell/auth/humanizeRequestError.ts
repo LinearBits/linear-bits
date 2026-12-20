@@ -55,6 +55,13 @@ export function humanizeRequestError(failure: RequestFailure, fallback?: string)
   return message || fallback || REQUEST_ERROR_COPY.server;
 }
 
+/** `humanizeRequestError` for a refusal the server wrote as a lowercase clause. */
+export function requestErrorSentence(failure: RequestFailure, fallback: string): string {
+  const text = humanizeRequestError(failure, fallback).trim();
+  const sentence = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
+}
+
 /**
  * Copy for a request that threw instead of returning a result. A thrown
  * message is never a sentence written for the learner, so only the transport
