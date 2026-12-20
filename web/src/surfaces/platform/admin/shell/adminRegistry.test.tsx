@@ -37,7 +37,15 @@ describe('adminRegistry', () => {
       { label: 'Operations', moduleIds: ['interview', 'jobs', 'feedback', 'community'] },
       {
         label: 'Customers',
-        moduleIds: ['users', 'people', 'billing', 'billing-catalog', 'comps', 'growth'],
+        moduleIds: [
+          'users',
+          'people',
+          'billing',
+          'billing-catalog',
+          'companies',
+          'comps',
+          'growth',
+        ],
       },
       { label: 'Insights', moduleIds: ['analytics', 'ml'] },
       { label: 'Settings', moduleIds: ['config', 'flags', 'templates', 'access'] },

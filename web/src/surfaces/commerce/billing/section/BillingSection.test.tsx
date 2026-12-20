@@ -7,6 +7,7 @@ import type { BillingMe } from '@linearbits/shared/billing/types';
 import { learnErrors } from '@/lib/errors/learnErrors';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { BillingSection, checkoutReturnConfirmed } from './BillingSection';
+import { testCompanyPage } from '../enterprise/companyFixtures.testSupport';
 import { storePendingPlanPurchaseAnalytics } from '@/store/billing/pendingPurchaseAnalytics';
 
 const refreshProfile = vi.fn(async () => {});
@@ -98,6 +99,13 @@ vi.mock('@linearbits/shared/billing/EntitlementsProvider', () => ({
 }));
 
 vi.mock('@/platform/session/authContext', () => ({ useAuthOptional: () => null }));
+
+const companyPage = vi.hoisted(() => ({
+  current: null as import('@/platform/api/enterpriseApi').CompanyPage | null,
+}));
+vi.mock('@/platform/api/queries/enterpriseQueries', () => ({
+  useCompanyPage: () => ({ data: companyPage.current }),
+}));
 
 vi.mock('@/lib/analytics/track', () => ({ track: (...args: unknown[]) => track(...args) }));
 
@@ -513,6 +521,51 @@ describe('BillingSection portal availability', () => {
     expect((free as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(free);
     expect(openBillingPortal).not.toHaveBeenCalled();
+  });
+
+  it('names the company that pays instead of a gift with an end date', () => {
+    effectivePlanId = 'pro';
+    subscriptionStatus = 'comp';
+    companyPage.current = testCompanyPage({ company: null, role: 'member', members: [] });
+    onTestFinished(() => {
+      companyPage.current = null;
+    });
+    me = billingMe({
+      plan_id: 'pro',
+      effective_plan_id: 'pro',
+      subscription_status: 'comp',
+      current_period_end: '2099-01-25T12:00:00Z',
+      company_access_until: '2099-01-25T12:00:00Z',
+      portal_available: false,
+    });
+
+    render(<BillingSection />);
+
+    expect(screen.getByText('Acme pays for your Pro.')).toBeTruthy();
+    expect(screen.getByText(/Included with your company plan/)).toBeTruthy();
+    expect(screen.queryByText(/no charge, ends/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Your company pays for Pro' })).toBeTruthy();
+  });
+
+  it('tells a subscriber whose company pays that their own plan is a second charge', () => {
+    effectivePlanId = 'pro';
+    subscriptionStatus = 'active';
+    companyPage.current = testCompanyPage({ company: null, role: 'member', members: [] });
+    onTestFinished(() => {
+      companyPage.current = null;
+    });
+    me = billingMe({
+      plan_id: 'pro',
+      effective_plan_id: 'pro',
+      subscription_status: 'active',
+      company_access_until: '2099-01-25T12:00:00Z',
+      portal_available: true,
+    });
+
+    render(<BillingSection />);
+
+    expect(screen.getByText(/You can cancel it and keep Pro/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel plan' })).toBeTruthy();
   });
 
   // Cancelling in the portal leaves the plan active until the period ends. The

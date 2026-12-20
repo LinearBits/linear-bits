@@ -183,6 +183,19 @@ export const ADMIN_WORKFLOW_MODULES = Object.freeze([
     },
   },
   {
+    id: 'companies',
+    path: 'companies',
+    title: 'Company Plans',
+    readPath: '/api/admin/enterprise/companies',
+    mutation: {
+      mode: 'read_only',
+      coverage: 'company list and seat prices',
+      reason:
+        'Saving a seat price creates a Stripe price and adding a company emails its owner, so the audit only reads.',
+      auditResources: [],
+    },
+  },
+  {
     id: 'comps',
     path: 'comps',
     title: 'Free Access',

@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   fetchAdminFeatureFlags: vi.fn(),
   accessPolicy: vi.fn(),
   listComps: vi.fn(),
+  fetchCompanies: vi.fn(),
   fetchMailRegistry: vi.fn(),
   auditTotal: vi.fn(),
   engagementReport: vi.fn(),
@@ -66,6 +67,9 @@ vi.mock('@admin/modules/access/accessApi', () => ({
   fetchAccessPolicy: mocks.accessPolicy,
 }));
 
+vi.mock('@admin/modules/companies/companiesApi', () => ({
+  fetchCompanies: mocks.fetchCompanies,
+}));
 vi.mock('@admin/modules/comps/compsApi', () => ({
   listComps: mocks.listComps,
 }));
@@ -195,6 +199,15 @@ describe('useDashboardStats', () => {
     mocks.erpRuntimeState.mockResolvedValue({ state: 'running' });
     mocks.accessPolicy.mockResolvedValue({ ok: true, data: { admins: [] } });
     mocks.listComps.mockResolvedValue({ ok: true, data: { comps: [] } });
+    mocks.fetchCompanies.mockResolvedValue({
+      ok: true,
+      data: {
+        companies: [
+          { active: true, seats_used: 12 },
+          { active: false, seats_used: 4 },
+        ],
+      },
+    });
     mocks.communityOverview.mockResolvedValue({
       ok: true,
       data: {

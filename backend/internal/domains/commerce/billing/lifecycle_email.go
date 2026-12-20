@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/shared/planaccess"
 )
 
 // Billing lifecycle mail: the three moments where silence costs money.
@@ -48,6 +50,10 @@ type LifecycleMail struct {
 	ActionText string
 	// Tone is "warning" when the customer has something to fix; empty otherwise.
 	Tone string
+	// Label and Reason replace the mail's "Billing" heading and its footer line
+	// for mail to somebody who has no subscription of their own.
+	Label  string
+	Reason string
 }
 
 // SetLifecycleMailer wires transactional billing mail. Called once during app
@@ -238,12 +244,22 @@ func (h *Handler) notifySubscriptionCanceled(ctx context.Context, sub *stripe.Su
 	}
 	// A plan that still gates access (another live subscription, or a deletion
 	// that was skipped as stale) has not ended, whatever this subscription did.
-	if state, err := h.repo.GetByStripeCustomerID(ctx, sub.Customer.ID); err != nil ||
+	state, err := h.repo.GetByStripeCustomerID(ctx, sub.Customer.ID)
+	if err != nil ||
 		(state != nil && EffectivePlanIDAt(state.PlanID, state.SubscriptionStatus, state.CurrentPeriodEnd, time.Now().UTC()) != PlanFree) {
 		return
 	}
 	_, email := h.billingEmailFor(ctx, sub.Customer.ID)
 	if email == "" {
+		return
+	}
+	if state != nil && planaccess.SeatLive(state.CompanyAccessUntil, time.Now()) {
+		h.sendLifecycleMail(ctx, "subscription_canceled", email, LifecycleMail{
+			Title: fmt.Sprintf("Your own %s subscription has ended", subscriptionPlanName(sub)),
+			Message: "You will not be charged for it again. Your company pays for your Pro, so nothing changes for you: " +
+				"your access, progress, and solve history stay as they are.",
+			ActionText: "Review billing and access",
+		})
 		return
 	}
 	h.sendLifecycleMail(ctx, "subscription_canceled", email, LifecycleMail{

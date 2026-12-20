@@ -113,7 +113,14 @@ func orDash(s string) string {
 // Returns (false, nil) when there is nothing to cancel. That is the common
 // case — most closures are free accounts — and it must not be an error, or no
 // free user could ever close their account.
+//
+// A company they own outlives them: see CompanyPlans.releaseForClosure.
 func (h *Handler) CancelForAccountClosure(ctx context.Context, profileID string) (bool, error) {
+	if h != nil && h.company != nil {
+		if err := h.company.releaseForClosure(ctx, profileID); err != nil {
+			return false, err
+		}
+	}
 	return h.cancelForAccessWithdrawal(ctx, profileID)
 }
 
@@ -132,7 +139,15 @@ func (h *Handler) CancelForAccountClosure(ctx context.Context, profileID string)
 // its own conversation; re-subscribing is a click, whereas silently resuming
 // charges on an account that was suspended for cause is not something the
 // customer agreed to.
+//
+// A company they were the last to run stops renewing too, for the same reason:
+// see CompanyPlans.releaseForSuspension.
 func (h *Handler) CancelForAccountSuspension(ctx context.Context, profileID string) (bool, error) {
+	if h != nil && h.company != nil {
+		if err := h.company.releaseForSuspension(ctx, profileID); err != nil {
+			return false, err
+		}
+	}
 	return h.cancelForAccessWithdrawal(ctx, profileID)
 }
 

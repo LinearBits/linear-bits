@@ -15,7 +15,7 @@ func profileFromCreateGuestRow(row postgres.CreateGuestProfileRow) identitykit.P
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -25,7 +25,7 @@ func profileFromCreateEmailRow(row postgres.CreateEmailProfileRow) identitykit.P
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)

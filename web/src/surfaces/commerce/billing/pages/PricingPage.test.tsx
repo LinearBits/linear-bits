@@ -4,7 +4,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { BillingCatalog } from '@linearbits/shared/billing/types';
+import type { BillingCatalog, BillingMe } from '@linearbits/shared/billing/types';
 import { PricingPage } from './PricingPage';
 import { registerSurfaceSlots } from '@/components/shared/surfaceSlotRegistry';
 import { LandingSiteFooter } from '@/surfaces/marketing/home/LandingSiteFooter';
@@ -39,6 +39,7 @@ const ensureCatalog = vi.fn();
 let catalog: BillingCatalog | null = null;
 let catalogAttempted = true;
 let meError = false;
+let billingMe: Partial<BillingMe> | undefined;
 
 vi.mock('@/platform', async () => {
   const actual = await vi.importActual<typeof import('@/platform/api/billingApi')>(
@@ -51,6 +52,16 @@ vi.mock('@/platform/api/billingValueApi', () => ({
   getBillingValueSummary: vi.fn().mockResolvedValue({ ok: false, status: 503, error: 'off' }),
 }));
 
+const enterprisePricing = vi.hoisted(() => ({
+  value: {
+    checkout_enabled: false,
+    prices: [],
+  } as import('@/platform/api/enterpriseApi').EnterprisePricing,
+}));
+vi.mock('@/platform/api/queries/enterpriseQueries', () => ({
+  useEnterprisePricing: () => ({ data: enterprisePricing.value }),
+}));
+
 vi.mock('@linearbits/shared/billing/EntitlementsProvider', () => ({
   useOptionalEntitlements: () => ({
     fullCatalog: catalog,
@@ -58,6 +69,7 @@ vi.mock('@linearbits/shared/billing/EntitlementsProvider', () => ({
     loading: false,
     catalogAttempted,
     meError,
+    ...(billingMe ? { me: billingMe, effectivePlanId: billingMe.effective_plan_id } : {}),
   }),
 }));
 
@@ -334,6 +346,7 @@ describe('PricingPage', () => {
     catalog = testCatalog();
     catalogAttempted = true;
     meError = false;
+    billingMe = undefined;
     startCheckout.mockResolvedValue({
       ok: true,
       status: 200,
@@ -1156,6 +1169,55 @@ describe('PricingPage', () => {
       .getAllByRole('article')
       .find((card) => card.getAttribute('data-plan') === 'free')!;
     expect(freeCard.textContent).not.toMatch(/Free\s*Free/);
+  });
+
+  it('tells someone covered by a company that they have nothing to pay', () => {
+    billingMe = {
+      plan_id: 'pro',
+      effective_plan_id: 'pro',
+      subscription_status: 'comp',
+      current_period_end: '2099-01-25T12:00:00Z',
+      company_access_until: '2099-01-25T12:00:00Z',
+    };
+    mockAuth.mockReturnValue({
+      profile: {
+        id: 'p1',
+        plan_id: 'free',
+        subscription_status: 'none',
+        company_access_until: '2099-01-25T12:00:00Z',
+      },
+      isAnonymous: false,
+    } as unknown as ReturnType<typeof useAuthOptional>);
+    view();
+    expect(screen.getByText(/Pro is active on this account/)).toBeTruthy();
+    expect(screen.getByText(/Your company pays for it/)).toBeTruthy();
+    expect(screen.queryByText(/update payment, or cancel/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Become Pro/ })).toBeNull();
+  });
+
+  it('points companies to the Enterprise plan, with its price only once it is on sale', () => {
+    view();
+    const band = () => screen.getByRole('region', { name: 'Enterprise' });
+    expect(within(band()).getByRole('link').getAttribute('href')).toBe('/enterprise');
+    expect(band().textContent).not.toContain('$');
+    cleanup();
+    enterprisePricing.value = {
+      checkout_enabled: true,
+      prices: [
+        {
+          interval: 'month',
+          unit_cents: 1700,
+          currency: 'usd',
+          min_seats: 2,
+          price_cap_seats: 100,
+        },
+      ],
+    };
+    view();
+    enterprisePricing.value = { checkout_enabled: false, prices: [] };
+    expect(band().textContent).toContain(
+      '$17 per person per month, never more than $1,700 per month',
+    );
   });
 
   it('names one paid plan and offers no unwritten guarantee', () => {

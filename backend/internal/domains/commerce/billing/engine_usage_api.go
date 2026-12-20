@@ -253,9 +253,7 @@ func (h *Handler) authoritativeBillingOptions(
 		return entitlementkit.ResolveOptions{}, nil, err
 	}
 	if state != nil {
-		opts.PlanID = state.PlanID
-		opts.SubscriptionStatus = state.SubscriptionStatus
-		opts.CurrentPeriodEnd = state.CurrentPeriodEnd
+		opts.PlanID, opts.SubscriptionStatus, opts.CurrentPeriodEnd = state.AccessPlan(time.Now().UTC())
 	}
 	return opts, state, nil
 }

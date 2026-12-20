@@ -27,6 +27,7 @@ const moduleTitles = [
   'People',
   'Revenue',
   'Billing Catalog',
+  'Company Plans',
   'Free Access',
   'Growth',
   'Product Analytics',

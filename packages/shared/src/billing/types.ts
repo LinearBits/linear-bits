@@ -222,6 +222,8 @@ export type BillingMe = {
   effective_plan_id: PlanId;
   subscription_status: string;
   current_period_end?: string | null;
+  /** While a company pays for this account's Pro: when that access ends if the company stops. */
+  company_access_until?: string | null;
   flags: Record<string, boolean>;
   limits: Record<string, number>;
   balances: Record<string, number>;

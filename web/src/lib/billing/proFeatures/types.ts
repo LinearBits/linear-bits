@@ -4,7 +4,7 @@ import type { FeatureFlagKey } from '@/lib/siteConfig';
 import type { MeterKey, PlanAllowance } from '../planAllowances';
 
 /** Plan flags that open a Pro feature (admin → Billing catalog → Pro features). */
-export type ProFlagKey =
+type ProFlagKey =
   | 'personalization'
   | 'code_execution'
   | 'debug_trace'
@@ -22,7 +22,7 @@ export type ProFlagKey =
  * What a plan must hold. `flag` is on or off. `allowance` is a Usage limits
  * meter: any amount above zero opens the feature, and Pro may raise it.
  */
-export type ProEntitlement =
+type ProEntitlement =
   | { readonly kind: 'flag'; readonly key: ProFlagKey }
   | { readonly kind: 'allowance'; readonly meter: MeterKey };
 
@@ -43,7 +43,7 @@ export interface ProFeatureGroup {
   readonly summary: string;
 }
 
-export interface ProFeatureDetail {
+interface ProFeatureDetail {
   readonly title: string;
   readonly body: string;
 }

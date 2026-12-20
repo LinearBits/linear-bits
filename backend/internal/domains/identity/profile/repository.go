@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
+	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -170,7 +172,7 @@ func profileFromUpgradeGuestRow(row postgres.UpgradeGuestToEmailProfileRow) iden
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -180,7 +182,7 @@ func profileFromIDRow(row postgres.GetProfileByIDRow) identitykit.Profile {
 	p := profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -192,7 +194,7 @@ func profileFromUpdateRow(row postgres.UpdateProfileRow) identitykit.Profile {
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -202,7 +204,7 @@ func profileFromRotateRow(row postgres.RotateSessionTokenRow) identitykit.Profil
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -212,7 +214,7 @@ func profileFromListRow(row postgres.ListProfilesByIDsRow) identitykit.Profile {
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -226,7 +228,7 @@ func profileFromCommon(
 	xp int32,
 	level pgtype.Int4,
 	planID, subscriptionStatus string,
-	currentPeriodEnd pgtype.Timestamptz,
+	currentPeriodEnd, companyAccessUntil pgtype.Timestamptz,
 	accountStatus string,
 	suspendedAt pgtype.Timestamptz,
 	suspensionReason pgtype.Text,
@@ -272,6 +274,9 @@ func profileFromCommon(
 		t := currentPeriodEnd.Time
 		p.CurrentPeriodEnd = &t
 	}
+	if companyAccessUntil.Valid {
+		applyCompanySeat(&p, companyAccessUntil.Time, time.Now().UTC())
+	}
 	if suspendedAt.Valid {
 		t := suspendedAt.Time
 		p.SuspendedAt = &t
@@ -286,6 +291,17 @@ func profileFromCommon(
 		p.UpdatedAt = updatedAt.Time
 	}
 	return p
+}
+
+// applyCompanySeat gives p the Pro access of a live company seat. Every profile
+// read goes through it, so a seat reaches each feature the way a plan does.
+func applyCompanySeat(p *identitykit.Profile, until, now time.Time) {
+	if !planaccess.SeatLive(&until, now) {
+		return
+	}
+	p.CompanyAccessUntil = &until
+	p.PlanID, p.SubscriptionStatus, p.CurrentPeriodEnd = planaccess.WithCompanySeat(
+		p.PlanID, p.SubscriptionStatus, p.CurrentPeriodEnd, &until, now)
 }
 
 func normalizeAccountStatus(status string) string {
@@ -348,7 +364,7 @@ func (r *Repository) ProfileWithAuthFields(ctx context.Context, id string) (*ide
 	p := profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -429,7 +445,7 @@ func (r *Repository) ProfileByEmail(ctx context.Context, email string) (*identit
 	p := profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -452,7 +468,7 @@ func (r *Repository) ProfileByIdentifier(ctx context.Context, identifier string)
 	p := profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd,
+		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)

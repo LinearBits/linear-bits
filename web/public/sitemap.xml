@@ -30,6 +30,13 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/pricing" />
   </url>
   <url>
+    <loc>https://linearbits.com/enterprise</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/enterprise" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/enterprise" />
+  </url>
+  <url>
     <loc>https://linearbits.com/integrations/discord</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

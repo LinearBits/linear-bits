@@ -12,7 +12,6 @@ import {
   FileText,
   FlaskConical,
   FolderTree,
-  Gift,
   MailOpen,
   MessageSquareHeart,
   MessagesSquare,
@@ -34,6 +33,8 @@ import {
   type AdminModuleId,
   type AdminResource,
 } from '@linearbits/shared/permissions';
+import { companiesModule } from '@admin/modules/companies/companiesModule';
+import { compsModule } from '@admin/modules/comps/compsModule';
 import { getAdminModuleExtensions } from '@admin/modules/extensions';
 import { packOwnerOf } from '@/lib/extensions/contributions';
 import { framedExtensionComponent } from '@/shell/extensions';
@@ -56,6 +57,7 @@ export type AdminModule = {
     | AdminModuleId
     | 'access'
     | 'comps'
+    | 'companies'
     | 'audit'
     | 'people'
     | 'system'
@@ -137,9 +139,6 @@ const TemplatesWorkbench = lazy(() =>
     default: m.TemplatesWorkbench,
   })),
 );
-const CompsWorkbench = lazy(() =>
-  import('@admin/modules/comps/CompsWorkbench').then((m) => ({ default: m.CompsWorkbench })),
-);
 const AccessWorkbench = lazy(() =>
   import('@admin/modules/access/AccessWorkbench').then((m) => ({ default: m.AccessWorkbench })),
 );
@@ -200,7 +199,7 @@ const builtinModuleGroups: readonly {
   { label: 'Operations', moduleIds: ['interview', 'jobs', 'feedback', 'community'] },
   {
     label: 'Customers',
-    moduleIds: ['users', 'people', 'billing', 'billing-catalog', 'comps', 'growth'],
+    moduleIds: ['users', 'people', 'billing', 'billing-catalog', 'companies', 'comps', 'growth'],
   },
   { label: 'Insights', moduleIds: ['analytics', 'ml'] },
   { label: 'Settings', moduleIds: ['config', 'flags', 'templates', 'access'] },
@@ -389,23 +388,8 @@ const registeredModules: readonly AdminModule[] = [
     component: TemplatesWorkbench,
     accent: '#f97316',
   },
-  {
-    id: 'comps',
-    title: 'Free Access',
-    eyebrow: 'Gifted subscriptions',
-    description: 'Give someone Pro on the house for a week, two weeks, a month, or a year.',
-    capabilities: ['Gift by email', 'Invitation links', 'Revoke access'],
-    group: 'Customers',
-    // Nominal only — every route is owner-gated server-side, and `ownerOnly` is
-    // what hides the card. Gifting a paid plan is not something a `billing`
-    // grant should carry.
-    resource: 'billing',
-    ownerOnly: true,
-    icon: Gift,
-    path: 'comps',
-    component: CompsWorkbench,
-    accent: '#34d399',
-  },
+  companiesModule,
+  compsModule,
   {
     id: 'access',
     title: 'Admin Access',

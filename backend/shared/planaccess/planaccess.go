@@ -68,6 +68,42 @@ func EffectivePlanIDAt(planID, subscriptionStatus string, periodEnd *time.Time, 
 	return PlanFree
 }
 
+// SeatStatus is the subscription status a company seat reads as. It is "comp"
+// because a seat behaves like one: no Stripe subscription of the member's own,
+// and an end date instead of a renewal.
+const SeatStatus = "comp"
+
+// SeatLive reports whether a company seat gives Pro at now.
+func SeatLive(seatUntil *time.Time, now time.Time) bool {
+	return seatUntil != nil && seatUntil.After(now)
+}
+
+// WithCompanySeat is the plan a member holds once their company seat is counted.
+// Their own plan wins while it gives Pro on its own terms for at least as long,
+// so leaving a company never looks like losing a plan they pay for themselves.
+func WithCompanySeat(planID, subscriptionStatus string, periodEnd, seatUntil *time.Time, now time.Time) (string, string, *time.Time) {
+	if !SeatLive(seatUntil, now) {
+		return planID, subscriptionStatus, periodEnd
+	}
+	if EffectivePlanIDAt(planID, subscriptionStatus, periodEnd, now) == PlanPro {
+		switch strings.TrimSpace(strings.ToLower(subscriptionStatus)) {
+		case "active", "trialing":
+			return planID, subscriptionStatus, periodEnd
+		}
+		if periodEnd == nil || !periodEnd.Before(*seatUntil) {
+			return planID, subscriptionStatus, periodEnd
+		}
+	}
+	until := *seatUntil
+	return PlanPro, SeatStatus, &until
+}
+
+// CompanySeatSQL checks for a live company seat on profile alias p. The caller
+// supplies the 1-based time parameter.
+func CompanySeatSQL(nowParam int) string {
+	return fmt.Sprintf("(p.company_access_until is not null and p.company_access_until > $%d)", nowParam)
+}
+
 // ProfileSubscriptionSQL checks subscription status and expiry for profile
 // alias p. The caller supplies the 1-based time parameter and the plan gate.
 func ProfileSubscriptionSQL(nowParam int) string {

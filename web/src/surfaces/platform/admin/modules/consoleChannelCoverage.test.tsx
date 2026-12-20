@@ -34,12 +34,14 @@ import {
   fetchAdminBillingCatalogResult,
   fetchCreditPacksResult,
 } from './billing/billingCatalogApi';
+import { fetchCompanies, fetchSeatPricing } from './companies/companiesApi';
 import { listComps } from './comps/compsApi';
 import { fetchAdminMetrics, fetchAuditFeed } from './dashboard/metricsApi';
 import { fetchResourceCatalog, listResource } from './data/resourceApi';
 import { fetchAccessPolicy } from './access/accessApi';
 import { BillingWorkbench } from './billing/BillingWorkbench';
 import { BillingCatalogWorkbench } from './billing/BillingCatalogWorkbench';
+import { CompaniesWorkbench } from './companies/CompaniesWorkbench';
 import { CompsWorkbench } from './comps/CompsWorkbench';
 import { ConfigWorkbench } from './config/ConfigWorkbench';
 import { DashboardWorkbench } from './dashboard/DashboardWorkbench';
@@ -167,6 +169,11 @@ vi.mock('./billing/revenueLedgersApi', async () => {
   };
 });
 
+vi.mock('./companies/companiesApi', () => ({
+  fetchCompanies: vi.fn(),
+  fetchSeatPricing: vi.fn(),
+}));
+
 vi.mock('./comps/compsApi', async () => {
   const actual = await vi.importActual<typeof import('./comps/compsApi')>('./comps/compsApi');
   return { ...actual, listComps: vi.fn(), createComp: vi.fn(), revokeComp: vi.fn() };
@@ -286,6 +293,11 @@ const WORKBENCHES: readonly {
     settled: () => screen.findAllByText('No rows.'),
   },
   {
+    name: 'CompaniesWorkbench',
+    element: <CompaniesWorkbench />,
+    settled: () => screen.findByText('No company has a plan yet.'),
+  },
+  {
     name: 'CompsWorkbench',
     element: <CompsWorkbench />,
     settled: () => screen.findByText('No free access has been given yet.'),
@@ -346,6 +358,16 @@ describe('console channel coverage', () => {
       },
     });
     vi.mocked(fetchCreditPacksResult).mockResolvedValue({ ok: true, status: 200, data: [] });
+    vi.mocked(fetchCompanies).mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { companies: [] },
+    });
+    vi.mocked(fetchSeatPricing).mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { stripe_ready: true, prices: [] },
+    });
     vi.mocked(listComps).mockResolvedValue({
       ok: true,
       status: 200,

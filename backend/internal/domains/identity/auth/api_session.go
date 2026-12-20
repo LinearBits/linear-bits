@@ -142,6 +142,7 @@ func (s *Handler) handleMe(w http.ResponseWriter, r *http.Request) {
 	}
 	if !s.IsImpersonating(r.Context()) {
 		s.provisionApplyInbox(r.Context(), p)
+		p = s.withCompanySeat(r.Context(), p)
 	}
 	// Surface impersonation so the app can show a "viewing as" banner and an exit.
 	if impID := s.sessionString(r.Context(), impersonatorKey); impID != "" {
@@ -603,7 +604,7 @@ func (s *Handler) issueSessionWithProfile(ctx context.Context, profileID string,
 	s.sessions.Put(ctx, sessionEpochKey, epoch)
 	s.sessions.Put(ctx, sessionSignedInAtKey, time.Now().Unix())
 	telemetry.Event(ctx, "auth.session.issued", "outcome", "success", "profileId", profileID)
-	return p, nil
+	return s.withCompanySeat(ctx, p), nil
 }
 
 // SessionSignedInAt reports when the current session was issued by a sign-in.

@@ -20,8 +20,8 @@ type reviewDigestPostgresStore struct {
 }
 
 var reviewDigestLibraryAccess = fmt.Sprintf(
-	`coalesce(p.is_admin, false) or (lower(btrim(coalesce(p.plan_id, ''))) = '%s' and %s)`,
-	planaccess.PlanPro, planaccess.ProfileSubscriptionSQL(2),
+	`coalesce(p.is_admin, false) or %s or (lower(btrim(coalesce(p.plan_id, ''))) = '%s' and %s)`,
+	planaccess.CompanySeatSQL(2), planaccess.PlanPro, planaccess.ProfileSubscriptionSQL(2),
 )
 
 // reviewDigestSignalQuery keeps lifecycle mail inside the same launch boundary

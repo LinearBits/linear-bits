@@ -32,13 +32,16 @@ type Profile struct {
 	// accepted (migration 288); empty means never recorded. The client
 	// compares it with the current version to decide whether to re-prompt.
 	// Hydrated with the auth fields, like EmailVerifiedAt.
-	TermsVersion         string     `json:"terms_version,omitempty"`
-	IsAnonymous          bool       `json:"is_anonymous"`
-	XP                   int        `json:"xp"`
-	Level                int        `json:"level"`
-	PlanID               string     `json:"plan_id"`
-	SubscriptionStatus   string     `json:"subscription_status"`
-	CurrentPeriodEnd     *time.Time `json:"current_period_end,omitempty"`
+	TermsVersion       string     `json:"terms_version,omitempty"`
+	IsAnonymous        bool       `json:"is_anonymous"`
+	XP                 int        `json:"xp"`
+	Level              int        `json:"level"`
+	PlanID             string     `json:"plan_id"`
+	SubscriptionStatus string     `json:"subscription_status"`
+	CurrentPeriodEnd   *time.Time `json:"current_period_end,omitempty"`
+	// CompanyAccessUntil is set while a company seat gives this member Pro. The
+	// plan fields above already count the seat; this says where it came from.
+	CompanyAccessUntil   *time.Time `json:"company_access_until,omitempty"`
 	AccountStatus        string     `json:"account_status"`
 	SuspendedAt          *time.Time `json:"-"`
 	SuspensionReason     string     `json:"-"`

@@ -19,6 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/alexedwards/scs/v2"
 )
@@ -113,8 +114,25 @@ type Handler struct {
 	activationGateAt      time.Time
 	// flags is the release gate; only the `signups` flag is read here.
 	flags featureflags.Gate
+	// claimCompanySeat gives a member the seat their company pays for; nil
+	// without company plans.
+	claimCompanySeat CompanySeatClaim
 	// notifications tracks mail sent after the response.
 	notifications sync.WaitGroup
+}
+
+// CompanySeatClaim seats profileID when their verified address was invited by a
+// company, or belongs to one whose people may join by themselves. It reports
+// whether they were seated just now.
+type CompanySeatClaim func(ctx context.Context, profileID, verifiedEmail string) (bool, error)
+
+// Option configures a Handler at construction.
+type Option func(*Handler)
+
+// WithCompanySeatClaim runs claim when a member signs in or loads the app, so
+// Pro through their company needs no step of theirs.
+func WithCompanySeatClaim(claim CompanySeatClaim) Option {
+	return func(s *Handler) { s.claimCompanySeat = claim }
 }
 
 // notifyInBackground runs fn after the response, past the request's own cancellation.
@@ -132,7 +150,7 @@ func (s *Handler) WaitNotifications() {
 }
 
 // NewHandler constructs an auth handler with optional session storage.
-func NewHandler(profiles Store, databaseURL string, mailSvc *mail.Service) (*Handler, error) {
+func NewHandler(profiles Store, databaseURL string, mailSvc *mail.Service, options ...Option) (*Handler, error) {
 	googleProvider, oauthCipher := newGoogleProviderFromEnv()
 	githubProvider := newGitHubProviderFromEnv()
 	if oauthCipher == nil {
@@ -152,6 +170,9 @@ func NewHandler(profiles Store, databaseURL string, mailSvc *mail.Service) (*Han
 		nativeStartLimit:    newKeyedLimiter(PerReplicaLimit(30), 15*time.Minute),
 		nativeExchangeLimit: newKeyedLimiter(PerReplicaLimit(60), 15*time.Minute),
 		oauthStartLimit:     newKeyedLimiter(PerReplicaLimit(oauthStartBudget), 15*time.Minute),
+	}
+	for _, option := range options {
+		option(svc)
 	}
 	if strings.TrimSpace(databaseURL) == "" {
 		return svc, nil
@@ -311,6 +332,31 @@ func (s *Handler) provisionApplyInbox(ctx context.Context, p *identitykit.Profil
 	if err := s.applyInboxProvisioner(ctx, p.ID); err != nil {
 		slog.Warn("auth: apply inbox provisioning failed", "profile", p.ID, "error", err)
 	}
+}
+
+// withCompanySeat returns p with the Pro seat their company pays for, taking it
+// up first when one is waiting. A failure leaves p as it was: the next load
+// tries again.
+func (s *Handler) withCompanySeat(ctx context.Context, p *identitykit.Profile) *identitykit.Profile {
+	if s == nil || s.claimCompanySeat == nil || p == nil || p.IsAnonymous || p.EmailVerifiedAt == nil ||
+		strings.TrimSpace(p.Email) == "" || planaccess.SeatLive(p.CompanyAccessUntil, time.Now()) {
+		return p
+	}
+	seated, err := s.claimCompanySeat(ctx, p.ID, p.Email)
+	if err != nil {
+		slog.Warn("auth: company seat not claimed", "profile", p.ID, "error", err)
+		return p
+	}
+	if !seated {
+		return p
+	}
+	s.InvalidateAuthCache(p.ID)
+	fresh, _, err := s.profileAndEpoch(ctx, p.ID)
+	if err != nil || fresh == nil {
+		slog.Warn("auth: seated profile not reloaded", "profile", p.ID, "error", err)
+		return p
+	}
+	return fresh
 }
 
 func (s *Handler) writeSessionsUnavailable(w http.ResponseWriter) {

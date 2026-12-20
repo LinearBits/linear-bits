@@ -67,6 +67,7 @@ describe('accountEntry', () => {
       STORAGE_KEYS.PENDING_PLAN_CHECKOUT,
       STORAGE_KEYS.PENDING_PLAN_PURCHASE,
       STORAGE_KEYS.PENDING_PREMIUM_ACTION,
+      STORAGE_KEYS.PENDING_COMPANY_ORDER,
       STORAGE_KEYS.PENDING_OAUTH_METHOD,
     ]) {
       window.sessionStorage.setItem(key, 'pending');

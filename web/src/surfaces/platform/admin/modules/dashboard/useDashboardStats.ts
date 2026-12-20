@@ -13,6 +13,7 @@ import {
   hasOverride,
 } from '@admin/modules/flags/featureFlagsApi';
 import { fetchAccessPolicy } from '@admin/modules/access/accessApi';
+import { fetchCompanies } from '@admin/modules/companies/companiesApi';
 import { listComps } from '@admin/modules/comps/compsApi';
 import { fetchCommunityOverview } from '@admin/modules/community/communityApi';
 import { fetchEngagementReport } from '@admin/modules/analytics/engagementApi';
@@ -229,6 +230,15 @@ async function compsStat(): Promise<string> {
   return `${active.data.total} active · ${pending.data.total} awaiting claim`;
 }
 
+// Owner-only. Companies whose people have Pro now, not every checkout ever started.
+async function companiesStat(): Promise<string> {
+  const res = await fetchCompanies();
+  if (!res.ok) throw new StatUnavailableError('Companies unavailable');
+  const live = res.data.companies.filter((company) => company.active);
+  const seats = live.reduce((sum, company) => sum + company.seats_used, 0);
+  return `${countLabel(live.length, 'active company', 'active companies')} · ${countLabel(seats, 'seat')} used`;
+}
+
 async function billingCatalogStat(): Promise<string> {
   const catalog = await readSharedAdminBillingCatalog();
   if (!catalog) throw new StatUnavailableError('Catalog unavailable');
@@ -342,6 +352,7 @@ const FETCHERS: Record<string, () => Promise<string>> = {
   feedback: feedbackStat,
   access: accessStat,
   comps: compsStat,
+  companies: companiesStat,
   audit: auditStat,
   errors: errorsStat,
   system: systemStat,

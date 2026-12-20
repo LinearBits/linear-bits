@@ -145,6 +145,14 @@ export function isIncludedAccess(subscriptionStatus: string | null | undefined):
   return (subscriptionStatus ?? '').trim().toLowerCase() === 'comp';
 }
 
+type CompanySeat = { company_access_until?: string | null | undefined } | null | undefined;
+
+/** Whether a company pays for this account's Pro right now, by whichever read has answered. */
+export function companySeatLive(me: CompanySeat, profile?: CompanySeat): boolean {
+  const until = me ? me.company_access_until : profile?.company_access_until;
+  return Date.parse(until ?? '') > Date.now();
+}
+
 /** Whether this account has anything to manage at all — paid plan or live Stripe status. */
 export function hasBillingRelationship(
   planId: string | null | undefined,

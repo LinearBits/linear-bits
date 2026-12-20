@@ -39,7 +39,7 @@ const billingStateSelect = `
 select id::text, plan_id, subscription_status, billing_price_book,
        stripe_customer_id, stripe_subscription_id, current_period_end,
        subscription_cancel_at_period_end, subscription_cancel_at,
-       access_revoked_through
+       access_revoked_through, company_access_until
 from public.profiles`
 
 func (r *Repository) scanBillingState(ctx context.Context, where string, arg any) (*BillingState, error) {
@@ -47,12 +47,12 @@ func (r *Repository) scanBillingState(ctx context.Context, where string, arg any
 		id, planID, status, priceBook string
 		customerID, subscriptionID    pgtype.Text
 		periodEnd, cancelAt           pgtype.Timestamptz
-		revokedThrough                pgtype.Timestamptz
+		revokedThrough, companyUntil  pgtype.Timestamptz
 		cancelAtPeriodEnd             bool
 	)
 	err := r.dbtx.QueryRow(ctx, billingStateSelect+where, arg).Scan(
 		&id, &planID, &status, &priceBook, &customerID, &subscriptionID, &periodEnd,
-		&cancelAtPeriodEnd, &cancelAt, &revokedThrough,
+		&cancelAtPeriodEnd, &cancelAt, &revokedThrough, &companyUntil,
 	)
 	if database.IsNoRows(err) {
 		return nil, nil
@@ -69,6 +69,10 @@ func (r *Repository) scanBillingState(ctx context.Context, where string, arg any
 	if revokedThrough.Valid {
 		t := revokedThrough.Time
 		state.AccessRevokedThrough = &t
+	}
+	if companyUntil.Valid {
+		t := companyUntil.Time
+		state.CompanyAccessUntil = &t
 	}
 	return state, nil
 }
