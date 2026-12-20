@@ -377,7 +377,7 @@ describe('PricingPage', () => {
       'Progress, notes & plans saved to your account',
       '100 hosted runs & 200 debug traces a day',
       'AI Coach, 20 requests a day',
-      'Go, Java & TypeScript solutions',
+      'Go & Java solutions',
       'Game Dojos',
       'Curated practice plans & session builder',
       'Managed AI Apply',
@@ -537,7 +537,7 @@ describe('PricingPage', () => {
 
     // The retired `dojo` flag Free still holds must not tick Game Dojos.
     expect(within(table).queryByText('Arcade dojo')).toBeNull();
-    const languageRow = within(table).getByText('Go, Java & TypeScript solutions').closest('tr')!;
+    const languageRow = within(table).getByText('Go & Java solutions').closest('tr')!;
     expect(within(languageRow).getByText('Not included in Free')).toBeTruthy();
     expect(within(languageRow).getByText('Included in Pro')).toBeTruthy();
   });

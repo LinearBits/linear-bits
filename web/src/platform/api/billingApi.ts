@@ -81,7 +81,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   problem_scenes: 'Memory House rooms',
   debug_trace: 'Debug tracing',
   memorization: 'Spaced review practice',
-  extra_solutions: 'Go, Java & TypeScript solutions',
+  extra_solutions: 'Go & Java solutions',
   scheduling: 'Personal availability & booking links',
   printable_packs: 'Printable study packs',
   timed_assessments: 'Timed assessments',
