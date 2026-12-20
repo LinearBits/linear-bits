@@ -386,6 +386,16 @@ if private_tunnel:
             or not re.fullmatch(r"[0-9]+", str(actual[4]))):
         fail("The Railway tunnel must reach the app's database owner with scratch restore permission.")
     # Only identifiers cross SSH. The server supplies its own credential.
+    raw_excludes = os.environ.get("BACKUP_DATABASE_EXCLUDE_TABLE_DATA", "")
+    exclude_flags = []
+    for entry in raw_excludes.split(","):
+        pattern = entry.strip()
+        if not pattern:
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9_.*]+", pattern):
+            fail("BACKUP_DATABASE_EXCLUDE_TABLE_DATA contains an invalid table pattern.")
+        exclude_flags.append(f"--exclude-table-data={pattern}")
+    exclude_arg_str = (" " + " ".join(shlex.quote(flag) for flag in exclude_flags)) if exclude_flags else ""
     remote_port = int(sys.argv[1])
     service_file.with_name("dump.sh").write_text(f"""set -eu
 test "${{POSTGRES_USER:-${{PGUSER:-}}}}" = {shlex.quote(user)}
@@ -399,7 +409,7 @@ case "$(pg_dump --version)" in
 esac
 oid=$(psql -XAtw -v ON_ERROR_STOP=1 -c 'SELECT oid FROM pg_database WHERE datname=current_database()')
 test "$oid" = {actual[4]}
-exec pg_dump --no-password --format=custom --no-owner --no-acl --compress=6
+exec pg_dump --no-password --format=custom --no-owner --no-acl --compress=6{exclude_arg_str}
 """)
 PY
   then
@@ -422,6 +432,23 @@ PY
     exit 1
   fi
 
+  local -a public_exclude_args=()
+  if [[ -n "${BACKUP_DATABASE_EXCLUDE_TABLE_DATA:-}" ]]; then
+    local -a raw_patterns=()
+    local raw_pattern pattern
+    IFS=',' read -r -a raw_patterns <<< "$BACKUP_DATABASE_EXCLUDE_TABLE_DATA"
+    for raw_pattern in ${raw_patterns[@]+"${raw_patterns[@]}"}; do
+      pattern="${raw_pattern#"${raw_pattern%%[![:space:]]*}"}"
+      pattern="${pattern%"${pattern##*[![:space:]]}"}"
+      [[ -n "$pattern" ]] || continue
+      if [[ ! "$pattern" =~ ^[A-Za-z0-9_.*]+$ ]]; then
+        echo "ERROR: BACKUP_DATABASE_EXCLUDE_TABLE_DATA contains an invalid table pattern." >&2
+        exit 1
+      fi
+      public_exclude_args+=("--exclude-table-data=$pattern")
+    done
+  fi
+
   echo "==> Pre-deploy snapshot -> $snapshot_file"
   if [[ "$snapshot_mode" == railway-ssh ]]; then
     # A local pg_dump would pull uncompressed COPY rows through the tunnel.
@@ -430,7 +457,7 @@ PY
       echo "ERROR: server-side PostgreSQL 18 dump failed. Check SSH access, the server role and database identity." >&2
       exit 1
     fi
-  elif ! pg_dump --format=custom --no-owner --no-acl --compress=9 --file "$snapshot_file"; then
+  elif ! pg_dump --format=custom --no-owner --no-acl --compress=9 ${public_exclude_args[@]+"${public_exclude_args[@]}"} --file "$snapshot_file"; then
     echo "ERROR: snapshot failed — refusing to ship migrations with no restore point." >&2
     exit 1
   fi

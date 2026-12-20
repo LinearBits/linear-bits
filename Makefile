@@ -561,7 +561,7 @@ ship-learn: ship ## Compatibility alias for `make ship`
 ship-prod: ship ## Compatibility alias for `make ship`
 
 ship-image: ## [maintainers] Deploy the CI-built app image for HEAD by digest (requires private overlay)
-	node scripts/lib/run-private.mjs ship app --env production --registry-image "ghcr.io/linearbits/linear-bits:$$(git rev-parse HEAD)" --prebuilt
+	LINEARBITS_PREBUILT_MANIFEST_ONLY="$${LINEARBITS_PREBUILT_MANIFEST_ONLY:-1}" node scripts/lib/run-private.mjs ship app --env production --registry-image "ghcr.io/linearbits/linear-bits:$$(git rev-parse HEAD)" --prebuilt
 
 ship-ml: ## [maintainers] Deploy unified linearbits-ml gateway to Railway production (requires private overlay)
 	node scripts/lib/run-private.mjs ship ml --env production
