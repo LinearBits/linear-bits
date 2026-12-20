@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
 import {
@@ -125,9 +125,16 @@ function readSuiteManifestClosure(
   return fileSuites;
 }
 
+/** ERP files that glob one generated file per suite; a restricted build keeps its own. */
+const PER_SUITE_GENERATED: readonly (readonly [file: string, dir: string])[] = [
+  ['/apps/erp/kit/fieldMetadata.ts', './fields'],
+  ['/apps/erp/shell/moduleMenu.ts', './menu'],
+];
+
 const STATIC_APP_IMPORT_RE =
-  /^\s*(?:import|export)\s+(?!type\s)(?:[\w*{}\s,$]+\s+from\s+)?['"]((?:\.|@erp\/)[^'"]+)['"]/gm;
-const LAZY_REL_IMPORT_RE = /\bimport\(\s*['"](\.[^'"]+)['"]\s*\)/g;
+  /^\s*(?:import|export)\s+(?!type\s)(?:[^;'"]*?\s+from\s+)?['"]((?:\.|@erp\/)[^'"]+)['"]/gm;
+const LAZY_APP_IMPORT_RE = /\bimport\(\s*['"]((?:\.|@erp\/)[^'"]+)['"]\s*\)/g;
+const isFile = (file: string) => existsSync(file) && statSync(file).isFile();
 
 /**
  * Files of the ERP app behind `shell/ErpShellEntry.tsx` (sidebar, app launcher,
@@ -146,13 +153,19 @@ export function readErpShellFiles(erpAppDir: string): ReadonlySet<string> {
     const source = readFileSync(current, 'utf8');
     const specs = Array.from(source.matchAll(STATIC_APP_IMPORT_RE), (match) => match[1]!);
     if (current === entry) {
-      specs.push(...Array.from(source.matchAll(LAZY_REL_IMPORT_RE), (match) => match[1]!));
+      specs.push(...Array.from(source.matchAll(LAZY_APP_IMPORT_RE), (match) => match[1]!));
     }
     for (const spec of specs) {
       const base = spec.startsWith('@erp/')
         ? path.join(erpAppDir, spec.slice('@erp/'.length))
         : path.resolve(path.dirname(current), spec);
-      const next = [`${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate));
+      const next = [
+        base,
+        `${base}.ts`,
+        `${base}.tsx`,
+        path.join(base, 'index.ts'),
+        path.join(base, 'index.tsx'),
+      ].find((candidate) => /\.tsx?$/.test(candidate) && isFile(candidate));
       if (next) queue.push(next);
     }
   }
@@ -234,17 +247,19 @@ export function createErpSuiteViteHelpers(
           };
         }
         if (!restricted) return null;
-        if (normalized.endsWith('/apps/erp/kit/fieldMetadata.ts')) {
-          const fieldsGlob = "'./fields/*.generated.ts'";
-          if (!code.includes(fieldsGlob)) {
+        const perSuite = PER_SUITE_GENERATED.find(([file]) => normalized.endsWith(file));
+        if (perSuite) {
+          const [, dir] = perSuite;
+          const suiteGlob = `'${dir}/*.generated.ts'`;
+          if (!code.includes(suiteGlob)) {
             throw new Error(
-              `Expected ${fieldsGlob} in ${normalized} when applying VITE_ERP_SUITES=${rawSuites ?? ''}`,
+              `Expected ${suiteGlob} in ${normalized} when applying VITE_ERP_SUITES=${rawSuites ?? ''}`,
             );
           }
           const files = Array.from(active)
             .sort()
-            .map((suite) => `'./fields/${suite}.generated.ts'`);
-          return { code: code.replace(fieldsGlob, `[${files.join(', ')}]`), map: null };
+            .map((suite) => `'${dir}/${suite}.generated.ts'`);
+          return { code: code.replace(suiteGlob, `[${files.join(', ')}]`), map: null };
         }
         if (!normalized.endsWith('/apps/erp/shell/moduleRegistry.ts')) return null;
         const globTarget = "['../../../modules/*/*/module.ts', '!../../../modules/*/_*/module.ts']";

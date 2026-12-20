@@ -128,11 +128,17 @@ test('ERP code behind the shared shell gets its own chunk, apart from the ERP sc
     writeFileSync(path.join(app, file), body);
   };
   try {
-    write('shell/ErpShellEntry.tsx', "const Rail = lazy(() => import('./ErpSidebar'));\n");
+    write(
+      'shell/ErpShellEntry.tsx',
+      "const Rail = lazy(() => import('./ErpSidebar'));\nconst Apps = lazy(() => import('@erp/shell/Apps'));\n",
+    );
+    write('shell/Apps.tsx', "import { fieldsFor } from '@erp/kit/fields';\n");
+    write('kit/fields/index.ts', 'export const fieldsFor = String;\n');
     write(
       'shell/ErpSidebar.tsx',
       [
         'import {',
+        '  // read on every page',
         '  useErpPrefs,',
         "} from '@erp/hooks/useErpPrefs';",
         "import type { Row } from '@erp/components/EntityTablePage';",
@@ -146,6 +152,8 @@ test('ERP code behind the shared shell gets its own chunk, apart from the ERP sc
     assert.deepEqual([...readErpShellFiles(app)].sort(), [
       'hooks/useErpPrefs.ts',
       'kit/entity.ts',
+      'kit/fields/index.ts',
+      'shell/Apps.tsx',
       'shell/ErpShellEntry.tsx',
       'shell/ErpSidebar.tsx',
     ]);
@@ -172,6 +180,28 @@ test('the SDK contract chunk stays free of screen components and the animation r
     assert.equal(chunkOf('components/EntityTablePage.tsx'), 'linearbits-sdk-ui');
     assert.equal(chunkOf('ui.ts'), null);
     assert.equal(chunkOf('plugin/coursePracticeReplay.ts'), 'linearbits-sdk-plugin');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a restricted build keeps only its suites of the per-suite generated ERP files', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'erp-per-suite-'));
+  try {
+    const plugin = createErpSuiteViteHelpers(dir, 'commerce', dir).bundlePlugin();
+    const menuId = '/repo/linear-erp/web/apps/erp/shell/moduleMenu.ts';
+    const source = "const files = import.meta.glob('./menu/*.generated.ts', { eager: true });";
+    const out = plugin.transform(source, menuId)?.code ?? '';
+    assert.match(out, /'\.\/menu\/commerce\.generated\.ts'/);
+    assert.doesNotMatch(out, /finance|\*\.generated/);
+    const fields = plugin.transform(
+      "import.meta.glob('./fields/*.generated.ts')",
+      '/repo/linear-erp/web/apps/erp/kit/fieldMetadata.ts',
+    );
+    assert.match(fields?.code ?? '', /'\.\/fields\/commerce\.generated\.ts'/);
+    assert.throws(() => plugin.transform('export const x = 1;', menuId), /Expected/);
+    const full = createErpSuiteViteHelpers(dir, undefined, dir).bundlePlugin();
+    assert.equal(full.transform(source, menuId), null);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

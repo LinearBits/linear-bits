@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
 import { appChunkCycles } from '../lib/chunk-cycles.mjs';
+import { erpShellChunkLeaks } from '../lib/erpShellChunks.mjs';
 import { isSiblingMountAttached, resolveSiblingSuites } from '../lib/siblingSuites.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -148,6 +149,16 @@ if (chunkCycles.length > 0) {
       describeCycles() +
       '\nRank the offending codeSplitting group below `app-initial` in vite.config.ts, or give it ' +
       'its dependencies, so the edge to the entry chunk runs one way.',
+  );
+}
+
+const erpShellLeaks = erpShellChunkLeaks(path.join(dist, 'assets'));
+if (erpShellLeaks.length > 0) {
+  throw new Error(
+    `The ERP sidebar, app launcher and ⌘K sync, on every Learn and Jobs page, load ERP module ` +
+      `definitions through ${erpShellLeaks.length} import chain(s):\n` +
+      erpShellLeaks.map((chain) => `  ${chain.join(' -> ')}`).join('\n') +
+      '\nRead linear-erp shell/moduleMenu.ts there, not shell/moduleRegistry.ts or a module.',
   );
 }
 
