@@ -110,12 +110,14 @@ describe('vite-plugin-pwa service worker configuration', () => {
   });
 
   it('keeps the precache file ceiling identical in the build and the post-build gate', () => {
-    // scripts/gates/pwa-budget.mjs re-checks a built dist, so the pair has to
-    // agree or the gate fails on an artifact the build just accepted.
+    // scripts/gates/pwa-budget.mjs re-checks a built dist, so both read the
+    // single shared ceiling in scripts/lib/pwaBudget.mjs.
     const budget = readFileSync(path.join(repoRoot, 'scripts/gates/pwa-budget.mjs'), 'utf8');
-    const ceiling = (from: string) => Number(from.match(/MAX_PRECACHE_FILES = (\d+)/)?.[1] ?? 0);
-    expect(ceiling(source)).toBeGreaterThan(0);
-    expect(ceiling(budget)).toBe(ceiling(source));
+    const shared = readFileSync(path.join(repoRoot, 'scripts/lib/pwaBudget.mjs'), 'utf8');
+    const ceiling = Number(shared.match(/MAX_PRECACHE_FILES = (\d+)/)?.[1] ?? 0);
+    expect(ceiling).toBeGreaterThan(0);
+    expect(source).toMatch(/MAX_PRECACHE_FILES.*from ['"]\.\/scripts\/lib\/pwaBudget\.mjs['"]/);
+    expect(budget).toMatch(/MAX_PRECACHE_FILES.*from ['"]\.\.\/lib\/pwaBudget\.mjs['"]/);
   });
 
   it('inlines the workbox runtime instead of importScripts-ing a sibling file', () => {
