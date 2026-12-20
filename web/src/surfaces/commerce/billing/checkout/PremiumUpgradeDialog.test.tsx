@@ -297,7 +297,7 @@ describe('PremiumUpgradeDialog flow', () => {
         .map((li) => li.textContent),
     ).toEqual([
       'Progress, notes, and plans saved to your account on every device',
-      'Go, Java, and TypeScript solutions, plus every Game Dojo',
+      'Go and Java solutions, plus every Game Dojo',
       'Curated practice plans, company sets, timed assessments, and printable packs',
       '100 hosted runs and 200 debug traces a day, with verified submissions',
       'AI Coach and AI solution review',

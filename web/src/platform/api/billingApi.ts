@@ -102,7 +102,7 @@ const PLAN_NAMES: Record<PlanId, string> = {
 };
 
 const PRO_FALLBACK_DESCRIPTION =
-  'Your progress, notes, drafts, and plans saved to your account on every device, plus Go, Java, and TypeScript solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply.';
+  'Your progress, notes, drafts, and plans saved to your account on every device, plus Go and Java solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply.';
 const FREE_FALLBACK_FEATURES: FeatureKey[] = [
   'canvas',
   'learn',

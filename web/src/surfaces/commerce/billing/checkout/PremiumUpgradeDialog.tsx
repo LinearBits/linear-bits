@@ -71,7 +71,7 @@ function proBenefits(
       : 'AI Coach and AI solution review';
   return [
     'Progress, notes, and plans saved to your account on every device',
-    'Go, Java, and TypeScript solutions, plus every Game Dojo',
+    'Go and Java solutions, plus every Game Dojo',
     'Curated practice plans, company sets, timed assessments, and printable packs',
     limits
       ? `${limits.charAt(0).toUpperCase()}${limits.slice(1)}, with verified submissions`

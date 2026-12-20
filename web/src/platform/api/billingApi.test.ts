@@ -206,7 +206,7 @@ describe('FALLBACK_PLANS', () => {
     expect(free?.features).toContain('scheduling');
     expect(free?.features).toEqual(expect.arrayContaining(['jobtrace', 'resumes']));
     expect(pro?.description).toBe(
-      'Your progress, notes, drafts, and plans saved to your account on every device, plus Go, Java, and TypeScript solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply.',
+      'Your progress, notes, drafts, and plans saved to your account on every device, plus Go and Java solutions, Debug Trace, Game Dojos, curated practice plans, timed mock assessments, printable study packs, Mid/Senior company loops, Depth Rooms, hosted code runs, AI coaching, more live Canvas boards and scheduling links, and managed AI Apply.',
     );
     expect(pro?.features).toContain('personalization');
     expect(pro?.features).toContain('premium_content');

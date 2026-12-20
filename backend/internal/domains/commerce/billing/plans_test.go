@@ -205,6 +205,11 @@ func TestDefaultCatalogMirrorsOpenLibraryMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	const proCopy = "20261220204049_pro_plan_language_copy.sql"
+	proCopyBody, err := embeddeddb.Migrations.ReadFile("migrations/" + proCopy)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	for _, plan := range defaultCatalog() {
 		want := freePlanDescription
@@ -212,6 +217,8 @@ func TestDefaultCatalogMirrorsOpenLibraryMigration(t *testing.T) {
 		ownerBody := proSixBody
 		if plan.ID == PlanPro {
 			want = proPlanDescription
+			owner = proCopy
+			ownerBody = proCopyBody
 		} else if plan.ID == PlanStarter {
 			want = starterPlanDescription
 			owner = baseline
