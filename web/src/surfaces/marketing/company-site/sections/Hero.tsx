@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { ArrowRight, BookOpen, Cpu, Sparkles } from 'lucide-react';
+import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { useSiteStats } from '@/shell/config/siteStats';
 import { HeroLiveCode } from '../showcase/HeroLiveCode';
@@ -12,6 +14,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
   const { problemCount, districtCount } = useSiteStats();
   const animatedProblems = useAnimatedCount(problemCount);
   const animatedDistricts = useAnimatedCount(districtCount);
+  const [motionPaused, setMotionPaused] = useState(false);
 
   const learnPrimaryHref = viewer.continueItem
     ? `/learn/studio?item=${encodeURIComponent(viewer.continueItem.id)}`
@@ -28,7 +31,10 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
   return (
     <section
       id="top"
-      className="lb-band lb-band--hero lb-hero-cinema lbx-hero"
+      className={cn(
+        'lb-band lb-band--hero lb-hero-cinema lbx-hero',
+        motionPaused && 'is-motion-paused',
+      )}
       aria-labelledby="platform-hero-title"
     >
       <div className="lbx-aurora" aria-hidden="true">
@@ -42,13 +48,18 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
       <div className="lb-landing__container relative z-[1]">
         <div className="lbx-hero-split">
           <div className="lbx-hero-copy">
-            <p className="lbx-pill lb-hero-stagger">
+            <LandingLink href="/#interview-prep" className="lbx-pill lb-hero-stagger">
               <span className="lbx-pill__dot" aria-hidden="true" />
               <span>
                 Memory-First Interview Studio ·{' '}
                 <span className="whitespace-nowrap">SWE to Staff</span>
               </span>
-            </p>
+              <span className="lbx-pill__divider" aria-hidden="true" />
+              <span className="lbx-pill__cta">
+                Mock interviews
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </span>
+            </LandingLink>
 
             <h1
               id="platform-hero-title"
@@ -60,7 +71,8 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
 
             <p className="lbx-hero-lede lb-hero-stagger lb-hero-stagger--d2">
               Turn invisible invariants into tactile Memory Rooms, watch live animations trace every
-              pointer, and rebuild working code from memory across Python, Go, Java, and TypeScript.
+              pointer, rebuild working code from memory, then rehearse the whole on-site loop with
+              live mock interviews.
             </p>
 
             <div className="lb-hero-actions lb-hero-stagger lb-hero-stagger--d3">
@@ -143,7 +155,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
           </div>
 
           <div className="lbx-hero-console lb-hero-stagger--stage">
-            <HeroLiveCode />
+            <HeroLiveCode paused={motionPaused} onTogglePaused={() => setMotionPaused((p) => !p)} />
           </div>
         </div>
       </div>

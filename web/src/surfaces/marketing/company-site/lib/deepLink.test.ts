@@ -8,6 +8,7 @@ describe('companySectionFor', () => {
     expect(companySectionFor('/company/faq')).toBe('faq');
     expect(companySectionFor('/company/contact')).toBe('contact');
     expect(companySectionFor('/erp/company/plans')).toBe('pricing');
+    expect(companySectionFor('/company/interviews')).toBe('interview-prep');
   });
 
   it('leaves the landing page and unknown pages at the top', () => {
@@ -22,6 +23,7 @@ describe('companySectionFor', () => {
     expect(companyTargetSection('/', '#technique')).toBe('technique');
     expect(companyTargetSection('/', '#pricing')).toBe('pricing');
     expect(companyTargetSection('/', '#contact')).toBe('contact');
+    expect(companyTargetSection('/', '#interview-prep')).toBe('interview-prep');
     expect(companyTargetSection('/company/services', '#pricing')).toBe('pricing');
     expect(companyTargetSection('/', '#unknown-anchor')).toBeNull();
   });

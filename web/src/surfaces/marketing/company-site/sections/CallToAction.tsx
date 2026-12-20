@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ChevronDown, Clapperboard, Cpu, Mail } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronDown, Clapperboard, Cpu, Mail, Video } from 'lucide-react';
 import { HOME_FAQ } from '@/lib/seo/faq';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
@@ -37,6 +37,15 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
                 <LandingLink href="/learn/tech" className="lb-btn lb-btn--ghost lb-btn--sm">
                   <Cpu className="size-3.5" aria-hidden="true" />
                   Tech Prep
+                </LandingLink>
+              )}
+              {(viewer.canOpenInterviews || viewer.canOpenPlans) && (
+                <LandingLink
+                  href={viewer.canOpenInterviews ? '/interviews' : '/learn/plans'}
+                  className="lb-btn lb-btn--ghost lb-btn--sm"
+                >
+                  <Video className="size-3.5" aria-hidden="true" />
+                  Interview prep
                 </LandingLink>
               )}
             </div>
@@ -103,6 +112,10 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
             </LandingLink>
             <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost">
               Browse all courses
+            </LandingLink>
+            <LandingLink href="/#interview-prep" className="lb-btn lb-btn--subtle">
+              <Video className="size-4" aria-hidden="true" />
+              <span>Plan your interview loop</span>
             </LandingLink>
           </div>
         </div>

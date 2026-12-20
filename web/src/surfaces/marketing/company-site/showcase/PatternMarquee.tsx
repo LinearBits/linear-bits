@@ -8,32 +8,43 @@ const TINT_CLASS = {
 
 interface PatternChip {
   readonly name: string;
-  readonly bigO: string;
+  readonly badge: string;
   readonly tint: keyof typeof TINT_CLASS;
 }
 
 const ROWS: readonly (readonly PatternChip[])[] = [
   [
-    { name: 'Two Pointers', bigO: 'O(n)', tint: 'emerald' },
-    { name: 'Sliding Window', bigO: 'O(n)', tint: 'sky' },
-    { name: 'Binary Search', bigO: 'O(log n)', tint: 'violet' },
-    { name: 'Hash Map', bigO: 'O(1)', tint: 'amber' },
-    { name: 'Breadth-First Search', bigO: 'O(V+E)', tint: 'coral' },
-    { name: 'Depth-First Search', bigO: 'O(V+E)', tint: 'emerald' },
-    { name: 'Topological Sort', bigO: 'O(V+E)', tint: 'sky' },
-    { name: 'Dijkstra', bigO: 'O(E log V)', tint: 'violet' },
-    { name: 'Union-Find', bigO: 'α(n)', tint: 'amber' },
+    { name: 'Two Pointers', badge: 'O(n)', tint: 'emerald' },
+    { name: 'Sliding Window', badge: 'O(n)', tint: 'sky' },
+    { name: 'Binary Search', badge: 'O(log n)', tint: 'violet' },
+    { name: 'Hash Map', badge: 'O(1)', tint: 'amber' },
+    { name: 'Breadth-First Search', badge: 'O(V+E)', tint: 'coral' },
+    { name: 'Depth-First Search', badge: 'O(V+E)', tint: 'emerald' },
+    { name: 'Topological Sort', badge: 'O(V+E)', tint: 'sky' },
+    { name: 'Dijkstra', badge: 'O(E log V)', tint: 'violet' },
+    { name: 'Union-Find', badge: 'α(n)', tint: 'amber' },
   ],
   [
-    { name: 'Dynamic Programming', bigO: 'O(n²)', tint: 'coral' },
-    { name: 'Backtracking', bigO: 'O(2ⁿ)', tint: 'emerald' },
-    { name: 'Heap · Top-K', bigO: 'O(n log k)', tint: 'sky' },
-    { name: 'Monotonic Stack', bigO: 'O(n)', tint: 'violet' },
-    { name: 'Prefix Sum', bigO: 'O(n)', tint: 'amber' },
-    { name: 'Trie', bigO: 'O(L)', tint: 'coral' },
-    { name: 'Merge Intervals', bigO: 'O(n log n)', tint: 'emerald' },
-    { name: 'Bit Manipulation', bigO: 'O(1)', tint: 'sky' },
-    { name: 'Segment Tree', bigO: 'O(log n)', tint: 'violet' },
+    { name: 'Dynamic Programming', badge: 'O(n²)', tint: 'coral' },
+    { name: 'Backtracking', badge: 'O(2ⁿ)', tint: 'emerald' },
+    { name: 'Heap · Top-K', badge: 'O(n log k)', tint: 'sky' },
+    { name: 'Monotonic Stack', badge: 'O(n)', tint: 'violet' },
+    { name: 'Prefix Sum', badge: 'O(n)', tint: 'amber' },
+    { name: 'Trie', badge: 'O(L)', tint: 'coral' },
+    { name: 'Merge Intervals', badge: 'O(n log n)', tint: 'emerald' },
+    { name: 'Bit Manipulation', badge: 'O(1)', tint: 'sky' },
+    { name: 'Segment Tree', badge: 'O(log n)', tint: 'violet' },
+  ],
+  [
+    { name: 'Coding round', badge: '45 min', tint: 'emerald' },
+    { name: 'System design', badge: '60 min', tint: 'sky' },
+    { name: 'Behavioral · STAR', badge: '45 min', tint: 'violet' },
+    { name: 'Full-stack debug', badge: '60 min', tint: 'amber' },
+    { name: 'Architecture review', badge: '60 min', tint: 'coral' },
+    { name: 'Live mock interview', badge: 'scorecard', tint: 'emerald' },
+    { name: 'Company prep plan', badge: 'every round', tint: 'sky' },
+    { name: 'Question bank', badge: 'by focus', tint: 'violet' },
+    { name: 'Recall sprint', badge: 'day before', tint: 'amber' },
   ],
 ];
 
@@ -50,7 +61,7 @@ function ChipList({
         <li key={chip.name} className={TINT_CLASS[chip.tint]}>
           <span className="lbx-chip__dot" aria-hidden="true" />
           <span className="lbx-chip__name">{chip.name}</span>
-          <span className="lbx-chip__big-o">{chip.bigO}</span>
+          <span className="lbx-chip__badge">{chip.badge}</span>
         </li>
       ))}
     </ul>
@@ -59,7 +70,7 @@ function ChipList({
 
 export function PatternMarquee() {
   return (
-    <div className="lbx-marquee" role="group" aria-label="Interview patterns covered">
+    <div className="lbx-marquee" role="group" aria-label="Interview patterns and rounds covered">
       {ROWS.map((chips, index) => (
         <div
           key={index}

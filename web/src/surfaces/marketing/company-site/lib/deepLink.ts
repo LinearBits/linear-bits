@@ -14,6 +14,8 @@ const SECTION_FOR_PAGE: Readonly<Record<string, string>> = {
   pricing: 'pricing',
   faq: 'faq',
   contact: 'contact',
+  interviews: 'interview-prep',
+  'interview-prep': 'interview-prep',
 };
 
 const COMPANY_HASH_SECTIONS: ReadonlySet<string> = new Set([
@@ -21,6 +23,7 @@ const COMPANY_HASH_SECTIONS: ReadonlySet<string> = new Set([
   'memory-language',
   'recall-engine',
   'animations',
+  'interview-prep',
   'studio-features',
   'products',
   'curriculum',

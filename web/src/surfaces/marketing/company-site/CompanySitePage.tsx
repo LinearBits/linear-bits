@@ -4,6 +4,7 @@ import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
 import { webPageNode } from '@/lib/seo/structuredData';
 import { LandingShell } from '@/shell/landing/LandingShell';
 import { AnimationStudioShowcase } from './showcase/AnimationStudioShowcase';
+import { InterviewPrepShowcase } from './showcase/InterviewPrepShowcase';
 import { MemoryLanguageShowcase } from './showcase/MemoryLanguageShowcase';
 import { PlatformFeatureBento } from './showcase/PlatformFeatureBento';
 import { RecallEngineShowcase } from './showcase/RecallEngineShowcase';
@@ -60,6 +61,7 @@ export default function CompanySitePage() {
           <MemoryLanguageShowcase viewer={viewer} />
           <RecallEngineShowcase viewer={viewer} />
           <AnimationStudioShowcase viewer={viewer} />
+          <InterviewPrepShowcase viewer={viewer} />
           <PlatformFeatureBento viewer={viewer} />
           <Products viewer={viewer} />
           <SuiteShowcase />
