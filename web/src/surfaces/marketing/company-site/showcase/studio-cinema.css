@@ -40,38 +40,6 @@
   opacity: 0.45;
 }
 
-.lb-hero-aura {
-  position: absolute;
-  inset: -4rem -10% auto;
-  height: 28rem;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(
-      38rem 18rem at 22% 28%,
-      color-mix(in oklab, var(--lp-accent) 16%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      30rem 15rem at 82% 24%,
-      color-mix(in oklab, var(--tint-sky) 11%, transparent),
-      transparent 72%
-    );
-}
-
-.lb-hero-accent-sheen {
-  background: linear-gradient(
-    115deg,
-    var(--accent) 0%,
-    color-mix(in oklab, var(--tint-sky) 72%, var(--accent)) 48%,
-    var(--accent) 100%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* Orchestrated first-paint hero entrance (never starts from scale(0)) */
 @media (prefers-reduced-motion: no-preference) {
   .lb-hero-stagger {
@@ -88,12 +56,6 @@
   }
   .lb-hero-stagger--stage {
     animation: lb-stage-rise 680ms var(--lb-ease-expo) 210ms both;
-  }
-  .lb-hero-accent-sheen {
-    animation: lb-sheen-pan 8s ease-in-out infinite;
-  }
-  .lb-hero-aura {
-    animation: lb-aura-breathe 11s ease-in-out infinite;
   }
 }
 
@@ -116,28 +78,6 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes lb-sheen-pan {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-@keyframes lb-aura-breathe {
-  0%,
-  100% {
-    opacity: 0.85;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translate3d(0, -6px, 0) scale(1.03);
   }
 }
 

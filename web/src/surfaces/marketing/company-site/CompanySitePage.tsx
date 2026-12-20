@@ -11,6 +11,7 @@ import { SuiteShowcase } from './showcase/SuiteShowcase';
 import { WorkShowcaseReel } from './showcase/WorkShowcaseReel';
 import './showcase/landing-art.css';
 import './showcase/studio-cinema.css';
+import './showcase/landing-world.css';
 import { Hero } from './sections/Hero';
 import { Products } from './sections/Products';
 import { CallToAction } from './sections/CallToAction';
@@ -51,7 +52,7 @@ export default function CompanySitePage() {
   }, []);
 
   return (
-    <LandingShell level={1} pillar="platform" testId="company-site">
+    <LandingShell level={1} pillar="platform" testId="company-site" className="lbx-world">
       {(viewer) => (
         <>
           <Hero viewer={viewer} />
