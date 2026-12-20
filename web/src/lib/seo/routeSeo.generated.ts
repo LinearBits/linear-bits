@@ -18,6 +18,7 @@ export type RouteSeoKey =
   | 'mcp'
   | 'pricing'
   | 'privacy'
+  | 'pro'
   | 'streak-badge'
   | 'terms';
 
@@ -170,6 +171,18 @@ export const ROUTE_SEO_ROWS = [
     priority: 0.6,
     section: 'learn',
     flags: ['tech'],
+  },
+  {
+    key: 'pro',
+    path: '/pro',
+    title: 'Pro features · LinearBits',
+    description:
+      'What Pro adds to free learning: hosted runs, Debug Trace, AI Coach, practice plans, company loops, Depth Rooms, and learning saved to your account.',
+    summary: 'Every Pro feature, what Free includes instead, and how to use it.',
+    changefreq: 'monthly',
+    priority: 0.6,
+    section: 'product',
+    flags: ['billing'],
   },
   {
     key: 'about',

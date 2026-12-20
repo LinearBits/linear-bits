@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { billingDevUnlock } from '@linearbits/shared/billing/helpers';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -51,8 +51,11 @@ export interface PremiumFeatureState {
   sessionExpired: boolean;
 }
 
-/** One-liner premium check: `const { allowed } = usePremiumFeature(PROBLEM_SCENES)`. */
-export function usePremiumFeature(feature: FeatureKey): PremiumFeatureState {
+/**
+ * {@link usePremiumFeature} for a list: one subscription that answers for any
+ * number of features, so a page of cards does not open one per card.
+ */
+export function usePremiumFeatureReader(): (feature: FeatureKey) => PremiumFeatureState {
   const { can, loading, minPlan, catalog } = useEntitlements();
   const shared = useOptionalEntitlements();
   const auth = useAuthOptional();
@@ -76,44 +79,69 @@ export function usePremiumFeature(feature: FeatureKey): PremiumFeatureState {
           ? isAnonymous || shared.me !== null || shared.meError || shared.meHidden === true
           : !loading;
 
+  const meError = shared?.meError === true;
+  const { sessionExpired, trusted } = integrity;
+  return useCallback(
+    (feature) => {
+      // A failed billing read fail-closes `can()` to Free. The settled profile still
+      // names a plan the learner holds, and these surfaces should stay open for it.
+      // A comp that exists only on billing/me stays shut until that read succeeds.
+      const heldByProfile =
+        meError &&
+        !authLoading &&
+        !isAnonymous &&
+        trusted &&
+        hasFeature(
+          profile?.plan_id,
+          profile?.subscription_status,
+          feature,
+          false,
+          catalog,
+          profile?.current_period_end,
+        );
+      // The Free plan's own list decides, live when the catalog has answered and
+      // the bundled rows before that (or when it cannot be read). Open features
+      // never wait on auth or billing: there is nothing to check for them.
+      const publicFeature = devUnlock || freePlanIncludes(feature, catalog);
+      return {
+        // `trusted` is the fail-closed half: an entitlement snapshot older than the
+        // grace window, or one behind a session that no longer exists, must not keep
+        // paid content open for the rest of the tab's life.
+        allowed: publicFeature || (!authLoading && trusted && (can(feature) || heldByProfile)),
+        loading: publicFeature ? false : loading,
+        resolved: publicFeature || resolved,
+        minPlan: publicFeature ? 'free' : minPlan(feature),
+        sessionExpired,
+      };
+    },
+    [
+      authLoading,
+      can,
+      catalog,
+      devUnlock,
+      isAnonymous,
+      loading,
+      meError,
+      minPlan,
+      profile?.current_period_end,
+      profile?.plan_id,
+      profile?.subscription_status,
+      resolved,
+      sessionExpired,
+      trusted,
+    ],
+  );
+}
+
+/** One-liner premium check: `const { allowed } = usePremiumFeature(PROBLEM_SCENES)`. */
+export function usePremiumFeature(feature: FeatureKey): PremiumFeatureState {
   // 24 call sites read this, several of them feeding a context value. Returned
   // raw it was a new object every render, which silently defeats any `React.memo`
   // downstream of it.
-  // A failed billing read fail-closes `can()` to Free. The settled profile still
-  // names a plan the learner holds, and these surfaces should stay open for it.
-  // A comp that exists only on billing/me stays shut until that read succeeds.
-  const heldByProfile =
-    shared?.meError === true &&
-    !authLoading &&
-    !isAnonymous &&
-    integrity.trusted &&
-    hasFeature(
-      profile?.plan_id,
-      profile?.subscription_status,
-      feature,
-      false,
-      catalog,
-      profile?.current_period_end,
-    );
-  // The Free plan's own list decides, live when the catalog has answered and
-  // the bundled rows before that (or when it cannot be read). Open features
-  // never wait on auth or billing: there is nothing to check for them.
-  const publicFeature = devUnlock || freePlanIncludes(feature, catalog);
-  const allowed =
-    publicFeature || (!authLoading && integrity.trusted && (can(feature) || heldByProfile));
-  const plan = publicFeature ? 'free' : minPlan(feature);
-  const { sessionExpired } = integrity;
+  const { allowed, loading, resolved, minPlan, sessionExpired } =
+    usePremiumFeatureReader()(feature);
   return useMemo(
-    () => ({
-      // `trusted` is the fail-closed half: an entitlement snapshot older than the
-      // grace window, or one behind a session that no longer exists, must not keep
-      // paid content open for the rest of the tab's life.
-      allowed,
-      loading: publicFeature ? false : loading,
-      resolved: publicFeature || resolved,
-      minPlan: plan,
-      sessionExpired,
-    }),
-    [allowed, loading, resolved, plan, sessionExpired, publicFeature],
+    () => ({ allowed, loading, resolved, minPlan, sessionExpired }),
+    [allowed, loading, resolved, minPlan, sessionExpired],
   );
 }

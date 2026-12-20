@@ -32,6 +32,7 @@
     "/mcp",
     "/pricing",
     "/privacy",
+    "/pro",
     "/profile",
     "/redeem",
     "/reset-password",
@@ -57,6 +58,7 @@
     "/learn/memory",
     "/learn/tech",
     "/manage",
+    "/pro",
     "/verify"
   ],
   "legacy": [

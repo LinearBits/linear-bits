@@ -5,6 +5,9 @@ import { track } from '@/lib/analytics/track';
 import { chromeText } from '@/shell/chromeUi';
 import { FEATURE_LABELS, planDisplayName, type FeatureKey } from '@/platform/api/billingApi';
 import { AuthGatePreview } from '@/shell/auth/AuthGatePreview';
+import { ProFeatureGatePreview } from '@/shell/auth/ProFeatureGatePreview';
+import { useProFeatureLink } from '@/hooks/useProFeatureLink';
+import { proFeatureForKey } from '@/lib/billing/proFeatures';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useEntitlements } from '@/hooks/useEntitlements';
@@ -121,6 +124,9 @@ export function ProductPlanGate({
           : tokenPrice.kind === 'bundled'
             ? `One purchase opens a problem whole — this comes with it, for ${tokenPrice.boughtWith}. ${planName} removes the budget.`
             : `${planName} removes the token budget. Until then your monthly allowance covers it, ${tokenPrice.label} at a time.`));
+  const proFeature = preview ? null : proFeatureForKey(feature);
+  const detailsLink = useProFeatureLink(feature);
+  const columnLabel = previewLabel ?? (proFeature ? `About ${proFeature.title}` : undefined);
   const gateId = useId();
   const Heading = headingLevel;
   if (staff) return <>{children}</>;
@@ -180,42 +186,53 @@ export function ProductPlanGate({
               {!signedIn ? 'Sign in free' : `Unlock with ${planName}`}
             </button>
           ) : null}
+          {showPlan && detailsLink ? (
+            <a
+              {...detailsLink}
+              className="inline-flex items-center rounded-sm text-xs font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+            >
+              See how it works
+            </a>
+          ) : null}
         </div>
         {(planStillUnread || planUnconfirmed) && !preview ? null : (
-          <PreviewColumn {...(previewLabel ? { label: previewLabel } : {})}>
-            {preview ?? (
-              <AuthGatePreview
-                eyebrow={planName}
-                eyebrowIcon={<Crown className="h-4 w-4" />}
-                progressWidth="78%"
-                rows={[
-                  {
-                    icon: <GlyphLock className="h-5 w-5" />,
-                    title: featureLabel,
-                    subtitle:
-                      tokenPrice === null
-                        ? `Included on ${planName}`
-                        : tokenPrice.kind === 'bundled'
-                          ? `${tokenPrice.label} · unlimited on ${planName}`
-                          : `${tokenPrice.label} at a time, or unlimited on ${planName}`,
-                    trailing: 'bars',
-                  },
-                  {
-                    icon: <GlyphSpark className="h-5 w-5" />,
-                    title: 'Cancel anytime',
-                    subtitle: 'No long-term lock-in',
-                    trailing: 'timer',
-                    timerLabel: 'Pro',
-                  },
-                  {
-                    icon: <GlyphLoop className="h-5 w-5" />,
-                    title: 'Stripe checkout',
-                    subtitle: 'Secure upgrade in seconds',
-                    trailing: 'pulse',
-                  },
-                ]}
-              />
-            )}
+          <PreviewColumn {...(columnLabel ? { label: columnLabel } : {})}>
+            {preview ??
+              (proFeature ? (
+                <ProFeatureGatePreview feature={proFeature} />
+              ) : (
+                <AuthGatePreview
+                  eyebrow={planName}
+                  eyebrowIcon={<Crown className="h-4 w-4" />}
+                  progressWidth="78%"
+                  rows={[
+                    {
+                      icon: <GlyphLock className="h-5 w-5" />,
+                      title: featureLabel,
+                      subtitle:
+                        tokenPrice === null
+                          ? `Included on ${planName}`
+                          : tokenPrice.kind === 'bundled'
+                            ? `${tokenPrice.label} · unlimited on ${planName}`
+                            : `${tokenPrice.label} at a time, or unlimited on ${planName}`,
+                      trailing: 'bars',
+                    },
+                    {
+                      icon: <GlyphSpark className="h-5 w-5" />,
+                      title: 'Cancel anytime',
+                      subtitle: 'No long-term lock-in',
+                      trailing: 'timer',
+                      timerLabel: 'Pro',
+                    },
+                    {
+                      icon: <GlyphLoop className="h-5 w-5" />,
+                      title: 'Stripe checkout',
+                      subtitle: 'Secure upgrade in seconds',
+                      trailing: 'pulse',
+                    },
+                  ]}
+                />
+              ))}
           </PreviewColumn>
         )}
       </div>

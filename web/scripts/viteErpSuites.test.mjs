@@ -8,6 +8,7 @@ import {
   createErpSuiteViteHelpers,
   parseErpSuitesProfile,
   readErpModuleSuites,
+  readErpShellFiles,
 } from './viteErpSuites.mts';
 
 test('the Vite suite profile reads the SDK suite list and its backend aliases', () => {
@@ -116,5 +117,62 @@ test('bundlePlugin emits explicit static imports for in-tree and sibling platfor
     assert.throws(() => plugin.transform('export const x = 1;', presenceId), /Expected/);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('ERP code behind the shared shell gets its own chunk, apart from the ERP screens', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'erp-shell-files-'));
+  const app = path.join(root, 'linear-erp/web/apps/erp');
+  const write = (file, body) => {
+    mkdirSync(path.dirname(path.join(app, file)), { recursive: true });
+    writeFileSync(path.join(app, file), body);
+  };
+  try {
+    write('shell/ErpShellEntry.tsx', "const Rail = lazy(() => import('./ErpSidebar'));\n");
+    write(
+      'shell/ErpSidebar.tsx',
+      [
+        'import {',
+        '  useErpPrefs,',
+        "} from '@erp/hooks/useErpPrefs';",
+        "import type { Row } from '@erp/components/EntityTablePage';",
+        "const Home = lazy(() => import('./ErpHome'));",
+      ].join('\n'),
+    );
+    write('shell/ErpHome.tsx', "import '../components/EntityTablePage';\n");
+    write('hooks/useErpPrefs.ts', "import { humanize } from '../kit/entity';\n");
+    write('kit/entity.ts', 'export const humanize = String;\n');
+    write('components/EntityTablePage.tsx', "import '../kit/entity';\n");
+    assert.deepEqual([...readErpShellFiles(app)].sort(), [
+      'hooks/useErpPrefs.ts',
+      'kit/entity.ts',
+      'shell/ErpShellEntry.tsx',
+      'shell/ErpSidebar.tsx',
+    ]);
+
+    const modules = path.join(root, 'linear-erp/web/modules');
+    mkdirSync(modules, { recursive: true });
+    const { coreChunkNameForId } = createErpSuiteViteHelpers(modules, undefined, modules);
+    assert.equal(coreChunkNameForId(path.join(app, 'kit/entity.ts')), 'erp-shell-core');
+    assert.equal(coreChunkNameForId(path.join(app, 'components/EntityTablePage.tsx')), 'erp-core');
+    assert.deepEqual([...readErpShellFiles(path.join(root, 'missing'))], []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the SDK contract chunk stays free of screen components and the animation runtime', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'erp-sdk-chunks-'));
+  try {
+    const { platformLibChunkNameForId } = createErpSuiteViteHelpers(dir, undefined, dir);
+    const chunkOf = (file) => platformLibChunkNameForId(`/repo/packages/sdk/src/${file}`);
+    assert.equal(chunkOf('module.ts'), 'linearbits-sdk');
+    assert.equal(chunkOf('components/page/format.ts'), 'linearbits-sdk');
+    assert.equal(chunkOf('components/page/PageFrame.tsx'), 'linearbits-sdk-ui');
+    assert.equal(chunkOf('components/EntityTablePage.tsx'), 'linearbits-sdk-ui');
+    assert.equal(chunkOf('ui.ts'), null);
+    assert.equal(chunkOf('plugin/coursePracticeReplay.ts'), 'linearbits-sdk-plugin');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

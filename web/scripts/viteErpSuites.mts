@@ -125,6 +125,40 @@ function readSuiteManifestClosure(
   return fileSuites;
 }
 
+const STATIC_APP_IMPORT_RE =
+  /^\s*(?:import|export)\s+(?!type\s)(?:[\w*{}\s,$]+\s+from\s+)?['"]((?:\.|@erp\/)[^'"]+)['"]/gm;
+const LAZY_REL_IMPORT_RE = /\bimport\(\s*['"](\.[^'"]+)['"]\s*\)/g;
+
+/**
+ * Files of the ERP app behind `shell/ErpShellEntry.tsx` (sidebar, app launcher,
+ * `⌘K` sync), relative to `erpAppDir`. Every Learn and Jobs page loads them, so
+ * the hooks and helpers among them get a chunk apart from the ERP screens' own.
+ */
+export function readErpShellFiles(erpAppDir: string): ReadonlySet<string> {
+  const files = new Set<string>();
+  const entry = path.join(erpAppDir, 'shell/ErpShellEntry.tsx');
+  const queue = [entry];
+  while (queue.length > 0) {
+    const current = queue.pop()!;
+    const rel = path.relative(erpAppDir, current).replace(/\\/g, '/');
+    if (files.has(rel) || !existsSync(current)) continue;
+    files.add(rel);
+    const source = readFileSync(current, 'utf8');
+    const specs = Array.from(source.matchAll(STATIC_APP_IMPORT_RE), (match) => match[1]!);
+    if (current === entry) {
+      specs.push(...Array.from(source.matchAll(LAZY_REL_IMPORT_RE), (match) => match[1]!));
+    }
+    for (const spec of specs) {
+      const base = spec.startsWith('@erp/')
+        ? path.join(erpAppDir, spec.slice('@erp/'.length))
+        : path.resolve(path.dirname(current), spec);
+      const next = [`${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate));
+      if (next) queue.push(next);
+    }
+  }
+  return files;
+}
+
 export function createErpSuiteViteHelpers(
   modulesDir: string,
   rawSuites?: string,
@@ -144,6 +178,7 @@ export function createErpSuiteViteHelpers(
     moduleSuites,
     erpModulesDir === modulesDir ? platformContributionSet : new Set<string>(),
   );
+  const shellFiles = readErpShellFiles(path.resolve(erpModulesDir, '../apps/erp'));
   const { active, restricted } = parseErpSuitesProfile(rawSuites);
 
   function rewriteManifestGlob(code: string, id: string, normalized: string): string {
@@ -232,7 +267,25 @@ export function createErpSuiteViteHelpers(
 
   function platformLibChunkNameForId(normalizedId: string): string | null {
     // The module contract is all Learn's extension registry reads; keep the
-    // screen components (and the form controls they bring) for ERP screens.
+    // screen components (and the form controls they bring) for ERP screens, but
+    // not the date, number and shortcut helpers the sidebar shares with them.
+    if (
+      /\/(?:packages\/sdk\/src|@linearbits\/sdk\/dist)\/components\/page\/(?:days|format|pageKeys)\.[jt]s$/.test(
+        normalizedId,
+      )
+    ) {
+      return 'linearbits-sdk';
+    }
+    // Only re-exports, but the chunk that holds it imports what it names.
+    if (/\/(?:packages\/sdk\/src|@linearbits\/sdk\/dist)\/ui\.[jt]s$/.test(normalizedId))
+      return null;
+    // Course-pack helpers render with the animation runtime.
+    if (
+      normalizedId.includes('/packages/sdk/src/plugin/') ||
+      normalizedId.includes('/node_modules/@linearbits/sdk/dist/plugin/')
+    ) {
+      return 'linearbits-sdk-plugin';
+    }
     if (
       normalizedId.includes('/packages/sdk/src/components/') ||
       normalizedId.includes('/node_modules/@linearbits/sdk/dist/components/')
@@ -274,7 +327,7 @@ export function createErpSuiteViteHelpers(
       rel.startsWith('hooks/') ||
       rel.startsWith('components/')
     ) {
-      return 'erp-core';
+      return shellFiles.has(rel) ? 'erp-shell-core' : 'erp-core';
     }
     return null;
   }

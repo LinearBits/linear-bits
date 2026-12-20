@@ -323,6 +323,35 @@ describe('PremiumUpgradeDialog flow', () => {
     );
   });
 
+  it('leads with the feature that opened it, then the general benefits', () => {
+    const onClose = vi.fn();
+    render(
+      <EmbeddedCheckoutProvider>
+        <PremiumUpgradeDialog
+          request={{ source: 'feature:debug_trace', planId: 'pro' }}
+          onClose={onClose}
+        />
+      </EmbeddedCheckoutProvider>,
+    );
+    const detail = within(screen.getByTestId('upgrade-feature-detail'));
+    expect(detail.getByText('Debug Trace')).toBeTruthy();
+    expect(detail.getByText('Move in both directions')).toBeTruthy();
+    const link = detail.getByRole('link', { name: 'See how it works' });
+    expect(link.getAttribute('href')).toBe('/pro/debug-trace');
+    expect(screen.getByRole('list', { name: 'Included with Pro' })).toBeTruthy();
+    fireEvent.click(link);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps the general offer when no feature asked for it', () => {
+    render(
+      <EmbeddedCheckoutProvider>
+        <PremiumUpgradeDialog request={{ source: 'pro:hub', planId: 'pro' }} onClose={vi.fn()} />
+      </EmbeddedCheckoutProvider>,
+    );
+    expect(screen.queryByTestId('upgrade-feature-detail')).toBeNull();
+  });
+
   it('names the AI Coach allowance from the catalog', async () => {
     mocks.pricingModel = pricingModel({
       plans: [free, { ...pro, aiRequests: { limit: 20, period: 'day' } }],

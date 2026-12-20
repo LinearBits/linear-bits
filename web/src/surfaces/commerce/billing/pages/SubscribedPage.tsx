@@ -14,6 +14,7 @@ import { resumePendingPremiumAction } from '../checkout/premiumActionResume';
 import { usePlanCheckoutReturn } from '../checkout/usePlanCheckoutReturn';
 import { runsAndTracesPhrase, useRunAllowances } from '../catalog/planAllowances';
 import { SUBSCRIBED_COPY as copy, subscribedConfirmedBody } from './subscribedCopy';
+import { SubscribedStartHere } from './SubscribedStartHere';
 import '@/styles/marketing-tokens.css';
 import './SubscribedPage.css';
 
@@ -154,6 +155,7 @@ export function SubscribedPage() {
                 </button>
               ) : null}
             </div>
+            {showConfirmedActions ? <SubscribedStartHere /> : null}
           </section>
           <figure className="subscribed-page__figure">
             <img src={ROOM_ART} alt="" width={1376} height={768} />

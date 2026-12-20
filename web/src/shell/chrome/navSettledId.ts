@@ -31,6 +31,7 @@ type NavBuildNavigation = Pick<
   | 'enterAdmin'
   | 'enterProfile'
   | 'enterPricing'
+  | 'enterPro'
   | 'enterAbout'
   | 'navigateToAppUrl'
 >;

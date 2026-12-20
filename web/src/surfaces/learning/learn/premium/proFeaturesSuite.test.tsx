@@ -12,7 +12,14 @@ import { StandingLimitsPanel } from '@/surfaces/commerce/billing/usage/StandingL
 const mockTrack = vi.hoisted(() => vi.fn());
 const mockUpgradeOpen = vi.hoisted(() => vi.fn());
 const mockFetchBillingUsage = vi.hoisted(() => vi.fn());
-const mockPlans = vi.hoisted(() => [
+interface MockPlan {
+  id: string;
+  name: string;
+  price_cents: number;
+  features: string[];
+  allowances: Record<string, { limit: number; period: string }>;
+}
+const mockPlans = vi.hoisted((): MockPlan[] => [
   {
     id: 'pro',
     name: 'Pro',
@@ -252,34 +259,53 @@ describe('Learner Pro Features suite', () => {
   });
 
   it('renders the catalog-driven Free vs Pro table in ProPerksShowcase with live allowances', () => {
+    const [pro, free] = mockPlans;
+    mockSharedEntitlements.fullCatalog.plans = [
+      {
+        ...pro!,
+        features: [
+          ...pro!.features,
+          'personalization',
+          'code_execution',
+          'priority_support',
+          'auto_apply',
+        ],
+        allowances: { ...pro!.allowances, ai_requests: { limit: 20, period: 'day' } },
+      },
+      { ...free!, features: ['premium_content', 'problem_scenes'] },
+    ];
     render(<ProPerksShowcase />);
+    mockSharedEntitlements.fullCatalog.plans = mockPlans;
     const showcase = screen.getByTestId('pro-perks-showcase');
-    // Rows follow the catalog grants and use the /pricing labels, so a stale
-    // catalog display name cannot sell the library as Pro.
+    // Free headliners follow the catalog grants and use the /pricing labels, so
+    // the Pro list cannot imply that the library is paid.
     expect(screen.getByText('Full problem library (Easy, Medium & Hard)')).toBeTruthy();
     expect(screen.getByText('Memory House & Scene Book')).toBeTruthy();
-    expect(screen.getByText('Mid & Senior company loops & drills')).toBeTruthy();
-    expect(screen.getByText('Depth Rooms')).toBeTruthy();
     expect(screen.queryByText('Pro Library & Insights')).toBeNull();
 
     const body = () => screen.getByTestId('pro-pillar-preview-body').textContent;
+    const openTab = (id: string) => fireEvent.click(screen.getByTestId(`pro-pillar-tab-${id}`));
+    openTab('progress');
     expect(body()).toContain('save in this browser');
     expect(body()).toContain('syncs every device');
     expect(body()).toContain('1 streak freeze a month');
     expect(body()).toContain('4 streak freezes a month');
-    fireEvent.click(screen.getByTestId('pro-pillar-tab-runner'));
+    openTab('code');
     // Free 5 and Pro 200 hosted runs a day come from the catalog allowances.
     expect(body()).toContain('5 hosted runs a day on the hosted runner');
     expect(body()).toContain('200 hosted runs a day, with verified submissions');
-    fireEvent.click(screen.getByTestId('pro-pillar-tab-canvas'));
-    expect(body()).toContain('15 live boards with up to 10 guests each');
-    expect(body()).toContain('pilot');
-    fireEvent.click(screen.getByTestId('pro-pillar-tab-coach'));
     expect(body()).toMatch(/Check my twist.*Performance Lab/);
     expect(body()).toContain('BYOK');
-    fireEvent.click(screen.getByTestId('pro-pillar-tab-career'));
+    openTab('practice');
+    expect(screen.getByRole('link', { name: 'Depth Rooms' }).getAttribute('href')).toBe(
+      '/pro/depth-rooms',
+    );
+    expect(screen.getByRole('link', { name: 'Mid & Senior company loops' })).toBeTruthy();
     expect(body()).toContain('Mid & Senior company interview loops');
-    expect(body()).not.toMatch(/hosted résumé drafts|priority job alerts/i);
+    openTab('career');
+    expect(body()).toContain('15 live boards with up to 10 guests each');
+    expect(body()).toContain('pilot');
+    expect(body()).not.toMatch(/hosted résumé drafts|priority job alerts|booking link/i);
     expect(showcase.textContent).not.toMatch(
       /\btokens?\b|zero-config|cryptographic|100 hosted cloud runs|20 zero-config/i,
     );

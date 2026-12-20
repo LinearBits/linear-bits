@@ -39,8 +39,9 @@ function appRouteForPath(path: string): AppRoute | null {
  * an advertised URL behind one is a sitemap entry waiting for a database
  * hiccup. `/pricing` is accepted because `billing` must fail closed — a
  * checkout the API is not enforcing is worse than a missing marketing page.
+ * `/pro` sells the same plans through the same checkout, so it goes with it.
  */
-const FAIL_CLOSED_ADVERTISED = new Set(['/pricing']);
+const FAIL_CLOSED_ADVERTISED = new Set(['/pricing', '/pro']);
 
 /**
  * Every flag a route really depends on.

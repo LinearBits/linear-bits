@@ -1,57 +1,27 @@
-import { Briefcase, Cloud, Gauge, Layers, Play, Sparkles } from 'lucide-react';
 import { track, type AnalyticsFeature } from '@/lib/analytics/track';
+import { proFeature, type ProFeatureId } from '@/lib/billing/proFeatures';
 import { cn } from '@/lib/utils/cn';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 
 type TeaseTile = {
-  id: string;
-  /** Allowlisted analytics key; AI Coach has none, so its lock view carries no feature. */
-  feature?: AnalyticsFeature;
-  label: string;
-  caption: string;
-  icon: typeof Cloud;
+  id: ProFeatureId;
+  /** Plan key the upgrade prompt reports and looks its details up by. */
+  key: string;
+  /** Allowlisted analytics key; tiles without one send a lock view with no feature. */
+  analytics?: AnalyticsFeature;
 };
 
 /**
  * Only what Pro actually adds. Regular Memory Rooms, Python solutions, the
  * Free Practice Plan, and Junior company playbooks stay free.
  */
-const TEASE_TILES: TeaseTile[] = [
-  {
-    id: 'personalization',
-    feature: 'personalization',
-    label: 'Account sync',
-    caption: 'Progress & notes on every device',
-    icon: Cloud,
-  },
-  {
-    id: 'code_execution',
-    feature: 'code_execution',
-    label: 'Hosted runs',
-    caption: 'Run, verify & debug',
-    icon: Play,
-  },
-  { id: 'ai_coach', label: 'AI Coach', caption: 'Hints & solution review', icon: Sparkles },
-  {
-    id: 'post_solve',
-    label: 'Go further',
-    caption: 'Twists & Performance Lab',
-    icon: Gauge,
-  },
-  {
-    id: 'company_loops',
-    feature: 'company_loops',
-    label: 'Mid/Senior Loops',
-    caption: 'Company rubrics & timed drills',
-    icon: Briefcase,
-  },
-  {
-    id: 'depth_rooms',
-    feature: 'depth_rooms',
-    label: 'Depth Rooms',
-    caption: 'Code overlays & causal probes',
-    icon: Layers,
-  },
+const TEASE_TILES: readonly TeaseTile[] = [
+  { id: 'account-sync', key: 'personalization', analytics: 'personalization' },
+  { id: 'hosted-runs', key: 'code_execution', analytics: 'code_execution' },
+  { id: 'ai-coach', key: 'ai_coach' },
+  { id: 'go-further', key: 'post_solve_tools' },
+  { id: 'company-loops', key: 'company_loops', analytics: 'company_loops' },
+  { id: 'depth-rooms', key: 'depth_rooms', analytics: 'depth_rooms' },
 ];
 
 /**
@@ -76,30 +46,26 @@ export function ProTeaseHighlights({
         className,
       )}
     >
-      {TEASE_TILES.map((tile) => {
-        const Icon = tile.icon;
+      {TEASE_TILES.map(({ id, key, analytics }) => {
+        const { icon: Icon, title, tagline } = proFeature(id);
         return (
           <button
-            key={tile.id}
+            key={id}
             type="button"
             onClick={() => {
               track('lock_view', {
                 reason: 'plan',
-                ...(tile.feature ? { feature: tile.feature } : {}),
+                ...(analytics ? { feature: analytics } : {}),
               });
-              upgrade?.open({
-                source: `tease-${tile.id}`,
-                planId: 'pro',
-                featureLabel: tile.label,
-              });
+              upgrade?.open({ source: `tease-${key}`, planId: 'pro', featureLabel: title });
             }}
-            className="flex flex-col items-start rounded-lg border border-edge bg-panel/80 px-2.5 py-2 text-left transition hover:border-accent/60 hover:bg-panel"
+            className="flex flex-col items-start rounded-md border border-border-default bg-surface-100 px-3 py-2 text-left transition-colors hover:border-border-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
           >
-            <span className="inline-flex items-center gap-1 text-[length:var(--fs-2xs)] font-semibold text-ink">
-              <Icon className="h-3 w-3 shrink-0 text-accent" aria-hidden />
-              {tile.label}
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+              <Icon className="size-3.5 shrink-0 text-accent" aria-hidden />
+              {title}
             </span>
-            <span className="mt-0.5 text-xs leading-tight text-ink3">{tile.caption}</span>
+            <span className="mt-0.5 text-pretty text-xs leading-snug text-ink3">{tagline}</span>
           </button>
         );
       })}

@@ -7,6 +7,7 @@ import { track, type AnalyticsFeature } from '@/lib/analytics/track';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { minorToMajor } from '@/lib/utils/currencyMinorUnits';
+import { proFeatureForSource } from '@/lib/billing/proFeatures';
 import { useFreeTierCopy } from '@/surfaces/commerce/billing/catalog/freeTierCopy';
 import {
   describeAllowance,
@@ -35,6 +36,7 @@ import {
 import { usePlanCheckout } from './usePlanCheckout';
 import { PromoCodeField } from '../promo/PromoCodeField';
 import { promoCtaLabel } from '../promo/promoCode';
+import { UpgradeFeatureDetail } from './UpgradeFeatureDetail';
 import { useParkedPromoCode, usePromoCode } from '../promo/usePromoCode';
 import { STAFF_ACCESS_LEDE, STAFF_ACCESS_NAME } from '@/store/billing/staffAccess';
 import type { PremiumUpgradeRequest } from '@/store/billing/premiumUpgradeContext';
@@ -159,12 +161,15 @@ export function PremiumUpgradeDialog({
     runAllowances.freeRuns?.limit === 0 ? null : runAllowances.freeRuns,
     runAllowances.freeTraces?.limit === 0 ? null : runAllowances.freeTraces,
   );
+  const askedFor = proFeatureForSource(request.source);
   const isJobsApply =
+    askedFor?.id === 'ai-apply' ||
     request.featureLabel === 'AI Apply' ||
     request.source === 'feature:auto_apply' ||
     request.source.startsWith('jobs:');
   const jobAppliesLimit = paidPlan?.jobApplies?.limit ?? null;
   const benefits = proBenefits(paidRunSummary, isJobsApply, jobAppliesLimit, paidPlan?.aiRequests);
+  const feature = isJobsApply ? null : askedFor;
   const blockedMessage = planUnread
     ? 'We could not confirm your plan just now. Nothing was charged.'
     : blocked
@@ -323,6 +328,7 @@ export function PremiumUpgradeDialog({
             </p>
             {included ? null : (
               <>
+                {feature ? <UpgradeFeatureDetail feature={feature} onFollow={onClose} /> : null}
                 <ul className="premium-upgrade-dialog__benefits" aria-label="Included with Pro">
                   {benefits.map((benefit) => (
                     <li key={benefit}>

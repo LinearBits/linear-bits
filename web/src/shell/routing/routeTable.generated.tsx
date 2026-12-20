@@ -91,6 +91,9 @@ const PricingPage = lazy(() => prefetchPricingPage().then((m) => ({ default: m.P
 const PrivacyPage = lazy(() =>
   import('@/surfaces/marketing/legal/LegalPageRoute').then((m) => ({ default: m.PrivacyPage })),
 );
+const ProPage = lazy(() =>
+  import('@/surfaces/commerce/pro/pages/ProPage').then((m) => ({ default: m.ProPage })),
+);
 const ProfilePage = lazy(() =>
   import('@/surfaces/account/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 );
@@ -181,6 +184,7 @@ export const GENERATED_ROUTES = {
   plans: { Component: LearnStudioRoute, label: 'Practice', sync: true },
   pricing: { Component: PricingPage, label: 'Pricing — plans & billing', catalog: true },
   privacy: { Component: PrivacyPage, label: 'Privacy Policy' },
+  pro: { Component: ProPage, label: 'Pro features' },
   profile: { Component: ProfilePage, label: 'Your profile', sync: true },
   redeem: { Component: RedeemGiftPage, label: 'Claim your free access', chrome: 'none' },
   'reset-password': { Component: ResetPasswordPage, label: 'Reset your password', chrome: 'none' },

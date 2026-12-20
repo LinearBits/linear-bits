@@ -37,6 +37,7 @@ export const ANALYTICS_SURFACES = [
   'onboarding',
   'pattern_verse',
   'pricing',
+  'pro_features',
   'profile',
   'published_page',
   'reset_password',

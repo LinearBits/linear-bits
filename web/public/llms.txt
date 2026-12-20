@@ -19,6 +19,7 @@ Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insi
 - [Discord coding riddles](https://linearbits.com/integrations/discord): A Discord webhook template for sharing coding riddles with a study group.
 - [MCP server](https://linearbits.com/mcp): Install the official LinearBits MCP server (com.linearbits/linearbits) across AI assistants and IDEs over OAuth 2.1 or Personal Access Tokens.
 - [Self-reported streak badge](https://linearbits.com/streak-badge): Downloadable, self-reported SVG streak badge for a GitHub profile README.
+- [Pro features](https://linearbits.com/pro): Every Pro feature, what Free includes instead, and how to use it.
 - [About](https://linearbits.com/about): Why we built LinearBits and how visual examples, coding practice, and review work together.
 
 ## Learning surfaces

@@ -430,7 +430,7 @@ export function AnalyticsPage() {
                   <ProAllowanceHud compact />
                   <StandingLimitsPanel />
                   <ProCodeInsightsBar />
-                  <ProPerksShowcase compact />
+                  <ProPerksShowcase />
                 </div>
               </details>
             </div>

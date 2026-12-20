@@ -102,6 +102,11 @@ export const ROUTE_DEFS = {
     flags: { keys: ['billing'], feature: 'Pricing' },
   },
   privacy: { segment: 'privacy', label: 'Privacy Policy' },
+  pro: {
+    segment: 'pro',
+    label: 'Pro features',
+    flags: { keys: ['billing'], feature: 'Pro features' },
+  },
   profile: { segment: 'profile', label: 'Profile' },
   redeem: { segment: 'redeem', label: 'Claim free access' },
   'reset-password': { segment: 'reset-password', label: 'Reset password' },
@@ -146,6 +151,7 @@ export const NESTED_PAGES = [
   'jobs',
   'learn-memory',
   'manage',
+  'pro',
   'tech',
   'verify',
 ] as const satisfies readonly Page[];
@@ -205,6 +211,7 @@ export const SIMPLE_ROUTES = {
   enterMcp: { page: 'mcp' },
   enterMemory: { page: 'learn-memory', learnMode: true },
   enterPricing: { page: 'pricing' },
+  enterPro: { page: 'pro' },
   enterProfile: { page: 'profile' },
   enterResume: { page: 'jobs', path: '/resumes' },
   enterScratch: { page: 'scratch', learnMode: true },
@@ -230,6 +237,7 @@ export const NAV_ITEM_ROUTE = {
   'my-learning': 'learn',
   plans: 'plans',
   pricing: 'pricing',
+  pro: 'pro',
   resume: 'jobs',
   scratch: 'scratch',
   swipe: 'mobile',
@@ -362,6 +370,7 @@ export const ROUTE_ANALYTICS_SURFACES = {
   plans: 'learning_plans',
   pricing: 'pricing',
   privacy: 'published_page',
+  pro: 'pro_features',
   profile: 'profile',
   redeem: 'gift_redemption',
   'reset-password': 'reset_password',
@@ -395,7 +404,7 @@ export const CORE_MODULE_ROUTES = {
   games: ['games'],
   jobs: ['jobs'],
   mobile: ['mobile'],
-  billing: ['pricing'],
+  billing: ['pricing', 'pro'],
   tech: ['tech'],
 } as const satisfies Record<string, readonly Page[]>;
 
@@ -500,6 +509,13 @@ export const ROUTE_COMMANDS: readonly RouteCommandEntry[] = [
       'on-site',
     ],
     page: 'plans',
+  },
+  {
+    id: 'nav:pro-features',
+    label: 'Pro features',
+    hint: 'action',
+    keywords: ['pro', 'upgrade', 'plan', 'benefits', 'perks', 'allowance', 'limits'],
+    page: 'pro',
   },
   {
     id: 'nav:streak-badge',

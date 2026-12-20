@@ -57,6 +57,7 @@ export function useNavItems(): NavRegistry {
     enterAdmin,
     enterProfile,
     enterPricing,
+    enterPro,
     enterAbout,
     navigateToAppUrl,
   } = useWorkspaceNavigation();
@@ -263,6 +264,7 @@ export function useNavItems(): NavRegistry {
         enterAdmin,
         enterProfile,
         enterPricing,
+        enterPro,
         enterAbout,
         navigateToAppUrl,
       },
@@ -336,6 +338,7 @@ export function useNavItems(): NavRegistry {
     enterMobile,
     enterPlans,
     enterPricing,
+    enterPro,
     enterProfile,
     enterScratch,
     enterTech,

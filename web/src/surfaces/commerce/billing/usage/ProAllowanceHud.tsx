@@ -1,19 +1,8 @@
 import { AlertTriangle, CheckCircle2, Clock, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
+import { formatResetDate } from './resetLabel';
 import { useAllAllowances } from './useAllAllowances';
-
-function formatResetDate(iso: string | null): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const diffMs = d.getTime() - Date.now();
-  if (diffMs > 0 && diffMs < 24 * 60 * 60 * 1000) {
-    const hrs = Math.max(1, Math.ceil(diffMs / (60 * 60 * 1000)));
-    return `Resets in ~${hrs}h`;
-  }
-  return `Resets ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
-}
 
 /**
  * Live quota HUD for Learn meters (`sandbox_runs`, `debug_traces`, `ai_requests`,

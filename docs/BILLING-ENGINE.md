@@ -61,6 +61,11 @@ Where the plan decision is enforced:
 | App only — the data is public or client-side, so the learner app walls the surface | `dojo`, `games` (Pro-only), `canvas`, `scheduling`, `memorization`, `plans` (Pro-only for curated sets, company problem sets, session builder, saved plans & Plan Runner; Free Practice Plan & Junior playbooks stay open), `problem_scenes`                                                                           |
 | Label only here                                                                    | `learn` (the release flag takes Learn offline), `resumes`, `jobtrace`, `ai_resume` (Jobs service), `unlimited_ai`, `new_features`, `problem_videos` (retired) |
 
+What a learner reads about each feature comes from one registry,
+`web/src/lib/billing/proFeatures/`. The [Pro pages](../web/src/surfaces/commerce/pro/README.md)
+(`/pro` and `/pro/<feature>`), the usage page, the plan gates and the upgrade dialog all render from
+it. It describes features and never grants them; a new Pro-only flag needs an entry there too.
+
 Metered surfaces stay enforced by the API whatever the flag says: runs (`sandbox_runs`), debug
 traces (`debug_traces`), boards and guests, booking links, packs, assessments and AI replies.
 

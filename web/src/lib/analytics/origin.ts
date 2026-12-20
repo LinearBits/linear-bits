@@ -14,6 +14,8 @@ import type { AnalyticsOrigin } from './track';
  * `wallet-nudge-*` is a nudge whatever else its name contains.
  */
 const RULES: readonly (readonly [RegExp, AnalyticsOrigin])[] = [
+  // The /pro pages, before the feature id in the label can match a later rule.
+  [/^pro:/, 'pricing'],
   [/^wallet-nudge/, 'nudge'],
   [/dojo/, 'dojo'],
   [/assessment|mock-pool/, 'assessment'],

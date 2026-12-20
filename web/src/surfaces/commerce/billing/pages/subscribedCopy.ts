@@ -10,6 +10,8 @@ export const SUBSCRIBED_COPY = {
   resumeCta: 'Continue where you left off',
   onboardingCta: 'Finish getting started',
   learnCta: 'Open Learn',
+  startHeading: 'Try these first',
+  allFeatures: 'See all Pro features',
   unconfirmedTitle: 'We could not confirm that payment yet',
   idleEyebrow: 'Plan status',
   idleTitle: 'Looking for your plan?',
