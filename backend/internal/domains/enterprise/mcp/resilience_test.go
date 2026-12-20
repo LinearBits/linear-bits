@@ -111,3 +111,56 @@ func TestAFailedLookupIsNotReportedAsABadCredential(t *testing.T) {
 		})
 	}
 }
+
+type failingRevokeStore struct{ *memStore }
+
+func (failingRevokeStore) RevokeConnectedApp(context.Context, string, string) (bool, error) {
+	return false, errors.New("db timeout")
+}
+
+func (failingRevokeStore) RevokeByRefresh(context.Context, string, string) error {
+	return errors.New("db timeout")
+}
+
+type failingLookupStore struct{ *memStore }
+
+func (failingLookupStore) LookupAccessToken(context.Context, string) (*TokenGrant, error) {
+	return nil, errors.New("db timeout")
+}
+
+// A client that reads 200 forgets the token, so it must not hear it for one
+// that still works.
+func TestAFailedRevocationIsReported(t *testing.T) {
+	newStore := func() *memStore {
+		store := newMemStore()
+		store.clients["c1"] = OAuthClient{ClientID: "c1", TokenEndpointAuthMethod: "none"}
+		_ = store.IssueOAuthTokens(t.Context(), "c1", "p1", ScopeLearnRead, hashSecret("access"), hashSecret("refresh"), time.Now().Add(time.Hour), time.Now().Add(time.Hour))
+		return store
+	}
+	for _, tc := range []struct {
+		name  string
+		store mcpStore
+		form  url.Values
+		want  int
+	}{
+		{"access token", failingRevokeStore{newStore()}, url.Values{"token": {"access"}}, http.StatusServiceUnavailable},
+		{"refresh token", failingRevokeStore{newStore()}, url.Values{"token": {"refresh"}}, http.StatusServiceUnavailable},
+		{"refresh token with client", failingRevokeStore{newStore()}, url.Values{"token": {"refresh"}, "client_id": {"c1"}}, http.StatusServiceUnavailable},
+		{"token lookup", failingLookupStore{newStore()}, url.Values{"token": {"access"}}, http.StatusServiceUnavailable},
+		{"client lookup", failingClientStore{newStore()}, url.Values{"token": {"access"}, "client_id": {"c1"}}, http.StatusServiceUnavailable},
+		{"unknown token", failingRevokeStore{newStore()}, url.Values{"token": {"unknown"}}, http.StatusOK},
+		{"working store", newStore(), url.Values{"token": {"access"}}, http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mux := http.NewServeMux()
+			New(Deps{Store: tc.store}).Register(mux)
+			req := httptest.NewRequest(http.MethodPost, "/api/oauth/revoke", strings.NewReader(tc.form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d %s, want %d", rec.Code, rec.Body.String(), tc.want)
+			}
+		})
+	}
+}

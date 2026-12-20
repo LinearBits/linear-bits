@@ -456,49 +456,7 @@ func (h *Handler) requireCodeExecution(w http.ResponseWriter, r *http.Request, a
 	}
 
 	if action == "debug" {
-		if h.engine != nil && h.engine.Registry != nil {
-			if _, registered := h.engine.Registry.Entitlement(r.Context(), entitlementkit.FlagDebugTrace); registered {
-				dbgCode, dbgMsg := entitlement.Require(r.Context(), h.engine, tokenResolveOptions(p), entitlementkit.FlagDebugTrace)
-				if dbgCode != 0 {
-					if dbgCode == http.StatusPaymentRequired {
-						httputil.WriteJSON(w, http.StatusPaymentRequired, map[string]any{
-							"error":    "upgrade required",
-							"reason":   "pro_required",
-							"action":   action,
-							"feature":  entitlementkit.FlagDebugTrace,
-							"min_plan": entitlement.MinPlanFor(h.engine, entitlementkit.FlagDebugTrace),
-						})
-						return RunQuota{}, nil, false
-					}
-					httputil.WriteErr(w, dbgCode, dbgMsg)
-					return RunQuota{}, nil, false
-				}
-			}
-		}
-		allowance, allowed, known, err := h.engine.SpendAllowance(r.Context(), tokenResolveOptions(p),
-			entitlementkit.MeterDebugTraces, 1, reasonDebugTrace, "debug:"+nonce, time.Now())
-		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "debug allowance unavailable")
-			return RunQuota{}, nil, false
-		}
-		if known && (allowance.Unlimited || allowed) {
-			return RunQuota{
-				Unlimited: true,
-				ChargedAt: allowance.ChargedAt,
-				Replayed:  allowance.Replayed,
-			}, p, true
-		}
-		if known && (allowance.Limit > 0 || code == 0) {
-			body := entitlementkit.LimitReachedBody(h.engine, allowance, entitlementkit.FlagDebugTrace)
-			body["action"] = action
-			httputil.WriteJSON(w, http.StatusPaymentRequired, body)
-			return RunQuota{}, nil, false
-		}
-		if code == 0 {
-			return unlimited, p, true
-		}
-		h.writeProRequired(w, action)
-		return RunQuota{}, nil, false
+		return h.spendDebugTrace(w, r, p, nonce, code == 0)
 	}
 
 	h.writeProRequired(w, action)
@@ -637,25 +595,7 @@ func (h *Handler) handleRunQuota(w http.ResponseWriter, r *http.Request) {
 		quota.Unlimited = true
 	}
 	body := quota.body()
-	debugAllowed := code == 0
-	debugFlagOK := true
-	if h.engine != nil && h.engine.Registry != nil {
-		if _, registered := h.engine.Registry.Entitlement(r.Context(), entitlementkit.FlagDebugTrace); registered {
-			dbgCode, _ := entitlement.Require(r.Context(), h.engine, tokenResolveOptions(p), entitlementkit.FlagDebugTrace)
-			debugFlagOK = dbgCode == 0
-		}
-	}
-	if !debugFlagOK {
-		debugAllowed = false
-	} else if debug, debugKnown, err := h.engine.AllowanceFor(r.Context(), tokenResolveOptions(p), entitlementkit.MeterDebugTraces, now); err == nil && debugKnown {
-		debugAllowed = debug.Unlimited || debug.Remaining > 0
-		if debug.Unlimited || debug.Limit > 0 {
-			body["debug"] = debug.Body()
-		}
-	} else if offered, offErr := h.engine.AllowanceOffered(r.Context(), tokenResolveOptions(p), entitlementkit.MeterDebugTraces); offErr == nil && offered {
-		debugAllowed = true
-	}
-	body["debug_allowed"] = debugAllowed
+	h.addDebugQuota(r.Context(), body, p, code == 0, now)
 	// The AI coach taster rides the same Free-allowance probe so the coach can
 	// offer itself without a second request. Unreadable reads as not offered:
 	// the coach's own route still decides. A release flag sits above the

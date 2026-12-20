@@ -41,6 +41,8 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
+    # The edge drains for 80 s, then the Go server it stops drains for up to 95 s.
+    stop_grace_period: 180s
     ports:
       - '${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080'
     environment:

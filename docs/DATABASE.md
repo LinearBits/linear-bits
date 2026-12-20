@@ -409,7 +409,10 @@ finished booking notice drops the manage token and the invitee's name and notes 
 address and phone stay a day for the recipient cap), and erasing a booker deletes the notices for
 bookings they made. Contact-form leads (`company_contact_leads`, linked to no profile, so account
 erasure never reaches them) are deleted after `CONTACT_LEAD_RETENTION_DAYS` (default 365, at
-least 90).
+least 90). MCP call records (`mcp_audit_logs`) are deleted after `MCP_AUDIT_RETENTION_DAYS`
+(default 90, at least 7), and MCP apps with no code or token left (`mcp_oauth_clients`) after
+`MCP_CLIENT_RETENTION_DAYS` (default 180, at least 30) since they registered or last refreshed; a
+removed app registers again the next time someone connects it.
 
 The Pad API connection pool defaults `max_parallel_workers_per_gather` to `0` to avoid
 parallel-query shared-memory exhaustion on Railway. A database with sufficient shared memory can

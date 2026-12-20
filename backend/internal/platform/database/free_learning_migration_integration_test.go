@@ -56,18 +56,25 @@ select exists (
 		return exists
 	}
 
-	t.Run("Free and Starter include authored tools but not Medium and Hard problems", func(t *testing.T) {
+	// Migrations 20261218022800 (the problem library is free) and 20261220033129
+	// (six tools are Pro only).
+	t.Run("Free and Starter include the problem library but not the Pro tools", func(t *testing.T) {
+		proOnly := []string{"debug_trace", "extra_solutions", "games", "timed_assessments", "printable_packs", "plans"}
 		for _, plan := range []string{"free", "starter"} {
-			for _, feature := range []string{
-				"extra_solutions", "problem_scenes",
-				"debug_trace", "timed_assessments", "printable_packs",
-			} {
+			for _, feature := range []string{"premium_content", "problem_scenes"} {
 				if !grantExists(t, plan, feature) {
-					t.Errorf("%s does not grant free learning feature %s", plan, feature)
+					t.Errorf("%s does not grant %s", plan, feature)
 				}
 			}
-			if grantExists(t, plan, "premium_content") {
-				t.Errorf("%s must not grant premium_content under Easy-only Free", plan)
+			for _, feature := range proOnly {
+				if grantExists(t, plan, feature) {
+					t.Errorf("%s grants the Pro tool %s", plan, feature)
+				}
+			}
+		}
+		for _, feature := range proOnly {
+			if !grantExists(t, "pro", feature) {
+				t.Errorf("Pro does not grant %s", feature)
 			}
 		}
 	})

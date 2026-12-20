@@ -232,6 +232,8 @@ func (s *Service) StartRetentionSweeper(ctx context.Context) {
 	s.runWorker(ctx, "retention-sweeper", retention.NewSweeperWithAlerts(s.db, s.purgeAbandonedGuests, opsAlertAdapter{notifier: s.opsNotifier},
 		retention.AuthTokenTarget("mcp_oauth_codes", hostmcp.PurgeExpiredCodes),
 		retention.AuthTokenTarget("mcp_oauth_tokens", hostmcp.PurgeExpiredTokens),
+		retention.MCPClientTarget(hostmcp.PurgeUnusedClients),
+		retention.MCPAuditTarget(hostmcp.PurgeAuditLogs),
 	).Run)
 }
 
