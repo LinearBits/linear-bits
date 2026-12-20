@@ -20,8 +20,10 @@ const indexPath = join(dist, 'index.html');
  * Raised from 280 on 2026-11-30 for the unified shell (about 1 KiB): the
  * cross-app page sync, the rail's visibility store and the Learn-in-rail
  * composition live in App, which the rail's lazy chunk cannot hold.
+ * Raised from 282 on 2026-12-20 for the /pro and /enterprise* route manifest,
+ * command palette, and SEO metadata entries (~1.5 KiB gzip; boot is 282.6 KiB).
  */
-const initialLimit = 282 * 1024;
+const initialLimit = 284 * 1024;
 const initialRequestLimit = 12;
 const initialCssLimit = 17.25 * 1024;
 const routeLimit = MAX_ROUTE_GZIP_BYTES;
