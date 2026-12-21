@@ -218,10 +218,10 @@ test('the browser download helper reads only the expected completed JSON and rem
   assert.equal(listeners.size, 0);
 });
 
-test('the workflow audit covers 25 registered modules and the Articles admin route', () => {
-  assert.equal(ADMIN_WORKFLOW_MODULES.length, 26);
-  assert.equal(new Set(ADMIN_WORKFLOW_MODULES.map(({ id }) => id)).size, 26);
-  assert.equal(new Set(ADMIN_WORKFLOW_MODULES.map(({ path }) => path)).size, 26);
+test('the workflow audit covers 26 registered modules and the Articles admin route', () => {
+  assert.equal(ADMIN_WORKFLOW_MODULES.length, 27);
+  assert.equal(new Set(ADMIN_WORKFLOW_MODULES.map(({ id }) => id)).size, 27);
+  assert.equal(new Set(ADMIN_WORKFLOW_MODULES.map(({ path }) => path)).size, 27);
   assert.deepEqual(ADMIN_WORKFLOW_MODULES.find(({ id }) => id === 'youtube')?.path, 'articles');
   for (const module of ADMIN_WORKFLOW_MODULES) {
     if (module.id === 'docs') assert.equal(module.readPath, null);
@@ -249,6 +249,7 @@ test('the workflow audit covers 25 registered modules and the Articles admin rou
       'errors',
       'people',
       'templates',
+      'companies',
       'audit',
       'system',
       'extensions',
