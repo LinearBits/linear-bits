@@ -71,7 +71,7 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/career/interview/board/useIdeaBoardPlacement.ts': 703,
   'surfaces/career/interview/board/whiteboard/WhiteboardChrome.tsx': 634,
   'surfaces/career/interview/console/ConsoleSettingsSheet.tsx': 671,
-  'surfaces/career/interview/console/panels/ResumeAnalysisPanel.tsx': 621,
+  'surfaces/career/interview/console/panels/ResumeAnalysisPanel.tsx': 605,
   'surfaces/career/interview/console/recording/audioRecorder.ts': 641,
   'surfaces/career/interview/console/recording/recordingLibrary.ts': 904,
   'surfaces/career/interview/console/RecordMenu.tsx': 806,

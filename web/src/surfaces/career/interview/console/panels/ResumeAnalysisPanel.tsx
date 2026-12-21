@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -19,80 +19,64 @@ import { useAuthOptional } from '@/platform/session/authContext';
 import { chromeText } from '@/shell/chromeUi';
 import { RADIUS_CTRL, RADIUS_SHELL } from '@/components/shared/nodeui';
 import { generateClientExperienceQuestions, SAMPLE_RESUME } from '@/lib/resume/experienceQuestions';
-import { uploadAndParseResume } from '@/surfaces/career/resume/lib/resumeApi';
+import { uploadAndParseResume, type ReadResume } from '@/surfaces/career/resume/lib/resumeApi';
 import { calculateClientAtsScore } from '@/lib/resume/resumeGrade';
-import { useResumeStudioState } from '@/surfaces/career/resume/lib/resumeStore';
+import {
+  useResumeStudioState,
+  type ResumeStudioPersistedState,
+} from '@/surfaces/career/resume/lib/resumeStore';
 import type { ResumeMapping as StudioResumeMapping } from '@/lib/resume/types';
 import type { InterviewQuestion } from '@/platform/api/interviewApi';
 import { StudioEmpty, StudioSection } from '@/shell/studioPrimitives';
 import { CandidateResumeSection } from './CandidateResumeSection';
-import { useCandidateResume } from './candidateResumeStore';
 import { useStudioSessionActions, useStudioSessionData } from '../StudioSessionProvider';
 import { hostPanel } from '../hostPanel';
 import { newId } from '../interviewDomain';
 import { useConsoleConfig, useFeatureEnabled } from '../consoleConfig';
 import { getAnalysisProvider } from '../analysis/analysisProvider';
-import type {
-  AnalysisMatch,
-  ExtractedQuestion,
-  InsightItem,
-  ResumeMapping,
-} from '../analysis/types';
+import { toConsoleResumeMapping } from '../analysis/consoleResumeMapping';
+import type { AnalysisMatch, ExtractedQuestion, InsightItem } from '../analysis/types';
 
-const EMPTY_MAPPING: ResumeMapping = {
-  contact: { name: '', email: '', phone: '', location: '', links: [] },
-  summary: '',
-  skills: [],
-  experience: [],
-  projects: [],
-  education: [],
-  certifications: [],
+/**
+ * The candidate résumé and JD analysed in one interview. The account's Resume
+ * Studio state is the host's own résumé, so writing a candidate's upload there
+ * replaced it (and seeded "Mock from résumé" with the candidate). Kept in memory
+ * per session instead: nothing about the candidate outlives the tab.
+ */
+type CandidateResume = Partial<
+  Pick<ResumeStudioPersistedState, 'resume' | 'atsScore' | 'questions' | 'targetRole'>
+> & {
+  jobDescription?: string;
+  /** The full reading of an upload; the sample has none. */
+  reading?: Pick<ReadResume, 'mapping' | 'unplaced'> | undefined;
+};
+const candidateResumes = new Map<string, CandidateResume>();
+const candidateListeners = new Set<() => void>();
+const subscribeCandidateResumes = (l: () => void) => {
+  candidateListeners.add(l);
+  return () => {
+    candidateListeners.delete(l);
+  };
 };
 
-export function toConsoleResumeMapping(source: StudioResumeMapping | null): ResumeMapping {
-  if (!source) return EMPTY_MAPPING;
-  return {
-    contact: {
-      name: source.contact?.name ?? '',
-      email: source.contact?.email ?? '',
-      phone: source.contact?.phone ?? '',
-      location: source.contact?.location ?? '',
-      links: source.contact?.links ?? [],
+function useCandidateResume(key: string): [CandidateResume | null, (p: CandidateResume) => void] {
+  const value = useSyncExternalStore(
+    subscribeCandidateResumes,
+    () => candidateResumes.get(key) ?? null,
+    () => null,
+  );
+  const update = useCallback(
+    (partial: CandidateResume) => {
+      candidateResumes.set(key, { ...candidateResumes.get(key), ...partial });
+      candidateListeners.forEach((l) => l());
     },
-    summary: source.summary ?? '',
-    skills: (source.skills ?? []).map((name, idx) => ({
-      name,
-      category: 'Technical',
-      tags: [name.toLowerCase()],
-      weight: Math.max(0.4, Number((1 - idx * 0.05).toFixed(2))),
-    })),
-    experience: (source.experience ?? []).map((exp) => ({
-      company: exp.company ?? '',
-      role: exp.role ?? '',
-      start: exp.start ?? '',
-      end: exp.current ? 'Present' : (exp.end ?? ''),
-      bullets:
-        exp.bullets && exp.bullets.length > 0
-          ? exp.bullets.map((b) => ({ text: b.text, tags: b.tags ?? [] }))
-          : (exp.highlights ?? []).map((text) => ({ text, tags: [] })),
-    })),
-    projects: (source.projects ?? []).map((proj) => ({
-      name: proj.name ?? '',
-      tags: proj.technologies ?? [],
-      bullets: [
-        ...(proj.description ? [{ text: proj.description, tags: proj.technologies ?? [] }] : []),
-        ...(proj.bullets ?? []).map((b) => ({ text: b.text, tags: b.tags ?? [] })),
-      ],
-    })),
-    education: (source.education ?? []).map((edu) => ({
-      school: edu.school ?? '',
-      degree: [edu.degree, edu.field].filter(Boolean).join(' in '),
-      start: edu.start ?? '',
-      end: edu.end ?? '',
-      details: edu.details ?? '',
-    })),
-    certifications: source.certifications ?? [],
-  };
+    [key],
+  );
+  return [value, update];
+}
+
+export function resetCandidateResumesForTests(): void {
+  candidateResumes.clear();
 }
 
 export function computeResumeJdMatch(

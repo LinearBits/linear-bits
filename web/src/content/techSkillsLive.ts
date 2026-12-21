@@ -32,6 +32,15 @@ export function getTechSkillsGeneration(): number {
   return generation;
 }
 
+/** A reader of something built from the catalog, rebuilt only when the catalog is replaced. */
+export function fromLiveTechSkills<T>(build: (catalog: TechSkillsPayload) => T): () => T {
+  let built: { from: TechSkillsPayload; value: T } | null = null;
+  return () => {
+    if (built?.from !== snapshot) built = { from: snapshot, value: build(snapshot) };
+    return built.value;
+  };
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

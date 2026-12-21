@@ -46,9 +46,9 @@ vi.mock('../StudioSessionProvider', () => ({
 import {
   computeResumeJdMatch,
   InterviewResumePanelBody,
-  toConsoleResumeMapping,
+  resetCandidateResumesForTests,
 } from './ResumeAnalysisPanel';
-import { resetCandidateResumesForTests } from './candidateResumeStore';
+import { toConsoleResumeMapping } from '../analysis/consoleResumeMapping';
 
 describe('ResumeAnalysisPanel', () => {
   beforeEach(() => {

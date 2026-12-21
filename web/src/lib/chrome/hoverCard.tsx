@@ -150,33 +150,17 @@ interface HoverCardPanelProps {
   children: ReactNode;
 }
 
-// Anchor identity for the remount key: two mentions of the same entity are
-// different DOM elements, and the panel must re-measure when moving between
-// them even though kind/key are identical.
-let nextAnchorId = 1;
-const anchorIds = new WeakMap<HTMLElement, number>();
-function anchorId(el: HTMLElement): number {
-  let id = anchorIds.get(el);
-  if (id === undefined) {
-    id = nextAnchorId;
-    nextAnchorId += 1;
-    anchorIds.set(el, id);
-  }
-  return id;
-}
-
 /**
  * The single portal panel for a controller. Remounts internally whenever the
  * active entity or its anchor element changes so the anchored position
  * re-measures against the new anchor.
  */
 export function HoverCardPanel(props: HoverCardPanelProps) {
-  return (
-    <HoverCardPanelInner
-      key={`${props.active.kind}:${props.active.key}:${anchorId(props.active.anchor)}`}
-      {...props}
-    />
-  );
+  const { kind, key, anchor } = props.active;
+  // Two mentions of one entity share a kind and key, so count anchors as well.
+  const [at, setAt] = useState({ anchor, visit: 0 });
+  if (at.anchor !== anchor) setAt({ anchor, visit: at.visit + 1 });
+  return <HoverCardPanelInner key={`${kind}:${key}:${at.visit}`} {...props} />;
 }
 
 function HoverCardPanelInner({

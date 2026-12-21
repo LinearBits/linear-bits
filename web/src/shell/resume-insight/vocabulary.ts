@@ -2,8 +2,8 @@
 // detection built on it (résumé text, job descriptions).
 //
 // One vocabulary: while the `tech` flag is on, the live Tech
-// Encyclopedia (`/api/tech-skills` through `contentApi` and the shared
-// `techSkillsLive` cache) supplies every skill's name and aliases, and the
+// Encyclopedia (loaded by `useSkillVocabulary` into the shared `techSkillsLive`
+// catalog) supplies every skill's name and aliases, and the
 // encyclopedia's own entry backs each popover. The table below is what the
 // encyclopedia can't say on its own: context guards for skills whose names are
 // everyday words (Go, React, Swift, Spring…), and a baseline of ids so postings
@@ -12,17 +12,17 @@
 
 import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 import {
+  fromLiveTechSkills,
   getLiveTechSkillCategories,
   getLiveTechSkills,
   getTechSkillsGeneration,
-  setLiveTechSkills,
   useLiveTechSkills,
+  type TechSkillsPayload,
 } from '@/content/techSkillsLive';
 
 export { getLiveTechSkillCategories, getLiveTechSkills, useLiveTechSkills };
 export type { TechSkillDef };
-import type { TechSkillDef, TechSkillKind, TechSkillRelationKind } from '@/content/techSkills.data';
-import { pullTechSkills, type ApiTechSkillCatalog } from '@/platform/api/contentApi';
+import type { TechSkillDef } from '@/content/techSkills.data';
 
 interface SkillSpan {
   start: number;
@@ -243,58 +243,6 @@ const TOKEN_LABELS: Readonly<Record<string, string>> = {
   'three.js': 'Three.js',
 };
 
-// ─── the live encyclopedia ──────────────────────────────────────────────────
-
-const RETRY_AFTER_FAILURE_MS = 60_000;
-let pullState: 'idle' | 'loading' | 'loaded' = 'idle';
-let failedAt = 0;
-
-function toTechSkillDef(skill: ApiTechSkillCatalog['skills'][number]): TechSkillDef {
-  return {
-    ...skill,
-    kind: (skill.kind || 'skill') as TechSkillKind,
-    categoryIds: skill.categoryIds ?? [],
-    aliases: skill.aliases ?? [],
-    related: (skill.related ?? []).map((r) => ({
-      toId: r.toId,
-      kind: r.kind as TechSkillRelationKind,
-    })),
-  };
-}
-
-/**
- * Fill Learn's shared encyclopedia cache once per tab. Call only while the
- * `tech` flag is on: the API refuses every read while it's off.
- */
-export function loadSkillVocabulary(): void {
-  if (pullState !== 'idle' || getLiveTechSkills().length > 0) return;
-  if (failedAt && Date.now() - failedAt < RETRY_AFTER_FAILURE_MS) return;
-  pullState = 'loading';
-  void pullTechSkills().then((result) => {
-    if (result.ok && Array.isArray(result.data?.skills)) {
-      pullState = 'loaded';
-      setLiveTechSkills({
-        skills: result.data.skills.map(toTechSkillDef),
-        categories: (result.data.categories ?? []).map((c) => ({
-          id: c.id,
-          title: c.title,
-          summary: c.summary ?? '',
-          icon: c.icon ?? '',
-        })),
-      });
-      return;
-    }
-    pullState = 'idle';
-    failedAt = Date.now();
-  });
-}
-
-/** Test hook: forget a previous pull. */
-export function resetSkillVocabularyLoad(): void {
-  pullState = 'idle';
-  failedAt = 0;
-}
-
 /** Bumps whenever the encyclopedia's entries change; key memos on it. */
 export function skillVocabularyVersion(): number {
   return getTechSkillsGeneration();
@@ -311,11 +259,14 @@ interface Term {
 }
 
 interface Vocabulary {
-  version: number;
   terms: Term[];
   byId: Map<string, Term>;
   /** Normalized id / name / alias → term. */
   byKey: Map<string, Term>;
+  /** What was found in recent texts; it goes when the vocabulary does. */
+  spanMemo: Map<string, SkillSpan[]>;
+  entityMemo: Map<string, EntityTextSpan[]>;
+  resolveMemo: Map<string, Term | null>;
 }
 
 /** "Node.js", "node js", "nodejs" and "CI/CD" vs "cicd" share one key. */
@@ -344,12 +295,8 @@ function displayName(entry: TechSkillDef): string {
   return entry.lexiconName?.trim() || entry.name.trim();
 }
 
-let compiled: Vocabulary | null = null;
-
-function compile(): Vocabulary {
-  const version = getTechSkillsGeneration();
-  if (compiled && compiled.version === version) return compiled;
-  const live = new Map(getLiveTechSkills().map((entry) => [entry.id, entry]));
+function build({ skills }: TechSkillsPayload): Vocabulary {
+  const live = new Map(skills.map((entry) => [entry.id, entry]));
   const baseNames = new Set(SKILL_BASELINE.map(([, name]) => name.toLowerCase()));
   const terms: Term[] = [];
 
@@ -379,20 +326,22 @@ function compile(): Vocabulary {
       if (k && !byKey.has(k)) byKey.set(k, term);
     }
   }
-  compiled = { version, terms, byId, byKey };
-  spanMemo.clear();
-  entityMemo.clear();
-  resolveMemo.clear();
-  return compiled;
+  return {
+    terms,
+    byId,
+    byKey,
+    spanMemo: new Map(),
+    entityMemo: new Map(),
+    resolveMemo: new Map(),
+  };
 }
+
+const vocabulary = fromLiveTechSkills(build);
 
 // The editor re-renders the template on every keystroke, so unchanged bullet
 // strings must be O(1) lookups. Insertion-ordered Map doubles as an LRU-ish
 // cap: evict the oldest entry once full.
 const MEMO_CAP = 500;
-const spanMemo = new Map<string, SkillSpan[]>();
-const entityMemo = new Map<string, EntityTextSpan[]>();
-const resolveMemo = new Map<string, Term | null>();
 
 function remember<T>(memo: Map<string, T>, key: string, value: T): T {
   if (memo.size >= MEMO_CAP) {
@@ -419,8 +368,8 @@ function recall<T>(memo: Map<string, T>, key: string): T | undefined {
  */
 export function findSkillSpans(text: string): SkillSpan[] {
   if (!text) return [];
-  const vocab = compile();
-  const cached = recall(spanMemo, text);
+  const vocab = vocabulary();
+  const cached = recall(vocab.spanMemo, text);
   if (cached) return cached;
 
   const candidates: (SkillSpan & { order: number })[] = [];
@@ -441,14 +390,14 @@ export function findSkillSpans(text: string): SkillSpan[] {
     spans.push({ start: c.start, end: c.end, skill: c.skill });
     lastEnd = c.end;
   }
-  return remember(spanMemo, text, spans);
+  return remember(vocab.spanMemo, text, spans);
 }
 
 /** Skill names found in `text`, in vocabulary order (strongest stack signal first). */
 export function extractSkillNames(text: string, max: number): string[] {
   if (!text) return [];
   const found: string[] = [];
-  for (const term of compile().terms) {
+  for (const term of vocabulary().terms) {
     term.re.lastIndex = 0;
     if (!term.re.test(text)) continue;
     found.push(term.name);
@@ -492,7 +441,7 @@ export function findTitleSpans(text: string): TitleSpan[] {
  */
 export function findEntitySpans(text: string): EntityTextSpan[] {
   if (!text) return [];
-  compile();
+  const { entityMemo } = vocabulary();
   const cached = recall(entityMemo, text);
   if (cached) return cached;
   const candidates: (EntityTextSpan & { order: number })[] = [];
@@ -518,11 +467,11 @@ export function findEntitySpans(text: string): EntityTextSpan[] {
 function resolve(name: string): Term | null {
   const trimmed = name.trim();
   if (!trimmed) return null;
-  const vocab = compile();
+  const vocab = vocabulary();
   const exact = vocab.byKey.get(normKey(trimmed));
   if (exact) return exact;
   const lower = trimmed.toLowerCase();
-  const cached = resolveMemo.get(lower);
+  const cached = vocab.resolveMemo.get(lower);
   if (cached !== undefined) return cached;
   // Only a whole-label match names the skill: "Golang" is Go, "Terraform Cloud" is not Terraform.
   let found: Term | null = null;
@@ -534,7 +483,7 @@ function resolve(name: string): Term | null {
       break;
     }
   }
-  return remember(resolveMemo, lower, found);
+  return remember(vocab.resolveMemo, lower, found);
 }
 
 /** Display name for a free-form skill label ("reactjs" → "React"); null when unknown. */
