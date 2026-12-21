@@ -1,3 +1,4 @@
+import { apiUrl } from '@linearbits/shared/api';
 import type { ParseResumeResponse } from '@/lib/resume/types';
 import type { ResumeMapping } from '@/platform/api/resumesApi';
 
@@ -28,8 +29,9 @@ export async function uploadAndParseResume(file: File): Promise<ReadResume> {
   form.append('file', file);
   let res: Response;
   try {
-    res = await fetch('/api/resume/parse', {
+    res = await fetch(apiUrl('/api/resume/parse'), {
       method: 'POST',
+      credentials: 'include',
       body: form,
       signal: AbortSignal.timeout(READ_TIMEOUT_MS),
     });

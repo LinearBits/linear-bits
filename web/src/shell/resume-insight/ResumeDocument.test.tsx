@@ -87,6 +87,25 @@ describe('ResumeDocument', () => {
     expect(added).toEqual(['Walk me through your last code.']);
   });
 
+  it('sets code as code, and keeps the marks out of the question it adds', () => {
+    const added: string[] = [];
+    const glossary = [{ term: 'ACLS', what: '', ask: ['When do you reach for `useMemo`?'] }];
+    render(
+      <ResumeDocument
+        resume={{ ...RESUME, glossary }}
+        audience="interviewer"
+        onAddQuestion={(question) => added.push(question)}
+      />,
+    );
+    fireEvent.click(mark('ACLS'));
+    const card = within(screen.getByRole('dialog', { name: 'About ACLS' }));
+    expect(card.getByText('useMemo').tagName).toBe('CODE');
+    fireEvent.click(
+      card.getByRole('button', { name: 'Add question: When do you reach for useMemo?' }),
+    );
+    expect(added).toEqual(['When do you reach for useMemo?']);
+  });
+
   it('frames the same questions as preparation for the candidate', () => {
     render(<ResumeDocument resume={RESUME} audience="candidate" />);
     fireEvent.click(mark('ACLS'));

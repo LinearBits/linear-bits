@@ -12,16 +12,20 @@ function stubFetch(answer: Response | Error) {
     );
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 describe('uploadAndParseResume', () => {
-  it('returns what the server read', async () => {
+  it('returns what the server read, from wherever the API is served', async () => {
+    vi.stubEnv('VITE_API_SERVER_URL', 'https://api.example.test');
     const reading = { mapping: { summary: 'Hi' }, unplaced: ['Page 2'] };
     const fetched = stubFetch(new Response(JSON.stringify(reading), { status: 200 }));
     await expect(uploadAndParseResume(TEXT_RESUME)).resolves.toMatchObject(reading);
     expect(fetched).toHaveBeenCalledWith(
-      '/api/resume/parse',
-      expect.objectContaining({ method: 'POST' }),
+      'https://api.example.test/api/resume/parse',
+      expect.objectContaining({ method: 'POST', credentials: 'include' }),
     );
   });
 

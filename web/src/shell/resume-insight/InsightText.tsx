@@ -33,6 +33,17 @@ export function EntityMark({
   );
 }
 
+/** A job title, marked only where the layer around the résumé explains titles. */
+export function InsightTitle({ title }: { title: string }) {
+  const { titles } = useContext(TermFinderContext);
+  if (!titles) return <>{title}</>;
+  return (
+    <EntityMark kind="title" entityKey={title}>
+      {title}
+    </EntityMark>
+  );
+}
+
 // "Go, Python", "AWS and GCP", "React/Redux": neighbours like these read as one
 // cluster, while each skill stays its own target.
 const CLUSTER_GAP_RE = /^(?:\s*,\s*|\s+(?:and|&|\+)\s+|\s*\/\s*|\s+)$/i;

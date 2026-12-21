@@ -22,6 +22,16 @@ const QUESTION_HEADING: Record<InsightAudience, string> = {
   interviewer: 'Questions to ask',
 };
 
+/** Encyclopedia prose, with its `code` set as code. */
+function Prose({ text }: { text: string }) {
+  if (!text.includes('`')) return <>{text}</>;
+  return (
+    <>{text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}</>
+  );
+}
+
+const withoutCodeMarks = (text: string) => text.replaceAll('`', '');
+
 export function TermHeader({ insight, children }: { insight: TermInsight; children?: ReactNode }) {
   return (
     <header className="term-card__header">
@@ -44,7 +54,7 @@ export function TermHeader({ insight, children }: { insight: TermInsight; childr
 export function TermAbout({ insight }: { insight: TermInsight }) {
   return (
     <p className="term-card__about">
-      {insight.about || `There is no explanation of ${insight.name} yet.`}
+      <Prose text={insight.about || `There is no explanation of ${insight.name} yet.`} />
     </p>
   );
 }
@@ -77,13 +87,17 @@ function QuestionDetail({
       {preparing && question.why ? (
         <>
           <dt>Why they ask</dt>
-          <dd>{question.why}</dd>
+          <dd>
+            <Prose text={question.why} />
+          </dd>
         </>
       ) : null}
       {question.answer ? (
         <>
           <dt>{preparing ? 'A good answer' : 'In short'}</dt>
-          <dd>{question.answer}</dd>
+          <dd>
+            <Prose text={question.answer} />
+          </dd>
         </>
       ) : null}
       {question.listenFor.length > 0 ? (
@@ -92,7 +106,9 @@ function QuestionDetail({
           <dd>
             <ul>
               {question.listenFor.slice(0, 4).map((point) => (
-                <li key={point}>{point}</li>
+                <li key={point}>
+                  <Prose text={point} />
+                </li>
               ))}
             </ul>
           </dd>
@@ -101,13 +117,17 @@ function QuestionDetail({
       {question.redFlags[0] ? (
         <>
           <dt>{preparing ? 'Avoid' : 'Red flag'}</dt>
-          <dd>{question.redFlags[0]}</dd>
+          <dd>
+            <Prose text={question.redFlags[0]} />
+          </dd>
         </>
       ) : null}
       {question.followUps[0] ? (
         <>
           <dt>Follow-up</dt>
-          <dd>{question.followUps[0]}</dd>
+          <dd>
+            <Prose text={question.followUps[0]} />
+          </dd>
         </>
       ) : null}
     </dl>
@@ -139,13 +159,14 @@ export function TermQuestions({
       <h4>{QUESTION_HEADING[audience]}</h4>
       <ul className="term-card__questions">
         {shown.map((question) => {
-          const added = isAdded?.(question.question) ?? false;
+          const plain = withoutCodeMarks(question.question);
+          const added = isAdded?.(plain) ?? false;
           return (
             <li key={question.id}>
               {hasDetail(question) ? (
                 <details>
                   <summary>
-                    {question.question}
+                    <Prose text={question.question} />
                     {question.level ? (
                       <span className="term-card__level">{question.level}</span>
                     ) : null}
@@ -153,17 +174,17 @@ export function TermQuestions({
                   <QuestionDetail question={question} audience={audience} />
                 </details>
               ) : (
-                <p dir="auto">{question.question}</p>
+                <p dir="auto">
+                  <Prose text={question.question} />
+                </p>
               )}
               {onAddQuestion ? (
                 <button
                   tabIndex={0}
                   type="button"
                   disabled={added}
-                  onClick={() => onAddQuestion(question.question)}
-                  aria-label={
-                    added ? `Added: ${question.question}` : `Add question: ${question.question}`
-                  }
+                  onClick={() => onAddQuestion(plain)}
+                  aria-label={added ? `Added: ${plain}` : `Add question: ${plain}`}
                 >
                   {added ? <CheckIcon aria-hidden /> : <PlusIcon aria-hidden />}
                 </button>

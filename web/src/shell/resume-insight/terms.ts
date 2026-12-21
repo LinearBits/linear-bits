@@ -17,6 +17,8 @@ export interface TermFinder {
   find: (text: string) => EntityTextSpan[];
   /** What the upload said about a term; null when it said nothing. */
   note: (key: string) => ResumeTerm | null;
+  /** Whether job titles are explained too. */
+  titles: boolean;
 }
 
 /** Matches `term` as whole words. Short names keep their case: "ICU" is a unit, "icu" a typo. */
@@ -40,7 +42,11 @@ function keepLongest(candidates: EntityTextSpan[]): EntityTextSpan[] {
 }
 
 /** Knows the vocabulary only, titles included. */
-export const VOCABULARY_FINDER: TermFinder = { find: findEntitySpans, note: () => null };
+export const VOCABULARY_FINDER: TermFinder = {
+  find: findEntitySpans,
+  note: () => null,
+  titles: true,
+};
 
 /** The parts of a résumé that name its terms. */
 export interface NamedTerms {
@@ -71,6 +77,7 @@ export function createTermFinder(
     if (key) named.set(name.trim(), { key, re: new RegExp(termPattern(name).source, 'g') });
   }
   return {
+    titles,
     note: (key) => notes.get(skillDedupKey(key)) ?? null,
     find: (text) => {
       if (!text) return [];
