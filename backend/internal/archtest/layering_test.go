@@ -354,6 +354,8 @@ func isSyncOrAtomic(expr ast.Expr) bool {
 	switch pkg.Name {
 	case "atomic":
 		return true
+	case "singleflight":
+		return selector.Sel.Name == "Group"
 	case "sync":
 		switch selector.Sel.Name {
 		case "Mutex", "RWMutex", "Once", "Map":

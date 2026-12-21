@@ -219,7 +219,7 @@ func (r *Repository) ImportContent(ctx context.Context, actor *identitykit.Profi
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	invalidateCatalogCache()
+	r.cache.invalidateCatalog()
 	return nil
 }
 

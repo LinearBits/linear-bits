@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -27,7 +26,7 @@ func (h *Handler) handleProblemMemoryRoomsBook(w http.ResponseWriter, r *http.Re
 		httputil.WriteErr(w, http.StatusForbidden, "hidden while impersonating")
 		return
 	}
-	path := strings.TrimSpace(os.Getenv("PROBLEM_MEMORY_ROOMS_PDF"))
+	path := config.String("PROBLEM_MEMORY_ROOMS_PDF")
 	if path == "" {
 		path = config.PrivateAsset("private/books/problem-memory-rooms.pdf", "backend/private/books/problem-memory-rooms.pdf")
 	}

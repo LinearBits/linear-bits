@@ -3,11 +3,7 @@ package content
 import (
 	"context"
 	"strconv"
-	"sync"
-	"sync/atomic"
 	"time"
-
-	"golang.org/x/sync/singleflight"
 )
 
 // Pattern quests are derived from published content and share its cache lifetime.
@@ -22,44 +18,20 @@ type patternCardsSnapshot struct {
 	cachedAt time.Time
 }
 
-var (
-	// patternQuestsCache bundles the slice and its timestamp in one immutable
-	// snapshot so lock-free readers never observe a newly stored slice paired
-	// with a zero or stale cachedAt timestamp.
-	patternQuestsCache    atomic.Pointer[patternQuestsSnapshot]
-	patternQuestCacheMu   sync.Mutex
-	patternQuestVersion   uint64
-	patternQuestLoadGroup singleflight.Group
-	patternCardLoadGroup  singleflight.Group
-
-	patternCardsCache       atomic.Pointer[patternCardsSnapshot]
-	patternCardsCacheMu     sync.Mutex
-	patternCardsVersion     uint64
-	patternCardsRepoSFGroup singleflight.Group
-)
-
-func invalidatePatternQuestCache() {
-	patternQuestCacheMu.Lock()
-	patternQuestVersion++
-	patternQuestsCache.Store(nil)
-	patternQuestCacheMu.Unlock()
+func (c *contentCache) patternCardCacheToken() uint64 {
+	if c == nil {
+		return 0
+	}
+	c.patternCardsMu.Lock()
+	defer c.patternCardsMu.Unlock()
+	return c.patternCardsVer
 }
 
-func invalidatePatternCardCache() {
-	patternCardsCacheMu.Lock()
-	patternCardsVersion++
-	patternCardsCache.Store(nil)
-	patternCardsCacheMu.Unlock()
-}
-
-func patternCardCacheToken() uint64 {
-	patternCardsCacheMu.Lock()
-	defer patternCardsCacheMu.Unlock()
-	return patternCardsVersion
-}
-
-func cachedRepoPatternCards() ([]PatternCard, bool) {
-	snap := patternCardsCache.Load()
+func (c *contentCache) cachedRepoPatternCards() ([]PatternCard, bool) {
+	if c == nil {
+		return nil, false
+	}
+	snap := c.patternCards.Load()
 	if snap == nil || time.Since(snap.cachedAt) >= catalogSnapshotCacheTTL {
 		return nil, false
 	}
@@ -68,27 +40,40 @@ func cachedRepoPatternCards() ([]PatternCard, bool) {
 	return out, true
 }
 
-func storeRepoPatternCards(cards []PatternCard, token uint64) {
-	cp := make([]PatternCard, len(cards))
-	copy(cp, cards)
-	patternCardsCacheMu.Lock()
-	defer patternCardsCacheMu.Unlock()
-	if patternCardsVersion != token {
+func (c *contentCache) storeRepoPatternCards(cards []PatternCard, token uint64) {
+	if c == nil {
 		return
 	}
-	patternCardsCache.Store(&patternCardsSnapshot{
+	cp := make([]PatternCard, len(cards))
+	copy(cp, cards)
+	c.patternCardsMu.Lock()
+	defer c.patternCardsMu.Unlock()
+	if c.patternCardsVer != token {
+		return
+	}
+	c.patternCards.Store(&patternCardsSnapshot{
 		cards:    cp,
 		cachedAt: time.Now(),
 	})
 }
 
-func loadCachedRepoPatternCards(ctx context.Context, list func(context.Context) ([]PatternCard, error)) ([]PatternCard, error) {
-	if cached, ok := cachedRepoPatternCards(); ok {
+func (c *contentCache) loadCachedRepoPatternCards(ctx context.Context, list func(context.Context) ([]PatternCard, error)) ([]PatternCard, error) {
+	if c == nil {
+		cards, err := list(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if cards == nil {
+			return []PatternCard{}, nil
+		}
+		return cards, nil
+	}
+	if cached, ok := c.cachedRepoPatternCards(); ok {
 		return cached, nil
 	}
-	token := patternCardCacheToken()
-	loaded, err := joinPublicLoad(ctx, &patternCardsRepoSFGroup, strconv.FormatUint(token, 10), func(ctx context.Context) (any, error) {
-		if cached, ok := cachedRepoPatternCards(); ok {
+	token := c.patternCardCacheToken()
+	loaded, err := joinPublicLoad(ctx, &c.patternCardsRepoSF, strconv.FormatUint(token, 10), func(ctx context.Context) (any, error) {
+		if cached, ok := c.cachedRepoPatternCards(); ok {
 			return cached, nil
 		}
 		cards, err := list(ctx)
@@ -98,7 +83,7 @@ func loadCachedRepoPatternCards(ctx context.Context, list func(context.Context) 
 		if cards == nil {
 			cards = []PatternCard{}
 		}
-		storeRepoPatternCards(cards, token)
+		c.storeRepoPatternCards(cards, token)
 		out := make([]PatternCard, len(cards))
 		copy(out, cards)
 		return out, nil
@@ -109,14 +94,20 @@ func loadCachedRepoPatternCards(ctx context.Context, list func(context.Context) 
 	return loaded.([]PatternCard), nil
 }
 
-func patternQuestCacheToken() uint64 {
-	patternQuestCacheMu.Lock()
-	defer patternQuestCacheMu.Unlock()
-	return patternQuestVersion
+func (c *contentCache) patternQuestCacheToken() uint64 {
+	if c == nil {
+		return 0
+	}
+	c.patternQuestMu.Lock()
+	defer c.patternQuestMu.Unlock()
+	return c.patternQuestVer
 }
 
-func cachedPublicPatternQuests() ([]ContentPatternQuest, bool) {
-	snap := patternQuestsCache.Load()
+func (c *contentCache) cachedPublicPatternQuests() ([]ContentPatternQuest, bool) {
+	if c == nil {
+		return nil, false
+	}
+	snap := c.patternQuests.Load()
 	if snap == nil {
 		return nil, false
 	}
@@ -126,26 +117,43 @@ func cachedPublicPatternQuests() ([]ContentPatternQuest, bool) {
 	return clonePatternQuests(snap.quests), true
 }
 
-func storePublicPatternQuests(quests []ContentPatternQuest, token uint64) {
-	cp := clonePatternQuests(quests)
-	patternQuestCacheMu.Lock()
-	defer patternQuestCacheMu.Unlock()
-	if patternQuestVersion != token {
+func (c *contentCache) storePublicPatternQuests(quests []ContentPatternQuest, token uint64) {
+	if c == nil {
 		return
 	}
-	patternQuestsCache.Store(&patternQuestsSnapshot{
+	cp := clonePatternQuests(quests)
+	c.patternQuestMu.Lock()
+	defer c.patternQuestMu.Unlock()
+	if c.patternQuestVer != token {
+		return
+	}
+	c.patternQuests.Store(&patternQuestsSnapshot{
 		quests:   cp,
 		cachedAt: time.Now(),
 	})
 }
 
-func loadPublicPatternQuests(ctx context.Context, list func(context.Context) ([]ContentPatternQuest, error)) ([]ContentPatternQuest, error) {
-	if cached, ok := cachedPublicPatternQuests(); ok {
+func (c *contentCache) loadPublicPatternQuests(ctx context.Context, list func(context.Context) ([]ContentPatternQuest, error)) ([]ContentPatternQuest, error) {
+	if c == nil {
+		quests, err := list(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if quests == nil {
+			quests = []ContentPatternQuest{}
+		}
+		for i := range quests {
+			quests[i].PassPct = 100
+			quests[i].ContentVersion = checkpointServedVersion(quests[i].ContentVersion, "pattern")
+		}
+		return quests, nil
+	}
+	if cached, ok := c.cachedPublicPatternQuests(); ok {
 		return cached, nil
 	}
-	token := patternQuestCacheToken()
-	loaded, err := joinPublicLoad(ctx, &patternQuestLoadGroup, strconv.FormatUint(token, 10), func(ctx context.Context) (any, error) {
-		if cached, ok := cachedPublicPatternQuests(); ok {
+	token := c.patternQuestCacheToken()
+	loaded, err := joinPublicLoad(ctx, &c.patternQuestLoads, strconv.FormatUint(token, 10), func(ctx context.Context) (any, error) {
+		if cached, ok := c.cachedPublicPatternQuests(); ok {
 			return cached, nil
 		}
 		quests, err := list(ctx)
@@ -159,7 +167,7 @@ func loadPublicPatternQuests(ctx context.Context, list func(context.Context) ([]
 			quests[i].PassPct = 100
 			quests[i].ContentVersion = checkpointServedVersion(quests[i].ContentVersion, "pattern")
 		}
-		storePublicPatternQuests(quests, token)
+		c.storePublicPatternQuests(quests, token)
 		return clonePatternQuests(quests), nil
 	})
 	if err != nil {
@@ -168,8 +176,18 @@ func loadPublicPatternQuests(ctx context.Context, list func(context.Context) ([]
 	return loaded.([]ContentPatternQuest), nil
 }
 
-func loadPublicPatternCards(ctx context.Context, list func(context.Context) ([]PatternCard, error)) ([]PatternCard, error) {
-	loaded, err := joinPublicLoad(ctx, &patternCardLoadGroup, "public", func(ctx context.Context) (any, error) {
+func (c *contentCache) loadPublicPatternCards(ctx context.Context, list func(context.Context) ([]PatternCard, error)) ([]PatternCard, error) {
+	if c == nil {
+		cards, err := list(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if cards == nil {
+			return []PatternCard{}, nil
+		}
+		return cards, nil
+	}
+	loaded, err := joinPublicLoad(ctx, &c.patternCardLoads, "public", func(ctx context.Context) (any, error) {
 		cards, err := list(ctx)
 		if err != nil {
 			return nil, err

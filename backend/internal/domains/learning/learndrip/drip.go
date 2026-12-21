@@ -5,12 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -123,27 +122,11 @@ func (w *Worker) limit() int {
 }
 
 func envDurationHours(name string, fallback time.Duration) time.Duration {
-	raw := strings.TrimSpace(os.Getenv(name))
-	if raw == "" {
-		return fallback
-	}
-	hours, err := strconv.Atoi(raw)
-	if err != nil || hours < 0 || hours > 24*30 {
-		return fallback
-	}
-	return time.Duration(hours) * time.Hour
+	return config.DurationHours(name, fallback)
 }
 
 func envFlag(name string, fallback bool) bool {
-	raw := strings.ToLower(strings.TrimSpace(os.Getenv(name)))
-	switch raw {
-	case "1", "true", "yes", "on":
-		return true
-	case "0", "false", "no", "off":
-		return false
-	default:
-		return fallback
-	}
+	return config.Bool(name, fallback)
 }
 
 // NewWorker returns nil when mail or the pool is missing, or when the
@@ -168,7 +151,7 @@ func NewWorker(pool *pgxpool.Pool, mail Mailer) *Worker {
 		enabled:       true,
 		// Same variable the reminder digest and the OAuth callbacks resolve the
 		// API origin from.
-		unsubscribeBase: strings.TrimSpace(os.Getenv("API_PUBLIC_URL")),
+		unsubscribeBase: config.LoadOrigins().APIPublicURL,
 	}
 }
 

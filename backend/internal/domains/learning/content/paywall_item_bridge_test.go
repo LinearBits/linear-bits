@@ -71,8 +71,6 @@ func bridgeEngine() *entitlement.Engine {
 
 func bridgeHandler(t *testing.T, auth stubAuth) *Handler {
 	t.Helper()
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{courses: bridgeCourses()}, auth)
 	h.SetEntitlementEngine(bridgeEngine())
 	h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
@@ -205,8 +203,6 @@ func TestItemsLockedForProfileCompletesProbesFromTheCatalog(t *testing.T) {
 // "locked", not "nothing to charge".
 func TestItemsLockedForProfileFailsClosedWhenTheProblemCannotBeNamed(t *testing.T) {
 	ctx := context.Background()
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := &Handler{}
 	h.SetEntitlementEngine(bridgeEngine())
 	got := h.ItemsLockedForProfile(ctx, freeSetFree.profile, map[string]string{

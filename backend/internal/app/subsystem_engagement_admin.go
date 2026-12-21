@@ -68,7 +68,10 @@ func openEngagementAndAdmin(
 	mailSvc *mail.Service,
 	adminOpts ...admin.HandlerOption,
 ) *engagementAdminBundle {
-	adminOpts = append([]admin.HandlerOption{admin.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx)}, adminOpts...)
+	adminOpts = append([]admin.HandlerOption{
+		admin.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx),
+		admin.WithFeatureFlagService(flagService),
+	}, adminOpts...)
 	platformHandler := admin.NewHandler(db, profileRepo, billingRepo, jobsHub.CreditsLedger(), authSvc, adminOpts...)
 	telemetry.SetDBSink(platformHandler.RecordDomainTelemetryLog)
 	telemetry.SetStructuredLoggingCheck(func(ctx context.Context) bool {

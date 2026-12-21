@@ -10,13 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
@@ -274,6 +274,7 @@ func referralVisitorHash(salt []byte, ip, userAgent string, at time.Time) string
 // derived from, in order. There is no dedicated hashing secret in this
 // service; these are ours (not a provider's), and a derived key never reveals
 // the secret it came from. Provider client secrets are deliberately absent.
+// referralVisitSaltSources is retained for documentation/tests; config owns the lookup order.
 var referralVisitSaltSources = []string{
 	"OAUTH_STATE_SECRET",
 	"RUNNER_SESSION_SECRET",
@@ -290,7 +291,11 @@ var (
 // still private, they just stop deduplicating across restarts and replicas.
 func referralVisitSalt() []byte {
 	referralVisitSaltOnce.Do(func() {
-		referralVisitSaltKey = deriveReferralVisitSalt(os.Getenv)
+		if secret := config.ReferralVisitSaltSecret(); secret != "" {
+			mac := hmac.New(sha256.New, []byte(secret))
+			mac.Write([]byte("linearbits/referral-visit/v1"))
+			referralVisitSaltKey = mac.Sum(nil)
+		}
 		if referralVisitSaltKey == nil {
 			buf := make([]byte, 32)
 			if _, err := rand.Read(buf); err != nil {

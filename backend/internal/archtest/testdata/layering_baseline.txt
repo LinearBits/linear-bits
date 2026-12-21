@@ -32,7 +32,7 @@ handler-sql internal/domains/admin/admin/platform_reports.go 8
 handler-sql internal/domains/admin/admin/referrals.go 10
 handler-sql internal/domains/admin/admin/resources_handler.go 5
 handler-sql internal/domains/admin/admin/resources_handler_mutations.go 7
-handler-sql internal/domains/admin/admin/revenue_ledgers.go 12
+handler-sql internal/domains/admin/admin/revenue_ledgers.go 9
 handler-sql internal/domains/admin/admin/search.go 1
 handler-sql internal/domains/admin/admin/system_ops.go 8
 handler-sql internal/domains/admin/admin/system_ops_jobs_alerts.go 10
@@ -129,7 +129,7 @@ nil-db-fallback internal/domains/admin/admin/referrals.go 3
 nil-db-fallback internal/domains/admin/admin/repository.go 1
 nil-db-fallback internal/domains/admin/admin/repository_site_config.go 1
 nil-db-fallback internal/domains/admin/admin/resource_export_audit.go 1
-nil-db-fallback internal/domains/admin/admin/revenue_ledgers.go 5
+nil-db-fallback internal/domains/admin/admin/revenue_ledgers.go 1
 nil-db-fallback internal/domains/admin/admin/run_quota_metrics.go 1
 nil-db-fallback internal/domains/admin/admin/search.go 1
 nil-db-fallback internal/domains/admin/admin/system_ops.go 1
@@ -211,12 +211,8 @@ nil-db-fallback internal/domains/learning/prep/repository.go 1
 nil-db-fallback internal/domains/learning/reminders/reviewdigest_repository.go 3
 package-state internal/app/module.go 1
 package-state internal/domains/admin/admin/referral_program.go 1
-package-state internal/domains/admin/youtubestudio/youtube_studio_store.go 1
 package-state internal/domains/commerce/billing/plan_catalog.go 1
 package-state internal/domains/learning/content/browse.go 1
-package-state internal/domains/learning/content/catalog_cache.go 3
-package-state internal/domains/learning/content/patterns_cache.go 4
-package-state internal/domains/learning/content/repository_browse.go 2
 package-state internal/domains/learning/content/scribble_specs.go 1
 package-state internal/domains/learning/learning/ai_cache.go 1
 package-state internal/domains/learning/learning/depth_rooms_api.go 1
@@ -358,7 +354,7 @@ untyped-json internal/domains/admin/admin/referrals.go 1
 untyped-json internal/domains/admin/admin/resource_export_audit.go 1
 untyped-json internal/domains/admin/admin/resources_handler.go 3
 untyped-json internal/domains/admin/admin/resources_handler_mutations.go 3
-untyped-json internal/domains/admin/admin/revenue_ledgers.go 5
+untyped-json internal/domains/admin/admin/revenue_ledgers.go 4
 untyped-json internal/domains/admin/admin/search.go 2
 untyped-json internal/domains/admin/admin/system_ops.go 1
 untyped-json internal/domains/admin/admin/system_ops_jobs_alerts.go 3

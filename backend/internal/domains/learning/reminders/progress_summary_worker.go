@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -32,7 +32,7 @@ const (
 )
 
 func NewProgressSummaryWorker(pool *pgxpool.Pool, baseURL string) *ProgressSummaryWorker {
-	endpoint, err := url.Parse(strings.TrimSpace(os.Getenv("API_PUBLIC_URL")))
+	endpoint, err := url.Parse(config.LoadOrigins().APIPublicURL)
 	if pool == nil || err != nil || endpoint.Scheme != "https" || endpoint.Host == "" {
 		return nil
 	}

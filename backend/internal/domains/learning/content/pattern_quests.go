@@ -8,7 +8,7 @@ import (
 )
 
 func (h *Handler) handleListPatternQuests(w http.ResponseWriter, r *http.Request) {
-	quests, err := loadPublicPatternQuests(r.Context(), func(ctx context.Context) ([]ContentPatternQuest, error) {
+	quests, err := h.cache.loadPublicPatternQuests(r.Context(), func(ctx context.Context) ([]ContentPatternQuest, error) {
 		if h.repo == nil {
 			return nil, errContentStoreUnavailable
 		}

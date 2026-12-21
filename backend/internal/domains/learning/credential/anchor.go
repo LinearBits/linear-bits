@@ -7,11 +7,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"os"
-	"strconv"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -23,15 +22,12 @@ const chainSubmitTimeout = 30 * time.Second
 
 // AnchoringEnabled reports whether the anchoring worker should run (opt-in).
 func AnchoringEnabled() bool {
-	v := strings.TrimSpace(os.Getenv("CREDENTIAL_ANCHORING_ENABLED"))
+	v := config.String("CREDENTIAL_ANCHORING_ENABLED")
 	return v == "1" || strings.EqualFold(v, "true")
 }
 
 func envInt64(name string, def int64) int64 {
-	if v, err := strconv.ParseInt(strings.TrimSpace(os.Getenv(name)), 10, 64); err == nil && v > 0 {
-		return v
-	}
-	return def
+	return config.PositiveInt64(name, def)
 }
 
 // NewAnchorWorkerFromEnv builds the worker from CREDENTIAL_ANCHOR_* env vars.

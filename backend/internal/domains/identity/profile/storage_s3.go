@@ -14,7 +14,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"sort"
 	"strconv"
@@ -22,6 +21,8 @@ import (
 	"sync"
 	"time"
 	"unicode"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 
 	"github.com/LinearBits/linear-bits/shared/netguard"
 )
@@ -46,30 +47,17 @@ var (
 )
 
 func allowInsecureStorageEndpoints() bool {
-	if storageProductionRuntime() {
-		return false
-	}
-	value := strings.ToLower(strings.TrimSpace(os.Getenv("STORAGE_ALLOW_INSECURE_S3")))
-	return value == "1" || value == "true"
+	flags := config.LoadStorageS3Flags()
+	return !flags.Production && flags.AllowInsecure
 }
 
 func allowPrivateStorageEndpoints() bool {
-	if storageProductionRuntime() {
-		return false
-	}
-	value := strings.ToLower(strings.TrimSpace(os.Getenv("STORAGE_ALLOW_PRIVATE_S3")))
-	return value == "1" || value == "true"
+	flags := config.LoadStorageS3Flags()
+	return !flags.Production && flags.AllowPrivate
 }
 
 func storageProductionRuntime() bool {
-	// Match sharedconfig.IsProduction — "prod" and "production" both arm SSRF guards.
-	for _, name := range []string{"APP_ENV", "GO_ENV", "ENVIRONMENT"} {
-		v := strings.TrimSpace(os.Getenv(name))
-		if strings.EqualFold(v, "production") || strings.EqualFold(v, "prod") {
-			return true
-		}
-	}
-	return strings.TrimSpace(os.Getenv("RAILWAY_ENVIRONMENT_ID")) != ""
+	return config.IsProduction()
 }
 
 func normalizeS3StorageConfig(input s3StorageConfig) (s3StorageConfig, error) {

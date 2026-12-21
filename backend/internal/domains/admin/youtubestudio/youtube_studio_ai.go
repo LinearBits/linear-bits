@@ -6,13 +6,13 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"os"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -104,8 +104,9 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 	inlineModel string,
 ) (*resumeopenai.Client, YouTubeStudioAIStatusResponse) {
 	models := []string{"gpt-4o", "gpt-4o-mini", "o3-mini"}
-	envKey := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
-	envModel := strings.TrimSpace(os.Getenv("OPENAI_MODEL"))
+	openaiEnv := config.LoadOpenAIEnv()
+	envKey := openaiEnv.APIKey
+	envModel := openaiEnv.Model
 	if envModel == "" {
 		envModel = "gpt-4o"
 	}

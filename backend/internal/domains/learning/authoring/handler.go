@@ -81,7 +81,7 @@ type Handler struct {
 // development tool, so a hosted process refuses it even if the variable leaks
 // into its environment.
 func Enabled() bool {
-	return os.Getenv("AUTHORING_ENABLED") == "true" && !config.IsProduction()
+	return config.String("AUTHORING_ENABLED") == "true" && !config.IsProduction()
 }
 
 // Register mounts authoring routes. Callers must only do this when Enabled is true.
@@ -97,7 +97,7 @@ func Register(mux httproute.Router, auth ProfileLookup) {
 }
 
 func defaultRepo() string {
-	if root := strings.TrimSpace(os.Getenv("AUTHORING_REPO_ROOT")); root != "" {
+	if root := config.String("AUTHORING_REPO_ROOT"); root != "" {
 		return root
 	}
 	if info, err := os.Stat(filepath.Join("..", "packages", "anim-animations")); err == nil && info.IsDir() {

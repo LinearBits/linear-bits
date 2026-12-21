@@ -62,7 +62,6 @@ values ($1, $2, $3, 'problem', 'Item', now())`, item, course, problem); err != n
 		t.Fatal(err)
 	}
 	repo := NewRepository(database.NewDB(pool))
-	t.Cleanup(invalidateCatalogCache)
 	archived := func(table, id string) bool {
 		t.Helper()
 		var at *time.Time
@@ -165,7 +164,6 @@ func TestUnarchiveCourseAndTopicRestoreWhatTheArchiveCascaded(t *testing.T) {
 		}
 	}
 	repo := NewRepository(database.NewDB(pool))
-	t.Cleanup(invalidateCatalogCache)
 	archived := func(table, id string) bool {
 		t.Helper()
 		var at *time.Time

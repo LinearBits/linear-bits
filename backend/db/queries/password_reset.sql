@@ -30,4 +30,5 @@ where token_hash = sqlc.arg(token_hash);
 update public.password_reset_tokens
 set used_at = now()
 where id = sqlc.arg(id)::uuid
-  and used_at is null;
+  and used_at is null
+  and expires_at > now();

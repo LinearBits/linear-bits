@@ -253,8 +253,6 @@ func TestCheckpointContentVersionNamesTheChoiceIDScheme(t *testing.T) {
 // Clients that list Pattern Quests and then open one must see one version for
 // it, so the list carries the same id-scheme marker as the checkpoint itself.
 func TestPatternQuestListServesTheCheckpointContentVersion(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	item := choiceIDsItem("graphs-pattern-quest", "2.0.0", choiceIDsQuizBody)
 	var listed []ContentPatternQuest
 	if err := json.Unmarshal(getPublic(t, copyOfItem(item), "/api/content/pattern-quests"), &listed); err != nil {

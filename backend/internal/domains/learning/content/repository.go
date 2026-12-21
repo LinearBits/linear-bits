@@ -196,7 +196,7 @@ func (r *Repository) loadProblemRow(ctx context.Context, problemID string, admin
 
 // UpsertCourse backs the create endpoint only: it refuses an id that exists.
 func (r *Repository) UpsertCourse(ctx context.Context, in CourseInput) (*ContentCourse, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.beginCreateTx(ctx)
 	if err != nil {
 		return nil, err
@@ -228,7 +228,7 @@ func (r *Repository) UpsertCourse(ctx context.Context, in CourseInput) (*Content
 }
 
 func (r *Repository) UpdateCourse(ctx context.Context, id string, in CourseInput) (*ContentCourse, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -268,7 +268,7 @@ func (r *Repository) UpdateCourse(ctx context.Context, id string, in CourseInput
 
 // UpsertTopic backs the create endpoint only: it refuses an id that exists.
 func (r *Repository) UpsertTopic(ctx context.Context, in TopicInput) (*ContentTopic, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.beginCreateTx(ctx)
 	if err != nil {
 		return nil, err
@@ -318,7 +318,7 @@ func (r *Repository) UpsertItem(ctx context.Context, in ItemInput) (*ContentItem
 	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
-	invalidateCatalogCache()
+	r.cache.invalidateCatalog()
 	return itemFromUpsertRow(row), nil
 }
 
@@ -359,6 +359,6 @@ func (r *Repository) CreateItemWithProblem(ctx context.Context, in ItemInput) (*
 	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
-	invalidateCatalogCache()
+	r.cache.invalidateCatalog()
 	return itemFromUpsertRow(row), nil
 }

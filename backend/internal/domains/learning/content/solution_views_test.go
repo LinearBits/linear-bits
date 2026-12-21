@@ -51,8 +51,6 @@ func fetchProblemSolutions(t *testing.T, h *Handler, path string) ProblemSolutio
 
 func solutionsHandler(t *testing.T, viewer *identitykit.Profile, views SolutionViewRecorder) *Handler {
 	t.Helper()
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	stub := &stubStore{
 		courses: positionalTestCourses(),
 		problem: &ContentProblem{ID: "two-sum", Title: "Two Sum", Solutions: []ContentSolution{

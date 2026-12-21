@@ -12,7 +12,7 @@ import (
 )
 
 func (r *Repository) UpdateItem(ctx context.Context, id string, in ItemInput) (*ContentItem, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -85,7 +85,7 @@ where id = $2 and difficulty is distinct from $1`, *in.Difficulty, row.ProblemID
 // ---- Problems ----
 
 func (r *Repository) UpsertProblem(ctx context.Context, in ProblemInput) (*ContentProblem, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	var extra any
 	if len(in.Extra) > 0 {
 		extra = []byte(in.Extra)
@@ -136,7 +136,7 @@ func (r *Repository) UpsertProblem(ctx context.Context, in ProblemInput) (*Conte
 }
 
 func (r *Repository) UpdateProblem(ctx context.Context, id string, in ProblemInput) (*ContentProblem, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	var extra []byte
 	if len(in.Extra) > 0 {
 		extra = []byte(in.Extra)
@@ -301,7 +301,7 @@ func replaceProblemAnimations(ctx context.Context, q *postgres.Queries, problemI
 
 // UpsertQuestion backs the create endpoint only: it refuses an id that exists.
 func (r *Repository) UpsertQuestion(ctx context.Context, in QuestionInput) (*ContentQuestion, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.beginCreateTx(ctx)
 	if err != nil {
 		return nil, err
@@ -345,7 +345,7 @@ func (r *Repository) UpsertQuestion(ctx context.Context, in QuestionInput) (*Con
 }
 
 func (r *Repository) UpdateQuestion(ctx context.Context, id string, in QuestionInput) (*ContentQuestion, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err

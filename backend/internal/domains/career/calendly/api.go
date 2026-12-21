@@ -4,8 +4,9 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"os"
 	"strings"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
@@ -121,11 +122,11 @@ func NewHandler(repo Store, auth identitykit.Authenticator, profiles ProfileLook
 		// PUBLIC_APP_URL, then fall back to the canonical app base
 		// (APP_BASE_URL / APP_URL) so links resolve to the mapped custom domain
 		// instead of being emitted as bare "/manage/..." paths.
-		publicBaseURL: strings.TrimRight(firstNonEmpty(
-			os.Getenv("PUBLIC_APP_URL"),
-			os.Getenv("APP_PUBLIC_URL"),
-			os.Getenv("APP_BASE_URL"),
-			os.Getenv("APP_URL"),
+		publicBaseURL: strings.TrimRight(config.FirstString(
+			"PUBLIC_APP_URL",
+			"APP_PUBLIC_URL",
+			"APP_BASE_URL",
+			"APP_URL",
 		), "/"),
 	}
 }

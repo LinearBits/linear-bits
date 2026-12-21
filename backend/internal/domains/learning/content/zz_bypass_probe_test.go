@@ -116,8 +116,6 @@ func TestHardLockedProblemHintFailsClosed(t *testing.T) {
 func TestForgedItemIDCannotBypassPositionalGate(t *testing.T) {
 	newHandler := func(t *testing.T) *Handler {
 		t.Helper()
-		t.Cleanup(invalidateCatalogCache)
-		invalidateCatalogCache()
 		h := NewHandler(&stubStore{
 			courses:       positionalTestCourses(),
 			problem:       premiumProblemForTest(),
@@ -195,8 +193,6 @@ func TestMultiPlacementFreeSlotKeepsProblemFree(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
 	for _, query := range []string{"", "?itemId=a0", "?itemId=b5"} {
 		t.Run("query="+query, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			problem := premiumProblemForTest()
 			problem.ID = "multi"
 			h := NewHandler(&stubStore{
@@ -223,8 +219,6 @@ func TestMultiPlacementFreeSlotKeepsProblemFree(t *testing.T) {
 // while single-placement cards past the allotment stay positionally locked.
 func TestMultiPlacementCatalogCardMatchesProblemGet(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{courses: multiPlacementCourses()}, stubAuth{})
 	h.SetEntitlementEngine(premiumMemoryEngine(nil))
 
@@ -251,8 +245,6 @@ func TestMultiPlacementCatalogCardMatchesProblemGet(t *testing.T) {
 // An explicit billing.paywalls row on any placement carries authored intent:
 // its lock wins even when another placement sits in a free positional slot.
 func TestExplicitRowLockWinsOverFreeRankPlacement(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{
 		courses:       positionalTestCourses(),
 		problem:       premiumProblemForTest(),

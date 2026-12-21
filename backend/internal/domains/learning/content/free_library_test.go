@@ -40,8 +40,6 @@ func freeLibraryEngine() *entitlement.Engine {
 // paywall locks: every id it keeps opens for an anonymous visitor, and every
 // kind of wall (plan, offer, legacy item row, Pro course) drops its id.
 func TestFreeLibraryItemIDsListsOnlyProblemsOpenToGuests(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{courses: freeLibraryCourses()}, stubAuth{})
 	h.SetEntitlementEngine(freeLibraryEngine())
 	curated := []string{
@@ -74,8 +72,6 @@ func TestFreeLibraryItemIDsListsOnlyProblemsOpenToGuests(t *testing.T) {
 }
 
 func TestFreeLibraryItemIDsReportsUnreadableSources(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	noEngine := NewHandler(&stubStore{courses: freeLibraryCourses()}, stubAuth{})
 	if _, ok := noEngine.FreeLibraryItemIDs(t.Context(), []string{"free-a"}); ok {
 		t.Fatal("no paywall registry must not read as an all-free list")

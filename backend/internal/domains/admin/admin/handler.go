@@ -184,7 +184,7 @@ func NewHandler(db *database.DB, profiles ProfileStore, billingRepo BillingStore
 	h := &Handler{db: db, profiles: profiles, billing: billingRepo, credits: credits, auth: auth}
 	applyHandlerOptions(h, opts)
 	if db != nil {
-		h.flags = featureflags.NewService(db.Pool())
+		h.ensureDefaultFlags(db)
 		h.telemetryLogs = newTelemetryLogWriter(telemetryLogQueueSize, h.insertTelemetryLogs, h.pruneTelemetryLogs)
 	}
 	return h

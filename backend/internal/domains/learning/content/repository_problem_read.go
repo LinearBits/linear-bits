@@ -337,7 +337,7 @@ func uniqueProblemQuizPrompts(questions []ContentQuestion) []ContentQuestion {
 }
 
 func (r *Repository) ArchiveProblem(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err
@@ -366,7 +366,7 @@ func (r *Repository) ArchiveProblem(ctx context.Context, id string) (bool, error
 // archived with it (same transaction, same archived_at); a question archived
 // on its own stays archived.
 func (r *Repository) UnarchiveProblem(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	var restored int
 	err := r.db.Pool().QueryRow(ctx, `
 with archived as (
@@ -386,25 +386,25 @@ select count(*)::int from restored`, id).Scan(&restored)
 }
 
 func (r *Repository) DeleteProblem(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	n, err := r.db.Q.DeleteProblem(ctx, id)
 	return n > 0, err
 }
 
 func (r *Repository) ArchiveQuestion(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	n, err := r.db.Q.ArchiveQuizQuestion(ctx, id)
 	return n > 0, err
 }
 
 func (r *Repository) UnarchiveQuestion(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	n, err := r.db.Q.UnarchiveQuizQuestion(ctx, id)
 	return n > 0, err
 }
 
 func (r *Repository) DeleteQuestion(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	n, err := r.db.Q.DeleteQuizQuestion(ctx, id)
 	return n > 0, err
 }

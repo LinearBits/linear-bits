@@ -13,8 +13,6 @@ import (
 // be read: the problem page, the batch probe and the signed-in hold all fail
 // closed for a viewer without Pro, and a Pro member still opens it.
 func TestProCourseFailsClosedWhenTheCatalogIsUnreadable(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	engine := entitlement.NewMemoryEngine(
 		[]entitlement.Paywall{{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true}},
 		[]entitlement.GrantRule{{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent}},
@@ -130,8 +128,6 @@ func TestExtraSolutionsStripForUnentitledViewers(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			// Placement p1 is free-rank, so every signed-in plan can open it;
 			// alternate-method stripping is independent of item lock state.
 			h := NewHandler(&storeWithSolutionViews{
@@ -188,8 +184,6 @@ func TestFreeLearningOpensAuthoredLanguagesAndAlternatesByDefault(t *testing.T) 
 		}}, want: 5},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			h := NewHandler(&storeWithSolutionViews{
 				stubStore: &stubStore{
 					courses: positionalTestCourses(),
@@ -222,8 +216,6 @@ func TestFreeLearningOpensAuthoredLanguagesAndAlternatesByDefault(t *testing.T) 
 }
 
 func TestFreeSolutionLanguagesFollowSiteConfig(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{
 		courses: positionalTestCourses(),
 		problem: &ContentProblem{ID: "two-sum", Solutions: []ContentSolution{
@@ -284,8 +276,6 @@ func TestProCourseServesReadPreviewLikeAProProblem(t *testing.T) {
 		}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			courses := positionalTestCourses()
 			for i := range courses[0].Topics[0].Items {
 				if item := &courses[0].Topics[0].Items[i]; item.ID == tc.placement {
@@ -328,8 +318,6 @@ func TestProCourseServesReadPreviewLikeAProProblem(t *testing.T) {
 // free-course card, its access tier, the item batch probe (memory rooms, plans)
 // and the problem page all agree for a Free member.
 func TestProCourseDecidesPerProblemAcrossPlacements(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	courses := []ContentCourse{
 		{ID: "open-course", Topics: []ContentTopic{{ID: "t1", Items: []ContentItem{
 			{ID: "in-open", CourseID: "open-course", TopicID: "t1", Kind: problemItemKind, ProblemID: ptr("two-sum"), Title: "Two Sum"},
@@ -372,8 +360,6 @@ func TestProCourseDecidesPerProblemAcrossPlacements(t *testing.T) {
 // problem on the page; the batch probe the write paths use must agree, or
 // progress on a problem the member paid for is refused.
 func TestProCourseProblemGrantOpensTheBatchProbe(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	courses := []ContentCourse{
 		{ID: "pro-course", Topics: []ContentTopic{{ID: "t1", Items: []ContentItem{
 			{ID: "in-pro", CourseID: "pro-course", TopicID: "t1", Kind: problemItemKind, ProblemID: ptr("two-sum"), Title: "Two Sum"},

@@ -73,3 +73,6 @@ func Enabled(name string) bool { return sharedconfig.Enabled(name) }
 
 // processEnv is the process environment as a Lookup.
 func processEnv(name string) string { return os.Getenv(name) }
+
+// processLookup is os.LookupEnv for section loaders in this package.
+func processLookup(name string) (string, bool) { return os.LookupEnv(name) }

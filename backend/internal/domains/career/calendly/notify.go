@@ -7,9 +7,10 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/safe"
@@ -82,9 +83,10 @@ func NewNotifierFromEnv(mailSvc *mail.Service) Notifier {
 		channels = append(channels, &emailNotifier{mail: mailSvc})
 		slog.Info("calendly: email notifications enabled")
 	}
-	sid := strings.TrimSpace(os.Getenv("TWILIO_ACCOUNT_SID"))
-	tok := strings.TrimSpace(os.Getenv("TWILIO_AUTH_TOKEN"))
-	fromNum := firstNonEmpty(os.Getenv("CALENDLY_FROM_SMS"), os.Getenv("TWILIO_FROM_NUMBER"))
+	tw := config.LoadTwilio()
+	sid := tw.AccountSID
+	tok := tw.AuthToken
+	fromNum := firstNonEmpty(tw.CalendlyFrom, tw.FromNumber)
 	if sid != "" && tok != "" && fromNum != "" {
 		channels = append(channels, &smsNotifier{sid: sid, token: tok, from: fromNum, client: sharedHTTPClient})
 		slog.Info("calendly: SMS notifications enabled (Twilio)")
