@@ -166,6 +166,9 @@ func (h platformMCP) connectorSearchAndFetchTools(ctx context.Context, p *jobcon
 					if item.Kind == "article" && !on(featureflags.Articles) {
 						return nil, nil
 					}
+					if docKind == "problem" && item.ProblemID != nil && strings.TrimSpace(*item.ProblemID) != "" {
+						return nil, nil
+					}
 					if !mcpSignedInProfile(idProfile) || (h.contentGate != nil && h.contentGate.ItemLockedForProfile(ctx, idProfile, item)) {
 						return nil, mcp.UserError("This lesson requires an active plan upgrade.")
 					}
@@ -204,8 +207,15 @@ func (h platformMCP) connectorSearchAndFetchTools(ctx context.Context, p *jobcon
 						}
 					}
 					prob, err := h.content.ContentProblemByIDWithSecrets(ctx, pid, false)
-					if err != nil || prob == nil || prob.Archived {
+					if err != nil {
 						return nil, err
+					}
+					if prob == nil {
+						// Global search labels non-lesson catalog items as problems, even when they have no problem row.
+						return fetchLesson(id, "problem")
+					}
+					if prob.Archived {
+						return nil, nil
 					}
 					if !mcpSignedInProfile(idProfile) || (h.contentGate != nil && h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
 						return nil, mcp.UserError("This problem requires an active plan upgrade.")
