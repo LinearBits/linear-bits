@@ -41,7 +41,7 @@ export function HeaderQuickButton({ action }: { action: HeaderQuickAction }) {
   };
   if (!href) {
     return (
-      <button type="button" onClick={onSelect} {...shared}>
+      <button type="button" tabIndex={0} onClick={onSelect} {...shared}>
         {content}
       </button>
     );

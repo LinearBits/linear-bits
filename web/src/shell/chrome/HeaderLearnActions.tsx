@@ -1,4 +1,4 @@
-import { Dices, History, Repeat2 } from 'lucide-react';
+import { DicesIcon, HistoryIcon, Repeat2Icon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { NavItem } from '@/lib/chrome/navTypes';
 import { useNavRegistry } from '@/shell/navRegistryContext';
@@ -56,7 +56,7 @@ export function HeaderLearnActions() {
       label: 'Resume',
       detail: resume.item.title,
       description: `Resume ${resume.item.title}${resume.lock.ariaSuffix}`,
-      icon: History,
+      icon: HistoryIcon,
       rank: 'primary',
       onSelect: resume.open,
     });
@@ -67,7 +67,7 @@ export function HeaderLearnActions() {
       label: 'Review',
       count: dueCount,
       description: `Review ${dueCount} due ${dueCount === 1 ? 'card' : 'cards'}`,
-      icon: Repeat2,
+      icon: Repeat2Icon,
       rank: 'primary',
       onSelect: () => void startReview(),
     });
@@ -78,7 +78,7 @@ export function HeaderLearnActions() {
       id: 'surprise',
       label: 'Surprise me',
       description: 'Surprise me with an unsolved problem',
-      icon: Dices,
+      icon: DicesIcon,
       rank: 'primary',
       onSelect: surprise,
     });

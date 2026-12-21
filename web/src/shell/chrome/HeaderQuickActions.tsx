@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { FileText, LayoutGrid, Mic, Plus, Tag } from 'lucide-react';
+import { FileTextIcon, LayoutGridIcon, MicIcon, PlusIcon, TagIcon } from 'lucide-react';
 import { useJobsAccess } from '@/hooks/useJobsAccess';
 import type { ActiveProductMode } from '@/lib/navigation/productMode';
 import { useAppPathname } from '@/lib/navigation/useAppLocation';
@@ -17,23 +17,23 @@ const JOBS_LINKS: readonly QuickLink[] = [
   {
     id: 'track-job',
     label: 'Track a job',
-    icon: Plus,
+    icon: PlusIcon,
     href: '/jobs/pipeline?add=1',
     rank: 'primary',
   },
-  { id: 'resumes', label: 'Résumés', icon: FileText, href: '/jobs/resumes' },
+  { id: 'resumes', label: 'Résumés', icon: FileTextIcon, href: '/jobs/resumes' },
   {
     id: 'mock-interview',
     label: 'Mock interview',
-    icon: Mic,
+    icon: MicIcon,
     href: '/jobs/pipeline/interviews/mock',
   },
 ];
 
 /** Members get "New" and shortcuts from the ERP itself, which knows their permissions. */
 const ERP_GUEST_LINKS: readonly QuickLink[] = [
-  { id: 'erp-features', label: 'Features', icon: LayoutGrid, href: '/erp/features' },
-  { id: 'erp-pricing', label: 'Pricing', icon: Tag, href: '/erp/pricing' },
+  { id: 'erp-features', label: 'Features', icon: LayoutGridIcon, href: '/erp/features' },
+  { id: 'erp-pricing', label: 'Pricing', icon: TagIcon, href: '/erp/pricing' },
 ];
 
 function QuickLinks({ links }: { links: readonly QuickLink[] }) {
