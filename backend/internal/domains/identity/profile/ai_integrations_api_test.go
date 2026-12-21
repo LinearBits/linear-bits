@@ -154,7 +154,7 @@ func newIntegrationHandler(store *integrationStore) *Handler {
 		aiWriteAccess: func(context.Context, *identitykit.Profile, bool, bool) (int, string) {
 			return 0, ""
 		},
-		validateAIProvider: func(context.Context, string, string, string) error {
+		validateAIProvider: func(context.Context, string, string, string, string) error {
 			return nil
 		},
 	}
@@ -229,7 +229,7 @@ func TestAIProviderPutVerifiesBeforeReplacing(t *testing.T) {
 	store := &integrationStore{credentials: map[string]aikit.AIProviderCredential{}}
 	handler := newIntegrationHandler(store)
 	var verifiedProvider, verifiedKey, verifiedModel string
-	handler.validateAIProvider = func(_ context.Context, provider, key, model string) error {
+	handler.validateAIProvider = func(_ context.Context, provider, key, model, _ string) error {
 		verifiedProvider, verifiedKey, verifiedModel = provider, key, model
 		return nil
 	}
@@ -328,7 +328,7 @@ func TestRemovingActiveAIKeyDoesNotSelectAnotherSavedProvider(t *testing.T) {
 func TestAIProviderPutPreservesExistingCredentialWhenVerificationFails(t *testing.T) {
 	store := &integrationStore{credentials: map[string]aikit.AIProviderCredential{}}
 	handler := newIntegrationHandler(store)
-	handler.validateAIProvider = func(context.Context, string, string, string) error {
+	handler.validateAIProvider = func(context.Context, string, string, string, string) error {
 		return errors.New("provider rejected credentials")
 	}
 	response := serveIntegrationRequest(t, handler, http.MethodPut, "/api/profiles/me/integrations/ai/openai", `{"apiKey":"sk-1234567890123456","model":"gpt-4o"}`)
@@ -349,7 +349,7 @@ func TestAIProviderModelPatchUsesStoredCredentialForVerification(t *testing.T) {
 	}
 	handler := newIntegrationHandler(store)
 	var verifiedKey, verifiedModel string
-	handler.validateAIProvider = func(_ context.Context, _, key, model string) error {
+	handler.validateAIProvider = func(_ context.Context, _, key, model, _ string) error {
 		verifiedKey, verifiedModel = key, model
 		return nil
 	}
@@ -370,7 +370,7 @@ func TestAIProviderModelPatchRejectsAKeyReplacedDuringVerification(t *testing.T)
 		statuses: []aikit.AIProviderIntegrationStatus{{Provider: "openai", Configured: true, Model: "gpt-4o", Active: true}},
 	}
 	handler := newIntegrationHandler(store)
-	handler.validateAIProvider = func(_ context.Context, provider, key, model string) error {
+	handler.validateAIProvider = func(_ context.Context, provider, key, model, _ string) error {
 		if provider != "openai" || key != "sk-original-123456" || model != "gpt-4.1" {
 			t.Fatal("model validation used the wrong credential")
 		}
@@ -395,7 +395,7 @@ func TestVerifySavedAIProviderUsesStoredCredentialWithoutChangingIt(t *testing.T
 	}
 	handler := newIntegrationHandler(store)
 	var verifiedProvider, verifiedKey, verifiedModel string
-	handler.validateAIProvider = func(_ context.Context, provider, key, model string) error {
+	handler.validateAIProvider = func(_ context.Context, provider, key, model, _ string) error {
 		verifiedProvider, verifiedKey, verifiedModel = provider, key, model
 		return nil
 	}
@@ -415,7 +415,7 @@ func TestVerifySavedAIProviderUsesStoredCredentialWithoutChangingIt(t *testing.T
 		t.Fatalf("missing key status=%d want 409", response.Code)
 	}
 	store.credentials["gemini"] = aikit.AIProviderCredential{Provider: "gemini", APIKey: "test-saved-secret", Model: "gemini-test"}
-	handler.validateAIProvider = func(context.Context, string, string, string) error {
+	handler.validateAIProvider = func(context.Context, string, string, string, string) error {
 		return errors.New("provider rejected credentials")
 	}
 	if response := serveIntegrationRequest(t, handler, http.MethodPost, path, ""); response.Code != http.StatusUnprocessableEntity || strings.Contains(response.Body.String(), "test-saved-secret") {
@@ -437,7 +437,7 @@ func TestVerifySavedAIProviderRejectsAConnectionChangedDuringTheCheck(t *testing
 				"gemini": {Provider: "gemini", APIKey: "original-secret", Model: "gemini-test"},
 			}}
 			handler := newIntegrationHandler(store)
-			handler.validateAIProvider = func(_ context.Context, provider, key, model string) error {
+			handler.validateAIProvider = func(_ context.Context, provider, key, model, _ string) error {
 				if provider != "gemini" || key != "original-secret" || model != "gemini-test" {
 					t.Fatal("verification used the wrong connection")
 				}

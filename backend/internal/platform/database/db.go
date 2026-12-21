@@ -16,6 +16,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/sync/singleflight"
 )
 
 // Default pool sizing leaves headroom for the auth session sql.DB pool
@@ -101,6 +102,7 @@ type DB struct {
 	// bypass is the RLS bypass pool (RLS_BYPASS_DATABASE_URL); see BypassPool.
 	bypass       *pgxpool.Pool
 	bypassMu     sync.Mutex
+	bypassGroup  singleflight.Group
 	bypassProbed bool
 	selfBypass   bool
 }

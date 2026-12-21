@@ -205,6 +205,11 @@ func (r *CredentialStore) ConsumePasswordReset(ctx context.Context, tokenHash, p
 			return "", fmt.Errorf("revoke connected apps on password reset: %w", err)
 		}
 	}
+	if r.mcpTokenRevoker != nil {
+		if _, err := r.mcpTokenRevoker(ctx, tx, profileID); err != nil {
+			return "", fmt.Errorf("revoke MCP tokens on password reset: %w", err)
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return "", err
 	}

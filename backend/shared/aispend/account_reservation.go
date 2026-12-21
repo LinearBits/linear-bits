@@ -32,18 +32,27 @@ func (g *AccountGuard) ReserveSpend(ctx context.Context, account, model string, 
 		}
 		return nil, ErrSpendUnavailable
 	}
-	var once sync.Once
-	var result error
+	var mu sync.Mutex
+	var adjusted bool
 	return func(ctx context.Context, input, output int, known bool) error {
 		if !known {
 			return nil
 		}
-		once.Do(func() {
-			writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ledgerWriteTimeout)
-			defer cancel()
-			result = ledger.AdjustAccountDay(writeCtx, account, day, price.Cost(input, output)-reserved)
-		})
-		return result
+		mu.Lock()
+		defer mu.Unlock()
+		if adjusted {
+			return nil
+		}
+		writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ledgerWriteTimeout)
+		defer cancel()
+		err := ledger.AdjustAccountDay(writeCtx, account, day, price.Cost(input, output)-reserved)
+		if err != nil && writeCtx.Err() == nil {
+			err = ledger.AdjustAccountDay(writeCtx, account, day, price.Cost(input, output)-reserved)
+		}
+		if err == nil {
+			adjusted = true
+		}
+		return err
 	}, nil
 }
 

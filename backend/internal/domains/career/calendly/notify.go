@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
@@ -461,7 +462,7 @@ func (s *smsNotifier) Deliver(ctx context.Context, ev NotificationEvent) error {
 		slog.Warn("calendly sms send failed", "error", err)
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = safe.DrainAndClose(resp.Body, 0) }()
 	if resp.StatusCode >= 300 {
 		slog.Warn("calendly sms non-2xx", "status", resp.StatusCode)
 		if twilioRejected(resp.StatusCode) {

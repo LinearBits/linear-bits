@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -200,8 +201,13 @@ func (w *Worker) checkProbes(ctx context.Context) {
 	results := make([]result, len(w.probes))
 	var wg sync.WaitGroup
 	for i, url := range w.probes {
-		wg.Go(func() {
-			ok, detail := w.probe(ctx, url)
+		safe.GoWG(ctx, &wg, "opsalert.probe", func(probeCtx context.Context) {
+			defer func() {
+				if r := recover(); r != nil {
+					results[i] = result{ok: false, detail: fmt.Sprintf("probe panicked: %v", r)}
+				}
+			}()
+			ok, detail := w.probe(probeCtx, url)
 			results[i] = result{ok, detail}
 		})
 	}

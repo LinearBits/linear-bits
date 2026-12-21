@@ -3,6 +3,7 @@ package billing
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -108,10 +109,16 @@ func learnCatalogFeatures(features []string) []string {
 // StartCatalogRefresh loads the catalog immediately, then reloads it every few
 // minutes so admin edits to plan_catalog apply without a redeploy.
 func StartCatalogRefresh(ctx context.Context, db *database.DB) {
+	StartCatalogRefreshWG(ctx, db, nil)
+}
+
+// StartCatalogRefreshWG is StartCatalogRefresh tracked on wg so shutdown waits
+// for the refresh goroutine to exit before closing db.
+func StartCatalogRefreshWG(ctx context.Context, db *database.DB, wg *sync.WaitGroup) {
 	if err := LoadCatalog(ctx, db); err != nil {
 		slog.Warn("billing: load plan catalog failed", "error", err)
 	}
-	safe.Go(ctx, "billing.plan_catalog.refresh", func(ctx context.Context) {
+	run := func(ctx context.Context) {
 		t := time.NewTicker(2 * time.Minute)
 		defer t.Stop()
 		for {
@@ -124,5 +131,10 @@ func StartCatalogRefresh(ctx context.Context, db *database.DB) {
 				}
 			}
 		}
-	})
+	}
+	if wg != nil {
+		safe.GoWG(ctx, wg, "billing.plan_catalog.refresh", run)
+		return
+	}
+	safe.Go(ctx, "billing.plan_catalog.refresh", run)
 }

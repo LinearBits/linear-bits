@@ -135,12 +135,27 @@ func fetchCIMDClient(ctx context.Context, clientID string, httpClient *http.Clie
 var errCIMDRejected = errors.New("cimd metadata rejected")
 
 func (s *Service) resolveOAuthClient(ctx context.Context, clientID string) (*OAuthClient, error) {
+	return s.resolveOAuthClientMode(ctx, clientID, true)
+}
+
+// resolveExistingOAuthClient looks up an already-registered/cached OAuth client
+// without cold-fetching unknown CIMD URLs from unauthenticated token or
+// revocation endpoints. Legitimate CIMD clients are fetched and cached during
+// the signed-in authorize/consent flow.
+func (s *Service) resolveExistingOAuthClient(ctx context.Context, clientID string) (*OAuthClient, error) {
+	return s.resolveOAuthClientMode(ctx, clientID, false)
+}
+
+func (s *Service) resolveOAuthClientMode(ctx context.Context, clientID string, allowColdCIMD bool) (*OAuthClient, error) {
 	existing, err := s.store.GetOAuthClient(ctx, clientID)
 	if err != nil {
 		return nil, err
 	}
 	if !isCIMDClientID(clientID) {
 		return existing, nil
+	}
+	if existing == nil && !allowColdCIMD {
+		return nil, nil
 	}
 	if existing != nil && existing.RefreshedAt != nil && time.Since(*existing.RefreshedAt) < cimdRefreshTTL {
 		return existing, nil

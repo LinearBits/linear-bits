@@ -13,14 +13,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/singleflight"
 )
 
-const cacheTTL = 60 * time.Second
+const (
+	cacheTTL         = 60 * time.Second
+	degradedCacheTTL = 5 * time.Second
+)
 
 var (
 	ErrConflict   = errors.New("feature flag changed; reload and try again")
@@ -139,7 +141,8 @@ type Service struct {
 	generation   uint64
 	// reload collapses concurrent cache-miss reads. Keyed by generation so a
 	// caller that observed an Invalidate never joins a read that predates it.
-	reload singleflight.Group
+	reload   singleflight.Group
+	listenWG sync.WaitGroup
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
@@ -173,62 +176,6 @@ func (s *Service) Invalidate() {
 	s.cacheLoaded = time.Time{}
 	s.generation++
 	s.mu.Unlock()
-}
-
-func (s *Service) Start(ctx context.Context) {
-	if s == nil || s.pool == nil {
-		return
-	}
-	safe.Go(ctx, "featureflags.listen", s.listen)
-}
-
-func (s *Service) listen(ctx context.Context) {
-	backoff := 100 * time.Millisecond
-	for ctx.Err() == nil {
-		conn, err := s.pool.Acquire(ctx)
-		if err == nil {
-			// A LISTEN session is idle outside a transaction by design, so the
-			// pool-wide idle_session_timeout (database.applyPoolConfig) killed it
-			// every five minutes and dropped any notification sent in the gap.
-			_, err = conn.Exec(ctx, `set idle_session_timeout = 0`)
-		}
-		if err == nil {
-			_, err = conn.Exec(ctx, `listen feature_flags_changed`)
-		}
-		if err == nil {
-			backoff = 100 * time.Millisecond
-			// Drop anything cached across the disconnect window so missed NOTIFYs heal immediately.
-			s.Invalidate()
-			for ctx.Err() == nil {
-				if _, err = conn.Conn().WaitForNotification(ctx); err != nil {
-					break
-				}
-				s.Invalidate()
-			}
-		}
-		if conn != nil {
-			// Never hand the timeout-free session back to the pool.
-			closeCtx, cancel := context.WithTimeout(context.Background(), time.Second)
-			_ = conn.Hijack().Close(closeCtx)
-			cancel()
-		}
-		if ctx.Err() != nil {
-			return
-		}
-		timer := time.NewTimer(backoff)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return
-		case <-timer.C:
-		}
-		if backoff < 5*time.Second {
-			backoff *= 2
-			if backoff > 5*time.Second {
-				backoff = 5 * time.Second
-			}
-		}
-	}
 }
 
 func (s *Service) capabilitySnapshot() map[Key]bool {
@@ -278,7 +225,11 @@ func (s *Service) sharedSnapshot(ctx context.Context) Snapshot {
 	for attempt := 0; ; attempt++ {
 		s.mu.RLock()
 		last, generation := s.cache, s.generation
-		fresh := last != nil && time.Since(s.cacheLoaded) < cacheTTL
+		ttl := cacheTTL
+		if last != nil && last.StoreDegraded {
+			ttl = degradedCacheTTL
+		}
+		fresh := last != nil && time.Since(s.cacheLoaded) < ttl
 		s.mu.RUnlock()
 		if fresh {
 			return *last
@@ -292,7 +243,11 @@ func (s *Service) sharedSnapshot(ctx context.Context) Snapshot {
 			// Another flight may have published between the miss and joining this group.
 			s.mu.RLock()
 			current := s.cache
-			fresh := s.generation == generation && current != nil && time.Since(s.cacheLoaded) < cacheTTL
+			ttl := cacheTTL
+			if current != nil && current.StoreDegraded {
+				ttl = degradedCacheTTL
+			}
+			fresh := s.generation == generation && current != nil && time.Since(s.cacheLoaded) < ttl
 			s.mu.RUnlock()
 			if fresh {
 				return *current, nil

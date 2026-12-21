@@ -2,6 +2,7 @@ package padml
 
 import (
 	"context"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"time"
@@ -42,7 +43,8 @@ func predictBackoffWait(ctx context.Context, attempt int) error {
 	if base > 500*time.Millisecond {
 		base = 500 * time.Millisecond
 	}
-	wait := base + time.Duration(attempt*8)*time.Millisecond
+	// Fix: check equal jitter cleanly without dead assignment.
+	wait := base/2 + time.Duration(rand.Int64N(int64(max(base/2, time.Millisecond))))
 	if dl, ok := ctx.Deadline(); ok {
 		if remaining := time.Until(dl); remaining < wait {
 			wait = remaining

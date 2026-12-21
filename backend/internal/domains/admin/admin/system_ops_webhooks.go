@@ -119,7 +119,7 @@ func (h *Handler) handleSystemWebhooks(w http.ResponseWriter, r *http.Request) {
 	}
 	if search != "" {
 		p := add(likeContains(search))
-		where = append(where, "(event_id ilike "+p+" or event_type ilike "+p+")")
+		where = append(where, "(event_id ilike "+p+` escape '\'`+" or event_type ilike "+p+` escape '\'`+")")
 	}
 	base := `with e as (select event_id, event_type, ` + statusExpr + ` as status, ` + errorExpr + ` as error,
   processed_at, ` + dismissExpr + ` from ` + table + ` w)

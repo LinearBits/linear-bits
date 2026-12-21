@@ -337,7 +337,7 @@ func (s *Service) CoachToolCatalog(ctx context.Context, p *identitykit.Profile) 
 				Title:         t.Title,
 				Description:   t.Description,
 				InputSchema:   rawSchema,
-				ReadOnly:      t.Annotations.ReadOnly,
+				ReadOnly:      t.Annotations.ReadOnly && !t.Annotations.Destructive,
 				Destructive:   t.Annotations.Destructive,
 			})
 		}
@@ -356,7 +356,7 @@ func (s *Service) CoachToolCatalog(ctx context.Context, p *identitykit.Profile) 
 				Title:         t.Title,
 				Description:   t.Description,
 				InputSchema:   t.InputSchema,
-				ReadOnly:      t.Annotations.ReadOnly,
+				ReadOnly:      t.Annotations.ReadOnly && !t.Annotations.Destructive,
 				Destructive:   t.Annotations.Destructive,
 			})
 		}
@@ -420,10 +420,17 @@ func (s *Service) ExecuteCoachTool(ctx context.Context, p *identitykit.Profile, 
 		out, err := target.Run(ctx, args)
 		dur := int(time.Since(start).Milliseconds())
 		if err != nil {
+			publicMsg := "LinearBits could not complete this request. Try again later."
+			var userErr mcp.UserError
+			if errors.As(err, &userErr) {
+				publicMsg = userErr.Error()
+			} else {
+				slog.ErrorContext(ctx, "mcp coach tool failed", "tool", toolName, "error", err)
+			}
 			s.RecordAudit(ctx, p.ID, AuditEntry{
 				Direction: "outbound", ActorName: "AI Coach", Method: "tools/call",
 				Target: toolName, Scope: target.Scope, OK: false, ErrorCode: -1,
-				ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
+				ErrorSummary: clampRunes(publicMsg, 240), DurationMs: dur,
 			})
 			return &CoachToolInvocation{
 				QualifiedName: source + "__" + toolName,
@@ -431,7 +438,7 @@ func (s *Service) ExecuteCoachTool(ctx context.Context, p *identitykit.Profile, 
 				ServerName:    "LinearBits",
 				Name:          toolName,
 				ReadOnly:      readOnly,
-				Text:          err.Error(),
+				Text:          publicMsg,
 				IsError:       true,
 			}, nil
 		}

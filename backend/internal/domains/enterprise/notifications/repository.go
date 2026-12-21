@@ -196,9 +196,11 @@ func (r *Repository) Create(ctx context.Context, in CreateInput) (*Notification,
 	}
 	metaBytes := []byte("{}")
 	if len(in.Metadata) > 0 {
-		if b, err := json.Marshal(in.Metadata); err == nil {
-			metaBytes = b
+		b, err := json.Marshal(in.Metadata)
+		if err != nil {
+			return nil, false, fmt.Errorf("marshal notification metadata: %w", err)
 		}
+		metaBytes = b
 	}
 
 	var out Notification
@@ -279,7 +281,8 @@ func (r *Repository) MarkRead(ctx context.Context, profileID, notificationID str
 			       updated_at = now()
 			 WHERE id = $1
 			   AND profile_id = $2
-			   AND deleted_at IS NULL`, nid, uid)
+			   AND deleted_at IS NULL
+			   AND NOT archived`, nid, uid)
 		if err != nil {
 			return err
 		}
@@ -317,6 +320,7 @@ func (r *Repository) MarkAllRead(ctx context.Context, profileID, sourceModule st
 			       updated_at = now()
 			 WHERE profile_id = $1
 			   AND deleted_at IS NULL
+			   AND NOT archived
 			   AND NOT is_read
 			   AND ($2 = '' OR source_module = $2)`, uid, source)
 		if err != nil {

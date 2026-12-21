@@ -337,6 +337,9 @@ func InspectSeeds(ctx context.Context, pool *pgxpool.Pool) (map[string]SeedState
 	if err := rows.Err(); err != nil {
 		return states, err
 	}
+	// Close before running the inventory query so /readyz never pins two
+	// pooled connections at once.
+	rows.Close()
 	var inventory seedInventory
 	if err := pool.QueryRow(ctx, `
 select

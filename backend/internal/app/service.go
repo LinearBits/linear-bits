@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -115,6 +116,7 @@ type Service struct {
 	stopBackground context.CancelFunc
 	backgroundCtx  context.Context
 	workers        sync.WaitGroup
+	catalogWG      *sync.WaitGroup
 	modules        []Module
 	moduleGates    map[string]func(context.Context) bool
 	routes         *httproute.Registry
@@ -178,6 +180,12 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 
 	flagService := featureflags.NewService(db.Pool())
 	flagService.Start(backgroundCtx)
+	defer func() {
+		if !opened {
+			stopBackground()
+			flagService.Wait()
+		}
+	}()
 
 	events := domainevents.New(domainevents.Options{})
 	defer func() {
@@ -395,6 +403,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		stopBackground: stopBackground,
 		backgroundCtx:  backgroundCtx,
 		events:         events,
+		catalogWG:      identity.catalogWG,
 		extStorage:     extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
 	}
 
@@ -427,65 +436,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	if err := svc.wireFeatureGates(flagService); err != nil {
 		return nil, err
 	}
-	svc.platform.SetExtensionModulesInspector(func(inspectCtx context.Context) []admin.ExtensionModuleStatus {
-		statuses := svc.InspectModules(inspectCtx)
-		out := make([]admin.ExtensionModuleStatus, len(statuses))
-		for i, st := range statuses {
-			out[i] = admin.ExtensionModuleStatus{
-				Name:          st.Name,
-				Category:      st.Category,
-				RoutePrefix:   st.RoutePrefix,
-				Flag:          st.Flag,
-				Mounted:       st.Mounted,
-				Enabled:       st.Enabled,
-				SkipReason:    st.SkipReason,
-				HasWorkers:    st.HasWorkers,
-				HasHealth:     st.HasHealth,
-				Healthy:       st.Healthy,
-				HealthError:   st.HealthError,
-				PrivacyTables: st.PrivacyTables,
-				Requires:      st.Requires,
-			}
-		}
-		return out
-	})
-	svc.platform.SetCoreModulesInspector(func() []admin.CoreModuleStatus {
-		statuses := svc.InspectCoreModules()
-		out := make([]admin.CoreModuleStatus, len(statuses))
-		for i, st := range statuses {
-			out[i] = admin.CoreModuleStatus(st)
-		}
-		return out
-	})
-	svc.platform.SetERPModulesInspector(func(inspectCtx context.Context) admin.ERPModulesSnapshot {
-		if svc.erp == nil {
-			return admin.ERPModulesSnapshot{Modules: []admin.ERPModuleStatus{}}
-		}
-		st := svc.erp.Status(inspectCtx)
-		mods := make([]admin.ERPModuleStatus, len(st.Modules))
-		for i, m := range st.Modules {
-			mods[i] = admin.ERPModuleStatus{
-				ID:               m.ID,
-				Suite:            m.Suite,
-				Title:            m.Title,
-				Description:      m.Description,
-				Version:          m.Version,
-				Core:             m.Core,
-				EnabledByDefault: m.EnabledByDefault,
-				CatalogStatus:    m.CatalogStatus,
-				DependsOn:        m.DependsOn,
-				Routes:           m.Routes,
-				PublicRoutes:     m.PublicRoutes,
-				EntityCount:      m.EntityCount,
-				FunctionCount:    m.FunctionCount,
-			}
-		}
-		return admin.ERPModulesSnapshot{
-			Mounted: st.Mounted,
-			Healthy: st.Healthy,
-			Modules: mods,
-		}
-	})
+	svc.wireAdminInspectors()
 	opened = true
 	return svc, nil
 }
@@ -551,7 +502,9 @@ func (s *Service) Shutdown(ctx context.Context) {
 	s.waitForWorkers(timeWithin(ctx, WorkerDrainTimeout))
 	if s.erp.Mounted() {
 		erpCtx, erpCancel := context.WithTimeout(ctx, ERPCloseTimeout)
-		_ = s.erp.Close(erpCtx)
+		if err := s.erp.Close(erpCtx); err != nil {
+			slog.Warn("app: erp close failed", "error", err)
+		}
 		erpCancel()
 	}
 	billing.ClearDefaultEngineIf(s.entEngine)
@@ -575,6 +528,15 @@ func (s *Service) Shutdown(ctx context.Context) {
 		s.platform.CloseTelemetryLogs(timeWithin(ctx, admin.TelemetryLogDrainTimeout))
 	}
 	s.jobsPrivacy.Close()
+	if s.catalogWG != nil {
+		s.catalogWG.Wait()
+	}
+	if s.entEngine != nil {
+		s.entEngine.Wait()
+	}
+	if s.flags != nil {
+		s.flags.Wait()
+	}
 	if s.db != nil {
 		s.db.Close()
 	}
