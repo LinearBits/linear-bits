@@ -247,11 +247,6 @@ func TestCreditsCheckoutRequiresConfig(t *testing.T) {
 }
 
 func TestCheckoutBlocksWhenLiveCatalogPriceCannotBeVerified(t *testing.T) {
-	previous := catalogCache.Load()
-	plans := []Plan{{ID: PlanPro, Name: "Pro", PriceCents: 1700, Interval: IntervalMonth}}
-	catalogCache.Store(&plans)
-	t.Cleanup(func() { catalogCache.Store(previous) })
-
 	signedIn := &identitykit.Profile{ID: "profile-1", IsAnonymous: false}
 	h := NewHandler(noopBillingStore{}, addonTestAuth{p: signedIn}, checkoutEnabledConfig())
 	mux := http.NewServeMux()

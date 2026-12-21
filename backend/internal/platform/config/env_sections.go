@@ -122,7 +122,7 @@ type StorageOAuth struct {
 func LoadStorageOAuth() StorageOAuth {
 	o := loadOrigins(processEnv)
 	return StorageOAuth{
-		CookieCrossSite:          o.CookieCrossSite || Bool("COOKIE_CROSS_SITE", false),
+		CookieCrossSite:          o.CookieCrossSite,
 		APIURL:                   o.APIPublicURL,
 		AppURL:                   o.AppURL,
 		GoogleDriveClientID:      String("GOOGLE_DRIVE_CLIENT_ID"),
@@ -168,7 +168,7 @@ type GoogleCalendarOAuth struct {
 func LoadGoogleCalendarOAuth() GoogleCalendarOAuth {
 	o := loadOrigins(processEnv)
 	return GoogleCalendarOAuth{
-		CookieCrossSite: o.CookieCrossSite || Bool("COOKIE_CROSS_SITE", false),
+		CookieCrossSite: o.CookieCrossSite,
 		APIURL:          o.APIPublicURL,
 		AppURL:          o.AppURL,
 		ClientID:        String("GOOGLE_CALENDAR_CLIENT_ID"),
@@ -281,10 +281,16 @@ func PlatformReportEnv() (string, bool) {
 	return label, false
 }
 
+// ReferralVisitSaltSecretFrom returns the first configured platform secret used to
+// derive the referral visit hash key using get ("" if none are configured).
+func ReferralVisitSaltSecretFrom(get Lookup) string {
+	return firstSet(get, "OAUTH_STATE_SECRET", "RUNNER_SESSION_SECRET", "HOCUSPOCUS_AUTH_SECRET")
+}
+
 // ReferralVisitSaltSecret returns the first configured platform secret used to
 // derive the referral visit hash key ("" if none are configured).
 func ReferralVisitSaltSecret() string {
-	return firstSet(processEnv, "OAUTH_STATE_SECRET", "RUNNER_SESSION_SECRET", "HOCUSPOCUS_AUTH_SECRET")
+	return ReferralVisitSaltSecretFrom(processEnv)
 }
 
 // OpenAIEnv holds fallback OpenAI settings for operator tooling.

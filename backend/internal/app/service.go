@@ -145,26 +145,35 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		return nil, err
 	}
 	logUnavailableOptionalCatalogs()
+	var (
+		opened   bool
+		cancelBG context.CancelFunc
+		cleanup  []func()
+	)
+	defer func() {
+		if opened {
+			return
+		}
+		// Cancel background loops first so every Wait call below can return.
+		if cancelBG != nil {
+			cancelBG()
+		}
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}()
+
 	db, err := database.Open(ctx, cfg.Database)
 	if err != nil || db == nil {
 		return nil, err
 	}
-	opened := false
-	defer func() {
-		if !opened {
-			db.Close()
-		}
-	}()
+	cleanup = append(cleanup, db.Close)
 
 	legacyJobsPrivacy, err := profile.OpenLegacyJobsPrivacy(ctx, db.Pool().Config().ConnConfig.Database)
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if !opened {
-			legacyJobsPrivacy.Close()
-		}
-	}()
+	cleanup = append(cleanup, legacyJobsPrivacy.Close)
 
 	mailSvc := mail.NewFromEnv()
 	if err := validateBootSecretsAndOrigins(cfg, mailSvc); err != nil {
@@ -172,27 +181,14 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	}
 
 	backgroundCtx, stopBackground := context.WithCancel(context.WithoutCancel(ctx))
-	defer func() {
-		if !opened {
-			stopBackground()
-		}
-	}()
+	cancelBG = stopBackground
 
 	flagService := featureflags.NewService(db.Pool())
 	flagService.Start(backgroundCtx)
-	defer func() {
-		if !opened {
-			stopBackground()
-			flagService.Wait()
-		}
-	}()
+	cleanup = append(cleanup, flagService.Wait)
 
 	events := domainevents.New(domainevents.Options{})
-	defer func() {
-		if !opened {
-			events.Close(0)
-		}
-	}()
+	cleanup = append(cleanup, func() { events.Close(0) })
 
 	privacyPlan, err := newPrivacyRegistry()
 	if err != nil {
@@ -203,11 +199,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		return nil, err
 	}
 	identity.profileRepo.SetLegacyJobsPrivacy(legacyJobsPrivacy)
-	defer func() {
-		if !opened {
-			identity.unwind()
-		}
-	}()
+	cleanup = append(cleanup, identity.unwind)
 
 	learnBundle, err := openLearningAndContent(
 		backgroundCtx,
@@ -242,37 +234,29 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if !opened {
-			careerBundle.unwind()
-		}
-	}()
+	cleanup = append(cleanup, careerBundle.unwind)
 
-	engageBundle := openEngagementAndAdmin(
-		db,
-		identity.authSvc,
-		identity.profileRepo,
-		identity.billingRepo,
-		identity.billingHandler,
-		careerBundle.jobsHub,
-		learnBundle.prepHandler,
-		flagService,
-		identity.entEngine,
-		learnBundle.freeAccessSvc,
-		learnBundle.contentHandler,
-		learnBundle.learningHandler,
-		learnBundle.learningRepo,
-		learnBundle.padClient,
-		identity.aiGuard,
-		identity.opsNotifier,
-		mailSvc,
-		admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
-	)
-	defer func() {
-		if !opened {
-			engageBundle.unwind()
-		}
-	}()
+	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
+		db:              db,
+		authSvc:         identity.authSvc,
+		profileRepo:     identity.profileRepo,
+		billingRepo:     identity.billingRepo,
+		billingHandler:  identity.billingHandler,
+		jobsHub:         careerBundle.jobsHub,
+		prepHandler:     learnBundle.prepHandler,
+		flagService:     flagService,
+		entEngine:       identity.entEngine,
+		freeAccessSvc:   learnBundle.freeAccessSvc,
+		contentHandler:  learnBundle.contentHandler,
+		learningHandler: learnBundle.learningHandler,
+		learningRepo:    learnBundle.learningRepo,
+		padClient:       learnBundle.padClient,
+		aiGuard:         identity.aiGuard,
+		opsNotifier:     identity.opsNotifier,
+		mailSvc:         mailSvc,
+		adminOpts:       []admin.HandlerOption{admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession)},
+	})
+	cleanup = append(cleanup, engageBundle.unwind)
 
 	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events)
 	if err != nil {
@@ -338,13 +322,11 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		RegistryAuth: cfg.MCPRegistryAuth,
 	})
 	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
-	defer func() {
-		if !opened {
-			closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			_ = erpHandler.Close(closeCtx)
-		}
-	}()
+	cleanup = append(cleanup, func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = erpHandler.Close(closeCtx)
+	})
 
 	svc := &Service{
 		allowCustomFreePractice: cfg.AllowCustomFreePractice,
@@ -421,12 +403,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if !opened {
-			events.Close(0)
-			closeModules(builtModules.modules)
-		}
-	}()
+	cleanup = append(cleanup, func() { closeModules(builtModules.modules) })
 
 	svc.modules = builtModules.modules
 	svc.moduleGates = builtModules.gates

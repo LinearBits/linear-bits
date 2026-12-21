@@ -48,56 +48,58 @@ type engagementAdminBundle struct {
 	unwind                  func()
 }
 
-func openEngagementAndAdmin(
-	db *database.DB,
-	authSvc *auth.Handler,
-	profileRepo *profile.Repository,
-	billingRepo *billing.Repository,
-	billingHandler *billing.Handler,
-	jobsHub *jobsBridge,
-	prepHandler *prep.Handler,
-	flagService *featureflags.Service,
-	entEngine *entitlement.Engine,
-	freeAccessSvc *freeaccess.Service,
-	contentHandler *content.Handler,
-	learningHandler *learning.Handler,
-	learningRepo *learning.Repository,
-	padClient *padml.Client,
-	aiGuard *aispend.Guard,
-	opsNotifier *opsalert.Notifier,
-	mailSvc *mail.Service,
-	adminOpts ...admin.HandlerOption,
-) *engagementAdminBundle {
-	adminOpts = append([]admin.HandlerOption{
+type engagementAdminDeps struct {
+	db              *database.DB
+	authSvc         *auth.Handler
+	profileRepo     *profile.Repository
+	billingRepo     *billing.Repository
+	billingHandler  *billing.Handler
+	jobsHub         *jobsBridge
+	prepHandler     *prep.Handler
+	flagService     *featureflags.Service
+	entEngine       *entitlement.Engine
+	freeAccessSvc   *freeaccess.Service
+	contentHandler  *content.Handler
+	learningHandler *learning.Handler
+	learningRepo    *learning.Repository
+	padClient       *padml.Client
+	aiGuard         *aispend.Guard
+	opsNotifier     *opsalert.Notifier
+	mailSvc         *mail.Service
+	adminOpts       []admin.HandlerOption
+}
+
+func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
+	adminOpts := append([]admin.HandlerOption{
 		admin.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx),
-		admin.WithFeatureFlagService(flagService),
-	}, adminOpts...)
-	platformHandler := admin.NewHandler(db, profileRepo, billingRepo, jobsHub.CreditsLedger(), authSvc, adminOpts...)
+		admin.WithFeatureFlagService(deps.flagService),
+	}, deps.adminOpts...)
+	platformHandler := admin.NewHandler(deps.db, deps.profileRepo, deps.billingRepo, deps.jobsHub.CreditsLedger(), deps.authSvc, adminOpts...)
 	telemetry.SetDBSink(platformHandler.RecordDomainTelemetryLog)
 	telemetry.SetStructuredLoggingCheck(func(ctx context.Context) bool {
 		return platformHandler.AnalyticsIntegrationEnabled(ctx, "structured_logging")
 	})
-	platformHandler.SetPlanTemplatesInvalidator(prepHandler)
-	platformHandler.SetFeatureFlagService(flagService)
-	platformHandler.SetClosureBilling(billingHandler)
-	platformHandler.SetStoredFilePurger(jobsHub)
-	platformHandler.SetRegionalPriceValidator(billingHandler)
-	platformHandler.SetEntitlementEngine(entEngine)
-	platformHandler.SetFreeAccessService(freeAccessSvc)
-	platformHandler.SetFreeLibraryFilter(contentHandler)
-	platformHandler.SetCatalogCacheInvalidator(contentHandler)
-	contentHandler.SetFreeSolutionLanguages(platformHandler.FreeSolutionLanguages)
-	platformHandler.SetRunAttestationConfigured(learningHandler.RunAttestationV2Configured())
-	platformHandler.SetMailStatus(mailSvc)
-	platformHandler.SetPlatformReportMailer(platformReportMailAdapter{svc: mailSvc})
-	wireJobsCrossModule(jobsHub, billingHandler, platformHandler)
-	engagementHandler := engagement.NewHandler(db, authSvc)
+	platformHandler.SetPlanTemplatesInvalidator(deps.prepHandler)
+	platformHandler.SetFeatureFlagService(deps.flagService)
+	platformHandler.SetClosureBilling(deps.billingHandler)
+	platformHandler.SetStoredFilePurger(deps.jobsHub)
+	platformHandler.SetRegionalPriceValidator(deps.billingHandler)
+	platformHandler.SetEntitlementEngine(deps.entEngine)
+	platformHandler.SetFreeAccessService(deps.freeAccessSvc)
+	platformHandler.SetFreeLibraryFilter(deps.contentHandler)
+	platformHandler.SetCatalogCacheInvalidator(deps.contentHandler)
+	deps.contentHandler.SetFreeSolutionLanguages(platformHandler.FreeSolutionLanguages)
+	platformHandler.SetRunAttestationConfigured(deps.learningHandler.RunAttestationV2Configured())
+	platformHandler.SetMailStatus(deps.mailSvc)
+	platformHandler.SetPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc})
+	wireJobsCrossModule(deps.jobsHub, deps.billingHandler, platformHandler)
+	engagementHandler := engagement.NewHandler(deps.db, deps.authSvc)
 	engagementHandler.SetIntegrations(platformHandler)
 	engagementHandler.SetReportConfig(platformHandler)
-	engagementHandler.SetPlatformReportMailer(platformReportMailAdapter{svc: mailSvc})
-	youtubeStudioHandler := youtubestudio.NewHandler(db, profileRepo, authSvc)
-	youtubeStudioHandler.SetEntitlementEngine(entEngine)
-	youtubeStudioHandler.SetStudioAISpend(aiGuard, aiMeterAdapter{guard: aiGuard, source: "youtube-studio"})
+	engagementHandler.SetPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc})
+	youtubeStudioHandler := youtubestudio.NewHandler(deps.db, deps.profileRepo, deps.authSvc)
+	youtubeStudioHandler.SetEntitlementEngine(deps.entEngine)
+	youtubeStudioHandler.SetStudioAISpend(deps.aiGuard, aiMeterAdapter{guard: deps.aiGuard, source: "youtube-studio"})
 
 	var (
 		notificationEmailWorker *notificationemail.Worker
@@ -107,43 +109,43 @@ func openEngagementAndAdmin(
 		progressSummaryWorker   *reminders.ProgressSummaryWorker
 		dripUnsubscribeHandler  *reminders.DripUnsubscribeHandler
 	)
-	referralRewardWorker := admin.NewReferralRewardWorker(db.Pool(), mailSvc)
+	referralRewardWorker := admin.NewReferralRewardWorker(deps.db.Pool(), deps.mailSvc)
 	referralRewardWorker.SetOnReward(func(profileID string) {
-		authSvc.InvalidateAuthCache(profileID)
-		entEngine.InvalidateResolveCache(profileID)
+		deps.authSvc.InvalidateAuthCache(profileID)
+		deps.entEngine.InvalidateResolveCache(profileID)
 	})
-	if mailSvc.Available() {
-		notifyPool, bypassErr := db.BypassPool(context.Background())
+	if deps.mailSvc.Available() {
+		notifyPool, bypassErr := deps.db.BypassPool(context.Background())
 		if bypassErr != nil || notifyPool == nil {
 			slog.Warn("notification mail runs without the RLS bypass pool; other tenants' rows stay queued", "error", bypassErr)
-			notifyPool = db.Pool()
+			notifyPool = deps.db.Pool()
 		}
-		notificationEmailWorker = notificationemail.NewWorker(notifyPool, mailSvc, reminders.Preferences{})
-		onboardingDripWorker = learndrip.NewWorker(db.Pool(), dripMailAdapter{svc: mailSvc})
+		notificationEmailWorker = notificationemail.NewWorker(notifyPool, deps.mailSvc, reminders.Preferences{})
+		onboardingDripWorker = learndrip.NewWorker(deps.db.Pool(), dripMailAdapter{svc: deps.mailSvc})
 		if onboardingDripWorker != nil {
-			authSvc.SetOnboardingDrip(onboardingDripWorker.Start)
+			deps.authSvc.SetOnboardingDrip(onboardingDripWorker.Start)
 			dripUnsubscribeHandler = reminders.NewDripUnsubscribeHandler(onboardingDripWorker)
 		}
-		reviewDigestWorker = reminders.NewReviewDigestWorker(db.Pool(), mailSvc.AppBaseURL())
-		progressSummaryWorker = reminders.NewProgressSummaryWorker(db.Pool(), mailSvc.AppBaseURL())
-		reviewDigestWorker.ConfigureStudyTime(padClient, learningRepo)
+		reviewDigestWorker = reminders.NewReviewDigestWorker(deps.db.Pool(), deps.mailSvc.AppBaseURL())
+		progressSummaryWorker = reminders.NewProgressSummaryWorker(deps.db.Pool(), deps.mailSvc.AppBaseURL())
+		reviewDigestWorker.ConfigureStudyTime(deps.padClient, deps.learningRepo)
 		reminderHandler = reminders.NewReminderHandler(
-			reminders.NewReminderRepository(db), authSvc,
+			reminders.NewReminderRepository(deps.db), deps.authSvc,
 		)
 	}
 	engagementEmailHandler := reminders.NewEngagementEmailHandler(
-		db.Pool(), authSvc, progressSummaryWorker != nil,
+		deps.db.Pool(), deps.authSvc, progressSummaryWorker != nil,
 	)
 	engagementHandler.SetProductUpdateDeliveryReady(
 		progressSummaryWorker != nil && notificationEmailWorker != nil,
 	)
 
-	backendErrors := clienterror.NewBackendReporter(clienterror.NewRepository(db))
+	backendErrors := clienterror.NewBackendReporter(clienterror.NewRepository(deps.db))
 	observability.SetErrorSink(backendErrors.Capture)
 
-	opsWorker := opsalert.NewWorkerFromEnv(opsNotifier, observability.DefaultStatusCounter, db.Pool())
+	opsWorker := opsalert.NewWorkerFromEnv(deps.opsNotifier, observability.DefaultStatusCounter, deps.db.Pool())
 	opsWorker.SetErrorCollectorHealth(backendErrors.Dropped)
-	if scanner := learning.NewMLAnomalyScanner(learningRepo, padClient); scanner != nil {
+	if scanner := learning.NewMLAnomalyScanner(deps.learningRepo, deps.padClient); scanner != nil {
 		opsWorker.SetAnomalySource(mlAnomalySource{scanner: scanner})
 	}
 
@@ -160,9 +162,11 @@ func openEngagementAndAdmin(
 		reminderHandler:         reminderHandler,
 		engagementEmailHandler:  engagementEmailHandler,
 		backendErrors:           backendErrors,
-		clientErrorHandler:      clienterror.NewHandler(clienterror.NewRepository(db), authSvc),
+		clientErrorHandler:      clienterror.NewHandler(clienterror.NewRepository(deps.db), deps.authSvc),
 		opsWorker:               opsWorker,
 		unwind: func() {
+			telemetry.SetDBSink(nil)
+			telemetry.SetStructuredLoggingCheck(nil)
 			observability.SetErrorSink(nil)
 			backendErrors.Close()
 		},

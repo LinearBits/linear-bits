@@ -433,7 +433,10 @@ func (w *Worker) deliver(
 	markSQL string,
 ) error {
 	base := strings.TrimRight(w.mail.AppBaseURL(), "/")
-	prefetchedUnsub, _ := w.unsubscribeURLs(ctx, recipients)
+	prefetchedUnsub, err := w.unsubscribeURLs(ctx, recipients)
+	if err != nil {
+		slog.WarnContext(ctx, "learndrip: prefetch unsubscribe urls failed; falling back per recipient", "step", step, "error", err)
+	}
 	for _, rec := range recipients {
 		// A cancelled pass (shutdown) must not walk the rest of the page: every
 		// send would fail on the dead context and be booked against a recipient

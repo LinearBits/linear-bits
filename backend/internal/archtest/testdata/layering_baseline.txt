@@ -210,8 +210,6 @@ nil-db-fallback internal/domains/learning/learning/workers.go 1
 nil-db-fallback internal/domains/learning/prep/repository.go 1
 nil-db-fallback internal/domains/learning/reminders/reviewdigest_repository.go 3
 package-state internal/app/module.go 1
-package-state internal/domains/admin/admin/referral_program.go 1
-package-state internal/domains/commerce/billing/plan_catalog.go 1
 package-state internal/domains/learning/content/browse.go 1
 package-state internal/domains/learning/content/scribble_specs.go 1
 package-state internal/domains/learning/learning/ai_cache.go 1

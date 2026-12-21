@@ -18,9 +18,6 @@ import (
 func clearStudioAITestProfile(t *testing.T, profileID string) {
 	t.Helper()
 	t.Cleanup(func() {
-		globalYouTubeAIConfig.mu.Lock()
-		delete(globalYouTubeAIConfig.byProfile, profileID)
-		globalYouTubeAIConfig.mu.Unlock()
 		globalYouTubeMemStore.mu.Lock()
 		delete(globalYouTubeMemStore.preferences, profileID)
 		globalYouTubeMemStore.mu.Unlock()
@@ -87,9 +84,10 @@ func TestStudioAIKeyIsNeverStoredInPlainTextPostgres(t *testing.T) {
 	if stored != 0 {
 		t.Fatal("the API key was written to the preferences row in plain text")
 	}
-	globalYouTubeAIConfig.mu.RLock()
-	scoped := globalYouTubeAIConfig.byProfile[profileID]
-	globalYouTubeAIConfig.mu.RUnlock()
+	aiCfg := h.runtimeAIConfig()
+	aiCfg.mu.RLock()
+	scoped := aiCfg.byProfile[profileID]
+	aiCfg.mu.RUnlock()
 	if scoped.apiKey != "" {
 		t.Fatal("a refused key still reached the session")
 	}
@@ -235,25 +233,22 @@ func TestStudioAIConfigClearDeletesEncryptedProfileKey(t *testing.T) {
 }
 
 func TestStudioSessionAIConfigDeletesClearedAndBoundsMap(t *testing.T) {
-	t.Cleanup(func() {
-		globalYouTubeAIConfig.mu.Lock()
-		globalYouTubeAIConfig.byProfile = make(map[string]youtubeStudioProfileAIConfig)
-		globalYouTubeAIConfig.mu.Unlock()
-	})
-	setYouTubeStudioSessionAIConfig("p-clear", "sk-temp", false, "")
-	setYouTubeStudioSessionAIConfig("p-clear", "", true, "")
-	globalYouTubeAIConfig.mu.RLock()
-	_, stillPresent := globalYouTubeAIConfig.byProfile["p-clear"]
-	globalYouTubeAIConfig.mu.RUnlock()
+	h := &Handler{}
+	h.setYouTubeStudioSessionAIConfig("p-clear", "sk-temp", false, "")
+	h.setYouTubeStudioSessionAIConfig("p-clear", "", true, "")
+	aiCfg := h.runtimeAIConfig()
+	aiCfg.mu.RLock()
+	_, stillPresent := aiCfg.byProfile["p-clear"]
+	aiCfg.mu.RUnlock()
 	if stillPresent {
 		t.Fatal("clearing profile key with empty model should delete map entry")
 	}
 	for i := range youtubeStudioAIConfigMaxEntries + 10 {
-		setYouTubeStudioSessionAIConfig("p-cap-"+strings.Repeat("x", i%3)+string(rune('A'+i%26))+string(rune('0'+i/26)), "sk-cap", false, "")
+		h.setYouTubeStudioSessionAIConfig("p-cap-"+strings.Repeat("x", i%3)+string(rune('A'+i%26))+string(rune('0'+i/26)), "sk-cap", false, "")
 	}
-	globalYouTubeAIConfig.mu.RLock()
-	count := len(globalYouTubeAIConfig.byProfile)
-	globalYouTubeAIConfig.mu.RUnlock()
+	aiCfg.mu.RLock()
+	count := len(aiCfg.byProfile)
+	aiCfg.mu.RUnlock()
 	if count > youtubeStudioAIConfigMaxEntries {
 		t.Fatalf("byProfile exceeded cap: got %d, max %d", count, youtubeStudioAIConfigMaxEntries)
 	}
