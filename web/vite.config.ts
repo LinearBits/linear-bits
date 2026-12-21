@@ -1451,7 +1451,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
               },
               {
                 name: 'jobs-shared',
-                test: /web[\\/]apps[\\/]jobs[\\/](?:design[\\/]jobsHue|lib[\\/](?:resumeLimits|events[\\/]applicationsChanged|format[\\/](?:daysSince|formatDate|formatMoney|isoDate)|persistence[\\/]localId)|platform[\\/]api[\\/]jobsAccessSignal|hooks[\\/](?:useGuestMigrationRefresh|useJobsPrivateSurface|useSignedIn)|store[\\/]jobsAccountScope)\.ts$/,
+                test: /web[\\/]apps[\\/]jobs[\\/](?:design[\\/]jobsHue|lib[\\/](?:resumeLimits|dom[\\/]typingTarget|events[\\/]applicationsChanged|format[\\/](?:daysSince|formatDate|formatMoney|isoDate)|persistence[\\/]localId|utils[\\/]url)|platform[\\/]api[\\/]jobsAccessSignal|shell[\\/]pipeline[\\/]followUpDay|hooks[\\/](?:confirmDiscard|useGuestMigrationRefresh|useJobsPrivateSurface|useSignedIn)|store[\\/]jobsAccountScope)\.ts$/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,
