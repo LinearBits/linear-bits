@@ -47,7 +47,8 @@ import { completeShutdown, installShutdownSignals } from './shutdown.mjs';
 import { createStoreScheduler } from './store-scheduler.mjs';
 
 const PG_CONNECT_TIMEOUT_MS = 2_000;
-const PG_QUERY_TIMEOUT_MS = 2_000;
+const PG_QUERY_TIMEOUT_MS = 5_000;
+const PG_PROBE_TIMEOUT_MS = 2_000;
 
 let config;
 try {
@@ -152,11 +153,12 @@ const persistence = pool
     })
   : null;
 
-/** Per-document eviction counter so in-flight stores abort after delete/erasure. */
+/** Per-document monotonic eviction counter so in-flight stores abort after delete/erasure. */
+let nextEvictionEpoch = 0;
 const evictionEpochs = new Map();
 
 function bumpEvictionEpoch(documentName) {
-  const next = (evictionEpochs.get(documentName) ?? 0) + 1;
+  const next = ++nextEvictionEpoch;
   evictionEpochs.set(documentName, next);
   return next;
 }
@@ -253,7 +255,7 @@ const checkPersistence = createPersistenceHealthCheck({
   pool,
   health,
   hasPendingStores: () => storeScheduler.activeCount() > 0 || failedStores.size > 0,
-  timeoutMs: PG_CONNECT_TIMEOUT_MS + PG_QUERY_TIMEOUT_MS,
+  timeoutMs: PG_CONNECT_TIMEOUT_MS + PG_PROBE_TIMEOUT_MS,
 });
 
 // Whoever can reach the public hostname drives these, so each logs once per
@@ -284,13 +286,13 @@ const preAuth = createPreAuthGuard({
 });
 const postAuthTimeoutMs = config.postAuthTimeoutMs;
 const postAuthSlots = createPreAuthSlots({
-  maxSockets: maxPreAuthSockets,
-  maxPerAddress: maxPreAuthSocketsPerIp,
+  maxSockets: Math.min(maxPreAuthSockets, 128),
+  maxPerAddress: Math.min(maxPreAuthSocketsPerIp, 8),
   addressOf: (request) => clientAddress(request, { trustProxyHeaders }),
 });
 const postAuth = createPreAuthGuard({
   deadlineMs: postAuthTimeoutMs,
-  budgetBytes: Math.min(maxPayloadBytes * 2, 16 * 1024 * 1024),
+  budgetBytes: Math.min(maxPayloadBytes, 4 * 1024 * 1024),
   onExpire: ({ reason, bytes, frames, limit }) =>
     warnExpired(
       reason === 'budget'
@@ -342,6 +344,9 @@ function cleanupEvictedIfIdle(documentName) {
   if (!hasActiveOrInFlightDocState(documentName)) {
     evictedDocs.delete(documentName);
     documentRechecks.delete(documentName);
+    if (!pendingStores.has(documentName)) {
+      evictionEpochs.delete(documentName);
+    }
   }
 }
 
@@ -575,8 +580,8 @@ const serverConfiguration = {
         (documentRechecks.get(document.name) ?? -1) >= context.recheckSeen
       ) {
         const verdict = await authz.admission(document.name, context.user.id, context.user.gth || '');
-        context.recheckSeen = recheckSequence;
         if (!verdict.indeterminate) {
+          context.recheckSeen = recheckSequence;
           if (!verdict.allowed) {
             connection.readOnly = true;
             connection.close({ code: 4403, reason: 'authorization-revoked' });

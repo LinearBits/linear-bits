@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import logging
 import os
+import time
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
@@ -15,6 +17,9 @@ from linearml_core.middleware import RequestIdMiddleware
 from linearml_core.openapi import docs_urls
 
 from linearml_gateway import __version__
+
+logger = logging.getLogger(__name__)
+_READYZ_CACHE_TTL_SECONDS = 2.0
 
 _SERVICE_FACTORIES = {
     "pad": "linearml_pad.serving.app:create_app",
@@ -28,6 +33,17 @@ _SERVICE_FACTORIES = {
 def _load_factory(target: str):
     module_name, attr_name = target.split(":", 1)
     return getattr(importlib.import_module(module_name), attr_name)
+
+
+def _effective_environment() -> str:
+    explicit = os.environ.get("LINEAR_ML_ENVIRONMENT", "").strip()
+    if explicit:
+        return explicit
+    for var in ("APP_ENV", "GO_ENV", "ENVIRONMENT", "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_ENVIRONMENT"):
+        val = os.environ.get(var, "").strip()
+        if val.lower() in {"prod", "production"}:
+            return "production"
+    return "development"
 
 
 def create_app() -> FastAPI:
@@ -63,7 +79,7 @@ def create_app() -> FastAPI:
         title="LinearBits ML Gateway",
         version=__version__,
         lifespan=lifespan,
-        **docs_urls(os.environ.get("LINEAR_ML_ENVIRONMENT", "development")),
+        **docs_urls(_effective_environment()),
     )
     app.add_middleware(RequestIdMiddleware)
     for name, sub_app in mounted.items():
@@ -89,24 +105,39 @@ def create_app() -> FastAPI:
                 body = body["detail"]
             ready = response.status_code == 200 and body.get("ready") is True
             return name, {"ready": ready, "degraded": bool(body.get("degraded", not ready))}
-        except Exception:
+        except Exception as exc:
+            logger.warning("gateway readiness probe failed for service %s: %s", name, exc)
             return name, {"ready": False, "degraded": True}
+
+    readyz_lock = asyncio.Lock()
+    readyz_cache: dict[str, object] = {"expires": 0.0, "status": 503, "content": None}
 
     @app.get("/readyz")
     async def readyz() -> JSONResponse:
-        services = dict(
-            await asyncio.gather(*(probe(name, child) for name, child in mounted.items()))
-        )
-        ready = all(status["ready"] for status in services.values())
-        return JSONResponse(
-            status_code=200 if ready else 503,
-            content={
+        now = time.monotonic()
+        cached_content = readyz_cache["content"]
+        if cached_content is not None and now < float(readyz_cache["expires"]):
+            return JSONResponse(status_code=int(readyz_cache["status"]), content=cached_content)
+        async with readyz_lock:
+            now = time.monotonic()
+            cached_content = readyz_cache["content"]
+            if cached_content is not None and now < float(readyz_cache["expires"]):
+                return JSONResponse(status_code=int(readyz_cache["status"]), content=cached_content)
+            services = dict(
+                await asyncio.gather(*(probe(name, child) for name, child in mounted.items()))
+            )
+            ready = all(status["ready"] for status in services.values())
+            status_code = 200 if ready else 503
+            content = {
                 "ok": ready,
                 "ready": ready,
                 "service": "linearml-gateway",
                 "degraded": any(status["degraded"] for status in services.values()),
                 "services": services,
-            },
-        )
+            }
+            readyz_cache["expires"] = time.monotonic() + _READYZ_CACHE_TTL_SECONDS
+            readyz_cache["status"] = status_code
+            readyz_cache["content"] = content
+            return JSONResponse(status_code=status_code, content=content)
 
     return app

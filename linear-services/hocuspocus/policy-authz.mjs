@@ -198,8 +198,8 @@ export function createDocumentAuthz({
     const verdict = await ask(documentName, sub, gth);
     // Connect-time admission fails closed on indeterminate responses so a
     // revoked/suspended user cannot open a fresh session during a Pad outage.
-    // Callers acting on already-live connections check verdict.indeterminate to
-    // defer to the periodic sweep's retry budget instead of kicking live rooms.
+    // Callers checking already-live connections inspect verdict.indeterminate
+    // to defer to the periodic sweep's retry budget instead of kicking rooms.
     if (verdict.indeterminate) return { allowed: false, indeterminate: true, readOnly: false };
     if (verdict.allowed !== true) return { allowed: verdict.allowed, readOnly: false };
     return { allowed: true, readOnly: verdict.readOnly === true, deny: verdict.deny ?? [] };

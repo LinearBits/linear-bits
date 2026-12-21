@@ -39,7 +39,7 @@ function objectKeyFromPath(pathname) {
   // Strip leading slash; R2 keys are catalog/...
   const key = pathname.slice(1);
   if (!key.startsWith(CATALOG_PREFIX)) return null;
-  if (key.includes('..') || key.includes('\\') || key.includes('\0')) return null;
+  if (key.includes('..') || key.includes('\\') || key.includes('\0') || key.includes('%')) return null;
   // Require a filename segment (no trailing slash / directory listing).
   if (key.endsWith('/') || key === CATALOG_PREFIX) return null;
   return key;
@@ -183,7 +183,9 @@ function edgeCache() {
 
 function portraitWidth(url, key, env) {
   if (!env.IMAGES || !PORTRAIT_KEY.test(key)) return null;
-  const width = Number(url.searchParams.get('w'));
+  const raw = url.searchParams.get('w');
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const width = Number(raw);
   return PORTRAIT_WIDTHS.has(width) ? width : null;
 }
 
@@ -311,7 +313,13 @@ export default {
       try {
         const resized = (
           await env.IMAGES.input(object.body).transform({ width }).output({ format: 'image/webp' })
-        ).response({ headers: { ...corsHeaders(), 'Cache-Control': IMMUTABLE } });
+        ).response({
+          headers: {
+            ...corsHeaders(),
+            'Cache-Control': IMMUTABLE,
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
         if (!resized.ok) {
           discardBody(resized);
           throw new Error(`Image transform failed: ${resized.status}`);
