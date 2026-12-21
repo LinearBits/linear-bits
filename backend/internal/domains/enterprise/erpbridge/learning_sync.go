@@ -272,20 +272,49 @@ func (s *learnSync) reconcile(ctx context.Context) (int, error) {
 				return synced, err
 			}
 			if len(profiles) > 0 {
-				creds, err := credStore.LearnCredentialsForProfiles(ctx, profiles)
-				if err != nil {
-					return synced, err
-				}
-				for _, cred := range creds {
-					if ctx.Err() != nil {
-						return synced, ctx.Err()
+				if paged, ok := credStore.(interface {
+					LearnCredentialsForProfilesPage(context.Context, []string, time.Time, string, int) ([]LearnCredentialRow, error)
+				}); ok {
+					var afterAt time.Time
+					var afterID string
+					for {
+						creds, err := paged.LearnCredentialsForProfilesPage(ctx, profiles, afterAt, afterID, learnReconcilePage)
+						if err != nil {
+							return synced, err
+						}
+						for _, cred := range creds {
+							if ctx.Err() != nil {
+								return synced, ctx.Err()
+							}
+							n, err := certPort.SyncEmployeeCertification(ctx, credentialSyncOf(cred))
+							if err != nil {
+								slog.Warn("erpbridge: credential reconcile sync failed", "credential_id", cred.CredentialID, "error", err)
+								continue
+							}
+							synced += n
+						}
+						if len(creds) < learnReconcilePage {
+							break
+						}
+						last := creds[len(creds)-1]
+						afterAt, afterID = last.IssuedAt, last.CredentialID
 					}
-					n, err := certPort.SyncEmployeeCertification(ctx, credentialSyncOf(cred))
+				} else {
+					creds, err := credStore.LearnCredentialsForProfiles(ctx, profiles)
 					if err != nil {
-						slog.Warn("erpbridge: credential reconcile sync failed", "credential_id", cred.CredentialID, "error", err)
-						continue
+						return synced, err
 					}
-					synced += n
+					for _, cred := range creds {
+						if ctx.Err() != nil {
+							return synced, ctx.Err()
+						}
+						n, err := certPort.SyncEmployeeCertification(ctx, credentialSyncOf(cred))
+						if err != nil {
+							slog.Warn("erpbridge: credential reconcile sync failed", "credential_id", cred.CredentialID, "error", err)
+							continue
+						}
+						synced += n
+					}
 				}
 			}
 		}
