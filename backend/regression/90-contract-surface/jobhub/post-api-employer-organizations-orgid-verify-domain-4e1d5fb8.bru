@@ -1,7 +1,7 @@
 meta {
   name: POST /api/employer/organizations/{orgId}/verify-domain
   type: http
-  seq: 41
+  seq: 38
   tags: contract, all-routes
 }
 
@@ -14,7 +14,7 @@ post {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.1.202
+  X-Forwarded-For: 198.18.1.220
   Content-Type: application/json
   Cookie: {{learnerCookie}}
 }

@@ -1,7 +1,7 @@
 meta {
   name: GET /api/erp/invitations/by-token
   type: http
-  seq: 6
+  seq: 7
   tags: contract, all-routes
 }
 
@@ -14,7 +14,7 @@ get {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.1.90
+  X-Forwarded-For: 198.18.1.111
   Cookie: {{learnerCookie}}
 }
 

@@ -4,6 +4,6 @@
   "private": true,
   "description": "Locks the `serve` CLI the production image runs. Not an npm workspace: the Dockerfile installs it with `npm ci`.",
   "dependencies": {
-    "serve": "14.2.6"
+    "serve": "14.2.8"
   }
 }

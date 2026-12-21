@@ -1,7 +1,7 @@
 meta {
   name: POST /api/jobs/applications/{id}/prep-from-session
   type: http
-  seq: 189
+  seq: 172
   tags: contract, all-routes
 }
 
@@ -14,7 +14,7 @@ post {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.2.100
+  X-Forwarded-For: 198.18.2.104
   Content-Type: application/json
   Cookie: {{learnerCookie}}
 }

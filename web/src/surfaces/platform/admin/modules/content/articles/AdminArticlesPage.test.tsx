@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useEffect, type ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import type { Profile } from '@linearbits/shared/api/types';
 import {
   createStarterArticleDraft,
@@ -34,7 +34,7 @@ vi.mock('@/surfaces/learning/article-studio/StudioResourcesPage', () => ({
   }: {
     onLeaveGuardChange?: (guard: (() => boolean) | null) => void;
   }) => {
-    useEffect(() => {
+    useLayoutEffect(() => {
       onLeaveGuardChange?.(() => linkForm.allowLeave);
       return () => onLeaveGuardChange?.(null);
     }, [onLeaveGuardChange]);
@@ -50,7 +50,7 @@ vi.mock('@/surfaces/learning/article-studio/StudioArticlesTab', () => ({
   }: {
     onLeaveGuardChange?: (guard: (() => boolean) | null) => void;
   }) => {
-    useEffect(() => {
+    useLayoutEffect(() => {
       onLeaveGuardChange?.(() => composer.allowLeave);
       return () => onLeaveGuardChange?.(null);
     }, [onLeaveGuardChange]);

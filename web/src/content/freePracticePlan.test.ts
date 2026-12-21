@@ -91,6 +91,17 @@ describe('shipped free-tier launch contract', () => {
     expect(description).not.toMatch(/\d/);
   });
 
+  it('keeps the offline Pro plan description aligned after the conditional copy migration', () => {
+    const description = FALLBACK_PLANS.find((plan) => plan.id === 'pro')?.description ?? '';
+    for (const table of ['billing.plans', 'public.plan_catalog']) {
+      expect(migrationSeedRows(table).find((row) => row.id === 'pro')?.description, table).toBe(
+        description,
+      );
+    }
+    expect(description).toContain('Go and Java solutions');
+    expect(description).not.toContain('TypeScript solutions');
+  });
+
   it('restricts the free-tier difficulty cut to Easy', () => {
     expect(FREE_TIER_DIFFICULTIES).toEqual(['Easy']);
     expect(FREE_TIER_COURSE_IDS).toEqual([]);

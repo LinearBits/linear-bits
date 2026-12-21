@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { replaceAppUrl } from '@/hooks/appRoute';
 import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import { isEditableTarget } from '@/lib/utils/keyboard';
@@ -143,7 +143,7 @@ export function useDiscardGuard(
 ): () => boolean {
   useBeforeUnload(dirty);
   const confirmDiscard = useCallback(() => !dirty || window.confirm(question), [dirty, question]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onLeaveGuardChange?.(confirmDiscard);
     return () => onLeaveGuardChange?.(null);
   }, [confirmDiscard, onLeaveGuardChange]);

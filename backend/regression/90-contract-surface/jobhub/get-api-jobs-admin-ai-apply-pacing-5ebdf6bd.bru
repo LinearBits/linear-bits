@@ -1,7 +1,7 @@
 meta {
   name: GET /api/jobs/admin/ai-apply/pacing
   type: http
-  seq: 90
+  seq: 95
   tags: contract, all-routes
 }
 
@@ -14,7 +14,7 @@ get {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.2.1
+  X-Forwarded-For: 198.18.2.27
   Cookie: {{learnerCookie}}
 }
 
