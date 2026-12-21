@@ -82,7 +82,9 @@ select
   profiles.sample_path
 from public.voice_jobs jobs
 join public.voice_profiles profiles on profiles.id = jobs.profile_id
-where jobs.status in ('queued', 'running');
+where jobs.status in ('queued', 'running')
+order by jobs.created_at asc
+limit 500;
 
 -- name: ListFailedVoiceJobsPendingCleanup :many
 -- Terminal 'failed' jobs whose on-disk cleanup did not succeed the one time

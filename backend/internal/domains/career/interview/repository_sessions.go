@@ -377,8 +377,9 @@ func (r *Repository) EnsurePersonalInterviewSession(
 	var created *InterviewSession
 	err = r.withTx(ctx, func(q *postgres.Queries) error {
 		if err := q.ClearInterviewRoomCode(ctx, postgres.ClearInterviewRoomCodeParams{
-			RoomCode: pgtype.Text{String: roomCode, Valid: true},
-			ExceptID: exceptID,
+			RoomCode:       pgtype.Text{String: roomCode, Valid: true},
+			OwnerProfileID: ownerUUID,
+			ExceptID:       exceptID,
 		}); err != nil {
 			return err
 		}
@@ -426,8 +427,9 @@ func bindPersonalRoomQ(
 		return session, nil
 	}
 	if err := q.ClearInterviewRoomCode(ctx, postgres.ClearInterviewRoomCodeParams{
-		RoomCode: pgtype.Text{String: roomCode, Valid: true},
-		ExceptID: sid,
+		RoomCode:       pgtype.Text{String: roomCode, Valid: true},
+		OwnerProfileID: ownerUUID,
+		ExceptID:       sid,
 	}); err != nil {
 		return nil, err
 	}
