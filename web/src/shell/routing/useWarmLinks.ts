@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { catalog } from '@/content/catalogStore';
+import type { Item } from '@/content/types';
 import { getAppBasePath, parsePageFromPathname } from '@/lib/navigation/appRoute';
 import type { AppPage } from '@/lib/navigation/routeDefs';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
@@ -10,7 +11,6 @@ import {
   prefetchStudioGallery,
   prefetchWorkspaceRoute,
 } from '@/shell/prefetchRouteChunks';
-import { prefetchStudioHoverItem } from '@/surfaces/learning/learn/studio/prefetchStudioSurfaces';
 import { prefetchErpRoute } from './prefetchLearnChunks';
 import { prefetchJobsRoute } from './jobsChunks';
 import { preloadRoute, ROUTES, routeFeatureAvailability } from './routes';
@@ -32,6 +32,12 @@ function pageLink(target: EventTarget | null): HTMLAnchorElement | null {
   return link.pathname.startsWith(getAppBasePath()) ? link : null;
 }
 
+/** Studio's warm-up code is not part of the boot, so it loads with the first hover. */
+async function warmStudioItem(item: Item) {
+  const studio = await import('@/surfaces/learning/learn/studio/prefetchStudioSurfaces');
+  studio.prefetchStudioHoverItem(item);
+}
+
 async function warmPage(link: HTMLAnchorElement, page: AppPage) {
   if (page === 'jobs') return prefetchJobsRoute(link.pathname);
   if (page === 'erp') return prefetchErpRoute(link.pathname);
@@ -40,8 +46,11 @@ async function warmPage(link: HTMLAnchorElement, page: AppPage) {
     prefetchWorkspaceRoute();
     const itemId = new URLSearchParams(link.search).get('item');
     const item = itemId ? catalog.getItem(itemId) : undefined;
-    if (item && !item.locked) prefetchStudioHoverItem(item);
-    return Promise.all([prefetchLearningHubCanvas(), itemId ? undefined : hubPage()]);
+    return Promise.all([
+      prefetchLearningHubCanvas(),
+      itemId ? undefined : hubPage(),
+      item && !item.locked ? warmStudioItem(item) : undefined,
+    ]);
   }
   return preloadRoute(page);
 }

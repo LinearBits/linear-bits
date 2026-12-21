@@ -1,11 +1,7 @@
-import { PUBLIC_PROBLEM_PREVIEWS } from '@/content/publicProblemPreviews';
+import { PUBLIC_PROBLEM_ROOM_IDS } from '@/content/_generated/publicProblemRoomIds';
 import { itemIdForPublicProblemSlug } from '@/content/publicProblemSlugs';
 import { replaceAppUrl } from '@/lib/navigation/appRoute';
 import { legacyMemoryRedirectTarget } from '@/lib/navigation/memoryHubRoute';
-
-function hasPublicProblemRoom(itemId: string): boolean {
-  return PUBLIC_PROBLEM_PREVIEWS.some((entry) => entry.itemId === itemId && entry.room !== null);
-}
 
 /**
  * Redirects retired Memory & Visual Learning URLs (including `/learn/problems/:slug`)
@@ -20,7 +16,7 @@ export function redirectLegacyMemoryPathname(): boolean {
     (slug) => {
       const itemId = itemIdForPublicProblemSlug(slug);
       if (!itemId) return undefined;
-      return { itemId, hasRoom: hasPublicProblemRoom(itemId) };
+      return { itemId, hasRoom: PUBLIC_PROBLEM_ROOM_IDS.includes(itemId) };
     },
   );
   if (!target) return false;
