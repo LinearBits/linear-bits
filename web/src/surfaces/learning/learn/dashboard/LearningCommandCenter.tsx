@@ -38,8 +38,12 @@ import { CommandCenterDrawers } from './CommandCenterDrawers';
 import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
 import { DashboardAlerts } from './DashboardAlerts';
 import { DashboardReviewsWidget } from './DashboardReviewsWidget';
-import { DashboardTopicReviewsWidget } from './DashboardTopicReviewsWidget';
 import { DashboardWeakSpotsWidget } from './DashboardWeakSpotsWidget';
+const DashboardTopicReviewsWidget = lazy(() =>
+  import('./DashboardTopicReviewsWidget').then((m) => ({
+    default: m.DashboardTopicReviewsWidget,
+  })),
+);
 const DashboardStudyInsightsWidget = lazy(() =>
   import('./DashboardStudyInsightsWidget').then((m) => ({
     default: m.DashboardStudyInsightsWidget,
@@ -521,7 +525,9 @@ export function LearningCommandCenter({
             memorization={aggregates.memorization}
             onStartReview={startReviewsNow}
           />
-          <DashboardTopicReviewsWidget onNavigate={openStudioTool} />
+          <Suspense fallback={null}>
+            <DashboardTopicReviewsWidget onNavigate={openStudioTool} />
+          </Suspense>
 
           {/* Mistakes & Spaced Journal */}
           <DashboardMistakesPanel onOpenProblem={onOpenProblem} />
