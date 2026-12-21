@@ -240,8 +240,8 @@ func TestReviewDigestLibraryAccessMatchesPlanAccess(t *testing.T) {
 	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	past, future := now.Add(-time.Second), now.Add(time.Second)
 	query := `select ` + reviewDigestLibraryAccess + `
-		from (values ($1::text, $3::text, $4::timestamptz, $5::boolean))
-		as p(plan_id, subscription_status, current_period_end, is_admin)`
+		from (values ($1::text, $3::text, $4::timestamptz, $5::boolean, null::timestamptz))
+		as p(plan_id, subscription_status, current_period_end, is_admin, company_access_until)`
 	for _, profile := range []struct {
 		plan       string
 		admin, pro bool

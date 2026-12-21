@@ -241,8 +241,9 @@ values ($1, 'Their interview', md5(random()::text), $2)`, yjsOtherMemberID, room
 			_, _ = pool.Exec(ctx, `update public.profiles set personal_room_code = null where id = $1`, yjsCanvasOwnerID)
 		})
 		deleteLegacyCanvas(t)
-		if roomDocumentExists(t, ctx, pool, room) {
-			t.Fatal("deleting a canvas left the deleter's own room document behind")
+		// Deleting a saved canvas must leave the owner's live personal room intact.
+		if !roomDocumentExists(t, ctx, pool, room) {
+			t.Fatal("deleting a canvas wiped the deleter's own personal room document")
 		}
 	})
 

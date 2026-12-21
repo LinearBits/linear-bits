@@ -710,6 +710,18 @@ register(
 
 register(hermetic, 'github.com/LinearBits/linear-bits/internal/domains/commerce/billing', 'TEST_DATABASE_URL not set', [
   'TestBillingValueStreakCountsDaysNotAnswers',
+  'TestCompanyBuysSeatsAndItsPeopleGetProPostgres',
+  'TestCompanyPaymentFailureRefundAndDisputePostgres',
+  'TestCompanyJoinPathsPostgres',
+  'TestCompanyWithNobodyLeftStopsBillingPostgres',
+  'TestInvoicedCompanyPostgres',
+  'TestCompanyDuplicateSubscriptionAlertsPostgres',
+  'TestCompanyRebuysWithSeatsForEveryonePostgres',
+  'TestCompanyCheckoutWaitsForAPaymentInFlightPostgres',
+  'TestCompanyWhoseManagersAreSuspendedStopsBillingPostgres',
+  'TestCompanyDisputeOfATopUpOnlyAlertsPostgres',
+  'TestCompanyOwnerMovesOnAfterThePlanEndsPostgres',
+  'TestStaffGivesACompanyAnOwnerPostgres',
 ]);
 register(hermetic, 'github.com/LinearBits/linear-job/jobs', 'TEST_DATABASE_URL is not set', [
   'TestDatedApplicationCreationIsAtomicAndIdempotent',
