@@ -1,9 +1,8 @@
-import { BookOpen, Briefcase, Compass, GitCompareArrows, Layers } from 'lucide-react';
+import { Briefcase, Compass, GitCompareArrows, Layers } from 'lucide-react';
 import { TECH_COMPARISONS } from '@linearbits/encyclopedia/comparisons';
 import { REFERENCE_STACKS } from '@linearbits/encyclopedia/stacks';
 import { CAREER_ROADMAPS } from '@linearbits/encyclopedia/roadmaps';
 import type { TechSkillDef } from '@/content/techSkills.data';
-import { TechSkillCourseBridges, TechSkillCourseLessons } from './TechEncyclopediaTools';
 
 export function TechSkillDeepDivePanel({
   skill,
@@ -22,21 +21,6 @@ export function TechSkillDeepDivePanel({
 
   return (
     <div className="space-y-4">
-      {skill.description ? (
-        <section className="tech-wb-section">
-          <div className="tech-wb-section__head">
-            <h3 className="tech-wb-section__title">
-              <BookOpen className="h-3.5 w-3.5 text-accent" aria-hidden />
-              Technical Overview
-            </h3>
-          </div>
-          <p className="m-0 text-sm leading-relaxed text-ink2">{skill.description}</p>
-        </section>
-      ) : null}
-
-      <TechSkillCourseBridges skill={skill} onNavigate={onNavigate} />
-      <TechSkillCourseLessons skillId={skill.id} onNavigate={onNavigate} />
-
       <div className="grid gap-3 md:grid-cols-3">
         <section className="tech-wb-section">
           <h3 className="tech-wb-section__title mb-2">

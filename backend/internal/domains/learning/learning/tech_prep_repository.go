@@ -31,6 +31,7 @@ func (r *Repository) GetTechPrepState(ctx context.Context, ownerID string) (Tech
 		Skills:         []TechPrepSkillStateDTO{},
 		RecentAttempts: []TechPrepAttemptDTO{},
 		StatsBySkill:   map[string]TechPrepSkillStatsDTO{},
+		Reviews:        []TechPrepReviewDTO{},
 	}
 
 	tx, err := r.db.Pool().BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
@@ -145,6 +146,9 @@ limit $2`, uid, maxTechPrepRecentAttempts)
 		return TechPrepStateResponse{}, err
 	}
 
+	if out.Reviews, err = listTechPrepReviews(ctx, tx, uid); err != nil {
+		return TechPrepStateResponse{}, err
+	}
 	return out, nil
 }
 

@@ -47,6 +47,7 @@ func PrivacyPlan() privacy.Plan {
 			{Table: "public.tech_prep_profiles", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.tech_prep_skill_state", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.tech_prep_quiz_attempts", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.tech_prep_question_reviews", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.company_loop_progress", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.profile_achievements", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.learner_study_lists", Column: "profile_id", Action: privacy.ErasureDelete},
@@ -275,6 +276,12 @@ func PrivacyPlan() privacy.Plan {
 				SQL: `select id, skill_id, mode, score, total, duration_seconds, created_at
 		                from public.tech_prep_quiz_attempts where profile_id = $1
 		                order by created_at desc`,
+			},
+			{
+				Key: "tech_prep_question_reviews", Table: "public.tech_prep_question_reviews",
+				SQL: `select question_id, skill_id, due, interval_days, reps, last_rating, updated_at
+		                from public.tech_prep_question_reviews where profile_id = $1
+		                order by due`,
 			},
 			{
 				Key: "company_loop_progress", Table: "public.company_loop_progress",

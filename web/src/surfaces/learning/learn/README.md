@@ -26,22 +26,33 @@ lab with a save strip.
 
 ## Tech Encyclopedia
 
-`tech/` is the Full-Stack Tech Prep Hub and definition reference at `/learn/tech` and
-`/learn/tech/:skillId`. Its overview presents a compact Supabase-Studio Command Grid with domain
-presets, Grouped/A–Z/Starred/Active views, reorderable category folders, per-skill mastery rings,
-stars, and a cross-topic Study Pack print cart (`TechStudyPackDrawer`, authorized via
-`printable-packs`). Each skill entry uses the unified Studio design tokens and provides
-four tabs (`Guide`, `Theory Q&A` with 30s TL;DR vs. Deep Dive and Pro timed rubric drills,
-`Quiz & Cards` with keyboard-first `1–4`/`D`/`Enter` MCQs carrying instant built-in explanations
-and the 800-card flashcard deck, and `Code & Incidents` with 1-click Run-in-Scratch snippets and
-interactive incident triage drills). Pro learners sync state through `/api/learning/tech-prep/*`
-(`tech_prep_profiles`, `tech_prep_skill_state`, `tech_prep_quiz_attempts`). Interview questions
-offer temporary local practice notes and collapsed answer guidance; changing topics clears those
-notes.
+`tech/` is the encyclopedia at `/learn/tech` and `/learn/tech/:skillId`: study guides, interview
+practice and reference data for each topic.
+
+- **Home** lists due reviews, the study guides, then every topic by category. The mode bar opens
+  Interview prep, the question bank, comparisons, stacks, roadmaps and the ADR generator.
+- **A topic** has four tabs. `Learn` shows the guide concept by concept, with its recall questions
+  beside the text, or the reference guide when no study guide exists. `Interview` lists every
+  question, `Practice` holds the quiz, flashcards, snippets and incidents, and `Reference` holds the
+  rest of the entry. `?concept=<id>` opens a guide at one concept.
+- **Interview prep** (`?mode=prep`) builds a session for a role, a resume or chosen topics, or runs
+  the questions that are due. `?run=` holds the running session, so a reload keeps it.
+
+Every graded question is scheduled with FSRS, like problem reviews. `prep/useTopicReviews.ts` grades
+on the device first. For accounts that save, it then sends the grade to
+`POST /api/learning/tech-prep/reviews/grade`, where the server computes the card that is kept in
+`tech_prep_question_reviews`, and drops the device copy. Guests keep the device copy and send it when
+they sign in. A grade also counts toward the streak, and the dashboard shows what is due. Question
+IDs identify saved cards, so never rename a published one.
+
+Other saved state uses `/api/learning/tech-prep/*` (`tech_prep_profiles`, `tech_prep_skill_state`,
+`tech_prep_quiz_attempts`). Study Pack printing is authorized through `printable-packs`.
+
 The entries are authored in the sibling
 [linear-encyclopedia](https://github.com/LinearBits/linear-encyclopedia) repository and reach Learn as
-`@linearbits/encyclopedia` (`web/src/content/techSkills.data.ts`). Keep them focused on explanation, trade-offs,
-and failure modes rather than turning entries into full courses.
+`@linearbits/encyclopedia` (`web/src/content/techSkills.data.ts`). Study guides come from its `/guides`
+export, which downloads one guide at a time. Keep entries focused on explanation, trade-offs, and failure
+modes rather than turning them into full courses.
 An entry lists the course lessons the package's `LESSON_LINKS` table names, titled
 by the live catalog, and each of those lessons shows the entries as chips in its
 guide; the chips load the table and the entry names after the lesson paints.

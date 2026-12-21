@@ -9,7 +9,6 @@ import {
   distillConciseBullets,
   filterSkillsByDomain,
   masteryLabel,
-  masteryPercent,
   reorderCategoryIds,
   stripInlineTicks,
   toRunnableScratchLang,
@@ -91,13 +90,6 @@ describe('techPrepModel', () => {
       'frontend',
       'backend',
     ]);
-  });
-
-  it('computes mastery progress percentages', () => {
-    expect(masteryPercent(undefined)).toBe(0);
-    expect(masteryPercent({ mastery: 'studying' })).toBe(50);
-    expect(masteryPercent({ mastery: 'mastered' })).toBe(100);
-    expect(masteryPercent({ mastery: 'studying' }, 80)).toBe(80);
   });
 
   it('builds escaped printable HTML and Markdown for Study Pack items', () => {

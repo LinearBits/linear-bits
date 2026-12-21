@@ -1,73 +1,42 @@
-import { useEffect, useState, type CSSProperties, type RefObject } from 'react';
+import { type CSSProperties, type RefObject } from 'react';
 import {
+  BookmarkCheck,
   BookmarkPlus,
   Briefcase,
   Check,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   FileText,
   Link2,
   Star,
 } from 'lucide-react';
-import { DocsButton } from '@linearbits/design/ui/DocsButton';
-import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
+import { Button } from '@linearbits/design/ui/formControls';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
-import { TechSkillIcon, TechCategoryIcon, techSkillBrandColor } from './TechSkillIcon';
-import { TechSkillScaleStrip } from './TechEncyclopediaTools';
-import { TechTheoryPanel } from './TechTheoryPanel';
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
+import { TechSkillIcon, techSkillBrandColor } from './TechSkillIcon';
+import { TechInterviewTab } from './TechInterviewTab';
 import { TechResumeSignalsPanel } from './TechResumeSignalsPanel';
 import { TechSkillDeepDivePanel } from './TechSkillDeepDivePanel';
 import { TechQuizAndFlashcardsPanel } from './TechQuizAndFlashcardsPanel';
 import { TechCodeAndIncidentsPanel } from './TechCodeAndIncidentsPanel';
-import { TechSkillGuideBody } from './TechSkillGuideBody';
+import { TechTopicReference } from './TechTopicReference';
 import { useTechCopy } from './TechSkillDrills';
 import { TECH_SKILL_TABS, type TechSkillTabId } from './techPrepModel';
 import type { TechPrepController } from './useTechPrepController';
 import type { ResumeSkillMatch } from './useResumeSkillOverlay';
-import type { TechPrepMastery } from '@/platform/api/techPrepApi';
+import type { TechPrepMastery, TechPrepRating } from '@/platform/api/techPrepApi';
 import { AddToBoardButton } from '@/components/shared/surfaceSlots';
+import { interviewPrepQuestions, topicQuestionIds, type PrepQuestion } from './prep/prepQuestions';
+import { DEFAULT_PREP_LENGTH, type PrepRun } from './prep/prepRoute';
+import { RecallBar } from './prep/RecallBar';
+import { TopicGuide } from './prep/TopicGuide';
+import { useTopicGuide } from './prep/topicGuides';
+import { countRecall, type TopicReviewCards } from './prep/topicReviewCards';
 
 export { useTechCopy } from './TechSkillDrills';
-
-type DetailSection = { id: string; label: string };
-
-function useScrollSpy(scrollRef: RefObject<HTMLDivElement | null>, sectionIds: string[]): string {
-  const key = sectionIds.join(',');
-  const [active, setActive] = useState(sectionIds[0] ?? '');
-  useEffect(() => {
-    const root = scrollRef.current;
-    const ids = key ? key.split(',') : [];
-    if (!root || ids.length === 0 || typeof root.getBoundingClientRect !== 'function') return;
-    const cache = new Map<string, Element>();
-    const elementFor = (id: string) => {
-      const cached = cache.get(id);
-      if (cached?.isConnected) return cached;
-      const el = root.querySelector(`#tech-${id}`);
-      if (el) cache.set(id, el);
-      return el;
-    };
-    const sync = () => {
-      const rootTop = root.getBoundingClientRect().top;
-      let current = ids[0]!;
-      for (const id of ids) {
-        const el = elementFor(id);
-        if (!el) continue;
-        if (el.getBoundingClientRect().top - rootTop <= 96) current = id;
-      }
-      setActive((prev) => (prev === current ? prev : current));
-    };
-    const frame = createAnimationFrameScheduler(sync);
-    frame.schedule();
-    root.addEventListener('scroll', frame.schedule, { passive: true });
-    return () => {
-      root.removeEventListener('scroll', frame.schedule);
-      frame.cancel();
-    };
-  }, [scrollRef, key]);
-  return active;
-}
 
 export function TechSkillDetail({
   skill,
@@ -79,8 +48,12 @@ export function TechSkillDetail({
   activeTab,
   onTabChange,
   controller,
+  cards,
+  onGrade,
+  onStartPrep,
   resumeMatch,
   focusQuestionId,
+  focusConceptId,
   onSelectRelated,
   onOpenHubMode,
 }: {
@@ -93,8 +66,12 @@ export function TechSkillDetail({
   activeTab: TechSkillTabId;
   onTabChange: (tab: TechSkillTabId) => void;
   controller: TechPrepController;
+  cards: TopicReviewCards;
+  onGrade: (question: PrepQuestion, rating: TechPrepRating) => void;
+  onStartPrep: (run: PrepRun) => void;
   resumeMatch?: ResumeSkillMatch | undefined;
   focusQuestionId?: string | undefined;
+  focusConceptId?: string | undefined;
   onSelectRelated: (id: string) => void;
   onOpenHubMode?: ((mode: 'compare' | 'stacks' | 'roadmaps' | 'questions') => void) | undefined;
 }) {
@@ -106,36 +83,15 @@ export function TechSkillDetail({
   const mastery: TechPrepMastery = skillState?.mastery ?? 'not_started';
   const starred = skillState?.starred ?? false;
   const inSkillPack = controller.studyPackItems.some((item) => item.id === `skill:${skill.id}`);
-  const qCount = skill.interviewQuestions?.length ?? skill.interviewAngles?.length ?? 0;
-  const practicedQCount = (skill.interviewQuestions ?? []).filter((q) =>
-    controller.isQuestionPracticed(skill.id, q.id),
-  ).length;
-  const related = (skill.related ?? []).flatMap((r) => {
-    const target = skillById.get(r.toId);
-    return target ? [{ kind: r.kind, target }] : [];
-  });
-  const sections: DetailSection[] = [];
-  if ((skill.whenToUse?.length ?? 0) > 0 || (skill.whenNot?.length ?? 0) > 0) {
-    sections.push({ id: 'when', label: 'When to use' });
-  }
-  if ((skill.reviewPoints?.length ?? 0) > 0) sections.push({ id: 'remember', label: 'Remember' });
-  if ((skill.pitfalls?.length ?? 0) > 0) sections.push({ id: 'pitfalls', label: 'Pitfalls' });
-  if ((skill.interviewAngles?.length ?? 0) > 0)
-    sections.push({ id: 'interview', label: 'Interview' });
-  if ((skill.cheatSheet?.length ?? 0) > 0)
-    sections.push({ id: 'cheatsheet', label: 'Cheat sheet' });
-  if ((skill.usageExamples?.length ?? 0) > 0) sections.push({ id: 'usage', label: 'Usage' });
-  if ((skill.productionChecklist?.length ?? 0) > 0)
-    sections.push({ id: 'checklist', label: 'Checklist' });
-  if ((skill.incidentPlaybooks?.length ?? 0) > 0)
-    sections.push({ id: 'incidents', label: 'Incidents' });
-  if ((skill.courseLinks?.length ?? 0) > 0) sections.push({ id: 'courses', label: 'Courses' });
-  if (related.length > 0) sections.push({ id: 'related', label: 'Related' });
-
-  const activeSection = useScrollSpy(
-    scrollRef,
-    sections.map((s) => s.id),
-  );
+  const { status: guideStatus, guide, retry: retryGuide } = useTopicGuide(skill.id);
+  const recall = countRecall(topicQuestionIds(skill), cards);
+  const startPractice = () =>
+    onStartPrep({
+      kind: 'set',
+      skillIds: [skill.id],
+      length: DEFAULT_PREP_LENGTH,
+      level: 'all',
+    });
 
   const position = readingOrder.findIndex((s) => s.id === skill.id);
   const previous = position > 0 ? readingOrder[position - 1] : undefined;
@@ -150,24 +106,24 @@ export function TechSkillDetail({
       <header className="tech-skill-detail-header">
         <div className="tech-skill-detail-header__row">
           <TechSkillIcon skillId={skill.id} lucideName={skill.icon} size="lg" />
-          <div className="min-w-0 flex-1">
-            <h2 className="tech-skill-detail-header__name">{skill.name}</h2>
-            <p className="tech-skill-detail-header__summary">{skill.summary}</p>
-          </div>
+          <h2 className="tech-skill-detail-header__name">{skill.name}</h2>
           <div className="tech-skill-detail-header__actions">
             <button
               type="button"
-              className={`tech-header-action ${starred ? 'is-accent-active' : ''}`}
+              className="topic-icon-button"
               aria-pressed={starred}
+              aria-label={starred ? 'Starred' : 'Star'}
+              title={starred ? 'Remove star' : 'Star this topic'}
               onClick={() => controller.toggleSkillStar(skill.id)}
             >
-              <Star className={`h-3 w-3 ${starred ? 'fill-current' : ''}`} />
-              {starred ? 'Starred' : 'Star'}
+              <Star className={starred ? 'fill-current' : undefined} aria-hidden />
             </button>
             <button
               type="button"
-              className={`tech-header-action ${inSkillPack ? 'is-accent-active' : ''}`}
+              className="topic-icon-button"
               aria-pressed={inSkillPack}
+              aria-label={inSkillPack ? 'In study pack' : 'Add to study pack'}
+              title={inSkillPack ? 'Remove from study pack' : 'Add to study pack'}
               onClick={() =>
                 controller.toggleStudyPackItem({
                   id: `skill:${skill.id}`,
@@ -177,65 +133,73 @@ export function TechSkillDetail({
                 })
               }
             >
-              {inSkillPack ? <Check className="h-3 w-3" /> : <BookmarkPlus className="h-3 w-3" />}
-              {inSkillPack ? 'In pack' : '+ Pack'}
+              {inSkillPack ? <BookmarkCheck aria-hidden /> : <BookmarkPlus aria-hidden />}
+            </button>
+            <AddToBoardButton
+              compact
+              className="topic-icon-button"
+              entity={{ kind: 'app', type: 'skill', id: skill.id, title: skill.name }}
+            />
+            <button
+              type="button"
+              className="topic-icon-button"
+              aria-label={linkCopied ? 'Link copied' : 'Copy link'}
+              title={linkCopied ? 'Link copied' : 'Copy link'}
+              onClick={() => copyLink(typeof location === 'undefined' ? skill.id : location.href)}
+            >
+              {linkCopied ? <Check aria-hidden /> : <Link2 aria-hidden />}
             </button>
             {jobsEnabled ? (
               <button
                 type="button"
-                className="tech-header-action"
+                className="topic-icon-button"
+                aria-label={`Jobs that ask for ${skill.name}`}
+                title={`Jobs that ask for ${skill.name}`}
                 onClick={() =>
                   navigateToAppUrl(`/jobs/search?skills=${encodeURIComponent(skill.id)}`)
                 }
               >
-                <Briefcase className="h-3 w-3" />
-                Jobs
+                <Briefcase aria-hidden />
               </button>
             ) : null}
             {skill.docsUrl ? (
-              <DocsButton href={skill.docsUrl} topic={skill.name} size="xs" />
+              <a
+                className="topic-icon-button"
+                href={skill.docsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Docs: ${skill.name} (opens in a new tab)`}
+                title={`${skill.name} documentation`}
+              >
+                <ExternalLink aria-hidden />
+              </a>
             ) : null}
-            <button
-              type="button"
-              className="tech-header-action"
-              onClick={() => copyLink(typeof location === 'undefined' ? skill.id : location.href)}
-            >
-              {linkCopied ? <Check className="h-3 w-3" /> : <Link2 className="h-3 w-3" />}
-              {linkCopied ? 'Copied' : 'Copy link'}
-            </button>
-            <AddToBoardButton
-              entity={{ kind: 'app', type: 'skill', id: skill.id, title: skill.name }}
-            />
           </div>
         </div>
-        <div className="tech-skill-detail-header__facets">
-          <span className="tech-facet tech-facet--kind">{skill.kind}</span>
-          {resumeMatch ? (
-            <span className="tech-cmdk-badge is-accent inline-flex items-center gap-1">
-              <FileText className="h-2.5 w-2.5" aria-hidden />
-              On your resume
-            </span>
+        <p className="tech-skill-detail-header__summary">{skill.summary}</p>
+        <ul className="tech-skill-detail-header__facts">
+          <li className="capitalize">{skill.kind}</li>
+          {skill.categoryIds.map((cid) => (
+            <li key={cid}>{categoryById.get(cid)?.title ?? cid}</li>
+          ))}
+          {(skill.aliases?.length ?? 0) > 0 ? (
+            <li>Also called {skill.aliases!.slice(0, 4).join(', ')}</li>
           ) : null}
-          {skill.categoryIds.map((cid) => {
-            const cat = categoryById.get(cid);
-            return (
-              <span key={cid} className="tech-facet">
-                <TechCategoryIcon lucideName={cat?.icon} size="2xs" />
-                {cat?.title ?? cid}
-              </span>
-            );
-          })}
-          {(skill.aliases?.length ?? 0) > 0 && (
-            <span className="tech-facet tech-facet--alias">
-              aka {skill.aliases!.slice(0, 4).join(' · ')}
-            </span>
-          )}
-        </div>
-        <TechSkillScaleStrip skill={skill} />
+          {resumeMatch ? (
+            <li className="is-accent">
+              <FileText aria-hidden /> On your resume
+            </li>
+          ) : null}
+        </ul>
         <div className="tech-mastery-bar">
-          <span className="text-2xs font-semibold uppercase tracking-wide text-ink3">
-            Readiness
-          </span>
+          {recall.total > 0 ? (
+            <>
+              <Button variant="primary" size="sm" onClick={startPractice}>
+                {recall.due > 0 ? `Review ${recall.due} due` : 'Practice for interviews'}
+              </Button>
+              <RecallBar counts={recall} />
+            </>
+          ) : null}
           <div className="tech-mastery-pills" role="group" aria-label={`Mastery for ${skill.name}`}>
             {(
               [
@@ -255,118 +219,127 @@ export function TechSkillDetail({
               </button>
             ))}
           </div>
-          {controller.statsBySkill[skill.id] ? (
-            <span className="ml-auto font-mono text-2xs text-ink3">
-              Quiz best: {controller.statsBySkill[skill.id]!.bestScorePct}%
-            </span>
-          ) : null}
         </div>
       </header>
 
-      <div className="tech-folder-tabs" role="tablist" aria-label={`${skill.name} study modes`}>
+      <div
+        className="tech-folder-tabs"
+        role="tablist"
+        aria-label={`${skill.name} study modes`}
+        onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
+      >
         {TECH_SKILL_TABS.map((tab) => {
           const active = activeTab === tab.id;
-          const label =
-            tab.id === 'theory' && qCount > 0
-              ? `${tab.label} (${practicedQCount}/${qCount})`
-              : tab.label;
           return (
             <button
               key={tab.id}
+              id={`tech-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={active}
+              aria-controls="tech-tab-panel"
+              tabIndex={active ? 0 : -1}
               className={`tech-folder-tab ${active ? 'is-active' : ''}`}
               onClick={() => onTabChange(tab.id)}
             >
-              {label}
+              {tab.label}
+              {tab.id === 'theory' && recall.total > 0 ? (
+                <span className="tech-folder-tab__count">{recall.total}</span>
+              ) : null}
             </button>
           );
         })}
       </div>
 
-      {activeTab === 'resume' ? (
-        <div className="mt-4">
-          <TechResumeSignalsPanel
+      <div id="tech-tab-panel" role="tabpanel" aria-labelledby={`tech-tab-${activeTab}`}>
+        {guideStatus === 'loading' && activeTab !== 'practice' ? (
+          <p role="status" className="topic-notice">
+            Loading the {skill.name} guide…
+          </p>
+        ) : null}
+        {guideStatus === 'error' && activeTab !== 'practice' ? (
+          <p role="alert" className="topic-notice">
+            The {skill.name} guide did not load.{' '}
+            <button type="button" className="topic-link" onClick={retryGuide}>
+              Try again
+            </button>
+          </p>
+        ) : null}
+
+        {activeTab === 'guide' && guide ? (
+          <TopicGuide
             skill={skill}
-            resumeMatch={resumeMatch}
-            jobsEnabled={jobsEnabled}
-            onNavigate={navigateToAppUrl}
+            guide={guide}
+            cards={cards}
+            focusConceptId={focusConceptId}
+            onGrade={onGrade}
+            onPractice={startPractice}
           />
-        </div>
-      ) : activeTab === 'theory' ? (
-        <div className="mt-4">
-          <TechTheoryPanel
+        ) : null}
+
+        {activeTab === 'theory' && guideStatus !== 'loading' ? (
+          <TechInterviewTab
             skill={skill}
+            guide={guide}
+            cards={cards}
             controller={controller}
             resumeMatch={resumeMatch}
             focusQuestionId={focusQuestionId}
+            onGrade={onGrade}
+            onPractice={startPractice}
           />
-        </div>
-      ) : activeTab === 'drill' ? (
-        <div className="mt-4">
-          <TechQuizAndFlashcardsPanel
-            key={`${controller.viewerScope}:${skill.id}:${controller.canProDrills ? 'pro' : 'free'}`}
-            skill={skill}
-            allSkills={allSkills}
-            controller={controller}
-          />
-        </div>
-      ) : activeTab === 'practice' ? (
-        <div className="mt-4">
-          <TechCodeAndIncidentsPanel
-            skill={skill}
-            allSkills={allSkills}
-            controller={controller}
-            onCopy={copyLink}
-            onNavigate={navigateToAppUrl}
-          />
-        </div>
-      ) : activeTab === 'deep' ? (
-        <div className="mt-4">
-          <TechSkillDeepDivePanel
-            skill={skill}
-            jobsEnabled={jobsEnabled}
-            onNavigate={navigateToAppUrl}
-            onOpenMode={(mode) => onOpenHubMode?.(mode)}
-          />
-        </div>
-      ) : (
-        <>
-          {sections.length >= 3 ? (
-            <nav aria-label="On this page" className="tech-skill-toc">
-              {sections.map((s) => (
-                <a
-                  key={s.id}
-                  href={`#tech-${s.id}`}
-                  aria-current={activeSection === s.id ? 'true' : undefined}
-                  className={activeSection === s.id ? 'is-active' : undefined}
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                    const target = scrollRef.current?.querySelector<HTMLElement>(`#tech-${s.id}`);
-                    if (!target) return;
-                    event.preventDefault();
-                    target.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-                    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-                    target.focus({ preventScroll: true });
-                  }}
-                >
-                  {s.label}
-                </a>
-              ))}
-            </nav>
-          ) : null}
+        ) : null}
 
-          <TechSkillGuideBody
+        {activeTab === 'practice' ? (
+          <div className="topic-practice">
+            <TechQuizAndFlashcardsPanel
+              key={`${controller.viewerScope}:${skill.id}:${controller.canProDrills ? 'pro' : 'free'}`}
+              skill={skill}
+              allSkills={allSkills}
+              controller={controller}
+            />
+            <TechCodeAndIncidentsPanel
+              skill={skill}
+              allSkills={allSkills}
+              controller={controller}
+              onCopy={copyLink}
+              onNavigate={navigateToAppUrl}
+            />
+          </div>
+        ) : null}
+
+        {(activeTab === 'guide' && (guideStatus === 'none' || guideStatus === 'error')) ||
+        (activeTab === 'reference' && guide) ? (
+          <TechTopicReference
             skill={skill}
-            related={related}
-            controller={controller}
+            skillById={skillById}
+            scrollRef={scrollRef}
+            questions={guide ? [] : interviewPrepQuestions(skill)}
+            cards={cards}
+            onGrade={onGrade}
             onNavigate={navigateToAppUrl}
             onSelectRelated={onSelectRelated}
-            onOpenTab={onTabChange}
+            onOpenQuestions={() => onTabChange('theory')}
           />
-        </>
-      )}
+        ) : null}
+
+        {activeTab === 'reference' ? (
+          <div className="topic-reference">
+            <TechResumeSignalsPanel
+              skill={skill}
+              resumeMatch={resumeMatch}
+              jobsEnabled={jobsEnabled}
+              onNavigate={navigateToAppUrl}
+            />
+            <TechSkillDeepDivePanel
+              skill={skill}
+              jobsEnabled={jobsEnabled}
+              onNavigate={navigateToAppUrl}
+              onOpenMode={(mode) => onOpenHubMode?.(mode)}
+            />
+          </div>
+        ) : null}
+      </div>
 
       {previous || next ? (
         <nav className="tech-skill-pager" aria-label="Browse skills">

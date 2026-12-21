@@ -6,8 +6,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { resetLiveCatalogForTests, setLiveCatalog } from '@/content/catalogStore';
 import { TECH_SKILLS } from '@/content/techSkills.data';
 import { buildCatalogWithPacks } from '@/plugins/authoringCatalog.testSupport';
+import { TechHubModeBar } from './TechHubModeBar';
 import {
-  TechHubModeBar,
   TechHubToolPanel,
   TechSkillCourseBridges,
   TechSkillCourseLessons,
@@ -93,7 +93,7 @@ describe('TechEncyclopediaTools (v1.2.0 160-entry upgrade)', () => {
 
     const { rerender } = render(
       <div>
-        <TechHubModeBar mode="compare" onModeChange={onModeChange} />
+        <TechHubModeBar mode="compare" dueCount={0} onModeChange={onModeChange} />
         <TechHubToolPanel
           mode="compare"
           skills={TECH_SKILLS.slice(0, 20)}

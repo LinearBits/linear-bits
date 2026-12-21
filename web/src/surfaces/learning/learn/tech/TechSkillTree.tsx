@@ -26,6 +26,7 @@ import {
 import type { TechSkillCategoryDef, TechSkillDef, TechSkillKind } from '@/content/techSkills.data';
 import { cn } from '@/lib/utils/cn';
 import { isEditableTarget } from '@/lib/utils/keyboard';
+import { countLabel } from '@/lib/utils/plural';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { TechCategoryIcon, TechSkillIcon } from './TechSkillIcon';
 import { matchRange } from './techSearch';
@@ -63,6 +64,7 @@ export function TechSkillTree({
   onResetFilters,
   searchRef,
   resumeSkillIds,
+  dueBySkillId,
   className,
 }: {
   groups: readonly TechTreeGroup[];
@@ -77,6 +79,8 @@ export function TechSkillTree({
   onResetFilters: () => void;
   searchRef: RefObject<HTMLInputElement | null>;
   resumeSkillIds?: ReadonlySet<string> | undefined;
+  /** Topics with questions waiting for review. */
+  dueBySkillId?: ReadonlyMap<string, number> | undefined;
   className?: string | undefined;
 }) {
   const treeRef = useRef<HTMLDivElement>(null);
@@ -231,12 +235,7 @@ export function TechSkillTree({
         )}
       </div>
 
-      <div
-        className="tech-tree__filters"
-        role="group"
-        aria-label="Filter by kind"
-        {...tourAnchor(TOUR_ANCHORS.techKinds)}
-      >
+      <div className="tech-tree__filters" role="group" aria-label="Filter by kind">
         {KIND_FILTERS.map((k) => {
           const KindIcon = k.icon;
           return (
@@ -258,7 +257,7 @@ export function TechSkillTree({
 
       <div className="tech-tree__meta">
         <span className="tech-tree__count" role="status">
-          <strong>{skillCount}</strong> {skillCount === 1 ? 'entry' : 'entries'}
+          <strong>{skillCount}</strong> {skillCount === 1 ? 'topic' : 'topics'}
           {activeKind && activeKind.id !== 'all' ? ` · ${activeKind.label.toLowerCase()}` : ''}
         </span>
         {hasFilters ? (
@@ -341,7 +340,11 @@ export function TechSkillTree({
                       data-tree-item="leaf"
                       data-node-id={id}
                       data-active={selectedId === s.id ? 'true' : undefined}
-                      aria-label={`${s.name}, ${s.kind}`}
+                      aria-label={`${s.name}, ${s.kind}${
+                        dueBySkillId?.has(s.id)
+                          ? `, ${countLabel(dueBySkillId.get(s.id) ?? 0, 'question')} due`
+                          : ''
+                      }`}
                       aria-current={selectedId === s.id ? 'page' : undefined}
                       title={s.summary}
                       onClick={() => onSelect(s.id)}
@@ -363,9 +366,13 @@ export function TechSkillTree({
                           aria-label="On resume"
                         />
                       ) : null}
-                      {(s.interviewQuestions?.length ?? 0) > 0 ? (
-                        <span className="tech-tree__q-pill" aria-hidden>
-                          {s.interviewQuestions!.length}
+                      {dueBySkillId?.has(s.id) ? (
+                        <span
+                          className="tech-tree__due"
+                          title={`${countLabel(dueBySkillId.get(s.id) ?? 0, 'question')} due`}
+                          aria-hidden
+                        >
+                          {dueBySkillId.get(s.id)}
                         </span>
                       ) : null}
                     </button>

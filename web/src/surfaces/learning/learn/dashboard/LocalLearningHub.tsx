@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   AlarmClock,
   ArrowRight,
@@ -20,6 +20,12 @@ import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
 import { learningProfileWithEdit, normalizeLearningProfile } from './learningInsights';
 import './dashboard-command-center.css';
+
+const DashboardTopicReviewsWidget = lazy(() =>
+  import('./DashboardTopicReviewsWidget').then((m) => ({
+    default: m.DashboardTopicReviewsWidget,
+  })),
+);
 
 type LearnerTrackGoal = 'student' | 'interview';
 
@@ -232,6 +238,10 @@ export function LocalLearningHub() {
               ) : null}
             </section>
           ) : null}
+
+          <Suspense fallback={null}>
+            <DashboardTopicReviewsWidget onNavigate={nav.navigateToAppUrl} />
+          </Suspense>
 
           <PlacementDiagnosticPanel onOpenProblem={(id) => nav.openProblem(id)} />
 

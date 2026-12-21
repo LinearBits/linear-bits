@@ -100,6 +100,7 @@ type TechPrepStateResponse struct {
 	Skills         []TechPrepSkillStateDTO          `json:"skills"`
 	RecentAttempts []TechPrepAttemptDTO             `json:"recentAttempts"`
 	StatsBySkill   map[string]TechPrepSkillStatsDTO `json:"statsBySkill"`
+	Reviews        []TechPrepReviewDTO              `json:"reviews"`
 }
 
 // TechPrepSkillResponse wraps a single updated skill state row.
@@ -136,6 +137,8 @@ func (h *Handler) registerTechPrepRoutes(mux httproute.Router) {
 	saved.HandleFunc("PUT /api/learning/tech-prep/skills/{skillId}", h.learnGated(h.handlePutTechPrepSkillState))
 	saved.HandleFunc("POST /api/learning/tech-prep/questions", h.learnGated(h.handleToggleTechPrepQuestion))
 	saved.HandleFunc("POST /api/learning/tech-prep/attempts", h.learnGated(h.handlePostTechPrepAttempt))
+	saved.HandleFunc("PUT /api/learning/tech-prep/reviews", h.learnGated(h.handlePutTechPrepReviews))
+	saved.HandleFunc("POST /api/learning/tech-prep/reviews/grade", h.learnGated(h.handleGradeTechPrepReview))
 }
 
 func (h *Handler) techPrepStore(w http.ResponseWriter) (TechPrepStore, bool) {
@@ -467,6 +470,7 @@ func (h *Handler) handlePostTechPrepAttempt(w http.ResponseWriter, r *http.Reque
 		h.writeErr(w, r, err, http.StatusInternalServerError, "tech prep attempt save failed")
 		return
 	}
+	h.recordActivityDay(r.Context(), viewer.ID, ActivityAttempt)
 	httputil.WriteJSON(w, http.StatusCreated, TechPrepAttemptResponse{
 		Attempt: created,
 		Stats:   stats,

@@ -1,7 +1,7 @@
 import { incidentWithheld, openIncidents } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
-import type { TechPrepMastery, TechPrepSkillState } from '@/platform/api/techPrepApi';
+import type { TechPrepMastery } from '@/platform/api/techPrepApi';
 export { buildTechStudyPackMarkdown, buildTechStudyPackPrintHtml } from './techStudyPackPrint';
 
 export type TechDomainPresetId =
@@ -60,43 +60,31 @@ export const TECH_DOMAIN_PRESETS: readonly TechDomainPreset[] = [
   },
 ];
 
-export type TechSkillTabId = 'guide' | 'resume' | 'theory' | 'drill' | 'practice' | 'deep';
+export type TechSkillTabId = 'guide' | 'theory' | 'practice' | 'reference';
 
 export const TECH_SKILL_TABS: readonly { id: TechSkillTabId; label: string }[] = [
-  { id: 'guide', label: 'Overview' },
-  { id: 'resume', label: 'Resume Signals' },
-  { id: 'theory', label: 'Interview Qs' },
-  { id: 'drill', label: 'Quiz & Cards' },
-  { id: 'practice', label: 'Code & Incidents' },
-  { id: 'deep', label: 'Deep Dive' },
+  { id: 'guide', label: 'Learn' },
+  { id: 'theory', label: 'Interview' },
+  { id: 'practice', label: 'Practice' },
+  { id: 'reference', label: 'Reference' },
 ];
 
+/** Reads `?tab=`, including the names of tabs that were folded into these four. */
 export function normalizeTechSkillTab(raw: string | null | undefined): TechSkillTabId {
   switch (raw) {
-    case 'resume':
     case 'theory':
-    case 'drill':
-    case 'practice':
-    case 'deep':
-      return raw;
     case 'interview':
       return 'theory';
+    case 'practice':
+    case 'drill':
+      return 'practice';
+    case 'reference':
+    case 'resume':
+    case 'deep':
+      return 'reference';
     default:
       return 'guide';
   }
-}
-
-export function masteryPercent(
-  state: Pick<TechPrepSkillState, 'mastery'> | undefined,
-  bestScorePct?: number,
-): number {
-  if (!state)
-    return bestScorePct && bestScorePct > 0 ? Math.min(85, Math.max(20, bestScorePct)) : 0;
-  if (state.mastery === 'mastered') return 100;
-  if (state.mastery === 'studying') {
-    return bestScorePct && bestScorePct > 0 ? Math.min(90, Math.max(40, bestScorePct)) : 50;
-  }
-  return bestScorePct && bestScorePct > 0 ? Math.min(40, Math.max(15, bestScorePct)) : 0;
 }
 
 export function masteryLabel(mastery: TechPrepMastery | undefined): string {

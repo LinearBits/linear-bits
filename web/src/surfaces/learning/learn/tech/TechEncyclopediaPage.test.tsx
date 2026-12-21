@@ -233,7 +233,7 @@ describe('TechEncyclopediaPage routing', () => {
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
     expect(screen.getByText('This encyclopedia entry does not exist.')).toBeTruthy();
-    expect(screen.queryByText('Engineering Encyclopedia')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Browse topics' })).toBeNull();
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
       'noindex,nofollow',
     );
@@ -266,7 +266,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'All skills' }));
     expect(screen.queryByRole('heading', { name: 'Alpha' })).toBeNull();
-    expect(screen.getByText('Engineering Encyclopedia')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Browse topics' })).toBeTruthy();
     go.mockRestore();
   });
 
@@ -287,7 +287,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
       window.history.replaceState(null, '', '/learn/tech');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    expect(screen.getByText('Engineering Encyclopedia')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Browse topics' })).toBeTruthy();
     go.mockRestore();
   });
 
@@ -391,7 +391,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     expect(go).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/learn/tech');
-    expect(screen.getByText('Engineering Encyclopedia')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Browse topics' })).toBeTruthy();
     go.mockRestore();
     push.mockRestore();
   });
@@ -408,6 +408,9 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
       'true',
     );
     const indexPane = container.querySelector('aside[aria-label="Skill index"]');
+    expect(indexPane?.className).toContain('hidden');
+    expect(indexPane?.className).toContain('lg:flex');
+    fireEvent.click(within(panels).getByRole('button', { name: /Index/ }));
     expect(indexPane?.className).not.toContain('hidden');
 
     act(() => pushAppUrl('/learn/tech/alpha'));
@@ -422,13 +425,12 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     expect(indexPane?.className).toContain('lg:hidden');
   });
 
-  it('exposes the overview on phones and preserves its filter when using the index', () => {
+  it('opens on the overview on phones and preserves its filter when using the index', () => {
     window.history.replaceState(null, '', '/learn/tech');
     render(<TechEncyclopediaPage />);
     const panels = within(screen.getByRole('group', { name: 'Encyclopedia panels' }));
     const overview = panels.getByRole('button', { name: 'Overview' });
     const index = panels.getByRole('button', { name: /Index/ });
-    fireEvent.click(overview);
     expect(overview.getAttribute('aria-pressed')).toBe('true');
     const filter = screen.getByRole<HTMLInputElement>('searchbox', {
       name: 'Filter topics in command grid',
@@ -455,6 +457,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
         <TechEncyclopediaPage />
       </>,
     );
+    fireEvent.click(screen.getByRole('button', { name: /Index/ }));
     const alpha = screen.getAllByRole('button', { name: 'Alpha, language' })[0]!;
     alpha.focus();
     fireEvent.click(alpha);
@@ -532,23 +535,20 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     ).toBe(true);
   });
 
-  it('keeps a draft when checking the mobile index and returning to the same skill', () => {
+  it('keeps an open answer when checking the mobile index and returning to the same skill', () => {
     window.history.replaceState(null, '', '/learn/tech/alpha');
     render(<TechEncyclopediaPage />);
-    const practice = screen.getAllByText('Practice an answer')[0]!.closest('details')!;
-    practice.open = true;
-    const draft = within(practice).getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'Try your answer',
-    });
-    fireEvent.change(draft, { target: { value: 'local draft' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show answer' })[0]!);
+    const point = screen.getAllByRole<HTMLInputElement>('checkbox')[0]!;
+    fireEvent.click(point);
     const panels = within(screen.getByRole('group', { name: 'Encyclopedia panels' }));
     fireEvent.click(panels.getByRole('button', { name: /Index/ }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Alpha, language' })[0]!);
     expect(panels.getByRole('button', { name: 'Reader' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
-    expect(draft.value).toBe('local draft');
-    expect(document.contains(draft)).toBe(true);
+    expect(point.checked).toBe(true);
+    expect(document.contains(point)).toBe(true);
     expect(location.pathname).toBe('/learn/tech/alpha');
   });
 
@@ -643,29 +643,21 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     expect(screen.getByRole('button', { name: 'Previous: Alpha' })).toBeTruthy();
   });
 
-  it('keeps practice typing out of search shortcuts and clears notes across topic navigation', () => {
+  it('keeps typed answers out of search shortcuts and hides answers again on topic navigation', async () => {
     window.history.replaceState(null, '', '/learn/tech/alpha');
     render(<TechEncyclopediaPage />);
-    const practice = screen.getAllByText('Practice an answer')[0]!.closest('details')!;
-    practice.open = true;
-    const answer = within(practice).getByRole('textbox', { name: 'Try your answer' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show answer' })[0]!);
+    expect(screen.getByRole('button', { name: 'Hide answer' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Beta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous: Alpha' }));
+    expect(screen.queryByRole('button', { name: 'Hide answer' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Practice for interviews' }));
+    const answer = await screen.findByRole('textbox', { name: 'Your answer (optional)' });
     answer.focus();
     fireEvent.change(answer, { target: { value: 'My private answer with I/O details' } });
     fireEvent.keyDown(answer, { key: '/' });
     expect(document.activeElement).toBe(answer);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next: Beta' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Previous: Alpha' }));
-    const returnedPractice = screen.getAllByText('Practice an answer')[0]!.closest('details')!;
-    expect(returnedPractice.open).toBe(false);
-    returnedPractice.open = true;
-    expect(
-      (
-        within(returnedPractice).getByRole('textbox', {
-          name: 'Try your answer',
-        }) as HTMLTextAreaElement
-      ).value,
-    ).toBe('');
   });
 
   it('narrows the index to search hits', () => {
@@ -683,7 +675,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     render(<TechEncyclopediaPage />);
     expect(screen.getByRole('heading', { name: 'When to use' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Pitfalls' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Interview angles' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Check yourself' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Cheat sheet' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Production readiness checklist' })).toBeTruthy();
     expect(screen.getByText('Validate external payloads at API boundaries.')).toBeTruthy();

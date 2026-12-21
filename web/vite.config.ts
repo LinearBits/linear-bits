@@ -1048,6 +1048,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
         '@linearbits/course-python/toolkit',
         '@linearbits/encyclopedia',
         '@linearbits/encyclopedia/comparisons',
+        '@linearbits/encyclopedia/guides',
         '@linearbits/encyclopedia/stacks',
         '@linearbits/recording-tools',
         '@linearbits/block-editor',

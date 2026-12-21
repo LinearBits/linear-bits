@@ -316,7 +316,6 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/learning/learn/studio/notebook/scribble/specs/trees/tree-traversals.ts': 712,
   'surfaces/learning/learn/studio/notebook/scribble/specs/trees/tree-traversals/iterative-stack-and-indexed-queue.ts': 1028,
   'surfaces/learning/learn/studio/notebook/scribble/specs/trees/trie/fixed-alphabet-child-array.ts': 601,
-  'surfaces/learning/learn/tech/TechEncyclopediaTools.tsx': 632,
   'surfaces/learning/panels/PanelNodeHeader.tsx': 775,
   'surfaces/learning/panels/problem/CodeShapeExperiment.tsx': 832,
   'surfaces/learning/panels/problem/IllustrationPhotoGallery.tsx': 917,

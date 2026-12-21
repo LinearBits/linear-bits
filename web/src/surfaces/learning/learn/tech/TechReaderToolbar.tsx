@@ -10,14 +10,14 @@ import {
   Search,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { countLabel } from '@/lib/utils/plural';
 import type { ResumeSummary } from '@/platform/api/resumesApi';
 
 export function TechReaderToolbar({
   title,
   skillSelected,
   skillCount,
-  categoryCount,
-  questionCount,
+  guideCount,
   filteredSkillCount,
   compactReader,
   railCollapsed,
@@ -38,8 +38,7 @@ export function TechReaderToolbar({
   title: string;
   skillSelected: boolean;
   skillCount: number;
-  categoryCount: number;
-  questionCount: number;
+  guideCount: number;
   filteredSkillCount: number;
   compactReader: boolean;
   railCollapsed: boolean;
@@ -75,7 +74,13 @@ export function TechReaderToolbar({
             <span className="max-sm:sr-only">All skills</span>
           </button>
         ) : null}
-        <h1 id="tech-encyclopedia-title" className="m-0 shrink-0 text-sm font-semibold text-ink">
+        <h1
+          id="tech-encyclopedia-title"
+          className={cn(
+            'm-0 shrink-0 text-sm font-semibold text-ink',
+            skillSelected && 'max-sm:sr-only',
+          )}
+        >
           {title}
         </h1>
         <div className="tech-compact-nav" role="group" aria-label="Encyclopedia panels">
@@ -111,7 +116,8 @@ export function TechReaderToolbar({
         >
           {!skillSelected ? (
             <span className="tech-reader-controls__summary max-xl:hidden">
-              {skillCount} skills · {categoryCount} categories · {questionCount} Qs
+              {countLabel(skillCount, 'topic')}
+              {guideCount > 0 ? `, ${countLabel(guideCount, 'study guide')}` : ''}
             </span>
           ) : null}
           <button
@@ -121,7 +127,7 @@ export function TechReaderToolbar({
             aria-label="Quick search encyclopedia (Command K)"
           >
             <Search className="size-3.5 text-ink3" aria-hidden />
-            <span className="max-sm:hidden">Search skills &amp; Qs…</span>
+            <span className="max-sm:hidden">Search topics and questions…</span>
             <kbd className="max-md:hidden">⌘K</kbd>
           </button>
           {resumeMatchCount > 0 ? (
@@ -175,7 +181,7 @@ export function TechReaderToolbar({
             onClick={onOpenStudyPack}
           >
             <Printer className="size-4" aria-hidden />
-            <span className="max-sm:sr-only">Pack ({studyPackCount})</span>
+            <span className="max-md:sr-only">Study Pack ({studyPackCount})</span>
           </button>
         </div>
       </div>

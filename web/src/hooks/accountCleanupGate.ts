@@ -151,6 +151,7 @@ const ACCOUNT_LOCAL_KEYS: ReadonlySet<string> = new Set([
 const VIEWER_COPY_PREFIXES: readonly string[] = [
   'linear-pad:tech-prep:v1:',
   'linear-pad:company-loops:v1:',
+  'linear-pad:topic-reviews:v1:',
 ];
 
 function isViewerCopy(key: string): boolean {
