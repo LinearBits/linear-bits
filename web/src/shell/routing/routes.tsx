@@ -27,13 +27,11 @@ const FeaturePlanGate = lazy(() =>
     default: m.FeaturePlanGate,
   })),
 );
-export const ErpSidebarHost = lazy(() =>
-  import('@erp/shell/ErpShellEntry').then((m) => ({ default: m.ErpSidebarEntry })),
-);
 export const PlatformPaletteSync = lazy(() =>
   import('@erp/shell/ErpShellEntry').then((m) => ({ default: m.PlatformPaletteEntry })),
 );
 
+export { ErpSidebarHost } from '@/shell/sidebarDrawer';
 export type { RouteEntry } from './routeEntry';
 
 import { RouteFallback, routeFallbackVariantFromLocation } from '@/shell/RouteFallback';
