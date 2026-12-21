@@ -3,6 +3,8 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { queryClient } from '@/platform/api/query/queryClient';
+import { INTEGRATION_CATALOG_QUERY_KEY } from './useCustomEndpointPresets';
 import {
   AI_KEY_NUDGE_SNOOZE_MS,
   AiKeyNudgePopover,
@@ -14,6 +16,7 @@ import {
 } from './AiKeyNudgePopover';
 
 const mockUseAuthOptional = vi.fn();
+const mockGetIntegrationCatalog = vi.fn();
 const mockGetProfileIntegrations = vi.fn();
 const mockConnectAIProvider = vi.fn();
 
@@ -25,6 +28,7 @@ vi.mock('@/platform/api/profileIntegrationsApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/platform/api/profileIntegrationsApi')>();
   return {
     ...actual,
+    getIntegrationCatalog: (...args: unknown[]) => mockGetIntegrationCatalog(...args),
     getProfileIntegrations: (...args: unknown[]) => mockGetProfileIntegrations(...args),
     connectAIProvider: (...args: unknown[]) => mockConnectAIProvider(...args),
   };
@@ -33,10 +37,13 @@ vi.mock('@/platform/api/profileIntegrationsApi', async (importOriginal) => {
 describe('AiKeyNudgePopover', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    queryClient.removeQueries({ queryKey: INTEGRATION_CATALOG_QUERY_KEY });
     resetAiKeyNudgeCache();
     mockUseAuthOptional.mockReset();
+    mockGetIntegrationCatalog.mockReset();
     mockGetProfileIntegrations.mockReset();
     mockConnectAIProvider.mockReset();
+    mockGetIntegrationCatalog.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -52,6 +59,7 @@ describe('AiKeyNudgePopover', () => {
     expect(resolveAiKeyNudgeSurface('/jobs/pipeline')?.id).toBe('jobs');
     expect(resolveAiKeyNudgeSurface('/jobs')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/search')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/jobs/r/ada-king-abc123def456')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/interview/session-1')?.id).toBe('interview');
     expect(resolveAiKeyNudgeSurface('/learn/studio/two-sum')?.id).toBe('learn');
 
@@ -218,5 +226,38 @@ describe('AiKeyNudgePopover', () => {
     await screen.findByTestId('ai-key-nudge-popover');
     fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
     expect((screen.getByLabelText(/^API Key$/i) as HTMLInputElement).value).toBe('');
+  });
+
+  it('loads custom endpoint presets from the server catalog when connecting a custom provider', async () => {
+    mockUseAuthOptional.mockReturnValue({
+      userId: 'user-custom',
+      isAnonymous: false,
+      loading: false,
+      identityEpoch: 1,
+    });
+    mockGetProfileIntegrations.mockResolvedValue({
+      ok: true,
+      data: { openai: { configured: false }, ai: { providers: [] }, storage: { providers: [] } },
+    });
+    mockGetIntegrationCatalog.mockResolvedValue({
+      aiProviders: [],
+      storageProviders: [],
+      customPresets: [
+        {
+          id: 'live-preset',
+          label: 'LiveGateway',
+          baseUrl: 'https://gateway.example.test/v1',
+          defaultModel: 'live-model-1',
+        },
+      ],
+      localEndpointsAllowed: false,
+    });
+
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    await screen.findByTestId('ai-key-nudge-popover');
+    fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
+    fireEvent.change(screen.getByLabelText(/^AI Provider$/i), { target: { value: 'custom' } });
+    expect(await screen.findByRole('button', { name: 'LiveGateway' })).toBeTruthy();
+    expect(mockGetIntegrationCatalog).toHaveBeenCalledTimes(1);
   });
 });

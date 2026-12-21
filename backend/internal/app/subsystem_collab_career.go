@@ -24,6 +24,8 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/safe"
@@ -55,6 +57,8 @@ func openCollabAndCareer(
 	billingHandler *billing.Handler,
 	profileHandler *profile.Handler,
 	callbacks *callbackGroup,
+	flags featureflags.Gate,
+	limitsReader *runtimeconfig.Reader,
 ) (*collabCareerBundle, error) {
 	interviewRepo := interview.NewRepository(db, interview.WithYjsHooks(
 		collab.DeleteDocumentByNameTx,
@@ -84,7 +88,10 @@ func openCollabAndCareer(
 	calendlyHandler.SetInterviewCreator(calendlyInterviewAdapter{repo: interviewRepo})
 	calendlyHandler.SetEntitlementEngine(entEngine)
 
-	interviewHandler = interview.NewHandler(interviewRepo, authSvc)
+	interviewHandler = interview.NewHandler(interviewRepo, authSvc, interview.WithParticipantLimits(func(ctx context.Context) (int, int) {
+		limits := limitsReader.Limits(ctx)
+		return limits.InterviewMaxPendingJoinRequests, limits.InterviewMaxRosterRows
+	}))
 	interviewHandler.SetEntitlementEngine(entEngine)
 
 	var collabOpts []collab.HandlerOption
@@ -123,7 +130,7 @@ func openCollabAndCareer(
 		voiceStorage,
 	)
 
-	resumeHandler := resume.NewHandler(authSvc, resume.NewPythonParserClientFromEnv(), meteredOpenAIClient(aiGuard, "resume-ai"))
+	resumeHandler := resume.NewHandler(authSvc, resume.NewPythonParserClientFromEnv(), meteredOpenAIClient(aiGuard, "resume-ai"), flags)
 	jobsHub, err := openJobsSubsystem(
 		db,
 		cfg,
@@ -149,7 +156,14 @@ func openCollabAndCareer(
 	return &collabCareerBundle{
 		interviewHandler:  interviewHandler,
 		collabHandler:     collabHandler,
-		canvasHandler:     canvas.NewHandler(canvas.NewRepository(db), authSvc, canvas.WithDocumentEvictor(collabHandler.EvictDocument)),
+		canvasHandler: canvas.NewHandler(
+			canvas.NewRepository(db),
+			authSvc,
+			canvas.WithDocumentEvictor(collabHandler.EvictDocument),
+			canvas.WithMaxCanvases(func(ctx context.Context) int {
+				return limitsReader.Limits(ctx).CanvasMaxPerProfile
+			}),
+		),
 		calendlyHandler:   calendlyHandler,
 		voicecloneHandler: voicecloneHandler,
 		resumeHandler:     resumeHandler,

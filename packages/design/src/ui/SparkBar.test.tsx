@@ -44,7 +44,9 @@ describe('SparkBar', () => {
 
   it('orders labels by labelPosition and forwards the ref', () => {
     const ref = createRef<HTMLDivElement>();
-    const { rerender } = render(<SparkBar ref={ref} value={1} label="Rows" labelPosition="bottom" />);
+    const { rerender } = render(
+      <SparkBar ref={ref} value={1} label="Rows" labelPosition="bottom" />,
+    );
     expect(ref.current?.dataset.labelPosition).toBe('bottom');
     expect(ref.current?.firstElementChild?.getAttribute('role')).toBe('meter');
     rerender(<SparkBar ref={ref} value={1} label="Rows" labelPosition="top" />);

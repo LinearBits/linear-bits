@@ -3,6 +3,8 @@ package resumekit
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/resumeread"
 )
 
 // ContactInfo holds contact details extracted from the resume.
@@ -180,7 +182,12 @@ type ParseResumeRequest struct {
 
 // ParseResumeResponse is the parsed response returned to the frontend.
 type ParseResumeResponse struct {
-	Resume      ResumeMapping     `json:"resume"`
+	Resume ResumeMapping `json:"resume"`
+	// Mapping is the same reading as the résumé record Jobs stores, with the
+	// glossary the hover cards use.
+	Mapping resumeread.Resume `json:"mapping"`
+	// Unplaced holds lines of the file that ended up in no field.
+	Unplaced    []string          `json:"unplaced,omitempty"`
 	RawText     string            `json:"rawText,omitempty"`
 	AtsScore    AtsScoreBreakdown `json:"atsScore"`
 	EngineUsed  string            `json:"engineUsed"`

@@ -305,6 +305,22 @@ describe('Studio UI patterns', () => {
     expect(screen.getByText('42ms')).toBeTruthy();
   });
 
+  it('lists the local time zone in the TimestampInfo popover only when it is not UTC', () => {
+    const { rerender } = render(
+      <TimestampInfo value="2026-12-15T12:00:00.000Z" timeZone="America/New_York" />,
+    );
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('button', { name: /^UTC/ }).textContent).toContain('12:00:00');
+    expect(screen.getByRole('button', { name: /^America\/New_York/ }).textContent).toContain(
+      '07:00:00',
+    );
+
+    for (const timeZone of ['UTC', 'Etc/UTC']) {
+      rerender(<TimestampInfo value="2026-12-15T12:00:00.000Z" timeZone={timeZone} />);
+      expect(screen.getAllByRole('button', { name: /UTC/ })).toHaveLength(1);
+    }
+  });
+
   it('renders ErrorDisplay, EmptyStatePresentational, KeyboardShortcut, InfoTooltip, LoadingLine, and ShadowScrollArea', () => {
     render(
       <div>

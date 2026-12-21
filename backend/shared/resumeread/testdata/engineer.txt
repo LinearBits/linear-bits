@@ -1,0 +1,52 @@
+MAYA OKONKWO
+Senior Platform Engineer
+Lisbon, Portugal | maya.okonkwo@example.com | +351 555 0134 | github.com/example-maya
+
+PROFESSIONAL SUMMARY
+Platform engineer with nine years of experience building payment and logistics
+systems. Leads small teams, writes the runbooks, and keeps on-call quiet.
+
+TECHNICAL SKILLS
+Languages: Go, TypeScript, Python/Flask, SQL
+Platform and Data: Kubernetes, Terraform, PostgreSQL, Kafka, Temporal
+Frontend: React, Next.js
+
+WORK EXPERIENCE
+
+Senior Platform Engineer                                   March 2021 – Present
+Halden Freight                                             Lisbon, Portugal
+• Moved 42 services from hand-run virtual machines to Kubernetes, cutting deploy
+  time from 50 minutes to 6 and failed releases by 71%.
+• Replaced a cron-based settlement job with Temporal workflows that retry safely,
+  so finance stopped reconciling payouts by hand.
+• Mentors four engineers and runs the weekly incident review.
+
+Backend Engineer                                           June 2017 – February 2021
+Brightwell Pay                                             Porto, Portugal
+• Built the ISO 20022 message gateway in Go, handling 3.1 million payments a day.
+• Designed PostgreSQL partitioning for the ledger and removed a nightly outage.
+• Wrote the React console that support uses to trace a payment end to end.
+
+Page 1 of 2
+
+SELECTED PROJECTS
+Ledgerline – Creator                                       ledgerline.example.com
+Go, PostgreSQL, HTMX
+• Double-entry bookkeeping for small clubs, used by 300 treasurers.
+
+EDUCATION
+M.Sc. Computer Engineering, University of Porto            2015 – 2017
+Thesis on consensus under packet loss; graduated with distinction
+
+CERTIFICATIONS
+Certified Kubernetes Administrator, CNCF, 2022
+
+HONORS
+Women in Payments, Rising Engineer 2020
+Porto Hack Week, first place 2018
+
+LANGUAGES
+English (fluent), Portuguese (native), Yoruba (conversational)
+
+VOLUNTEERING
+Teaches a free evening course on databases at the municipal library twice a year.

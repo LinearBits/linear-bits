@@ -24,6 +24,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
+	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/padml"
@@ -57,6 +58,7 @@ func openLearningAndContent(
 	events *domainevents.Bus,
 	profileRepo *profile.Repository,
 	feedbackHandler *feedback.Handler,
+	limitsReader *runtimeconfig.Reader,
 ) (*learningContentBundle, error) {
 	gamesRepo := games.NewRepository(db)
 	contentRepo := content.NewRepository(db)
@@ -69,7 +71,13 @@ func openLearningAndContent(
 		}
 	}
 
-	problemCanvasHandler := problemcanvas.NewHandler(problemcanvas.NewRepository(db), authSvc)
+	problemCanvasHandler := problemcanvas.NewHandler(
+		problemcanvas.NewRepository(db),
+		authSvc,
+		problemcanvas.WithMaxCanvases(func(ctx context.Context) int {
+			return limitsReader.Limits(ctx).ProblemCanvasMaxPerProfile
+		}),
+	)
 	problemCanvasHandler.ConfigureVersionHistory(
 		entEngine,
 		cfg.StudyCanvasHistoryEnabled,
@@ -143,7 +151,10 @@ func openLearningAndContent(
 	orbitHandler.SetAuditExecutor(db.Pool())
 
 	return &learningContentBundle{
-		gamesHandler:         games.NewHandler(gamesRepo, authSvc),
+		gamesHandler: games.NewHandler(gamesRepo, authSvc, games.WithMatchLimits(func(ctx context.Context) (int, int) {
+			limits := limitsReader.Limits(ctx)
+			return limits.GamesMatchSubmitsPerHour, limits.GamesMatchResultsPerDay
+		})),
 		contentRepo:          contentRepo,
 		contentHandler:       contentHandler,
 		freeAccessSvc:        freeAccessSvc,

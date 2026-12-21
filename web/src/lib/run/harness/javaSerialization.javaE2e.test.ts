@@ -25,14 +25,26 @@ function findJavaCommand(): string | null {
 
 const JAVA_COMMAND = findJavaCommand();
 
-function buildAndRun(code: string, input: unknown, slug?: string): string {
+/** Records are a preview feature before JDK 16, and the hosted sandbox runs JDK 15. */
+function previewFlags(): string[] {
+  const version = execFileSync(JAVA_COMMAND!, ['--version'], { encoding: 'utf8' });
+  const major = Number(/^\S+ (\d+)/.exec(version)?.[1]);
+  return major < 16 ? ['--enable-preview', '--source', String(major)] : [];
+}
+
+function buildAndRun(
+  code: string,
+  input: unknown,
+  slug?: string,
+  javaFlags: string[] = [],
+): string {
   const built = buildJavaProgram(code, input, slug);
   expect(built.ok).toBe(true);
   if (!built.ok) throw new Error(built.error);
   const dir = mkdtempSync(join(tmpdir(), 'runner-java-'));
   try {
     writeFileSync(join(dir, 'Main.java'), built.program.source);
-    return execFileSync(JAVA_COMMAND!, ['Main.java'], {
+    return execFileSync(JAVA_COMMAND!, [...javaFlags, 'Main.java'], {
       cwd: dir,
       encoding: 'utf8',
       timeout: 90_000,
@@ -67,7 +79,7 @@ describe.skipIf(!JAVA_COMMAND)('java harness serialization end-to-end', () => {
     ['enum', 'public enum Dir { UP, DOWN }'],
     ['interface', 'public interface Op { int apply(int a, int b); }'],
     ['record', 'public record Pair(int a, int b) {}'],
-  ])('runs a draft that declares a public top-level %s', (_kind, declaration) => {
+  ])('runs a draft that declares a public top-level %s', (kind, declaration) => {
     const code = [
       'import java.util.*;',
       declaration,
@@ -77,7 +89,8 @@ describe.skipIf(!JAVA_COMMAND)('java harness serialization end-to-end', () => {
     ].join('\n');
     // Only `public class` lost its modifier, so javac rejected a public enum,
     // interface or record that was not in a file of its own name.
-    expect(buildAndRun(code, { a: 2, b: 3 })).toBe('5');
+    const flags = kind === 'record' ? previewFlags() : [];
+    expect(buildAndRun(code, { a: 2, b: 3 }, undefined, flags)).toBe('5');
   });
 
   it('prints a returned ListNode chain as Go-marshaled JSON', () => {

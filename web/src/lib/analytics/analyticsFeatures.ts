@@ -25,6 +25,7 @@ export const ANALYTICS_FEATURES = [
   'resumes',
   'jobtrace',
   'timed_assessments',
+  'tracked_jobs',
   'unlimited_ai',
   'video_creatives',
 ] as const;

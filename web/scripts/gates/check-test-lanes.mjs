@@ -77,6 +77,7 @@ import { fileURLToPath } from 'node:url';
 import { globSync as globPkgSync } from 'glob';
 
 import { GATES, TIERS } from '../../../scripts/gates/manifest.mjs';
+import { discoverSecondaryWorkspaces } from '../../../scripts/run-workspaces.mjs';
 import { parseArgs, selectGates } from '../../../scripts/gates/run.mjs';
 
 const { existsSync, readFileSync, statSync } = fs;
@@ -316,6 +317,13 @@ class LaneWalker {
       return this.walkGateRunner(rest.slice(1), lane);
     }
 
+    if (head === 'node' && rest.length > 1 && this.isWorkspaceRunner(rest[0], cwd)) {
+      for (const name of discoverSecondaryWorkspaces(this.root, rest[1])) {
+        this.walkScript(name, rest[1], `${lane} -> run-workspaces ${rest[1]}`);
+      }
+      return;
+    }
+
     if (head === 'node' || head === 'npx' || head === 'vite-node' || head === 'vitest') {
       for (const token of rest) this.resolvePathToken(token, cwd, lane);
       return;
@@ -326,6 +334,12 @@ class LaneWalker {
 
   isGateRunner(token, cwd) {
     return path.relative(this.root, path.resolve(this.root, cwd, token)) === GATE_RUNNER;
+  }
+
+  isWorkspaceRunner(token, cwd) {
+    return (
+      path.relative(this.root, path.resolve(this.root, cwd, token)) === 'scripts/run-workspaces.mjs'
+    );
   }
 
   /**

@@ -77,7 +77,7 @@ func TestCompleteText_HitsConfigurableBaseURL(t *testing.T) {
 	}
 }
 
-func TestParseResume_OpenAIUsesStructuredSchema(t *testing.T) {
+func TestCompleteLongJSON_OpenAIUsesStructuredSchemaAndLongBudget(t *testing.T) {
 	var body map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&body)
@@ -92,12 +92,15 @@ func TestParseResume_OpenAIUsesStructuredSchema(t *testing.T) {
 	t.Setenv("OPENAI_BASE_URL", srv.URL)
 	t.Setenv("OPENAI_API_KEY", "sk-test")
 	c := NewClient()
-	raw, err := c.ParseResume(context.Background(), "Jane Doe engineer")
+	res, err := c.CompleteLongJSON(context.Background(), "", "Jane Doe engineer", "resume", ResumeMappingSchema(), 1<<20)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !json.Valid(raw) {
-		t.Fatalf("invalid json: %s", raw)
+	if !json.Valid(res.Raw) {
+		t.Fatalf("invalid json: %s", res.Raw)
+	}
+	if maxTokens, _ := body["max_tokens"].(float64); int(maxTokens) != longReplyMaxTokens {
+		t.Fatalf("max_tokens=%v want %d", body["max_tokens"], longReplyMaxTokens)
 	}
 	responseFormat, ok := body["response_format"].(map[string]any)
 	if !ok {

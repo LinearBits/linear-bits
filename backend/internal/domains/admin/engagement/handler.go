@@ -54,11 +54,12 @@ type Handler struct {
 	reportConfig               ReportConfigProvider
 	platformReportMail         ReportMailer
 	productUpdateDeliveryReady bool
+	productUpdateStarters      productUpdateStarterStore
 }
 
 // NewHandler creates an engagement HTTP & worker handler.
 func NewHandler(db *database.DB, auth identitykit.Authenticator) *Handler {
-	return &Handler{db: db, auth: auth}
+	return &Handler{db: db, auth: auth, productUpdateStarters: productUpdateStarterStore{pool: db.Pool()}}
 }
 
 // SetIntegrations wires integration enablement and telemetry logging.

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   AlarmClock,
   ArrowRight,
@@ -12,6 +12,7 @@ import {
 import { useLiveCatalog } from '@/content/catalogStore';
 import { isProOnlyProblem } from '@/content/catalogLock';
 import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useProgressStats } from '@/store/persistence/progress';
 import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/learnProfile';
@@ -20,6 +21,12 @@ import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
 import { learningProfileWithEdit, normalizeLearningProfile } from './learningInsights';
 import './dashboard-command-center.css';
+
+const DashboardTopicReviewsWidget = lazy(() =>
+  import('./DashboardTopicReviewsWidget').then((m) => ({
+    default: m.DashboardTopicReviewsWidget,
+  })),
+);
 
 type LearnerTrackGoal = 'student' | 'interview';
 
@@ -79,7 +86,8 @@ export function LocalLearningHub() {
     );
   };
 
-  const freeIds = FREE_PRACTICE_ITEM_IDS as readonly string[];
+  const { config: siteConfig } = useSiteConfig();
+  const freeIds = (siteConfig.freeAccess?.itemIds ?? FREE_PRACTICE_ITEM_IDS) as readonly string[];
   const recommendedItem = useMemo(() => {
     const items = catalog.items.filter(
       (item) =>
@@ -232,6 +240,10 @@ export function LocalLearningHub() {
               ) : null}
             </section>
           ) : null}
+
+          <Suspense fallback={null}>
+            <DashboardTopicReviewsWidget onNavigate={nav.navigateToAppUrl} />
+          </Suspense>
 
           <PlacementDiagnosticPanel onOpenProblem={(id) => nav.openProblem(id)} />
 

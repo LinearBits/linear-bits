@@ -25,6 +25,7 @@ var (
 	}
 	impactMetricRe = regexp.MustCompile(`(?i)(?:[$€£]\s*)?\b\d+(?:[.,]\d+)?(?:\s?[%xkmb+]\b|\+)?|\b\d+\+?\s*(?:users|customers|requests|events|queries|nodes|ms|seconds|minutes|teams|engineers|rps|tb|gb)\b`)
 	firstWordRe    = regexp.MustCompile(`^[A-Za-z]+`)
+	emailRe        = regexp.MustCompile(`(?i)\b[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}\b`)
 )
 
 type checkDefinition struct {
@@ -543,4 +544,22 @@ func evalSupportingCheck(r *ResumeMapping) checkDefinition {
 		suggestionDetail: "Add a projects, certifications, or languages section when it strengthens your fit for the target role.",
 		strengthThresh:   5,
 	}
+}
+
+func uniqueNonEmpty(in []string) []string {
+	seen := make(map[string]struct{}, len(in))
+	out := make([]string, 0, len(in))
+	for _, s := range in {
+		s = strings.TrimRight(strings.TrimSpace(s), ".,);]")
+		if s == "" {
+			continue
+		}
+		key := strings.ToLower(s)
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		out = append(out, s)
+	}
+	return out
 }

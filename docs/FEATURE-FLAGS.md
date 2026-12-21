@@ -197,6 +197,7 @@ until someone gates it. The rules ([inventory](../backend/internal/platform/feat
 | `memory_rooms`; `ai_coach`, `ai_coach_customers` | content takedown (reads close too); AI Coach access | [featureflags README](../backend/internal/platform/featureflags/README.md#learning) |
 | any client-gated flag | `FeatureGate`, the palette and `ErrorBoundary` before settle; the config retry ladder | [web/src/lib/featureFlags/README.md](../web/src/lib/featureFlags/README.md) |
 | `tech` | `/learn/tech` launch checklist | [web/src/lib/seo/README.md](../web/src/lib/seo/README.md) |
+| `tech` | while it is off, each résumé upload also explains common tools, a longer AI reply | [Jobs: Reading an upload](../../linear-job/docs/ARCHITECTURE.md#reading-an-upload) |
 
 ### Jobs module flags
 

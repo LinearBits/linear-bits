@@ -1,14 +1,12 @@
+version: "2"
 run:
   timeout: 5m
-
 linters:
   enable:
     - bodyclose
     - errcheck
     - errorlint
-    - gofmt
     - gosec
-    - gosimple
     - govet
     - ineffassign
     - misspell
@@ -16,22 +14,33 @@ linters:
     - noctx
     - rowserrcheck
     - sqlclosecheck
-    - staticcheck
-    - typecheck
+    - staticcheck # includes gosimple (S*) since golangci-lint v2
     - unconvert
     - unused
-
-linters-settings:
-  gosec:
-    excludes:
-      - G104 # covered by errcheck
-      - G115 # integer overflow conversions audited per call site
-
-issues:
-  exclude-use-default: true
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - bodyclose
-        - gosec
-        - noctx
+  settings:
+    gosec:
+      excludes:
+        - G104 # covered by errcheck
+        - G115 # integer overflow conversions audited per call site
+    staticcheck:
+      # v2 folded stylecheck (ST*) and quickfix (QF*) in; neither was enabled here.
+      checks: ["all", "-ST*", "-QF*"]
+  exclusions:
+    generated: lax
+    # The presets that `exclude-use-default: true` stood for in v1.
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - bodyclose
+          - gosec
+          - noctx
+formatters:
+  enable:
+    - gofmt
+  exclusions:
+    generated: lax

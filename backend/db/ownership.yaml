@@ -42,6 +42,7 @@ owners:
   domains/admin/engagement:
     - crm_ops.admin_feedback_digest_deliveries
     - crm_ops.admin_feedback_digest_settings
+    - public.admin_product_update_starters
   domains/admin/retention:
     - public.company_contact_leads
   domains/admin/youtubestudio:
@@ -230,6 +231,7 @@ owners:
     - public.run_token_mint_days
     - public.run_token_mints
     - public.tech_prep_profiles
+    - public.tech_prep_question_reviews
     - public.tech_prep_quiz_attempts
     - public.tech_prep_skill_state
     - public.typealong_progress

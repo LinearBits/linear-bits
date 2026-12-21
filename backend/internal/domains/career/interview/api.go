@@ -55,12 +55,33 @@ type RoomEjector interface {
 }
 
 type Handler struct {
-	repo    Store
-	auth    identitykit.Authenticator
-	ejector RoomEjector
-	docs    DocumentRevoker
-	flags   featureflags.Gate
-	engine  BoardAllowances
+	repo              Store
+	auth              identitykit.Authenticator
+	ejector           RoomEjector
+	docs              DocumentRevoker
+	flags             featureflags.Gate
+	engine            BoardAllowances
+	participantLimits func(ctx context.Context) (maxPending, maxRoster int)
+}
+
+// HandlerOption configures optional dependencies on an interview Handler.
+type HandlerOption func(*Handler)
+
+// WithParticipantLimits installs a live provider for waiting-room and roster caps.
+func WithParticipantLimits(fn func(ctx context.Context) (maxPending, maxRoster int)) HandlerOption {
+	return func(h *Handler) {
+		h.participantLimits = fn
+	}
+}
+
+func (h *Handler) effectiveParticipantLimits(ctx context.Context) (int, int) {
+	maxPending, maxRoster := MaxPendingJoinRequests, MaxRosterRows
+	if h != nil && h.participantLimits != nil {
+		if p, r := h.participantLimits(ctx); p > 0 && r > 0 {
+			maxPending, maxRoster = p, r
+		}
+	}
+	return maxPending, maxRoster
 }
 
 // BoardAllowances is the slice of the commerce entitlement engine this handler meters
@@ -116,8 +137,14 @@ func (h *Handler) RevokeAndEjectSession(ctx context.Context, sessionID, roomCode
 // Without an engine, board creation is unmetered.
 func (h *Handler) SetEntitlementEngine(e BoardAllowances) { h.engine = e }
 
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth}
+func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{repo: repo, auth: auth}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
 
 // RoomHostLookup reports who hosts a live relay room. The realtime hub

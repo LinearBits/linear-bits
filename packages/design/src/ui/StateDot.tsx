@@ -12,7 +12,14 @@
  * Adapted from Supabase apps/studio/components/ui/StateDot.tsx and
  * packages/ui/src/components/StatusIcon.tsx (Apache-2.0).
  */
-import { CircleAlert, CircleCheck, CircleDashed, CircleX, Info, type LucideIcon } from 'lucide-react';
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleX,
+  Info,
+  type LucideIcon,
+} from 'lucide-react';
 import { forwardRef, type HTMLAttributes, type ReactNode, type SVGAttributes } from 'react';
 import { cn } from './cn';
 
@@ -110,8 +117,7 @@ const STATUS_TEXT: Readonly<Record<StatusIconStatus, string>> = {
   pending: 'text-ink3',
 };
 
-export interface StatusIconProps
-  extends Omit<SVGAttributes<SVGSVGElement>, 'children' | 'ref'> {
+export interface StatusIconProps extends Omit<SVGAttributes<SVGSVGElement>, 'children' | 'ref'> {
   readonly status: StatusIconStatus;
   /** Icon size in px. Defaults to 16. */
   readonly size?: number | undefined;

@@ -240,7 +240,7 @@ func TestReviewDigestLibraryAccessMatchesPlanAccess(t *testing.T) {
 	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	past, future := now.Add(-time.Second), now.Add(time.Second)
 	query := `select ` + reviewDigestLibraryAccess + `
-		from (values ($1::text, $3::text, $4::timestamptz, $5::boolean, null::timestamptz))
+		from (values ($1::text, $3::text, $4::timestamptz, $5::boolean, $6::timestamptz))
 		as p(plan_id, subscription_status, current_period_end, is_admin, company_access_until)`
 	for _, profile := range []struct {
 		plan       string
@@ -262,15 +262,18 @@ func TestReviewDigestLibraryAccessMatchesPlanAccess(t *testing.T) {
 			{"unknown", [4]bool{}},
 		} {
 			for i, end := range []*time.Time{nil, &past, &now, &future} {
-				want := profile.admin || (profile.pro && tc.allowed[i])
-				resolved := planaccess.EffectivePlanIDAt(profile.plan, tc.status, end, now)
-				learn := profile.admin || resolved == planaccess.PlanPro
-				var digest bool
-				if err := conn.QueryRow(ctx, query, profile.plan, now, tc.status, end, profile.admin).Scan(&digest); err != nil {
-					t.Fatal(err)
-				}
-				if learn != want || digest != want {
-					t.Errorf("profile=%+v status=%q end=%v Learn=%t digest=%t want=%t", profile, tc.status, end, learn, digest, want)
+				// Only a company seat that has not ended yet adds access.
+				for _, seat := range []*time.Time{nil, &past, &now, &future} {
+					want := profile.admin || seat == &future || (profile.pro && tc.allowed[i])
+					plan, status, until := planaccess.WithCompanySeat(profile.plan, tc.status, end, seat, now)
+					learn := profile.admin || planaccess.EffectivePlanIDAt(plan, status, until, now) == planaccess.PlanPro
+					var digest bool
+					if err := conn.QueryRow(ctx, query, profile.plan, now, tc.status, end, profile.admin, seat).Scan(&digest); err != nil {
+						t.Fatal(err)
+					}
+					if learn != want || digest != want {
+						t.Errorf("profile=%+v status=%q end=%v seat=%v Learn=%t digest=%t want=%t", profile, tc.status, end, seat, learn, digest, want)
+					}
 				}
 			}
 		}

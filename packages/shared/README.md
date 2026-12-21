@@ -32,20 +32,20 @@ writes do nothing.
 
 ## Entry points
 
-| Import path | Contents |
-| --- | --- |
-| `@linearbits/shared` | Most of the package from one path, including `createSyncStore`, `sanitizeSvg`, and `setPageSeo` |
-| `./api` | API client, request helpers, and response types |
-| `./api/guardedFetch` | `createGuardedCaller`, `issueRouteGrant`: makes a call site prove that it checked access |
-| `./api/routeRequirements` | Generated access requirements for each route |
-| `./billing` | `EntitlementsProvider`, `useUpgrade`, `Paywall`, `QuotaBar`, `PricingGrid`, and checkout calls |
-| `./assets` | `catalogAssetUrl`, `requireCatalogAssetUrl`, `learnSceneUrl`, and the catalog manifest |
-| `./blocks` | Page block schema and `PageRenderer` for admin-managed pages |
-| `./feedback` | `FeedbackLauncher`, `FeedbackPrompt`, and page context capture |
-| `./errors` | `LinearError` and its subclasses, `classifyError`, and error codes |
-| `./scopeCatalog` | Scopes for access tokens |
-| `./ui` | Re-exports of design primitives, and `ProductAppsMenu` |
-| `./csv`, `./escapeRegExp`, `./randomId`, `./safeStorage`, `./void` | Single-purpose helpers |
+| Import path                                                        | Contents                                                                                        |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `@linearbits/shared`                                               | Most of the package from one path, including `createSyncStore`, `sanitizeSvg`, and `setPageSeo` |
+| `./api`                                                            | API client, request helpers, and response types                                                 |
+| `./api/guardedFetch`                                               | `createGuardedCaller`, `issueRouteGrant`: makes a call site prove that it checked access        |
+| `./api/routeRequirements`                                          | Generated access requirements for each route                                                    |
+| `./billing`                                                        | `EntitlementsProvider`, `useUpgrade`, `Paywall`, `QuotaBar`, `PricingGrid`, and checkout calls  |
+| `./assets`                                                         | `catalogAssetUrl`, `requireCatalogAssetUrl`, `learnSceneUrl`, and the catalog manifest          |
+| `./blocks`                                                         | Page block schema and `PageRenderer` for admin-managed pages                                    |
+| `./feedback`                                                       | `FeedbackLauncher`, `FeedbackPrompt`, and page context capture                                  |
+| `./errors`                                                         | `LinearError` and its subclasses, `classifyError`, and error codes                              |
+| `./scopeCatalog`                                                   | Scopes for access tokens                                                                        |
+| `./ui`                                                             | Re-exports of design primitives, and `ProductAppsMenu`                                          |
+| `./csv`, `./escapeRegExp`, `./randomId`, `./safeStorage`, `./void` | Single-purpose helpers                                                                          |
 
 Paths are relative to `@linearbits/shared`. Any other source module has a path too, such as
 `@linearbits/shared/zipInspect`. Prefer a narrow path in code that loads on first paint.

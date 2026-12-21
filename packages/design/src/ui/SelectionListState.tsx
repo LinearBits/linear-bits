@@ -57,7 +57,11 @@ export const SelectionListState = forwardRef<HTMLDivElement, SelectionListStateP
           {...props}
         >
           {Array.from({ length: rows }, (_, index) => (
-            <div key={index} data-slot="selection-list-skeleton-row" className="flex items-center gap-2 py-1.5">
+            <div
+              key={index}
+              data-slot="selection-list-skeleton-row"
+              className="flex items-center gap-2 py-1.5"
+            >
               <Skeleton className="size-3.5 shrink-0" />
               <Skeleton
                 className="h-3"
@@ -84,7 +88,12 @@ export const SelectionListState = forwardRef<HTMLDivElement, SelectionListStateP
         >
           <span>{errorMessage}</span>
           {onRetry ? (
-            <Btn size="xs" variant="ghost" icon={<RotateCw className="size-3" aria-hidden="true" />} onClick={onRetry}>
+            <Btn
+              size="xs"
+              variant="ghost"
+              icon={<RotateCw className="size-3" aria-hidden="true" />}
+              onClick={onRetry}
+            >
               {retryLabel}
             </Btn>
           ) : null}

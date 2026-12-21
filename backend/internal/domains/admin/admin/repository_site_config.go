@@ -15,6 +15,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 )
 
 func (h *Handler) getSiteConfig(ctx context.Context) (map[string]any, error) {
@@ -95,6 +96,13 @@ func sanitizePublicSiteConfig(cfg map[string]any) map[string]any {
 	if jobs, ok := cfg[jobsSiteConfigKey].(map[string]any); ok {
 		out[jobsSiteConfigKey] = publicJobsConfig(jobs)
 	}
+	// Optional public branding overrides (contactEmail, authorName). Absent
+	// stays absent so clients keep their build/env operator defaults.
+	if brand := runtimeconfig.PublicBrandMap(cfg); brand != nil {
+		out[runtimeconfig.BrandKey] = brand
+	}
+	// runtimeconfig.LimitsKey is intentionally omitted here: operational limits
+	// stay admin-only on GET/PUT /api/admin/config/site.
 	return out
 }
 
@@ -194,6 +202,15 @@ func (h *Handler) FreeSolutionLanguages(ctx context.Context) []string {
 		return slices.Clone(defaultFreeSolutionLanguages)
 	}
 	return FreeSolutionLanguagesOf(cfg)
+}
+
+// RuntimeLimits returns live operational ceilings from siteLayout through the
+// shared 5s limits reader, falling back to safe defaults if unset or unreadable.
+func (h *Handler) RuntimeLimits(ctx context.Context) runtimeconfig.Limits {
+	if h == nil || h.limitsReader == nil {
+		return runtimeconfig.DefaultLimits()
+	}
+	return h.limitsReader.Limits(ctx)
 }
 
 func validateFreeSolutionLanguagesPatch(value any) error {
@@ -426,6 +443,14 @@ func validateSiteConfigPatch(patch map[string]any) error {
 			if err := validateJobsSiteConfigPatch(value); err != nil {
 				return err
 			}
+		case runtimeconfig.BrandKey:
+			if err := runtimeconfig.ValidateBrandPatch(value); err != nil {
+				return err
+			}
+		case runtimeconfig.LimitsKey:
+			if err := runtimeconfig.ValidateLimitsPatch(value); err != nil {
+				return err
+			}
 		case "featureFlags":
 			return fmt.Errorf("featureFlags must be changed through the feature flag API")
 		default:
@@ -543,6 +568,7 @@ update public.site_config set value = $1::jsonb, updated_at = now() where key = 
 		return nil, err
 	}
 	h.siteConfig.invalidate()
+	h.limitsReader.Invalidate()
 	if h.catalogCache != nil {
 		h.catalogCache.InvalidateCatalogCache()
 	}

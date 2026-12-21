@@ -68,6 +68,14 @@ describe('McpLandingPage', () => {
     });
   });
 
+  it('includes the pause-only autopilot tool in the fallback catalog', () => {
+    mcpApiMocks.getMcpServerCard.mockImplementation(() => new Promise(() => {}));
+
+    render(<McpLandingPage />);
+
+    expect(screen.getByText('set_autopilot')).toBeTruthy();
+  });
+
   it('renders endpoint, one-click deeplinks, client tabs, and live server card tools', async () => {
     render(<McpLandingPage />);
 

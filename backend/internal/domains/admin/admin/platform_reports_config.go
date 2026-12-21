@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	mailaddress "net/mail"
 	"strings"
 	"time"
 	_ "time/tzdata"
@@ -29,7 +28,7 @@ func defaultPlatformReportConfig() platformReportConfig {
 // Migration 231 initialized report settings with the reference deployment's
 // recipient. Other installations require an owner to save their own settings.
 func allowLegacyPlatformReportSettings() bool {
-	return strings.TrimRight(config.LoadOrigins().AppURL, "/") == "https://linearbits.com"
+	return config.IsReferenceDeployment()
 }
 
 func effectivePlatformReportConfig(cfg platformReportConfig, savedByOwner bool) platformReportConfig {
@@ -70,6 +69,10 @@ func platformReportEnvironmentLabel(value string) string {
 }
 
 func normalizePlatformReportInput(input platformReportConfigInput) (platformReportConfig, error) {
+	return normalizePlatformReportInputWithLimit(input, maxPlatformReportRecipients)
+}
+
+func normalizePlatformReportInputWithLimit(input platformReportConfigInput, maxRecipients int) (platformReportConfig, error) {
 	if input.Enabled == nil || input.SendTime == nil || input.Timezone == nil || input.Recipients == nil || input.ExpectedUpdatedAt == nil {
 		return platformReportConfig{}, fmt.Errorf("enabled, sendTime, timezone, recipients, and expectedUpdatedAt are required")
 	}
@@ -87,7 +90,7 @@ func normalizePlatformReportInput(input platformReportConfigInput) (platformRepo
 	if _, err := time.LoadLocation(cfg.Timezone); err != nil {
 		return platformReportConfig{}, fmt.Errorf("timezone must be a valid IANA timezone")
 	}
-	recipients, err := normalizePlatformReportRecipients(*input.Recipients)
+	recipients, err := normalizePlatformReportRecipientsWithLimit(*input.Recipients, maxRecipients)
 	if err != nil {
 		return platformReportConfig{}, err
 	}
@@ -96,31 +99,6 @@ func normalizePlatformReportInput(input platformReportConfigInput) (platformRepo
 	}
 	cfg.Recipients = recipients
 	return cfg, nil
-}
-
-func normalizePlatformReportRecipients(values []string) ([]string, error) {
-	if len(values) > maxPlatformReportRecipients {
-		return nil, fmt.Errorf("recipients may contain at most %d addresses", maxPlatformReportRecipients)
-	}
-	seen := make(map[string]struct{}, len(values))
-	out := make([]string, 0, len(values))
-	for _, value := range values {
-		value = strings.TrimSpace(value)
-		if value == "" || len(value) > 254 || strings.ContainsAny(value, "\r\n") {
-			return nil, fmt.Errorf("each recipient must be a valid email address")
-		}
-		parsed, err := mailaddress.ParseAddress(value)
-		if err != nil || !strings.EqualFold(parsed.Address, value) {
-			return nil, fmt.Errorf("each recipient must be a plain email address")
-		}
-		canonical := strings.ToLower(parsed.Address)
-		if _, ok := seen[canonical]; ok {
-			continue
-		}
-		seen[canonical] = struct{}{}
-		out = append(out, canonical)
-	}
-	return out, nil
 }
 
 const selectPlatformReportConfigQuery = `

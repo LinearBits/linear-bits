@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { highlightHeroCode, type HeroCodeKind } from './heroCodeColor';
+import { highlightLandingCode, type LandingCodeKind } from './landingCodeColor';
 
 function texts(
   code: string,
   lang: 'go' | 'python' | 'java' | 'typescript',
-  kind: HeroCodeKind,
+  kind: LandingCodeKind,
 ): string[] {
-  return highlightHeroCode(code, lang)
+  return highlightLandingCode(code, lang)
     .filter((token) => token.kind === kind)
     .map((token) => token.text);
 }
 
-describe('highlightHeroCode', () => {
+describe('highlightLandingCode', () => {
   it('colors the Go two-sum preview and keeps every character', () => {
     const code = `func twoSum(numbers []int, target int) []int {
     l, r := 0, len(numbers)-1
     return nil
 }`;
-    const tokens = highlightHeroCode(code, 'go');
+    const tokens = highlightLandingCode(code, 'go');
     expect(tokens.map((token) => token.text).join('')).toBe(code);
     expect(texts(code, 'go', 'kw')).toEqual(['func', 'return', 'nil']);
     expect(texts(code, 'go', 'fn')).toEqual(['twoSum', 'len']);
@@ -35,7 +35,7 @@ describe('highlightHeroCode', () => {
             l += 1
     return []`;
     expect(
-      highlightHeroCode(code, 'python')
+      highlightLandingCode(code, 'python')
         .map((token) => token.text)
         .join(''),
     ).toBe(code);
@@ -56,7 +56,7 @@ describe('highlightHeroCode', () => {
     return new int[]{};
 }`;
     expect(
-      highlightHeroCode(code, 'java')
+      highlightLandingCode(code, 'java')
         .map((token) => token.text)
         .join(''),
     ).toBe(code);
@@ -79,7 +79,7 @@ describe('highlightHeroCode', () => {
   it('colors TypeScript keywords, types, strings, comments, and arrow operators', () => {
     const code = `const seen = new Map<number, number>(); // index map\nif (seen.has(target)) return 'ok';`;
     expect(
-      highlightHeroCode(code, 'typescript')
+      highlightLandingCode(code, 'typescript')
         .map((token) => token.text)
         .join(''),
     ).toBe(code);

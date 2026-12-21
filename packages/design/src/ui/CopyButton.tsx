@@ -28,8 +28,10 @@ type BtnProps = ComponentProps<typeof Btn>;
 export type CopyButtonVariant = NonNullable<BtnProps['variant']>;
 export type CopyButtonSize = NonNullable<BtnProps['size']>;
 
-interface CopyButtonBaseProps
-  extends Omit<BtnProps, 'icon' | 'variant' | 'size' | 'onCopy' | 'children' | 'ref'> {
+interface CopyButtonBaseProps extends Omit<
+  BtnProps,
+  'icon' | 'variant' | 'size' | 'onCopy' | 'children' | 'ref'
+> {
   readonly variant?: CopyButtonVariant | undefined;
   readonly size?: CopyButtonSize | undefined;
   /** Hide the visible label; the button keeps an `aria-label`. */

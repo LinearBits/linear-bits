@@ -71,4 +71,11 @@ describe('TechSkillIcon', () => {
       delete marks.__xss__;
     }
   });
+
+  it('paints a multi-color mark on its brand color instead of the default black', () => {
+    const { container } = render(<TechSkillIcon skillId="typescript" />);
+    expect(container.querySelector('svg')?.getAttribute('fill')).toBe(
+      TECH_SKILL_MARKS.typescript?.color,
+    );
+  });
 });

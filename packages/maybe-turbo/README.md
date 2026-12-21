@@ -22,9 +22,9 @@ In a workspace's `package.json`:
 }
 ```
 
-| Where it runs | What it does |
-| --- | --- |
-| Your shell | `npx turbo run typecheck` |
+| Where it runs    | What it does                    |
+| ---------------- | ------------------------------- |
+| Your shell       | `npx turbo run typecheck`       |
 | Inside Turborepo | `tsc --noEmit -p tsconfig.json` |
 
 The command after `--` is required in both cases. The exit code is the exit code of the process that ran,

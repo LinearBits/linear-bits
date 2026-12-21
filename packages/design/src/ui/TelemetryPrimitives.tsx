@@ -1,7 +1,7 @@
 /**
  * Supabase Studio telemetry primitives:
  * - `TimestampInfo`: compact monospace timestamp with interactive click-to-copy
- *   popover (`UTC`, local timezone, relative, ISO with dotted leader rows)
+ *   popover (`UTC`, local timezone unless it is UTC, relative, ISO with dotted leader rows)
  * - `StatusCode`: compact monospace HTTP / check status pill
  * - `MetricCard` compound card with loading skeleton context, link chevron, and sparkline.
  */
@@ -124,6 +124,7 @@ export function TimestampInfo({
   const utcFormatted = formatIsoPart(date, 'UTC');
   const localTz = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Local';
   const localFormatted = formatIsoPart(date, timeZone);
+  const localIsUtc = /^(?:etc\/)?utc$/i.test(localTz);
   const rel = relativeTime(iso) || utcFormatted;
 
   const triggerText =
@@ -160,7 +161,7 @@ export function TimestampInfo({
                 <span>Click row to copy</span>
               </div>
               <CopyableTimestampRow label="UTC" value={utcFormatted} />
-              <CopyableTimestampRow label={localTz} value={localFormatted} />
+              {localIsUtc ? null : <CopyableTimestampRow label={localTz} value={localFormatted} />}
               <CopyableTimestampRow label="Relative" value={rel} />
               <CopyableTimestampRow label="ISO" value={iso} />
             </div>,

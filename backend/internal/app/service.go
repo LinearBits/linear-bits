@@ -51,6 +51,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
+	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/llm"
@@ -121,12 +122,12 @@ type Service struct {
 	telemetryUnwind func()
 	healthMu        sync.Mutex
 	healthInFlight  map[int]bool
-	modules        []Module
-	moduleGates    map[string]func(context.Context) bool
-	routes         *httproute.Registry
-	skippedModules []skippedModule
-	events         *domainevents.Bus
-	extStorage     *extstorage.Handler
+	modules         []Module
+	moduleGates     map[string]func(context.Context) bool
+	routes          *httproute.Registry
+	skippedModules  []skippedModule
+	events          *domainevents.Bus
+	extStorage      *extstorage.Handler
 }
 
 // WorkerDrainTimeout bounds how long Close waits for background workers to
@@ -210,6 +211,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	identity.profileRepo.SetLegacyJobsPrivacy(legacyJobsPrivacy)
 	cleanup = append(cleanup, identity.unwind)
 
+	limitsReader := runtimeconfig.NewReader(identity.authSvc.SiteLayout)
 	learnBundle, err := openLearningAndContent(
 		backgroundCtx,
 		db,
@@ -221,6 +223,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		events,
 		identity.profileRepo,
 		identity.feedbackHandler,
+		limitsReader,
 	)
 	if err != nil {
 		return nil, err
@@ -240,6 +243,8 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		identity.billingHandler,
 		identity.profileHandler,
 		callbacks,
+		flagService,
+		limitsReader,
 	)
 	if err != nil {
 		return nil, err
@@ -264,7 +269,10 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		aiGuard:         identity.aiGuard,
 		opsNotifier:     identity.opsNotifier,
 		mailSvc:         mailSvc,
-		adminOpts:       []admin.HandlerOption{admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession)},
+		adminOpts: []admin.HandlerOption{
+			admin.WithLimitsReader(limitsReader),
+			admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
+		},
 	})
 	cleanup = append(cleanup, engageBundle.unwind)
 

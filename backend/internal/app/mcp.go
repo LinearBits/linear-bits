@@ -17,6 +17,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -397,6 +398,9 @@ func mcpLimit(args map[string]any) int {
 func (h platformMCP) absURL(path string) string {
 	local := localMCPPath(path)
 	base := strings.TrimRight(strings.TrimSpace(h.appURL), "/")
+	if base == "" {
+		base = strings.TrimRight(strings.TrimSpace(config.LoadOrigins().AppURL), "/")
+	}
 	if base == "" {
 		base = "https://linearbits.com"
 	}

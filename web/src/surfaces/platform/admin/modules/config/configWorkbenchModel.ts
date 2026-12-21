@@ -4,13 +4,30 @@ import {
   Code2,
   Eye,
   Flag,
+  Globe,
   Layout,
   Mail,
   Megaphone,
   Scale,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { type SiteConfig } from '@linearbits/shared/api/usersApi';
 import { type AdminChannelDef, type AdminLayoutPreset } from '@admin/shell/console';
+import {
+  hydrateLimitsMap,
+  isBrandKey,
+  isLimitKey,
+  LIMITS_PREFIX,
+  type RuntimeLimitDef,
+} from './configBrandLimitsModel';
+export {
+  brandConfigError,
+  isBrandKey,
+  isLimitKey,
+  LIMITS_PREFIX,
+  runtimeLimitsError,
+  type RuntimeLimitDef,
+} from './configBrandLimitsModel';
 
 /**
  * Keep in lockstep with `useMaintenanceMode` in
@@ -52,6 +69,9 @@ type AnnouncementBannerConfig = {
 export type ConsoleSiteConfig = SiteConfig & {
   legalTerms?: LegalTermsConfig;
   announcement?: AnnouncementBannerConfig;
+  brand?: { contactEmail?: string; authorName?: string };
+  limits?: Record<string, number>;
+  limitDefs?: readonly RuntimeLimitDef[];
 };
 
 /** Languages official solutions are published in; Site Config picks the free ones. */
@@ -66,7 +86,7 @@ export const SOLUTION_LANGUAGES = [
 const LANGUAGE_ID = /^[a-z][a-z0-9+#]{0,19}$/;
 
 /** What the server makes free when nothing is stored (`defaultFreeSolutionLanguages`). */
-export const DEFAULT_FREE_LANGUAGES = SOLUTION_LANGUAGES.map(({ id }) => id);
+export const DEFAULT_FREE_LANGUAGES: readonly string[] = ['python'];
 
 /**
  * The stored list, lowercased and de-duplicated, keeping only ids the server
@@ -104,6 +124,9 @@ export type ConfigFormState = {
   bannerDismissible: boolean;
   /** Lowercase solution language ids every viewer reads (the rest are Pro). */
   freeSolutionLanguages: string[];
+  brandContactEmail: string;
+  brandAuthorName: string;
+  limits: Record<string, number>;
 };
 
 export function parseBannerTone(value: unknown): AnnouncementBannerTone {
@@ -255,6 +278,8 @@ export type SaveConflict = { draft: ConfigFormState; changes: ConfigChange[]; re
 export function hydrateConfig(config: ConsoleSiteConfig): ConfigFormState {
   const legal = config.legalTerms ?? {};
   const banner = config.announcement ?? {};
+  const brand = config.brand ?? {};
+  const limits = hydrateLimitsMap(config.limitDefs, config.limits);
   return {
     heroSlug: config.homeHeroPageSlug ?? '',
     maintenanceEnabled: Boolean(config.maintenance?.enabled),
@@ -269,6 +294,9 @@ export function hydrateConfig(config: ConsoleSiteConfig): ConfigFormState {
     bannerTone: parseBannerTone(banner.tone),
     bannerDismissible: banner.dismissible !== false,
     freeSolutionLanguages: normalizeLanguages(config.freeSolutionLanguages),
+    brandContactEmail: brand.contactEmail ?? '',
+    brandAuthorName: brand.authorName ?? '',
+    limits,
   };
 }
 
@@ -355,6 +383,21 @@ export function configChanges(baseline: ConfigFormState, form: ConfigFormState):
       to: languageList(form.freeSolutionLanguages),
     });
   }
+  text('brand.contactEmail', 'Support email', baseline.brandContactEmail, form.brandContactEmail);
+  text('brand.authorName', 'Author name', baseline.brandAuthorName, form.brandAuthorName);
+  const limitKeys = new Set([...Object.keys(baseline.limits), ...Object.keys(form.limits)]);
+  for (const key of limitKeys) {
+    const from = baseline.limits[key];
+    const to = form.limits[key];
+    if (from !== to && to !== undefined) {
+      out.push({
+        key: `${LIMITS_PREFIX}${key}`,
+        label: key,
+        from: from === undefined ? '—' : String(from),
+        to: String(to),
+      });
+    }
+  }
   return out;
 }
 
@@ -407,6 +450,24 @@ export function buildSiteConfigPatch(
     ...(changed.has(SOLUTION_LANGUAGES_KEY)
       ? { freeSolutionLanguages: [...form.freeSolutionLanguages] }
       : {}),
+    ...([...changed].some(isBrandKey)
+      ? {
+          brand: {
+            contactEmail: form.brandContactEmail.trim(),
+            authorName: form.brandAuthorName.trim(),
+          },
+        }
+      : {}),
+    ...([...changed].some(isLimitKey)
+      ? {
+          limits: Object.fromEntries(
+            [...changed]
+              .filter(isLimitKey)
+              .map((key) => key.slice(LIMITS_PREFIX.length))
+              .map((name) => [name, form.limits[name] ?? 0]),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -429,6 +490,14 @@ export const CHANNELS: AdminChannelDef[] = [
   },
   { kind: 'legal', label: 'Legal terms', icon: Scale, accent: '#f472b6', weight: 0.9 },
   { kind: 'banner', label: 'Announcement banner', icon: Megaphone, accent: '#fb923c', weight: 1 },
+  { kind: 'brand', label: 'Brand & contact', icon: Globe, accent: '#38bdf8', weight: 0.8 },
+  {
+    kind: 'limits',
+    label: 'Operational limits',
+    icon: SlidersHorizontal,
+    accent: '#a3e635',
+    weight: 1.05,
+  },
   {
     kind: 'languages',
     label: 'Solution languages',
@@ -459,8 +528,11 @@ export const PRESETS: AdminLayoutPreset[] = [
       note: SAVE_NOTE,
     },
     columns: [
-      { kinds: ['layout', 'legal', 'jobs', 'flags'], weight: 0.45 },
-      { kinds: ['reports', 'maintenance', 'banner', 'languages', 'preview'], weight: 0.55 },
+      { kinds: ['layout', 'brand', 'legal', 'jobs', 'flags'], weight: 0.45 },
+      {
+        kinds: ['reports', 'maintenance', 'banner', 'languages', 'limits', 'preview'],
+        weight: 0.55,
+      },
     ],
   },
   {
@@ -476,8 +548,8 @@ export const PRESETS: AdminLayoutPreset[] = [
       note: SAVE_NOTE,
     },
     columns: [
-      { kinds: ['reports', 'maintenance', 'banner', 'flags'], weight: 0.55 },
-      { kinds: ['languages', 'jobs', 'layout', 'legal', 'preview'], weight: 0.45 },
+      { kinds: ['reports', 'maintenance', 'banner', 'limits', 'flags'], weight: 0.55 },
+      { kinds: ['languages', 'brand', 'jobs', 'layout', 'legal', 'preview'], weight: 0.45 },
     ],
   },
   {
@@ -492,6 +564,8 @@ export const PRESETS: AdminLayoutPreset[] = [
       {
         kinds: [
           'reports',
+          'limits',
+          'brand',
           'languages',
           'layout',
           'maintenance',

@@ -231,6 +231,21 @@ values ($1, 'Their interview', md5(random()::text), $2)`, yjsOtherMemberID, room
 		}
 	})
 
+	t.Run("the deleter's own interview holds the room", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, `
+insert into public.interview_sessions (owner_profile_id, title, guest_token, room_code)
+values ($1, 'My interview', md5(random()::text), $2)`, yjsCanvasOwnerID, room); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			_, _ = pool.Exec(ctx, `delete from public.interview_sessions where owner_profile_id = $1`, yjsCanvasOwnerID)
+		})
+		deleteLegacyCanvas(t)
+		if !roomDocumentExists(t, ctx, pool, room) {
+			t.Fatal("deleting a canvas wiped the deleter's own interview room")
+		}
+	})
+
 	t.Run("the room is the deleter's own", func(t *testing.T) {
 		if _, err := pool.Exec(ctx,
 			`update public.profiles set personal_room_code = $2 where id = $1`, yjsCanvasOwnerID, room,

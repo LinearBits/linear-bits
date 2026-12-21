@@ -19,7 +19,7 @@ import { useAuthOptional } from '@/platform/session/authContext';
 import { chromeText } from '@/shell/chromeUi';
 import { RADIUS_CTRL, RADIUS_SHELL } from '@/components/shared/nodeui';
 import { generateClientExperienceQuestions, SAMPLE_RESUME } from '@/lib/resume/experienceQuestions';
-import { uploadAndParseResume } from '@/surfaces/career/resume/lib/resumeApi';
+import { uploadAndParseResume, type ReadResume } from '@/surfaces/career/resume/lib/resumeApi';
 import { calculateClientAtsScore } from '@/lib/resume/resumeGrade';
 import {
   useResumeStudioState,
@@ -28,17 +28,14 @@ import {
 import type { ResumeMapping as StudioResumeMapping } from '@/lib/resume/types';
 import type { InterviewQuestion } from '@/platform/api/interviewApi';
 import { StudioEmpty, StudioSection } from '@/shell/studioPrimitives';
+import { CandidateResumeSection } from './CandidateResumeSection';
 import { useStudioSessionActions, useStudioSessionData } from '../StudioSessionProvider';
 import { hostPanel } from '../hostPanel';
 import { newId } from '../interviewDomain';
 import { useConsoleConfig, useFeatureEnabled } from '../consoleConfig';
 import { getAnalysisProvider } from '../analysis/analysisProvider';
-import type {
-  AnalysisMatch,
-  ExtractedQuestion,
-  InsightItem,
-  ResumeMapping,
-} from '../analysis/types';
+import { toConsoleResumeMapping } from '../analysis/consoleResumeMapping';
+import type { AnalysisMatch, ExtractedQuestion, InsightItem } from '../analysis/types';
 
 /**
  * The candidate résumé and JD analysed in one interview. The account's Resume
@@ -48,7 +45,11 @@ import type {
  */
 type CandidateResume = Partial<
   Pick<ResumeStudioPersistedState, 'resume' | 'atsScore' | 'questions' | 'targetRole'>
-> & { jobDescription?: string };
+> & {
+  jobDescription?: string;
+  /** The full reading of an upload; the sample has none. */
+  reading?: Pick<ReadResume, 'mapping' | 'unplaced'> | undefined;
+};
 const candidateResumes = new Map<string, CandidateResume>();
 const candidateListeners = new Set<() => void>();
 const subscribeCandidateResumes = (l: () => void) => {
@@ -76,62 +77,6 @@ function useCandidateResume(key: string): [CandidateResume | null, (p: Candidate
 
 export function resetCandidateResumesForTests(): void {
   candidateResumes.clear();
-}
-
-const EMPTY_MAPPING: ResumeMapping = {
-  contact: { name: '', email: '', phone: '', location: '', links: [] },
-  summary: '',
-  skills: [],
-  experience: [],
-  projects: [],
-  education: [],
-  certifications: [],
-};
-
-export function toConsoleResumeMapping(source: StudioResumeMapping | null): ResumeMapping {
-  if (!source) return EMPTY_MAPPING;
-  return {
-    contact: {
-      name: source.contact?.name ?? '',
-      email: source.contact?.email ?? '',
-      phone: source.contact?.phone ?? '',
-      location: source.contact?.location ?? '',
-      links: source.contact?.links ?? [],
-    },
-    summary: source.summary ?? '',
-    skills: (source.skills ?? []).map((name, idx) => ({
-      name,
-      category: 'Technical',
-      tags: [name.toLowerCase()],
-      weight: Math.max(0.4, Number((1 - idx * 0.05).toFixed(2))),
-    })),
-    experience: (source.experience ?? []).map((exp) => ({
-      company: exp.company ?? '',
-      role: exp.role ?? '',
-      start: exp.start ?? '',
-      end: exp.current ? 'Present' : (exp.end ?? ''),
-      bullets:
-        exp.bullets && exp.bullets.length > 0
-          ? exp.bullets.map((b) => ({ text: b.text, tags: b.tags ?? [] }))
-          : (exp.highlights ?? []).map((text) => ({ text, tags: [] })),
-    })),
-    projects: (source.projects ?? []).map((proj) => ({
-      name: proj.name ?? '',
-      tags: proj.technologies ?? [],
-      bullets: [
-        ...(proj.description ? [{ text: proj.description, tags: proj.technologies ?? [] }] : []),
-        ...(proj.bullets ?? []).map((b) => ({ text: b.text, tags: b.tags ?? [] })),
-      ],
-    })),
-    education: (source.education ?? []).map((edu) => ({
-      school: edu.school ?? '',
-      degree: [edu.degree, edu.field].filter(Boolean).join(' in '),
-      start: edu.start ?? '',
-      end: edu.end ?? '',
-      details: edu.details ?? '',
-    })),
-    certifications: source.certifications ?? [],
-  };
 }
 
 export function computeResumeJdMatch(
@@ -359,19 +304,29 @@ function JobDescriptionInsightsContent() {
       targetRole: jobTitle || studioState.targetRole,
       jobDescription: trimmedJd,
     });
-    updateCandidate({ resume: SAMPLE_RESUME, atsScore: sampleScore, questions: sampleQuestions });
+    updateCandidate({
+      resume: SAMPLE_RESUME,
+      reading: undefined,
+      atsScore: sampleScore,
+      questions: sampleQuestions,
+    });
   };
 
   const handleFileUpload = async (file: File) => {
     setUploading(true);
     setUploadError(null);
     try {
-      const res = await uploadAndParseResume(file, studioState.selectedParser || 'unified-v1');
+      const res = await uploadAndParseResume(file);
       const generated = generateClientExperienceQuestions(res.resume, {
         targetRole: jobTitle || studioState.targetRole,
         jobDescription: trimmedJd,
       });
-      updateCandidate({ resume: res.resume, atsScore: res.atsScore, questions: generated });
+      updateCandidate({
+        resume: res.resume,
+        reading: { mapping: res.mapping, unplaced: res.unplaced ?? [] },
+        atsScore: res.atsScore,
+        questions: generated,
+      });
     } catch (err: unknown) {
       setUploadError(err instanceof Error ? err.message : 'Failed to parse resume file');
     } finally {
@@ -480,17 +435,21 @@ function JobDescriptionInsightsContent() {
             </div>
           </div>
         )}
-        {activeResume && activeResume.skills?.length > 0 && (
-          <p className={cn('text-muted-foreground truncate', chromeText.xs)}>
-            Skills: {activeResume.skills.slice(0, 6).join(', ')}
-          </p>
-        )}
         {uploadError && (
           <p role="alert" className={cn('text-bad', chromeText.xs)}>
             {uploadError}
           </p>
         )}
       </div>
+
+      {activeResume ? (
+        <CandidateResumeSection
+          resume={candidate?.reading?.mapping ?? consoleMapping}
+          unplaced={candidate?.reading?.unplaced}
+          onAddQuestion={(text) => addQuestions([{ text, category: 'technical' }])}
+          isAdded={(text) => questions.some((q) => q.text === text)}
+        />
+      ) : null}
 
       <div className="flex flex-col gap-1.5">
         <label className="flex flex-col gap-1">

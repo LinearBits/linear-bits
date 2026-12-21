@@ -52,7 +52,7 @@ export const DEFAULT_MCP_SCOPE_CATALOG: readonly McpScopeInfo[] = [
     scope: 'jobs:write',
     label: 'Act in Jobs',
     detail:
-      'Save jobs, approve or decline matches (starts AI Apply and spends one credit), pause or resume matching, and update application notes.',
+      'Save jobs, approve or decline matches (starts AI Apply and spends one credit), pause matching (deprecated), and update application notes.',
     category: 'Jobs',
     isWrite: true,
     impliesRead: 'jobs:read',
@@ -134,16 +134,16 @@ export function buildOneClickInstallers(mcpUrl: string): OneClickInstaller[] {
     {
       id: 'chatgpt',
       label: 'Open ChatGPT',
-      url: 'https://chatgpt.com/#settings/Connectors',
+      url: 'https://chatgpt.com/',
       external: true,
-      hint: 'Add LinearBits as a Custom Connector (supports search & fetch).',
+      hint: 'In Plugins, add a custom MCP server using OAuth (requires workspace access).',
     },
     {
       id: 'mcpb',
       label: 'Claude Desktop (.mcpb)',
       url: LINEAR_MCP_BUNDLE_URL,
       external: true,
-      hint: 'Download the signed one-click Claude Desktop extension bundle.',
+      hint: 'Download the one-click Claude Desktop extension bundle.',
     },
   ];
 }
@@ -280,10 +280,10 @@ export function buildClientSnippets(
       id: 'claude-desktop',
       label: 'Claude / ChatGPT',
       description:
-        'Paste the URL in Claude or ChatGPT Custom Connectors (OAuth 2.1 + PKCE), or add the stdio bridge to claude_desktop_config.json.',
+        'Add this URL as a custom MCP server in Claude or ChatGPT Plugins using OAuth, or configure the local Claude Desktop bridge.',
       kind: 'oauth',
       filename: 'claude_desktop_config.json',
-      snippet: `# Web & Desktop Custom Connectors (Claude.ai & ChatGPT)\n${mcpUrl}\n\n# Or Claude Desktop local stdio bridge (claude_desktop_config.json)\n${JSON.stringify(
+      snippet: `# Claude custom connector or ChatGPT custom MCP server\n${mcpUrl}\n\n# Or Claude Desktop local stdio bridge (claude_desktop_config.json)\n${JSON.stringify(
         {
           mcpServers: {
             linearbits: {

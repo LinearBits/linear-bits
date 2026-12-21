@@ -107,6 +107,10 @@ func (c *Client) InferResumeMeanings(
 	if c == nil || !c.Enabled() {
 		return nil, fmt.Errorf("AI provider is not configured")
 	}
+	content, err := ResumeContent(mapping)
+	if err != nil {
+		return nil, err
+	}
 	aud := strings.TrimSpace(audience)
 	if aud == "" {
 		aud = "hiring manager and technical recruiter"
@@ -130,7 +134,7 @@ func (c *Client) InferResumeMeanings(
 6. "interviewProbes": up to 5 probing interview questions triggered by the subtext/risks, each with { "question", "whyAsked", "targetPath" }.
 
 Canonical résumé JSON (do not invent facts):
-%s`, aud, roleLine, string(mapping))
+%s`, aud, roleLine, content)
 
 	return c.completeJSON(ctx, prompt, "resume_meaning_inference", resumeMeaningSchema)
 }

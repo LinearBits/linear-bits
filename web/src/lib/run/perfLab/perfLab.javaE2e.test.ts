@@ -69,11 +69,13 @@ function expectFitWithin(
   bound: readonly string[],
   check: (out: LabRun) => void,
 ): void {
+  let samples: LabRun['samples'] = [];
   const labels = withLab(code, input, (run) => {
     const seen: string[] = [];
     for (let attempt = 0; attempt < GROWTH_RUNS; attempt++) {
       const out = run();
       check(out);
+      samples = out.samples;
       const label = fitGrowth(out.samples)?.label ?? 'no fit';
       seen.push(label);
       if (bound.includes(label)) break;
@@ -81,9 +83,11 @@ function expectFitWithin(
     return seen;
   });
   const load = `load ${loadavg()[0]!.toFixed(1)} on ${cpus().length} CPUs`;
-  expect(bound, `fits across ${labels.length} runs: ${labels.join(', ')} (${load})`).toContain(
-    labels.at(-1),
-  );
+  const timings = samples.map(({ n, ns }) => `${n}:${ns}`).join(' ');
+  expect(
+    bound,
+    `fits across ${labels.length} runs: ${labels.join(', ')} (${load}, ${JDK!.java}); last n:ns ${timings}`,
+  ).toContain(labels.at(-1));
 }
 
 const TWO_SUM = { nums: [3, 2, 4], target: 6 };

@@ -4,6 +4,7 @@
  * Districts, guides and room objects come from the memory-language registry, so the
  * riddle describes the room the link opens.
  */
+import { appOrigin } from '@/lib/env';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
 import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import {
@@ -96,14 +97,7 @@ function riddleCampaign(riddle: DailyRiddle, source: 'discord' | 'slack'): strin
   return `utm_source=${source}&utm_medium=daily_bot&utm_campaign=day_${riddle.dayNumber}`;
 }
 
-function defaultWebhookBaseUrl(): string {
-  const configured = import.meta.env.VITE_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
-  if (configured) return configured;
-  if (typeof window !== 'undefined' && window.location?.origin) return window.location.origin;
-  return 'https://linearbits.com';
-}
-
-export function buildDiscordWebhookPayload(riddle: DailyRiddle, baseUrl = defaultWebhookBaseUrl()) {
+export function buildDiscordWebhookPayload(riddle: DailyRiddle, baseUrl = appOrigin()) {
   const solveUrl = `${baseUrl}${riddleSolvePath(riddle, riddleCampaign(riddle, 'discord'))}`;
   const place = riddlePlace(riddle);
 
@@ -138,7 +132,7 @@ export function buildDiscordWebhookPayload(riddle: DailyRiddle, baseUrl = defaul
   };
 }
 
-export function buildSlackWebhookPayload(riddle: DailyRiddle, baseUrl = defaultWebhookBaseUrl()) {
+export function buildSlackWebhookPayload(riddle: DailyRiddle, baseUrl = appOrigin()) {
   const solveUrl = `${baseUrl}${riddleSolvePath(riddle, riddleCampaign(riddle, 'slack'))}`;
 
   return {

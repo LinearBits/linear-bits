@@ -1,4 +1,6 @@
 import { useCallback, useMemo } from 'react';
+import { appOrigin } from '@/lib/env';
+import { SITE_AUTHOR, SITE_CONTACT_EMAIL, siteOperator } from '@/lib/seo/site';
 import {
   isFeatureEnabled,
   normalizeSiteAnnouncement,
@@ -75,4 +77,35 @@ export function useMaintenanceMode(): { enabled: boolean; message: string } {
 export function useSiteAnnouncement(): Required<SiteAnnouncement> {
   const { config } = useSiteConfig();
   return useMemo(() => normalizeSiteAnnouncement(config.announcement), [config.announcement]);
+}
+
+/**
+ * Live public contact email from site_config.brand, falling back to the
+ * build/env operator configuration and finally SITE_CONTACT_EMAIL.
+ */
+export function useSiteContactEmail(): string {
+  const { config } = useSiteConfig();
+  return useMemo(() => {
+    const live = config.brand?.contactEmail?.trim();
+    if (live) return live;
+    return (
+      siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).contactEmail ??
+      SITE_CONTACT_EMAIL
+    );
+  }, [config.brand?.contactEmail]);
+}
+
+/**
+ * Live public author/founder name from site_config.brand, falling back to the
+ * build/env operator configuration and finally SITE_AUTHOR.
+ */
+export function useSiteAuthorName(): string {
+  const { config } = useSiteConfig();
+  return useMemo(() => {
+    const live = config.brand?.authorName?.trim();
+    if (live) return live;
+    return (
+      siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).authorName ?? SITE_AUTHOR
+    );
+  }, [config.brand?.authorName]);
 }

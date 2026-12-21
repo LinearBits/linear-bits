@@ -1,6 +1,6 @@
 {
   "generatedAt": "source-derived",
-  "routeCount": 1118,
+  "routeCount": 1120,
   "routes": [
     {
       "method": "GET",
@@ -34,28 +34,28 @@
       "method": "POST",
       "pattern": "/api/admin/analytics/alert-rules",
       "concretePath": "/api/admin/analytics/alert-rules",
-      "source": "internal/domains/admin/admin/analytics_integrations.go:23",
+      "source": "internal/domains/admin/admin/analytics_integrations.go:24",
       "request": "90-contract-surface/admin/post-api-admin-analytics-alert-rules-69b816d0.bru"
     },
     {
       "method": "DELETE",
       "pattern": "/api/admin/analytics/alert-rules/{id}",
       "concretePath": "/api/admin/analytics/alert-rules/{{missingUuid}}",
-      "source": "internal/domains/admin/admin/analytics_integrations.go:24",
+      "source": "internal/domains/admin/admin/analytics_integrations.go:25",
       "request": "90-contract-surface/admin/delete-api-admin-analytics-alert-rules-id-d9c5bbb1.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/admin/analytics/integrations",
       "concretePath": "/api/admin/analytics/integrations",
-      "source": "internal/domains/admin/admin/analytics_integrations.go:21",
+      "source": "internal/domains/admin/admin/analytics_integrations.go:22",
       "request": "90-contract-surface/admin/get-api-admin-analytics-integrations-ecbeec64.bru"
     },
     {
       "method": "PUT",
       "pattern": "/api/admin/analytics/integrations/{provider}",
       "concretePath": "/api/admin/analytics/integrations/{{missingProvider}}",
-      "source": "internal/domains/admin/admin/analytics_integrations.go:22",
+      "source": "internal/domains/admin/admin/analytics_integrations.go:23",
       "request": "90-contract-surface/admin/put-api-admin-analytics-integrations-provider-1c2d94d2.bru"
     },
     {
@@ -1056,7 +1056,7 @@
       "method": "GET",
       "pattern": "/api/analytics/config",
       "concretePath": "/api/analytics/config",
-      "source": "internal/domains/admin/admin/analytics_integrations.go:20",
+      "source": "internal/domains/admin/admin/analytics_integrations.go:21",
       "request": "90-contract-surface/admin/get-api-analytics-config-7b985748.bru"
     },
     {
@@ -1336,7 +1336,7 @@
       "method": "POST",
       "pattern": "/api/billing/admin/resync/{id}",
       "concretePath": "/api/billing/admin/resync/{{missingUuid}}",
-      "source": "internal/domains/commerce/billing/api.go:236",
+      "source": "internal/domains/commerce/billing/api.go:243",
       "request": "90-contract-surface/billing/post-api-billing-admin-resync-id-27fe72e2.bru"
     },
     {
@@ -1378,21 +1378,21 @@
       "method": "POST",
       "pattern": "/api/billing/checkout",
       "concretePath": "/api/billing/checkout",
-      "source": "internal/domains/commerce/billing/api.go:229",
+      "source": "internal/domains/commerce/billing/api.go:236",
       "request": "90-contract-surface/billing/post-api-billing-checkout-085d009a.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/billing/credits/checkout",
       "concretePath": "/api/billing/credits/checkout",
-      "source": "internal/domains/commerce/billing/api.go:234",
+      "source": "internal/domains/commerce/billing/api.go:241",
       "request": "90-contract-surface/billing/post-api-billing-credits-checkout-617d29a3.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/billing/credits/packs",
       "concretePath": "/api/billing/credits/packs",
-      "source": "internal/domains/commerce/billing/api.go:233",
+      "source": "internal/domains/commerce/billing/api.go:240",
       "request": "90-contract-surface/billing/get-api-billing-credits-packs-b2136df1.bru"
     },
     {
@@ -1406,7 +1406,7 @@
       "method": "POST",
       "pattern": "/api/billing/portal",
       "concretePath": "/api/billing/portal",
-      "source": "internal/domains/commerce/billing/api.go:230",
+      "source": "internal/domains/commerce/billing/api.go:237",
       "request": "90-contract-surface/billing/post-api-billing-portal-db6c8c53.bru"
     },
     {
@@ -1434,112 +1434,112 @@
       "method": "GET",
       "pattern": "/api/billing/value-summary",
       "concretePath": "/api/billing/value-summary",
-      "source": "internal/domains/commerce/billing/api.go:228",
+      "source": "internal/domains/commerce/billing/api.go:235",
       "request": "90-contract-surface/billing/get-api-billing-value-summary-4fa61f91.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/billing/webhook",
       "concretePath": "/api/billing/webhook",
-      "source": "internal/domains/commerce/billing/api.go:232",
+      "source": "internal/domains/commerce/billing/api.go:239",
       "request": "90-contract-surface/billing/post-api-billing-webhook-153fdfa6.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/enterprise/checkout",
       "concretePath": "/api/enterprise/checkout",
-      "source": "internal/domains/commerce/billing/company_api.go:27",
+      "source": "internal/domains/commerce/billing/company_api.go:26",
       "request": "90-contract-surface/billing/post-api-enterprise-checkout-2072e24e.bru"
     },
     {
       "method": "DELETE",
       "pattern": "/api/enterprise/company",
       "concretePath": "/api/enterprise/company",
-      "source": "internal/domains/commerce/billing/company_api.go:25",
+      "source": "internal/domains/commerce/billing/company_api.go:24",
       "request": "90-contract-surface/billing/delete-api-enterprise-company-39ecff59.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/enterprise/company",
       "concretePath": "/api/enterprise/company",
-      "source": "internal/domains/commerce/billing/company_api.go:23",
+      "source": "internal/domains/commerce/billing/company_api.go:22",
       "request": "90-contract-surface/billing/get-api-enterprise-company-ef860857.bru"
     },
     {
       "method": "PATCH",
       "pattern": "/api/enterprise/company",
       "concretePath": "/api/enterprise/company",
-      "source": "internal/domains/commerce/billing/company_api.go:24",
+      "source": "internal/domains/commerce/billing/company_api.go:23",
       "request": "90-contract-surface/billing/patch-api-enterprise-company-201c928f.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/enterprise/company/invitations",
       "concretePath": "/api/enterprise/company/invitations",
-      "source": "internal/domains/commerce/billing/company_api.go:30",
+      "source": "internal/domains/commerce/billing/company_api.go:29",
       "request": "90-contract-surface/billing/post-api-enterprise-company-invitations-c7b2c62b.bru"
     },
     {
       "method": "DELETE",
       "pattern": "/api/enterprise/company/invitations/{id}",
       "concretePath": "/api/enterprise/company/invitations/{{missingUuid}}",
-      "source": "internal/domains/commerce/billing/company_api.go:32",
+      "source": "internal/domains/commerce/billing/company_api.go:31",
       "request": "90-contract-surface/billing/delete-api-enterprise-company-invitations-id-7835dba3.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/enterprise/company/invitations/{id}/resend",
       "concretePath": "/api/enterprise/company/invitations/{{missingUuid}}/resend",
-      "source": "internal/domains/commerce/billing/company_api.go:31",
+      "source": "internal/domains/commerce/billing/company_api.go:30",
       "request": "90-contract-surface/billing/post-api-enterprise-company-invitations-id-resend-1dc95b9c.bru"
     },
     {
       "method": "DELETE",
       "pattern": "/api/enterprise/company/members/{id}",
       "concretePath": "/api/enterprise/company/members/{{missingUuid}}",
-      "source": "internal/domains/commerce/billing/company_api.go:34",
+      "source": "internal/domains/commerce/billing/company_api.go:33",
       "request": "90-contract-surface/billing/delete-api-enterprise-company-members-id-34c813fa.bru"
     },
     {
       "method": "PATCH",
       "pattern": "/api/enterprise/company/members/{id}",
       "concretePath": "/api/enterprise/company/members/{{missingUuid}}",
-      "source": "internal/domains/commerce/billing/company_api.go:33",
+      "source": "internal/domains/commerce/billing/company_api.go:32",
       "request": "90-contract-surface/billing/patch-api-enterprise-company-members-id-dde2d4b0.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/enterprise/company/portal",
       "concretePath": "/api/enterprise/company/portal",
-      "source": "internal/domains/commerce/billing/company_api.go:29",
+      "source": "internal/domains/commerce/billing/company_api.go:28",
       "request": "90-contract-surface/billing/post-api-enterprise-company-portal-2c65db24.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/enterprise/company/seats",
       "concretePath": "/api/enterprise/company/seats",
-      "source": "internal/domains/commerce/billing/company_api.go:28",
+      "source": "internal/domains/commerce/billing/company_api.go:27",
       "request": "90-contract-surface/billing/post-api-enterprise-company-seats-aa7d5b3e.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/enterprise/invitations/accept",
       "concretePath": "/api/enterprise/invitations/accept",
-      "source": "internal/domains/commerce/billing/company_api.go:36",
+      "source": "internal/domains/commerce/billing/company_api.go:35",
       "request": "90-contract-surface/billing/post-api-enterprise-invitations-accept-2c1c28de.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/enterprise/invitations/preview",
       "concretePath": "/api/enterprise/invitations/preview",
-      "source": "internal/domains/commerce/billing/company_api.go:35",
+      "source": "internal/domains/commerce/billing/company_api.go:34",
       "request": "90-contract-surface/billing/post-api-enterprise-invitations-preview-590944ab.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/enterprise/pricing",
       "concretePath": "/api/enterprise/pricing",
-      "source": "internal/domains/commerce/billing/company_api.go:22",
+      "source": "internal/domains/commerce/billing/company_api.go:21",
       "request": "90-contract-surface/billing/get-api-enterprise-pricing-e20fb007.bru"
     },
     {
@@ -2722,7 +2722,7 @@
       "method": "POST",
       "pattern": "/api/admin/feedback/{id}/reply",
       "concretePath": "/api/admin/feedback/{{missingUuid}}/reply",
-      "source": "internal/domains/enterprise/feedback/replies.go:247",
+      "source": "internal/domains/enterprise/feedback/replies.go:255",
       "request": "90-contract-surface/feedback/post-api-admin-feedback-id-reply-3dbdec70.bru"
     },
     {
@@ -2757,7 +2757,7 @@
       "method": "POST",
       "pattern": "/api/feedback/{id}/reply",
       "concretePath": "/api/feedback/{{missingUuid}}/reply",
-      "source": "internal/domains/enterprise/feedback/replies.go:246",
+      "source": "internal/domains/enterprise/feedback/replies.go:254",
       "request": "90-contract-surface/feedback/post-api-feedback-id-reply-9f6a15db.bru"
     },
     {
@@ -6208,14 +6208,14 @@
       "method": "POST",
       "pattern": "/api/learning/run-challenges",
       "concretePath": "/api/learning/run-challenges",
-      "source": "internal/domains/learning/learning/run_attestation_v2.go:203",
+      "source": "internal/domains/learning/learning/run_attestation_v2.go:204",
       "request": "90-contract-surface/learning/post-api-learning-run-challenges-5dd4dff1.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/learning/run-challenges/release",
       "concretePath": "/api/learning/run-challenges/release",
-      "source": "internal/domains/learning/learning/run_attestation_v2.go:205",
+      "source": "internal/domains/learning/learning/run_attestation_v2.go:206",
       "request": "90-contract-surface/learning/post-api-learning-run-challenges-release-19cf32d6.bru"
     },
     {
@@ -6320,35 +6320,49 @@
       "method": "POST",
       "pattern": "/api/learning/tech-prep/attempts",
       "concretePath": "/api/learning/tech-prep/attempts",
-      "source": "internal/domains/learning/learning/tech_prep_api.go:138",
+      "source": "internal/domains/learning/learning/tech_prep_api.go:139",
       "request": "90-contract-surface/learning/post-api-learning-tech-prep-attempts-0abc0c93.bru"
     },
     {
       "method": "PUT",
       "pattern": "/api/learning/tech-prep/profile",
       "concretePath": "/api/learning/tech-prep/profile",
-      "source": "internal/domains/learning/learning/tech_prep_api.go:135",
+      "source": "internal/domains/learning/learning/tech_prep_api.go:136",
       "request": "90-contract-surface/learning/put-api-learning-tech-prep-profile-296a421e.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/learning/tech-prep/questions",
       "concretePath": "/api/learning/tech-prep/questions",
-      "source": "internal/domains/learning/learning/tech_prep_api.go:137",
+      "source": "internal/domains/learning/learning/tech_prep_api.go:138",
       "request": "90-contract-surface/learning/post-api-learning-tech-prep-questions-047ea7ad.bru"
+    },
+    {
+      "method": "PUT",
+      "pattern": "/api/learning/tech-prep/reviews",
+      "concretePath": "/api/learning/tech-prep/reviews",
+      "source": "internal/domains/learning/learning/tech_prep_api.go:140",
+      "request": "90-contract-surface/learning/put-api-learning-tech-prep-reviews-69e1edec.bru"
+    },
+    {
+      "method": "POST",
+      "pattern": "/api/learning/tech-prep/reviews/grade",
+      "concretePath": "/api/learning/tech-prep/reviews/grade",
+      "source": "internal/domains/learning/learning/tech_prep_api.go:141",
+      "request": "90-contract-surface/learning/post-api-learning-tech-prep-reviews-grade-54dfb303.bru"
     },
     {
       "method": "PUT",
       "pattern": "/api/learning/tech-prep/skills/{skillId}",
       "concretePath": "/api/learning/tech-prep/skills/regression-missing-skillid",
-      "source": "internal/domains/learning/learning/tech_prep_api.go:136",
+      "source": "internal/domains/learning/learning/tech_prep_api.go:137",
       "request": "90-contract-surface/learning/put-api-learning-tech-prep-skills-skillid-2be5a219.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/learning/tech-prep/state",
       "concretePath": "/api/learning/tech-prep/state",
-      "source": "internal/domains/learning/learning/tech_prep_api.go:134",
+      "source": "internal/domains/learning/learning/tech_prep_api.go:135",
       "request": "90-contract-surface/learning/get-api-learning-tech-prep-state-c0bd6a85.bru"
     },
     {
@@ -6383,7 +6397,7 @@
       "method": "POST",
       "pattern": "/api/learning/verify-run-v2",
       "concretePath": "/api/learning/verify-run-v2",
-      "source": "internal/domains/learning/learning/run_attestation_v2.go:204",
+      "source": "internal/domains/learning/learning/run_attestation_v2.go:205",
       "request": "90-contract-surface/learning/post-api-learning-verify-run-v2-03de61b6.bru"
     },
     {
@@ -6887,42 +6901,42 @@
       "method": "GET",
       "pattern": "/api/notifications",
       "concretePath": "/api/notifications",
-      "source": "internal/domains/enterprise/notifications/handler.go:125",
+      "source": "internal/domains/enterprise/notifications/handler.go:148",
       "request": "90-contract-surface/notifications/get-api-notifications-3e2fd487.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/notifications/preferences",
       "concretePath": "/api/notifications/preferences",
-      "source": "internal/domains/enterprise/notifications/handler.go:129",
+      "source": "internal/domains/enterprise/notifications/handler.go:152",
       "request": "90-contract-surface/notifications/get-api-notifications-preferences-756c665a.bru"
     },
     {
       "method": "PUT",
       "pattern": "/api/notifications/preferences",
       "concretePath": "/api/notifications/preferences",
-      "source": "internal/domains/enterprise/notifications/handler.go:130",
+      "source": "internal/domains/enterprise/notifications/handler.go:153",
       "request": "90-contract-surface/notifications/put-api-notifications-preferences-5f8723bf.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/notifications/read-all",
       "concretePath": "/api/notifications/read-all",
-      "source": "internal/domains/enterprise/notifications/handler.go:128",
+      "source": "internal/domains/enterprise/notifications/handler.go:151",
       "request": "90-contract-surface/notifications/post-api-notifications-read-all-b41572c7.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/notifications/sources",
       "concretePath": "/api/notifications/sources",
-      "source": "internal/domains/enterprise/notifications/handler.go:126",
+      "source": "internal/domains/enterprise/notifications/handler.go:149",
       "request": "90-contract-surface/notifications/get-api-notifications-sources-e42ecb44.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/notifications/{id}/read",
       "concretePath": "/api/notifications/{{missingUuid}}/read",
-      "source": "internal/domains/enterprise/notifications/handler.go:127",
+      "source": "internal/domains/enterprise/notifications/handler.go:150",
       "request": "90-contract-surface/notifications/post-api-notifications-id-read-8822641a.bru"
     },
     {
@@ -7496,7 +7510,7 @@
       "method": "GET",
       "pattern": "/",
       "concretePath": "/",
-      "source": "internal/transport/http/server.go:125",
+      "source": "internal/transport/http/server.go:128",
       "request": "90-contract-surface/transport/get-c767025d.bru"
     },
     {

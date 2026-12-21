@@ -21,6 +21,7 @@ const (
 	MeterSavedSearches      = "saved_searches"
 	MeterSemanticMatches    = "semantic_matches"
 	MeterHostedResumeDrafts = "hosted_resume_drafts"
+	MeterTrackedJobs        = "tracked_jobs"
 
 	RuleSourcePlan = "plan"
 	Unlimited      = -1

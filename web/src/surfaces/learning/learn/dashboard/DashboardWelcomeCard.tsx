@@ -5,6 +5,7 @@ import { useLiveCatalog } from '@/content/catalogStore';
 import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
 import { readStorageText, writeStorageText } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import './dashboard-command-center.css';
 
@@ -27,13 +28,14 @@ export function DashboardWelcomeCard({
   onDismiss,
 }: DashboardWelcomeCardProps) {
   const catalog = useLiveCatalog();
+  const { config: siteConfig } = useSiteConfig();
   const mobileEnabled = useFeatureFlag('mobile');
   const [dismissed, setDismissed] = useState(
     () => readStorageText(STORAGE_KEYS.LEARN_WELCOME_DISMISSED, null) === '1',
   );
   const starter = useMemo(() => {
     const items = catalog.topics.flatMap((topic) => topic.items);
-    const freeIds = FREE_PRACTICE_ITEM_IDS as readonly string[];
+    const freeIds = (siteConfig.freeAccess?.itemIds ?? FREE_PRACTICE_ITEM_IDS) as readonly string[];
     return (
       items.find(
         (item) =>
@@ -48,7 +50,7 @@ export function DashboardWelcomeCard({
       ) ??
       items.find((item) => item.curriculumRole !== 'reference' && !isProOnlyProblem(item))
     );
-  }, [catalog]);
+  }, [catalog, siteConfig.freeAccess?.itemIds]);
   if (dismissed) return null;
 
   const dismiss = () => {

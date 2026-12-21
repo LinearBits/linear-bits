@@ -3,6 +3,7 @@ import { EagleMark } from '@/shell/EagleMark';
 import { reopenConsent } from '@/lib/consent/consentStore';
 import { legalPageHref } from '@/lib/navigation/legalPages';
 import { scrollPageToTop } from '@/lib/navigation/pageScroll';
+import { useSiteContactEmail } from '@/platform/config/useSiteConfigFeatures';
 import type { LandingPillar } from './LandingHeader';
 import { handleLandingLinkClick, landingHref, type LandingNavigate } from './landingNav';
 import type { LandingViewerState } from './useLandingViewerState';
@@ -22,6 +23,7 @@ interface FooterItem {
 export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps) {
   const year = new Date().getFullYear();
   const isErp = pillar === 'erp';
+  const contactEmail = useSiteContactEmail();
 
   const erpProductLinks: readonly FooterItem[] = [
     { label: 'Overview', href: '/erp/site' },
@@ -196,8 +198,8 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
         <div className="lb-footer__bottom">
           <span>© {year} LinearBits. All rights reserved.</span>
           <div className="flex items-center gap-4">
-            <a href="mailto:hello@linearbits.com" className="lb-footer__link">
-              hello@linearbits.com
+            <a href={`mailto:${contactEmail}`} className="lb-footer__link">
+              {contactEmail}
             </a>
             <button
               tabIndex={0}

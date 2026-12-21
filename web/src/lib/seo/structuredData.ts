@@ -76,7 +76,11 @@ export function organizationNode(origin: string, operator = siteOperator(origin)
     url: absoluteUrl(origin, '/'),
     logo: absoluteUrl(origin, operator.logoPath ?? LOGO_PATH),
     description: operator.description ?? deploymentCopy(PLATFORM_SUMMARY, operator),
-    founder: reference ? { '@type': 'Person', name: SITE_AUTHOR } : undefined,
+    founder: operator.authorName
+      ? { '@type': 'Person', name: operator.authorName }
+      : reference
+        ? { '@type': 'Person', name: SITE_AUTHOR }
+        : undefined,
     sameAs: operator.socialLinks.length ? operator.socialLinks.map(({ url }) => url) : undefined,
   });
 }
@@ -302,7 +306,11 @@ export interface ArticleInput {
 }
 
 /** An authored research article or technical guide. */
-export function articleNode(origin: string, input: ArticleInput): JsonLdNode {
+export function articleNode(
+  origin: string,
+  input: ArticleInput,
+  operator = siteOperator(origin),
+): JsonLdNode {
   const url = absoluteUrl(origin, input.path);
   const image = input.image
     ? /^https?:\/\//i.test(input.image)
@@ -320,7 +328,7 @@ export function articleNode(origin: string, input: ArticleInput): JsonLdNode {
     mainEntityOfPage: url,
     author: {
       '@type': 'Person',
-      name: input.author ?? SITE_AUTHOR,
+      name: input.author ?? operator.authorName ?? SITE_AUTHOR,
     },
     publisher: ref(id(origin, ORGANIZATION_ID)),
     datePublished: input.datePublished,

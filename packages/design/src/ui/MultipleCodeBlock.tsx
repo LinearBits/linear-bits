@@ -145,11 +145,19 @@ export const MultipleCodeBlock = forwardRef<HTMLDivElement, MultipleCodeBlockPro
       <div
         ref={ref}
         data-slot="multiple-code-block"
-        className={cn('min-w-0 overflow-hidden border border-border-default bg-surface-75', RADIUS_SHELL, className)}
+        className={cn(
+          'min-w-0 overflow-hidden border border-border-default bg-surface-75',
+          RADIUS_SHELL,
+          className,
+        )}
         {...props}
       >
         <div className="flex items-center justify-between gap-2 border-b border-border-muted bg-surface-100 pe-2">
-          <div role="tablist" aria-label={tabListLabel} className="flex min-w-0 gap-4 overflow-x-auto px-3">
+          <div
+            role="tablist"
+            aria-label={tabListLabel}
+            className="flex min-w-0 gap-4 overflow-x-auto px-3"
+          >
             {files.map((file, index) => {
               const selected = index === activeIndex;
               return (
@@ -182,7 +190,9 @@ export const MultipleCodeBlock = forwardRef<HTMLDivElement, MultipleCodeBlockPro
           <button
             type="button"
             onClick={handleCopy}
-            aria-label={copied ? `Copied ${active?.name ?? 'code'}` : `Copy ${active?.name ?? 'code'}`}
+            aria-label={
+              copied ? `Copied ${active?.name ?? 'code'}` : `Copy ${active?.name ?? 'code'}`
+            }
             className={cn(
               focusRing,
               RADIUS_CTRL,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useCatalog } from '@/content/catalogLive';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { usePageSeo } from '@/hooks/useDocumentTitle';
@@ -64,13 +65,13 @@ export { readMapCourseId };
  * The course's "Free room" opens its first Free Practice Plan step that the
  * published catalog makes available on Free.
  */
-export function freeCourseRoomItem(course: Course | undefined): Item | undefined {
+export function freeCourseRoomItem(
+  course: Course | undefined,
+  freeItemIds: readonly string[] = FREE_PRACTICE_ITEM_IDS,
+): Item | undefined {
   return course?.topics
     .flatMap((topic) => topic.items)
-    .find(
-      (item) =>
-        (FREE_PRACTICE_ITEM_IDS as readonly string[]).includes(item.id) && !isProOnlyProblem(item),
-    );
+    .find((item) => freeItemIds.includes(item.id) && !isProOnlyProblem(item));
 }
 
 const NO_LABS: readonly AtlasLabDef[] = [];
@@ -218,7 +219,8 @@ export function LearnMapPage() {
     for (const topic of catalog.courses) if (!listed.has(topic.id)) result.push(topic);
     return result;
   }, [tracks, topicsOfTrack, catalog.courses]);
-  const publicCourseProblem = freeCourseRoomItem(course);
+  const { config: siteConfig } = useSiteConfig();
+  const publicCourseProblem = freeCourseRoomItem(course, siteConfig.freeAccess?.itemIds);
   // The dashboard and each course page are separate indexable pages with
   // separate canonicals — see learnMapSeo.ts.
   usePageSeo(

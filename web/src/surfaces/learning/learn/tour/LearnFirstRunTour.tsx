@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
 import { parseMemoryRoomsHash, writeMemoryRoomsHash } from '@/lib/navigation/memoryRoomsRoute';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useActivity } from '@/store/persistence/activity';
 import { useLearningHydratedFor } from '@/store/persistence/sync/learningHydration';
@@ -30,6 +31,7 @@ import type { TourSurface } from './tourSurface';
 import { useTourRun } from './useTourRun';
 
 export function LearnFirstRunTour() {
+  const { config: siteConfig } = useSiteConfig();
   const { route, enterLearn, enterMemoryRooms } = useWorkspaceNavigation();
   const auth = useAuthOptional();
   const stats = useProgressStats();
@@ -143,9 +145,9 @@ export function LearnFirstRunTour() {
     }
     if (step.id === 'done') return;
     if (parsed?.problemId) return;
-    const first = FREE_PRACTICE_ITEM_IDS[0];
+    const first = (siteConfig.freeAccess?.itemIds ?? FREE_PRACTICE_ITEM_IDS)[0];
     if (first) writeMemoryRoomsHash({ problemId: first, view: 'room' }, { replace: true });
-  }, [running, step, route]);
+  }, [running, step, route, siteConfig.freeAccess?.itemIds]);
 
   if (!running || step == null) return null;
 

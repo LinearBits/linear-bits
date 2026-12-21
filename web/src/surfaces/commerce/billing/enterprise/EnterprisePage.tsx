@@ -12,7 +12,7 @@ import {
 import { useAppLink } from '@/hooks/useAppLink';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { pagePath } from '@/lib/navigation/appRoute';
-import { SITE_CONTACT_EMAIL } from '@/lib/seo/site';
+import { useSiteContactEmail } from '@/platform/config/useSiteConfigFeatures';
 import { startCompanyCheckout, type SeatPrice } from '@/platform/api/enterpriseApi';
 import { useCompanyPage, useEnterprisePricing } from '@/platform/api/queries/enterpriseQueries';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -42,15 +42,16 @@ const STEPS = [
   },
 ];
 
-function salesMailto(): string {
+function salesMailto(contactEmail: string): string {
   const params = new URLSearchParams({ subject: 'LinearBits for our company' });
-  return `mailto:${SITE_CONTACT_EMAIL}?${params.toString().replace(/\+/g, '%20')}`;
+  return `mailto:${contactEmail}?${params.toString().replace(/\+/g, '%20')}`;
 }
 
 export function EnterprisePage() {
   useSeoRoute('enterprise');
   useAppHeader({ title: 'Enterprise' });
   const link = useAppLink();
+  const contactEmail = useSiteContactEmail();
   const profile = useAuthOptional()?.profile;
   const signedIn = Boolean(profile && !profile.is_anonymous);
   const pricing = useEnterprisePricing();
@@ -131,7 +132,7 @@ export function EnterprisePage() {
               </p>
               <div>
                 <Button asChild variant="primary" size="md" className="pointer-coarse:min-h-11">
-                  <a href={salesMailto()}>Email {SITE_CONTACT_EMAIL}</a>
+                  <a href={salesMailto(contactEmail)}>Email {contactEmail}</a>
                 </Button>
               </div>
             </div>
@@ -153,6 +154,7 @@ function EnterpriseOrder({
   blocked: boolean;
   companyName: string;
 }) {
+  const contactEmail = useSiteContactEmail();
   const [draft] = useState(readOrderDraft);
   const [interval, setInterval] = useState(draft?.interval ?? prices[0]!.interval);
   const price = prices.find((option) => option.interval === interval) ?? prices[0]!;
@@ -240,7 +242,7 @@ function EnterpriseOrder({
             <p className="text-pretty text-xs text-ink3">
               {seatPriceLine(price)}. Cancel any time; the plan runs until the period you paid for
               ends. Need an invoice?{' '}
-              <a className="text-accent hover:underline" href={salesMailto()}>
+              <a className="text-accent hover:underline" href={salesMailto(contactEmail)}>
                 Email us
               </a>
               .

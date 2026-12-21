@@ -57,7 +57,8 @@ RESUME_PARSER_HUB_DIR := ml
 RESUME_PARSER_BACKEND_DIR := $(RESUME_PARSER_HUB_DIR)/services/resume
 PAD_ML_ROOT := ml
 PAD_ML_PORT := 8092
-BACKEND_MODULES := . realtime shared $(if $(ERP_BACKEND_PRESENT),../../linear-erp/backend,) ../extensions/study-journal/backend $(if $(JOBS_BACKEND_PRESENT),../../linear-job/backend,)
+IN_REPO_BACKEND_MODULES := $(shell awk '/^[[:space:]]+\.\//{sub(/^[[:space:]]+\.\//,""); if($$0=="backend") print "."; else if($$0 ~ /^backend\//) {sub(/^backend\//,""); print} else print "../"$$0}' go.work)
+BACKEND_MODULES := $(IN_REPO_BACKEND_MODULES) $(if $(ERP_BACKEND_PRESENT),../../linear-erp/backend,) $(if $(JOBS_BACKEND_PRESENT),../../linear-job/backend,)
 # Extra arguments for the gate runner behind `make check`, e.g.
 # GATE_ARGS=--list or GATE_ARGS='--from typecheck-all'. Taken from the command
 # line only, so an inherited environment variable cannot shrink the gate.
@@ -457,7 +458,7 @@ backend-vet: _require-go backend-native ## Run go vet on all backend modules
 
 backend-lint: _require-go backend-native ## Run golangci-lint on backend modules when installed
 	@if ! command -v golangci-lint >/dev/null 2>&1; then \
-		printf '$(YELLOW)golangci-lint not installed; run go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest$(RESET)\n'; \
+		printf '$(YELLOW)golangci-lint not installed; run go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0$(RESET)\n'; \
 		exit 0; \
 	fi
 	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do (cd "$$m" && GOWORK=off golangci-lint run --config .golangci.yml ./...) || exit 1; done

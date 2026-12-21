@@ -29,9 +29,15 @@ const TEST_ONLY_VISUAL_MODULES = new Set([
   'src/surfaces/career/interview/board/e2e/e2eTestUtils.ts',
   // Memory room tests read authoring previews from the memory-language sibling.
   'src/surfaces/learning/learn/memory-room/memoryScenePreviews.testSupport.ts',
+  // Company plan payload builders shared by the enterprise and billing section tests.
+  'src/surfaces/commerce/billing/enterprise/companyFixtures.testSupport.ts',
 ]);
 
 const TEST_ONLY_CONTRACT_MODULES = new Set([
+  // The dedicated Pricing page owns the live sales flow. LandingPricing.test.tsx
+  // retains the previous landing-section and anchor contracts.
+  'src/surfaces/marketing/home/LandingPricing.tsx',
+  'src/surfaces/marketing/home/pricingAnchor.ts',
   'src/content/dojo/problem/loadProblemDojoDefinition.ts',
   // Installed addon inventory and the legacy alias are verified by extensions/addons.test.ts.
   'src/lib/extensions/addons.ts',
@@ -118,8 +124,6 @@ const SERVER_TOOLING_MODULES = new Set([
  */
 const NON_BROWSER_GRAPH_ENTRIES = new Set([
   'src/content/story/worlds.ts',
-  // The tested placement flow is retained outside the live personalization routes.
-  'src/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel.tsx',
   'src/plugins/authoringCatalog.testSupport.ts',
   'src/content/allowlists/memoryRoomSimilarEdges.ts',
   'src/content/allowlists/similarProblemsCoverage.ts',
@@ -130,9 +134,6 @@ const NON_BROWSER_GRAPH_ENTRIES = new Set([
   'src/lib/utils/migrationSeedRows.testSupport.ts',
   'src/content/lessons/index.ts',
   'src/content/memoryRoomSpecs.ts',
-  // The Memory Language chapter contract: build-seo-assets.mts and
-  // build-flag-impact.mts read it; the reader itself lives in ../linear-memory-language.
-  'src/content/_generated/memoryLanguageChapters.ts',
   // The chapters generator's detached fallback for @memory/reader/memoryLanguageQuizData.
   'src/lib/memory/unavailableMemoryLanguage/reader/memoryLanguageQuizData.ts',
   'src/content/patternQuests/index.ts',
@@ -190,6 +191,15 @@ const NON_BROWSER_GRAPH_ENTRIES = new Set([
  */
 function isRouteDeclaration(path) {
   return path.endsWith('.route.ts');
+}
+
+/**
+ * Copy-me starting points for a new server-state resource, described in the
+ * folder's README. They stay under src/ so typecheck and lint keep them valid,
+ * and nothing imports them until they are copied.
+ */
+function isQueryTemplate(path) {
+  return path.startsWith('src/platform/api/queries/__templates/');
 }
 
 function isSceneAuthoringSource(path) {
@@ -409,6 +419,7 @@ const orphans = files
     (o) =>
       !isSceneAuthoringSource(o) &&
       !isRouteDeclaration(o) &&
+      !isQueryTemplate(o) &&
       !isScribbleSpecSource(o) &&
       !TEST_ONLY_VISUAL_MODULES.has(o) &&
       !TEST_ONLY_CONTRACT_MODULES.has(o) &&
