@@ -20,11 +20,11 @@ export function useCustomEndpointPresets(enabled: boolean): readonly CustomEndpo
       enabled,
       staleTime: 5 * 60_000,
       queryFn: async () => {
-        const res = await getIntegrationCatalog();
-        if (!res.ok || !Array.isArray(res.data?.customPresets) || !res.data.customPresets.length) {
+        const catalog = await getIntegrationCatalog();
+        if (!catalog || !Array.isArray(catalog.customPresets) || !catalog.customPresets.length) {
           return null;
         }
-        return res.data.customPresets;
+        return catalog.customPresets;
       },
     },
     queryClient,

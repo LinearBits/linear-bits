@@ -154,6 +154,7 @@ function EnterpriseOrder({
   blocked: boolean;
   companyName: string;
 }) {
+  const contactEmail = useSiteContactEmail();
   const [draft] = useState(readOrderDraft);
   const [interval, setInterval] = useState(draft?.interval ?? prices[0]!.interval);
   const price = prices.find((option) => option.interval === interval) ?? prices[0]!;
@@ -241,7 +242,7 @@ function EnterpriseOrder({
             <p className="text-pretty text-xs text-ink3">
               {seatPriceLine(price)}. Cancel any time; the plan runs until the period you paid for
               ends. Need an invoice?{' '}
-              <a className="text-accent hover:underline" href={salesMailto()}>
+              <a className="text-accent hover:underline" href={salesMailto(contactEmail)}>
                 Email us
               </a>
               .

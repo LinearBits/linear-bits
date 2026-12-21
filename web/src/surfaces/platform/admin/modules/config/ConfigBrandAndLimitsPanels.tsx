@@ -36,7 +36,7 @@ export function BrandConfigPanel({
         Public overrides projected on <code className="font-mono">GET /api/config/site</code>. Leave
         blank to inherit the build/env operator defaults.
       </p>
-      <Field label="Support & contact email" htmlFor="config-brand-email">
+      <Field label="Support & contact email">
         <input
           id="config-brand-email"
           type="email"
@@ -47,7 +47,7 @@ export function BrandConfigPanel({
           className={inputCls}
         />
       </Field>
-      <Field label="Author / founder name" htmlFor="config-brand-author">
+      <Field label="Author / founder name">
         <input
           id="config-brand-author"
           type="text"

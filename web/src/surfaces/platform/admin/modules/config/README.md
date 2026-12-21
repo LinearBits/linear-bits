@@ -27,3 +27,11 @@ preserving table and record links.
 The `jobs` block of the site config is edited only in Jobs → Settings; see
 [Jobs operations](../jobs/README.md#jobs-settings-the-jobs-site-config-block). The Library's lead
 rows (`libraryPins`) are set from [Content Studio](../content/README.md#catalog-rules).
+
+- **Brand & contact.** Optional public overrides (`brand.contactEmail`, `brand.authorName`)
+  projected on `GET /api/config/site`; leave blank to fall back to build/env operator defaults.
+- **Operational limits.** Admin-only ceilings (`limits`) driven by `limitDefs` from
+  `backend/internal/platform/runtimeconfig` (games hourly/daily caps, workspace and study canvas
+  caps, interview waiting-room and roster caps, comp invitation expiry, template test-send
+  cooldown, and daily report recipient cap). Never published on `GET /api/config/site`.
+  Changes propagate within 5 seconds across replicas and immediately on the writing node.
