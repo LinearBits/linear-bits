@@ -92,5 +92,5 @@ func TestPeriodClaimTrimsAllowanceCarryoverButNotPaidCreditsPostgres(t *testing.
 	}
 	claim("2001-01-05", 20, 55) // 35 protected + 20 allowance: nothing to trim
 	spend(50, "run:b")
-	claim("2001-01-06", 20, 20) // below the allowance it tops up as before
+	claim("2001-01-06", 20, 25) // new allowance plus the remaining 5 protected credits
 }
