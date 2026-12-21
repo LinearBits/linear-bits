@@ -32,7 +32,7 @@ Archives are named `<prefix>/linear-pad-<time>-<run id>.dump.age`.
 | --- | --- | --- |
 | `DATABASE_URL` | required | Database to back up |
 | `BACKUP_S3_BUCKET` | required | Bucket name |
-| `BACKUP_S3_ENDPOINT` | required | Storage endpoint URL |
+| `BACKUP_S3_ENDPOINT` | required | Storage endpoint URL, starting with `https://` |
 | `BACKUP_AGE_RECIPIENT` | required | [age](https://age-encryption.org) public key |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | required | Read and write access to the bucket |
 | `BACKUP_AGE_RECOVERY_RECIPIENT` | none | Second public key that can also decrypt |

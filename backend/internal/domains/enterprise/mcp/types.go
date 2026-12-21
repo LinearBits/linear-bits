@@ -75,7 +75,7 @@ func ScopeCatalog() []ScopeInfo {
 		{
 			Scope:       ScopeJobsWrite,
 			Label:       "Act in Jobs",
-			Detail:      "Save jobs, approve or decline matches (starts AI Apply and spends one credit), pause or resume matching, and update application notes.",
+			Detail:      "Save jobs, approve or decline matches (starts AI Apply and spends one credit), pause matching (deprecated), and update application notes.",
 			Category:    "Jobs",
 			IsWrite:     true,
 			ImpliesRead: ScopeJobsRead,
@@ -137,22 +137,22 @@ type PersonalToken struct {
 
 // ExternalServer is a user-configured external Streamable HTTP MCP server.
 type ExternalServer struct {
-	ID              string                 `json:"id"`
-	Name            string                 `json:"name"`
-	EndpointURL     string                 `json:"endpointUrl"`
-	AuthType        string                 `json:"authType"`
-	SecretHint      string                 `json:"secretHint,omitempty"`
-	Enabled         bool                   `json:"enabled"`
-	AllowInCoach    bool                   `json:"allowInCoach"`
-	CachedTools     []mcp.RemoteTool       `json:"tools"`
-	CachedResources []mcp.Resource         `json:"resources"`
-	CachedPrompts   []mcp.Prompt           `json:"prompts"`
-	ServerInfo      map[string]any         `json:"serverInfo,omitempty"`
-	LastStatus      string                 `json:"lastStatus,omitempty"`
-	LastError       string                 `json:"lastError,omitempty"`
-	LastSyncedAt    *time.Time             `json:"lastSyncedAt,omitempty"`
-	CreatedAt       time.Time              `json:"createdAt"`
-	UpdatedAt       time.Time              `json:"updatedAt"`
+	ID              string           `json:"id"`
+	Name            string           `json:"name"`
+	EndpointURL     string           `json:"endpointUrl"`
+	AuthType        string           `json:"authType"`
+	SecretHint      string           `json:"secretHint,omitempty"`
+	Enabled         bool             `json:"enabled"`
+	AllowInCoach    bool             `json:"allowInCoach"`
+	CachedTools     []mcp.RemoteTool `json:"tools"`
+	CachedResources []mcp.Resource   `json:"resources"`
+	CachedPrompts   []mcp.Prompt     `json:"prompts"`
+	ServerInfo      map[string]any   `json:"serverInfo,omitempty"`
+	LastStatus      string           `json:"lastStatus,omitempty"`
+	LastError       string           `json:"lastError,omitempty"`
+	LastSyncedAt    *time.Time       `json:"lastSyncedAt,omitempty"`
+	CreatedAt       time.Time        `json:"createdAt"`
+	UpdatedAt       time.Time        `json:"updatedAt"`
 }
 
 type externalServerWithSecret struct {

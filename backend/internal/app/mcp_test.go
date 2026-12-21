@@ -154,10 +154,23 @@ func (f *mcpExtendedFake) ContentCatalog(context.Context) ([]content.ContentCour
 		},
 	}}, nil
 }
-func (f *mcpExtendedFake) PublicContentItemByID(context.Context, string) (*content.ContentItem, error) {
+func (f *mcpExtendedFake) PublicContentItemByID(_ context.Context, id string) (*content.ContentItem, error) {
+	if id == "binary-search-checkpoint" {
+		return &content.ContentItem{
+			ID: id, Title: "Binary Search Checkpoint", Kind: "quiz", Published: true,
+			LessonBody: json.RawMessage(`{"questions":[{"id":"q1","prompt":"Check binary search understanding.","correctChoiceId":"a","choices":[{"id":"a","text":"A","correct":true},{"id":"b","text":"B","correct":false}]}]}`),
+		}, nil
+	}
+	if id == "missing-linked-problem" {
+		problemID := "missing-problem"
+		return &content.ContentItem{ID: id, Title: "Unavailable Problem", Kind: "problem", ProblemID: &problemID, Published: true}, nil
+	}
 	return &content.ContentItem{ID: "l1", Title: "Intro", Kind: "lesson", Published: true}, nil
 }
 func (f *mcpExtendedFake) ContentProblemByIDWithSecrets(_ context.Context, id string, includeSecrets bool) (*content.ContentProblem, error) {
+	if id == "binary-search-checkpoint" || id == "missing-linked-problem" {
+		return nil, nil
+	}
 	if f.problemArchived {
 		return &content.ContentProblem{ID: id, Title: "Old Problem", Archived: true}, nil
 	}
@@ -346,12 +359,12 @@ func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing
 	ext := &mcpExtendedFake{canvasDoc: json.RawMessage(`{"notes":[]}`), canvasUpdated: time.Now()}
 	flags := featureflags.StaticGate{featureflags.Learn: true, featureflags.Plans: true, featureflags.StudyCanvas: true}
 	host := platformMCP{
-		flags:       flags,
-		content:     ext,
-		contentGate: stubMCPContentGate{},
+		flags:         flags,
+		content:       ext,
+		contentGate:   stubMCPContentGate{},
 		learningExtra: ext,
-		prep:        ext,
-		canvas:      ext,
+		prep:          ext,
+		canvas:        ext,
 	}
 
 	pro := &identitykit.Profile{
@@ -473,6 +486,17 @@ func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing
 	if !strings.Contains(fetchProblem, `"id":"problem:two-sum"`) || !strings.Contains(fetchProblem, "Two Sum") {
 		t.Fatalf("connector fetch problem returned unexpected output: %s", fetchProblem)
 	}
+	fetchCheckpoint := callTool(connectorServer, `{"jsonrpc":"2.0","id":101,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"problem:binary-search-checkpoint"}}}`)
+	if !strings.Contains(fetchCheckpoint, `"id":"problem:binary-search-checkpoint"`) || !strings.Contains(fetchCheckpoint, "Check binary search understanding.") {
+		t.Fatalf("connector fetch must resolve catalog items without a problem row: %s", fetchCheckpoint)
+	}
+	if strings.Contains(fetchCheckpoint, "correctChoiceId") || strings.Contains(fetchCheckpoint, `\"correct\":true`) {
+		t.Fatalf("connector fetch leaked a checkpoint answer key: %s", fetchCheckpoint)
+	}
+	missingProblem := callTool(connectorServer, `{"jsonrpc":"2.0","id":102,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"problem:missing-linked-problem"}}}`)
+	if !strings.Contains(missingProblem, "Problem not found") {
+		t.Fatalf("connector fetch must respect missing linked problems: %s", missingProblem)
+	}
 	lapsedConnector := mcp.Server{
 		Scopes: []string{learnRead},
 		Tools:  connectorHost.catalog(ctx, &identitykit.Profile{ID: "lapsed-user"}).Tools,
@@ -480,6 +504,10 @@ func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing
 	lockedFetch := callTool(lapsedConnector, `{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"problem:two-sum"}}}`)
 	if !strings.Contains(lockedFetch, "active plan upgrade") {
 		t.Fatalf("connector fetch must enforce content gate: %s", lockedFetch)
+	}
+	lockedCheckpoint := callTool(lapsedConnector, `{"jsonrpc":"2.0","id":103,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"problem:binary-search-checkpoint"}}}`)
+	if !strings.Contains(lockedCheckpoint, "active plan upgrade") {
+		t.Fatalf("connector fetch must enforce the checkpoint content gate: %s", lockedCheckpoint)
 	}
 
 	// Credentials resource filters revoked/foreign credentials and omits internal signing fields.

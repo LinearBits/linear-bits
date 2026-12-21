@@ -73,7 +73,7 @@ const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly st
   },
   {
     scope: 'jobs:write',
-    tools: ['save_job', 'decide_match', 'update_application_note'],
+    tools: ['save_job', 'decide_match', 'set_autopilot', 'update_application_note'],
   },
 ];
 
