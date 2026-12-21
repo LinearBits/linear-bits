@@ -515,7 +515,7 @@ export function AppFrame() {
         <RouteFocusManager />
         {showHeader ? (
           <ErrorBoundary label="header" resetKey={route}>
-            <Suspense fallback={<div className="app-header" aria-hidden="true" />}>
+            <Suspense fallback={<div className="app-header-space" aria-hidden="true" />}>
               <AppHeader
                 desktopNavHidden={hideHeaderNavPills}
                 unifiedRail={showUnifiedErpRail ? (showLearnRailSection ? 'learn' : 'apps') : null}
