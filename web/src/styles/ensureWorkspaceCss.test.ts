@@ -28,9 +28,9 @@ describe('ensureWorkspaceCss', () => {
 
   it('loads the memory hub independently of workspace canvas CSS', () => {
     const routes = readFileSync('src/shell/routing/routeTable.generated.tsx', 'utf8');
-    const memoryLoader = routes.match(/const MemoryHubPage = lazy\(([\s\S]*?)\n\);/)?.[1];
+    const memoryLoader = routes.match(/const MemoryHubPage = lazyOf\(([\s\S]*?)\);\n/)?.[1];
 
-    expect(memoryLoader).toContain('prefetchMemoryHubPage()');
+    expect(memoryLoader).toContain('prefetchMemoryHubPage');
     expect(memoryLoader).not.toContain("import('@/surfaces/learning/learn/memory/MemoryHubPage')");
     expect(memoryLoader).not.toContain('ensureWorkspaceCss');
     expect(memoryLoader).not.toContain('ensureReactFlowCssLoaded');
