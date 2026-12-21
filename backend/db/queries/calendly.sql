@@ -379,7 +379,8 @@ where owner_profile_id = sqlc.arg(owner_id)::uuid
   and event_type_id is not null
   and status = 'confirmed'
   and appointment_start < sqlc.arg(to_ts) and appointment_end > sqlc.arg(from_ts)
-order by appointment_start;
+order by appointment_start
+limit 500;
 
 -- name: CountCalendlyOverlap :one
 select count(*)::int
@@ -440,17 +441,24 @@ returning
 -- name: CancelCalendlyBooking :execrows
 update crm_ops.appointments
 set status = 'canceled', cancelled_at = now(), updated_at = now()
-where id = sqlc.arg(id)::uuid::text and owner_profile_id = sqlc.arg(owner_id)::uuid and status = 'confirmed';
+where id = sqlc.arg(id)::uuid::text
+  and owner_profile_id = sqlc.arg(owner_id)::uuid
+  and event_type_id is not null
+  and status = 'confirmed';
 
 -- name: CancelCalendlyBookingByToken :execrows
 update crm_ops.appointments
 set status = 'canceled', cancelled_at = now(), updated_at = now()
-where manage_token = sqlc.arg(manage_token)::text and status = 'confirmed';
+where manage_token = sqlc.arg(manage_token)::text
+  and event_type_id is not null
+  and status = 'confirmed';
 
 -- name: RescheduleCalendlyBookingByToken :one
 update crm_ops.appointments
 set appointment_start = sqlc.arg(starts_at), appointment_end = sqlc.arg(ends_at), updated_at = now()
-where manage_token = sqlc.arg(manage_token)::text and status = 'confirmed'
+where manage_token = sqlc.arg(manage_token)::text
+  and event_type_id is not null
+  and status = 'confirmed'
 returning
   id::text,
   coalesce(event_type_id::text, '')::text as event_type_id,
@@ -473,8 +481,10 @@ returning
 
 -- name: LinkCalendlyBookingJob :one
 update crm_ops.appointments
-set job_id = sqlc.narg(job_id)::uuid, application_id = sqlc.narg(application_id)::uuid, updated_at = now()
-where id = sqlc.arg(id)::uuid::text and owner_profile_id = sqlc.arg(owner_id)::uuid
+set job_id = sqlc.narg(job_id)::uuid, application_id = sqlc.narg(application_id)::uuid
+where id = sqlc.arg(id)::uuid::text
+  and owner_profile_id = sqlc.arg(owner_id)::uuid
+  and event_type_id is not null
 returning
   id::text,
   coalesce(event_type_id::text, '')::text as event_type_id,
@@ -497,8 +507,10 @@ returning
 
 -- name: LinkCalendlyBookingInterview :one
 update crm_ops.appointments
-set interview_session_id = sqlc.narg(interview_session_id)::uuid, updated_at = now()
-where id = sqlc.arg(id)::uuid::text and owner_profile_id = sqlc.arg(owner_id)::uuid
+set interview_session_id = sqlc.narg(interview_session_id)::uuid
+where id = sqlc.arg(id)::uuid::text
+  and owner_profile_id = sqlc.arg(owner_id)::uuid
+  and event_type_id is not null
 returning
   id::text,
   coalesce(event_type_id::text, '')::text as event_type_id,
@@ -524,6 +536,7 @@ update crm_ops.appointments
 set status = sqlc.arg(status), updated_at = now()
 where id = sqlc.arg(id)::uuid::text
   and owner_profile_id = sqlc.arg(owner_id)::uuid
+  and event_type_id is not null
   and status = 'confirmed';
 
 -- ---------------------------------------------------------------------------

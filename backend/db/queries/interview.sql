@@ -169,7 +169,8 @@ from public.interview_participants
 where session_id = sqlc.arg(session_id)::uuid
 order by
   case admission_status when 'pending' then 0 when 'approved' then 1 else 2 end,
-  first_joined_at;
+  first_joined_at
+limit 200;
 
 -- name: GetActiveInterviewSessionByOwner :one
 select
@@ -232,6 +233,7 @@ limit 1;
 update public.interview_sessions
 set room_code = null, updated_at = now()
 where room_code = sqlc.arg(room_code)
+  and owner_profile_id = sqlc.arg(owner_profile_id)::uuid
   and id <> sqlc.arg(except_id)::uuid;
 
 -- name: BindInterviewRoomCode :one

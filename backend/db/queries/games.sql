@@ -86,4 +86,5 @@ where nonce = sqlc.arg(nonce);
 update public.daily_challenge_attempts
 set consumed_at = now()
 where nonce = sqlc.arg(nonce)
+  and profile_id = sqlc.arg(profile_id)::uuid
   and consumed_at is null;

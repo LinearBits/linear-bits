@@ -100,17 +100,19 @@ const clearInterviewRoomCode = `-- name: ClearInterviewRoomCode :exec
 update public.interview_sessions
 set room_code = null, updated_at = now()
 where room_code = $1
-  and id <> $2::uuid
+  and owner_profile_id = $2::uuid
+  and id <> $3::uuid
 `
 
 type ClearInterviewRoomCodeParams struct {
-	RoomCode pgtype.Text `json:"room_code"`
-	ExceptID pgtype.UUID `json:"except_id"`
+	RoomCode       pgtype.Text `json:"room_code"`
+	OwnerProfileID pgtype.UUID `json:"owner_profile_id"`
+	ExceptID       pgtype.UUID `json:"except_id"`
 }
 
 // Frees a personal room code so the owner's active session can bind to it.
 func (q *Queries) ClearInterviewRoomCode(ctx context.Context, arg ClearInterviewRoomCodeParams) error {
-	_, err := q.db.Exec(ctx, clearInterviewRoomCode, arg.RoomCode, arg.ExceptID)
+	_, err := q.db.Exec(ctx, clearInterviewRoomCode, arg.RoomCode, arg.OwnerProfileID, arg.ExceptID)
 	return err
 }
 
@@ -794,6 +796,7 @@ where session_id = $1::uuid
 order by
   case admission_status when 'pending' then 0 when 'approved' then 1 else 2 end,
   first_joined_at
+limit 200
 `
 
 type ListInterviewParticipantsRow struct {

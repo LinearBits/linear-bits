@@ -101,7 +101,10 @@ func (q *Queries) CalendlyBookingsDaily(ctx context.Context, arg CalendlyBooking
 const cancelCalendlyBooking = `-- name: CancelCalendlyBooking :execrows
 update crm_ops.appointments
 set status = 'canceled', cancelled_at = now(), updated_at = now()
-where id = $1::uuid::text and owner_profile_id = $2::uuid and status = 'confirmed'
+where id = $1::uuid::text
+  and owner_profile_id = $2::uuid
+  and event_type_id is not null
+  and status = 'confirmed'
 `
 
 type CancelCalendlyBookingParams struct {
@@ -120,7 +123,9 @@ func (q *Queries) CancelCalendlyBooking(ctx context.Context, arg CancelCalendlyB
 const cancelCalendlyBookingByToken = `-- name: CancelCalendlyBookingByToken :execrows
 update crm_ops.appointments
 set status = 'canceled', cancelled_at = now(), updated_at = now()
-where manage_token = $1::text and status = 'confirmed'
+where manage_token = $1::text
+  and event_type_id is not null
+  and status = 'confirmed'
 `
 
 func (q *Queries) CancelCalendlyBookingByToken(ctx context.Context, manageToken string) (int64, error) {
@@ -975,8 +980,10 @@ func (q *Queries) InsertCalendlyRules(ctx context.Context, arg InsertCalendlyRul
 
 const linkCalendlyBookingInterview = `-- name: LinkCalendlyBookingInterview :one
 update crm_ops.appointments
-set interview_session_id = $1::uuid, updated_at = now()
-where id = $2::uuid::text and owner_profile_id = $3::uuid
+set interview_session_id = $1::uuid
+where id = $2::uuid::text
+  and owner_profile_id = $3::uuid
+  and event_type_id is not null
 returning
   id::text,
   coalesce(event_type_id::text, '')::text as event_type_id,
@@ -1053,8 +1060,10 @@ func (q *Queries) LinkCalendlyBookingInterview(ctx context.Context, arg LinkCale
 
 const linkCalendlyBookingJob = `-- name: LinkCalendlyBookingJob :one
 update crm_ops.appointments
-set job_id = $1::uuid, application_id = $2::uuid, updated_at = now()
-where id = $3::uuid::text and owner_profile_id = $4::uuid
+set job_id = $1::uuid, application_id = $2::uuid
+where id = $3::uuid::text
+  and owner_profile_id = $4::uuid
+  and event_type_id is not null
 returning
   id::text,
   coalesce(event_type_id::text, '')::text as event_type_id,
@@ -1234,6 +1243,7 @@ where owner_profile_id = $1::uuid
   and status = 'confirmed'
   and appointment_start < $2 and appointment_end > $3
 order by appointment_start
+limit 500
 `
 
 type ListCalendlyConfirmedBookingsInRangeParams struct {
@@ -1588,7 +1598,9 @@ func (q *Queries) ReleaseCalendlyReminder(ctx context.Context, arg ReleaseCalend
 const rescheduleCalendlyBookingByToken = `-- name: RescheduleCalendlyBookingByToken :one
 update crm_ops.appointments
 set appointment_start = $1, appointment_end = $2, updated_at = now()
-where manage_token = $3::text and status = 'confirmed'
+where manage_token = $3::text
+  and event_type_id is not null
+  and status = 'confirmed'
 returning
   id::text,
   coalesce(event_type_id::text, '')::text as event_type_id,
@@ -1758,6 +1770,7 @@ update crm_ops.appointments
 set status = $1, updated_at = now()
 where id = $2::uuid::text
   and owner_profile_id = $3::uuid
+  and event_type_id is not null
   and status = 'confirmed'
 `
 

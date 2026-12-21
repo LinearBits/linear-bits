@@ -276,7 +276,10 @@ func (r *Repository) ScoreDailyAttempt(ctx context.Context, nonce, profileID, da
 	defer tx.Rollback(ctx) //nolint:errcheck
 
 	qtx := r.db.Q.WithTx(tx)
-	rows, err := qtx.ConsumeDailyAttempt(ctx, nonce)
+	rows, err := qtx.ConsumeDailyAttempt(ctx, postgres.ConsumeDailyAttemptParams{
+		Nonce:     nonce,
+		ProfileID: uid,
+	})
 	if err != nil || rows == 0 {
 		return DailyScoreResult{}, err
 	}

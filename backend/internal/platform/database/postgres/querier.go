@@ -75,7 +75,7 @@ type Querier interface {
 	ConsumeAuthOAuthState(ctx context.Context, arg ConsumeAuthOAuthStateParams) (ConsumeAuthOAuthStateRow, error)
 	ConsumeAuthOTPChallenge(ctx context.Context, id pgtype.UUID) (ConsumeAuthOTPChallengeRow, error)
 	// Single use: a second submission for the same ticket updates zero rows.
-	ConsumeDailyAttempt(ctx context.Context, nonce string) (int64, error)
+	ConsumeDailyAttempt(ctx context.Context, arg ConsumeDailyAttemptParams) (int64, error)
 	ConsumeNativeOAuthCode(ctx context.Context, arg ConsumeNativeOAuthCodeParams) (ConsumeNativeOAuthCodeRow, error)
 	ConsumeRunChallenge(ctx context.Context, arg ConsumeRunChallengeParams) (int64, error)
 	// Public catalog reads (exclude archived) + admin reads (include archived)

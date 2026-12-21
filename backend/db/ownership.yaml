@@ -278,7 +278,9 @@ owners:
     - public.client_error_triage
     - public.ops_alert_events
   shared/aispend:
+    - public.ai_account_reservations
     - public.ai_account_spend_days
+    - public.ai_spend_months
     - public.ai_usage_ledger
   shared/extkit:
     - public.extension_account_storage
