@@ -49,7 +49,13 @@ describe('MultipleCodeBlock', () => {
     expect(document.activeElement).toBe(tabs[2]);
     fireEvent.keyDown(tabs[2]!, { key: 'Home' });
     expect(document.activeElement).toBe(tabs[0]);
-    expect(onValueChange.mock.calls.map((call) => call[0])).toEqual(['pnpm', 'yarn', 'npm', 'yarn', 'npm']);
+    expect(onValueChange.mock.calls.map((call) => call[0])).toEqual([
+      'pnpm',
+      'yarn',
+      'npm',
+      'yarn',
+      'npm',
+    ]);
   });
 
   it('persists the selected tab under storageKey and restores it on mount', () => {

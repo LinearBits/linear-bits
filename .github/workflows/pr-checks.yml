@@ -103,6 +103,7 @@ jobs:
           node scripts/gates/run.mjs --only shared-lint
           node scripts/gates/run.mjs --only realtime-lint
           npm run format:check
+          npm --prefix web run format:check
           npm run lint:ratchet
           npm run lint:ratchet:erp
           npm run lint:ratchet:jobs

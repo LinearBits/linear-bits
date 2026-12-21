@@ -197,17 +197,26 @@ export function AuditDiffViewer({
               <thead>
                 <tr className="border-b border-border-default bg-surface-75">
                   <th
-                    className={cn(chromeText.tight, 'px-3.5 py-1.5 text-start font-medium text-ink3')}
+                    className={cn(
+                      chromeText.tight,
+                      'px-3.5 py-1.5 text-start font-medium text-ink3',
+                    )}
                   >
                     Field
                   </th>
                   <th
-                    className={cn(chromeText.tight, 'px-3.5 py-1.5 text-start font-medium text-ink3')}
+                    className={cn(
+                      chromeText.tight,
+                      'px-3.5 py-1.5 text-start font-medium text-ink3',
+                    )}
                   >
                     {beforeLabel}
                   </th>
                   <th
-                    className={cn(chromeText.tight, 'px-3.5 py-1.5 text-start font-medium text-ink3')}
+                    className={cn(
+                      chromeText.tight,
+                      'px-3.5 py-1.5 text-start font-medium text-ink3',
+                    )}
                   >
                     {afterLabel}
                   </th>
@@ -219,9 +228,7 @@ export function AuditDiffViewer({
                     <td className={cn(chromeText.xs, 'px-3.5 py-2 font-medium text-ink')}>
                       {entry.label ?? entry.path.split('.').at(-1) ?? entry.path}
                     </td>
-                    <td
-                      className={cn(chromeText.xs, 'bg-badbg/25 px-3.5 py-2 font-mono text-bad')}
-                    >
+                    <td className={cn(chromeText.xs, 'bg-badbg/25 px-3.5 py-2 font-mono text-bad')}>
                       {formatDiffValue(entry.before)}
                     </td>
                     <td

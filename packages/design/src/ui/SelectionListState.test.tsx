@@ -16,14 +16,18 @@ describe('SelectionListState', () => {
   });
 
   it('loading clamps loadingRows to at least one row', () => {
-    const { container } = render(<SelectionListState state="loading" loadingRows={0} loadingLabel="Loading tables" />);
+    const { container } = render(
+      <SelectionListState state="loading" loadingRows={0} loadingLabel="Loading tables" />,
+    );
     expect(container.querySelectorAll('[data-slot="selection-list-skeleton-row"]')).toHaveLength(1);
     expect(screen.getByRole('status').textContent).toBe('Loading tables');
   });
 
   it('error uses role="alert" and calls onRetry', () => {
     const onRetry = vi.fn();
-    render(<SelectionListState state="error" errorMessage="Could not load schemas" onRetry={onRetry} />);
+    render(
+      <SelectionListState state="error" errorMessage="Could not load schemas" onRetry={onRetry} />,
+    );
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toContain('Could not load schemas');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));

@@ -8,19 +8,19 @@ import {
   type RefObject,
 } from 'react';
 import {
-  ArrowRight,
-  BadgeCheck,
-  Briefcase,
-  CalendarCheck,
-  Check,
-  CircleAlert,
-  Flame,
-  Network,
-  Pause,
-  Play,
-  Sparkles,
-  Timer,
-  Video,
+  ArrowRightIcon,
+  BadgeCheckIcon,
+  BriefcaseIcon,
+  CalendarCheckIcon,
+  CheckIcon,
+  CircleAlertIcon,
+  FlameIcon,
+  NetworkIcon,
+  PauseIcon,
+  PlayIcon,
+  SparklesIcon,
+  TimerIcon,
+  VideoIcon,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -62,42 +62,42 @@ function loopPillarsFor(viewer: LandingViewerState): readonly LoopPillar[] {
       title: 'Company prep plans',
       body: 'A day-by-day plan for every round in your target loop, from coding to behavioral.',
       href: '/learn/plans',
-      icon: CalendarCheck,
+      icon: CalendarCheckIcon,
       tint: 'emerald',
     },
     viewer.canOpenInterviews && {
       title: 'Live mock interviews',
       body: 'A shared board, question bank, and clock, plus a private scorecard for your interviewer.',
       href: '/interviews',
-      icon: Video,
+      icon: VideoIcon,
       tint: 'violet',
     },
     viewer.canOpenTech && {
       title: 'System design reference',
       body: 'Architecture cards, stack comparisons, and the trade-offs you will be asked to defend.',
       href: '/learn/tech',
-      icon: Network,
+      icon: NetworkIcon,
       tint: 'sky',
     },
     viewer.canOpenDojo && {
       title: 'Recall sprints',
       body: 'Rapid-fire Dojo drills that keep every pattern sharp the week before the on-site.',
       href: '/learn/dojo',
-      icon: Flame,
+      icon: FlameIcon,
       tint: 'coral',
     },
     viewer.canOpenCerts && {
       title: 'Verified credentials',
       body: 'Track awards you can share with recruiters once a course is complete.',
       href: '/learn/certifications',
-      icon: BadgeCheck,
+      icon: BadgeCheckIcon,
       tint: 'amber',
     },
     viewer.canOpenJobs && {
       title: 'Pipeline to practice',
       body: 'Every round you schedule in Linear Jobs links to the practice that prepares it.',
       href: '/jobs/overview',
-      icon: Briefcase,
+      icon: BriefcaseIcon,
       tint: 'emerald',
     },
   ];
@@ -227,7 +227,7 @@ function MockInterviewRoom({ viewer }: { readonly viewer: LandingViewerState }) 
           Mock on-site · Round {roundIdx + 1} of {INTERVIEW_ROUNDS.length}
         </span>
         <span className="lbx-room__clock" aria-hidden="true">
-          <Timer className="size-3.5" />
+          <TimerIcon className="size-3.5" />
           {formatClock(secondsLeft)}
         </span>
         {reduced ? null : (
@@ -239,9 +239,9 @@ function MockInterviewRoom({ viewer }: { readonly viewer: LandingViewerState }) 
             onClick={() => setPaused((p) => !p)}
           >
             {paused ? (
-              <Play className="size-3.5" aria-hidden="true" />
+              <PlayIcon className="size-3.5" aria-hidden="true" />
             ) : (
-              <Pause className="size-3.5" aria-hidden="true" />
+              <PauseIcon className="size-3.5" aria-hidden="true" />
             )}
             <span>{paused ? 'Play' : 'Pause'}</span>
           </button>
@@ -276,7 +276,7 @@ function MockInterviewRoom({ viewer }: { readonly viewer: LandingViewerState }) 
             >
               <span className="lbx-step__head">
                 <span className="lbx-step__num" aria-hidden="true">
-                  {index < roundIdx ? <Check className="size-3" /> : index + 1}
+                  {index < roundIdx ? <CheckIcon className="size-3" /> : index + 1}
                 </span>
                 <span className="lbx-step__label">{item.label}</span>
               </span>
@@ -347,9 +347,9 @@ function MockInterviewRoom({ viewer }: { readonly viewer: LandingViewerState }) 
                   )}
                 >
                   {note.good ? (
-                    <Check className="lbx-note__icon size-3.5" aria-hidden="true" />
+                    <CheckIcon className="lbx-note__icon size-3.5" aria-hidden="true" />
                   ) : (
-                    <CircleAlert className="lbx-note__icon size-3.5" aria-hidden="true" />
+                    <CircleAlertIcon className="lbx-note__icon size-3.5" aria-hidden="true" />
                   )}
                   <span>{note.text}</span>
                 </li>
@@ -360,12 +360,12 @@ function MockInterviewRoom({ viewer }: { readonly viewer: LandingViewerState }) 
 
         <div className="lbx-room__foot">
           <span className={cn('lbx-signal', shownBeat >= finalBeat && 'is-shown')}>
-            <Sparkles className="size-3.5" aria-hidden="true" />
+            <SparklesIcon className="size-3.5" aria-hidden="true" />
             {shownBeat >= finalBeat ? `Signal · ${round.signal}` : 'Scoring in progress…'}
           </span>
           <LandingLink href={practice.href} className="lb-btn lb-btn--ghost lb-btn--sm">
             <span>{practice.label}</span>
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
           </LandingLink>
         </div>
       </div>
@@ -410,9 +410,9 @@ export function InterviewPrepShowcase({ viewer }: { readonly viewer: LandingView
               href={primaryHref}
               className="lb-btn lb-btn--primary lb-btn--sm lbx-btn-glow"
             >
-              <Video className="size-3.5" aria-hidden="true" />
+              <VideoIcon className="size-3.5" aria-hidden="true" />
               <span>{primaryLabel}</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           }
         />
@@ -437,7 +437,7 @@ export function InterviewPrepShowcase({ viewer }: { readonly viewer: LandingView
                         <span className="lbx-loop__title">{pillar.title}</span>
                         <span className="lbx-loop__body">{pillar.body}</span>
                       </span>
-                      <ArrowRight className="lbx-loop__arrow size-4" aria-hidden="true" />
+                      <ArrowRightIcon className="lbx-loop__arrow size-4" aria-hidden="true" />
                     </LandingLink>
                   </li>
                 );

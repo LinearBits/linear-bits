@@ -1,22 +1,22 @@
 {
   "name": "@linear-anim/runtime",
-  "description": "Deterministic React algorithm animation playback runtime, board renderer, and visual effects engine for LinearBits.",
-  "homepage": "https://runtime.linearbits.com/",
   "version": "0.2.2",
   "private": false,
-  "license": "MIT",
-  "author": "Ahmed Abdelmaaboud",
+  "description": "Deterministic React algorithm animation playback runtime, board renderer, and visual effects engine for LinearBits.",
   "keywords": [
     "algorithm-visualization",
     "animation",
-    "react",
-    "playback",
     "computer-science",
-    "linearbits"
+    "linearbits",
+    "playback",
+    "react"
   ],
+  "homepage": "https://runtime.linearbits.com/",
   "bugs": {
     "url": "https://github.com/LinearBits/linear-runtime/issues"
   },
+  "license": "MIT",
+  "author": "Ahmed Abdelmaaboud",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LinearBits/linear-runtime.git",

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Building2, CheckCircle2, Loader2, LogIn } from 'lucide-react';
+import {
+  AlertCircleIcon,
+  Building2Icon,
+  CheckCircle2Icon,
+  Loader2Icon,
+  LogInIcon,
+} from 'lucide-react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pagePath } from '@/lib/navigation/appRoute';
@@ -100,7 +106,7 @@ export function JoinCompanyPage() {
     <AccountRouteFrame>
       {joined || seatedIn ? (
         <div className="space-y-3">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
+          <CheckCircle2Icon className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
           <h1 className="text-lg font-bold">
             {joined ? `You joined ${joined.company_name}` : `You are in ${seatedIn}`}
           </h1>
@@ -115,12 +121,12 @@ export function JoinCompanyPage() {
         </div>
       ) : (token && invite.isPending) || (!invitation && accountId && ownCompany.isPending) ? (
         <div className="space-y-3" role="status">
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-accent" aria-hidden="true" />
+          <Loader2Icon className="mx-auto h-8 w-8 animate-spin text-accent" aria-hidden="true" />
           <h1 className="text-lg font-bold">Opening your invitation…</h1>
         </div>
       ) : !invitation ? (
         <div className="space-y-3">
-          <AlertCircle className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
+          <AlertCircleIcon className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
           <h1 className="text-lg font-bold">This invitation isn&rsquo;t available</h1>
           <p role="alert" className="text-sm text-ink3">
             {unavailable} Ask the person who invited you to send a new one.
@@ -135,7 +141,7 @@ export function JoinCompanyPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <Building2 className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
+          <Building2Icon className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
           <div className="space-y-1">
             <h1 className="text-lg font-bold">Join {invitation.company_name}</h1>
             <p className="text-sm text-ink3">
@@ -167,7 +173,9 @@ export function JoinCompanyPage() {
                 onClick={() => void join()}
                 className={PRIMARY}
               >
-                {joining ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                {joining ? (
+                  <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : null}
                 Join as {profile?.email ?? profile?.display_name}
               </button>
               <p className="text-xs text-ink3">
@@ -181,7 +189,7 @@ export function JoinCompanyPage() {
                 onClick={() => openAuthDialog({ tab: 'login', source: 'enterprise-join' })}
                 className={PRIMARY}
               >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
+                <LogInIcon className="h-4 w-4" aria-hidden="true" />
                 Sign in to join
               </button>
               <p className="text-xs text-ink3">

@@ -641,7 +641,10 @@ export function GameRoomProvider({ children }: { children: ReactNode }) {
             const state = msg.d ?? null;
             const pending = pendingState.current;
             if (pending && selfRef.current?.role === 'host') {
-              if (roomFrame('state', state) !== pending.frame && (state !== null || pending.state !== undefined)) {
+              if (
+                roomFrame('state', state) !== pending.frame &&
+                (state !== null || pending.state !== undefined)
+              ) {
                 break;
               }
               pendingState.current = null;

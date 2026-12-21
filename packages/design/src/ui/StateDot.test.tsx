@@ -26,7 +26,9 @@ describe('StateDot', () => {
   });
 
   it('adds a motion-safe ping ring with an optional delay', () => {
-    const { container } = render(<StateDot tone="accent" label="Starting" pulse pulseDelayMs={250} />);
+    const { container } = render(
+      <StateDot tone="accent" label="Starting" pulse pulseDelayMs={250} />,
+    );
     const ping = container.querySelector('[data-part="ping"]') as HTMLElement;
     expect(ping.className).toContain('motion-safe:animate-ping');
     expect(ping.className).toContain('motion-reduce:hidden');
@@ -53,7 +55,9 @@ describe('StatusIcon', () => {
 
   it('spins pending only with motion allowed, and can opt out', () => {
     const { container, rerender } = render(<StatusIcon status="pending" />);
-    expect(container.querySelector('svg')?.getAttribute('class')).toContain('motion-safe:animate-spin');
+    expect(container.querySelector('svg')?.getAttribute('class')).toContain(
+      'motion-safe:animate-spin',
+    );
     rerender(<StatusIcon status="pending" spinPending={false} />);
     expect(container.querySelector('svg')?.getAttribute('class')).not.toContain('animate-spin');
   });

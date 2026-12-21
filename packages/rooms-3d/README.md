@@ -59,13 +59,13 @@ size. Set `active` to `false` when the scene is off screen, so its objects stop 
 
 ## Palaces
 
-| Id | Name | Floors | Rooms |
-| --- | --- | --- | --- |
-| `algorithms-house` | Algorithms House | 3 | 24 |
-| `algorithms-quest` | Algorithms Quest | 3 | 24 |
-| `big-o-city` | Big O City | 2 | 16 |
-| `data-structures-cabin` | Data Structures Cabin | 2 | 12 |
-| `graph-manor` | Graph Manor | 1 | 2 |
+| Id                      | Name                  | Floors | Rooms |
+| ----------------------- | --------------------- | ------ | ----- |
+| `algorithms-house`      | Algorithms House      | 3      | 24    |
+| `algorithms-quest`      | Algorithms Quest      | 3      | 24    |
+| `big-o-city`            | Big O City            | 2      | 16    |
+| `data-structures-cabin` | Data Structures Cabin | 2      | 12    |
+| `graph-manor`           | Graph Manor           | 1      | 2     |
 
 `PALACES` holds all five in display order, and `ROOM_COUNT` is their total. Importing the package root or
 `@linearbits/rooms-3d/rooms` loads all of the palace data. To load one palace, import its file:
@@ -73,15 +73,15 @@ size. Set `active` to `false` when the scene is off screen, so its objects stop 
 
 ## Exports
 
-| Export | Purpose |
-| --- | --- |
-| `RoomScene` | The full scene: canvas, camera, light, loading, and errors |
-| `PALACES`, `ROOM_COUNT`, `roomFor` | Palace data and lookup. `roomFor` falls back to the first room |
-| `KIT_LOADERS`, `createKitRooms`, `BIG_O_CITY_KIT_ROOMS` | The furniture kits, each loaded on demand |
-| `KitPreview` | One furnished room without the canvas, for a scene that you own |
-| `daylightColors`, `roomHaze`, `ROOM_*` | Lighting values |
-| `cameraHeight`, `closestCameraDistance`, `CAMERA_*` | Camera limits |
-| `Palace`, `Room`, `RoomArchetype`, `Side` | Types |
+| Export                                                  | Purpose                                                         |
+| ------------------------------------------------------- | --------------------------------------------------------------- |
+| `RoomScene`                                             | The full scene: canvas, camera, light, loading, and errors      |
+| `PALACES`, `ROOM_COUNT`, `roomFor`                      | Palace data and lookup. `roomFor` falls back to the first room  |
+| `KIT_LOADERS`, `createKitRooms`, `BIG_O_CITY_KIT_ROOMS` | The furniture kits, each loaded on demand                       |
+| `KitPreview`                                            | One furnished room without the canvas, for a scene that you own |
+| `daylightColors`, `roomHaze`, `ROOM_*`                  | Lighting values                                                 |
+| `cameraHeight`, `closestCameraDistance`, `CAMERA_*`     | Camera limits                                                   |
+| `Palace`, `Room`, `RoomArchetype`, `Side`               | Types                                                           |
 
 Each source module also has its own path, such as `@linearbits/rooms-3d/RoomScene` and
 `@linearbits/rooms-3d/shared/primitives`.

@@ -411,6 +411,10 @@ in-repo resume NLP checks (`make resume-ml-check`), and backend verification. Wo
 The résumé parser UI lives inside the Linear Jobs Résumé Studio (`/jobs/resumes?view=parser`), covered by the
 Jobs tests (`../linear-job/web/apps/jobs/shell/resume-parser`); `make resume-parser-check` installs the NLP runtime and runs `make resume-ml-check`.
 
+Two formatters are in use, each for its own folders, and CI checks both. Prettier formats `web/`
+(the pre-commit hook and `npm --prefix web run format`). oxfmt formats `packages/`,
+`../linear-erp/web` and `../linear-job/web` (`npm run format`).
+
 Record hosted release evidence from local commands and deployed probes. If the
 maintainer defers runner attestation, select the authorized local gates with
 `--only` and record the omission. The default app shipping preflight still

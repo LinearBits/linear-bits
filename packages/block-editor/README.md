@@ -33,17 +33,17 @@ Type `/` in an empty block to open the menu. To get the text back, call `plainTe
 
 ### Props
 
-| Prop | Purpose |
-| --- | --- |
-| `value` | The document as a JSON string |
-| `onChange(json, baseJson)` | Receives each change. Return `false` to refuse it |
-| `readOnly` | Shows the document without editing |
-| `isDark` | Uses the dark palette |
-| `flushOnBlur` | Sends pending changes when the editor loses focus |
-| `compact`, `hideStatusBar` | Tighter layout, and no status bar |
-| `autoFocus` | Focuses the editor on mount |
-| `scope` | Also offers blocks registered for that scope |
-| `allowedTypes` | Limits the editor to the block types that your storage accepts |
+| Prop                       | Purpose                                                        |
+| -------------------------- | -------------------------------------------------------------- |
+| `value`                    | The document as a JSON string                                  |
+| `onChange(json, baseJson)` | Receives each change. Return `false` to refuse it              |
+| `readOnly`                 | Shows the document without editing                             |
+| `isDark`                   | Uses the dark palette                                          |
+| `flushOnBlur`              | Sends pending changes when the editor loses focus              |
+| `compact`, `hideStatusBar` | Tighter layout, and no status bar                              |
+| `autoFocus`                | Focuses the editor on mount                                    |
+| `scope`                    | Also offers blocks registered for that scope                   |
+| `allowedTypes`             | Limits the editor to the block types that your storage accepts |
 
 ## Block types
 
@@ -58,13 +58,13 @@ The complete list is `BLOCK_TYPES` in [`src/constants.ts`](src/constants.ts).
 
 ## Exports
 
-| Export | Purpose |
-| --- | --- |
-| `BlockNotesEditor` | The editor. Its ref is a `BlockEditorHandle` |
+| Export                                       | Purpose                                          |
+| -------------------------------------------- | ------------------------------------------------ |
+| `BlockNotesEditor`                           | The editor. Its ref is a `BlockEditorHandle`     |
 | `blocksJsonFromPlain`, `plainTextFromBlocks` | Convert between plain text and the document JSON |
-| `setBlockEditorToastPush` | Connects the editor's messages to your toasts |
-| `CodeLanguageDetectorContext` | Suggests a language for pasted code |
-| `@linearbits/block-editor/BlockEditor.css` | Required styles |
+| `setBlockEditorToastPush`                    | Connects the editor's messages to your toasts    |
+| `CodeLanguageDetectorContext`                | Suggests a language for pasted code              |
+| `@linearbits/block-editor/BlockEditor.css`   | Required styles                                  |
 
 Each source module also has its own path, such as `@linearbits/block-editor/serialize`.
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { Check, Pause, Play, Zap } from 'lucide-react';
+import { CheckIcon, PauseIcon, PlayIcon, ZapIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useReducedMotion } from '@/lib/utils/useReducedMotion';
 import { HighlightedCodeLine } from '@/shell/landing/LandingCode';
@@ -124,9 +124,9 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
               >
                 <span className="lbx-console__live-dot" aria-hidden="true" />
                 {paused ? (
-                  <Play className="size-3" aria-hidden="true" />
+                  <PlayIcon className="size-3" aria-hidden="true" />
                 ) : (
-                  <Pause className="size-3" aria-hidden="true" />
+                  <PauseIcon className="size-3" aria-hidden="true" />
                 )}
                 <span>{paused ? 'Play' : 'Pause'}</span>
               </button>
@@ -222,14 +222,14 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
             <div className={cn('lbx-console__status', done && found !== null && 'is-found')}>
               <span className="lbx-console__prompt">›</span>
               <span className="lbx-console__status-text">{statusText}</span>
-              {found !== null && <Check className="lbx-console__status-icon size-3.5" />}
+              {found !== null && <CheckIcon className="lbx-console__status-icon size-3.5" />}
             </div>
           </div>
         </div>
       </div>
 
       <span className="lbx-console__float" aria-hidden="true">
-        <Zap className="size-3.5" />
+        <ZapIcon className="size-3.5" />
         Recalled in 3.8s
       </span>
     </div>

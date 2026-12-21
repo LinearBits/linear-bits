@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
-import { ArrowDown, ArrowUp, CornerDownRight, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CornerDownRightIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useBoardAppearance } from '../ideaBoardAppearance';
 import { LINK_PATHS } from '../ideaBoardGeometry';
 import { BOARD_TIPS, boardShortcutGroups, formatKeys } from '../IdeaBoardInfoPopover';
@@ -184,7 +190,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
                 disabled={current}
                 onClick={() => board.setActivePage(page.id)}
               >
-                <CornerDownRight size={12} aria-hidden />
+                <CornerDownRightIcon size={12} aria-hidden />
               </button>
               <button
                 type="button"
@@ -196,7 +202,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
                   board.movePage(page.id, -1);
                 }}
               >
-                <ArrowUp size={12} aria-hidden />
+                <ArrowUpIcon size={12} aria-hidden />
               </button>
               <button
                 type="button"
@@ -208,7 +214,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
                   board.movePage(page.id, 1);
                 }}
               >
-                <ArrowDown size={12} aria-hidden />
+                <ArrowDownIcon size={12} aria-hidden />
               </button>
               <button
                 type="button"
@@ -233,7 +239,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
                   });
                 }}
               >
-                <Trash2 size={12} aria-hidden />
+                <Trash2Icon size={12} aria-hidden />
               </button>
             </li>
           );
@@ -249,7 +255,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
             board.addPage();
           }}
         >
-          <Plus size={12} aria-hidden />
+          <PlusIcon size={12} aria-hidden />
           Add page
         </button>
       </div>

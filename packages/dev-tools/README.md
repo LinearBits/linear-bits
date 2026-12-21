@@ -34,14 +34,14 @@ export function DevTools({ workspace }: { workspace: string }) {
 Write the `enabled` condition inline, as shown. The bundler can then drop the toolbar from a production
 build.
 
-| Prop | Purpose |
-| --- | --- |
-| `enabled` | Whether to render at all |
-| `appSuite` | `learn`, `erp`, or `jobs`, shown on the button |
-| `scopeLabel` | Text for the current workspace or account |
-| `telemetryEntries` | Events to list, each with `id`, `ts`, `event`, `status`, and optional `params` |
-| `flagKeys`, `flagOverrides` | Flags to list, and the overrides in effect |
-| `onToggleFlag(key, next)` | Called when a flag changes. `null` clears the override |
+| Prop                        | Purpose                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `enabled`                   | Whether to render at all                                                       |
+| `appSuite`                  | `learn`, `erp`, or `jobs`, shown on the button                                 |
+| `scopeLabel`                | Text for the current workspace or account                                      |
+| `telemetryEntries`          | Events to list, each with `id`, `ts`, `event`, `status`, and optional `params` |
+| `flagKeys`, `flagOverrides` | Flags to list, and the overrides in effect                                     |
+| `onToggleFlag(key, next)`   | Called when a flag changes. `null` clears the override                         |
 
 ## Commands
 

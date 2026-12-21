@@ -43,8 +43,7 @@ export function useTrayFitScale(
 
       const denom = 1 - s1;
       const slope = denom > 1e-6 ? (h1 - h2) / denom : 0;
-      const rawNext =
-        slope > 0 ? (ch - (h1 - slope)) / slope : s1 * (ch / h2);
+      const rawNext = slope > 0 ? (ch - (h1 - slope)) / slope : s1 * (ch / h2);
       const s2 = floorToStep(rawNext < s1 ? rawNext : s1 - STEP);
       const next = Math.max(MIN_SCALE, Math.round(s2 * 100) / 100);
       if (next !== s1) el.style.setProperty('--tray-fit', String(next));

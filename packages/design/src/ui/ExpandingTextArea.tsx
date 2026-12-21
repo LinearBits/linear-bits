@@ -35,7 +35,8 @@ export interface ExpandingTextAreaProps extends Omit<
   readonly maxRows?: number | undefined;
   /** Fired on Enter (not Shift+Enter, not during IME composition) with the current text. */
   readonly onSubmit?:
-    ((value: string, event: KeyboardEvent<HTMLTextAreaElement>) => void) | undefined;
+    | ((value: string, event: KeyboardEvent<HTMLTextAreaElement>) => void)
+    | undefined;
 }
 
 function px(value: string): number {

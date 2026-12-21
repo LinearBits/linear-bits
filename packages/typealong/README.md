@@ -56,17 +56,17 @@ explainLine('return a + b')?.summary;
 
 Import from the package root, or from one module, such as `@linearbits/typealong/typeAlongEngine`.
 
-| Module | Main exports |
-| --- | --- |
-| `typeAlongEngine` | `createState`, `applyKey`, `accuracy`, `progress`, `splitUnits`, `spanForLines` |
-| `typeAlongSections` | `sectionize` splits code into labeled parts |
-| `typeAlongExplain` | `explainLine` describes one line in words |
-| `typeAlongConcepts` | `analyzeAlgorithm` names the technique that the code uses |
-| `typeAlongSyntax` | `tokenizeLine` returns a syntax type for each character |
-| `typeAlongComments` | `buildCommentMask` marks comment characters |
-| `typeAlongUnitProgress` | `runProgressTotals`, `runMeaningfulTotals` for a run made of several units |
-| `typeAlongAchievements` | `computeAchievements` |
-| `sound` | `createTypeAlongSound`, `NOOP_TYPEALONG_SOUND` |
+| Module                  | Main exports                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `typeAlongEngine`       | `createState`, `applyKey`, `accuracy`, `progress`, `splitUnits`, `spanForLines` |
+| `typeAlongSections`     | `sectionize` splits code into labeled parts                                     |
+| `typeAlongExplain`      | `explainLine` describes one line in words                                       |
+| `typeAlongConcepts`     | `analyzeAlgorithm` names the technique that the code uses                       |
+| `typeAlongSyntax`       | `tokenizeLine` returns a syntax type for each character                         |
+| `typeAlongComments`     | `buildCommentMask` marks comment characters                                     |
+| `typeAlongUnitProgress` | `runProgressTotals`, `runMeaningfulTotals` for a run made of several units      |
+| `typeAlongAchievements` | `computeAchievements`                                                           |
+| `sound`                 | `createTypeAlongSound`, `NOOP_TYPEALONG_SOUND`                                  |
 
 The explanations come from patterns, not from a parser. Treat them as hints.
 

@@ -86,19 +86,19 @@ To send a move instead of shared state, call `send(data)` and listen with `subsc
 
 Everything comes from the package root.
 
-| Export | Purpose |
-| --- | --- |
-| `GameRoomProvider`, `useGameRoom`, `useGameRoomOptional` | One room connection shared through context |
-| `useRoom` | The same connection without a provider |
-| `usePublishState` | Publishes host state from an effect without an update loop |
-| `RoomCommsProvider`, `useRoomComms`, `useRoomCommsOptional` | Chat, reactions, ready state, and results |
-| `RealtimeProfileContext`, `useRealtimeProfile` | Tells the comms layer which account is signed in |
-| `configureRealtimeServer`, `resetRealtimeServerConfig` | Server address and timeout overrides |
-| `fetchNewRoomCode`, `makeRoomCode`, `normalizeRoomCode`, `gameServerWsUrl` | Room codes and URLs |
-| `createServerClock` | The clock estimate on its own |
-| `parseServerMessage`, `isPlayerRole` | Protocol helpers |
-| `SIGN_IN_REQUIRED_ERROR`, `KICKED_ERROR`, `CONNECTION_LOST_ERROR` | Values of `error` that your page may want to handle |
-| `Peer`, `Role`, `ServerMessage`, `GameRoomApi`, `ConnectOptions` | Types |
+| Export                                                                     | Purpose                                                    |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `GameRoomProvider`, `useGameRoom`, `useGameRoomOptional`                   | One room connection shared through context                 |
+| `useRoom`                                                                  | The same connection without a provider                     |
+| `usePublishState`                                                          | Publishes host state from an effect without an update loop |
+| `RoomCommsProvider`, `useRoomComms`, `useRoomCommsOptional`                | Chat, reactions, ready state, and results                  |
+| `RealtimeProfileContext`, `useRealtimeProfile`                             | Tells the comms layer which account is signed in           |
+| `configureRealtimeServer`, `resetRealtimeServerConfig`                     | Server address and timeout overrides                       |
+| `fetchNewRoomCode`, `makeRoomCode`, `normalizeRoomCode`, `gameServerWsUrl` | Room codes and URLs                                        |
+| `createServerClock`                                                        | The clock estimate on its own                              |
+| `parseServerMessage`, `isPlayerRole`                                       | Protocol helpers                                           |
+| `SIGN_IN_REQUIRED_ERROR`, `KICKED_ERROR`, `CONNECTION_LOST_ERROR`          | Values of `error` that your page may want to handle        |
+| `Peer`, `Role`, `ServerMessage`, `GameRoomApi`, `ConnectOptions`           | Types                                                      |
 
 `RoomCommsProvider` reads the room from context, so render it inside `GameRoomProvider`.
 

@@ -26,25 +26,25 @@ export function Notes() {
 
 ## Props
 
-| Prop | Purpose |
-| --- | --- |
-| `value`, `onChange(rawJson)` | The document as Draft.js raw JSON |
-| `readOnly` | Shows the document without editing |
-| `variant` | `full` (the default) has a toolbar. `inline` is a plain editor for a card, with a small format bar |
-| `autoFocus` | Focuses on mount, with the caret at the end |
-| `placeholder` | Text for an empty document |
-| `onExit` | In the `inline` variant, called on Escape, Command+Enter, or Ctrl+Enter |
-| `formatBarHost` | Element that holds the format bar in the `inline` variant |
+| Prop                         | Purpose                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `value`, `onChange(rawJson)` | The document as Draft.js raw JSON                                                                  |
+| `readOnly`                   | Shows the document without editing                                                                 |
+| `variant`                    | `full` (the default) has a toolbar. `inline` is a plain editor for a card, with a small format bar |
+| `autoFocus`                  | Focuses on mount, with the caret at the end                                                        |
+| `placeholder`                | Text for an empty document                                                                         |
+| `onExit`                     | In the `inline` variant, called on Escape, Command+Enter, or Ctrl+Enter                            |
+| `formatBarHost`              | Element that holds the format bar in the `inline` variant                                          |
 
 ## Exports
 
-| Export | Purpose |
-| --- | --- |
-| `DraftNotesEditor` | The editor |
-| `draftRawFromPlain`, `plainTextFromDraftRaw` | Convert between plain text and raw JSON |
-| `setDraftEditorToastPush` | Connects the editor's messages to your toasts |
-| `@linearbits/draft-editor/DraftRawView` | Read-only view of a saved document |
-| `@linearbits/draft-editor/DraftNotesEditor.css` | Required styles |
+| Export                                          | Purpose                                       |
+| ----------------------------------------------- | --------------------------------------------- |
+| `DraftNotesEditor`                              | The editor                                    |
+| `draftRawFromPlain`, `plainTextFromDraftRaw`    | Convert between plain text and raw JSON       |
+| `setDraftEditorToastPush`                       | Connects the editor's messages to your toasts |
+| `@linearbits/draft-editor/DraftRawView`         | Read-only view of a saved document            |
+| `@linearbits/draft-editor/DraftNotesEditor.css` | Required styles                               |
 
 Each source module has its own path, so `@linearbits/draft-editor/serialize` works too.
 

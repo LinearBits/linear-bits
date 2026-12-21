@@ -55,15 +55,15 @@ and import lines, and merges a lone closing brace into a neighboring piece.
 
 ## Exports
 
-| Export | Purpose |
-| --- | --- |
-| `ReassemblePane` | The full puzzle: tray, drop zone, hints, and completion |
-| `CodeBlueprintPanel`, `CodeBlueprintOverlay`, `CodePieceOverview` | Views of the assembled solution |
-| `PuzzlePieceShell`, `DraggableTrayPiece`, `AssembledDropZone`, `usePuzzleFit` | Parts for a custom layout |
-| `GameHud`, `HudChip`, `ConfettiBurst`, `formatSecs` | Score display |
-| `HighlightedCode`, `setCodePuzzleHighlighter` | Code rendering |
-| `splitCodeIntoPieces`, `resolveCodePieces`, `joinPieces`, `assembleDraft` | Piece handling (`./code`) |
-| `alignRecallLines`, `matchScore`, `strictRecallDraft` | Draft comparison (`./code`) |
+| Export                                                                        | Purpose                                                 |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `ReassemblePane`                                                              | The full puzzle: tray, drop zone, hints, and completion |
+| `CodeBlueprintPanel`, `CodeBlueprintOverlay`, `CodePieceOverview`             | Views of the assembled solution                         |
+| `PuzzlePieceShell`, `DraggableTrayPiece`, `AssembledDropZone`, `usePuzzleFit` | Parts for a custom layout                               |
+| `GameHud`, `HudChip`, `ConfettiBurst`, `formatSecs`                           | Score display                                           |
+| `HighlightedCode`, `setCodePuzzleHighlighter`                                 | Code rendering                                          |
+| `splitCodeIntoPieces`, `resolveCodePieces`, `joinPieces`, `assembleDraft`     | Piece handling (`./code`)                               |
+| `alignRecallLines`, `matchScore`, `strictRecallDraft`                         | Draft comparison (`./code`)                             |
 
 `matchScore` returns 0 to 100. `alignRecallLines` reports how each draft line compares and which line comes
 next. Every export of `./code` is also available from the package root.
