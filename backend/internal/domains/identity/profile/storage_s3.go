@@ -108,6 +108,20 @@ func forbiddenStorageIP(ip net.IP) bool {
 	return netguard.IsBlockedIP(ip) || netguard.IsDocumentationIP(ip)
 }
 
+func isMetadataIP(ip net.IP) bool {
+	if ip == nil {
+		return true
+	}
+	// Cloud metadata endpoints (AWS/GCP/Azure IMDSv1/v2 IPv4/IPv6 and IPv6
+	// link-local) remain blocked even when allowPrivate is enabled for dev MinIO.
+	if ip4 := ip.To4(); ip4 != nil {
+		return ip4[0] == 169 && ip4[1] == 254
+	}
+	return len(ip) == net.IPv6len &&
+		((ip[0] == 0xfe && (ip[1]&0xc0) == 0x80) ||
+			(ip[0] == 0xfd && ip[1] == 0x00 && ip[2] == 0x0e && ip[3] == 0xc2))
+}
+
 // s3Clients reuses one client per endpoint so uploads keep warm TLS connections
 // instead of paying DNS, TCP and a handshake each time. The address check runs
 // in DialContext on every new connection, so sharing does not weaken it.
@@ -160,7 +174,7 @@ func newSafeS3HTTPClient(expectedHost string, allowPrivate bool) *http.Client {
 			}
 			var lastErr error
 			for _, candidate := range addresses {
-				if !allowPrivate && forbiddenStorageIP(candidate.IP) {
+				if isMetadataIP(candidate.IP) || (!allowPrivate && forbiddenStorageIP(candidate.IP)) {
 					continue
 				}
 				connection, dialErr := dialer.DialContext(ctx, network, net.JoinHostPort(candidate.IP.String(), port))

@@ -4,12 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/stripe/stripe-go/v82"
 )
@@ -28,8 +27,6 @@ const (
 	PromoReasonNotNewCustomer      = "not_new_customer"
 )
 
-var promoCodePattern = regexp.MustCompile(`^[A-Z0-9][A-Z0-9_-]{2,31}$`)
-
 // ErrPromoEligibilityUnavailable means the new-customer check could not reach
 // Stripe. Checkout refuses rather than silently dropping the advertised trial.
 var ErrPromoEligibilityUnavailable = errors.New("could not verify promo code eligibility — try again")
@@ -42,8 +39,7 @@ func (e *PromoRejection) Error() string { return PromoReasonMessage(e.Reason) }
 // NormalizePromoCode trims and upper-cases what a form or URL carried and
 // reports whether it has the shape of a code at all.
 func NormalizePromoCode(raw string) (string, bool) {
-	code := strings.ToUpper(strings.TrimSpace(raw))
-	return code, promoCodePattern.MatchString(code)
+	return billingkit.NormalizePromoCode(raw)
 }
 
 // PromoHeadline is the offer in the words the pricing page shows.
@@ -62,7 +58,7 @@ func PromoHeadline(trialDays int) string {
 
 // PromoSharePath is the link an operator hands out for a code.
 func PromoSharePath(code string) string {
-	return "/pricing?promo=" + url.QueryEscape(code)
+	return billingkit.PromoSharePath(code)
 }
 
 // PromoReasonMessage is the sentence shown for an ineligibility reason.

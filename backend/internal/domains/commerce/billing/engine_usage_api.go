@@ -419,8 +419,10 @@ func (h *Handler) fulfillOfferCheckout(r *http.Request, profileID string, sess s
 	if offerID == "" {
 		return ErrInvalidPlan
 	}
+	// Record 'pending' first so a failed FulfillOffer never unlocks completed
+	// HasOfferAccess; promote to 'completed' only after fulfillment succeeds.
 	if _, err := h.engine.RecordPurchase(r.Context(), entitlementkit.Purchase{
-		ProfileID: profileID, OfferID: offerID, StripeSessionID: sess.id, AmountCents: sess.amountCents, Status: "completed",
+		ProfileID: profileID, OfferID: offerID, StripeSessionID: sess.id, AmountCents: sess.amountCents, Status: "pending",
 	}); err != nil {
 		return err
 	}
@@ -428,7 +430,13 @@ func (h *Handler) fulfillOfferCheckout(r *http.Request, profileID string, sess s
 	if qty <= 0 {
 		qty = 1
 	}
-	return h.engine.FulfillOffer(r.Context(), profileID, offerID, sess.id, qty)
+	if err := h.engine.FulfillOffer(r.Context(), profileID, offerID, sess.id, qty); err != nil {
+		return err
+	}
+	_, err := h.engine.RecordPurchase(r.Context(), entitlementkit.Purchase{
+		ProfileID: profileID, OfferID: offerID, StripeSessionID: sess.id, AmountCents: sess.amountCents, Status: "completed",
+	})
+	return err
 }
 
 // stripeCheckoutSession is a tiny adapter so engine_api does not import stripe in tests.

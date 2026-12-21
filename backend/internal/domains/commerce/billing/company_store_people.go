@@ -483,7 +483,7 @@ func handOver(ctx context.Context, tx pgx.Tx, companyID, profileID string) (bool
 	var successor string
 	err := tx.QueryRow(ctx, `
 select m.profile_id::text from billing.company_members m join public.profiles p on p.id = m.profile_id
-where m.company_id = $1::uuid and m.role = 'admin' and m.profile_id <> $2::uuid and p.suspended_at is null
+where m.company_id = $1::uuid and m.role = 'admin' and m.profile_id <> $2::uuid and p.suspended_at is null and p.account_status <> 'suspended'
 order by m.joined_at, m.profile_id limit 1`, companyID, profileID).Scan(&successor)
 	if database.IsNoRows(err) {
 		return false, nil
@@ -509,7 +509,7 @@ func (s *CompanyStore) OtherPeople(ctx context.Context, companyID, profileID str
 
 func otherPeople(ctx context.Context, db companyDB, companyID, profileID string) (managers, others int, err error) {
 	err = db.QueryRow(ctx, `
-select count(*) filter (where m.role in ('owner', 'admin') and p.suspended_at is null), count(*)
+select count(*) filter (where m.role in ('owner', 'admin') and p.suspended_at is null and p.account_status <> 'suspended'), count(*)
 from billing.company_members m join public.profiles p on p.id = m.profile_id
 where m.company_id = $1::uuid and m.profile_id <> $2::uuid`, companyID, profileID).Scan(&managers, &others)
 	return managers, others, err

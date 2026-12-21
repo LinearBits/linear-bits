@@ -135,18 +135,34 @@ func (r *Registry) ExportExempt() map[string]string {
 	return out
 }
 
+// EraseBeforeProfileScrub runs every rule marked BeforeProfileScrub while
+// public.profiles still holds its pre-erasure email/identity columns.
+func (r *Registry) EraseBeforeProfileScrub(ctx context.Context, db Querier, profileID any) error {
+	if r == nil {
+		return fmt.Errorf("privacy: no erasure plan is configured, so nothing was erased")
+	}
+	return r.runErasureRules(ctx, db, profileID, true)
+}
+
 // Erase applies the whole plan inside the caller's transaction. Callers own
 // the profiles UPDATE that anonymises the identity columns.
 func (r *Registry) Erase(ctx context.Context, db Querier, profileID any) error {
 	if r == nil {
 		return fmt.Errorf("privacy: no erasure plan is configured, so nothing was erased")
 	}
+	return r.runErasureRules(ctx, db, profileID, false)
+}
+
+func (r *Registry) runErasureRules(ctx context.Context, db Querier, profileID any, preProfileOnly bool) error {
 	rules, err := r.ErasureRules(ctx, db)
 	if err != nil {
 		return err
 	}
 	var optional []string
 	for _, rule := range rules {
+		if preProfileOnly && !rule.BeforeProfileScrub {
+			continue
+		}
 		if rule.Optional && rule.Statement() != "" && !slices.Contains(optional, rule.Table) {
 			optional = append(optional, rule.Table)
 		}
@@ -156,6 +172,9 @@ func (r *Registry) Erase(ctx context.Context, db Querier, profileID any) error {
 		return err
 	}
 	for _, rule := range rules {
+		if preProfileOnly && !rule.BeforeProfileScrub {
+			continue
+		}
 		stmt := rule.Statement()
 		if stmt == "" {
 			continue
