@@ -5,15 +5,34 @@ Shared React screen-annotation overlay (`RecordingTools`) and window event remot
 ## Exports
 
 - `@linearbits/recording-tools` — `RecordingTools` component and remote-control types/hooks
+- `@linearbits/recording-tools/browser-media` — `createSpeechSession` and `createAudioMeter`, for speech recognition and a microphone level meter
 - `@linearbits/recording-tools/remote` — `useRecordingToolsRemote`, command/state events, and shortcut helpers
 - `@linearbits/recording-tools/recordingTools.css` — overlay stylesheet (for Shadow DOM injection or bundler import)
 
+## Usage
+
+```tsx
+import { RecordingTools } from '@linearbits/recording-tools';
+import '@linearbits/recording-tools/recordingTools.css';
+
+export const Recorder = () => <RecordingTools showLauncher />;
+```
+
+`RecordingTools` takes `showLauncher`, `initialOpen`, `portalTarget` (where the overlay renders), and
+`zoomTarget` (the element that region zoom scales). A separate control panel reads the overlay's state and
+sends it commands with `useRecordingToolsRemote`.
+
+The package is an npm workspace in this repository and is not published to npm. The host provides `react`,
+`react-dom`, and `lucide-react`.
+
 ## Scripts
 
+From the repository root:
+
 ```bash
-npm run typecheck
-npm test
-npm run build
+npm run typecheck -w @linearbits/recording-tools
+npm test -w @linearbits/recording-tools
+npm run build -w @linearbits/recording-tools
 ```
 
 ## In Learn

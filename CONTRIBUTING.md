@@ -1,11 +1,30 @@
 # Contributing to LinearBits
 
-Start with [Development](docs/DEVELOPMENT.md#standalone-contributor-setup), read the [extension guide](docs/EXTENDING.md) to add problems, animations, articles, rooms, panels, flags, settings tabs, migrations, or backend modules without central merge conflicts, and use the repository map in the [README](README.md) to find the owning project.
+You can contribute code, problems, animations, articles, 3D rooms, documentation and bug reports. This page covers the workflow, the contributor agreement and review.
+
+## Set up
+
+Follow [Standalone contributor setup](docs/DEVELOPMENT.md#standalone-contributor-setup). It starts the web app, the API and a database with one command, `make community-dev`. The [README](README.md#ecosystem) lists the sibling repositories, in case your change belongs in one of them.
+
+## Make a change
 
 1. Reproduce the issue or describe the behavior you want to change.
-2. Build new features as an in-tree extension (`npm --prefix web run new-extension -- <pack-id>`) or standalone `@linearbits/sdk` pack that touches no core files. Otherwise prefer drop-in extension directories (`packages/anim-animations/src/<id>/`, `web/src/content/community/entries/`, `web/content/articles/<series>/{arcs,visuals}/`, `web/src/surfaces/learning/rooms-studio/rooms/<palace>/<room>/room.tsx`, `backend/internal/domains/<group>/ext_<name>/`, `backend/internal/app/ext_<name>.go`), or timestamped migrations (`npm run new-migration -- <name>`), and follow the [repository conventions](AGENTS.md).
-3. Run `npm run contributor:check` (or the [focused checks](docs/TESTING.md) plus `npm run check:docs` and `npm run check:oss-proof`) for affected code.
-4. In the pull request, describe the behavior, how you verified it, and any required configuration or migration. Pull requests that change core files outside the extension zones are labeled `touches-core` and need maintainer review; propose SDK additions separately from the extension that uses them.
+2. Pick the smallest place to put it. The table below lists folders that are discovered automatically, so you add files without editing shared lists.
+3. Follow the [repository conventions](AGENTS.md) and add or update the focused test.
+4. Run `npm run contributor:check`. It picks the checks for your changed files; add `-- --plan` to see the list first. You can also run the [focused checks](docs/TESTING.md) yourself, with `npm run check:docs` and `npm run check:oss-proof`.
+5. In the pull request, describe the behavior, how you verified it, and any required configuration or migration.
+
+| You are adding | Where it goes | Scaffold |
+| --- | --- | --- |
+| A module with pages, panels, commands or settings | `web/src/modules/<domain>/<id>/` | `npm --prefix web run new-extension -- <id>` |
+| A problem and its animation | `packages/anim-animations/src/<id>/` and a file in `entries/` under `web/src/content/community/` | `npm --prefix web run new-problem -- <id> "<Title>"` |
+| An article | `web/content/articles/<series>/{arcs,visuals}/` | See the [authoring guide](web/content/articles/AUTHORING.md) |
+| A 3D room | `web/src/surfaces/learning/rooms-studio/rooms/<palace>/<room>/room.tsx` | See [Extending](docs/EXTENDING.md#drop-in-3d-memory-rooms) |
+| An API module | `backend/internal/domains/<group>/ext_<name>/` and `backend/internal/app/ext_<name>.go` | `npm run new-backend-module -- <name>` |
+| A database change | `backend/db/migrations/` | `npm run new-migration -- <name>` |
+| A course | The [linear-courses](https://github.com/LinearBits/linear-courses) repository, built on `@linearbits/sdk` | See [Extending](docs/EXTENDING.md#6-install-and-author-external-packs) |
+
+The [extension guide](docs/EXTENDING.md) explains each path in full. Pull requests that change core files outside these folders are labeled `touches-core` and need maintainer review. Propose SDK additions separately from the extension that uses them.
 
 Use synthetic examples for test fixtures. Keep credentials, account data, and unpublished third-party materials out of issues and pull requests. See [Security](SECURITY.md) for private reporting, the [Code of Conduct](CODE_OF_CONDUCT.md) for community expectations, and [Attributions](ATTRIBUTIONS.md) for third-party notices.
 

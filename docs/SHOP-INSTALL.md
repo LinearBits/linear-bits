@@ -19,7 +19,8 @@ internet drops, because everything runs on that computer. For the general produc
 ## Make the shop folder
 
 Do this on the computer that has the source code, from a clean checkout of `linear-bits` and its
-sibling repositories. Use `linux/arm64` instead for an Apple silicon shop computer.
+sibling repositories. Use `linux/arm64` instead for an Apple silicon shop computer. If
+`.release-deps/` is left from an earlier build, delete it first.
 
 ```bash
 node scripts/stage-release-dependencies.mjs --target all --dest .

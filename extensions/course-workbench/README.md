@@ -1,12 +1,33 @@
 # @linearbits/ext-course-workbench
 
-**Course Workbench** platform module for LinearBits built on `@linearbits/sdk`, `react`, and `lucide-react`.
+Course Workbench collects the study material from every installed course pack: tools, flashcards, a glossary,
+and a cheatsheet.
 
-## Surfaces contributed
+It is a front-end module built only on [`@linearbits/sdk`](../../packages/sdk/README.md), `react`, and
+`lucide-react`, so it is a good example of a module with no backend.
 
-- Interactive course calculators & reference tools
-- Spaced-repetition flashcards, glossary, and cheatsheet viewer
-- Studio drawer (`ext-course-workbench-studio`), Canvas panel (`ext-course-workbench-panel`), and workspace page (`/erp/course-workbench`)
+## What it adds
+
+- **Tools:** calculators and reference tools
+- **Flashcards:** spaced repetition, so harder cards come back sooner
+- **Glossary and cheatsheet:** from each course pack
+
+You can open it in three places:
+
+| Place | Address or ID |
+| --- | --- |
+| Its own page | `/ext/course-workbench`, or `/erp/course-workbench` inside an ERP workspace |
+| A drawer beside a problem or lesson | `ext-course-workbench-studio` |
+| A panel on the canvas | `ext-course-workbench-panel` |
+
+The module is on by default. Its flag is `ext_course_workbench_enabled`, and it turns off when Learn is off.
+
+## Where the material comes from
+
+The module reads course packs through `host.courseStudy`. A pack appears when it exports `./toolkit`,
+`./flashcards`, `./glossary`, and `./cheatsheet`. With no pack installed, the page has no course material to
+show. [Install and author external packs](../../docs/EXTENDING.md#6-install-and-author-external-packs)
+explains the setup.
 
 ## Verification
 

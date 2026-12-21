@@ -29,18 +29,15 @@ The client requests this flag together with `landing-hero-copy`. It evaluates on
 
 Create a multivariate feature flag and experiment with key `landing-hero-copy` (the words live in `src/surfaces/marketing/home/heroCopy.ts`):
 
-- `problem-first`: 50% — eyebrow "Coding interview prep that plans for forgetting", H1 "You know you've solved it. You can't remember how." This is the shipped default: every missing, blocked, timed-out, or unknown response resolves here, and so does every visitor without analytics consent.
-- `category-first`: 50% — eyebrow "Keep forgetting problems you already solved?", H1 "A memory system for algorithm patterns, built for interview day."
-- The CTA label ("Try the first room"), its destination (`/start#room`) and the proof line are held constant across arms: `index.html` can mirror only one `PRIMARY_CTA`.
+- `problem-first`: 50% — H1 "Practice for coding interviews one pattern at a time." This is the shipped default: every missing, blocked, timed-out, or unknown response resolves here, and so does every visitor without analytics consent.
+- `category-first`: 50% — H1 "See the pattern. Code it from memory."
+- The CTA label ("Try a free room", `PRIMARY_CTA` in `src/lib/chrome/landingCta.ts`) and its destination, the free Two Sum room, are held constant across arms: `index.html` can mirror only one `PRIMARY_CTA`.
 - Primary metric: `onboarding_room_complete` after `screen_view` where `surface = landing` in the same session (guest first-room completion per landing view).
-- Secondary metrics: `hero_cta_click` rate, broken down by `placement` (`hero` | `demo` | `final` | `pricing` | `toolkit` | `tracks`); `guest_to_account` and `sign_up` per landing view.
-- Guardrail: `hero_demo_start` rate must not drop; `hero_demo_verdict` where `outcome = wrong` must not rise.
+- Secondary metrics: `hero_cta_click` rate, broken down by `placement` (the landing page sends `hero` and `final`; the event type also allows `demo`, `pricing`, `toolkit` and `tracks`); `guest_to_account` and `sign_up` per landing view.
 - Break down by `utm_campaign` / ad group only. Do not add URL or free-text breakdowns.
 - Run at least 14 days and through a complete weekly usage cycle. At roughly 150 landing views a day two arms need 8–12 weeks to detect a 20% relative lift on a ~10% base; record low-volume results as inconclusive. If flat, keep `problem-first`.
 
-The hero events use the same consent-gated `window.dataLayer` path as other product events. The GA4 typed-event tag forwards them; Google Ads has no conversion tag for demo views. The arm is decided once per page view: only visitors whose consent was already granted at mount are assigned, so a visitor who accepts the banner mid-view stays on `problem-first` for that view and is not exposed. First paint always shows words — a remembered arm if one exists, otherwise `problem-first`. `/flags` must not blank the headline; a newly assigned arm is stored for the next view instead of swapping this one.
-
-Visitors who can open Jobs (the `jobs` flag plus Jobs access — `jobs_customers`, or an admin) see the two-sided Jobs + Prep hero (`JOBS_HERO_COPY`) instead of either arm. They are not eligible for `landing-hero-copy`, are never exposed, and their `hero_cta_click` events carry no `variant`; `placement = tracks` is the Prep card in the Jobs + Prep band. When `jobs_customers` turns on for everyone, the experiment only measures visitors whose Jobs access is still closed.
+The hero events use the same consent-gated `window.dataLayer` path as other product events. The GA4 typed-event tag forwards them. The arm is decided once per page view: only visitors whose consent was already granted at mount are assigned, so a visitor who accepts the banner mid-view stays on `problem-first` for that view and is not exposed. First paint always shows words — a remembered arm if one exists, otherwise `problem-first`. `/flags` must not blank the headline; a newly assigned arm is stored for the next view instead of swapping this one.
 
 ## Growth-loop events
 
@@ -52,7 +49,7 @@ GTM forwards these through the GA4 typed-event tag. Keep Google Ads conversions 
 
 Create these saved insights in the same project:
 
-1. `Learn activation`: funnel with first step `sign_up` or `guest_to_account`, then an action of `onboarding_room_complete` OR `first_run` (either activates a Free account since migration 281; Free runs are on a daily allowance), then `problem_solved`.
+1. `Learn activation`: funnel with first step `sign_up` or `guest_to_account`, then an action of `onboarding_room_complete` OR `first_run` (either activates a Free account; Free runs are on a daily allowance), then `problem_solved`.
 2. `Learn monetization`: funnel `paywall_view` → `checkout_start` → `purchase`, broken down by the approved `plan` property and, when present, `price_book` (`standard` | `access`). Do not break down by country or estimated FX.
 3. `Learn acquisition`: funnel `hero_cta_click` → `onboarding_room_complete` → `sign_up` → `checkout_start` → `purchase`, broken down by the closed `campaign` property (`deadline_v1` | `shorts_v1` | `reddit_v1` | `outbound_v1` | `seo` | `email_drip`) and `plan` (`pro:week` | `pro:month` | `pro:year` on checkout and purchase). Do not break down by raw UTM, URL, or country.
 4. `Learn read-tier locks`: insight on `lock_view`, broken down by `reason` (`sign-in` | `token` | `plan`). This is the opposite half of `paywall_view`: the visitor already reached a readable page and met a lock on it. Do not fold the two events into one count.

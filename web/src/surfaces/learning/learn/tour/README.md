@@ -11,7 +11,7 @@ one element, and a card beside it. Two kinds share one engine and one overlay:
   the Tech Encyclopedia, Jobs and Profile. `Help → Tour this page` runs the current
   screen's tour on demand.
 
-It is a sibling of the welcome dock (`src/shell/onboarding/dock/`), not a
+It is a sibling of the welcome dock (`web/src/surfaces/account/onboarding/dock/`), not a
 replacement. The dock is the cold visitor's onboarding: a non-modal card on the
 free room (Two Sum) that rings the problem page's anchors without dimming
 anything. This runs afterwards, inside the app, and teaches the shape of a
@@ -45,7 +45,7 @@ the problem page's tour seen, so closing it does not start a second tour.
 Spread one attribute onto an element the surface already renders:
 
 ```tsx
-import { TOUR_ANCHORS, tourAnchor } from '@/shell/learn/tour';
+import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 
 <section {...tourAnchor(TOUR_ANCHORS.learnToday)}>
 ```

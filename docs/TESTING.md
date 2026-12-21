@@ -251,7 +251,7 @@ npm run test:sdk                  # @linearbits/sdk (Pad + ERP contract, pack co
 npm run check:linearbits-sdk-api  # @linearbits/sdk public API matches packages/sdk/api/
 npm run test:sync-installed-packs # npm pack discovery, including ERP `./erp` exports and study kits
 npm --prefix web run check:extensions  # in-tree extensions import only the SDK
-npm run test:animations           # three animation packages shipped inside Learn
+npm run test:animations           # both animation packages shipped inside Learn
 npm run typecheck:animations      # their package-local TypeScript contracts
 npm run test:packages             # every other packages/* and extensions/* suite
 npm run typecheck:packages        # their TypeScript contracts

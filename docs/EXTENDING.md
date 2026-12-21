@@ -25,7 +25,7 @@ credentials, and smoke checks.
 | A top-level app page (`/learn/<x>`, `/<x>`) with its flags, plan wall, nav gate, chrome, SEO row, robots rule, redirects, and `⌘K` command | [One route declaration](#add-a-top-level-page), `<id>.route.ts` next to the screen | None (the route tables are generated) |
 | A problem, animation, article, or Memory Room | Sections 1 and 3 | None |
 | An API endpoint, background worker, health probe, or GDPR-covered table | [Backend module and migration](#5-add-a-backend-api-module--database-migration) | None |
-| A Pro feature's page, copy and entry point | [Pro pages](../web/src/surfaces/commerce/pro/README.md#add-a-pro-feature) | `proFeatures/registry.ts` |
+| A Pro feature's page, copy and entry point | [Pro pages](../web/src/surfaces/commerce/pro/README.md#add-a-pro-feature) | `web/src/lib/billing/proFeatures/registry.ts` |
 | A change to how existing behavior works | A core pull request | Reviewed by maintainers |
 
 Everything builds on one SDK, `@linearbits/sdk` (`packages/sdk/`). In-tree platform modules use `.`, `./addon`, `./ui`, and `./testing`. Sibling course packs (`../linear-courses/courses/*`), extensions (`extensions/`), and shared libraries (`packages/`) also use the pack contract at `./plugin` (with `./plugin/testing`), the course tooling at `./course-*` and `./micro-coding-authoring`, and `@linear-anim/runtime`. `@linearbits/sdk` (`packages/sdk/LICENSE`) and `@linear-anim/runtime` (`packages/anim-runtime/LICENSE`) retain MIT terms. The [application](../LICENSE-MAP.md#application-code) uses [BSL 1.1](../LICENSE). Check the separate license of each extension and library. The SDK's public declarations are versioned and locked (see [Stability](#stability)), so core can be refactored without breaking modules, and any module can be removed without breaking core or sibling modules.
@@ -59,8 +59,8 @@ fails on anything under `src/modules` outside a domain folder).
 The scaffold picks the domain from `--category` (or the `--erp` suite's category,
 else `Workspace`). Folders starting with `_` are not loaded at runtime.
 Reference implementations live in `src/modules/workspace/_starter/` (SDK contract fixture)
-and `src/modules/learning/study-journal/` (full-stack module paired with
-`extensions/study-journal/backend` via `backend/shared/extcontract` and `backend/shared/extkit`).
+and `extensions/study-journal/` (full-stack module, with its Go half in
+`extensions/study-journal/backend`, via `backend/shared/extcontract` and `backend/shared/extkit`).
 
 ### What a platform module can contribute
 
@@ -243,8 +243,9 @@ core internals.
 
 ### ERP domain modules
 
-ERP domain modules use the exact same `defineModule(...)` contract in
-`web/src/modules/<domain>/<id>/module.ts`, setting `suite` (`kernel`,
+ERP domain modules use the exact same `defineModule(...)` contract. The shipped ones live in
+`../linear-erp/web/modules/<domain>/<id>/module.ts`; the scaffold writes a new one to
+`web/src/modules/<domain>/<id>/module.ts` in this repository. Each sets `suite` (`kernel`,
 `commerce`, `supply`, `finance`, `people`, `crm-ops`, `analytics`,
 `automation`), `scope: 'workspace'` (or `'both'`), `backendModules`, and
 declarative `entities` (`defineEntitySurface(...)`, including `presets` for create-form starter
@@ -324,8 +325,9 @@ Learner routing is custom URL state (`AppRoute`), not React Router. A self-conta
 needs only the host API can be an [in-tree platform module](#in-tree-platform-modules) instead,
 which skips every step below.
 
-1. Put UI in `src/surfaces/learning/learn/<feature>/` or another surface declared in `SURFACE_FEATURES`.
-2. Declare the slice and any new `SHELL_SLICE_EDGES` in `layers.mjs`.
+1. Put UI in `src/surfaces/learning/learn/<feature>/` or another surface declared in `SURFACE_SLICE_DIRS`.
+2. Declare the slice and any new `SHELL_SLICE_EDGES` in
+   [`web/scripts/lib/layers.mjs`](../web/scripts/lib/layers.mjs).
 3. Put pure logic in `domain/learn` or `lib/<module>/`; HTTP in `platform/api`.
 4. Declare the page in one `<id>.route.ts` next to its screen with `defineRoute` from
    `@linearbits/sdk` (see [Add a top-level page](#add-a-top-level-page)): path, tab
@@ -462,7 +464,7 @@ file without editing `rooms/index.ts`. Verify with:
 
 ```bash
 npm --prefix web run rooms:check
-npm exec --workspace web -- vitest run src/components/rooms-3d src/surfaces/learning/rooms-studio/RoomScene.test.tsx
+npm exec --workspace web -- vitest run src/surfaces/learning/rooms-studio/rooms.test.ts src/surfaces/learning/rooms-studio/RoomScene.test.tsx
 ```
 
 For Memory Room grammar and article authoring rules, see
@@ -511,7 +513,7 @@ gating and REST CRUD boilerplate, and optionally implement:
 
 - `app.ClosableModule` (`Close() error`) for resource teardown on shutdown
 - `app.WorkerModule` (`StartWorkers(ctx, run)`) for supervised background loops drained by `Service.Close`. Core subsystems use the same contract: a core handler that implements `StartWorkers(ctx, run)` (`app.WorkerSource`, by convention in the package's `workers.go`) has its loops started in `coreModules()` order, and a standalone worker object is listed on its module's `workers:` field in `core_modules.go`. `worker.go` lists only loops no core module owns
-- `app.HealthModule` (`CheckHealth(ctx) error`), which automatically mounts `GET /api/ext/<name>/_health`; `/readyz?detail=1` and `Admin → Platform → Extensions` run every module's check concurrently with a two-second limit, and a failing module never fails core readiness
+- `app.HealthModule` (`CheckHealth(ctx) error`), which automatically mounts `GET /api/ext/<name>/_health`; `/readyz?detail=1` and `Admin → Platform → Modules` run every module's check concurrently with a two-second limit, and a failing module never fails core readiness
 - `app.PrivacyModule` (`PrivacyPlan() privacy.Plan`, by convention from the module's own `privacy_plan.go`), which the loader registers in the account-data plan (`backend/internal/platform/privacy`) when the module mounts, confined to its `public.ext_<module_snake>*` tables and `ext_<module_snake>` export keys, so GDPR Art. 17 erasure and Art. 20 portability cover them without editing core plans
 - `app.SearchableModule` (`Search(ctx, query, limit) ([]extcontract.SearchHit, error)`) to contribute extension hits to unified `GET /api/search` whenever the module switch is on
 - `app.NotifyModule` (`NotificationSpec() extcontract.NotificationSourceSpec` + `SetNotifier(extcontract.Notifier)`) to register its source in `GET /api/notifications/sources` and emit persistent notifications into `NotificationCenter`
@@ -524,7 +526,7 @@ modules. A required name that is neither fails startup, as does a cycle or a
 of the modules they require. When a required module is not mounted (its
 factory returned `nil`, it was skipped itself, or a core subsystem is not
 configured), the dependent factory never runs, so it cannot subscribe to events
-or start work. `Admin → Platform → Extensions` lists such a module as not
+or start work. `Admin → Platform → Modules` lists such a module as not
 mounted, with the reason.
 
 The module switch is `Flag` together with the switch of every module it
@@ -563,7 +565,7 @@ npm run new-backend-module -- reading_list --entity items "Reading Item" --priva
 The scaffold writes `backend/internal/domains/enterprise/ext_<name>/{handler.go,handler_test.go}`,
 `backend/internal/app/ext_<name>.go` (setting `ModuleSpec.FlagDef` when `--flag` is set so
 the `ext_*` switch is registered automatically, published in `GET /api/config/site`, and
-toggleable in `Admin → Platform → Extensions`), and with `--entity`, CRUD resource routes
+toggleable in `Admin → Platform → Modules`), and with `--entity`, CRUD resource routes
 backed by `backend/shared/extkit` (`PGKVStore` with Postgres + in-memory fallback), plus
 (with `--privacy`) the module's `privacy_plan.go` plus the
 migration that creates `public.ext_<name>_entries` in `backend/db/migrations/`;
@@ -576,7 +578,7 @@ The backend and migration scaffolds reject unknown options, missing option value
 and extra names before writing files; `--dry-run` previews their output.
 `new-extension --backend` passes its `--category` on, and turns each pack
 requirement that has a Go side (a core module's primary subsystem, or another
-pack's `backendModule`) into a Go requirement.
+module's `backendApiModule`) into a Go requirement.
 
 ### React to core events
 
@@ -720,7 +722,7 @@ hooks, canvas panels, settings tabs, admin modules, and client flags belong to
 exercises use normal Learn animations and server-graded checkpoints. Hosted
 code-verification continues to use the attested corpus.
 
-`npm run build-plugin-meta` records each pack problem's title, difficulty and
+`npm --prefix web run build-plugin-meta` records each pack problem's title, difficulty and
 variants, each pack's `trackSection`, and each pack language with the flags its
 pack needs, in `web/src/lib/_generated/`. The sidebar, course map, editor,
 scratch runner, problem registry, and problem briefs read those records instead
