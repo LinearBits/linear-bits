@@ -286,6 +286,18 @@ jobs:
           key: memory-room-previews-${{ hashFiles('linear-memory-language/assets/memory-scene-previews/**') }}
       - name: Materialize preview images for the asset tests
         run: git -C ../linear-memory-language lfs pull --include="assets/memory-scene-previews/**"
+      - name: Read the hosted sandbox's Java version
+        id: sandbox
+        run:
+          echo "java=$(sed -n 's/^PISTON_JAVA_VERSION=//p' linear-services/piston/runtime-versions.env)"
+          >> "$GITHUB_OUTPUT"
+      # The *.javaE2e tests compile and time learner code, so they need the JDK
+      # learners get. The image's own default JDK changes with the image, and from
+      # JDK 22 Arrays.sort switches to SIMD code partway through a Performance Lab run.
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: zulu
+          java-version: ${{ steps.sandbox.outputs.java }}
       - name: Learn unit suite (shard ${{ matrix.shard }}/4)
         run: |
           npm ci --no-audit --no-fund
