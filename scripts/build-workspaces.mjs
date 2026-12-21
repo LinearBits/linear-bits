@@ -25,6 +25,7 @@ import {
   resolveSiblingCoursesDir,
   resolveSiblingEncyclopediaDir,
 } from './lib/siblingCourses.mjs';
+import { expandWorkspaceDirs } from './run-workspaces.mjs';
 
 const defaultRepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -41,21 +42,60 @@ const SHARED_BUILD_INPUTS = [
   'scripts/add-import-extensions.mjs',
 ];
 
-export const WORKSPACE_BUILD_ORDER = [
-  'packages/design',
-  'packages/anim-runtime',
-  'packages/shared',
-  'packages/realtime',
-  'packages/sdk',
-  'packages/block-editor',
-  'packages/code-puzzle',
-  'packages/draft-editor',
-  'packages/rooms-3d',
-  'packages/typealong',
-  'packages/recording-tools',
-  'extensions/study-journal',
-  'extensions/course-workbench',
-];
+/**
+ * Derives workspace build order dynamically from root `package.json` workspaces
+ * using a deterministic topological sort over intra-workspace dependencies.
+ */
+export function discoverWorkspaceBuildOrder(repoRoot = defaultRepoRoot) {
+  const pkgPath = join(repoRoot, 'package.json');
+  if (!existsSync(pkgPath)) return [];
+  const entries = new Map();
+  const dirByName = new Map();
+  for (const relDir of expandWorkspaceDirs(repoRoot)) {
+    if (relDir === 'web') continue;
+    const pkg = JSON.parse(readFileSync(join(repoRoot, relDir, 'package.json'), 'utf8'));
+    if (!pkg.scripts?.build || !pkg.name) continue;
+    entries.set(relDir, pkg);
+    dirByName.set(pkg.name, relDir);
+  }
+  const depsOf = new Map();
+  const inDegree = new Map();
+  for (const [relDir, pkg] of entries) {
+    const allDeps = {
+      ...pkg.dependencies,
+      ...pkg.peerDependencies,
+      ...pkg.optionalDependencies,
+    };
+    const deps = Object.keys(allDeps)
+      .map((name) => dirByName.get(name))
+      .filter((dep) => dep && dep !== relDir);
+    const unique = [...new Set(deps)].sort();
+    depsOf.set(relDir, unique);
+    inDegree.set(relDir, unique.length);
+  }
+  const ready = [...entries.keys()].filter((dir) => inDegree.get(dir) === 0).sort();
+  const ordered = [];
+  while (ready.length > 0) {
+    const current = ready.shift();
+    ordered.push(current);
+    for (const [candidate, deps] of depsOf) {
+      if (!deps.includes(current)) continue;
+      const next = inDegree.get(candidate) - 1;
+      inDegree.set(candidate, next);
+      if (next === 0) {
+        ready.push(candidate);
+        ready.sort();
+      }
+    }
+  }
+  if (ordered.length !== entries.size) {
+    const remaining = [...entries.keys()].filter((dir) => !ordered.includes(dir)).sort();
+    throw new Error(`Workspace build dependency cycle detected: ${remaining.join(', ')}`);
+  }
+  return ordered;
+}
+
+export const WORKSPACE_BUILD_ORDER = discoverWorkspaceBuildOrder(defaultRepoRoot);
 
 function collectDistTargets(exportsField) {
   const out = [];
@@ -271,7 +311,7 @@ function buildStaleWorkspaces(repoRoot, force) {
   let builtAny = false;
   const stamp = readBuildStamp(repoRoot, WORKSPACE_BUILD_STAMP);
   const sharedDigest = siblingSourceDigest(repoRoot, SHARED_BUILD_INPUTS);
-  for (const relDir of WORKSPACE_BUILD_ORDER) {
+  for (const relDir of discoverWorkspaceBuildOrder(repoRoot)) {
     const pkgDir = join(repoRoot, relDir);
     const pkgPath = join(pkgDir, 'package.json');
     if (!existsSync(pkgPath) || !hasAnySource(pkgDir)) continue;

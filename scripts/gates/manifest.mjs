@@ -62,24 +62,11 @@ export const GATES = [
   { id: 'linearbits-sdk-api-test', tier: 'release', command: 'npm run test:linearbits-sdk-api' },
   { id: 'animations-test', tier: 'release', command: 'npm run test:animations' },
   { id: 'packages-test', tier: 'release', command: 'npm run test:packages' },
-  {
-    id: 'shared-lint',
+  ...['shared', 'realtime', 'sdk'].map((pkg) => ({
+    id: `${pkg}-lint`,
     tier: 'release',
-    command:
-      'LINEARBITS_RELEASE_ROOT="$PWD" && cd packages/shared && "$LINEARBITS_RELEASE_ROOT/node_modules/.bin/eslint" --config "$LINEARBITS_RELEASE_ROOT/packages/eslint.base.mjs" src --max-warnings=0',
-  },
-  {
-    id: 'realtime-lint',
-    tier: 'release',
-    command:
-      'LINEARBITS_RELEASE_ROOT="$PWD" && cd packages/realtime && "$LINEARBITS_RELEASE_ROOT/node_modules/.bin/eslint" --config "$LINEARBITS_RELEASE_ROOT/packages/eslint.base.mjs" src --max-warnings=0',
-  },
-  {
-    id: 'sdk-lint',
-    tier: 'release',
-    command:
-      'LINEARBITS_RELEASE_ROOT="$PWD" && cd packages/sdk && "$LINEARBITS_RELEASE_ROOT/node_modules/.bin/eslint" --config "$LINEARBITS_RELEASE_ROOT/packages/eslint.base.mjs" src --max-warnings=0',
-  },
+    command: `LINEARBITS_RELEASE_ROOT="$PWD" && cd packages/${pkg} && "$LINEARBITS_RELEASE_ROOT/node_modules/.bin/eslint" --config "$LINEARBITS_RELEASE_ROOT/packages/eslint.base.mjs" src --max-warnings=0`,
+  })),
   {
     id: 'edge-workers-test',
     tier: 'release',

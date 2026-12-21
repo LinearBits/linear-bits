@@ -57,7 +57,8 @@ RESUME_PARSER_HUB_DIR := ml
 RESUME_PARSER_BACKEND_DIR := $(RESUME_PARSER_HUB_DIR)/services/resume
 PAD_ML_ROOT := ml
 PAD_ML_PORT := 8092
-BACKEND_MODULES := . realtime shared $(if $(ERP_BACKEND_PRESENT),../../linear-erp/backend,) ../extensions/study-journal/backend $(if $(JOBS_BACKEND_PRESENT),../../linear-job/backend,)
+IN_REPO_BACKEND_MODULES := $(shell awk '/^[[:space:]]+\.\//{sub(/^[[:space:]]+\.\//,""); if($$0=="backend") print "."; else if($$0 ~ /^backend\//) {sub(/^backend\//,""); print} else print "../"$$0}' go.work)
+BACKEND_MODULES := $(IN_REPO_BACKEND_MODULES) $(if $(ERP_BACKEND_PRESENT),../../linear-erp/backend,) $(if $(JOBS_BACKEND_PRESENT),../../linear-job/backend,)
 # Extra arguments for the gate runner behind `make check`, e.g.
 # GATE_ARGS=--list or GATE_ARGS='--from typecheck-all'. Taken from the command
 # line only, so an inherited environment variable cannot shrink the gate.
