@@ -137,6 +137,16 @@ past `MIGRATIONS_APPROVED_THROUGH`.
       each existing database, `PLATFORM_ADMIN_EMAIL` matches one verified active
       owner and `scripts/release/check-platform-owner-preflight.sh`
       passes with the target's `DATABASE_PUBLIC_URL`, without exposing identities.
+- [ ] `APP_ENCRYPTION_KEY` is set on every service that runs the ERP: 64 hex characters,
+      and the same value its stored fields were encrypted with. Without it the ERP fails
+      to boot, and that now [stops the whole server](DEPLOYMENT.md#embedded-erp-on-the-pad-api).
+- [ ] Before the first release that includes migration `20261221024308` reaches an existing database,
+      `scripts/release/check-hardening-rows.sh` passes with `DATABASE_URL` set to the
+      target's `DATABASE_PUBLIC_URL`. It is read-only and prints counts, not contents. One
+      row that breaks a new rule stops the migration, so fix it first.
+- [ ] That release is planned outside shop hours. `20261221030100` blocks saving to sales,
+      stock, purchasing, customer and employee tables while it builds indexes; reading
+      still works.
 - [ ] The production app is deployed with `make ship-image` (the Release image workflow's
       image for this commit, by digest), or with `make ship-prod`
       (`../linear-private/linear-bits/scripts/ship.sh app --env production`) until the
@@ -192,6 +202,9 @@ signup can return 403 before the Free entitlement check, and mail may be sent.
 - [ ] If the backend failed to start with `pending migrations are not
       approved`, nothing was applied and the old release is still serving:
       take the restore point, then redeploy through a script.
+- [ ] The server is live before anything that calls it. `linearbits-app` ships the server
+      and the web app together; if you host the web app separately, deploy it second. Publish the Job
+      Companion extension last, after `/readyz` reports the new release.
 - [ ] Every service reached `SUCCESS` — a `SKIPPED` deployment never launched a
       container.
 - [ ] `curl -s https://linearbits.com/readyz` reports the new release.
