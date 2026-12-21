@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_RESUME } from '@/lib/resume/experienceQuestions';
 import {
@@ -46,9 +46,9 @@ vi.mock('../StudioSessionProvider', () => ({
 import {
   computeResumeJdMatch,
   InterviewResumePanelBody,
-  resetCandidateResumesForTests,
   toConsoleResumeMapping,
 } from './ResumeAnalysisPanel';
+import { resetCandidateResumesForTests } from './candidateResumeStore';
 
 describe('ResumeAnalysisPanel', () => {
   beforeEach(() => {
@@ -96,6 +96,27 @@ describe('ResumeAnalysisPanel', () => {
     // Pin brief to IdeaBoard
     fireEvent.click(screen.getByText('Pin brief'));
     expect(mockAddToIdeaBoard).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains a term on the résumé and banks a question about it', () => {
+    const { container } = render(<InterviewResumePanelBody />);
+    fireEvent.click(screen.getByText('Sample'));
+    fireEvent.click(container.querySelector('[data-entity-key="Kafka"]') as HTMLElement);
+
+    const card = within(screen.getByRole('dialog', { name: 'About Kafka' }));
+    expect(card.getByText('Questions to ask')).toBeTruthy();
+    fireEvent.click(card.getAllByRole('button', { name: /^Add question/ })[0] as HTMLElement);
+    expect(mockPatch).toHaveBeenCalledWith(
+      {
+        questions: [
+          expect.objectContaining({
+            text: expect.stringContaining('Kafka'),
+            category: 'technical',
+          }),
+        ],
+      },
+      0,
+    );
   });
 
   it("never writes the candidate's résumé or JD into the host's own Resume Studio state", () => {

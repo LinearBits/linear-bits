@@ -29,7 +29,6 @@ export interface ResumeStudioPersistedState {
   targetRole: string;
   targetCompany: string;
   jobDescription: string;
-  selectedParser: string;
   engineUsed: string;
   diagnostics?: Record<string, unknown> | undefined;
   rawText: string;
@@ -51,7 +50,6 @@ function createDefaultResumeStudioState(): ResumeStudioPersistedState {
     targetRole: DEFAULT_ROLE,
     targetCompany: DEFAULT_COMPANY,
     jobDescription: DEFAULT_JD,
-    selectedParser: 'unified-v1',
     engineUsed: 'unified-v1',
     diagnostics: undefined,
     rawText: '',

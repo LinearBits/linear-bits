@@ -13,16 +13,7 @@ func (c *Client) TranslateResume(ctx context.Context, mapping json.RawMessage, l
 	if !c.Enabled() {
 		return nil, errNotConfigured()
 	}
-	// Only the content goes out, shaped exactly as the reply must be: the
-	// template, design and flags such as experience[].current are not the
-	// model's to echo (an echo fails the schema check), and the caller merges
-	// them back. Sections the résumé leaves out go as empty lists, so a model
-	// that answers without the schema still returns every required key.
-	var value any
-	if err := json.Unmarshal(mapping, &value); err != nil {
-		return nil, fmt.Errorf("resume mapping is not JSON: %w", err)
-	}
-	content, err := json.Marshal(projectToSchema(value, resumeMappingSchema))
+	content, err := ResumeContent(mapping)
 	if err != nil {
 		return nil, err
 	}
@@ -31,6 +22,20 @@ func (c *Client) TranslateResume(ctx context.Context, mapping json.RawMessage, l
 Mapping:
 %s`, language, language, string(content))
 	return c.completeJSONBudget(ctx, prompt, "resume_translate", resumeMappingSchema, translateMaxTokens)
+}
+
+// ResumeContent is the part of a stored résumé a prompt needs: what the page
+// says, shaped exactly as ResumeMappingSchema wants a reply. The template,
+// design, glossary and flags such as experience[].current cost tokens and are
+// not the model's to echo (an echo fails the schema check); callers merge them
+// back. Sections the résumé leaves out become empty lists, so a model that
+// answers without the schema still returns every required key.
+func ResumeContent(mapping json.RawMessage) (json.RawMessage, error) {
+	var value any
+	if err := json.Unmarshal(mapping, &value); err != nil {
+		return nil, fmt.Errorf("resume mapping is not JSON: %w", err)
+	}
+	return json.Marshal(projectToSchema(value, resumeMappingSchema))
 }
 
 // translateMaxTokens fits a long résumé restated in a language that takes more

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -21,13 +21,12 @@ import { RADIUS_CTRL, RADIUS_SHELL } from '@/components/shared/nodeui';
 import { generateClientExperienceQuestions, SAMPLE_RESUME } from '@/lib/resume/experienceQuestions';
 import { uploadAndParseResume } from '@/surfaces/career/resume/lib/resumeApi';
 import { calculateClientAtsScore } from '@/lib/resume/resumeGrade';
-import {
-  useResumeStudioState,
-  type ResumeStudioPersistedState,
-} from '@/surfaces/career/resume/lib/resumeStore';
+import { useResumeStudioState } from '@/surfaces/career/resume/lib/resumeStore';
 import type { ResumeMapping as StudioResumeMapping } from '@/lib/resume/types';
 import type { InterviewQuestion } from '@/platform/api/interviewApi';
 import { StudioEmpty, StudioSection } from '@/shell/studioPrimitives';
+import { CandidateResumeSection } from './CandidateResumeSection';
+import { useCandidateResume } from './candidateResumeStore';
 import { useStudioSessionActions, useStudioSessionData } from '../StudioSessionProvider';
 import { hostPanel } from '../hostPanel';
 import { newId } from '../interviewDomain';
@@ -39,44 +38,6 @@ import type {
   InsightItem,
   ResumeMapping,
 } from '../analysis/types';
-
-/**
- * The candidate résumé and JD analysed in one interview. The account's Resume
- * Studio state is the host's own résumé, so writing a candidate's upload there
- * replaced it (and seeded "Mock from résumé" with the candidate). Kept in memory
- * per session instead: nothing about the candidate outlives the tab.
- */
-type CandidateResume = Partial<
-  Pick<ResumeStudioPersistedState, 'resume' | 'atsScore' | 'questions' | 'targetRole'>
-> & { jobDescription?: string };
-const candidateResumes = new Map<string, CandidateResume>();
-const candidateListeners = new Set<() => void>();
-const subscribeCandidateResumes = (l: () => void) => {
-  candidateListeners.add(l);
-  return () => {
-    candidateListeners.delete(l);
-  };
-};
-
-function useCandidateResume(key: string): [CandidateResume | null, (p: CandidateResume) => void] {
-  const value = useSyncExternalStore(
-    subscribeCandidateResumes,
-    () => candidateResumes.get(key) ?? null,
-    () => null,
-  );
-  const update = useCallback(
-    (partial: CandidateResume) => {
-      candidateResumes.set(key, { ...candidateResumes.get(key), ...partial });
-      candidateListeners.forEach((l) => l());
-    },
-    [key],
-  );
-  return [value, update];
-}
-
-export function resetCandidateResumesForTests(): void {
-  candidateResumes.clear();
-}
 
 const EMPTY_MAPPING: ResumeMapping = {
   contact: { name: '', email: '', phone: '', location: '', links: [] },
@@ -359,19 +320,29 @@ function JobDescriptionInsightsContent() {
       targetRole: jobTitle || studioState.targetRole,
       jobDescription: trimmedJd,
     });
-    updateCandidate({ resume: SAMPLE_RESUME, atsScore: sampleScore, questions: sampleQuestions });
+    updateCandidate({
+      resume: SAMPLE_RESUME,
+      reading: undefined,
+      atsScore: sampleScore,
+      questions: sampleQuestions,
+    });
   };
 
   const handleFileUpload = async (file: File) => {
     setUploading(true);
     setUploadError(null);
     try {
-      const res = await uploadAndParseResume(file, studioState.selectedParser || 'unified-v1');
+      const res = await uploadAndParseResume(file);
       const generated = generateClientExperienceQuestions(res.resume, {
         targetRole: jobTitle || studioState.targetRole,
         jobDescription: trimmedJd,
       });
-      updateCandidate({ resume: res.resume, atsScore: res.atsScore, questions: generated });
+      updateCandidate({
+        resume: res.resume,
+        reading: { mapping: res.mapping, unplaced: res.unplaced ?? [] },
+        atsScore: res.atsScore,
+        questions: generated,
+      });
     } catch (err: unknown) {
       setUploadError(err instanceof Error ? err.message : 'Failed to parse resume file');
     } finally {
@@ -480,17 +451,21 @@ function JobDescriptionInsightsContent() {
             </div>
           </div>
         )}
-        {activeResume && activeResume.skills?.length > 0 && (
-          <p className={cn('text-muted-foreground truncate', chromeText.xs)}>
-            Skills: {activeResume.skills.slice(0, 6).join(', ')}
-          </p>
-        )}
         {uploadError && (
           <p role="alert" className={cn('text-bad', chromeText.xs)}>
             {uploadError}
           </p>
         )}
       </div>
+
+      {activeResume ? (
+        <CandidateResumeSection
+          resume={candidate?.reading?.mapping ?? consoleMapping}
+          unplaced={candidate?.reading?.unplaced}
+          onAddQuestion={(text) => addQuestions([{ text, category: 'technical' }])}
+          isAdded={(text) => questions.some((q) => q.text === text)}
+        />
+      ) : null}
 
       <div className="flex flex-col gap-1.5">
         <label className="flex flex-col gap-1">

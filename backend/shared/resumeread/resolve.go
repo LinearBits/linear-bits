@@ -362,6 +362,10 @@ func foldWords(value string) string {
 	return b.String()
 }
 
+// Mentions reports whether text names term as whole words, whatever the case
+// or punctuation around it.
+func Mentions(text, term string) bool { return containsWords(foldWords(text), foldWords(term)) }
+
 func containsWords(folded, words string) bool {
 	return words != "" && strings.Contains(" "+folded+" ", " "+words+" ")
 }

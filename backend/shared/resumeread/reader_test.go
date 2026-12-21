@@ -136,6 +136,22 @@ func TestReadReportsWhatItCouldNotUse(t *testing.T) {
 	}
 }
 
+func TestUsableRejectsDatesInPlaceOfAnEmployerOrRole(t *testing.T) {
+	for _, broken := range []Resume{
+		{Summary: "Developer", Experience: []Experience{{Role: "Engineer", Company: "2026-06 - Present"}}},
+		{Experience: []Experience{{Role: "Jan 2019 – Apr 2025", Company: "Example"}}},
+		{Experience: []Experience{{Role: "08/2018 to present", Company: "Example"}}},
+		{Skills: []Skill{{}}, Experience: []Experience{{}}, Education: []Education{{}}},
+	} {
+		if broken.Usable() {
+			t.Errorf("accepted broken reading: %+v", broken)
+		}
+	}
+	if !(Resume{Experience: []Experience{{Role: "Engineer", Company: "Example", Start: "2026-06", End: "Present"}}}).Usable() {
+		t.Error("rejected a role with dates in their own fields")
+	}
+}
+
 func TestResolveToleratesLooseReferencesAndDropsWrongOnes(t *testing.T) {
 	src := newSource("One line here\n- Second item that\nwraps\nThird line")
 	r := &resolver{src: src, used: make([]bool, len(src.lines))}
@@ -168,6 +184,20 @@ func TestGlossaryKeepsOnlyTermsOnTheResume(t *testing.T) {
 	}
 	if n := len([]rune(got[1].What)); n > maxMeaningRunes {
 		t.Fatalf("meaning is %d runes", n)
+	}
+}
+
+func TestMentionsMatchesWholeWords(t *testing.T) {
+	for _, test := range []struct {
+		text, term string
+		want       bool
+	}{
+		{"Wrote C++ and Go.", "c++", true}, {"Google Cloud", "Go", false}, {"CAM-ICU score", "cam icu", true},
+		{"JavaScript", "Java", false}, {"anything", " ", false},
+	} {
+		if got := Mentions(test.text, test.term); got != test.want {
+			t.Errorf("Mentions(%q, %q)=%v", test.text, test.term, got)
+		}
 	}
 }
 

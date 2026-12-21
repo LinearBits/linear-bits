@@ -202,6 +202,16 @@ export interface ResumeSourceStyle {
   pageNumbers?: boolean | undefined;
 }
 
+/**
+ * Something on the résumé a general reader would not know: what it is, and what
+ * to ask someone who says they used it. Written once, when the file is read.
+ */
+export interface ResumeTerm {
+  term: string;
+  what: string;
+  ask: string[];
+}
+
 export interface ResumeMapping {
   contact: ResumeContact;
   summary: string;
@@ -214,6 +224,7 @@ export interface ResumeMapping {
   awards?: string[];
   publications?: string[];
   languages?: string[];
+  glossary?: ResumeTerm[] | undefined;
   /** Which visual template renders this résumé (presentation only). */
   templateId?: string | undefined;
   /** Extensible visual metadata consumed by both the live canvas and exports. */
@@ -229,6 +240,8 @@ interface ParseDiagnostics {
   missingFields: string[];
   warnings: string[];
   metrics: Record<string, number>;
+  /** Lines of the file that no section holds. */
+  unplaced?: string[];
 }
 
 /** How the uploaded bytes became text. */
