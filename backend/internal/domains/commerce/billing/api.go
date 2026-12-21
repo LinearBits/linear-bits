@@ -128,12 +128,19 @@ func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config) *
 
 func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
 
+// ErrBillingDisabled signals that the billing release flag is off.
+var ErrBillingDisabled = errors.New("billing checkout temporarily unavailable")
+
+func (h *Handler) checkoutEnabled(ctx context.Context) bool {
+	return featureflags.Enabled(ctx, h.flags, featureflags.Billing)
+}
+
 func (h *Handler) requireCheckoutEnabled(w http.ResponseWriter, r *http.Request) bool {
-	if featureflags.Enabled(r.Context(), h.flags, featureflags.Billing) {
+	if h.checkoutEnabled(r.Context()) {
 		return true
 	}
 	w.Header().Set("Retry-After", "60")
-	httputil.WriteErr(w, http.StatusServiceUnavailable, "billing checkout temporarily unavailable")
+	httputil.WriteErr(w, http.StatusServiceUnavailable, ErrBillingDisabled.Error())
 	return false
 }
 
@@ -314,6 +321,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var body struct {
 		Kind              string                  `json:"kind"`
 		ID                string                  `json:"id"`
@@ -476,6 +484,7 @@ func (h *Handler) handlePortal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var body struct {
 		ReturnURL string `json:"return_url"`
 	}

@@ -98,19 +98,23 @@ func (c *CompanyPlans) grantPeriodCredits(ctx context.Context, company *CompanyA
 	}
 }
 
-// takeBackPeriodCredits reverses grantPeriodCredits for everyone seated, for a
-// period whose money went back.
+// takeBackPeriodCredits reverses grantPeriodCredits for everyone seated at the
+// moment the refund/dispute commits, so an unseat racing the background job
+// cannot skip clawback.
 func (c *CompanyPlans) takeBackPeriodCredits(ctx context.Context, company *CompanyAccount, reason string) {
 	if company.CurrentPeriodEnd == nil {
 		return
 	}
 	periodEnd := *company.CurrentPeriodEnd
+	ids, err := c.store.SeatedProfileIDs(context.WithoutCancel(ctx), company.ID)
+	if err != nil {
+		slog.Warn("billing: company credits not taken back", "company", company.ID, "error", err)
+		return
+	}
+	if len(ids) == 0 {
+		return
+	}
 	c.inBackground(ctx, "billing.company_credits_back", func(ctx context.Context) {
-		ids, err := c.store.SeatedProfileIDs(ctx, company.ID)
-		if err != nil {
-			slog.Warn("billing: company credits not taken back", "company", company.ID, "error", err)
-			return
-		}
 		for _, id := range ids {
 			if err := c.billing.reverseBillingCycleMeters(ctx, id, periodEnd, reason); err != nil {
 				slog.Warn("billing: company member credits not taken back", "company", company.ID, "profile", id, "error", err)

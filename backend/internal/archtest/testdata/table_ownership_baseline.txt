@@ -207,6 +207,7 @@ domains/identity/profile	kernel.tenants
 domains/identity/profile	kernel.users
 domains/identity/profile	people.employee_certifications
 domains/identity/profile	people.employees
+domains/identity/profile	public.ai_account_reservations
 domains/identity/profile	public.ai_account_spend_days
 domains/identity/profile	public.auth_identities
 domains/identity/profile	public.auth_native_exchange_codes

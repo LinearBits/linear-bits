@@ -1,9 +1,13 @@
 package privacy
 
 import (
+	"context"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func extensionPlan(t *testing.T, module string) Plan {
@@ -147,5 +151,39 @@ func TestRegistryReadsAreRaceFree(t *testing.T) {
 	wg.Wait()
 	if got := len(registry.Plans()); got != 8 {
 		t.Fatalf("plans = %d, want 8", got)
+	}
+}
+
+type recordingQuerier struct {
+	stmts []string
+}
+
+func (q *recordingQuerier) Exec(_ context.Context, sql string, _ ...any) (pgconn.CommandTag, error) {
+	q.stmts = append(q.stmts, sql)
+	return pgconn.CommandTag{}, nil
+}
+
+func (q *recordingQuerier) QueryRow(context.Context, string, ...any) pgx.Row {
+	return nil
+}
+
+func TestEraseBeforeProfileScrubRunsOnlyMarkedRules(t *testing.T) {
+	t.Parallel()
+	registry := NewRegistry()
+	if err := registry.Register(Plan{
+		Owner: "billing",
+		ErasureRules: []ErasureRule{
+			{Table: "billing.company_invitations", Column: "email", Action: ErasureDelete, BeforeProfileScrub: true},
+			{Table: "billing.grants", Column: "profile_id", Action: ErasureDelete},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	q := &recordingQuerier{}
+	if err := registry.EraseBeforeProfileScrub(t.Context(), q, "p1"); err != nil {
+		t.Fatal(err)
+	}
+	if len(q.stmts) != 1 || !strings.Contains(q.stmts[0], "billing.company_invitations") {
+		t.Fatalf("EraseBeforeProfileScrub stmts = %v, want only billing.company_invitations", q.stmts)
 	}
 }

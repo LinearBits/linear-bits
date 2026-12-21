@@ -223,8 +223,12 @@ func checkoutSessionPaid(sess *stripe.CheckoutSession) bool {
 // success; otherwise the HTTP status to answer with and, for server faults, the
 // underlying error.
 func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, error) {
+	var prefetchedCharge *stripe.Charge
 	if h.company != nil {
-		if handled, code, err := h.company.applyWebhookEvent(r, event); handled {
+		var handled bool
+		var code int
+		var err error
+		if handled, prefetchedCharge, code, err = h.company.applyWebhookEvent(r, event); handled {
 			return code, err
 		}
 	}
@@ -422,8 +426,11 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 			return 0, nil
 		}
 		// Dispute payloads often nest a thin charge (id only). Expand via Get
-		// so PaymentIntent / customer are present for grant revocation.
-		if h.secret != "" {
+		// so PaymentIntent / customer are present for grant revocation; reuse
+		// the charge already fetched while routing company disputes.
+		if prefetchedCharge != nil && prefetchedCharge.ID == dispute.Charge.ID {
+			dispute.Charge = prefetchedCharge
+		} else if h.secret != "" {
 			fetched, err := h.stripe.refreshCharge(r.Context(), dispute.Charge.ID)
 			if err != nil {
 				if !chargeHasRevokeHints(dispute.Charge) {

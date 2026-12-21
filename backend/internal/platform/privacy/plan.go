@@ -58,6 +58,11 @@ type ErasureRule struct {
 	// Optional marks a table that may not exist in this database, so its
 	// statement is skipped rather than aborting the erasure transaction.
 	Optional bool
+	// BeforeProfileScrub marks rules (such as email-matched invitation deletes)
+	// that must execute while public.profiles still holds its pre-erasure identity
+	// columns. EraseBeforeProfileScrub runs them ahead of the profiles UPDATE;
+	// Erase also runs them idempotently for callers without a separate pre-pass.
+	BeforeProfileScrub bool
 }
 
 // Statement renders the SQL this rule runs, or "" when it runs nothing.

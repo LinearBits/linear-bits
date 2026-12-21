@@ -48,6 +48,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 	if s.refuseIfImpersonating(w, r) {
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
 	var body struct {
 		Email       string `json:"email"`
 		Username    string `json:"username"`
@@ -62,9 +63,12 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !body.AcceptTerms {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]any{
-			"error":  "accept the Terms of Service and Privacy Policy to create an account",
-			"reason": "terms_required",
+		httputil.WriteJSON(w, http.StatusBadRequest, struct {
+			Error  string `json:"error"`
+			Reason string `json:"reason"`
+		}{
+			Error:  "accept the Terms of Service and Privacy Policy to create an account",
+			Reason: "terms_required",
 		})
 		return
 	}
@@ -91,17 +95,18 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusTooManyRequests, "rate limit exceeded")
 		return
 	}
-	// The platform admin address is claimed by boot (BootstrapPlatformAdmin),
-	// which promotes whatever row already holds it. Registering it first would
-	// be promoted on the next boot that has PLATFORM_ADMIN_PASSWORD set.
-	if IsSeededTestEmail(email) || isPlatformAdminEmail(email) {
-		telemetry.Event(r.Context(), "auth.signup", "outcome", "conflict", "method", "password")
-		httputil.WriteErr(w, http.StatusConflict, "could not create account with those details")
-		return
-	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not hash password")
+		return
+	}
+	// The platform admin address is claimed by boot (BootstrapPlatformAdmin),
+	// which promotes whatever row already holds it. Registering it first would
+	// be promoted on the next boot that has PLATFORM_ADMIN_PASSWORD set.
+	// Checked AFTER bcrypt so timing does not distinguish reserved emails.
+	if IsSeededTestEmail(email) || isPlatformAdminEmail(email) {
+		telemetry.Event(r.Context(), "auth.signup", "outcome", "conflict", "method", "password")
+		httputil.WriteErr(w, http.StatusConflict, "could not create account with those details")
 		return
 	}
 	// The name is stored, shown on public pages and put in the welcome mail,
@@ -223,6 +228,7 @@ func (s *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if s.refuseIfImpersonating(w, r) {
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var body struct {
 		Identifier string `json:"identifier"`
 		Email      string `json:"email"`

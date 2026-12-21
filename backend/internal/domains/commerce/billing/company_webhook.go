@@ -38,25 +38,27 @@ type companyEventObject struct {
 }
 
 // applyWebhookEvent takes the events that belong to a company plan. handled is
-// false for everyone else's, which the individual billing path then applies.
-func (c *CompanyPlans) applyWebhookEvent(r *http.Request, event stripe.Event) (handled bool, code int, err error) {
+// false for everyone else's, which the individual billing path then applies;
+// fetchedCharge returns any charge already refreshed from Stripe so the
+// individual dispute path does not fetch it twice.
+func (c *CompanyPlans) applyWebhookEvent(r *http.Request, event stripe.Event) (handled bool, fetchedCharge *stripe.Charge, code int, err error) {
 	switch event.Type {
 	case "checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed",
 		"customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted",
 		"customer.subscription.trial_will_end", "invoice.payment_failed", "charge.refunded", "charge.dispute.created":
 	default:
-		return false, 0, nil
+		return false, nil, 0, nil
 	}
 	var object companyEventObject
 	if event.Data == nil || json.Unmarshal(event.Data.Raw, &object) != nil {
-		return false, 0, nil
+		return false, nil, 0, nil
 	}
 	ctx := r.Context()
 	var charge *stripe.Charge
 	if event.Type == "charge.dispute.created" && object.Charge != nil && object.Charge.ID != "" && c.billing.secret != "" {
 		// A dispute names only its charge; the charge names the customer.
 		if charge, err = c.billing.stripe.refreshCharge(ctx, object.Charge.ID); err != nil {
-			return true, http.StatusBadGateway, err
+			return true, nil, http.StatusBadGateway, err
 		}
 		if charge.Customer != nil {
 			object.Customer = &stripeRef{ID: charge.Customer.ID}
@@ -64,23 +66,23 @@ func (c *CompanyPlans) applyWebhookEvent(r *http.Request, event stripe.Event) (h
 	}
 	company, err := c.companyForEvent(ctx, object)
 	if err != nil {
-		return true, http.StatusInternalServerError, err
+		return true, charge, http.StatusInternalServerError, err
 	}
 	if company == nil {
 		if object.Metadata[companyMetaKind] != companyKind {
-			return false, 0, nil
+			return false, charge, 0, nil
 		}
 		slog.Error("billing: stripe event for an unknown company", "event", event.ID, "type", event.Type, "object", object.ID)
 		c.billing.alert(ctx, "billing.company_unknown."+object.Metadata[companyMetaID], "critical",
 			"Stripe has a plan for a company that does not exist",
 			fmt.Sprintf("Event %s (%s) names company %s, which is not on record. Check the subscription in Stripe and refund it if nobody can use it.",
 				event.ID, event.Type, object.Metadata[companyMetaID]))
-		return true, 0, nil
+		return true, charge, 0, nil
 	}
 	if err := c.applyCompanyEvent(r, event, company, object, charge); err != nil {
-		return true, billingApplyStatus(err), err
+		return true, charge, billingApplyStatus(err), err
 	}
-	return true, 0, nil
+	return true, charge, 0, nil
 }
 
 func (c *CompanyPlans) companyForEvent(ctx context.Context, object companyEventObject) (*CompanyAccount, error) {
@@ -227,15 +229,19 @@ func (c *CompanyPlans) applyCompanyPaymentFailure(ctx context.Context, company *
 }
 
 // paidCurrentPeriod reports whether charge paid for the period the company is
-// in now, and when that period ends. Money back for an earlier period, or for
-// the top-up of a few extra seats, says nothing about everyone's access today.
-func (c *CompanyPlans) paidCurrentPeriod(r *http.Request, company *CompanyAccount, charge *stripe.Charge) (bool, *time.Time, error) {
+// in now, and when that period ends. For refunds, money back for a seat top-up
+// (subscription_update) says nothing about everyone's base access today; for
+// disputes, a contested seat-expansion invoice still triggers cancellation.
+func (c *CompanyPlans) paidCurrentPeriod(r *http.Request, company *CompanyAccount, charge *stripe.Charge, includeSeatUpdates bool) (bool, *time.Time, error) {
 	if company.StripeSubscriptionID == "" {
 		return false, nil, nil
 	}
 	subID, reason, err := c.billing.chargeSubscription(r.Context(), charge)
-	if err != nil || subID != company.StripeSubscriptionID || reason == stripe.InvoiceBillingReasonSubscriptionUpdate {
+	if err != nil || subID != company.StripeSubscriptionID {
 		return false, nil, err
+	}
+	if !includeSeatUpdates && reason == stripe.InvoiceBillingReasonSubscriptionUpdate {
+		return false, nil, nil
 	}
 	period, through, err := c.billing.chargeFundedCurrentPeriod(r, subID, charge)
 	return err == nil && period == refundedPeriodCurrent, through, err
@@ -244,7 +250,7 @@ func (c *CompanyPlans) paidCurrentPeriod(r *http.Request, company *CompanyAccoun
 // revokeCompanyCharge ends the period a fully refunded charge paid for.
 func (c *CompanyPlans) revokeCompanyCharge(r *http.Request, company *CompanyAccount, charge *stripe.Charge) error {
 	ctx, subID := r.Context(), company.StripeSubscriptionID
-	current, through, err := c.paidCurrentPeriod(r, company, charge)
+	current, through, err := c.paidCurrentPeriod(r, company, charge, false)
 	if err != nil {
 		return err
 	}
@@ -283,7 +289,7 @@ func (c *CompanyPlans) applyCompanyDispute(r *http.Request, company *CompanyAcco
 	if charge == nil {
 		return nil
 	}
-	current, _, err := c.paidCurrentPeriod(r, company, charge)
+	current, _, err := c.paidCurrentPeriod(r, company, charge, true)
 	if err != nil {
 		return err
 	}

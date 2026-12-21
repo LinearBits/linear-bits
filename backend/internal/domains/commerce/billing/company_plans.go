@@ -38,12 +38,13 @@ func (c *CompanyPlans) inBackground(ctx context.Context, name string, fn func(co
 	safe.GoWG(context.WithoutCancel(ctx), &c.background, name, fn)
 }
 
-// WaitNotifications blocks until every company mail started so far has been
-// handed over. Shutdown calls it: the manager was already told it is on its way.
+// WaitNotifications blocks until every company mail and background Stripe
+// checkout sweep started so far has finished.
 func (h *Handler) WaitNotifications() {
 	if h != nil && h.company != nil {
 		h.company.background.Wait()
 	}
+	detachedStripeSweeps.Wait()
 }
 
 const (
@@ -268,6 +269,9 @@ func (c *CompanyPlans) closeOpenCheckouts(ctx context.Context, customerID string
 	var open []string
 	for iter.Next() {
 		open = append(open, iter.CheckoutSession().ID)
+		if len(open) >= openPlanCheckoutScan {
+			break
+		}
 	}
 	if err := iter.Err(); err != nil {
 		return fmt.Errorf("list open company checkouts: %w", err)
@@ -304,6 +308,12 @@ func (c *CompanyPlans) Discard(ctx context.Context, company *CompanyAccount) err
 // and only count once that payment goes through; removed ones are credited to
 // the next invoice.
 func (c *CompanyPlans) ChangeSeats(ctx context.Context, companyID string, seats int) (*CompanyAccount, error) {
+	return c.ChangeSeatsChecked(ctx, companyID, seats, true)
+}
+
+// ChangeSeatsChecked enforces chargeAllowed inside UpdateBilling while holding
+// FOR UPDATE so a concurrent seat reduction cannot bypass a billing freeze.
+func (c *CompanyPlans) ChangeSeatsChecked(ctx context.Context, companyID string, seats int, chargeAllowed bool) (*CompanyAccount, error) {
 	if seats < 1 || seats > companyMaxSeats {
 		return nil, ErrCompanySeatCount
 	}
@@ -325,6 +335,9 @@ func (c *CompanyPlans) ChangeSeats(ctx context.Context, companyID string, seats 
 		billed := min(seats, current.PriceCapSeats)
 		if billed == current.Seats {
 			return nil, nil
+		}
+		if billed > current.Seats && !chargeAllowed {
+			return nil, ErrBillingDisabled
 		}
 		if billed < fewest(current) {
 			return nil, ErrCompanySeatCount

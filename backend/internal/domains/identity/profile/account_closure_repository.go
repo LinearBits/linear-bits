@@ -82,14 +82,21 @@ func (r *Repository) AnonymizeProfile(ctx context.Context, profileID string) (bo
 		return false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	var exists int
-	if err := tx.QueryRow(ctx, `select 1 from public.profiles where id = $1 for update`, uid).Scan(&exists); err != nil {
+	var isAnon bool
+	var accountStatus string
+	if err := tx.QueryRow(ctx, `select is_anonymous, account_status from public.profiles where id = $1 for update`, uid).Scan(&isAnon, &accountStatus); err != nil {
 		if database.IsNoRows(err) {
 			return false, nil
 		}
 		return false, err
 	}
+	if isAnon && accountStatus == "suspended" {
+		return false, nil
+	}
 	if err := EraseUnclaimedCompInvitations(ctx, tx, uid); err != nil {
+		return false, err
+	}
+	if err := r.plan.EraseBeforeProfileScrub(ctx, tx, uid); err != nil {
 		return false, err
 	}
 	if _, err := tx.Exec(ctx, `
@@ -98,6 +105,11 @@ set email = null, username = null, display_name = 'Deleted user', password_hash 
     openai_api_key_enc = null, session_token = null, settings = '{}'::jsonb,
     is_admin = false, admin_role = null, admin_modules = '{}'::jsonb, is_anonymous = true,
     email_verified_at = null, stripe_customer_id = null, stripe_subscription_id = null,
+    plan_id = 'free', subscription_status = 'none', current_period_end = null,
+    billing_price_book = 'standard', billing_interval = null,
+    subscription_cancel_at_period_end = false, subscription_cancel_at = null,
+    access_revoked_through = null, company_access_until = null,
+    terms_version = null, terms_accepted_at = null,
     avatar_seed = md5(random()::text), personal_tenant_id = kernel.system_tenant_id(),
     account_status = 'suspended', suspended_at = now(),
     suspension_reason = 'Self-service GDPR erasure', suspended_by_profile_id = null,
