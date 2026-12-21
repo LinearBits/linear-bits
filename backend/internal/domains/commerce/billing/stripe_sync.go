@@ -360,10 +360,18 @@ func (h *Handler) applySubscriptionSnapshot(r *http.Request, profileID string, s
 	}
 	// Only mint a full cycle of allowances when the subscription is actually
 	// active or trialing (never for past_due/unpaid renewals whose DB access is
-	// capped to the dunning window).
+	// capped to the dunning window), and never for a period already refunded.
 	if status == "active" || status == "trialing" {
-		if err := h.grantBillingCycleMeters(r, profileID, planID, status, periodEnd); err != nil {
-			return err
+		revoked := false
+		if periodEnd != nil {
+			if live, err := h.repo.GetByProfileID(r.Context(), profileID); err == nil && live != nil && live.AccessRevokedThrough != nil && !periodEnd.After(*live.AccessRevokedThrough) {
+				revoked = true
+			}
+		}
+		if !revoked {
+			if err := h.grantBillingCycleMeters(r, profileID, planID, status, periodEnd); err != nil {
+				return err
+			}
 		}
 	}
 	// job_applies credits moved to linear-pad-jobs — do not grant on pad meters.

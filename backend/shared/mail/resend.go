@@ -62,6 +62,9 @@ var sharedResendHTTPClient = func() *http.Client {
 	return &http.Client{
 		Timeout:   resendSendTimeout,
 		Transport: tr,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
 	}
 }()
 

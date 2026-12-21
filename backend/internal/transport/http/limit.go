@@ -184,6 +184,19 @@ func (l *ipRateLimiter) removeLocked(entry *ipLimiterEntry) {
 	delete(l.entries, entry.key)
 }
 
+// Stop cancels any pending idle-sweep timer for clean teardown.
+func (l *ipRateLimiter) Stop() {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	if l.sweepTimer != nil {
+		l.sweepTimer.Stop()
+		l.sweepTimer = nil
+	}
+	l.mu.Unlock()
+}
+
 // clientIP keys the limiter. Behind Railway's edge every request arrives from
 // the same RemoteAddr, so without the trusted-proxy header the whole internet
 // shares one bucket. IPv6 callers are keyed by their /64 (clientip.LimitKey).

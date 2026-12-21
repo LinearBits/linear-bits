@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -195,12 +196,17 @@ func (c *Client) completeWithToolsOpenAI(
 			return result, nil
 		}
 
+		const maxToolCallsPerRound = 8
+		calls := msg.ToolCalls
+		if len(calls) > maxToolCallsPerRound {
+			calls = calls[:maxToolCallsPerRound]
+		}
 		messages = append(messages, openAIMessage{
 			Role:      "assistant",
 			Content:   msg.Content,
-			ToolCalls: msg.ToolCalls,
+			ToolCalls: calls,
 		})
-		for _, tc := range msg.ToolCalls {
+		for _, tc := range calls {
 			args := json.RawMessage(strings.TrimSpace(tc.Function.Arguments))
 			if len(args) == 0 || !json.Valid(args) {
 				args = json.RawMessage(`{}`)
@@ -338,7 +344,21 @@ func (c *Client) completeWithToolsAnthropic(
 			return result, nil
 		}
 
-		messages = append(messages, anthropicMessage{Role: "assistant", Content: out.Content})
+		const maxToolCallsPerRound = 8
+		echoed := out.Content
+		if len(toolUses) > maxToolCallsPerRound {
+			toolUses = toolUses[:maxToolCallsPerRound]
+			// Every echoed tool_use needs a tool_result, or the API refuses the turn.
+			kept := 0
+			echoed = slices.DeleteFunc(slices.Clone(out.Content), func(b anthropicBlock) bool {
+				if b.Type != "tool_use" {
+					return false
+				}
+				kept++
+				return kept > maxToolCallsPerRound
+			})
+		}
+		messages = append(messages, anthropicMessage{Role: "assistant", Content: echoed})
 		toolResults := make([]anthropicBlock, 0, len(toolUses))
 		for _, tu := range toolUses {
 			args := tu.Input

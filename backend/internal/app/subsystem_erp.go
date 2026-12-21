@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -135,8 +136,8 @@ func openERPSubsystem(
 		AppURL:             appURL,
 	})
 	if err != nil {
-		if !requested {
-			slog.Error("erp subsystem failed to boot from the detected ERP schema; serving Pad without ERP (set ERP_ENABLED=true to make this fatal)", "error", err)
+		if errors.Is(err, erp.ErrNotCompiled) && !requested {
+			slog.Info("erp subsystem not compiled in this build; serving Pad without ERP")
 			return nil, false, nil
 		}
 		return nil, true, err

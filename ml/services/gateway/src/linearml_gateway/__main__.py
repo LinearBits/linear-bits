@@ -15,6 +15,9 @@ def main() -> None:
         host=host,
         port=port,
         log_level=log_level,
+        limit_concurrency=int(os.environ.get("GATEWAY_LIMIT_CONCURRENCY", "128")),
+        timeout_keep_alive=int(os.environ.get("GATEWAY_TIMEOUT_KEEP_ALIVE", "15")),
+        timeout_graceful_shutdown=int(os.environ.get("GATEWAY_GRACEFUL_SHUTDOWN_SECONDS", "20")),
     )
 
 

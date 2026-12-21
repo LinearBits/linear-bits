@@ -19,6 +19,7 @@ import (
 func (h *Handler) handlePreviewComp(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
 	if r.Method == http.MethodPost {
+		r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 		var body struct {
 			Token string `json:"token"`
 		}
@@ -75,6 +76,7 @@ func (h *Handler) handleRedeemComp(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusUnauthorized, "sign in required")
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var body struct {
 		Token string `json:"token"`
 	}

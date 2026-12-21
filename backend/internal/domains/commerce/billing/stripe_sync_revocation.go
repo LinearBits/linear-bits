@@ -322,6 +322,7 @@ func (h *Handler) revokeChargeSubscription(r *http.Request, profileID string, ch
 		return nil
 	}
 	current := period == refundedPeriodCurrent
+	var reverseThrough *time.Time
 	applyRefund := func(txStore Store) (bool, error) {
 		liveState, getErr := txStore.GetByProfileID(r.Context(), profileID)
 		if getErr != nil {
@@ -344,12 +345,13 @@ func (h *Handler) revokeChargeSubscription(r *http.Request, profileID string, ch
 						return false, err
 					}
 				}
-				if err := h.reverseBillingCycleMeters(r.Context(), profileID, *through, reason); err != nil {
-					return false, err
-				}
+				copied := *through
+				reverseThrough = &copied
 			}
 		}
-		h.recordSubscriptionTransition(r, profileID, liveState.PlanID, "past_due", liveState.StripeSubscriptionID)
+		locked := *h
+		locked.repo = txStore
+		locked.recordSubscriptionTransition(r, profileID, liveState.PlanID, "past_due", liveState.StripeSubscriptionID)
 		if err := txStore.UpdateSubscription(
 			r.Context(), profileID, liveState.PlanID, "past_due", liveState.StripeSubscriptionID, periodEnd,
 		); err != nil {
@@ -379,6 +381,11 @@ func (h *Handler) revokeChargeSubscription(r *http.Request, profileID string, ch
 	}
 	if !updated {
 		return nil
+	}
+	if reverseThrough != nil {
+		if err := h.reverseBillingCycleMeters(r.Context(), profileID, *reverseThrough, reason); err != nil {
+			return err
+		}
 	}
 	h.invalidateProfileAccess(profileID)
 	slog.Info("billing: marked subscription past_due for refunded charge",

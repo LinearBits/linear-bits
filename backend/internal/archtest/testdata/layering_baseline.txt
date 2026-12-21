@@ -403,8 +403,6 @@ untyped-json internal/domains/enterprise/notifications/handler.go 5
 untyped-json internal/domains/enterprise/search/api.go 2
 untyped-json internal/domains/identity/auth/activation.go 3
 untyped-json internal/domains/identity/auth/api_impersonation.go 1
-untyped-json internal/domains/identity/auth/api_password.go 1
-untyped-json internal/domains/identity/auth/password_reset.go 1
 untyped-json internal/domains/identity/auth/providers.go 1
 untyped-json internal/domains/identity/auth/wallet.go 1
 untyped-json internal/domains/identity/people/directory.go 2
@@ -469,4 +467,3 @@ untyped-json internal/domains/learning/orbit/api.go 1
 untyped-json internal/domains/learning/orbit/api_comments.go 2
 untyped-json internal/domains/learning/prep/templates_api.go 1
 untyped-json internal/domains/learning/problemcanvas/versions.go 1
-untyped-json internal/transport/http/server_ws.go 1

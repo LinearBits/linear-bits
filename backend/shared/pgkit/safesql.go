@@ -61,6 +61,11 @@ func QuoteTableRef(ref string) (SafeFragment, error) {
 	return SafeFragment{}, fmt.Errorf("pgkit: invalid table reference %q", ref)
 }
 
+// EscapeLike escapes PostgreSQL LIKE wildcards (\, %, _) for ESCAPE '\'.
+func EscapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
 // JoinFragments concatenates SafeFragment pieces using separator.
 func JoinFragments(parts []SafeFragment, sep string) SafeFragment {
 	if len(parts) == 0 {

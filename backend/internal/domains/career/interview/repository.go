@@ -121,6 +121,14 @@ func ProvisionBookingBoard(ctx context.Context, tx pgx.Tx, bookingID, ownerID, t
 	if err != nil {
 		return "", err
 	}
+	var existing string
+	err = tx.QueryRow(ctx, `select id::text from public.interview_sessions where calendly_booking_id = $1`, database.PgUUIDString(bid)).Scan(&existing)
+	if err == nil {
+		return existing, nil
+	}
+	if !database.IsNoRows(err) {
+		return "", err
+	}
 	if err := requireBoardSlot(ctx, tx, uid, pgtype.UUID{}, limit); err != nil {
 		return "", err
 	}

@@ -380,6 +380,8 @@ select
 from public.voice_jobs jobs
 join public.voice_profiles profiles on profiles.id = jobs.profile_id
 where jobs.status in ('queued', 'running')
+order by jobs.created_at asc
+limit 500
 `
 
 type ListVoiceJobsForCleanupRow struct {

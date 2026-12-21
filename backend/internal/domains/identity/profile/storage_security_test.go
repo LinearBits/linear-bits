@@ -174,3 +174,31 @@ func TestStorageOAuthCallbackBindsSessionAndConsumesStateOnce(t *testing.T) {
 		t.Fatalf("replay status=%d location=%q", second.Code, second.Header().Get("Location"))
 	}
 }
+
+func TestIsMetadataIPBlocksCloudMetadataAndLinkLocal(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		ip   string
+		want bool
+	}{
+		{"169.254.169.254", true},
+		{"169.254.170.2", true},
+		{"fe80::1", true},
+		{"fd00:ec2::254", true},
+		{"10.0.0.5", false},
+		{"127.0.0.1", false},
+		{"8.8.8.8", false},
+	} {
+		if got := isMetadataIP(net.ParseIP(tc.ip)); got != tc.want {
+			t.Errorf("isMetadataIP(%s) = %v, want %v", tc.ip, got, tc.want)
+		}
+	}
+	client := newSafeS3HTTPClient("169.254.169.254", true)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://169.254.169.254/latest/meta-data/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Do(req); err == nil || !strings.Contains(err.Error(), "blocked address") {
+		t.Fatalf("expected IMDS dial blocked even with allowPrivate=true, got %v", err)
+	}
+}

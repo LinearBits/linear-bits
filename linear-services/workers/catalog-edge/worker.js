@@ -2,7 +2,7 @@ import catalog, { saveCache } from '../assets-cdn/worker.js';
 import { configuredHttpsUrl } from '../../lib/proxy.mjs';
 
 const FORWARDED_HEADERS = ['if-none-match', 'if-modified-since', 'range', 'if-range'];
-const SAFE_TYPE = /^(?:image\/(?:png|jpeg|webp|avif|gif)|video\/(?:mp4|webm)|font\/(?:woff2?|ttf|otf)|application\/json)(?:\s*;|$)/i;
+const SAFE_TYPE = /^(?:image\/(?:png|jpeg|webp|avif|gif|svg\+xml)|video\/(?:mp4|webm)|font\/(?:woff2?|ttf|otf)|application\/json)(?:\s*;|$)/i;
 
 function variesOnAcceptOrWildcard(varyHeader) {
   if (!varyHeader) return false;
@@ -74,6 +74,12 @@ export default {
     for (const name of ['content-type', 'content-range', 'accept-ranges', 'etag', 'last-modified', 'cache-control', 'vary']) {
       const value = fallback.headers.get(name);
       if (value) resultHeaders.set(name, value);
+    }
+    if (/^image\/svg\+xml(?:\s*;|$)/i.test(resultHeaders.get('content-type') ?? '')) {
+      resultHeaders.set(
+        'Content-Security-Policy',
+        "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:",
+      );
     }
     resultHeaders.set('X-Content-Type-Options', 'nosniff');
     resultHeaders.set('Access-Control-Allow-Origin', '*');

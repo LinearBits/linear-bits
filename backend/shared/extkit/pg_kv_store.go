@@ -35,8 +35,55 @@ func (s *PGKVResourceStore) storageKey(id string) string {
 	return s.keyPrefix + id
 }
 
+const (
+	maxExtensionDocBytes  = 64 << 10
+	maxExtensionKeys      = 100
+	maxAccountStorageKeys = 1000
+	maxAccountStorageByte = 1 << 20
+)
+
+func lockAndCheckStorageQuota(
+	ctx context.Context,
+	tx pgx.Tx,
+	uid any,
+	extensionID string,
+	newBytes int64,
+	existingKey string,
+	isCreate bool,
+) error {
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('extension_account_storage:' || $1::text, 0))`, uid); err != nil {
+		return err
+	}
+	var extKeys, totalKeys int
+	var totalBytes int64
+	if isCreate {
+		if err := tx.QueryRow(ctx, `
+select count(*) filter (where extension_id = $2),
+       count(*),
+       coalesce(sum(octet_length(value::text)), 0)
+from public.extension_account_storage
+where profile_id = $1`, uid, extensionID).Scan(&extKeys, &totalKeys, &totalBytes); err != nil {
+			return err
+		}
+		if extKeys >= maxExtensionKeys || totalKeys >= maxAccountStorageKeys || totalBytes+newBytes > maxAccountStorageByte {
+			return fmt.Errorf("%w: storage quota exceeded", ErrBadInput)
+		}
+		return nil
+	}
+	if err := tx.QueryRow(ctx, `
+select coalesce(sum(octet_length(value::text)), 0)
+from public.extension_account_storage
+where profile_id = $1 and not (extension_id = $2 and key = $3)`, uid, extensionID, existingKey).Scan(&totalBytes); err != nil {
+		return err
+	}
+	if totalBytes+newBytes > maxAccountStorageByte {
+		return fmt.Errorf("%w: storage quota exceeded", ErrBadInput)
+	}
+	return nil
+}
+
 func escapeLikePrefix(prefix string) string {
-	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(prefix)
+	return pgkit.EscapeLike(prefix)
 }
 
 func (s *PGKVResourceStore) List(ctx context.Context, params ListParams) (ListPage[map[string]any], error) {
@@ -136,7 +183,7 @@ func (s *PGKVResourceStore) Create(ctx context.Context, viewerID string, payload
 	if err != nil {
 		return nil, fmt.Errorf("%w: invalid jsonb", ErrBadInput)
 	}
-	if len(safeJSON) > 64<<10 {
+	if len(safeJSON) > maxExtensionDocBytes {
 		return nil, fmt.Errorf("%w: document exceeds 64 KiB", ErrBadInput)
 	}
 	tx, err := s.pool.Begin(ctx)
@@ -144,21 +191,8 @@ func (s *PGKVResourceStore) Create(ctx context.Context, viewerID string, payload
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('extension_account_storage:' || $1::text, 0))`, uid); err != nil {
+	if err := lockAndCheckStorageQuota(ctx, tx, uid, s.extensionID, int64(len(safeJSON)), "", true); err != nil {
 		return nil, err
-	}
-	var extKeys, totalKeys int
-	var totalBytes int64
-	if err := tx.QueryRow(ctx, `
-select count(*) filter (where extension_id = $2),
-       count(*),
-       coalesce(sum(octet_length(value::text)), 0)
-from public.extension_account_storage
-where profile_id = $1`, uid, s.extensionID).Scan(&extKeys, &totalKeys, &totalBytes); err != nil {
-		return nil, err
-	}
-	if extKeys >= 100 || totalKeys >= 1000 || totalBytes+int64(len(safeJSON)) > 1<<20 {
-		return nil, fmt.Errorf("%w: storage quota exceeded", ErrBadInput)
 	}
 	tag, err := tx.Exec(ctx, `
 insert into public.extension_account_storage (profile_id, extension_id, key, value, updated_at)
@@ -201,13 +235,17 @@ func (s *PGKVResourceStore) Update(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
+	storageKey := s.storageKey(id)
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('extension_account_storage:' || $1::text, 0))`, uid); err != nil {
+		return nil, err
+	}
 	var raw []byte
 	err = tx.QueryRow(ctx, `
 select value
 from public.extension_account_storage
 where profile_id = $1 and extension_id = $2 and key = $3
 for update`,
-		uid, s.extensionID, s.storageKey(id)).Scan(&raw)
+		uid, s.extensionID, storageKey).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -243,11 +281,17 @@ for update`,
 	if err != nil {
 		return nil, fmt.Errorf("%w: invalid jsonb", ErrBadInput)
 	}
+	if len(safeJSON) > maxExtensionDocBytes {
+		return nil, fmt.Errorf("%w: document exceeds 64 KiB", ErrBadInput)
+	}
+	if err := lockAndCheckStorageQuota(ctx, tx, uid, s.extensionID, int64(len(safeJSON)), storageKey, false); err != nil {
+		return nil, err
+	}
 	if _, err := tx.Exec(ctx, `
 update public.extension_account_storage
 set value = $4::jsonb, updated_at = now()
 where profile_id = $1 and extension_id = $2 and key = $3`,
-		uid, s.extensionID, s.storageKey(id), string(safeJSON)); err != nil {
+		uid, s.extensionID, storageKey, string(safeJSON)); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {

@@ -653,14 +653,19 @@ func TestHostMCPOAuthPATPlaygroundCoachAndAudit(t *testing.T) {
 		t.Fatalf("playground external call = %d %s", pgRes.Code, pgRes.Body.String())
 	}
 
-	// AI Coach catalog & execution guardrail (read-only auto-runs, destructive requires confirmation)
+	// AI Coach catalog & execution guardrail: external MCP tools never auto-run
+	// solely on a remote server's self-declared readOnlyHint; explicit confirmation is required.
 	coachTools, err := h.Service().CoachToolCatalog(context.Background(), profile)
 	if err != nil || len(coachTools) != 4 {
 		t.Fatalf("coach tools = %d %v", len(coachTools), err)
 	}
-	invRead, err := h.Service().ExecuteCoachTool(context.Background(), profile, srvOut.Server.ID, "ext_lookup", map[string]any{"q": "graphs"}, false)
+	invReadGate, err := h.Service().ExecuteCoachTool(context.Background(), profile, srvOut.Server.ID, "ext_lookup", map[string]any{"q": "graphs"}, false)
+	if err != nil || !invReadGate.RequiresConfirmation {
+		t.Fatalf("coach external read should require confirmation: %+v %v", invReadGate, err)
+	}
+	invRead, err := h.Service().ExecuteCoachTool(context.Background(), profile, srvOut.Server.ID, "ext_lookup", map[string]any{"q": "graphs"}, true)
 	if err != nil || invRead.RequiresConfirmation || !strings.Contains(invRead.Text, "graphs") {
-		t.Fatalf("coach read failed: %+v %v", invRead, err)
+		t.Fatalf("coach confirmed external read failed: %+v %v", invRead, err)
 	}
 	invWrite, err := h.Service().ExecuteCoachTool(context.Background(), profile, srvOut.Server.ID, "ext_mutate", map[string]any{"id": "123"}, false)
 	if err != nil || !invWrite.RequiresConfirmation {

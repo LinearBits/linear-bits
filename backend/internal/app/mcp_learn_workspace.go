@@ -89,7 +89,10 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				if item == nil || !item.Published || item.Archived {
 					return nil, mcp.UserError("Lesson not found.")
 				}
-				if h.contentGate != nil && (!mcpSignedInProfile(idProfile) || h.contentGate.ItemLockedForProfile(ctx, idProfile, item)) {
+				if item.Kind == "article" && !on(featureflags.Articles) {
+					return nil, mcp.UserError("Articles are currently unavailable.")
+				}
+				if !mcpSignedInProfile(idProfile) || (h.contentGate != nil && h.contentGate.ItemLockedForProfile(ctx, idProfile, item)) {
 					return nil, mcp.UserError("This lesson requires an active plan upgrade.")
 				}
 				return map[string]any{
@@ -170,15 +173,24 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 						includeSolutions = flag
 					}
 				}
-				prob, err := h.content.ContentProblemByIDWithSecrets(ctx, pid, includeSolutions)
+				prob, err := h.content.ContentProblemByIDWithSecrets(ctx, pid, false)
 				if err != nil {
 					return nil, err
 				}
 				if prob == nil || prob.Archived {
 					return nil, mcp.UserError("Problem not found.")
 				}
-				if h.contentGate != nil && (!mcpSignedInProfile(idProfile) || h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
+				if !mcpSignedInProfile(idProfile) || (h.contentGate != nil && h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
 					return nil, mcp.UserError("This problem requires an active plan upgrade.")
+				}
+				if includeSolutions {
+					prob, err = h.content.ContentProblemByIDWithSecrets(ctx, pid, true)
+					if err != nil {
+						return nil, err
+					}
+					if prob == nil || prob.Archived {
+						return nil, mcp.UserError("Problem not found.")
+					}
 				}
 				out := map[string]any{
 					"id": prob.ID, "title": prob.Title, "difficulty": prob.Difficulty, "summary": prob.Summary,
@@ -208,15 +220,22 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				if pid == "" {
 					return nil, mcp.UserError("Provide a problem ID.")
 				}
-				prob, err := h.content.ContentProblemByIDWithSecrets(ctx, pid, true)
+				prob, err := h.content.ContentProblemByIDWithSecrets(ctx, pid, false)
 				if err != nil {
 					return nil, err
 				}
 				if prob == nil || prob.Archived {
 					return nil, mcp.UserError("Problem not found.")
 				}
-				if h.contentGate != nil && (!mcpSignedInProfile(idProfile) || h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
+				if !mcpSignedInProfile(idProfile) || (h.contentGate != nil && h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
 					return nil, mcp.UserError("This problem requires an active plan upgrade.")
+				}
+				prob, err = h.content.ContentProblemByIDWithSecrets(ctx, pid, true)
+				if err != nil {
+					return nil, err
+				}
+				if prob == nil || prob.Archived {
+					return nil, mcp.UserError("Problem not found.")
 				}
 				gated := gateSolutions(ctx, prob)
 				language := strings.ToLower(strings.TrimSpace(mcpStringArg(args, "language")))
@@ -450,12 +469,23 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 					}
 					notes = typed
 				}
+				const maxCanvasNotes = 500
+				const maxCanvasDocBytes = 256 << 10
+				if len(notes) >= maxCanvasNotes {
+					return nil, mcp.UserError("This canvas has reached the maximum number of notes.")
+				}
 				notes = append(notes, map[string]any{
 					"text":      note,
 					"createdAt": time.Now().UTC().Format(time.RFC3339),
 				})
 				docMap["notes"] = notes
-				nextDoc, _ := json.Marshal(docMap)
+				nextDoc, err := json.Marshal(docMap)
+				if err != nil {
+					return nil, err
+				}
+				if len(nextDoc) > maxCanvasDocBytes {
+					return nil, mcp.UserError("This canvas document has reached the maximum allowed size.")
+				}
 				updatedAt, ok, err := h.canvas.UpdateCanvas(ctx, cid, p.ID, nextDoc, nil, nil, &c.UpdatedAt)
 				if err != nil {
 					var stale *canvas.StaleCanvasError

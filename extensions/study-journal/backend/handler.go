@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -290,13 +291,15 @@ func (h *Handler) onProblemVerified(ctx context.Context, e extcontract.ProblemVe
 		return
 	}
 	h.verifiedBus.Add(1)
-	_ = h.store.IncrementVerifiedSolve(ctx, e.ProfileID, e.ProblemID, e.Language)
+	if err := h.store.IncrementVerifiedSolve(ctx, e.ProfileID, e.ProblemID, e.Language); err != nil {
+		slog.Warn("study-journal: failed to increment verified solve", "problem", e.ProblemID, "error", err)
+	}
 	h.notifierMu.RLock()
 	notifier := h.notifier
 	h.notifierMu.RUnlock()
 	if notifier != nil && validItemID(e.ProblemID) {
 		if existing, err := h.store.List(ctx, e.ProfileID, e.ProblemID); err == nil && len(existing) == 0 {
-			_ = notifier.Notify(ctx, extcontract.NotificationInput{
+			if err := notifier.Notify(ctx, extcontract.NotificationInput{
 				ProfileID:    e.ProfileID,
 				SourceModule: "study-journal",
 				EventType:    "journal_reminder",
@@ -307,7 +310,9 @@ func (h *Handler) onProblemVerified(ctx context.Context, e extcontract.ProblemVe
 				ActionURL:    "/ext/study-journal?item=" + url.QueryEscape(e.ProblemID),
 				EntityType:   "problem",
 				EntityID:     e.ProblemID,
-			})
+			}); err != nil {
+				slog.Warn("study-journal: failed to send reminder notification", "problem", e.ProblemID, "error", err)
+			}
 		}
 	}
 }
@@ -319,5 +324,7 @@ func (h *Handler) onLessonCompleted(ctx context.Context, e extcontract.LessonCom
 	if h.gate != nil && !h.gate(ctx, FeatureFlagKey) {
 		return
 	}
-	_ = h.store.IncrementVerifiedSolve(ctx, e.ProfileID, e.LessonID, "")
+	if err := h.store.IncrementVerifiedSolve(ctx, e.ProfileID, e.LessonID, ""); err != nil {
+		slog.Warn("study-journal: failed to increment lesson completion", "lesson", e.LessonID, "error", err)
+	}
 }

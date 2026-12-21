@@ -426,9 +426,18 @@ func grantRuntimeSchemaDML(ctx context.Context, ownerPool *pgxpool.Pool, runtime
 			}
 		}
 	}
-	// Never let the runtime role mutate the migration ledger.
+	// Never let the runtime role mutate the migration ledger or purge seed history.
 	if err := migrate.RevokeLedgerWrites(ctx, ownerPool, runtimeRole); err != nil {
 		return err
+	}
+	var seedRunsExists bool
+	if err := ownerPool.QueryRow(ctx, `SELECT to_regclass('public.seed_runs') IS NOT NULL`).Scan(&seedRunsExists); err != nil {
+		return err
+	}
+	if seedRunsExists {
+		if _, err := ownerPool.Exec(ctx, "REVOKE DELETE, TRUNCATE ON TABLE public.seed_runs FROM "+roleIdent); err != nil {
+			return err
+		}
 	}
 	return nil
 }

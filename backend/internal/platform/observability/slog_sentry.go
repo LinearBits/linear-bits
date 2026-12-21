@@ -479,10 +479,12 @@ func keyIn(keys map[string]struct{}, key string) bool {
 	if _, ok := keys[lower]; ok {
 		return true
 	}
-	// Nested keys like "auth.email" or "reset.token".
-	if i := strings.LastIndexByte(lower, '.'); i >= 0 {
-		_, ok := keys[lower[i+1:]]
-		return ok
+	// Nested or compound keys like "auth.email", "user_email", "x-api-key",
+	// or "reset.token": check the trailing segment after '.', '_', or '-'.
+	if i := strings.LastIndexAny(lower, "._-"); i >= 0 {
+		if _, ok := keys[lower[i+1:]]; ok {
+			return true
+		}
 	}
 	return false
 }

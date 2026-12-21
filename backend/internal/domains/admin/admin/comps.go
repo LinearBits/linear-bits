@@ -85,6 +85,7 @@ func (h *Handler) handleCreateComp(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var body struct {
 		Email    string `json:"email"`
 		Duration string `json:"duration"`

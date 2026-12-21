@@ -11,8 +11,10 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
@@ -108,7 +110,9 @@ func run(args []string, out io.Writer) error {
 	}
 	tree := migrate.Tree(treeFS)
 
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	sigCtx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stopSignals()
+	ctx, cancel := context.WithTimeout(sigCtx, timeout)
 	defer cancel()
 
 	poolCfg, err := pgxpool.ParseConfig(dsn)

@@ -389,7 +389,7 @@ func mcpStringArg(args map[string]any, key string) string {
 
 func mcpLimit(args map[string]any) int {
 	if limit, ok := args["limit"].(float64); ok {
-		return int(limit)
+		return max(1, min(int(limit), 25))
 	}
 	return 10
 }

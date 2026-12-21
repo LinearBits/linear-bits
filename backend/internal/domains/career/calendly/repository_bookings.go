@@ -161,7 +161,7 @@ func (r *Repository) createBooking(ctx context.Context, in BookingInput, effects
 	qtx := r.db.Q.WithTx(tx)
 	ownerUUID := optUUID(in.OwnerID)
 	if strings.TrimSpace(in.OwnerID) != "" {
-		if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", in.OwnerID); err != nil {
+		if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", "calendly-owner:"+in.OwnerID); err != nil {
 			return nil, err
 		}
 		cnt, err := countBufferedCalendlyOverlap(ctx, tx, ownerUUID, nil, in.GuardStart, in.GuardEnd)
@@ -266,7 +266,7 @@ func (r *Repository) rescheduleBookingByToken(ctx context.Context, manageToken, 
 	}
 	defer tx.Rollback(ctx)
 	qtx := r.db.Q.WithTx(tx)
-	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", database.PgUUIDString(owner)); err != nil {
+	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", "calendly-owner:"+database.PgUUIDString(owner)); err != nil {
 		return nil, err
 	}
 	current, err := qtx.GetCalendlyBookingByToken(ctx, manageToken)

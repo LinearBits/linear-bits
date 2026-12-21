@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -95,6 +96,28 @@ func (h *Handler) RegisterSource(spec extcontract.NotificationSourceSpec) {
 	}
 }
 
+// safeActionURL permits only same-origin relative paths (rejecting scheme-
+// relative //...) or https URLs without embedded credentials/control bytes.
+func safeActionURL(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return ""
+	}
+	for _, r := range s {
+		if r < 0x20 || r == 0x7f {
+			return ""
+		}
+	}
+	if strings.HasPrefix(s, "/") && !strings.HasPrefix(s, "//") && !strings.HasPrefix(s, `/\`) {
+		return s
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+		return ""
+	}
+	return u.String()
+}
+
 // Notify implements extcontract.Notifier so extension and platform modules can emit notifications.
 func (h *Handler) Notify(ctx context.Context, input extcontract.NotificationInput) error {
 	if h == nil || h.store == nil {
@@ -109,7 +132,7 @@ func (h *Handler) Notify(ctx context.Context, input extcontract.NotificationInpu
 		Message:      input.Message,
 		Type:         input.Type,
 		Priority:     input.Priority,
-		ActionURL:    input.ActionURL,
+		ActionURL:    safeActionURL(input.ActionURL),
 		EntityType:   input.EntityType,
 		EntityID:     input.EntityID,
 		EntityName:   input.EntityName,

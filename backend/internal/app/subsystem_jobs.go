@@ -238,10 +238,10 @@ func openJobsSubsystem(
 		HostManagedMCP:       true,
 	})
 	if err != nil {
-		if requested {
+		if requested || !errors.Is(err, jobcontract.ErrNotCompiled) {
 			return nil, err
 		}
-		slog.Warn("jobs subsystem failed to open; serving Pad without Jobs", "error", err)
+		slog.Info("jobs subsystem not compiled in this build; serving Pad without Jobs")
 		return &jobsBridge{}, nil
 	}
 	slog.Info("jobs subsystem mounted in-process", "required", requested)
@@ -490,7 +490,7 @@ func (a jobsEntitlementAdapter) MonthlyApplyCredits(ctx context.Context, opts jo
 
 func (a jobsEntitlementAdapter) GrantedByAnyPlan(ctx context.Context, flag string) bool {
 	if a.engine == nil || a.engine.Registry == nil {
-		return true
+		return false
 	}
 	for _, planID := range []string{"free", "starter", "pro"} {
 		for _, rule := range a.engine.Registry.RulesFor(ctx, entitlement.RuleSourcePlan, planID) {

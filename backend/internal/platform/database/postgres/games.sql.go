@@ -69,12 +69,18 @@ const consumeDailyAttempt = `-- name: ConsumeDailyAttempt :execrows
 update public.daily_challenge_attempts
 set consumed_at = now()
 where nonce = $1
+  and profile_id = $2::uuid
   and consumed_at is null
 `
 
+type ConsumeDailyAttemptParams struct {
+	Nonce     string      `json:"nonce"`
+	ProfileID pgtype.UUID `json:"profile_id"`
+}
+
 // Single use: a second submission for the same ticket updates zero rows.
-func (q *Queries) ConsumeDailyAttempt(ctx context.Context, nonce string) (int64, error) {
-	result, err := q.db.Exec(ctx, consumeDailyAttempt, nonce)
+func (q *Queries) ConsumeDailyAttempt(ctx context.Context, arg ConsumeDailyAttemptParams) (int64, error) {
+	result, err := q.db.Exec(ctx, consumeDailyAttempt, arg.Nonce, arg.ProfileID)
 	if err != nil {
 		return 0, err
 	}

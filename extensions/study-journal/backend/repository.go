@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/shared/pgkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -72,7 +73,7 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 
 func (r *Repository) Ping(ctx context.Context) error {
 	if r == nil || r.pool == nil {
-		return nil
+		return errors.New("study-journal database unavailable")
 	}
 	var one int
 	return r.pool.QueryRow(ctx, `select 1`).Scan(&one)
@@ -128,13 +129,13 @@ func (r *Repository) SearchEntries(ctx context.Context, profileID string, query 
 		return nil, err
 	}
 	q := strings.TrimSpace(query)
-	if q == "" {
+	if len([]rune(q)) < 2 {
 		return nil, nil
 	}
 	if limit <= 0 || limit > 50 {
 		limit = 20
 	}
-	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q)
+	escaped := pgkit.EscapeLike(q)
 	pattern := "%" + escaped + "%"
 	rows, err := r.pool.Query(ctx, `
 select item_id, language, takeaway, invariant_note, verified_solves, created_at, updated_at
@@ -237,6 +238,10 @@ func (r *Repository) IncrementVerifiedSolve(ctx context.Context, profileID strin
 	uid, err := parseUUID(profileID)
 	if err != nil {
 		return err
+	}
+	language = strings.TrimSpace(strings.ReplaceAll(language, "\x00", ""))
+	if len(language) > 48 {
+		language = language[:48]
 	}
 	_, err = r.pool.Exec(ctx, `
 update public.ext_study_journal_entries

@@ -80,6 +80,7 @@ func (s *Handler) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var body struct {
 		Email string `json:"email"`
 	}
@@ -89,9 +90,12 @@ func (s *Handler) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	email := strings.TrimSpace(strings.ToLower(body.Email))
 	writeOpaqueOK := func() {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"ok":      true,
-			"message": "If an account exists for that email, we sent a reset link.",
+		httputil.WriteJSON(w, http.StatusOK, struct {
+			OK      bool   `json:"ok"`
+			Message string `json:"message"`
+		}{
+			OK:      true,
+			Message: "If an account exists for that email, we sent a reset link.",
 		})
 	}
 	ip := clientIP(r)
@@ -183,6 +187,7 @@ func (s *Handler) handleResetPassword(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var body struct {
 		Token    string `json:"token"`
 		Password string `json:"password"`

@@ -3,6 +3,8 @@ package erpbridge
 import (
 	"cmp"
 	"context"
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -41,10 +43,14 @@ func (r *Repository) revenuePool(ctx context.Context) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, err
 	}
-	if pool, berr := db.BypassPool(ctx); berr == nil && pool != nil {
-		return pool, nil
+	pool, berr := db.BypassPool(ctx)
+	if berr != nil {
+		return nil, fmt.Errorf("erpbridge: RLS bypass pool unavailable: %w", berr)
 	}
-	return db.Pool(), nil
+	if pool == nil {
+		return nil, errors.New("erpbridge: RLS bypass pool unavailable")
+	}
+	return pool, nil
 }
 
 // EnqueueChargePostings adds ledger charge rows for purchases recorded since

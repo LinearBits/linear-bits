@@ -560,10 +560,10 @@ compile the standalone Pad API with zero ERP code linked, see
 step (`server --migrate-only`) applies it with Pad's and `/readyz` reports
 it with every other migration; see [DATABASE.md](DATABASE.md#embedded-linear-erp-schema).
 In the default auto mode the ERP mounts when the database holds its tables. The
-release step reconciles the suite layout right after migrating. A failed boot
-in auto mode is logged and the API serves Learn and Jobs without ERP.
-`ERP_ENABLED=true` makes ERP required: a boot failure stops the API and
-`/readyz` waits for ERP health. `ERP_ENABLED=false` keeps the runtime off; the
+release step reconciles the suite layout right after migrating. When it mounts, a failed
+boot stops the API; only a build without ERP code starts without it. Jobs
+behaves the same way. `ERP_ENABLED=true` also refuses a build or database without
+ERP, and `/readyz` waits for ERP health. `ERP_ENABLED=false` keeps the runtime off; the
 tables still exist. A boot that still sets the retired `ERP_DATABASE_URL` is
 refused unless `ERP_ENABLED=false`; `RUN_ERP_MIGRATIONS`, `ERP_MIGRATIONS_DIR`
 and `ERP_MIGRATIONS_TABLE` are ignored with a warning. Production and staging
