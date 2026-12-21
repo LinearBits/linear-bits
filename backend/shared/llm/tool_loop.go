@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -344,10 +345,20 @@ func (c *Client) completeWithToolsAnthropic(
 		}
 
 		const maxToolCallsPerRound = 8
+		echoed := out.Content
 		if len(toolUses) > maxToolCallsPerRound {
 			toolUses = toolUses[:maxToolCallsPerRound]
+			// Every echoed tool_use needs a tool_result, or the API refuses the turn.
+			kept := 0
+			echoed = slices.DeleteFunc(slices.Clone(out.Content), func(b anthropicBlock) bool {
+				if b.Type != "tool_use" {
+					return false
+				}
+				kept++
+				return kept > maxToolCallsPerRound
+			})
 		}
-		messages = append(messages, anthropicMessage{Role: "assistant", Content: out.Content})
+		messages = append(messages, anthropicMessage{Role: "assistant", Content: echoed})
 		toolResults := make([]anthropicBlock, 0, len(toolUses))
 		for _, tu := range toolUses {
 			args := tu.Input
