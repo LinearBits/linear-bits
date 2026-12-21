@@ -507,7 +507,6 @@ func (s *Service) Shutdown(ctx context.Context) {
 		}
 		erpCancel()
 	}
-	billing.ClearDefaultEngineIf(s.entEngine)
 	if s.collab != nil {
 		collabCtx, collabCancel := context.WithTimeout(ctx, collabCloseTimeout)
 		s.collab.Close(collabCtx)

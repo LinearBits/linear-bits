@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -83,7 +82,7 @@ type Handler struct {
 	billing                BillingStore
 	credits                CreditsAdjuster
 	auth                   Authenticator
-	engine                 *entitlement.Engine
+	engine                 entitlementEngine
 	regionalPriceValidator interface {
 		ValidateRegionalAccessPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
 		ValidateStandardPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error

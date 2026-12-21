@@ -70,7 +70,7 @@ func TestTokenPeriodKeysFollowTheCalendarMonthInUTC(t *testing.T) {
 			if floored != tc.wantFloor {
 				t.Fatalf("expiry %s floored=%v, want floored=%v", expiry, floored, tc.wantFloor)
 			}
-			if tc.wantFloor && expiry.Sub(tc.now) < tokenUnlockMinWindow {
+			if tc.wantFloor && expiry.Sub(tc.now) < entitlementkit.TokenUnlockMinWindow {
 				t.Fatalf("expiry %s is shorter than the minimum window", expiry)
 			}
 		})

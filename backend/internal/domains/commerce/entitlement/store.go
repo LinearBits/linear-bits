@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 )
 
@@ -420,24 +421,7 @@ do update set expires_at = excluded.expires_at`,
 	return nil
 }
 
-// AdminCreateGrantParams is the atomic admin grant path used by the catalog UI.
-type AdminCreateGrantParams struct {
-	ProfileID      string
-	ActorProfileID string
-	EntitlementKey string
-	ContentRefType string
-	ContentRefID   string
-	// MeterAmount, when non-nil, adjusts the meter ledger only. The grant row
-	// stores Amount=nil so Resolve Limits are not double-inflated.
-	MeterAmount *int
-	Reason      string
-	ExpiresAt   *time.Time
-	Replace     bool
-	// OperationRef names the operator's intent (derived from the request's
-	// Idempotency-Key). A second call with the same ref returns the first
-	// grant with Replayed set and writes nothing. Empty means unkeyed.
-	OperationRef string
-}
+type AdminCreateGrantParams = entitlementkit.AdminCreateGrantParams
 
 // AdminCreateGrant atomically revokes prior admin grants (when Replace),
 // inserts the grant row, and optionally adjusts a meter — one transaction.

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
@@ -21,7 +20,7 @@ const defaultAIDailyLimit = 20
 var ErrAIQuotaUnavailable = errors.New("ai quota unavailable")
 
 // SetEntitlementEngine wires AI daily quota to the ai_requests meter.
-func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
+func (h *Handler) SetEntitlementEngine(e entitlementEngine) {
 	h.engine = e
 	// The daily sandbox-run allowance rides the same engine (run_quota.go).
 	if e == nil {
@@ -53,8 +52,7 @@ func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
 		if limit <= 0 {
 			return h.aiCreditAtZeroLimit(ctx, req)
 		}
-		meter := e.MeteredAllowance(ctx, entitlementkit.MeterAIRequests, time.Now())
-		remaining, err := meter.Balance(ctx, req.OwnerID, limit)
+		remaining, err := e.MeteredBalance(ctx, req.OwnerID, entitlementkit.MeterAIRequests, limit, time.Now())
 		if err != nil {
 			return 0, fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
 		}
@@ -65,8 +63,7 @@ func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
 			return 999999, true, nil
 		}
 		limit = max(limit, 0)
-		meter := e.MeteredAllowance(ctx, entitlementkit.MeterAIRequests, time.Now())
-		res, err := meter.Spend(ctx, ownerID, limit, "learning_ai", meterRef)
+		res, err := e.MeteredSpend(ctx, ownerID, entitlementkit.MeterAIRequests, limit, "learning_ai", meterRef, time.Now())
 		if err != nil {
 			return 0, false, fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
 		}

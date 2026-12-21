@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/jackc/pgx/v5"
@@ -17,7 +17,7 @@ var offerKinds = map[string]bool{"addon_recurring": true, "pack_one_time": true,
 
 // offerUpsertError is the storefront-facing shape check: a negative price or an
 // unparseable Stripe id would otherwise be stored and only fail at checkout.
-func offerUpsertError(o entitlement.Offer) string {
+func offerUpsertError(o entitlementkit.Offer) string {
 	switch {
 	case !offerKinds[o.Kind]:
 		return "kind must be addon_recurring, pack_one_time, or product_one_time"
@@ -41,7 +41,7 @@ func (h *Handler) handleAdminUpsertOffer(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	id := strings.TrimSpace(r.PathValue("id"))
-	var body entitlement.Offer
+	var body entitlementkit.Offer
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
@@ -106,7 +106,7 @@ on conflict (id) do update set
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": id})
 }
 
@@ -124,7 +124,7 @@ func (h *Handler) handleAdminUpsertEntitlement(w http.ResponseWriter, r *http.Re
 	// A client that predates the column would otherwise send nothing and have
 	// its zero value silently uncap a rollover meter.
 	var body struct {
-		entitlement.EntitlementDef
+		entitlementkit.EntitlementDef
 		RolloverCapPeriods *int `json:"rollover_cap_periods"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -170,7 +170,7 @@ on conflict (key) do update set
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "key": key})
 }
 
@@ -183,7 +183,7 @@ func (h *Handler) handleAdminCreateGrantRule(w http.ResponseWriter, r *http.Requ
 		writeBillingCatalogUnavailable(w)
 		return
 	}
-	var body entitlement.GrantRule
+	var body entitlementkit.GrantRule
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
@@ -222,7 +222,7 @@ returning id`,
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "insert failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": id})
 }
 
@@ -230,7 +230,7 @@ returning id`,
 // invariant to the raw grant-rule editor, which writes the same rows: no
 // active paid plan may end up granting less than Free.
 func requireGrantRuleKeepsFreeFloor(r *http.Request, tx pgx.Tx, sourceKind, key, contentRef string) error {
-	if sourceKind != entitlement.RuleSourcePlan || key == "" || contentRef != "" {
+	if sourceKind != entitlementkit.RuleSourcePlan || key == "" || contentRef != "" {
 		return nil
 	}
 	var kind string
@@ -301,7 +301,7 @@ returning source_kind, coalesce(entitlement_key,''), content_ref_type || content
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -314,7 +314,7 @@ func (h *Handler) handleAdminUpsertPaywall(w http.ResponseWriter, r *http.Reques
 		writeBillingCatalogUnavailable(w)
 		return
 	}
-	var body entitlement.Paywall
+	var body entitlementkit.Paywall
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
@@ -349,7 +349,7 @@ returning id`,
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": id})
 }
 
@@ -384,7 +384,7 @@ func (h *Handler) handleAdminDeletePaywall(w http.ResponseWriter, r *http.Reques
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -397,7 +397,7 @@ func (h *Handler) handleAdminUpsertService(w http.ResponseWriter, r *http.Reques
 		writeBillingCatalogUnavailable(w)
 		return
 	}
-	var body entitlement.Service
+	var body entitlementkit.Service
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
@@ -431,6 +431,6 @@ on conflict (id) do update set
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": body.ID})
 }

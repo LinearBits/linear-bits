@@ -8,41 +8,24 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/pgtext"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var (
-	ErrAdminGrantInvalid     = errors.New("invalid admin grant")
-	ErrAdminGrantNotFound    = errors.New("admin grant not found")
-	ErrAdminGrantNotActive   = errors.New("admin grant is not active")
-	ErrAdminGrantWrongSource = errors.New("only admin grants can be revoked")
-	ErrAdminGrantLegacyMeter = errors.New("meter grant has no durable operation reference")
-	// ErrAdminGrantKeyReused means an Idempotency-Key already created a grant
-	// with different terms. Answering with the first grant would tell the
-	// operator that a grant they never made had landed.
-	ErrAdminGrantKeyReused = errors.New("idempotency key was already used for a different grant")
+	ErrAdminGrantInvalid     = entitlementkit.ErrAdminGrantInvalid
+	ErrAdminGrantNotFound    = entitlementkit.ErrAdminGrantNotFound
+	ErrAdminGrantNotActive   = entitlementkit.ErrAdminGrantNotActive
+	ErrAdminGrantWrongSource = entitlementkit.ErrAdminGrantWrongSource
+	ErrAdminGrantLegacyMeter = entitlementkit.ErrAdminGrantLegacyMeter
+	ErrAdminGrantKeyReused   = entitlementkit.ErrAdminGrantKeyReused
 )
 
-type AdminGrantMutation struct {
-	ID                  string
-	ProfileID           string
-	EntitlementKey      string
-	ContentRefType      string
-	ContentRefID        string
-	Reason              string
-	RevocationReason    string
-	RevokedAt           time.Time
-	MeterAmount         int
-	ReversedMeterAmount int
-	ReplacedGrantIDs    []string
-	// Replayed is set when OperationRef matched an earlier grant: the
-	// mutation describes that grant and nothing was written this time.
-	Replayed bool
-}
+type AdminGrantMutation = entitlementkit.AdminGrantMutation
 
-type AdminGrantAudit func(context.Context, pgx.Tx, AdminGrantMutation) error
+type AdminGrantAudit = entitlementkit.AdminGrantAudit
 
 type lockedAdminGrant struct {
 	ID              string

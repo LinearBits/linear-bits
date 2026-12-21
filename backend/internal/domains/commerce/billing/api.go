@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -51,7 +50,7 @@ type Handler struct {
 	mailer                 LifecycleMailer
 	alerts                 AlertSink
 	terms                  TermsRecorder
-	engine                 *entitlement.Engine
+	engine                 entitlementEngine
 	hostedResumeDraftUsage func(context.Context, *identitykit.Profile) *entitlementkit.Allowance
 	flags                  featureflags.Gate
 	secret                 string
@@ -245,7 +244,7 @@ func setBillingRegionalCatalogCache(w http.ResponseWriter) {
 }
 
 func (h *Handler) verifiedPlanCheckoutPriceForBook(r *http.Request, planID, interval, priceBook string) bool {
-	if h.engine == nil || h.engine.Registry == nil {
+	if h.engine == nil || !h.engine.HasRegistry() {
 		return false
 	}
 
@@ -257,12 +256,12 @@ func (h *Handler) verifiedPlanCheckoutPriceForBook(r *http.Request, planID, inte
 	if interval == "" {
 		return false
 	}
-	p, ok := h.engine.Registry.Plan(r.Context(), planID)
+	p, ok := h.engine.Plan(r.Context(), planID)
 	if !ok || !p.Active || !p.Visible {
 		return false
 	}
 	if priceBook == PriceBookAccess {
-		cat, err := h.engine.Registry.Catalog(r.Context())
+		cat, err := h.engine.Catalog(r.Context())
 		if err != nil || !h.accessPriceBookReady(r.Context(), cat.Plans) {
 			return false
 		}
@@ -270,11 +269,11 @@ func (h *Handler) verifiedPlanCheckoutPriceForBook(r *http.Request, planID, inte
 	return h.planCheckoutPriceAvailableForBook(p, interval, priceBook)
 }
 
-func (h *Handler) planCheckoutPriceAvailable(p entitlement.Plan, interval string) bool {
+func (h *Handler) planCheckoutPriceAvailable(p entitlementkit.Plan, interval string) bool {
 	return h.planCheckoutPriceAvailableForBook(p, interval, PriceBookStandard)
 }
 
-func (h *Handler) planCheckoutPriceAvailableForBook(p entitlement.Plan, interval, priceBook string) bool {
+func (h *Handler) planCheckoutPriceAvailableForBook(p entitlementkit.Plan, interval, priceBook string) bool {
 	interval = normalizeInterval(interval)
 	if interval == "" || !p.Active || !p.Visible {
 		return false
@@ -286,7 +285,7 @@ func (h *Handler) planCheckoutPriceAvailableForBook(p entitlement.Plan, interval
 	return price.Visible && price.PriceCents > 0 && h.stripePriceIDForBook(p, interval, priceBook) != ""
 }
 
-func (h *Handler) catalogHasSellablePlanForBook(plans []entitlement.Plan, priceBook string) bool {
+func (h *Handler) catalogHasSellablePlanForBook(plans []entitlementkit.Plan, priceBook string) bool {
 	for _, p := range plans {
 		planPriceBook := priceBook
 		if p.ID != PlanPro {

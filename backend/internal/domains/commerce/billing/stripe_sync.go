@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/stripe/stripe-go/v82"
 )
 
@@ -41,10 +41,10 @@ func (h *Handler) applyCheckoutSession(r *http.Request, sess *stripe.CheckoutSes
 	if sess.Metadata != nil {
 		kind = sess.Metadata["kind"]
 	}
-	if kind == entitlement.OfferAddonRecurring {
+	if kind == entitlementkit.OfferAddonRecurring {
 		return h.fulfillAddonCheckoutSession(r, profileID, sess)
 	}
-	if kind == "offer" || kind == entitlement.OfferPackOneTime || kind == entitlement.OfferProductOneTime {
+	if kind == "offer" || kind == entitlementkit.OfferPackOneTime || kind == entitlementkit.OfferProductOneTime {
 		return h.fulfillOfferCheckoutSession(r, profileID, sess)
 	}
 	if kind == "credit_pack" {

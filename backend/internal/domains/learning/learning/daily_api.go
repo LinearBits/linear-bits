@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -187,7 +186,7 @@ func (h *Handler) todaysChallenge(
 
 func (h *Handler) handleGetDailyChallenge(w http.ResponseWriter, r *http.Request) {
 	var owner string
-	if entitlement.FreeLearningPolicy(r.Context(), h.engine) {
+	if freeLearningPolicy(r.Context(), h.engine) {
 		viewer := h.optionalViewer(r)
 		if h.canSavePersonalization(r.Context(), viewer) {
 			owner = viewer.ID

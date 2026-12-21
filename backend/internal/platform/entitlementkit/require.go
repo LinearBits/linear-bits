@@ -3,6 +3,7 @@ package entitlementkit
 import (
 	"context"
 	"net/http"
+	"strings"
 )
 
 // Resolver resolves what a caller is entitled to. The commerce entitlement
@@ -34,4 +35,31 @@ func Require(ctx context.Context, r Resolver, opts ResolveOptions, flag string) 
 		return http.StatusPaymentRequired, "upgrade required"
 	}
 	return 0, ""
+}
+
+// RequireFlagOrUnlock passes when the profile holds the flag OR a live content
+// grant covering the named target.
+func RequireFlagOrUnlock(
+	ctx context.Context, r Resolver, opts ResolveOptions, flag, refType, refID string,
+) (int, string) {
+	if Bypass(opts) {
+		return 0, ""
+	}
+	if r == nil {
+		return http.StatusPaymentRequired, "upgrade required"
+	}
+	res, err := r.Resolve(ctx, opts)
+	if err != nil {
+		return Unavailable()
+	}
+	if res == nil {
+		return http.StatusPaymentRequired, "upgrade required"
+	}
+	if res.HasFlag(flag) {
+		return 0, ""
+	}
+	if refID = strings.TrimSpace(refID); refID != "" && res.HasContent(refType, refID) {
+		return 0, ""
+	}
+	return http.StatusPaymentRequired, "upgrade required"
 }

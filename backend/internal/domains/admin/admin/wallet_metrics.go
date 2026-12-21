@@ -7,7 +7,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
@@ -127,7 +126,7 @@ func walletLevelThreshold(allowance int, share float64) int {
 // with the last one's numbers. Both queries scan the meter ledger, and the
 // dashboard that calls this polls it. A failed read is not cached.
 func (h *Handler) walletMetrics(ctx context.Context) (*walletMetrics, error) {
-	period := entitlement.TokenPeriodRef(time.Now().UTC())
+	period := entitlementkit.TokenPeriodRef(time.Now().UTC())
 	cached, err := walletMetricsCache.get(period, analyticsMetricsTTL, func() (walletMetrics, error) {
 		loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 		defer cancel()
@@ -151,7 +150,7 @@ func (h *Handler) queryWalletMetrics(ctx context.Context) (*walletMetrics, error
 	}
 	now := time.Now().UTC()
 	out := walletMetrics{
-		PeriodRef: entitlement.TokenPeriodRef(now),
+		PeriodRef: entitlementkit.TokenPeriodRef(now),
 		ByAction:  []walletSpendByAction{},
 	}
 	periodStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)

@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/stripe/stripe-go/v82"
 )
@@ -224,7 +223,7 @@ func (h *Handler) grantBillingCycleMeters(r *http.Request, profileID, planID, st
 		if lim == entitlementkit.Unlimited || lim <= 0 {
 			continue
 		}
-		def, ok := h.engine.Registry.Entitlement(r.Context(), key)
+		def, ok := h.engine.Entitlement(r.Context(), key)
 		if !ok || def.ResetPeriod != "billing_cycle" {
 			continue
 		}
@@ -243,7 +242,7 @@ func billingCycleGrantRef(periodEnd time.Time, limit int) string {
 	return fmt.Sprintf("cycle:%d:%d", periodEnd.Unix(), limit)
 }
 
-func grantBillingCycleMeter(ctx context.Context, engine *entitlement.Engine, profileID, meterKey string, limit int, periodEnd time.Time) error {
+func grantBillingCycleMeter(ctx context.Context, engine entitlementEngine, profileID, meterKey string, limit int, periodEnd time.Time) error {
 	legacyRef := fmt.Sprintf("cycle:%d", periodEnd.Unix())
 	claimed, err := engine.PeriodGrantRefs(ctx, profileID, meterKey, legacyRef)
 	if err != nil {
@@ -268,10 +267,10 @@ func grantBillingCycleMeter(ctx context.Context, engine *entitlement.Engine, pro
 }
 
 func (h *Handler) reverseBillingCycleMeters(ctx context.Context, profileID string, periodEnd time.Time, reason string) error {
-	if h.engine == nil || h.engine.Registry == nil || periodEnd.IsZero() {
+	if h.engine == nil || !h.engine.HasRegistry() || periodEnd.IsZero() {
 		return nil
 	}
-	cat, err := h.engine.Registry.Catalog(ctx)
+	cat, err := h.engine.Catalog(ctx)
 	if err != nil || cat == nil {
 		return err
 	}

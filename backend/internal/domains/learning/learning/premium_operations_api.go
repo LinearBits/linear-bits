@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -63,7 +62,7 @@ func (h *Handler) handleAuthorizePremiumOperation(w http.ResponseWriter, r *http
 	// Printable packs admit guests on the free grant. The free-learning policy
 	// also admits transient guest operations; older catalogs require a profile.
 	var opts entitlementkit.ResolveOptions
-	if operation == "printable-packs" || entitlement.FreeLearningPolicy(r.Context(), h.engine) {
+	if operation == "printable-packs" || freeLearningPolicy(r.Context(), h.engine) {
 		var ok bool
 		opts, ok = h.printablePacksResolveOptions(w, r)
 		if !ok {
@@ -87,7 +86,7 @@ func (h *Handler) handleAuthorizePremiumOperation(w http.ResponseWriter, r *http
 	if !decodeOptional(w, r, &body) {
 		return
 	}
-	status, message := entitlement.RequireFlagOrUnlock(r.Context(), h.engine, opts, feature, premiumOperationTargets[operation], body.TargetID)
+	status, message := entitlementkit.RequireFlagOrUnlock(r.Context(), h.engine, opts, feature, premiumOperationTargets[operation], body.TargetID)
 	if status != 0 {
 		httputil.WriteErr(w, status, message)
 		return
@@ -131,7 +130,7 @@ func (h *Handler) spendPremiumOperationAllowance(
 		return entitlementkit.Allowance{}, false, true
 	}
 	if opts.ProfileID == "" && !opts.IsAdmin {
-		if entitlement.FreeLearningPolicy(r.Context(), h.engine) {
+		if freeLearningPolicy(r.Context(), h.engine) {
 			// A guest's client-side start has no durable usage to charge.
 			return entitlementkit.Allowance{}, false, true
 		}
@@ -260,7 +259,7 @@ func (h *Handler) handleGradeTimedAssessment(w http.ResponseWriter, r *http.Requ
 	// Read the body BEFORE the gate: the plan id is the assessment's unlock
 	// target, so a learner who spent 3 tokens on this plan is admitted by that
 	// grant. Checking the flag first would refuse them what they just bought.
-	status, message := entitlement.RequireFlagOrUnlock(r.Context(), h.engine, entitlementkit.ResolveOptions{
+	status, message := entitlementkit.RequireFlagOrUnlock(r.Context(), h.engine, entitlementkit.ResolveOptions{
 		ProfileID: p.ID, PlanID: p.PlanID, SubscriptionStatus: p.SubscriptionStatus,
 		CurrentPeriodEnd: p.CurrentPeriodEnd, IsAdmin: p.HasStaffEntitlements(),
 	}, entitlementkit.FlagTimedAssessments, entitlementkit.TokenTargetAssessment, planID)

@@ -7,7 +7,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -187,7 +186,7 @@ func (h *Handler) viewerHasEntitlementFlag(
 	if viewer == nil {
 		return false, 0, ""
 	}
-	code, msg = entitlement.Require(ctx, h.engine, tokenResolveOptions(viewer), flag)
+	code, msg = entitlementkit.Require(ctx, h.engine, tokenResolveOptions(viewer), flag)
 	switch code {
 	case 0:
 		return true, 0, ""

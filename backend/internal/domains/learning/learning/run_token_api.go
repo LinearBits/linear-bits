@@ -13,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -145,7 +144,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 	if !h.requireReleaseFeature(w, r, featureflags.CodeRunner) {
 		return
 	}
-	freeLearning := entitlement.FreeLearningPolicy(r.Context(), h.engine)
+	freeLearning := freeLearningPolicy(r.Context(), h.engine)
 	var p *identitykit.Profile
 	if !freeLearning {
 		var ok bool
@@ -255,7 +254,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 	result, err := h.engine.SpendForAction(r.Context(), tokenResolveOptions(p), actionKey, chargeRef)
 	setTokenCacheHeaders(w)
 	switch {
-	case errors.Is(err, entitlement.ErrTokenActionUnknown):
+	case errors.Is(err, entitlementkit.ErrTokenActionUnknown):
 		// Deactivating the price row is how an operator takes runs off tokens.
 		// That should OPEN the gate, not close it: the surface reverts to
 		// whatever gating it had before the meter existed, which is none.
@@ -264,7 +263,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 		response["action"] = req.Action
 		httputil.WriteJSON(w, http.StatusOK, response)
 		return
-	case errors.Is(err, entitlement.ErrInsufficientTokens):
+	case errors.Is(err, entitlementkit.ErrInsufficientTokens):
 		state, stateErr := h.engine.TokenStateFor(r.Context(), tokenResolveOptions(p))
 		body := map[string]any{
 			"error":    "insufficient tokens",
@@ -272,7 +271,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 			"action":   req.Action,
 			"cost":     result.Cost,
 			"balance":  result.Balance,
-			"min_plan": entitlement.MinPlanFor(h.engine, entitlementkit.FlagDebugTrace),
+			"min_plan": minPlanFor(h.engine, entitlementkit.FlagDebugTrace),
 		}
 		if stateErr == nil {
 			body["allowance"] = state.Allowance
@@ -330,7 +329,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 // A mint that charged nothing (an unlimited plan) has no purchase to pin to and
 // gets a fresh window. A mint that has just charged is never refused, whatever
 // the two clocks say: the debit has landed and the learner is owed the token.
-func runTokenExpiry(result entitlement.TokenSpendResult, now time.Time) (expiresAt time.Time, open bool) {
+func runTokenExpiry(result entitlementkit.TokenSpendResult, now time.Time) (expiresAt time.Time, open bool) {
 	if result.ChargedAt.IsZero() {
 		return now.Add(runTokenTTL), true
 	}
@@ -363,12 +362,12 @@ func (h *Handler) meteredRunTokenExpiry(ctx context.Context, viewer *identitykit
 	meter, reason, ref := entitlementkit.MeterSandboxRuns, reasonSandboxRun, "run:"+nonce
 	if action == "debug" {
 		period := "day"
-		if h.engine != nil && h.engine.Registry != nil {
-			if def, ok := h.engine.Registry.Entitlement(ctx, entitlementkit.MeterDebugTraces); ok && strings.TrimSpace(def.ResetPeriod) != "" {
-				period = entitlement.NormalizeAllowancePeriod(def.ResetPeriod)
+		if h.engine != nil && h.engine.HasRegistry() {
+			if def, ok := h.engine.Entitlement(ctx, entitlementkit.MeterDebugTraces); ok && strings.TrimSpace(def.ResetPeriod) != "" {
+				period = entitlementkit.NormalizeAllowancePeriod(def.ResetPeriod)
 			}
 		}
-		periodRef, _ := entitlement.AllowancePeriodRef(period, now)
+		periodRef, _ := entitlementkit.AllowancePeriodRef(period, now)
 		meter, reason, ref = entitlementkit.MeterDebugTraces, reasonDebugTrace, "debug:"+nonce+"@"+periodRef
 	}
 	chargedAt, ok, err := h.engine.MeterChargedAt(ctx, viewer.ID, meter, reason, ref)
@@ -406,7 +405,7 @@ func (h *Handler) unmeteredRunTokenAt(nonce string, expiresAt time.Time) map[str
 // nonce within the allowance period costs no additional use.
 func (h *Handler) requireCodeExecution(w http.ResponseWriter, r *http.Request, action, nonce, problemID string) (RunQuota, *identitykit.Profile, bool) {
 	unlimited := RunQuota{Unlimited: true}
-	active, known := entitlement.CodeExecutionPolicyState(r.Context(), h.engine)
+	active, known := codeExecutionPolicyState(r.Context(), h.engine)
 	if !known {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "entitlements temporarily unavailable")
 		return RunQuota{}, nil, false
@@ -418,7 +417,7 @@ func (h *Handler) requireCodeExecution(w http.ResponseWriter, r *http.Request, a
 	if !ok {
 		return RunQuota{}, nil, false
 	}
-	code, msg := entitlement.Require(r.Context(), h.engine, tokenResolveOptions(p), entitlementkit.FlagCodeExecution)
+	code, msg := entitlementkit.Require(r.Context(), h.engine, tokenResolveOptions(p), entitlementkit.FlagCodeExecution)
 	if code != 0 && code != http.StatusPaymentRequired {
 		httputil.WriteErr(w, code, msg)
 		return RunQuota{}, nil, false
@@ -560,7 +559,7 @@ func (h *Handler) handleRunQuota(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	active, known := entitlement.CodeExecutionPolicyState(r.Context(), h.engine)
+	active, known := codeExecutionPolicyState(r.Context(), h.engine)
 	if !known {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "entitlements temporarily unavailable")
 		return
@@ -576,7 +575,7 @@ func (h *Handler) handleRunQuota(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	code, msg := entitlement.Require(r.Context(), h.engine, tokenResolveOptions(p), entitlementkit.FlagCodeExecution)
+	code, msg := entitlementkit.Require(r.Context(), h.engine, tokenResolveOptions(p), entitlementkit.FlagCodeExecution)
 	if code != 0 && code != http.StatusPaymentRequired {
 		httputil.WriteErr(w, code, msg)
 		return

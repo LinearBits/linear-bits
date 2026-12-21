@@ -11,7 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -182,7 +181,7 @@ func (h *Handler) recordGradeAttempt(r *http.Request, key string, passed bool, n
 
 func (h *Handler) handleGradeCheckpoint(w http.ResponseWriter, r *http.Request) {
 	var p *identitykit.Profile
-	if entitlement.FreeLearningPolicy(r.Context(), h.engine) {
+	if freeLearningPolicy(r.Context(), h.engine) {
 		p = h.optionalViewer(r)
 	} else {
 		var ok bool
