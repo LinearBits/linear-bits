@@ -17,7 +17,9 @@ import {
   HERO_SLUG_KEY,
   SOLUTION_LANGUAGES_KEY,
   isBannerKey,
+  isBrandKey,
   isLegalKey,
+  isLimitKey,
   type AnnouncementBannerTone,
   type ConfigChange,
   type SaveConflict,
@@ -144,6 +146,8 @@ const CHANGE_SECTION: Readonly<Record<string, string>> = {
 function changeSection(key: string): string {
   if (isLegalKey(key)) return 'Legal terms';
   if (isBannerKey(key)) return 'Announcement banner';
+  if (isBrandKey(key)) return 'Brand & contact';
+  if (isLimitKey(key)) return 'Operational limits';
   return CHANGE_SECTION[key] ?? 'Site config';
 }
 

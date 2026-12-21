@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Loader2, MoreHorizontal, RefreshCw, RotateCcw, Save } from 'lucide-react';
 import {
   getAdminSiteConfig,
   listAdminPages,
@@ -7,14 +6,11 @@ import {
 } from '@linearbits/shared/api/adminUsersApi';
 import { AdminConsoleCanvas } from '@admin/shell/console';
 import {
-  btnCls,
-  primaryBtnCls,
   useAdminSaveShortcut,
   useUnsavedChangesWarning,
   ErrorRetry,
   LoadingLine,
 } from '@admin/shell/forms/adminFormUi';
-import { ConfirmDialog, Popover } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
@@ -32,19 +28,25 @@ import {
   SOLUTION_LANGUAGES_KEY,
   announcementBannerError,
   bannerIdFor,
+  brandConfigError,
   buildSiteConfigPatch,
   configChanges,
   hydrateConfig,
   isBannerKey,
+  isBrandKey,
   isLegalKey,
+  isLimitKey,
   legalTermsError,
-  menuItemCls,
+  runtimeLimitsError,
   type AnnouncementBannerTone,
   type ConfigFormState,
   type ConsoleSiteConfig,
   type SaveConflict,
   type VersionedSiteConfig,
 } from './configWorkbenchModel';
+import { BrandConfigPanel, RuntimeLimitsPanel } from './ConfigBrandAndLimitsPanels';
+import { resolveConfigBlockedReason, restoreLimitsFromDraft } from './configBrandLimitsModel';
+import { ConfigDialogs, ConfigToolbarActions } from './ConfigToolbarActions';
 import { SaveConflictBanner } from './ConfigWorkbenchPanels';
 import {
   AnnouncementBannerConfigPanel,
@@ -54,7 +56,6 @@ import {
 } from './ConfigCoreFormPanels';
 import {
   ConfigPreviewPanel,
-  ConfigPublishDialog,
   FlagsSummaryPanel,
   JobsSettingsPanel,
   SolutionLanguagesPanel,
@@ -93,6 +94,9 @@ export function ConfigWorkbench() {
   const [bannerDismissible, setBannerDismissible] = useState(true);
   const [freeSolutionLanguages, setFreeSolutionLanguages] =
     useState<string[]>(DEFAULT_FREE_LANGUAGES);
+  const [brand, setBrand] = useState({ contactEmail: '', authorName: '' });
+  const [limits, setLimits] = useState<Record<string, number>>({});
+  const limitDefs = useMemo(() => cfg?.limitDefs ?? [], [cfg?.limitDefs]);
   // Once the operator types an id by hand it stops following the message.
   const [bannerIdTouched, setBannerIdTouched] = useState(false);
   const [pageSlugs, setPageSlugs] = useState<string[]>([]);
@@ -121,6 +125,8 @@ export function ConfigWorkbench() {
     setBannerTone(form.bannerTone);
     setBannerDismissible(form.bannerDismissible);
     setFreeSolutionLanguages(form.freeSolutionLanguages);
+    setBrand({ contactEmail: form.brandContactEmail, authorName: form.brandAuthorName });
+    setLimits(form.limits);
     setBannerIdTouched(false);
   }, []);
 
@@ -139,6 +145,15 @@ export function ConfigWorkbench() {
     if (keys.has('announcement.tone')) setBannerTone(draft.bannerTone);
     if (keys.has('announcement.dismissible')) setBannerDismissible(draft.bannerDismissible);
     if (keys.has(SOLUTION_LANGUAGES_KEY)) setFreeSolutionLanguages(draft.freeSolutionLanguages);
+    if (keys.has('brand.contactEmail') || keys.has('brand.authorName')) {
+      setBrand((prev) => ({
+        contactEmail: keys.has('brand.contactEmail') ? draft.brandContactEmail : prev.contactEmail,
+        authorName: keys.has('brand.authorName') ? draft.brandAuthorName : prev.authorName,
+      }));
+    }
+    if ([...keys].some(isLimitKey)) {
+      setLimits((prev) => restoreLimitsFromDraft(prev, draft.limits, keys));
+    }
   }, []);
 
   /** Edits the message and, until the id is hand-edited, regenerates the id with it. */
@@ -270,6 +285,9 @@ export function ConfigWorkbench() {
       bannerTone,
       bannerDismissible,
       freeSolutionLanguages,
+      brandContactEmail: brand.contactEmail,
+      brandAuthorName: brand.authorName,
+      limits,
     }),
     [
       heroSlug,
@@ -285,6 +303,8 @@ export function ConfigWorkbench() {
       bannerTone,
       bannerDismissible,
       freeSolutionLanguages,
+      brand,
+      limits,
     ],
   );
   const changes = useMemo(() => (baseline ? configChanges(baseline, form) : []), [baseline, form]);
@@ -294,6 +314,8 @@ export function ConfigWorkbench() {
   const legalDirty = changes.some((c) => isLegalKey(c.key));
   const legalError = legalTermsError(form, legalDirty);
   const bannerError = announcementBannerError(form);
+  const brandError = brandConfigError(form);
+  const limitsError = runtimeLimitsError(limits, limitDefs);
 
   // Only a verified page list can disprove a slug. While it is loading, or when
   // its request failed, the field degrades to unverified rather than flagging a
@@ -308,9 +330,11 @@ export function ConfigWorkbench() {
         (c) =>
           (slugValid || c.key !== HERO_SLUG_KEY) &&
           (!legalError || !isLegalKey(c.key)) &&
-          (!bannerError || !isBannerKey(c.key)),
+          (!bannerError || !isBannerKey(c.key)) &&
+          (!brandError || !isBrandKey(c.key)) &&
+          (!limitsError || !isLimitKey(c.key)),
       ),
-    [bannerError, changes, legalError, slugValid],
+    [bannerError, brandError, changes, legalError, limitsError, slugValid],
   );
   // A refused save stays refused until the operator has looked at what is live:
   // saving the same draft against the same stale version would only 409 again.
@@ -440,18 +464,23 @@ export function ConfigWorkbench() {
   // slug — is still typed text that leaving would silently throw away. An
   // untouched form, even over an invalid stored value, is not dirty.
   useUnsavedChangesWarning(dirty);
-  const blockedReason =
-    readOnly && !loading && !loadError
-      ? 'Saving needs manage access to the Config module.'
-      : conflictBlocksSave
-        ? 'The stored config changed — reload the latest before saving again.'
-        : dirty && !canSave && !saving && !loading && !loadError
-          ? legalError
-            ? `Legal terms: ${legalError}`
-            : bannerError
-              ? `Announcement banner: ${bannerError}`
-              : 'Hero slug does not resolve — clear it or pick a published page.'
-          : '';
+  const onToggleLanguage = (langId: string) =>
+    setFreeSolutionLanguages((p) =>
+      p.includes(langId) ? p.filter((x) => x !== langId) : [...p, langId],
+    );
+  const blockedReason = resolveConfigBlockedReason({
+    readOnly,
+    loading,
+    loadError,
+    conflictBlocksSave,
+    dirty,
+    canSave,
+    saving,
+    legalError,
+    bannerError,
+    brandError,
+    limitsError,
+  });
 
   const renderPanel = useCallback(
     (kind: string): ReactNode => {
@@ -550,10 +579,34 @@ export function ConfigWorkbench() {
               saving={saving}
               readOnly={readOnly}
               canSave={canSave}
-              onToggleLanguage={(langId) =>
-                setFreeSolutionLanguages((prev) =>
-                  prev.includes(langId) ? prev.filter((id) => id !== langId) : [...prev, langId],
-                )
+              onToggleLanguage={onToggleLanguage}
+              onSubmit={requestSave}
+            />
+          );
+        case 'brand':
+          return (
+            <BrandConfigPanel
+              contactEmail={brand.contactEmail}
+              authorName={brand.authorName}
+              brandError={brandError}
+              saving={saving}
+              readOnly={readOnly}
+              onContactEmailChange={(e) => setBrand((p) => ({ ...p, contactEmail: e }))}
+              onAuthorNameChange={(a) => setBrand((p) => ({ ...p, authorName: a }))}
+              onSubmit={requestSave}
+            />
+          );
+        case 'limits':
+          return (
+            <RuntimeLimitsPanel
+              limitDefs={limitDefs}
+              limits={limits}
+              limitsError={limitsError}
+              saving={saving}
+              readOnly={readOnly}
+              onLimitChange={(key, value) => setLimits((prev) => ({ ...prev, [key]: value }))}
+              onResetAll={() =>
+                setLimits(Object.fromEntries(limitDefs.map((def) => [def.key, def.default])))
               }
               onSubmit={requestSave}
             />
@@ -587,6 +640,8 @@ export function ConfigWorkbench() {
       bannerId,
       bannerMessage,
       bannerTone,
+      brand,
+      brandError,
       canSave,
       canViewFlags,
       changeBannerMessage,
@@ -600,6 +655,9 @@ export function ConfigWorkbench() {
       legalError,
       legalUrl,
       legalVersion,
+      limitDefs,
+      limits,
+      limitsError,
       loadError,
       loadFlags,
       loadPages,
@@ -633,83 +691,23 @@ export function ConfigWorkbench() {
         defaultPresetId="overview"
         renderPanel={renderPanel}
         barExtra={
-          <>
-            <button
-              type="button"
-              className={primaryBtnCls}
-              disabled={!canSave}
-              onClick={requestSave}
-              {...(blockedReason ? { title: blockedReason } : {})}
-            >
-              {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
-              {loading
-                ? 'Loading…'
-                : loadError
-                  ? 'Unavailable'
-                  : readOnly
-                    ? 'View only'
-                    : dirty
-                      ? `Save changes${pendingChanges.length ? ` (${pendingChanges.length})` : ''}`
-                      : 'Saved'}
-            </button>
-            <button
-              ref={actionsButtonRef}
-              type="button"
-              className={btnCls}
-              aria-haspopup="menu"
-              aria-expanded={actionsOpen}
-              onClick={() => setActionsOpen((open) => !open)}
-            >
-              <MoreHorizontal className="h-3.5 w-3.5" /> Actions
-            </button>
-            <Popover
-              open={actionsOpen}
-              onClose={() => setActionsOpen(false)}
-              anchorRef={actionsButtonRef}
-              role="menu"
-              label="Configuration actions"
-              className="w-[min(17rem,calc(100vw-1rem))] p-1"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                className={menuItemCls}
-                // Dirty is Discard's job — a Refresh that silently overwrote
-                // unsaved edits would be the same loss with no prompt.
-                aria-disabled={loading || saving || dirty}
-                onClick={() => {
-                  if (loading || saving || dirty) return;
-                  setActionsOpen(false);
-                  void reloadAll();
-                }}
-              >
-                <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  <span className="block font-semibold text-ink">Refresh configuration</span>
-                  <span className="block text-[10px] text-ink3">
-                    Re-read config and flag status
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className={menuItemCls}
-                aria-disabled={saving || !dirty}
-                onClick={() => {
-                  if (saving || !dirty) return;
-                  setActionsOpen(false);
-                  setDiscardConfirmOpen(true);
-                }}
-              >
-                <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  <span className="block font-semibold text-ink">Discard draft</span>
-                  <span className="block text-[10px] text-ink3">Restore the stored values</span>
-                </span>
-              </button>
-            </Popover>
-          </>
+          <ConfigToolbarActions
+            loading={loading}
+            loadError={loadError}
+            readOnly={readOnly}
+            saving={saving}
+            dirty={dirty}
+            canSave={canSave}
+            pendingCount={pendingChanges.length}
+            blockedReason={blockedReason}
+            actionsOpen={actionsOpen}
+            actionsButtonRef={actionsButtonRef}
+            onSave={requestSave}
+            onToggleActions={() => setActionsOpen((open) => !open)}
+            onCloseActions={() => setActionsOpen(false)}
+            onRefresh={() => void reloadAll()}
+            onRequestDiscard={() => setDiscardConfirmOpen(true)}
+          />
         }
       />
 
@@ -723,23 +721,17 @@ export function ConfigWorkbench() {
         />
       ) : null}
 
-      <ConfigPublishDialog
-        open={confirmOpen}
+      <ConfigDialogs
+        confirmOpen={confirmOpen}
         saving={saving}
         pendingChanges={pendingChanges}
         saveNote={saveNote}
-        onClose={() => setConfirmOpen(false)}
+        discardConfirmOpen={discardConfirmOpen}
+        changeCount={changes.length}
+        onCloseConfirm={() => setConfirmOpen(false)}
         onPublish={save}
-      />
-
-      <ConfirmDialog
-        open={discardConfirmOpen}
-        onClose={() => setDiscardConfirmOpen(false)}
-        title="Discard configuration changes?"
-        description={`${changes.length} unpublished change${changes.length === 1 ? '' : 's'} will be restored to the stored values.`}
-        confirmLabel="Discard changes"
-        destructive
-        onConfirm={() => {
+        onCloseDiscard={() => setDiscardConfirmOpen(false)}
+        onDiscard={() => {
           setDiscardConfirmOpen(false);
           discard();
         }}
