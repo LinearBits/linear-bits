@@ -199,6 +199,16 @@ func TestReferralVisitSaltComesFromAServerSecret(t *testing.T) {
 	}
 }
 
+func TestReferralVisitSaltFallbackIsSharedByHandlers(t *testing.T) {
+	for _, name := range []string{"OAUTH_STATE_SECRET", "RUNNER_SESSION_SECRET", "HOCUSPOCUS_AUTH_SECRET"} {
+		t.Setenv(name, "")
+	}
+	a, b := (&Handler{}).referralVisitSalt(), (&Handler{}).referralVisitSalt()
+	if len(a) != 32 || string(a) != string(b) {
+		t.Fatalf("salts a=%x b=%x: want one 32-byte key, or a repeat visit counts twice", a, b)
+	}
+}
+
 func TestNormalizeReferralLandingPath(t *testing.T) {
 	t.Parallel()
 	for raw, want := range map[string]string{
