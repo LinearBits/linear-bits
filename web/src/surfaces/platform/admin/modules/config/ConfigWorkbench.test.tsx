@@ -1244,4 +1244,40 @@ describe('ConfigWorkbench', () => {
       expect(patch).toMatchObject({ homeHeroPageSlug: 'about', maintenance: { enabled: true } });
     });
   });
+
+  describe('brand and runtime limits', () => {
+    it('hydrates and patches brand and limits without touching unrelated keys', () => {
+      const base = hydrateConfig({
+        homeHeroPageSlug: 'home',
+        brand: { contactEmail: 'hello@acme.test', authorName: 'Ada' },
+        limits: { gamesMatchSubmitsPerHour: 60 },
+        limitDefs: [
+          {
+            key: 'gamesMatchSubmitsPerHour',
+            group: 'Games',
+            label: 'Match submissions per hour',
+            description: 'Hourly cap',
+            unit: 'per hour',
+            default: 60,
+            min: 1,
+            max: 10_000,
+          },
+        ],
+      } as ConsoleSiteConfig);
+      const next = {
+        ...base,
+        brandContactEmail: 'support@acme.test',
+        limits: { gamesMatchSubmitsPerHour: 120 },
+      };
+      const changes = configChanges(base, next);
+      expect(changes.map((c) => c.key)).toEqual([
+        'brand.contactEmail',
+        'limits.gamesMatchSubmitsPerHour',
+      ]);
+      expect(buildSiteConfigPatch(next, changes)).toEqual({
+        brand: { contactEmail: 'support@acme.test', authorName: 'Ada' },
+        limits: { gamesMatchSubmitsPerHour: 120 },
+      });
+    });
+  });
 });

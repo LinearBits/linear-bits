@@ -5,18 +5,20 @@ import { inputCls } from '@admin/shell/forms/adminFormUi';
 import { CHANNELS } from './configWorkbenchModel';
 
 const TOPICS = [
-  { group: 'Site experience', kinds: ['layout', 'maintenance', 'banner', 'legal'] },
+  { group: 'Site experience', kinds: ['layout', 'brand', 'maintenance', 'banner', 'legal'] },
   { group: 'Products', kinds: ['languages', 'jobs'] },
-  { group: 'Operations', kinds: ['reports', 'flags', 'preview'] },
+  { group: 'Operations', kinds: ['limits', 'reports', 'flags', 'preview'] },
 ];
 
 const KEYWORDS: Readonly<Record<string, string>> = {
   layout: 'home hero slug landing page',
+  brand: 'contact support email author founder identity',
   maintenance: 'availability downtime',
   banner: 'message notice dismissal',
   legal: 'terms consent version effective date',
   languages: 'free premium solutions code',
   jobs: 'job companion job board feeds',
+  limits: 'quotas caps rate limits games canvas interview comps reports',
   reports: 'schedule recipients business metrics',
   flags: 'switches release toggles',
   preview: 'draft publish save pending changes',
