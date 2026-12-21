@@ -130,6 +130,8 @@ export const STORAGE_KEYS = {
   // store / workspace
   DEFAULTS: k('defaults'),
   LAST_ITEM: k('last-item'),
+  /** Focus timer in the global header: preset, deadline and paused remainder. */
+  FOCUS_TIMER: k('focus-timer'),
   /** Library row density for this tab (`compact` | `comfortable`). sessionStorage. */
   STUDIO_GALLERY_DENSITY: k('studio-gallery-density'),
   /** Last five committed library searches for this tab. sessionStorage. */

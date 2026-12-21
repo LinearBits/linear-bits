@@ -46,7 +46,11 @@ function moduleForShortcutEvent(
  * ⌥digit opens a module from anywhere in the console. Mounted once by the
  * shell, inside the navigation guard, so a dirty editor still gets its prompt.
  */
-export function useAdminModuleShortcuts(visibleModules: readonly AdminModule[]): void {
+export function AdminModuleShortcuts({
+  visibleModules,
+}: {
+  visibleModules: readonly AdminModule[];
+}): null {
   const navigate = useGuardedNavigate();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -59,4 +63,5 @@ export function useAdminModuleShortcuts(visibleModules: readonly AdminModule[]):
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [navigate, visibleModules]);
+  return null;
 }

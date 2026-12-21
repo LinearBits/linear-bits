@@ -44,7 +44,7 @@ import { CommandPalette, openAdminCommandPalette } from './CommandPalette';
 import { ErrorBoundary } from './ErrorBoundary';
 import { AdminDetailHost } from './detail/AdminDetailHost';
 import { hasAdminUnsavedChanges } from './forms/adminFormUi';
-import { moduleShortcutKey, useAdminModuleShortcuts } from './moduleShortcuts';
+import { AdminModuleShortcuts, moduleShortcutKey } from './moduleShortcuts';
 import { AdminNavigationGuard, useGuardedAction, useGuardedNavigate } from './navigationGuard';
 import { Popover, useBodyScrollLock, useEscape, useFocusTrap } from './overlays';
 import { useToast } from './ToastProvider';
@@ -59,7 +59,7 @@ import {
 import { currentAdminEnvironment, type AdminEnvironment } from './adminEnvironment';
 import { KeyboardShortcutsDialog, openAdminKeyboardShortcuts } from './KeyboardShortcutsDialog';
 import { cn } from '@admin/lib/cn';
-import { AdminAppLauncher, AdminModeSwitcher } from './AdminHeaderNavigation';
+import { AdminAppLauncher, AdminModeSwitcher, AdminQuickActions } from './AdminHeaderNavigation';
 
 /** Expanded rows already name themselves, so the shortcut hint waits for a resting pointer. */
 const SHORTCUT_HINT_DELAY_MS = 1000;
@@ -413,11 +413,6 @@ function AdminNavigation({
   );
 }
 
-function AdminModuleShortcuts({ visibleModules }: { visibleModules: typeof adminModules }) {
-  useAdminModuleShortcuts(visibleModules);
-  return null;
-}
-
 export function AdminShell() {
   const { profile, signOut } = useAuth();
   const location = useLocation();
@@ -548,6 +543,7 @@ export function AdminShell() {
             <span aria-hidden className="studio-path-divider hidden sm:block" />
             <EnvironmentChip environment={environment} />
           </div>
+          <AdminQuickActions modules={visibleModules} recent={launcherPreferences.recent} />
           <AdminSearchButton />
         </header>
 

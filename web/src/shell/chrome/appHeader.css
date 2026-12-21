@@ -85,6 +85,13 @@
   margin-inline-end: 0.25rem;
 }
 
+/* The quick actions load after the header, so their column is reserved here. */
+.app-header__quick {
+  container: header-quick / inline-size;
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
 .app-header__page-actions {
   gap: 0.375rem;
   margin-inline-start: auto;
@@ -711,6 +718,15 @@
     row-gap: 0;
   }
 
+  .app-header__inner:has(> .app-header__quick) {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+  }
+
+  .app-header__quick {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
   .app-header__left,
   .app-header__actions {
     min-block-size: var(--app-header-height);
@@ -718,7 +734,7 @@
 
   .app-header__actions,
   .app-header__page-actions:not(:empty) + .app-header__actions {
-    grid-column: 2;
+    grid-column: -2;
     grid-row: 1;
     margin-inline-start: auto;
   }

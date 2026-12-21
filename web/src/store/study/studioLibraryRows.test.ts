@@ -23,10 +23,10 @@ import {
   libraryProgressSummary,
   listLibraryItems,
   paginateLibraryItems,
-  pickLibraryItem,
   recommendedLibraryOrder,
   sortLibraryItems,
 } from './studioLibraryRows';
+import { pickLibraryItem } from './pickLibraryItem';
 
 const emptyMarks: GalleryFacetMarks = {
   attemptedIds: new Set(),

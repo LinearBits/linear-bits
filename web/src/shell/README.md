@@ -8,11 +8,18 @@ verticals. Its place in the layer graph is in [the architecture](../../../docs/A
 Every routed internal app page shares one static global header (`src/shell/chrome/AppHeader.tsx`)
 and one persistent platform sidebar, the unified rail (`ErpSidebarHost` in
 `../linear-erp/web/apps/erp/shell`). The global header renders only the sidebar drawer toggle, the
-Brand mark, `AppLauncherSlot`, and a static workspace label on the left; an empty center on
-internal workspace routes (no scroll listener, no dynamic context breadcrumbs, no module tab bar,
-no second subbar); and global utilities (`⌘K` search trigger, theme/density, and `AuthButton` +
-trailing `AppHeaderActions`) on the right. Global navigation and destinations live in the persistent
-left rail (`TechPrepRail`, `AppSidebarLearnSections`, `ErpSidebarContent`, and the admin rail).
+Brand mark, `AppLauncherSlot`, and a static workspace label on the left; `HeaderQuickActions` in the
+center of internal workspace routes (no scroll listener, no dynamic context breadcrumbs, no module
+tab bar, no second subbar); and global utilities (`⌘K` search trigger, theme/density, and
+`AuthButton` + trailing `AppHeaderActions`) on the right. Global navigation and destinations live in
+the persistent left rail (`TechPrepRail`, `AppSidebarLearnSections`, `ErpSidebarContent`, and the
+admin rail).
+
+`HeaderQuickActions` offers what to do next in the current app (resume, due reviews, a random
+problem, track a job) and the focus timer. Leave an action out where the page or sidebar on screen
+already offers it, give each a `rank` so labels collapse to icons as the header narrows, and keep it
+off phones. The ERP adds its permission-aware `New` menu through `AppHeaderActions`, and the admin
+console header shows the operator's recent modules in the same strip.
 
 Individual workspace pages own at most one static single-row page header rendered inside the page
 using `WorkspacePageHeader` from `@linearbits/design` (`icon`, static `<h1>`, concise `subtitle`,
