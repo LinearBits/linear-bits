@@ -58,7 +58,7 @@ func (r *Repository) ListStreakFreezes(ctx context.Context, profileID string, si
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Pool().Query(ctx, `
+	rows, err := r.reader().Query(ctx, `
 select freeze_date
 from public.learning_streak_freezes
 where profile_id = $1 and freeze_date >= $2::date

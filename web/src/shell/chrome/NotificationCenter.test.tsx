@@ -430,6 +430,8 @@ describe('NotificationCenter', () => {
     vi.mocked(api.fetchNotifications).mockImplementationOnce(
       () => new Promise((resolve) => (release = resolve)),
     );
+    const later = Date.now() + 60_000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
     fireEvent.focus(window);
     fireEvent.click(markAll);
     await screen.findByRole('button', { name: 'Notifications' });
@@ -437,5 +439,18 @@ describe('NotificationCenter', () => {
       release({ ok: true, status: 200, data: { total: 1, unreadCount: 1, notifications: [] } }),
     );
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
+    vi.mocked(Date.now).mockRestore();
+  });
+
+  it('asks only for the count, and not again when focus flicks back within seconds', async () => {
+    vi.mocked(api.fetchNotifications).mockClear();
+    render(<NotificationCenter onNavigate={vi.fn()} pollBadge />);
+    await screen.findByRole('button', { name: /Notifications \(1 unread\)/ });
+    expect(api.fetchNotifications).toHaveBeenCalledWith(
+      expect.objectContaining({ countOnly: true }),
+      expect.anything(),
+    );
+    fireEvent.focus(window);
+    expect(api.fetchNotifications).toHaveBeenCalledTimes(1);
   });
 });

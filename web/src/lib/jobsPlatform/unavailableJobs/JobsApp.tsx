@@ -2,6 +2,11 @@
  * Fallback entry when the sibling `../../linear-job` checkout is not present
  * (for standalone OSS Pad builds/typechecks).
  */
+export function preloadJobsRoute(pathname: string): Promise<unknown> {
+  void pathname;
+  return Promise.resolve();
+}
+
 export function JobsApp() {
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center gap-4 px-6 py-12 text-center">

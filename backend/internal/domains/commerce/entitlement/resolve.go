@@ -10,9 +10,11 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
+	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -370,7 +372,23 @@ func (e *Engine) listActiveAddons(ctx context.Context, profileID string) ([]Subs
 	if err != nil {
 		return nil, err
 	}
-	rows, err := e.db.Pool().Query(ctx, `
+	return activeAddons(ctx, e.db.Pool(), pid)
+}
+
+// ActiveAddonsRead is ListActiveAddons as one read of a batch.
+func (e *Engine) ActiveAddonsRead(ctx context.Context, profileID string, addons *[]SubscriptionItem) database.Read {
+	return func(q postgres.DBTX) error {
+		pid, err := database.ParseUUID(profileID)
+		if err != nil {
+			return err
+		}
+		*addons, err = activeAddons(ctx, q, pid)
+		return err
+	}
+}
+
+func activeAddons(ctx context.Context, q postgres.DBTX, pid pgtype.UUID) ([]SubscriptionItem, error) {
+	rows, err := q.Query(ctx, `
 select id::text, profile_id::text, offer_id, quantity,
        coalesce(stripe_subscription_item_id,''), status, current_period_end
 from billing.subscription_items

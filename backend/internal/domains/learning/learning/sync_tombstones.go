@@ -44,7 +44,7 @@ func (r *Repository) ListSyncTombstones(
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListSyncTombstones(ctx, postgres.ListSyncTombstonesParams{
+	rows, err := r.queries().ListSyncTombstones(ctx, postgres.ListSyncTombstonesParams{
 		ProfileID:   uid,
 		Collection:  collection,
 		FilterItems: itemIDs != nil,
@@ -145,7 +145,13 @@ func (idx syncTombstoneIndex) supersedes(itemID, variant string, stamp time.Time
 func (h *Handler) syncTombstones(
 	ctx context.Context, ownerID, collection string, itemIDs []string, limit int,
 ) ([]syncTombstone, error) {
-	store, ok := h.repo.(syncTombstoneStore)
+	return storedSyncTombstones(ctx, h.repo, ownerID, collection, itemIDs, limit)
+}
+
+func storedSyncTombstones(
+	ctx context.Context, repo Store, ownerID, collection string, itemIDs []string, limit int,
+) ([]syncTombstone, error) {
+	store, ok := repo.(syncTombstoneStore)
 	if !ok || (itemIDs != nil && len(itemIDs) == 0) {
 		return nil, nil
 	}

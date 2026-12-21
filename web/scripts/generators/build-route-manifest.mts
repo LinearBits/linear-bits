@@ -587,8 +587,11 @@ function addImport(local: string, binding: ImportBinding) {
 const pascal = (id: string) =>
   id.replace(/(^|[-_/.])([a-z0-9])/g, (_, __, c: string) => c.toUpperCase());
 const screenByLoader = new Map<string, string>();
+/** `() => prefetchX().then((m) => ({ default: m.Page }))`: a chunk the nav also warms. */
+const WARMED_LOADER =
+  /^\(\)\s*=>\s*(prefetch\w+)\(\)\s*\.then\(\((\w+)\)\s*=>\s*\(\{\s*default:\s*\2\.(\w+),?\s*\}\)\)$/;
 const screenDeclarations: string[] = [];
-const takenNames = new Set<string>(['lazy', 'routedApp']);
+const takenNames = new Set<string>(['lazy', 'lazyOf', 'preloadableLazy', 'routedApp']);
 
 function screenFor(route: Route, loader: LoaderSource): string {
   const wrap = route.router ? 'routedApp' : 'lazy';
@@ -606,7 +609,15 @@ function screenFor(route: Route, loader: LoaderSource): string {
   let name = base;
   for (let n = 2; takenNames.has(name) || localNames.has(name); n += 1) name = `${base}${n}`;
   takenNames.add(name);
-  screenDeclarations.push(`const ${name} = ${wrap}(${loader.text});`);
+  const warmed = wrap === 'lazy' ? WARMED_LOADER.exec(loader.text.trim()) : null;
+  const page = wrap === 'lazy' && !warmed ? loader.simple : undefined;
+  screenDeclarations.push(
+    warmed
+      ? `const ${name} = lazyOf(${warmed[1]}, (m) => m.${warmed[3]});`
+      : page?.spec
+        ? `const ${name} = preloadableLazy(() => import('${page.spec}').then((m) => m.${page.exportName}));`
+        : `const ${name} = ${wrap}(${loader.text});`,
+  );
   screenByLoader.set(key, name);
   return name;
 }
@@ -664,15 +675,16 @@ function importStatement(spec: string, names: Map<string, string>) {
   return `import ${[defaultName, named].filter(Boolean).join(', ')} from '${spec}';`;
 }
 
+const usesLazy = [...screenDeclarations, ...slotEntries].some((line) => / lazy\(/.test(line));
 const tableSource = `${HEADER}
-import { lazy } from 'react';
-import type { AppPage } from '@/lib/navigation/routeDefs';
+${usesLazy ? `import { lazy } from 'react';\n` : ''}import type { AppPage } from '@/lib/navigation/routeDefs';
 ${[...importLines]
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([spec, names]) => importStatement(spec, names))
   .join('\n')}
 import type { GeneratedRouteEntry } from './routeEntry';
 import { routedApp } from './routedApp';
+import { lazyOf, preloadableLazy } from '../preloadableLazy';
 
 ${screenDeclarations.join('\n')}
 

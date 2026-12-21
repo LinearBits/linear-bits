@@ -130,6 +130,7 @@ func TestRunTokenMintRecordsARunDayForFreeAndPro(t *testing.T) {
 		if rec := postQuotaRunToken(mux, "run", "a1b2c3d4e5f60718"); rec.Code != http.StatusOK {
 			t.Fatalf("%s mint status=%d body=%s", auth.profile.PlanID, rec.Code, rec.Body.String())
 		}
+		h.WaitNotifications()
 		if len(store.rows) != 1 {
 			t.Fatalf("%s: expected one run day, got %v", auth.profile.PlanID, store.rows)
 		}
@@ -153,6 +154,7 @@ func TestRunTokenRefusalRecordsNoActivity(t *testing.T) {
 	if rec := postQuotaRunToken(mux, "run", "a1b2c3d4e5f60718"); rec.Code != http.StatusPaymentRequired {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
+	h.WaitNotifications()
 	if len(store.rows) != 0 {
 		t.Fatalf("a refused run was recorded as activity: %v", store.rows)
 	}

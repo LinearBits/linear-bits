@@ -22,6 +22,7 @@ import { panelKindIcon } from '@/components/shared/nodeui/panelIcons';
 import { INTERVIEW_TABBED_CHANNEL_KINDS } from './interviewPanelKinds';
 import { panelTitle } from '@/core/panelRegistry';
 import { panelAccessBlocksBody, practicePanelDrill, practicePanelShape } from './panelAccess';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 import { useInterviewVisibility } from '@/surfaces/learning/learn/studio/visibility/useInterviewVisibility';
 
 const CollabCodePanel = lazy(() =>
@@ -108,7 +109,7 @@ const BuildPanelNodeBody = lazy(async () => {
   }
   return { default: BuildPanel };
 });
-const RunPanelNodeBody = lazy(async () => {
+const RunPanelNodeBody = preloadableLazy(async () => {
   const [dojo, run] = await Promise.all([
     import('@/surfaces/learning/learn/problems/ProblemRecallDojo'),
     import('./problem/RunStudioBody'),
@@ -120,8 +121,9 @@ const RunPanelNodeBody = lazy(async () => {
       </dojo.ProblemRecallDojoProvider>
     );
   }
-  return { default: RunPanel };
+  return RunPanel;
 });
+export const preloadRunPanel = RunPanelNodeBody.preload;
 const OverviewPanelNodeBody = lazy(async () => {
   const [dojo, overview] = await Promise.all([
     import('@/surfaces/learning/learn/problems/ProblemRecallDojo'),

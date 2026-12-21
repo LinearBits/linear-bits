@@ -51,18 +51,8 @@ func subscriptionNeverStarted(status string) bool {
 // incomplete subscription on file and the cancellation recorded when it
 // expires (HasPriorPlanSubscription).
 func (h *Handler) localEverSubscribed(ctx context.Context, p *identitykit.Profile, state *BillingState) (bool, error) {
-	if state != nil {
-		recorded := strings.TrimSpace(state.StripeSubscriptionID) != "" &&
-			!subscriptionNeverStarted(state.SubscriptionStatus)
-		if recorded || statusSpentTrial(state.SubscriptionStatus) {
-			return true, nil
-		}
-	}
-	if p != nil && statusSpentTrial(p.SubscriptionStatus) {
-		return true, nil
-	}
-	if h == nil || p == nil || p.IsAnonymous || strings.TrimSpace(p.ID) == "" {
-		return false, nil
+	if ever, known := h.subscribedOnFile(p, state); known {
+		return ever, nil
 	}
 	if hist, ok := h.repo.(subscriptionHistoryStore); ok {
 		return hist.HasPriorPlanSubscription(ctx, p.ID)
@@ -73,15 +63,28 @@ func (h *Handler) localEverSubscribed(ctx context.Context, p *identitykit.Profil
 	return false, nil
 }
 
+// subscribedOnFile answers localEverSubscribed when the rows already loaded
+// settle it; known is false when only the stored history can.
+func (h *Handler) subscribedOnFile(p *identitykit.Profile, state *BillingState) (ever, known bool) {
+	if state != nil {
+		recorded := strings.TrimSpace(state.StripeSubscriptionID) != "" &&
+			!subscriptionNeverStarted(state.SubscriptionStatus)
+		if recorded || statusSpentTrial(state.SubscriptionStatus) {
+			return true, true
+		}
+	}
+	if p != nil && statusSpentTrial(p.SubscriptionStatus) {
+		return true, true
+	}
+	return false, h == nil || p == nil || p.IsAnonymous || strings.TrimSpace(p.ID) == ""
+}
+
 // profileTrialEligible reports whether a signed-in account is eligible for the
 // new-subscriber plan trial surfaced on /api/billing/me. Any account already on
 // a non-free plan, holding staff entitlements, or with prior subscription
 // history in the database answers false; a lookup failure also fails closed.
 func (h *Handler) profileTrialEligible(ctx context.Context, p *identitykit.Profile, state *BillingState, effectivePlan string) bool {
-	if p == nil || p.IsAnonymous || p.HasStaffEntitlements() {
-		return false
-	}
-	if NormalizePlanID(effectivePlan) != PlanFree {
+	if !trialOffered(p, effectivePlan) {
 		return false
 	}
 	ever, err := h.localEverSubscribed(ctx, p, state)
@@ -91,6 +94,11 @@ func (h *Handler) profileTrialEligible(ctx context.Context, p *identitykit.Profi
 		return false
 	}
 	return !ever
+}
+
+func trialOffered(p *identitykit.Profile, effectivePlan string) bool {
+	return p != nil && !p.IsAnonymous && !p.HasStaffEntitlements() &&
+		NormalizePlanID(effectivePlan) == PlanFree
 }
 
 // planTrialDaysForBook returns the catalog trial length for a plan on a given

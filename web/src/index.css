@@ -350,6 +350,19 @@ textarea {
   }
 }
 
+/* The app header's place while its code loads; appHeader.css, which sizes the
+   header itself, loads with that code. */
+.app-header-space {
+  flex-shrink: 0;
+  block-size: calc(var(--studio-header-h) + 1px);
+}
+
+@media (min-width: 768px) and (pointer: fine), (min-width: 768px) and (pointer: none) {
+  .app-header-space {
+    block-size: calc(2.5rem + 1px);
+  }
+}
+
 .studio-path-divider {
   flex: none;
   inline-size: 1px;

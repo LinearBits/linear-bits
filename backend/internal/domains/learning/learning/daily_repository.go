@@ -387,7 +387,7 @@ func (r *Repository) ListDailyCompletions(
 	if limit <= 0 || limit > dailyStreakScan {
 		limit = dailyStreakScan
 	}
-	rows, err := r.db.Pool().Query(ctx, `
+	rows, err := r.reader().Query(ctx, `
 select to_char(c.challenge_date, 'YYYY-MM-DD'), c.item_id, c.completed_at
 from public.learning_daily_completions c
 where c.profile_id = $1

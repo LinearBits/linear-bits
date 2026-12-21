@@ -227,7 +227,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if viewer != nil && !quota.Replayed {
-			h.recordActivityDay(r.Context(), viewer.ID, ActivityRun)
+			h.recordActivityDayLater(r.Context(), viewer.ID, ActivityRun)
 		}
 		response := h.unmeteredRunTokenAt(nonce, expiresAt)
 		response["action"] = req.Action
@@ -299,7 +299,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 	}
 	h.notifyIfWalletJustEmptied(r.Context(), p, result)
 	h.notifyIfWalletLow(r.Context(), p, result)
-	h.recordActivityDay(r.Context(), p.ID, ActivityRun)
+	h.recordActivityDayLater(r.Context(), p.ID, ActivityRun)
 
 	minted = !result.AlreadyUnlocked
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{

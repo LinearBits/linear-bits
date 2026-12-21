@@ -732,7 +732,6 @@ export const SHELL_SLICE_EDGES = [
   'routing -> home',
   'routing -> integrations',
   'routing -> interview',
-  'routing -> learn/certifications',
   'routing -> learn/mobile',
   'routing -> learn/premium',
   'routing -> learn/studio',

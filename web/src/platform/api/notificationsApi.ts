@@ -62,6 +62,8 @@ export async function fetchNotifications(
     sourceModule?: NotificationSourceModule | 'all';
     scope?: ActiveProductMode;
     unreadOnly?: boolean;
+    /** Only `unreadCount` is wanted; the server then skips reading the list. */
+    countOnly?: boolean;
     limit?: number;
     offset?: number;
   } = {},
@@ -75,6 +77,7 @@ export async function fetchNotifications(
     params.set('scope', opts.scope);
   }
   if (opts.unreadOnly) params.set('unread_only', 'true');
+  if (opts.countOnly) params.set('count_only', 'true');
   if (opts.limit) params.set('limit', String(opts.limit));
   if (opts.offset) params.set('offset', String(opts.offset));
   const qs = params.toString();

@@ -524,12 +524,12 @@ func TestRewardEvidenceCacheDropsALoadThatAnInvalidationOvertook(t *testing.T) {
 		}
 	}()
 	<-store.started
-	// A solve lands and its recompute invalidates while the read above still
-	// holds the pre-solve evidence.
+	// A solve lands and its recompute finishes while the read above still holds
+	// the pre-solve evidence.
 	store.mu.Lock()
 	store.evidence[owner] = RewardEvidence{AttestedSolves: 2}
 	store.mu.Unlock()
-	h.invalidateRewardEvidenceCache(owner)
+	h.replaceRewardEvidence(owner, h.rewardEvidenceVersion(owner), now, RewardEvidence{AttestedSolves: 2})
 	close(store.release)
 	<-done
 
@@ -537,15 +537,45 @@ func TestRewardEvidenceCacheDropsALoadThatAnInvalidationOvertook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.AttestedSolves != 2 || store.calls != 2 {
+	if got.AttestedSolves != 2 || store.calls != 1 {
 		t.Fatalf("stale load re-armed the cache: evidence=%+v calls=%d", got, store.calls)
 	}
-	// An undisturbed load does cache.
-	if _, err := h.cachedRewardEvidence(context.Background(), store, owner, now); err != nil {
+}
+
+func TestRewardEvidenceCacheDropsARecomputeThatAnotherOvertook(t *testing.T) {
+	const owner = "owner-1"
+	store := newRewardTestStore()
+	store.evidence[owner] = RewardEvidence{AttestedSolves: 3}
+	h := NewHandler(store, coachingTestAuth{})
+	now := time.Now()
+
+	first, second := h.rewardEvidenceVersion(owner), h.rewardEvidenceVersion(owner)
+	h.replaceRewardEvidence(owner, second, now, RewardEvidence{AttestedSolves: 2})
+	h.replaceRewardEvidence(owner, first, now, RewardEvidence{AttestedSolves: 1})
+	got, err := h.cachedRewardEvidence(context.Background(), store, owner, now)
+	if err != nil {
 		t.Fatal(err)
 	}
+	if got.AttestedSolves != 3 {
+		t.Fatalf("evidence=%+v, want a fresh read after overlapping recomputes", got)
+	}
+}
+
+func TestRewardsAfterARecomputeAreServedFromItsEvidence(t *testing.T) {
+	store := &blockingRewardStore{rewardTestStore: newRewardTestStore()}
+	learner := signedInLearner()
+	store.evidence[learner.ID] = RewardEvidence{SolvedProblems: 7}
+	mux := newRewardsMux(store, learner)
+
+	serveRewards(t, mux, http.MethodGet, "/api/learning/rewards", "")
+	store.evidence[learner.ID] = RewardEvidence{SolvedProblems: 8}
+	postRecompute(t, mux, `{}`)
+	rec := serveRewards(t, mux, http.MethodGet, "/api/learning/rewards", "")
+	if !strings.Contains(rec.Body.String(), `"solvedProblems":8`) {
+		t.Fatalf("a read after the recompute = %s, want its evidence", rec.Body.String())
+	}
 	if store.calls != 2 {
-		t.Fatalf("calls=%d, want the fresh load served from cache", store.calls)
+		t.Fatalf("evidence was read %d times, want 2 (the first read and the recompute)", store.calls)
 	}
 }
 
@@ -570,7 +600,7 @@ func TestRewardEvidenceCacheIgnoresOtherOwnerInvalidation(t *testing.T) {
 		done <- result{evidence, err}
 	}()
 	<-store.started
-	h.invalidateRewardEvidenceCache("owner-2")
+	h.replaceRewardEvidence("owner-2", h.rewardEvidenceVersion("owner-2"), now, RewardEvidence{})
 	close(store.release)
 	got := <-done
 	if got.err != nil || got.evidence.AttestedSolves != 1 {

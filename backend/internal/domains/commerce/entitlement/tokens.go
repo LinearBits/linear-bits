@@ -7,9 +7,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Ledger reasons for the learn_tokens meter. Spends use the action key itself
@@ -70,10 +73,17 @@ func (e *Engine) tokenAllowance(ctx context.Context, res *entitlementkit.Resolve
 // there is no cron to fall behind and no allowance owed to an account that
 // never comes back.
 func (e *Engine) TokenStateFor(ctx context.Context, opts entitlementkit.ResolveOptions) (TokenState, error) {
+	return e.tokenStateAt(ctx, opts, time.Now().UTC())
+}
+
+// tokenStateAt runs alongside in the balance's own round trip when there is a
+// balance to read, and not at all when there is none.
+func (e *Engine) tokenStateAt(
+	ctx context.Context, opts entitlementkit.ResolveOptions, now time.Time, alongside ...database.Read,
+) (TokenState, error) {
 	if e == nil || e.Registry == nil {
 		return TokenState{}, fmt.Errorf("entitlement engine unavailable")
 	}
-	now := time.Now().UTC()
 	state := TokenState{PeriodRef: TokenPeriodRef(now), PeriodEnd: TokenPeriodEnd(now)}
 	if entitlementkit.Bypass(opts) {
 		state.Unlimited = true
@@ -93,37 +103,53 @@ func (e *Engine) TokenStateFor(ctx context.Context, opts entitlementkit.ResolveO
 	if strings.TrimSpace(opts.ProfileID) == "" {
 		return state, nil
 	}
-	// The wallet never goes through ClaimAllowance, so take back expired admin
-	// credits here: both spend paths read this state before debiting.
-	if e.db != nil {
-		if pid, perr := ParseUUID(opts.ProfileID); perr == nil {
-			if err := e.reverseExpiredAdminMeterGrants(ctx, pid, entitlementkit.MeterLearnTokens); err != nil {
-				return TokenState{}, err
-			}
-		}
-	}
-	if allowance <= 0 {
-		// No allowance to claim, but the wallet can still hold tokens: rolled
-		// over before an operator set the plan's allowance to 0, or credited by
-		// support. Spends debit that real balance, so reporting 0 here showed an
-		// empty wallet that still paid, and support crediting it saw no change.
-		if e.db == nil {
+	if e.db == nil {
+		if allowance <= 0 {
 			return state, nil
 		}
-		balance, _, err := e.rolloverClaimedBalance(ctx, opts.ProfileID, entitlementkit.MeterLearnTokens, state.PeriodRef)
-		if err != nil {
-			return TokenState{}, err
-		}
-		state.Balance = balance
-		return state, nil
+		return TokenState{}, fmt.Errorf("engine unavailable")
 	}
-	// The grant changes once a period, so the common read is answered from a
-	// read-only probe and only an unclaimed period opens the write transaction.
-	balance, claimed, err := e.rolloverClaimedBalance(ctx, opts.ProfileID, entitlementkit.MeterLearnTokens, state.PeriodRef)
+	pid, err := ParseUUID(opts.ProfileID)
 	if err != nil {
 		return TokenState{}, err
 	}
-	if claimed {
+	// The wallet never goes through ClaimAllowance, so take back expired admin
+	// credits here: both spend paths read this state before debiting.
+	var (
+		expired []expiredMeterGrant
+		balance int
+		claimed bool
+	)
+	standing := func(q postgres.DBTX) (err error) {
+		balance, claimed, err = rolloverClaimedBalance(ctx, q, pid, entitlementkit.MeterLearnTokens, state.PeriodRef)
+		return err
+	}
+	reads := append([]database.Read{
+		func(q postgres.DBTX) (err error) {
+			expired, err = expiredAdminMeterGrants(ctx, q, pid, []string{entitlementkit.MeterLearnTokens})
+			return err
+		},
+		standing,
+	}, alongside...)
+	if err := database.Together(ctx, e.db.Pool(), reads...); err != nil {
+		return TokenState{}, err
+	}
+	if len(expired) > 0 {
+		if err := e.reverseExpiredAdminMeterGrants(ctx, pid, expired); err != nil {
+			return TokenState{}, err
+		}
+		if err := standing(e.db.Pool()); err != nil {
+			return TokenState{}, err
+		}
+	}
+	// With no allowance to claim the wallet can still hold tokens: rolled over
+	// before an operator set the plan's allowance to 0, or credited by support.
+	// Spends debit that real balance, so reporting 0 here showed an empty wallet
+	// that still paid, and support crediting it saw no change.
+	//
+	// The grant changes once a period, so only an unclaimed period opens the
+	// write transaction.
+	if allowance <= 0 || claimed {
 		state.Balance = balance
 		return state, nil
 	}
@@ -357,41 +383,22 @@ func (e *Engine) SpendForAction(
 		return TokenSpendResult{}, err
 	}
 
-	tx, err := e.db.Pool().Begin(ctx)
+	receipt, err := e.debit(ctx, pid, entitlementkit.MeterLearnTokens, price.Cost, price.ActionKey, usageRef, state.PeriodRef)
 	if err != nil {
 		return TokenSpendResult{}, err
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	balance, okSpend, applied, err := adjustOnTxWithGrantDetailed(
-		ctx, tx, pid, entitlementkit.MeterLearnTokens, -price.Cost,
-		price.ActionKey, usageRef, state.PeriodRef, 0,
-	)
-	if err != nil {
-		return TokenSpendResult{}, err
-	}
-	if !okSpend {
-		result.Balance = balance
-		telemetry.EntitlementEvent(ctx, "quota_tokens_insufficient", price.ActionKey, entitlementkit.MeterLearnTokens, "denied", "cost", price.Cost, "balance", balance)
+	result.Balance = receipt.Balance
+	if !receipt.OK {
+		telemetry.EntitlementEvent(ctx, "quota_tokens_insufficient", price.ActionKey, entitlementkit.MeterLearnTokens, "denied", "cost", price.Cost, "balance", receipt.Balance)
 		return result, ErrInsufficientTokens
-	}
-	// Read on this transaction, after the debit is applied or recognised: the
-	// row exists either way, and a failure here rolls the debit back with it.
-	chargedAt, err := meterChargedAt(ctx, tx, pid, entitlementkit.MeterLearnTokens, price.ActionKey, usageRef)
-	if err != nil {
-		return TokenSpendResult{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return TokenSpendResult{}, err
 	}
 
 	// No grant row and so no content set to invalidate — the resolve cache is
 	// untouched on purpose, which is what keeps a run off the hot path.
-	result.Balance = balance
-	result.ChargedAt = chargedAt
+	result.ChargedAt = receipt.ChargedAt
 	// A replayed attempt was already paid for; saying so lets the client tell
 	// "you were charged" from "you were charged twice".
-	result.AlreadyUnlocked = !applied
+	result.AlreadyUnlocked = receipt.Replayed
 	return result, nil
 }
 
@@ -433,15 +440,18 @@ limit 1`,
 
 // ListTokenUnlocks returns the account's live token-funded unlocks.
 func (e *Engine) ListTokenUnlocks(ctx context.Context, profileID string) ([]TokenUnlock, error) {
-	out := make([]TokenUnlock, 0)
 	if e == nil || e.db == nil || strings.TrimSpace(profileID) == "" {
-		return out, nil
+		return []TokenUnlock{}, nil
 	}
 	pid, err := ParseUUID(profileID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := e.db.Pool().Query(ctx, `
+	return tokenUnlocks(ctx, e.db.Pool(), pid)
+}
+
+func tokenUnlocks(ctx context.Context, q postgres.DBTX, pid pgtype.UUID) ([]TokenUnlock, error) {
+	rows, err := q.Query(ctx, `
 select coalesce(source_id,''), coalesce(content_ref_type,''), coalesce(content_ref_id,''), expires_at
 from billing.grants
 where profile_id = $1
@@ -454,6 +464,7 @@ order by expires_at desc, content_ref_id`, pid, GrantToken)
 		return nil, err
 	}
 	defer rows.Close()
+	out := make([]TokenUnlock, 0)
 	for rows.Next() {
 		var u TokenUnlock
 		var expires *time.Time

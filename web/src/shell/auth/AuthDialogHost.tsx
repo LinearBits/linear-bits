@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { DialogChunkFallback } from '@linearbits/design/components';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { useToast } from '@/shell/ToastProvider';
@@ -12,11 +12,11 @@ import {
   useAuthDialogRequest,
   type AuthDialogCloseResult,
 } from '@/platform/session/authDialogStore';
+import { lazyOf } from '@/shell/preloadableLazy';
+import { loadAuthPopover } from './authPopoverChunk';
 import { accountEntryDeepLinkTab, clearSignInDeepLink, finishSignInDeepLink } from './authEvents';
 
-const AuthPopover = lazy(() =>
-  import('./AuthPopover').then((module) => ({ default: module.AuthPopover })),
-);
+const AuthPopover = lazyOf(loadAuthPopover, (module) => module.AuthPopover);
 
 /**
  * The panel's chunk failed to load (offline, flaky network) or the panel threw.

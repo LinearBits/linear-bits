@@ -24,6 +24,7 @@ export function LearnDrawer({
   census,
   open,
   onToggle,
+  onIntent,
   children,
 }: {
   readonly id: string;
@@ -31,6 +32,8 @@ export function LearnDrawer({
   readonly census: string;
   readonly open: boolean;
   readonly onToggle: (open: boolean) => void;
+  /** Pointer or focus reached the summary: the host can warm the deck's chunk. */
+  readonly onIntent?: () => void;
   readonly children: ReactNode;
 }) {
   return (
@@ -43,7 +46,7 @@ export function LearnDrawer({
       // read the pre-toggle state.
       onToggle={(event) => onToggle(event.currentTarget.open)}
     >
-      <summary className="lw-drawer__summary">
+      <summary className="lw-drawer__summary" onPointerEnter={onIntent} onFocus={onIntent}>
         <span className="lw-drawer__title">{title}</span>
         {/* Part of the summary's accessible name on purpose: the census IS the
             point of a closed drawer, so it must be read out, not hidden. */}

@@ -3,14 +3,14 @@ package entitlement
 import (
 	"context"
 	"fmt"
-	"strconv"
-	"strings"
+	"maps"
+	"slices"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Period allowances: the one shape every "N per day/week/month" usage limit
@@ -55,144 +55,84 @@ func (e *Engine) ClaimAllowance(ctx context.Context, ownerID, meterKey, periodRe
 	if limit < 0 {
 		return nil
 	}
+	_, err := e.claimAllowances(ctx, ownerID, []allowanceClaim{{meterKey: meterKey, periodRef: periodRef, limit: limit}}, nil)
+	return err
+}
+
+// allowanceClaim is what one meter's period should be claimed at.
+type allowanceClaim struct {
+	meterKey, periodRef string
+	limit               int
+}
+
+// claimAllowances is ClaimAllowance for several meters. It returns their
+// balances and those of alsoBalances (a meter with no row is left out), and
+// runs alongside in the same round trip. Claims change rarely, so the common
+// call is that one read.
+func (e *Engine) claimAllowances(
+	ctx context.Context, ownerID string, wanted []allowanceClaim, alsoBalances []string,
+	alongside ...database.Read,
+) (map[string]int, error) {
 	if e == nil || e.db == nil {
-		return fmt.Errorf("engine unavailable")
+		return nil, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(ownerID)
 	if err != nil {
-		return err
-	}
-	if err := e.reverseExpiredAdminMeterGrants(ctx, pid, meterKey); err != nil {
-		return err
-	}
-	// The claim changes rarely, so the common call is answered by a read.
-	claims, err := periodClaims(ctx, e.db.Pool(), pid, meterKey, periodRef)
-	if err != nil {
-		return err
-	}
-	if claimSettled(periodRef, claims, limit) {
-		return nil
-	}
-
-	tx, err := e.db.Pool().Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-	if _, err := tx.Exec(ctx, `
-insert into billing.meter_balances (profile_id, meter_key, balance, period_ref, updated_at)
-values ($1, $2, 0, '', now())
-on conflict (profile_id, meter_key) do nothing`, pid, meterKey); err != nil {
-		return err
-	}
-	var cur32 int32
-	if err := tx.QueryRow(ctx, `
-select balance from billing.meter_balances
-where profile_id = $1 and meter_key = $2
-for update`, pid, meterKey).Scan(&cur32); err != nil {
-		return err
-	}
-	cur := int(cur32)
-	if claims, err = periodClaims(ctx, tx, pid, meterKey, periodRef); err != nil {
-		return err
-	}
-	if claimSettled(periodRef, claims, limit) {
-		return nil
-	}
-	ref := periodRef + ":" + strconv.Itoa(limit)
-	var delta int
-	if len(claims) == 0 {
-		funded := cur
-		if cur > 0 {
-			protected, err := protectedCredit(ctx, tx, pid, meterKey)
-			if err != nil {
-				return err
-			}
-			funded = cur - min(protected, cur)
-		}
-		delta = limit - funded
-	} else {
-		_, credited, _ := allowanceClaimLevel(periodRef, claims)
-		delta = limit - credited
-		// One limit can be claimed again after a change back; the sequence
-		// keeps each claim's ref unique.
-		ref += ":" + strconv.Itoa(len(claims))
-	}
-	if delta < 0 && len(claims) > 0 {
-		protected, err := protectedCredit(ctx, tx, pid, meterKey)
-		if err != nil {
-			return err
-		}
-		funded := cur - min(protected, cur)
-		delta = max(delta, -funded)
-	}
-	if _, _, _, err := adjustOnTxWithGrantDetailed(ctx, tx, pid, meterKey, delta, reasonPeriodGrant, ref, ref, 0); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-// periodClaim is one period_grant ledger row of a period.
-type periodClaim struct {
-	Ref   string
-	Delta int
-}
-
-type ledgerQuerier interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}
-
-// periodClaims lists the period's claims in the order they were made.
-func periodClaims(ctx context.Context, q ledgerQuerier, pid pgtype.UUID, meterKey, periodRef string) ([]periodClaim, error) {
-	rows, err := q.Query(ctx, `
-select ref_id, delta from billing.meter_ledger
-where profile_id = $1 and meter_key = $2 and reason = $3
-  and (ref_id = $4 or left(ref_id, length($4) + 1) = $4 || ':')
-order by id`, pid, meterKey, reasonPeriodGrant, periodRef)
-	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (periodClaim, error) {
-		var c periodClaim
-		err := row.Scan(&c.Ref, &c.Delta)
-		return c, err
-	})
-}
-
-// allowanceClaimLevel reads a period's claims: claimed is the limit the latest
-// one named, credited the allowance the period has handed out. The first claim
-// counts as its whole limit (it starts the period), each later one as the
-// delta it applied. known is false when a ref names no limit (a legacy claim
-// of the bare prefix).
-func allowanceClaimLevel(periodRef string, claims []periodClaim) (claimed, credited int, known bool) {
-	for i, c := range claims {
-		rest, ok := strings.CutPrefix(c.Ref, periodRef+":")
-		if !ok {
-			return 0, 0, false
+	keys := make([]string, len(wanted))
+	refs := make([]string, len(wanted))
+	for i, claim := range wanted {
+		keys[i], refs[i] = claim.meterKey, claim.periodRef
+	}
+	var (
+		expired  []expiredMeterGrant
+		claims   map[string][]periodClaim
+		balances map[string]int
+	)
+	standing := []database.Read{
+		func(q postgres.DBTX) (err error) {
+			claims, err = periodClaimsMany(ctx, q, pid, keys, refs)
+			return err
+		},
+		func(q postgres.DBTX) (err error) {
+			balances, err = meterBalances(ctx, q, pid, append(slices.Clone(keys), alsoBalances...))
+			return err
+		},
+	}
+	reads := append([]database.Read{func(q postgres.DBTX) (err error) {
+		expired, err = expiredAdminMeterGrants(ctx, q, pid, keys)
+		return err
+	}}, standing...)
+	if err := database.Together(ctx, e.db.Pool(), append(reads, alongside...)...); err != nil {
+		return nil, err
+	}
+	if len(expired) > 0 {
+		if err := e.reverseExpiredAdminMeterGrants(ctx, pid, expired); err != nil {
+			return nil, err
 		}
-		head, _, _ := strings.Cut(rest, ":")
-		limit, err := strconv.Atoi(head)
-		if err != nil {
-			return 0, 0, false
-		}
-		claimed = limit
-		if i == 0 {
-			credited = limit
-		} else {
-			credited += c.Delta
+		if err := database.Together(ctx, e.db.Pool(), standing...); err != nil {
+			return nil, err
 		}
 	}
-	return claimed, credited, true
-}
-
-// claimSettled reports whether the period needs no claim at limit: its latest
-// claim was at limit, or a legacy claim holds it.
-func claimSettled(periodRef string, claims []periodClaim, limit int) bool {
-	if len(claims) == 0 {
-		return false
+	var owed []allowanceClaim
+	for _, claim := range wanted {
+		if !claimSettled(claim.periodRef, claims[claim.meterKey], claim.limit) {
+			owed = append(owed, claim)
+		}
 	}
-	claimed, _, known := allowanceClaimLevel(periodRef, claims)
-	return !known || claimed == limit
+	if len(owed) > 0 {
+		if err := e.claimOwed(ctx, pid, owed, balances); err != nil {
+			return nil, err
+		}
+	}
+	// What ran alongside was read before these ledger rows were written.
+	if len(expired) > 0 || len(owed) > 0 {
+		if err := database.Together(ctx, e.db.Pool(), alongside...); err != nil {
+			return nil, err
+		}
+	}
+	return balances, nil
 }
 
 // allowanceShape resolves the viewer's limit and the meter's period. known is
@@ -248,37 +188,46 @@ func (e *Engine) AllowanceFor(ctx context.Context, opts entitlementkit.ResolveOp
 	if opts.ProfileID == "" || (a.Limit == 0 && e.db == nil) {
 		return a, true, nil
 	}
-	if err := e.ClaimAllowance(ctx, opts.ProfileID, meterKey, ref, a.Limit); err != nil {
-		return entitlementkit.Allowance{}, false, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
-	}
-	bal, err := e.Balance(ctx, opts.ProfileID, meterKey, 0)
+	balances, err := e.claimAllowances(ctx, opts.ProfileID, []allowanceClaim{{meterKey: meterKey, periodRef: ref, limit: a.Limit}}, nil)
 	if err != nil {
 		return entitlementkit.Allowance{}, false, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
 	}
-	a.Remaining = max(bal, 0)
+	a.Remaining = max(balances[meterKey], 0)
 	return a, true, nil
 }
 
 // AllowancesFor is the batched equivalent of calling AllowanceFor across
 // multiple period meters. It reuses an already-resolved entitlement snapshot
-// when provided, checks expired admin grants and period claims in one query
-// each, claims only unsettled meters, and reads all balances in one batch.
+// when provided and claims only unsettled meters.
 func (e *Engine) AllowancesFor(ctx context.Context, opts entitlementkit.ResolveOptions, resolved *entitlementkit.Resolved, meterKeys []string, now time.Time) (map[string]entitlementkit.Allowance, error) {
+	if len(meterKeys) == 0 {
+		return map[string]entitlementkit.Allowance{}, nil
+	}
+	allowances, _, err := e.allowancesAlongside(ctx, opts, resolved, meterKeys, nil, now)
+	return allowances, err
+}
+
+// allowancesAlongside is AllowancesFor that also returns the balances it read,
+// alsoBalances among them, and runs alongside in the same round trip.
+func (e *Engine) allowancesAlongside(
+	ctx context.Context, opts entitlementkit.ResolveOptions, resolved *entitlementkit.Resolved, meterKeys, alsoBalances []string, now time.Time,
+	alongside ...database.Read,
+) (allowances map[string]entitlementkit.Allowance, balances map[string]int, err error) {
 	out := make(map[string]entitlementkit.Allowance, len(meterKeys))
-	if e == nil || e.Registry == nil || len(meterKeys) == 0 {
-		return out, nil
+	if e == nil || e.Registry == nil {
+		return out, nil, nil
 	}
 	snap, err := e.Registry.Load(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
+		return nil, nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
 	}
 	if resolved == nil {
 		resolved, err = e.Resolve(ctx, opts)
 		if err != nil {
-			return nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
+			return nil, nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
 		}
 		if resolved == nil {
-			return nil, ErrAllowanceUnavailable
+			return nil, nil, ErrAllowanceUnavailable
 		}
 	}
 	type pendingMeter struct {
@@ -316,112 +265,50 @@ func (e *Engine) AllowancesFor(ctx context.Context, opts entitlementkit.ResolveO
 		}
 		pending = append(pending, pendingMeter{key: meterKey, ref: ref, a: a})
 	}
-	if len(pending) == 0 {
-		return out, nil
+	if len(pending) == 0 && len(alsoBalances) == 0 && len(alongside) == 0 {
+		return out, nil, nil
 	}
-	if e.db == nil {
-		return nil, fmt.Errorf("%w: engine unavailable", ErrAllowanceUnavailable)
-	}
-	pid, err := ParseUUID(opts.ProfileID)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
-	}
-	keys := make([]string, len(pending))
-	refs := make([]string, len(pending))
-	initialZeros := make(map[string]int, len(pending))
+	wanted := make([]allowanceClaim, len(pending))
 	for i, item := range pending {
-		keys[i] = item.key
-		refs[i] = item.ref
-		initialZeros[item.key] = 0
+		wanted[i] = allowanceClaim{meterKey: item.key, periodRef: item.ref, limit: item.a.Limit}
 	}
-	if err := e.reverseExpiredAdminMeterGrantsMany(ctx, pid, keys); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
-	}
-	claimsByMeter, err := periodClaimsMany(ctx, e.db.Pool(), pid, keys, refs)
+	balances, err = e.claimAllowances(ctx, opts.ProfileID, wanted, alsoBalances, alongside...)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
-	}
-	for _, item := range pending {
-		if claimSettled(item.ref, claimsByMeter[item.key], item.a.Limit) {
-			continue
-		}
-		if err := e.ClaimAllowance(ctx, opts.ProfileID, item.key, item.ref, item.a.Limit); err != nil {
-			return nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
-		}
-	}
-	bals, err := e.Balances(ctx, opts.ProfileID, initialZeros)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
+		return nil, nil, fmt.Errorf("%w: %w", ErrAllowanceUnavailable, err)
 	}
 	for _, item := range pending {
 		a := item.a
-		a.Remaining = max(bals[item.key], 0)
+		a.Remaining = max(balances[item.key], 0)
 		out[item.key] = a
 	}
-	return out, nil
+	return out, balances, nil
 }
 
-func (e *Engine) reverseExpiredAdminMeterGrantsMany(ctx context.Context, pid pgtype.UUID, meterKeys []string) error {
-	rows, err := e.db.Pool().Query(ctx, `
-select g.id::text, g.entitlement_key from billing.grants g
-where g.profile_id = $1 and g.entitlement_key = any($2::text[]) and g.source_kind = $3
-  and g.revoked_at is null and g.expires_at <= now()
-  and exists (
-    select 1 from billing.meter_ledger l
-    where l.profile_id = g.profile_id and l.meter_key = g.entitlement_key
-      and l.reason = 'admin_grant' and l.ref_id = 'admin-grant:' || g.id::text and l.delta > 0)
-  and not exists (
-    select 1 from billing.meter_ledger l
-    where l.profile_id = g.profile_id and l.meter_key = g.entitlement_key
-      and l.reason = 'admin_grant_revoke' and l.ref_id = 'admin-grant:' || g.id::text)`,
-		pid, meterKeys, GrantAdmin)
+// AccountBalances is AllowancesFor over periodKeys and Balances over the rest
+// of initial, in one round trip with alongside. A period meter that has no
+// allowance is reported as a balance, so initial must name every period meter.
+func (e *Engine) AccountBalances(
+	ctx context.Context, opts entitlementkit.ResolveOptions, resolved *entitlementkit.Resolved,
+	periodKeys []string, initial map[string]int, now time.Time, alongside ...database.Read,
+) (allowances map[string]entitlementkit.Allowance, balances map[string]int, err error) {
+	if e == nil || e.Registry == nil {
+		return nil, nil, fmt.Errorf("engine unavailable")
+	}
+	pid, err := ParseUUID(opts.ProfileID)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	type expiredGrant struct {
-		id       string
-		meterKey string
-	}
-	expired, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (expiredGrant, error) {
-		var g expiredGrant
-		err := row.Scan(&g.id, &g.meterKey)
-		return g, err
-	})
+	allowances, read, err := e.allowancesAlongside(
+		ctx, opts, resolved, periodKeys, slices.Collect(maps.Keys(initial)), now, alongside...)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	for _, g := range expired {
-		if err := e.reverseExpiredAdminMeterGrant(ctx, pid, g.meterKey, g.id); err != nil {
-			return err
-		}
+	rest := maps.Clone(initial)
+	for key := range allowances {
+		delete(rest, key)
 	}
-	return nil
-}
-
-func periodClaimsMany(ctx context.Context, q ledgerQuerier, pid pgtype.UUID, meterKeys, periodRefs []string) (map[string][]periodClaim, error) {
-	rows, err := q.Query(ctx, `
-select l.meter_key, l.ref_id, l.delta
-from unnest($2::text[], $3::text[]) as p(meter_key, period_ref)
-join billing.meter_ledger l
-  on l.profile_id = $1
- and l.meter_key = p.meter_key
- and l.reason = $4
- and (l.ref_id = p.period_ref or left(l.ref_id, length(p.period_ref) + 1) = p.period_ref || ':')
-order by l.id`, pid, meterKeys, periodRefs, reasonPeriodGrant)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make(map[string][]periodClaim, len(meterKeys))
-	for rows.Next() {
-		var meterKey string
-		var c periodClaim
-		if err := rows.Scan(&meterKey, &c.Ref, &c.Delta); err != nil {
-			return nil, err
-		}
-		out[meterKey] = append(out[meterKey], c)
-	}
-	return out, rows.Err()
+	balances, err = e.openMissingBalances(ctx, pid, read, rest)
+	return allowances, balances, err
 }
 
 // SpendAllowance takes amount off the viewer's allowance for meterKey. The

@@ -226,35 +226,7 @@ order by e.earned_on desc, e.source`, uid, int32(recentDays))
 // and the copy change in migration 136.
 const lateNightUTCHour = 4
 
-// RewardEvidence derives the learner's standing from rows the server owns.
-// Nothing on a request reaches this function; a caller supplies only their own
-// authenticated id and the current time.
-//
-// Several round-trips rather than one: the counters are a single query, the
-// course-clear count is the shared course evidence (course_evidence.go, the
-// rule completion and track credentials use), the daily-challenge streak is
-// the UTC challenge dates, and the study-day streak is the one learning streak
-// (studyDayStreak, the rule GET /api/learning/streak serves) on the learner's
-// own calendar. The XP day and Night Owl stay on UTC.
-func (r *Repository) RewardEvidence(
-	ctx context.Context,
-	ownerID string,
-	now time.Time,
-) (RewardEvidence, error) {
-	uid, err := database.ParseUUID(ownerID)
-	if err != nil {
-		return RewardEvidence{}, err
-	}
-	day := utcDay(now)
-	var (
-		out             RewardEvidence
-		solvedToday     bool
-		dailyToday      bool
-		reviewToday     bool
-		lessonToday     bool
-		checkpointToday bool
-	)
-	err = r.db.Pool().QueryRow(ctx, `
+const rewardCountersQuery = `
 with catalog_readings as (
   select i.id, i.course_id
   from public.items i
@@ -385,27 +357,79 @@ select
      where l.profile_id = $1 and l.read_at >= $2),
   exists (select 1 from public.assessment_results ar
      where ar.profile_id = $1 and ar.passed_at >= $2
-       and ar.checkpoint_id not like 'recall-dojo:%' and ar.checkpoint_id not like 'mock:%')`,
-		uid, day, pgDate(day), int32(lateNightUTCHour),
-	).Scan(
-		&out.SolvedProblems, &out.AttestedSolves, &out.DailyCompletions,
-		&out.ReviewReps, &out.TopicsMastered,
-		&out.LateNightUTC,
-		&solvedToday, &dailyToday, &reviewToday, &lessonToday,
-		&checkpointToday,
+       and ar.checkpoint_id not like 'recall-dojo:%' and ar.checkpoint_id not like 'mock:%')`
+
+// RewardEvidence derives the learner's standing from rows the server owns.
+// Nothing on a request reaches this function; a caller supplies only their own
+// authenticated id and the current time.
+//
+// Six statements in one round trip: the counters are a single query, the
+// course-clear count is the shared course evidence (course_evidence.go, the
+// rule completion and track credentials use), the daily-challenge streak is
+// the UTC challenge dates, and the study-day streak is the one learning streak
+// (studyDayStreak, the rule GET /api/learning/streak serves) on the learner's
+// own calendar. The XP day and Night Owl stay on UTC.
+func (r *Repository) RewardEvidence(
+	ctx context.Context,
+	ownerID string,
+	now time.Time,
+) (RewardEvidence, error) {
+	uid, err := database.ParseUUID(ownerID)
+	if err != nil {
+		return RewardEvidence{}, err
+	}
+	day := utcDay(now)
+	var (
+		out             RewardEvidence
+		solvedToday     bool
+		dailyToday      bool
+		reviewToday     bool
+		lessonToday     bool
+		checkpointToday bool
+		completions     []DailyCompletionDTO
+		zone            string
+		spans           []activitySpan
+		freezes         []time.Time
 	)
-	if err != nil {
+	// The learner's zone is read alongside the days it places, so the days are
+	// read from the earliest date any zone could ask for and cut to size after.
+	earliest := streakSince(day.AddDate(0, 0, -1))
+	if err := r.together(ctx,
+		func(r *Repository) error {
+			return r.reader().QueryRow(ctx, rewardCountersQuery,
+				uid, day, pgDate(day), int32(lateNightUTCHour),
+			).Scan(
+				&out.SolvedProblems, &out.AttestedSolves, &out.DailyCompletions,
+				&out.ReviewReps, &out.TopicsMastered,
+				&out.LateNightUTC,
+				&solvedToday, &dailyToday, &reviewToday, &lessonToday,
+				&checkpointToday,
+			)
+		},
+		func(r *Repository) (err error) {
+			out.CoursesCompleted, err = r.completedCourseCount(ctx, uid)
+			return err
+		},
+		func(r *Repository) (err error) {
+			completions, err = r.ListDailyCompletions(ctx, ownerID, dailyStreakScan)
+			return err
+		},
+		func(r *Repository) (err error) {
+			zone, err = r.ActivityTimeZone(ctx, ownerID)
+			return err
+		},
+		func(r *Repository) (err error) {
+			spans, err = r.activitySpans(ctx, ownerID, earliest)
+			return err
+		},
+		func(r *Repository) (err error) {
+			freezes, err = r.ListStreakFreezes(ctx, ownerID, earliest)
+			return err
+		},
+	); err != nil {
 		return RewardEvidence{}, err
 	}
 
-	if out.CoursesCompleted, err = r.completedCourseCount(ctx, uid); err != nil {
-		return RewardEvidence{}, err
-	}
-
-	completions, err := r.ListDailyCompletions(ctx, ownerID, dailyStreakScan)
-	if err != nil {
-		return RewardEvidence{}, err
-	}
 	dailyDays := make([]time.Time, 0, len(completions))
 	for _, c := range completions {
 		parsed, err := time.Parse(dayLayout, c.Date)
@@ -415,10 +439,7 @@ select
 		dailyDays = append(dailyDays, parsed)
 	}
 	out.DailyStreak = dailyStreak(dailyDays, day)
-
-	if out.StudyDayStreak, out.BestStudyDayStreak, err = r.studyDayStreak(ctx, ownerID, now); err != nil {
-		return RewardEvidence{}, err
-	}
+	out.StudyDayStreak, out.BestStudyDayStreak = studyDayStreak(spans, freezes, now, zoneLocation(zone))
 
 	// Built in a fixed order so a replay awards in the same sequence and the
 	// response is diffable.
@@ -446,21 +467,20 @@ select
 // /api/learning/streak serves (learning_streak.go): days the server accepted a
 // learning write, on the learner's stored calendar, with their streak freezes.
 // The streak badges and the certificate day_streak requirement read it, so a
-// certificate never disagrees with the streak the learner was shown.
-func (r *Repository) studyDayStreak(ctx context.Context, ownerID string, now time.Time) (current, best int, err error) {
-	loc := r.storedLearnerLocation(ctx, ownerID)
+// certificate never disagrees with the streak the learner was shown. spans and
+// freezes may start before the window; it takes only what is in it.
+func studyDayStreak(spans []activitySpan, freezes []time.Time, now time.Time, loc *time.Location) (current, best int) {
 	today := civilDay(now, loc)
-	since := today.AddDate(0, 0, -streakWindowDays)
-	days, err := r.ListActivityDays(ctx, ownerID, since, loc)
-	if err != nil {
-		return 0, 0, err
+	since := streakSince(today)
+	inWindow := make([]time.Time, 0, len(freezes))
+	for _, freeze := range freezes {
+		if !freeze.Before(since) {
+			inWindow = append(inWindow, freeze)
+		}
 	}
-	freezes, err := r.ListStreakFreezes(ctx, ownerID, since)
-	if err != nil {
-		return 0, 0, err
-	}
-	current, best = streakFromDays(days, freezes, today)
-	return current, best, nil
+	return streakFromDays(localActivityDays(spanStamps(spans), since, loc), inWindow, today)
 }
+
+func streakSince(today time.Time) time.Time { return today.AddDate(0, 0, -streakWindowDays) }
 
 var _ RewardStore = (*Repository)(nil)

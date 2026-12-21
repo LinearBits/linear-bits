@@ -22,6 +22,7 @@ import {
 import {
   prefetchStudioItemById as prefetchStudioBodyById,
   registerStudioSurfaceWarmer,
+  warmProblemStatement,
 } from '@/store/learn/prefetchStudioBodies';
 import { notebookLessonViewImport } from '@/surfaces/learning/learn/studio/notebook/notebookLessonViewImport';
 
@@ -38,19 +39,28 @@ type StudioProblemBookMod =
  */
 function memoImport<T>(load: () => Promise<T>) {
   let pending: Promise<T> | undefined;
+  let loaded: T | undefined;
   return {
     warm(): Promise<T> | undefined {
       if (import.meta.env.MODE === 'test') return undefined;
       if (!pending) {
         pending = load();
-        pending.catch(() => {
-          pending = undefined;
-        });
+        pending.then(
+          (module) => {
+            loaded = module;
+          },
+          () => {
+            pending = undefined;
+          },
+        );
       }
       return pending;
     },
+    /** The module once it is in memory, so its component can render without suspending. */
+    peek: (): T | undefined => loaded,
     reset(): void {
       pending = undefined;
+      loaded = undefined;
     },
   };
 }
@@ -83,27 +93,37 @@ export function prefetchCheckpointSurface(): Promise<CheckpointSurfaceMod> | und
   return checkpointSurface.warm();
 }
 
-/** Warm the lazy surface chunk used by HubCanvasBody. */
-export function lessonSurfaceImport(): Promise<LessonSurfaceMod> {
-  return prefetchLessonSurface() ?? import('@/surfaces/learning/learn/studio/LessonSurface');
-}
+/** The surface chunks HubCanvasBody renders; `peek` lets a warmed one skip its fallback. */
+export const lessonSurfaceImport = Object.assign(
+  (): Promise<LessonSurfaceMod> =>
+    prefetchLessonSurface() ?? import('@/surfaces/learning/learn/studio/LessonSurface'),
+  { peek: lessonSurface.peek },
+);
 
-export function checkpointSurfaceImport(): Promise<CheckpointSurfaceMod> {
-  return (
-    prefetchCheckpointSurface() ?? import('@/surfaces/learning/learn/studio/CheckpointSurface')
-  );
-}
+export const checkpointSurfaceImport = Object.assign(
+  (): Promise<CheckpointSurfaceMod> =>
+    prefetchCheckpointSurface() ?? import('@/surfaces/learning/learn/studio/CheckpointSurface'),
+  { peek: checkpointSurface.peek },
+);
 
 /** Warm canvas CSS + problem canvas + panel registry outside the lazy factory. */
 export function prefetchStudioProblemCanvas(): Promise<StudioProblemCanvasMod> | undefined {
   return studioProblemCanvas.warm();
 }
 
-export function studioProblemCanvasImport(): Promise<StudioProblemCanvasMod> {
-  return (
+export const studioProblemCanvasImport = Object.assign(
+  (): Promise<StudioProblemCanvasMod> =>
     prefetchStudioProblemCanvas() ??
-    import('@/surfaces/learning/learn/studio/canvas/StudioProblemCanvas')
-  );
+    import('@/surfaces/learning/learn/studio/canvas/StudioProblemCanvas'),
+  { peek: studioProblemCanvas.peek },
+);
+
+/** Warm the Run stage: the canvas, then the runner panel and its editor inside it. */
+export function prefetchRunStage(): void {
+  void prefetchStudioProblemCanvas()
+    ?.then(() => import('@/surfaces/learning/panels/PanelNodeBody'))
+    .then((module) => module.preloadRunPanel())
+    .catch(() => undefined);
 }
 
 /** Warm the two-column Understand page so it can paint before the animation plugin. */
@@ -111,12 +131,12 @@ export function prefetchStudioProblemBook(): Promise<StudioProblemBookMod> | und
   return studioProblemBook.warm();
 }
 
-export function studioProblemBookImport(): Promise<StudioProblemBookMod> {
-  return (
+export const studioProblemBookImport = Object.assign(
+  (): Promise<StudioProblemBookMod> =>
     prefetchStudioProblemBook() ??
-    import('@/surfaces/learning/learn/studio/canvas/StudioProblemBook')
-  );
-}
+    import('@/surfaces/learning/learn/studio/canvas/StudioProblemBook'),
+  { peek: studioProblemBook.peek },
+);
 
 /**
  * The notebook skin's chunk beside its lesson. Loaded only once the lesson
@@ -164,6 +184,7 @@ export function prefetchStudioItem(item: Prefetchable): void {
     return;
   }
   prefetchProblemSourceAvailability(problemSourceLookupId(item));
+  warmProblemStatement(item.id);
   // problemContentIdForItem lives in content/catalog.ts (~83 KB) — this was a static
   // top-level import, forcing that module into every visitor's eager boot graph
   // (including pure marketing pageviews) just for a prefetch *hint*. Dynamic import
@@ -180,7 +201,10 @@ export function prefetchStudioItem(item: Prefetchable): void {
     .catch(() => undefined);
 }
 
-/** Problem hover only warms the statement; plugin chunks and full bodies wait for open. */
+/**
+ * Problem hover warms the statement and the page every problem opens in; plugin
+ * chunks and full bodies wait for open.
+ */
 export function prefetchStudioHoverItem(item: Prefetchable): void {
   if (!item) return;
   if (OFFLINE_LESSON_IDS.includes(item.id)) {
@@ -192,6 +216,8 @@ export function prefetchStudioHoverItem(item: Prefetchable): void {
     warmSurfaceForKind(item.kind);
     return;
   }
+  void prefetchStudioProblemBook()?.catch(() => undefined);
+  warmProblemStatement(item.id);
   void import('@/content/catalog')
     .then(({ problemContentIdForItem }) => {
       prefetchStudioHoverBody({ ...item, pluginId: problemContentIdForItem(item) });

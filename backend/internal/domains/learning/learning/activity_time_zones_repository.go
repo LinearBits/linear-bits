@@ -2,7 +2,6 @@ package learning
 
 import (
 	"context"
-	"log/slog"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -17,7 +16,7 @@ func (r *Repository) ActivityTimeZone(ctx context.Context, profileID string) (st
 		return "", err
 	}
 	var zone string
-	err = r.db.Pool().QueryRow(ctx,
+	err = r.reader().QueryRow(ctx,
 		`select time_zone from public.learning_activity_time_zones where profile_id = $1`, pid).Scan(&zone)
 	if database.IsNoRows(err) {
 		return "", nil
@@ -38,14 +37,9 @@ where public.learning_activity_time_zones.time_zone is distinct from excluded.ti
 	return err
 }
 
-// storedLearnerLocation is the zone the learner's client last reported, or
-// UTC. Server-side streaks (certificate evidence) are counted in it.
-func (r *Repository) storedLearnerLocation(ctx context.Context, profileID string) *time.Location {
-	zone, err := r.ActivityTimeZone(ctx, profileID)
-	if err != nil {
-		slog.WarnContext(ctx, "learning: learner time zone unavailable; counting UTC days", "error", err)
-		return time.UTC
-	}
+// zoneLocation is the location of a stored zone, or UTC. Server-side streaks
+// (certificate evidence) are counted in it.
+func zoneLocation(zone string) *time.Location {
 	if loc, ok := parseLearnerZone(zone); ok {
 		return loc
 	}

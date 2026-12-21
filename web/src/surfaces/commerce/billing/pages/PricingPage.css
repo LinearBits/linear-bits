@@ -136,6 +136,30 @@
   width: 100%;
 }
 
+/* The billing-period switch arrives with the prices; its space is held so the
+   cards do not move. */
+.pxp-cycle--pending {
+  min-block-size: 6rem;
+}
+
+@media (max-width: 42rem) {
+  .pxp-cycle--pending {
+    min-block-size: 8rem;
+  }
+}
+
+@media (max-width: 38rem) {
+  .pxp-cycle--pending {
+    min-block-size: 10rem;
+  }
+}
+
+@media (max-width: 26rem) {
+  .pxp-cycle--pending {
+    min-block-size: 14.1875rem;
+  }
+}
+
 .pxp-plans > * {
   min-width: 0;
   max-width: 100%;

@@ -20,13 +20,26 @@ func (h *Handler) handleGetNotes(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		limit := pageLimit(r, 100)
-		pager, ok := h.repo.(pagedNoteStore)
-		if !ok {
+		if _, ok := h.repo.(pagedNoteStore); !ok {
 			httputil.WriteErr(w, http.StatusNotImplemented, "paged notes unavailable")
 			return
 		}
-		list, err := pager.ListNotesPage(r.Context(), owner, cursor, limit+1)
-		if err != nil {
+		var (
+			list       []NoteDTO
+			tombstones []syncTombstone
+		)
+		reads := []func(Store) error{func(store Store) (err error) {
+			list, err = store.(pagedNoteStore).ListNotesPage(r.Context(), owner, cursor, limit+1)
+			return err
+		}}
+		// Delete records ride the first page only; later pages are the same pull.
+		if cursor == nil {
+			reads = append(reads, func(store Store) (err error) {
+				tombstones, err = storedSyncTombstones(r.Context(), store, owner, tombstoneNotes, nil, maxNotesPush)
+				return err
+			})
+		}
+		if err := h.readTogether(r.Context(), reads...); err != nil {
 			h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
@@ -37,25 +50,26 @@ func (h *Handler) handleGetNotes(w http.ResponseWriter, r *http.Request) {
 			list = list[:limit]
 		}
 		resp := map[string]any{"notes": list, "nextCursor": nextCursor}
-		// Delete records ride the first page only; later pages are the same pull.
 		if cursor == nil {
-			tombstones, err := h.syncTombstones(r.Context(), owner, tombstoneNotes, nil, maxNotesPush)
-			if err != nil {
-				h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
-				return
-			}
 			resp["tombstones"] = noteTombstoneDTOs(tombstones)
 		}
 		httputil.WriteJSON(w, http.StatusOK, resp)
 		return
 	}
-	list, err := h.repo.ListNotes(r.Context(), owner, getCap(r, maxNotesPush))
-	if err != nil {
-		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	tombstones, err := h.syncTombstones(r.Context(), owner, tombstoneNotes, nil, maxNotesPush)
-	if err != nil {
+	var (
+		list       []NoteDTO
+		tombstones []syncTombstone
+	)
+	if err := h.readTogether(r.Context(),
+		func(store Store) (err error) {
+			list, err = store.ListNotes(r.Context(), owner, getCap(r, maxNotesPush))
+			return err
+		},
+		func(store Store) (err error) {
+			tombstones, err = storedSyncTombstones(r.Context(), store, owner, tombstoneNotes, nil, maxNotesPush)
+			return err
+		},
+	); err != nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
@@ -280,13 +294,26 @@ func (h *Handler) handleGetDrafts(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		limit := pageLimit(r, 50)
-		pager, ok := h.repo.(pagedDraftStore)
-		if !ok {
+		if _, ok := h.repo.(pagedDraftStore); !ok {
 			httputil.WriteErr(w, http.StatusNotImplemented, "paged drafts unavailable")
 			return
 		}
-		list, err := pager.ListDraftsPage(r.Context(), owner, cursor, limit+1)
-		if err != nil {
+		var (
+			list       []CodeDraftDTO
+			tombstones []syncTombstone
+		)
+		reads := []func(Store) error{func(store Store) (err error) {
+			list, err = store.(pagedDraftStore).ListDraftsPage(r.Context(), owner, cursor, limit+1)
+			return err
+		}}
+		// Delete records ride the first page only; later pages are the same pull.
+		if cursor == nil {
+			reads = append(reads, func(store Store) (err error) {
+				tombstones, err = storedSyncTombstones(r.Context(), store, owner, tombstoneDrafts, nil, maxDraftsPush)
+				return err
+			})
+		}
+		if err := h.readTogether(r.Context(), reads...); err != nil {
 			h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
@@ -298,23 +325,25 @@ func (h *Handler) handleGetDrafts(w http.ResponseWriter, r *http.Request) {
 		}
 		resp := map[string]any{"drafts": list, "nextCursor": nextCursor}
 		if cursor == nil {
-			tombstones, err := h.syncTombstones(r.Context(), owner, tombstoneDrafts, nil, maxDraftsPush)
-			if err != nil {
-				h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
-				return
-			}
 			resp["tombstones"] = draftTombstoneDTOs(tombstones)
 		}
 		httputil.WriteJSON(w, http.StatusOK, resp)
 		return
 	}
-	list, err := h.repo.ListDrafts(r.Context(), owner, getCap(r, maxDraftsPush))
-	if err != nil {
-		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	tombstones, err := h.syncTombstones(r.Context(), owner, tombstoneDrafts, nil, maxDraftsPush)
-	if err != nil {
+	var (
+		list       []CodeDraftDTO
+		tombstones []syncTombstone
+	)
+	if err := h.readTogether(r.Context(),
+		func(store Store) (err error) {
+			list, err = store.ListDrafts(r.Context(), owner, getCap(r, maxDraftsPush))
+			return err
+		},
+		func(store Store) (err error) {
+			tombstones, err = storedSyncTombstones(r.Context(), store, owner, tombstoneDrafts, nil, maxDraftsPush)
+			return err
+		},
+	); err != nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}

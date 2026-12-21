@@ -1,4 +1,4 @@
-import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useToast } from '@/shell/ToastProvider';
 import { useCatalog } from '@/content/catalogLive';
@@ -38,9 +38,10 @@ import { CompanyLoopRouteHost, useCompanyLoopRoute } from './companyLoops/Compan
 import { useGuestMigrationRefresh } from '@/hooks';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pageTitle } from '@/lib/seo';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 
-const PlanDetailView = lazy(() =>
-  import('./PlanDetailView').then(({ PlanDetailView }) => ({ default: PlanDetailView })),
+const PlanDetailView = preloadableLazy(() =>
+  import('./PlanDetailView').then((module) => module.PlanDetailView),
 );
 
 type PlanDetailState = { id: string; audience: string; status: 'loading' | 'ready' | 'failed' };

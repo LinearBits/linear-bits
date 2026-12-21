@@ -262,7 +262,11 @@ func (h *Handler) handleBillingMe(w http.ResponseWriter, r *http.Request) {
 		}
 		wanted[key] = meterInitialGrant(key, lim)
 	}
-	if len(periodKeys) > 0 {
+	account, batched := h.readAccount(r.Context(), p, state, opts, res, periodKeys, wanted, now)
+	if batched {
+		wanted = nil
+		maps.Copy(balances, account.balances)
+	} else if len(periodKeys) > 0 {
 		allowances, allowErr := h.engine.AllowancesFor(r.Context(), opts, res, periodKeys, now)
 		for _, key := range periodKeys {
 			a, known := allowances[key]
@@ -302,16 +306,23 @@ func (h *Handler) handleBillingMe(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	sort.Strings(unavailable)
-	addons, err := h.engine.ListActiveAddons(r.Context(), p.ID)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing add-ons unavailable")
-		return
+	addons := account.addons
+	if !batched {
+		if addons, err = h.engine.ListActiveAddons(r.Context(), p.ID); err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing add-ons unavailable")
+			return
+		}
 	}
 	if addons == nil {
 		addons = []entitlementkit.SubscriptionItem{}
 	}
 	portalAvailable := billingStateCanOpenPortal(state) && h.portalConfiguredForState(r.Context(), state)
-	trialEligible := h.profileTrialEligible(r.Context(), p, state, res.EffectivePlan)
+	trialEligible := false
+	if account.priorPlan != nil {
+		trialEligible = !*account.priorPlan
+	} else {
+		trialEligible = h.profileTrialEligible(r.Context(), p, state, res.EffectivePlan)
+	}
 	cancelAtPeriodEnd, cancelAt := subscriptionEnding(state)
 	refundedPeriodEnd := refundedPlanPeriodEnd(state)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{

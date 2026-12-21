@@ -1,4 +1,5 @@
-import { lazy, type ComponentProps, type ComponentType } from 'react';
+import type { ComponentProps, ComponentType } from 'react';
+import { preloadableLazy } from '../preloadableLazy';
 
 type AppModule = { default: ComponentType<any> };
 
@@ -8,7 +9,7 @@ type AppModule = { default: ComponentType<any> };
  */
 export function routedApp<M extends AppModule>(load: () => Promise<M>) {
   type P = ComponentProps<M['default']>;
-  return lazy(async () => {
+  return preloadableLazy<P>(async () => {
     const [{ AppRouter }, { default: App }] = await Promise.all([import('./AppRouter'), load()]);
     function RoutedApp(props: P) {
       return (
@@ -17,6 +18,6 @@ export function routedApp<M extends AppModule>(load: () => Promise<M>) {
         </AppRouter>
       );
     }
-    return { default: RoutedApp };
+    return RoutedApp;
   });
 }

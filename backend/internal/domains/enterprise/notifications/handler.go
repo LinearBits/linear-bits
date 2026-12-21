@@ -210,6 +210,16 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid scope")
 		return
 	}
+	if raw := strings.TrimSpace(q.Get("count_only")); strings.EqualFold(raw, "true") || raw == "1" {
+		unread, err := h.store.CountUnread(r.Context(), p.ID, source, scope)
+		if err != nil {
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not load notifications")
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		httputil.WriteJSON(w, http.StatusOK, unreadCountResponse{UnreadCount: unread})
+		return
+	}
 	unreadOnly := strings.EqualFold(strings.TrimSpace(q.Get("unread_only")), "true") || q.Get("unread_only") == "1"
 	limit := 30
 	if raw := strings.TrimSpace(q.Get("limit")); raw != "" {

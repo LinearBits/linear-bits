@@ -390,8 +390,24 @@ func (r *Repository) HasPriorPlanSubscription(ctx context.Context, profileID str
 	if err != nil {
 		return false, err
 	}
+	return priorPlanSubscription(ctx, r.dbtx, uid)
+}
+
+// PriorPlanSubscriptionRead is HasPriorPlanSubscription as one read of a batch.
+func (r *Repository) PriorPlanSubscriptionRead(ctx context.Context, profileID string, prior *bool) database.Read {
+	return func(q postgres.DBTX) error {
+		uid, err := database.ParseUUID(profileID)
+		if err != nil {
+			return err
+		}
+		*prior, err = priorPlanSubscription(ctx, q, uid)
+		return err
+	}
+}
+
+func priorPlanSubscription(ctx context.Context, q postgres.DBTX, uid pgtype.UUID) (bool, error) {
 	var prior bool
-	err = r.dbtx.QueryRow(ctx, `
+	err := q.QueryRow(ctx, `
 select
   lower(btrim(coalesce(p.subscription_status, ''))) in ('active', 'trialing', 'past_due', 'unpaid', 'canceled')
   or `+startedSubscriptionSQL+`

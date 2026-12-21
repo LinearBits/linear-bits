@@ -41,6 +41,7 @@ const PANEL_MARGIN = 12;
 const PANEL_GAP = 8;
 const PANEL_WIDTH_REM = 25;
 const PAGE_SIZE = 25;
+const BADGE_REFRESH_GAP_MS = 30_000; // between refreshes on window focus
 const EMPTY_INBOX: readonly UnifiedNotification[] = [];
 const RECOVERY_BUTTON =
   'mt-2 min-h-11 rounded-lg border border-edge px-3 text-xs font-semibold text-ink transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent';
@@ -229,16 +230,17 @@ export function NotificationCenter({
     [productMode],
   );
 
-  // Initial lightweight unread badge fetch on mount + window focus.
   useEffect(() => {
     if (!pollBadge) return;
     const controller = new AbortController();
-    let latestRequest = 0;
+    let latestRequest = 0,
+      refreshedAt = 0;
     const refreshBadge = () => {
+      refreshedAt = Date.now();
       const request = ++latestRequest;
       const requestVersion = readVersion.current;
       void fetchNotifications(
-        { limit: 1, ...(productMode !== 'learn' ? { scope: productMode } : {}) },
+        { countOnly: true, limit: 1, ...(productMode !== 'learn' && { scope: productMode }) },
         controller.signal,
       )
         .then((res) => {
@@ -255,10 +257,13 @@ export function NotificationCenter({
         .catch(() => undefined);
     };
     refreshBadge();
-    window.addEventListener('focus', refreshBadge);
+    const onFocus = () => {
+      if (Date.now() - refreshedAt >= BADGE_REFRESH_GAP_MS) refreshBadge();
+    };
+    window.addEventListener('focus', onFocus);
     return () => {
       controller.abort();
-      window.removeEventListener('focus', refreshBadge);
+      window.removeEventListener('focus', onFocus);
     };
   }, [pollBadge, productMode]);
 

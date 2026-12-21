@@ -62,8 +62,8 @@ type WalletMailer interface {
 // wiring, alongside SetEntitlementEngine.
 func (h *Handler) SetWalletMailer(m WalletMailer) { h.walletMailer = m }
 
-// WaitNotifications blocks until every wallet mail started so far has been
-// handed to the provider. Shutdown calls it under its drain budget.
+// WaitNotifications blocks until every wallet mail and activity day started so
+// far has been handed to the provider or written. Shutdown calls it under its drain budget.
 func (h *Handler) WaitNotifications() {
 	if h != nil {
 		h.notifications.Wait()

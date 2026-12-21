@@ -94,7 +94,7 @@ func (r *Repository) ListReads(ctx context.Context, ownerID string, limit int) (
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListLessonReads(ctx, postgres.ListLessonReadsParams{
+	rows, err := r.queries().ListLessonReads(ctx, postgres.ListLessonReadsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxReadsPush),
 	})
@@ -151,7 +151,7 @@ func (r *Repository) ListAssessments(ctx context.Context, ownerID string, limit 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListAssessmentResults(ctx, postgres.ListAssessmentResultsParams{
+	rows, err := r.queries().ListAssessmentResults(ctx, postgres.ListAssessmentResultsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxAssessmentsPush),
 	})
@@ -177,7 +177,7 @@ func (r *Repository) listCompletedRecallProblemIDs(ctx context.Context, ownerID 
 		return nil, err
 	}
 	loadRecallDojoCatalog()
-	rows, err := r.db.Pool().Query(ctx, `
+	rows, err := r.reader().Query(ctx, `
 		select checkpoint_id from public.assessment_results
 		where profile_id = $1 and checkpoint_id = any($2)
 		  and best_pct = 100 and passed_at is not null`, uid, recallDojoCheckpointIDs)

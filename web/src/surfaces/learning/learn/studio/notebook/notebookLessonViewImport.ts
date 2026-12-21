@@ -1,20 +1,9 @@
-type NotebookLessonViewModule = typeof import('./NotebookLessonView');
-
-let pending: Promise<NotebookLessonViewModule> | undefined;
+import { memoizedImport } from '@/shell/memoizedImport';
 
 /**
  * One request for the notebook lesson chunk, shared by LessonSurface's lazy
  * and the open-time warm-up in prefetchStudioSurfaces. A leaf on purpose:
  * LessonSurface importing the prefetch module would close a dynamic-import
- * cycle (it lazy-loads LessonSurface). A failed load is forgotten so the next
- * caller retries.
+ * cycle (it lazy-loads LessonSurface).
  */
-export function notebookLessonViewImport(): Promise<NotebookLessonViewModule> {
-  if (!pending) {
-    pending = import('./NotebookLessonView');
-    pending.catch(() => {
-      pending = undefined;
-    });
-  }
-  return pending;
-}
+export const notebookLessonViewImport = memoizedImport(() => import('./NotebookLessonView'));
