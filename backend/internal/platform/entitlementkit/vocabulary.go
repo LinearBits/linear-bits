@@ -41,6 +41,9 @@ const (
 	// MeterStreakFreezes counts monthly streak-freeze shields in the learner's
 	// local calendar month (public.learning_streak_freezes).
 	MeterStreakFreezes = "streak_freezes"
+	// MeterTrackedJobs counts the jobs a member adds or applies to per period in
+	// Linear Jobs, each job once.
+	MeterTrackedJobs = "tracked_jobs"
 )
 
 // AllMeters is every meter entitlement this service knows about, and the list
@@ -53,6 +56,7 @@ var AllMeters = []string{
 	MeterSemanticMatches, MeterSavedSearches, MeterLearnTokens, MeterSandboxRuns,
 	MeterDebugTraces, MeterPrintablePacks, MeterTimedAssessments, MeterInterviewBoards,
 	MeterBookingLinks, MeterBoardGuests, MeterCertificateClaims, MeterStreakFreezes,
+	MeterTrackedJobs,
 }
 
 // Feature flag keys (match billing.Feature* strings).

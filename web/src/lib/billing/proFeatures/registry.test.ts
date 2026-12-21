@@ -55,6 +55,8 @@ describe('Pro feature registry', () => {
     expect(copy('hosted-runs', 'free')).toContain('5 hosted runs a day');
     expect(copy('live-boards', 'pro')).toContain('15 live boards with up to 10 guests each');
     expect(copy('streak-freezes', 'pro')).toContain('4 streak freezes a month');
+    expect(copy('unlimited-jobs', 'free', unknown)).toBe('Add or apply to 20 jobs a day.');
+    expect(copy('unlimited-jobs', 'pro', unknown)).toBe('Unlimited jobs in your pipeline.');
     for (const { id } of PRO_FEATURES) {
       expect(copy(id, 'pro', unknown)).not.toMatch(/undefined|null|NaN/);
       expect(copy(id, 'free', unknown)).not.toMatch(/undefined|null|NaN/);
@@ -64,6 +66,7 @@ describe('Pro feature registry', () => {
   it('finds the feature a usage limit belongs to', () => {
     expect(proFeatureForKey('debug_traces')?.id).toBe('debug-trace');
     expect(proFeatureForKey('sandbox_runs')?.id).toBe('hosted-runs');
+    expect(proFeatureForKey('tracked_jobs')?.id).toBe('unlimited-jobs');
     expect(proFeatureForKey('booking_links')).toBeNull();
   });
 
