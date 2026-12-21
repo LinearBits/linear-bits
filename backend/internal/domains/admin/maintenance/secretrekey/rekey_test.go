@@ -90,7 +90,6 @@ func TestRunnerUsesBoundedBatchesAndIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	runner.reencrypt = rewriteMarker
 	var scopes []string
 	runner.reencryptScoped = func(encrypted []byte, scope string) ([]byte, bool, error) {
 		scopes = append(scopes, scope)
@@ -110,6 +109,10 @@ func TestRunnerUsesBoundedBatchesAndIsIdempotent(t *testing.T) {
 		t.Fatalf("summaries = %d, want %d", len(first), len(targets))
 	}
 	wantScopes := []string{
+		"profile/00000000-0000-0000-0000-000000000001/ai/openai",
+		"profile/00000000-0000-0000-0000-000000000002/ai/openai",
+		"profile/00000000-0000-0000-0000-000000000001/ai/openai",
+		"profile/00000000-0000-0000-0000-000000000002/ai/gemini",
 		"profile/00000000-0000-0000-0000-000000000001/storage/google_drive",
 		"profile/00000000-0000-0000-0000-000000000002/storage/s3",
 		"jobs/ai-apply/00000000-0000-0000-0000-000000000001/default-password",
