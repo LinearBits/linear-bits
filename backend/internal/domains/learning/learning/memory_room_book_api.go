@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -208,12 +207,12 @@ func (h *Handler) optionalViewer(r *http.Request) *identitykit.Profile {
 // with code 0 meaning "entitled to every room". A guest is never entitled, so
 // their rooms come from the free-set fallback or not at all.
 func memoryRoomScenesDenial(
-	ctx context.Context, engine *entitlement.Engine, p *identitykit.Profile,
+	ctx context.Context, engine entitlementEngine, p *identitykit.Profile,
 ) (int, string) {
 	if p == nil {
 		return http.StatusUnauthorized, "missing session"
 	}
-	return entitlement.Require(ctx, engine, entitlementkit.ResolveOptions{
+	return entitlementkit.Require(ctx, engine, entitlementkit.ResolveOptions{
 		ProfileID: p.ID, PlanID: p.PlanID,
 		SubscriptionStatus: p.SubscriptionStatus, CurrentPeriodEnd: p.CurrentPeriodEnd,
 		IsAdmin: p.HasStaffEntitlements(),
@@ -244,15 +243,15 @@ func (h *Handler) memoryRoomDenial(
 		}
 		return scenesCode, scenesMsg
 	}
-	if viewer == nil || h.memoryRoomItems == nil || h.engine == nil || h.engine.Registry == nil {
+	if viewer == nil || h.memoryRoomItems == nil || h.engine == nil || !h.engine.HasRegistry() {
 		return 0, ""
 	}
 	// A registry without the premium_content row predates the library split;
 	// problem_scenes alone decides there, as it did before migration 306.
-	if _, registered := h.engine.Registry.Entitlement(ctx, entitlementkit.FlagPremiumContent); !registered {
+	if _, registered := h.engine.Entitlement(ctx, entitlementkit.FlagPremiumContent); !registered {
 		return 0, ""
 	}
-	libraryCode, libraryMsg := entitlement.Require(ctx, h.engine, entitlementkit.ResolveOptions{
+	libraryCode, libraryMsg := entitlementkit.Require(ctx, h.engine, entitlementkit.ResolveOptions{
 		ProfileID: viewer.ID, PlanID: viewer.PlanID,
 		SubscriptionStatus: viewer.SubscriptionStatus, CurrentPeriodEnd: viewer.CurrentPeriodEnd,
 		IsAdmin: viewer.HasStaffEntitlements(),

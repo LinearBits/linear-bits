@@ -128,17 +128,8 @@ func classifyUnit(unit string) (layer, bool) {
 
 type importEdge struct{ from, to string }
 
-// The domains below still call the commerce entitlement engine itself, not
-// the read-side interfaces in platform/entitlementkit. Each leaves the list
-// when it holds an interface for what it calls.
-var frozenDomainEdges = map[importEdge]string{
-	{"domains/admin/admin", "domains/commerce/entitlement"}: "the console edits the commerce catalog and " +
-		"admin grants (AdminCreateGrantWithAudit, plans, offers) through the engine that owns those ledgers",
-	{"domains/commerce/billing", "domains/commerce/entitlement"}: "Stripe fulfilment records purchases, " +
-		"subscription items and meter grants in the ledgers the engine owns",
-	{"domains/learning/learning", "domains/commerce/entitlement"}: "token unlocks and run allowances spend " +
-		"through the engine (SpendForUnlock, SpendForAction, TokenStateFor) and its price registry",
-}
+// Zero frozen cross-domain imports.
+var frozenDomainEdges = map[importEdge]string{}
 
 // Zero frozen upward platform-to-domain violations.
 var frozenPlatformToDomain = map[importEdge]string{}

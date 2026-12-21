@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -22,18 +21,18 @@ func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Pro
 	if offerID == "" || h.engine == nil {
 		return "", "", ErrInvalidPlan
 	}
-	moved, err := offerMovedToJobs(r.Context(), h.engine.Registry, offerID)
+	moved, err := offerMovedToJobs(r.Context(), h.engine, offerID)
 	if err != nil {
 		return "", "", err
 	}
 	if moved {
 		return "", "", ErrCreditsMovedToJobs
 	}
-	offer, ok := h.engine.Registry.Offer(r.Context(), offerID)
+	offer, ok := h.engine.Offer(r.Context(), offerID)
 	if !ok || !offer.Active || !offer.Visible {
 		return "", "", ErrInvalidCreditPack
 	}
-	if offer.Kind == entitlement.OfferAddonRecurring {
+	if offer.Kind == entitlementkit.OfferAddonRecurring {
 		item, err := h.engine.GetSubscriptionItem(r.Context(), p.ID, offerID)
 		if err != nil {
 			return "", "", err
@@ -86,7 +85,7 @@ func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Pro
 		ClientReferenceID: stripe.String(p.ID),
 		Metadata:          meta,
 	}
-	if offer.Kind == entitlement.OfferAddonRecurring {
+	if offer.Kind == entitlementkit.OfferAddonRecurring {
 		params.Mode = stripe.String(string(stripe.CheckoutSessionModeSubscription))
 		params.SubscriptionData = &stripe.CheckoutSessionSubscriptionDataParams{
 			Metadata: meta,
@@ -106,19 +105,19 @@ func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Pro
 	return sess.URL, sess.ID, nil
 }
 
-func offerMovedToJobs(ctx context.Context, registry *entitlement.Registry, offerID string) (bool, error) {
+func offerMovedToJobs(ctx context.Context, engine entitlementEngine, offerID string) (bool, error) {
 	if strings.TrimSpace(offerID) == retiredCreditPackID {
 		return true, nil
 	}
-	if registry == nil {
+	if engine == nil {
 		return false, ErrBillingNotConfigured
 	}
-	snapshot, err := registry.Load(ctx)
+	rules, err := engine.OfferGrantRules(ctx, offerID)
 	if err != nil {
 		return false, err
 	}
-	for _, rule := range snapshot.GrantRules {
-		if rule.SourceKind == entitlement.RuleSourceOffer && rule.SourceID == offerID && rule.EntitlementKey == entitlementkit.MeterJobApplies {
+	for _, rule := range rules {
+		if rule.EntitlementKey == entitlementkit.MeterJobApplies {
 			return true, nil
 		}
 	}
@@ -162,11 +161,11 @@ func isMonthInterval(interval string) bool {
 // Empty means the plan does not sell that cycle. It must NEVER fall back to
 // another interval to fill a gap: silently starting a monthly subscription for
 // someone who asked to pay yearly is the exact failure this guards.
-func (h *Handler) stripePriceIDFor(p entitlement.Plan, interval string) string {
+func (h *Handler) stripePriceIDFor(p entitlementkit.Plan, interval string) string {
 	return h.stripePriceIDForBook(p, interval, PriceBookStandard)
 }
 
-func (h *Handler) stripePriceIDForBook(p entitlement.Plan, interval, priceBook string) string {
+func (h *Handler) stripePriceIDForBook(p entitlementkit.Plan, interval, priceBook string) string {
 	interval = normalizeInterval(interval)
 	if interval == "" {
 		return ""
@@ -190,13 +189,13 @@ func (h *Handler) priceIDForPlanBook(r *http.Request, planID, interval, priceBoo
 	return strings.TrimSpace(h.planPriceForCheckout(r, planID, interval, priceBook).StripePriceID)
 }
 
-func (h *Handler) planPriceForCheckout(r *http.Request, planID, interval, priceBook string) entitlement.PlanPrice {
-	if h.engine == nil || h.engine.Registry == nil {
-		return entitlement.PlanPrice{}
+func (h *Handler) planPriceForCheckout(r *http.Request, planID, interval, priceBook string) entitlementkit.PlanPrice {
+	if h.engine == nil || !h.engine.HasRegistry() {
+		return entitlementkit.PlanPrice{}
 	}
-	plan, ok := h.engine.Registry.Plan(r.Context(), NormalizePlanID(planID))
+	plan, ok := h.engine.Plan(r.Context(), NormalizePlanID(planID))
 	if !ok {
-		return entitlement.PlanPrice{}
+		return entitlementkit.PlanPrice{}
 	}
 	price, _ := plan.PriceForBook(normalizeInterval(interval), priceBook)
 	return price
@@ -207,8 +206,8 @@ func (h *Handler) priceBookFromPrice(r *http.Request, priceID string) (string, b
 	if priceID == "" {
 		return "", false
 	}
-	if h.engine != nil && h.engine.Registry != nil {
-		if cat, err := h.engine.Registry.Catalog(r.Context()); err == nil {
+	if h.engine != nil && h.engine.HasRegistry() {
+		if cat, err := h.engine.Catalog(r.Context()); err == nil {
 			for _, p := range cat.Plans {
 				for _, price := range p.Prices {
 					if strings.TrimSpace(price.StripePriceID) == priceID {
@@ -218,7 +217,7 @@ func (h *Handler) priceBookFromPrice(r *http.Request, priceID string) (string, b
 				}
 			}
 		}
-		if book, ok := h.engine.Registry.PriceBookForStripePrice(r.Context(), priceID); ok {
+		if book, ok := h.engine.PriceBookForStripePrice(r.Context(), priceID); ok {
 			return normalizePriceBook(book)
 		}
 	}
@@ -234,7 +233,7 @@ func (h *Handler) planIDFromPrice(r *http.Request, priceID string) string {
 		return PlanFree
 	}
 	if h.engine != nil {
-		if cat, err := h.engine.Registry.Catalog(r.Context()); err == nil {
+		if cat, err := h.engine.Catalog(r.Context()); err == nil {
 			for _, p := range cat.Plans {
 				// plan_prices first: every cycle a plan sells lives here, so a
 				// newly added weekly or repriced monthly price resolves without
@@ -248,7 +247,7 @@ func (h *Handler) planIDFromPrice(r *http.Request, priceID string) string {
 				}
 			}
 		}
-		if planID, ok := h.engine.Registry.PlanIDForStripePrice(r.Context(), priceID); ok {
+		if planID, ok := h.engine.PlanIDForStripePrice(r.Context(), priceID); ok {
 			return NormalizePlanID(planID)
 		}
 	}
@@ -260,10 +259,10 @@ func (h *Handler) offerIDFromPrice(r *http.Request, priceID string) (string, err
 	if priceID == "" {
 		return "", nil
 	}
-	if h.engine == nil || h.engine.Registry == nil {
+	if h.engine == nil || !h.engine.HasRegistry() {
 		return "", ErrBillingNotConfigured
 	}
-	cat, err := h.engine.Registry.Catalog(r.Context())
+	cat, err := h.engine.Catalog(r.Context())
 	if err != nil {
 		return "", err
 	}

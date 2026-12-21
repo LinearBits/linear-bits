@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -34,7 +34,7 @@ type planFeatureRow struct {
 	DisplayName string `json:"display_name"`
 	Description string `json:"description"`
 	Active      bool   `json:"active"`
-	entitlement.FeatureSurface
+	entitlementkit.FeatureSurface
 	// Plans and Offers name each source that grants the feature.
 	Plans  map[string]bool `json:"plans"`
 	Offers map[string]bool `json:"offers"`
@@ -56,7 +56,7 @@ func (h *Handler) handleAdminPlanFeatures(w http.ResponseWriter, r *http.Request
 	// CatalogAll carries deactivated entitlements, so a switched-off feature
 	// stays listed and can be switched back on. Its grant rules come from the
 	// same uncached read.
-	cat, rules, err := h.engine.Registry.CatalogAllWithRules(r.Context())
+	cat, rules, err := h.engine.CatalogAllWithRules(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
 		return
@@ -77,7 +77,7 @@ func (h *Handler) handleAdminPlanFeatures(w http.ResponseWriter, r *http.Request
 		row := planFeatureRow{
 			Key: def.Key, ServiceID: def.ServiceID, DisplayName: def.DisplayName,
 			Description: def.Description, Active: def.Active,
-			FeatureSurface: entitlement.FeatureSurfaceFor(def.Key, def.ServiceID),
+			FeatureSurface: entitlementkit.FeatureSurfaceFor(def.Key, def.ServiceID),
 			Plans:          map[string]bool{}, Offers: map[string]bool{},
 		}
 		for _, rule := range rules {
@@ -85,9 +85,9 @@ func (h *Handler) handleAdminPlanFeatures(w http.ResponseWriter, r *http.Request
 				continue
 			}
 			switch rule.SourceKind {
-			case entitlement.RuleSourcePlan:
+			case entitlementkit.RuleSourcePlan:
 				row.Plans[rule.SourceID] = true
-			case entitlement.RuleSourceOffer:
+			case entitlementkit.RuleSourceOffer:
 				row.Offers[rule.SourceID] = true
 			}
 		}
@@ -95,7 +95,7 @@ func (h *Handler) handleAdminPlanFeatures(w http.ResponseWriter, r *http.Request
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
 		if rows[i].Module != rows[j].Module {
-			return entitlement.FeatureModuleRank(rows[i].Module) < entitlement.FeatureModuleRank(rows[j].Module)
+			return entitlementkit.FeatureModuleRank(rows[i].Module) < entitlementkit.FeatureModuleRank(rows[j].Module)
 		}
 		if rows[i].Order != rows[j].Order {
 			return rows[i].Order < rows[j].Order
@@ -107,7 +107,7 @@ func (h *Handler) handleAdminPlanFeatures(w http.ResponseWriter, r *http.Request
 		"plans":    plans,
 		"offers":   offers,
 		"features": rows,
-		"modules":  entitlement.FeatureModules,
+		"modules":  entitlementkit.FeatureModules,
 	})
 }
 
@@ -179,7 +179,7 @@ func validatePlanFeatureUpdate(key string, body planFeatureUpdate) error {
 			return fmt.Errorf("offer id is required")
 		}
 	}
-	surface := entitlement.FeatureSurfaceFor(key, "")
+	surface := entitlementkit.FeatureSurfaceFor(key, "")
 	if body.Active != nil && surface.ActiveLocked != "" {
 		return fmt.Errorf("%s cannot be switched on or off here. %s", key, surface.ActiveLocked)
 	}
@@ -240,12 +240,12 @@ update billing.entitlements set active = $2, updated_at = now() where key = $1`,
 		for _, source := range []struct {
 			kind  string
 			cells map[string]bool
-		}{{entitlement.RuleSourcePlan, body.Plans}, {entitlement.RuleSourceOffer, body.Offers}} {
+		}{{entitlementkit.RuleSourcePlan, body.Plans}, {entitlementkit.RuleSourceOffer, body.Offers}} {
 			for id, included := range source.cells {
 				if err := writePlanFeatureCell(r, tx, source.kind, strings.TrimSpace(id), key, included); err != nil {
 					return auditEntry{}, err
 				}
-				if source.kind == entitlement.RuleSourcePlan {
+				if source.kind == entitlementkit.RuleSourcePlan {
 					if err := syncPlanCatalogFeature(r, tx, strings.TrimSpace(id), key, included); err != nil {
 						return auditEntry{}, err
 					}
@@ -294,7 +294,7 @@ where source_kind = $1 and source_id = $2 and entitlement_key = $3
 		return err
 	}
 	table := "billing.plans"
-	if sourceKind == entitlement.RuleSourceOffer {
+	if sourceKind == entitlementkit.RuleSourceOffer {
 		table = "billing.offers"
 	}
 	var exists bool

@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/cache"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/stripe/stripe-go/v82"
 	"golang.org/x/sync/singleflight"
 )
@@ -33,7 +33,7 @@ type regionalAccessReadinessCache struct {
 	refresh singleflight.Group
 }
 
-func regionalPriceCandidates(plans []entitlement.Plan, priceBook string) []RegionalPriceCandidate {
+func regionalPriceCandidates(plans []entitlementkit.Plan, priceBook string) []RegionalPriceCandidate {
 	for _, plan := range plans {
 		if plan.ID != PlanPro {
 			continue
@@ -53,7 +53,7 @@ func regionalPriceCandidates(plans []entitlement.Plan, priceBook string) []Regio
 	return nil
 }
 
-func (h *Handler) accessPriceBookReady(ctx context.Context, plans []entitlement.Plan) bool {
+func (h *Handler) accessPriceBookReady(ctx context.Context, plans []entitlementkit.Plan) bool {
 	candidates := regionalPriceCandidates(plans, PriceBookAccess)
 	return len(candidates) == 3 && h.validateRegionalAccessPriceBookCached(ctx, candidates, regionalPriceCandidates(plans, PriceBookStandard)) == nil
 }
@@ -312,10 +312,10 @@ func (s *stripeAPI) getPortalConfiguration(ctx context.Context, id string) (*str
 func (h *Handler) validatePortalConfigurationForBook(
 	ctx context.Context, configurationID, priceBook string,
 ) (*stripe.BillingPortalConfiguration, error) {
-	if h.engine == nil || h.engine.Registry == nil {
+	if h.engine == nil || !h.engine.HasRegistry() {
 		return nil, fmt.Errorf("billing registry unavailable")
 	}
-	cat, err := h.engine.Registry.Catalog(ctx)
+	cat, err := h.engine.Catalog(ctx)
 	if err != nil {
 		return nil, err
 	}

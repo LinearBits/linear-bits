@@ -7,31 +7,8 @@ import (
 	"time"
 
 	embeddeddb "github.com/LinearBits/linear-bits/db"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
-
-func TestClearDefaultEngineIfKeepsNewerService(t *testing.T) {
-	previous := engineOrNil()
-	t.Cleanup(func() { SetDefaultEngine(previous) })
-	first := &entitlement.Engine{}
-	second := &entitlement.Engine{}
-
-	SetDefaultEngine(first)
-	ClearDefaultEngineIf(second)
-	if got := engineOrNil(); got != first {
-		t.Fatal("cleared another service's engine")
-	}
-	SetDefaultEngine(second)
-	ClearDefaultEngineIf(first)
-	if got := engineOrNil(); got != second {
-		t.Fatal("closing an older service cleared the current engine")
-	}
-	ClearDefaultEngineIf(second)
-	if got := engineOrNil(); got != nil {
-		t.Fatal("closed service engine remains reachable")
-	}
-}
 
 func TestEffectivePlanID(t *testing.T) {
 	if got := EffectivePlanID(PlanPro, "active"); got != PlanPro {

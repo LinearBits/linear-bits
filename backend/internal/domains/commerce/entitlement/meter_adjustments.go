@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -96,9 +97,15 @@ func (e *Engine) AdjustLearnTokensWithAudit(
 	profileID string,
 	delta int,
 	reason, refID string,
-	audit func(context.Context, pgx.Tx, int) error,
+	auditFn func(context.Context, audit.Executor, int) error,
 ) (balance int, sufficient bool, err error) {
-	return e.adjustWithAuditReplay(ctx, profileID, entitlementkit.MeterLearnTokens, delta, reason, refID, 0, audit, true)
+	var txAudit func(context.Context, pgx.Tx, int) error
+	if auditFn != nil {
+		txAudit = func(ctx context.Context, tx pgx.Tx, nextBalance int) error {
+			return auditFn(ctx, tx, nextBalance)
+		}
+	}
+	return e.adjustWithAuditReplay(ctx, profileID, entitlementkit.MeterLearnTokens, delta, reason, refID, 0, txAudit, true)
 }
 
 func (e *Engine) adjustWithAudit(

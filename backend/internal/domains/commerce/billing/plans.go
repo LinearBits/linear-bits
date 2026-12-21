@@ -2,32 +2,10 @@
 package billing
 
 import (
-	"context"
-	"sync/atomic"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
 )
-
-var defaultEngine atomic.Pointer[entitlement.Engine]
-
-// SetDefaultEngine routes legacy plan helpers through the entitlement engine.
-func SetDefaultEngine(e *entitlement.Engine) {
-	defaultEngine.Store(e)
-}
-
-// ClearDefaultEngineIf releases an engine owned by a closing service without
-// replacing a newer service's engine.
-func ClearDefaultEngineIf(e *entitlement.Engine) {
-	if e != nil {
-		defaultEngine.CompareAndSwap(e, nil)
-	}
-}
-
-func engineOrNil() *entitlement.Engine {
-	return defaultEngine.Load()
-}
 
 // Plan IDs stored on profiles.plan_id.
 const (
@@ -191,11 +169,6 @@ func MonthlyApplyCredits(planID, subscriptionStatus string) int {
 // MonthlyApplyCreditsAt is MonthlyApplyCredits with an optional comp period end
 // so expired comps seed the free allotment rather than Pro's.
 func MonthlyApplyCreditsAt(planID, subscriptionStatus string, periodEnd *time.Time) int {
-	if e := engineOrNil(); e != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		return e.MonthlyApplyCreditsForPlanAt(ctx, planID, subscriptionStatus, periodEnd)
-	}
 	switch EffectivePlanIDAt(planID, subscriptionStatus, periodEnd, time.Now().UTC()) {
 	case PlanPro:
 		return 200

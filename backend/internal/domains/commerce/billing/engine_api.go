@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -19,7 +18,7 @@ import (
 )
 
 // SetEngine wires the entitlement engine into billing HTTP handlers.
-func (h *Handler) SetEngine(e *entitlement.Engine) {
+func (h *Handler) SetEngine(e entitlementEngine) {
 	h.engine = e
 }
 
@@ -42,13 +41,13 @@ func (h *Handler) handleEngineCatalog(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "entitlement engine unavailable")
 		return
 	}
-	cat, err := h.engine.Registry.Catalog(r.Context())
+	cat, err := h.engine.Catalog(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
 		return
 	}
 	// Pilot access is disclosed to eligible editors and account owners only.
-	cat.Entitlements = slices.DeleteFunc(cat.Entitlements, func(e entitlement.EntitlementDef) bool {
+	cat.Entitlements = slices.DeleteFunc(cat.Entitlements, func(e entitlementkit.EntitlementDef) bool {
 		return e.Key == entitlementkit.MeterHostedResumeDrafts
 	})
 	for _, plan := range cat.Plans {
@@ -57,7 +56,7 @@ func (h *Handler) handleEngineCatalog(w http.ResponseWriter, r *http.Request) {
 	pricing := h.pricingContext(r)
 	priceBookReady := pricing.PriceBook != PriceBookAccess || h.accessPriceBookReady(r.Context(), cat.Plans)
 	if !priceBookReady {
-		available := make([]entitlement.Plan, 0, len(cat.Plans))
+		available := make([]entitlementkit.Plan, 0, len(cat.Plans))
 		for _, plan := range cat.Plans {
 			if plan.ID != PlanPro {
 				available = append(available, plan)
@@ -67,13 +66,13 @@ func (h *Handler) handleEngineCatalog(w http.ResponseWriter, r *http.Request) {
 	}
 	checkoutEnabled := h.checkoutConfiguredAndEnabled(r.Context()) && h.catalogHasSellablePlanForBook(cat.Plans, pricing.PriceBook)
 	cat.Plans = h.appendPriceRowsForBook(cat.Plans, pricing.PriceBook)
-	offers := make([]entitlement.Offer, 0, len(cat.Offers))
+	offers := make([]entitlementkit.Offer, 0, len(cat.Offers))
 	for _, offer := range cat.Offers {
 		// Same predicate as offer checkout: a hidden offer is not for sale.
 		if !offer.Visible || !offer.Active {
 			continue
 		}
-		moved, err := offerMovedToJobs(r.Context(), h.engine.Registry, offer.ID)
+		moved, err := offerMovedToJobs(r.Context(), h.engine, offer.ID)
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
 			return
@@ -91,7 +90,7 @@ func (h *Handler) handleEngineCatalog(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, cat)
 }
 
-func sanitizeOfferForPublic(o entitlement.Offer) entitlement.Offer {
+func sanitizeOfferForPublic(o entitlementkit.Offer) entitlementkit.Offer {
 	o.StripeConfigured = strings.TrimSpace(o.StripePriceID) != ""
 	o.StripePriceID = ""
 	return o
@@ -116,12 +115,12 @@ var extraCycles = []string{IntervalWeek, IntervalYear}
 // served `public, max-age=300`, so anything left here lands in shared caches;
 // clients get PlanPrice.StripeConfigured, which is all they need to decide
 // whether to render a cycle.
-func (h *Handler) appendPriceRows(plans []entitlement.Plan) []entitlement.Plan {
+func (h *Handler) appendPriceRows(plans []entitlementkit.Plan) []entitlementkit.Plan {
 	return h.appendPriceRowsForBook(plans, PriceBookStandard)
 }
 
-func (h *Handler) appendPriceRowsForBook(plans []entitlement.Plan, priceBook string) []entitlement.Plan {
-	base := make([]entitlement.Plan, 0, len(plans))
+func (h *Handler) appendPriceRowsForBook(plans []entitlementkit.Plan, priceBook string) []entitlementkit.Plan {
+	base := make([]entitlementkit.Plan, 0, len(plans))
 	for _, p := range plans {
 		planPriceBook := priceBook
 		if p.ID != PlanPro {
@@ -144,7 +143,7 @@ func (h *Handler) appendPriceRowsForBook(plans []entitlement.Plan, priceBook str
 		base = append(base, sanitizePlanForPublicBook(p, planPriceBook))
 	}
 
-	var extra []entitlement.Plan
+	var extra []entitlementkit.Plan
 	for _, cycle := range extraCycles {
 		for _, p := range plans {
 			planPriceBook := priceBook
@@ -173,9 +172,9 @@ func (h *Handler) appendPriceRowsForBook(plans []entitlement.Plan, priceBook str
 }
 
 // sanitizePlanForPublicBook removes server-only fields from a catalog row.
-func sanitizePlanForPublicBook(p entitlement.Plan, priceBook string) entitlement.Plan {
+func sanitizePlanForPublicBook(p entitlementkit.Plan, priceBook string) entitlementkit.Plan {
 	if len(p.Prices) > 0 {
-		prices := make([]entitlement.PlanPrice, 0, len(p.Prices))
+		prices := make([]entitlementkit.PlanPrice, 0, len(p.Prices))
 		for _, price := range p.Prices {
 			rawBook := strings.TrimSpace(price.PriceBook)
 			if rawBook == "" {
@@ -309,7 +308,7 @@ func (h *Handler) handleBillingMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if addons == nil {
-		addons = []entitlement.SubscriptionItem{}
+		addons = []entitlementkit.SubscriptionItem{}
 	}
 	portalAvailable := billingStateCanOpenPortal(state) && h.portalConfiguredForState(r.Context(), state)
 	trialEligible := h.profileTrialEligible(r.Context(), p, state, res.EffectivePlan)

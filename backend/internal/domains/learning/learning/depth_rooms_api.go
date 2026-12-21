@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -108,14 +107,14 @@ func (h *Handler) handleGetDepthRooms(w http.ResponseWriter, r *http.Request) {
 // depthRoomDenial is the billing verdict for the depth rooms, as (code, msg)
 // with 0 meaning open: guests receive 401, and signed-in viewers must hold
 // `depth_rooms`. Content managers read them to review, as they read every room.
-func depthRoomDenial(ctx context.Context, engine *entitlement.Engine, viewer *identitykit.Profile) (int, string) {
+func depthRoomDenial(ctx context.Context, engine entitlementEngine, viewer *identitykit.Profile) (int, string) {
 	if viewer != nil && viewer.CanEditContent() {
 		return 0, ""
 	}
 	if code, msg := memoryRoomScenesDenial(ctx, engine, viewer); code != 0 {
 		return code, msg
 	}
-	return entitlement.Require(ctx, engine, entitlementkit.ResolveOptions{
+	return entitlementkit.Require(ctx, engine, entitlementkit.ResolveOptions{
 		ProfileID: viewer.ID, PlanID: viewer.PlanID,
 		SubscriptionStatus: viewer.SubscriptionStatus, CurrentPeriodEnd: viewer.CurrentPeriodEnd,
 		IsAdmin: viewer.HasStaffEntitlements(),

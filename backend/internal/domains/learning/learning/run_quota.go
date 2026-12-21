@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
@@ -98,15 +97,14 @@ func (h *Handler) SetRunQuotaMeter(m runQuotaMeter) {
 	h.runQuota = m
 }
 
-type engineRunQuotaMeter struct{ e *entitlement.Engine }
+type engineRunQuotaMeter struct{ e entitlementEngine }
 
 func (m engineRunQuotaMeter) remaining(ctx context.Context, ownerID string, limit int, now time.Time) (int, error) {
-	return m.e.MeteredAllowance(ctx, entitlementkit.MeterSandboxRuns, now).Balance(ctx, ownerID, limit)
+	return m.e.MeteredBalance(ctx, ownerID, entitlementkit.MeterSandboxRuns, limit, now)
 }
 
 func (m engineRunQuotaMeter) spend(ctx context.Context, ownerID string, limit int, now time.Time, ref string) (runQuotaSpend, error) {
-	meter := m.e.MeteredAllowance(ctx, entitlementkit.MeterSandboxRuns, now)
-	res, err := meter.SpendWithReceipt(ctx, ownerID, limit, reasonSandboxRun, ref)
+	res, err := m.e.MeteredSpendWithReceipt(ctx, ownerID, entitlementkit.MeterSandboxRuns, limit, reasonSandboxRun, ref, now)
 	if err != nil {
 		return runQuotaSpend{}, err
 	}
@@ -115,8 +113,7 @@ func (m engineRunQuotaMeter) spend(ctx context.Context, ownerID string, limit in
 
 // runQuotaWindow is the period and its reset instant for now.
 func (h *Handler) runQuotaWindow(ctx context.Context, now time.Time) (string, time.Time) {
-	meter := h.engine.MeteredAllowance(ctx, entitlementkit.MeterSandboxRuns, now)
-	return meter.Period, meter.ResetsAt
+	return h.engine.MeteredWindow(ctx, entitlementkit.MeterSandboxRuns, now)
 }
 
 // runLimitFor resolves this viewer's daily run allowance. known is false when

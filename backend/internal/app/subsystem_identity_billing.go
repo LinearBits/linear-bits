@@ -76,7 +76,6 @@ func openIdentityAndBilling(
 
 	entEngine := entitlement.NewEngine(db)
 	entEngine.StartRefresh(backgroundCtx)
-	billing.SetDefaultEngine(entEngine)
 	billingHandler.SetEngine(entEngine)
 	billingHandler.SetSupportOpsStore(billingRepo)
 	billingHandler.SetLifecycleMailer(billingMailAdapter{svc: mailSvc})
@@ -134,7 +133,6 @@ func openIdentityAndBilling(
 		profileHandler:        profileHandler,
 		catalogWG:             &catalogWG,
 		unwind: func() {
-			billing.ClearDefaultEngineIf(entEngine)
 			authSvc.Close()
 		},
 	}, nil

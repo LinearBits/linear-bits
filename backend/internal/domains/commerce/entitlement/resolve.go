@@ -310,15 +310,8 @@ func applyGrantWithSnapshot(snap *catalogSnapshot, out *entitlementkit.Resolved,
 	out.Limits[g.EntitlementKey] = cur + add
 }
 
-// addonAccessStatuses mirror the plan's rule in EffectivePlanIDAt, dunning
-// included; every one still needs a current_period_end ahead of now, which
-// migration 347 caps at 14 days after an item entered past_due/unpaid.
-var addonAccessStatuses = []string{"active", "trialing", "past_due", "unpaid"}
-
-// AddonStatusGrantsAccess reports whether an add-on item in this status keeps
-// access through its current_period_end.
 func AddonStatusGrantsAccess(status string) bool {
-	return slices.Contains(addonAccessStatuses, strings.ToLower(strings.TrimSpace(status)))
+	return entitlementkit.AddonStatusGrantsAccess(status)
 }
 
 // ListActiveAddons returns the recurring subscription items that grant access now.
@@ -365,7 +358,7 @@ select exists (
       select 1 from billing.offers o
       where o.id = billing.purchases.offer_id and o.kind = $3
     )
-)`, pid, offerID, OfferAddonRecurring, addonAccessStatuses).Scan(&ok)
+)`, pid, offerID, OfferAddonRecurring, entitlementkit.AddonAccessStatuses()).Scan(&ok)
 	return err == nil && ok
 }
 
@@ -382,7 +375,7 @@ select id::text, profile_id::text, offer_id, quantity,
        coalesce(stripe_subscription_item_id,''), status, current_period_end
 from billing.subscription_items
 where profile_id = $1 and status = any($2::text[])
-  and current_period_end > now()`, pid, addonAccessStatuses)
+  and current_period_end > now()`, pid, entitlementkit.AddonAccessStatuses())
 	if err != nil {
 		return nil, err
 	}
