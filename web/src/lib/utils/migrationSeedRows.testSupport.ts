@@ -10,6 +10,16 @@ const DELETE_WHERE =
   /^DELETE FROM (\S+)\s+WHERE\s+("?[a-z_][a-z0-9_]*"?)\s*=\s*'((?:[^']|'')*)';$/i;
 const UPDATE_WHERE =
   /^UPDATE (\S+)\s+SET\s+([\s\S]+?)\s+WHERE\s+((?:"?[a-z_][a-z0-9_]*"?)\s*=\s*'(?:[^']|'')*'(?:\s+AND\s+(?:"?[a-z_][a-z0-9_]*"?)\s*=\s*'(?:[^']|'')*')*);$/i;
+/** `(template_id, old, new)` tuples that move rows from a retired item id to its canonical one. */
+const REWRITE_COLUMNS = String.raw`\(template_id, old_item_id, new_item_id\)`;
+const REWRITE_MATCH = String.raw`WHERE ti\.template_id = r\.template_id AND ti\.item_id = r\.old_item_id`;
+const REWRITE_UPDATE = new RegExp(
+  String.raw`^WITH rewrites${REWRITE_COLUMNS} AS \( VALUES (.+?) \) UPDATE (\S+) ti SET item_id = r\.new_item_id FROM rewrites r ${REWRITE_MATCH} AND NOT EXISTS \(.+;$`,
+);
+const REWRITE_DELETE = new RegExp(
+  String.raw`^DELETE FROM (\S+) ti USING \( VALUES (.+?) \) AS r${REWRITE_COLUMNS} ${REWRITE_MATCH} AND EXISTS \(.+;$`,
+);
+const REWRITE_TUPLE = /\('([^']+)',\s*'([^']+)',\s*'([^']+)'\)/g;
 const STRING_EQUALITY = /("?[a-z_][a-z0-9_]*"?)\s*=\s*'((?:[^']|'')*)'/gi;
 const BARE_VALUE = /^(?:NULL|true|false|-?\d+(?:\.\d+)?)(?=, |$)/;
 
@@ -57,6 +67,37 @@ function sqlValues(text: string): SeedValue[] {
   }
 }
 
+/** The whole statement around `lines[index]`, on one line, including a `WITH` above it. */
+function statementAt(lines: string[], index: number) {
+  let start = index;
+  while (start > 0 && lines[start - 1]!.trim() && !/(?:;|^--.*)$/.test(lines[start - 1]!.trim())) {
+    start -= 1;
+  }
+  let end = index;
+  while (end + 1 < lines.length && !lines[end]!.trim().endsWith(';')) end += 1;
+  return lines
+    .slice(start, end + 1)
+    .map((line) => line.trim())
+    .join(' ');
+}
+
+/** Applies an item-id rewrite to `rows`; false when the statement is not one. */
+function applyRewrite(rows: Record<string, SeedValue>[], table: string, statement: string) {
+  const update = REWRITE_UPDATE.exec(statement);
+  const remove = REWRITE_DELETE.exec(statement);
+  const [target, tuples] = update ? [update[2], update[1]] : [remove?.[1], remove?.[2]];
+  if (target !== table || !tuples) return false;
+  for (const [, templateId, oldId, newId] of tuples.matchAll(REWRITE_TUPLE)) {
+    const at = (itemId: string | undefined) =>
+      rows.findIndex((row) => row.template_id === templateId && row.item_id === itemId);
+    const old = at(oldId);
+    if (old < 0) continue;
+    if (update && at(newId) < 0) rows[old]!.item_id = newId!;
+    if (remove && at(newId) >= 0) rows.splice(old, 1);
+  }
+  return true;
+}
+
 /**
  * Every row `backend/db/migrations` seeds into `table` (schema-qualified), in apply
  * order, keyed by column. Any other top-level write to the table — UPDATE,
@@ -73,6 +114,7 @@ export function migrationSeedRows(table: string): Readonly<Record<string, SeedVa
   for (const { name, lines } of migrationLines()) {
     lines.forEach((line, index) => {
       if (!writes.test(line)) return;
+      if (applyRewrite(rows, table, statementAt(lines, index))) return;
       if (/^delete\s+from\s+/i.test(line)) {
         const stmt = line.trim().endsWith(';')
           ? line.trim()
