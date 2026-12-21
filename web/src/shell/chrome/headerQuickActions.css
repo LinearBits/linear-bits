@@ -1,0 +1,155 @@
+/* Quick actions between the page label and the header tools, on pages with the workspace rail. */
+
+.app-header-quick {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.125rem;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.app-header-quick__btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-inline-size: var(--app-header-control);
+  block-size: var(--app-header-control);
+  padding-inline: 0.5rem;
+  border-radius: var(--studio-control);
+  color: var(--ink2, var(--text-2));
+  font-size: var(--studio-nav-font);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.app-header-quick__btn:hover,
+.app-header-quick__btn[aria-expanded='true'] {
+  background: var(--panel2, var(--surface-2));
+  color: var(--ink, var(--text));
+}
+
+.app-header-quick__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.app-header-quick__icon {
+  flex-shrink: 0;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.app-header-quick__detail {
+  max-inline-size: 11rem;
+  overflow: hidden;
+  color: var(--ink, var(--text));
+  text-overflow: ellipsis;
+}
+
+.app-header-quick__count {
+  min-inline-size: 1.125rem;
+  padding: 0.125rem 0.3125rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.app-header-quick__time {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-header-quick__timer {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: var(--studio-control);
+}
+
+.app-header-quick__timer:not(:first-child) {
+  margin-inline-start: 0.375rem;
+}
+
+.app-header-quick__timer:not([data-phase='idle']) {
+  background: color-mix(in oklab, var(--accent) 12%, var(--panel, var(--surface)));
+}
+
+.app-header-quick__timer:not([data-phase='idle']) .app-header-quick__btn {
+  color: var(--ink, var(--text));
+}
+
+.app-header-quick__timer[data-phase='done'] {
+  background: var(--accent);
+}
+
+.app-header-quick__timer[data-phase='done'] .app-header-quick__btn {
+  background: transparent;
+  color: var(--accent-contrast);
+}
+
+.app-header-quick__caret {
+  min-inline-size: 1.25rem;
+  padding-inline: 0.25rem;
+}
+
+.app-header-quick__caret svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+@container header-quick (max-width: 46rem) {
+  .app-header-quick__btn[data-rank='secondary'] .app-header-quick__label {
+    display: none;
+  }
+}
+
+@container header-quick (max-width: 34rem) {
+  .app-header-quick__detail {
+    display: none;
+  }
+}
+
+@container header-quick (max-width: 24rem) {
+  .app-header-quick__label {
+    display: none;
+  }
+}
+
+@container header-quick (max-width: 17rem) {
+  .app-header-quick__btn[data-rank='secondary'],
+  .app-header-quick__caret {
+    display: none;
+  }
+}
+
+@container header-quick (max-width: 10rem) {
+  .app-header-quick__btn[data-rank] {
+    display: none;
+  }
+}
+
+@container header-quick (max-width: 5rem) {
+  .app-header-quick {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header-quick__btn {
+    transition: none;
+  }
+}

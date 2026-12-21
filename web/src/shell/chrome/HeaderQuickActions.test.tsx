@@ -1,0 +1,184 @@
+/**
+ * @vitest-environment happy-dom
+ */
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Code2Icon, Gamepad2Icon, GraduationCapIcon } from 'lucide-react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { NavItem } from '@/lib/chrome/navTypes';
+import { HeaderQuickActions } from './HeaderQuickActions';
+
+const nav = vi.hoisted(() => ({
+  route: 'course' as string,
+  hubPage: 'dashboard' as string,
+  problemFocused: false,
+  activeItemId: null as string | null,
+  openProblem: vi.fn(),
+  navigateToAppUrl: vi.fn(),
+}));
+const state = vi.hoisted(() => ({
+  pathname: '/learn/map',
+  jobs: true,
+  due: 0,
+  sidebar: false,
+  resume: null as null | {
+    item: { title: string };
+    lock: { ariaSuffix: string };
+    open: () => void;
+  },
+  blocked: new Set<string>(),
+  stats: {} as Record<string, { mastered?: boolean; runPassed?: boolean }>,
+}));
+const startReview = vi.hoisted(() => vi.fn(async () => {}));
+const openArcade = vi.hoisted(() => vi.fn());
+
+vi.mock('@/store/workspace', () => ({ useWorkspaceNavigation: () => nav }));
+vi.mock('@/lib/navigation/useAppLocation', () => ({ useAppPathname: () => state.pathname }));
+vi.mock('@/hooks/useJobsAccess', () => ({ useJobsAccess: () => state.jobs }));
+vi.mock('@/shell/sidebarViewer', () => ({ useSidebarCarriesMap: () => state.sidebar }));
+vi.mock('@/content/catalogStore', () => ({
+  useLiveCatalog: () => ({
+    items: ['two-sum', 'three-sum', 'lru-cache'].map((id) => ({ id, kind: 'problem', title: id })),
+  }),
+}));
+vi.mock('@/store/study', () => ({ useDueCount: () => state.due }));
+vi.mock('@/store/persistence/progress', () => ({
+  progressSnapshot: () => ({ stats: state.stats }),
+}));
+vi.mock('@/surfaces/learning/learn/premium/CatalogItemGate', () => ({
+  useIsPracticeBlocked: () => (id: string) => state.blocked.has(id),
+}));
+vi.mock('./useContinueItem', () => ({ useContinueItem: () => state.resume }));
+vi.mock('./useStartReview', () => ({ useStartReview: () => startReview }));
+vi.mock('@/shell/navRegistryContext', () => {
+  const item = (id: string, label: string, icon: NavItem['icon'], menu?: NavItem[]): NavItem => ({
+    id,
+    label,
+    icon,
+    active: false,
+    onSelect: id === 'dojo' ? openArcade : vi.fn(),
+    ...(menu ? { menu } : {}),
+  });
+  return {
+    useNavRegistry: () => ({
+      primary: [
+        item('plans', 'Practice', GraduationCapIcon, [
+          item('code-to-pattern', 'Code to Pattern', Code2Icon),
+          item('dojo', 'Game Dojos', Gamepad2Icon),
+        ]),
+      ],
+      sidebar: [],
+      groups: [],
+    }),
+  };
+});
+
+const names = () =>
+  screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'));
+
+describe('HeaderQuickActions', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    Object.assign(nav, {
+      route: 'course',
+      hubPage: 'dashboard',
+      problemFocused: false,
+      activeItemId: null,
+    });
+    Object.assign(state, {
+      pathname: '/learn/map',
+      jobs: true,
+      due: 0,
+      sidebar: false,
+      resume: null,
+      blocked: new Set(),
+      stats: {},
+    });
+  });
+  afterEach(cleanup);
+
+  it('offers resume, review, a random problem and shortcuts in Tech Prep', async () => {
+    const open = vi.fn();
+    state.resume = { item: { title: 'Two Sum' }, lock: { ariaSuffix: '' }, open };
+    state.due = 3;
+    render(<HeaderQuickActions mode="learn" signedIn />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Resume Two Sum' }));
+    expect(open).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Review 3 due cards' }));
+    expect(startReview).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Game Dojos' }));
+    expect(openArcade).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Code to Pattern' })).toBeTruthy();
+  });
+
+  it('leaves resume and review to the sidebar while it shows them', async () => {
+    state.resume = { item: { title: 'Two Sum' }, lock: { ariaSuffix: '' }, open: vi.fn() };
+    state.due = 3;
+    state.sidebar = true;
+    render(<HeaderQuickActions mode="learn" signedIn />);
+    await screen.findByRole('button', { name: /Surprise me/ });
+    expect(names().some((name) => /^(Resume|Review)/.test(name ?? ''))).toBe(false);
+  });
+
+  it('surprises with an unsolved, open problem other than the one on screen', async () => {
+    Object.assign(nav, { route: 'workspace', problemFocused: true, activeItemId: 'two-sum' });
+    state.stats = { 'three-sum': { runPassed: true } };
+    render(<HeaderQuickActions mode="learn" signedIn={false} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Surprise me/ }));
+    expect(nav.openProblem).toHaveBeenCalledWith('lru-cache');
+  });
+
+  it('drops the random problem in the library, which has its own', async () => {
+    Object.assign(nav, { route: 'workspace', hubPage: 'gallery' });
+    render(<HeaderQuickActions mode="learn" signedIn={false} />);
+    await screen.findByRole('button', { name: 'Code to Pattern' });
+    expect(screen.queryByRole('button', { name: /Surprise me/ })).toBeNull();
+  });
+
+  it('drops Code to Pattern on Memory pages, which carry it as a tab', async () => {
+    nav.route = 'learn-memory';
+    render(<HeaderQuickActions mode="learn" signedIn={false} />);
+    await screen.findByRole('button', { name: 'Game Dojos' });
+    expect(screen.queryByRole('button', { name: 'Code to Pattern' })).toBeNull();
+  });
+
+  it('links Jobs actions in the app, without the page already open', () => {
+    state.pathname = '/jobs/resumes';
+    render(<HeaderQuickActions mode="jobs" signedIn />);
+    expect(screen.queryByRole('link', { name: 'Résumés' })).toBeNull();
+    const track = screen.getByRole('link', { name: 'Track a job' });
+    expect(track.getAttribute('href')).toBe('/jobs/pipeline?add=1');
+    fireEvent.click(track);
+    expect(nav.navigateToAppUrl).toHaveBeenCalledWith('/jobs/pipeline?add=1');
+  });
+
+  it('offers no Jobs links to a viewer who cannot open Jobs', () => {
+    state.jobs = false;
+    state.pathname = '/jobs';
+    render(<HeaderQuickActions mode="jobs" signedIn />);
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('shows the ERP tour links to guests only', () => {
+    state.pathname = '/erp/apps';
+    const { rerender } = render(<HeaderQuickActions mode="erp" signedIn={false} />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/erp/features',
+      '/erp/pricing',
+    ]);
+    rerender(<HeaderQuickActions mode="erp" signedIn />);
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('starts, pauses and changes the focus timer from every app', () => {
+    render(<HeaderQuickActions mode="erp" signedIn />);
+    fireEvent.click(screen.getByRole('button', { name: 'Focus, start 25 minute timer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause focus timer' }));
+    expect(screen.getByRole('button', { name: 'Resume focus timer' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Focus timer length' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Long block/ }));
+    expect(screen.getByText('45:00')).toBeTruthy();
+  });
+});

@@ -1,16 +1,10 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Play } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { Item } from '@/content/types';
-import { srsSnapshot } from '@/store/persistence';
-import { schedulableSrsCards, useReviewQueue } from '@/store/study';
-import {
-  continueReviewSession,
-  resumeOrStartServerReviewSession,
-  startReviewSession,
-  useReviewOwnerGuard,
-} from '@/store/study/reviewSession';
+import { useReviewQueue } from '@/store/study';
+import { startReviewSession, useReviewOwnerGuard } from '@/store/study/reviewSession';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useMemorizationEntitlement } from '@/surfaces/learning/learn/premium/useMemorizationEntitlement';
 import {
@@ -25,6 +19,7 @@ import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useFeaturePlanPrompt } from '@/surfaces/learning/learn/premium/featurePlanAccess';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { ROW, ROW_IDLE } from './appSidebarRow';
+import { useStartReview } from './useStartReview';
 
 const DUE_PREVIEW = 5;
 
@@ -38,8 +33,7 @@ export function ReviewsSection({ rail }: { rail: boolean }) {
   const lockHold = useLockHold();
   const { openProblem } = useWorkspaceNavigation();
   const memorization = useMemorizationEntitlement();
-  const reviewAllowedRef = useRef(memorization.allowed);
-  reviewAllowedRef.current = memorization.allowed;
+  const startReview = useStartReview();
   const signedIn = Boolean(auth?.configured && auth.profile && !auth.isAnonymous);
   // Off by the operator switch is a pause, not a plan lock: it has nothing to sell.
   const reviewsFlagOn = useFeatureFlag('memorization');
@@ -59,30 +53,6 @@ export function ReviewsSection({ rail }: { rail: boolean }) {
     return rows;
   }, [catalog, dueQueue]);
   const moreDue = Math.max(0, dueCount - dueRows.length);
-
-  const startReview = async () => {
-    if (!reviewAllowedRef.current || !isCurrentOwner(ownerId)) return;
-    const cards = schedulableSrsCards(srsSnapshot().cards, catalog);
-    const freshDue = Object.values(cards)
-      .filter((card) => card.due <= Date.now())
-      .sort((a, b) => a.due - b.due)
-      .map((card) => card.problemId);
-    const local =
-      continueReviewSession(cards, ownerId) ||
-      (freshDue.length ? startReviewSession(freshDue, ownerId) : null);
-    if (local) {
-      openProblem(local, { stage: 'run' });
-      return;
-    }
-    const id = await resumeOrStartServerReviewSession(
-      cards,
-      ownerId,
-      catalog,
-      () => isCurrentOwner(ownerId) && reviewAllowedRef.current,
-    );
-    if (id && isCurrentOwner(ownerId) && reviewAllowedRef.current)
-      openProblem(id, { stage: 'run' });
-  };
 
   if (!memorization.resolved && !memorization.allowed) return null;
 
