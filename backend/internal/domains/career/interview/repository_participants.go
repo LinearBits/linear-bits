@@ -104,6 +104,15 @@ func (r *Repository) ListParticipants(ctx context.Context, sessionID string) ([]
 func (r *Repository) UpsertJoinRequest(
 	ctx context.Context, sessionID, profileID, displayName string,
 ) (*InterviewParticipant, error) {
+	return r.UpsertJoinRequestWithLimit(ctx, sessionID, profileID, displayName, MaxPendingJoinRequests)
+}
+
+func (r *Repository) UpsertJoinRequestWithLimit(
+	ctx context.Context, sessionID, profileID, displayName string, maxPending int,
+) (*InterviewParticipant, error) {
+	if maxPending <= 0 {
+		maxPending = MaxPendingJoinRequests
+	}
 	sid, ok := database.ResourceUUID(sessionID)
 	if !ok {
 		return nil, nil
@@ -159,7 +168,7 @@ on conflict (session_id, profile_id) do update set
     else 'pending'
   end
 returning profile_id::text, role, admission_status, display_name, first_joined_at, last_seen_at`,
-		sid, pid, name, MaxPendingJoinRequests,
+		sid, pid, name, maxPending,
 	).Scan(&outProfileID, &p.Role, &p.AdmissionStatus, &p.DisplayName, &firstJoined, &lastAt)
 	if database.IsNoRows(err) {
 		return nil, ErrWaitingRoomFull

@@ -159,13 +159,20 @@ type testSendLimiter struct {
 // allow reports whether actorID may send now, and how long to wait if not.
 // An allowed call claims the slot whether or not the send then succeeds.
 func (l *testSendLimiter) allow(actorID string, now time.Time) (bool, time.Duration) {
+	return l.allowWithInterval(actorID, now, templateTestSendInterval)
+}
+
+func (l *testSendLimiter) allowWithInterval(actorID string, now time.Time, interval time.Duration) (bool, time.Duration) {
+	if interval <= 0 {
+		interval = templateTestSendInterval
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.last == nil {
 		l.last = map[string]time.Time{}
 	}
 	if prev, ok := l.last[actorID]; ok {
-		if wait := templateTestSendInterval - now.Sub(prev); wait > 0 {
+		if wait := interval - now.Sub(prev); wait > 0 {
 			return false, wait
 		}
 	}
@@ -173,7 +180,7 @@ func (l *testSendLimiter) allow(actorID string, now time.Time) (bool, time.Durat
 	// Bounded: entries older than the interval no longer gate anyone.
 	if len(l.last) > 512 {
 		for id, at := range l.last {
-			if now.Sub(at) >= templateTestSendInterval {
+			if now.Sub(at) >= interval {
 				delete(l.last, id)
 			}
 		}
@@ -247,7 +254,8 @@ func (h *Handler) handleTestSendTemplate(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusBadRequest, "your account has no email address to send a test to")
 		return
 	}
-	if allowed, wait := templateTestSends.allow(actor.ID, time.Now()); !allowed {
+	interval := time.Duration(h.RuntimeLimits(r.Context()).TemplateTestSendIntervalSeconds) * time.Second
+	if allowed, wait := templateTestSends.allowWithInterval(actor.ID, time.Now(), interval); !allowed {
 		secs := int((wait + time.Second - 1) / time.Second)
 		w.Header().Set("Retry-After", strconv.Itoa(secs))
 		httputil.WriteErr(w, http.StatusTooManyRequests,

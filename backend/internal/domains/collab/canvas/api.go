@@ -44,10 +44,31 @@ type StaleCanvasError struct{ UpdatedAt time.Time }
 
 func (e *StaleCanvasError) Error() string { return "canvas changed since it was opened" }
 
+type limitedCanvasStore interface {
+	CreateCanvasWithLimit(ctx context.Context, ownerProfileID, title string, doc json.RawMessage, roomCode *string, maxCanvases int) (string, time.Time, error)
+}
+
 type Handler struct {
-	repo     Store
-	auth     identitykit.Authenticator
-	evictDoc func(doc string)
+	repo        Store
+	auth        identitykit.Authenticator
+	evictDoc    func(doc string)
+	maxCanvases func(ctx context.Context) int
+}
+
+// WithMaxCanvases installs a live provider for the per-profile canvas cap.
+func WithMaxCanvases(fn func(ctx context.Context) int) HandlerOption {
+	return func(h *Handler) {
+		h.maxCanvases = fn
+	}
+}
+
+func (h *Handler) maxCanvasesLimit(ctx context.Context) int {
+	if h != nil && h.maxCanvases != nil {
+		if n := h.maxCanvases(ctx); n > 0 {
+			return n
+		}
+	}
+	return MaxCanvasesPerProfile
 }
 
 // HandlerOption configures optional constructor dependencies on a canvas Handler.
@@ -197,7 +218,15 @@ func (h *Handler) handleCreateCanvas(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	id, updated, err := h.repo.CreateCanvas(r.Context(), p.ID, title, doc, &roomCode)
+	var (
+		id      string
+		updated time.Time
+	)
+	if limited, ok := h.repo.(limitedCanvasStore); ok {
+		id, updated, err = limited.CreateCanvasWithLimit(r.Context(), p.ID, title, doc, &roomCode, h.maxCanvasesLimit(r.Context()))
+	} else {
+		id, updated, err = h.repo.CreateCanvas(r.Context(), p.ID, title, doc, &roomCode)
+	}
 	if errors.Is(err, ErrCanvasLimit) {
 		httputil.WriteErr(w, http.StatusConflict, "canvas limit reached: delete a canvas to save a new one")
 		return

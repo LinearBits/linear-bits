@@ -438,3 +438,39 @@ func TestAdminSiteConfigReadAllowsViewGrant(t *testing.T) {
 		t.Fatal("a learner must not read the admin site config")
 	}
 }
+
+func TestSanitizePublicSiteConfigBrandAndPrivateLimits(t *testing.T) {
+	cfg := map[string]any{
+		"brand": map[string]any{
+			"contactEmail": "help@acme.example",
+			"authorName":   "Ada Lovelace",
+			"internalNote": "do-not-leak",
+		},
+		"limits": map[string]any{
+			"gamesMatchSubmitsPerHour": float64(120),
+		},
+	}
+	public := sanitizePublicSiteConfig(cfg)
+	if _, leaked := public["limits"]; leaked {
+		t.Fatalf("public config leaked operational limits: %#v", public["limits"])
+	}
+	brand, ok := public["brand"].(map[string]string)
+	if !ok || brand["contactEmail"] != "help@acme.example" || brand["authorName"] != "Ada Lovelace" {
+		t.Fatalf("brand not projected cleanly: %#v", public["brand"])
+	}
+	if err := validateSiteConfigPatch(map[string]any{
+		"brand":  map[string]any{"contactEmail": "ops@acme.example"},
+		"limits": map[string]any{"gamesMatchResultsPerDay": float64(250)},
+	}); err != nil {
+		t.Fatalf("valid brand/limits patch rejected: %v", err)
+	}
+	h := &Handler{}
+	resp := h.adminSiteConfigResponse(context.Background(), cfg)
+	if _, ok := resp["limitDefs"]; !ok {
+		t.Fatal("adminSiteConfigResponse missing limitDefs")
+	}
+	patch, expected, err := splitSiteConfigSave(json.RawMessage(`{"expectedVersion":"v1","limitDefs":[],"limits":{"gamesMatchSubmitsPerHour":90}}`))
+	if err != nil || expected != "v1" || strings.Contains(string(patch), "limitDefs") {
+		t.Fatalf("splitSiteConfigSave failed to strip limitDefs: patch=%s expected=%q err=%v", patch, expected, err)
+	}
+}

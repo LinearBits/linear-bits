@@ -21,10 +21,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// How long an unclaimed invitation stays claimable. Long enough to survive a
-// holiday, short enough that a forgotten grant does not sit live forever.
-const compInvitationTTL = 30 * 24 * time.Hour
-
 // compAddressVerifiedSQL is true when profile p's owner has proved its email
 // address: an activation link, or a sign-in provider that verified the same
 // address. Anyone can register an address they do not own, so a gift to an
@@ -352,7 +348,7 @@ insert into public.comp_invitations
 values ($1, $2, $3, $4, $5, $6::uuid, $7, $8)
 returning id::text`,
 		email, planID, duration, note, hashCompToken(raw), actor.ID,
-		time.Now().Add(compInvitationTTL), nullableRef(opRef),
+		time.Now().Add(time.Duration(h.RuntimeLimits(r.Context()).CompInvitationTTLDays) * 24 * time.Hour), nullableRef(opRef),
 	).Scan(&id); err != nil {
 		// Two requests with one key raced past the lookup; the index let one in.
 		// Nothing has been mailed yet on this side, so answer from the winner.
@@ -522,7 +518,7 @@ limit 1`, id, opRef).Scan(&expiresAt)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not mint a token")
 		return
 	}
-	expires := time.Now().Add(compInvitationTTL).UTC()
+	expires := time.Now().Add(time.Duration(h.RuntimeLimits(ctx).CompInvitationTTLDays) * 24 * time.Hour).UTC()
 	if _, err := tx.Exec(ctx, `
 update public.comp_invitations set token_hash = $2, expires_at = $3 where id = $1::uuid`,
 		id, hashCompToken(raw), expires); err != nil {

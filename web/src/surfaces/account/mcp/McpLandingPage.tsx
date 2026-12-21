@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/shared/formControls';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
+import { appOrigin } from '@/lib/env';
 import { breadcrumbNode, webPageNode } from '@/lib/seo';
 import { getMcpServerCard } from '@/platform/api/mcpApi';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
@@ -23,8 +24,6 @@ import {
   DEFAULT_MCP_SCOPE_CATALOG,
   LINEAR_MCP_REPO_URL,
 } from './mcpPermissions';
-
-const FALLBACK_MCP_URL = 'https://linearbits.com/api/mcp';
 
 const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly string[] }> = [
   {
@@ -122,10 +121,7 @@ export function McpLandingPage() {
   const mcpUrl = useMemo(() => {
     const fromCard = card?.remotes?.find((r) => r.type === 'streamable-http')?.url;
     if (fromCard) return fromCard;
-    if (typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin)) {
-      return `${window.location.origin}/api/mcp`;
-    }
-    return FALLBACK_MCP_URL;
+    return `${appOrigin()}/api/mcp`;
   }, [card]);
 
   const installers = useMemo(() => buildOneClickInstallers(mcpUrl), [mcpUrl]);

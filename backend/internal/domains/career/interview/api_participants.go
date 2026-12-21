@@ -127,7 +127,7 @@ func (h *Handler) handleJoinRequest(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "displayName required")
 		return
 	}
-	participant, err := h.repo.UpsertJoinRequest(ctx, session.ID, p.ID, name)
+	participant, err := h.upsertJoinRequest(ctx, session.ID, p.ID, name)
 	if errors.Is(err, ErrWaitingRoomFull) {
 		// Not the guest's fault and not permanent: a seat opens as soon as the
 		// host admits or removes someone.
@@ -147,6 +147,18 @@ func (h *Handler) handleJoinRequest(w http.ResponseWriter, r *http.Request) {
 }
 
 // rosterReader is the bounded host roster (Repository.ListParticipantRoster).
+type limitedJoinRequestStore interface {
+	UpsertJoinRequestWithLimit(ctx context.Context, sessionID, profileID, displayName string, maxPending int) (*InterviewParticipant, error)
+}
+
+func (h *Handler) upsertJoinRequest(ctx context.Context, sessionID, profileID, displayName string) (*InterviewParticipant, error) {
+	maxPending, _ := h.effectiveParticipantLimits(ctx)
+	if limited, ok := h.repo.(limitedJoinRequestStore); ok {
+		return limited.UpsertJoinRequestWithLimit(ctx, sessionID, profileID, displayName, maxPending)
+	}
+	return h.repo.UpsertJoinRequest(ctx, sessionID, profileID, displayName)
+}
+
 type rosterReader interface {
 	ListParticipantRoster(ctx context.Context, sessionID string, limit int) ([]InterviewParticipant, RosterCounts, error)
 }
@@ -160,7 +172,7 @@ func (h *Handler) handleListParticipants(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	limit := MaxRosterRows
+	maxPending, limit := h.effectiveParticipantLimits(r.Context())
 	if n, err := strconv.Atoi(strings.TrimSpace(r.URL.Query().Get("limit"))); err == nil && n > 0 && n < limit {
 		limit = n
 	}
@@ -173,7 +185,7 @@ func (h *Handler) handleListParticipants(w http.ResponseWriter, r *http.Request)
 		"items":      list,
 		"counts":     counts,
 		"limit":      limit,
-		"pendingCap": MaxPendingJoinRequests,
+		"pendingCap": maxPending,
 	})
 }
 

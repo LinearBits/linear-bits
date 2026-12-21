@@ -16,7 +16,6 @@ import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
 import {
   AI_PROVIDER_CATALOG,
   connectAIProvider,
-  DEFAULT_CUSTOM_ENDPOINT_PRESETS,
   getProfileIntegrations,
   isCustomEndpointProvider,
   isKeyOptionalProvider,
@@ -30,6 +29,7 @@ import {
 } from '@/components/shared/aiKeyProviders';
 import { ProviderKeyHandoffSteps } from '@/components/shared/ProviderKeyHandoffSteps';
 import { AI_PROVIDER_CHANGED_EVENT, hasConfiguredAIProvider } from './aiProviderEvents';
+import { useCustomEndpointPresets } from './useCustomEndpointPresets';
 
 import {
   AI_KEY_NUDGE_SNOOZE_MS,
@@ -111,10 +111,11 @@ export function AiKeyNudgePopover({
   );
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [view, setView] = useState<'prompt' | 'connect' | 'done'>('prompt');
+  const [providerId, setProviderId] = useState<AIProviderId>('openai');
+  const customPresets = useCustomEndpointPresets(view === 'connect' && providerId === 'custom');
 
   // Inline quick-connect form state
   const ids = useId().replace(/:/g, '');
-  const [providerId, setProviderId] = useState<AIProviderId>('openai');
   const [apiKey, setApiKey] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [label, setLabel] = useState('');
@@ -419,7 +420,7 @@ export function AiKeyNudgePopover({
                 <div className="space-y-1.5">
                   {provider.id === 'custom' ? (
                     <div className="flex flex-wrap gap-1">
-                      {DEFAULT_CUSTOM_ENDPOINT_PRESETS.map((preset) => (
+                      {customPresets.map((preset) => (
                         <button
                           key={preset.id}
                           type="button"

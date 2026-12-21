@@ -103,6 +103,11 @@ export type SiteConfig = {
    * acceptance records; a member whose `terms_version` differs is re-prompted.
    */
   legalTerms?: { version?: string; reviewedAt?: string };
+  /**
+   * Optional public operator identity overrides (`contactEmail`, `authorName`).
+   * Absent means clients use their build/env operator defaults.
+   */
+  brand?: { contactEmail?: string; authorName?: string };
   jobs?: SiteJobsConfig;
 };
 

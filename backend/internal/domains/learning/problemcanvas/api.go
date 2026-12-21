@@ -49,10 +49,36 @@ type Handler struct {
 	flags                 featureflags.Gate
 	versionEngine         entitlementkit.Resolver
 	versionHistoryEnabled bool
+	maxCanvases           func(ctx context.Context) int
 }
 
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth}
+// HandlerOption configures optional dependencies on a problemcanvas Handler.
+type HandlerOption func(*Handler)
+
+// WithMaxCanvases installs a live provider for the per-profile study canvas cap.
+func WithMaxCanvases(fn func(ctx context.Context) int) HandlerOption {
+	return func(h *Handler) {
+		h.maxCanvases = fn
+	}
+}
+
+func (h *Handler) maxCanvasesLimit(ctx context.Context) int {
+	if h != nil && h.maxCanvases != nil {
+		if n := h.maxCanvases(ctx); n > 0 {
+			return n
+		}
+	}
+	return MaxCanvasesPerProfile
+}
+
+func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{repo: repo, auth: auth}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
 
 // SetFeatureGate installs the operator kill-switch layer for `study_canvas`.
@@ -136,7 +162,7 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	list, err := h.repo.ListProblemCanvases(r.Context(), p.ID, MaxCanvasesPerProfile)
+	list, err := h.repo.ListProblemCanvases(r.Context(), p.ID, h.maxCanvasesLimit(r.Context()))
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
@@ -227,7 +253,7 @@ func (h *Handler) handlePut(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "canvas too large")
 		return
 	}
-	res, err := h.repo.SaveProblemCanvas(r.Context(), p.ID, itemID, doc, body.Reset, base, MaxCanvasesPerProfile)
+	res, err := h.repo.SaveProblemCanvas(r.Context(), p.ID, itemID, doc, body.Reset, base, h.maxCanvasesLimit(r.Context()))
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
 		return

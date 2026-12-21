@@ -16,6 +16,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/jackc/pgx/v5"
@@ -112,7 +113,8 @@ type Handler struct {
 	platformReportMail PlatformReportMailer
 	lessonMediaStore   LessonMediaStorage
 	// siteConfig memoizes the siteLayout row behind every visitor's boot fetch.
-	siteConfig siteConfigCache
+	siteConfig   siteConfigCache
+	limitsReader *runtimeconfig.Reader
 	// dashCountsCache and jobsOverlay serve the dashboard's 30s poll.
 	dashCountsCache  metricsCache[dashCounts]
 	extraCaches      dashboardExtraCaches

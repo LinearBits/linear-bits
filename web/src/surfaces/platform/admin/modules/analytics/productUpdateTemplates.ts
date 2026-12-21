@@ -1,23 +1,32 @@
+import { publicAppUrl } from '@linearbits/shared/api/config';
+
+export const STARTER_APP_URL_TOKEN = '{{APP_URL}}';
+
 export type ProductUpdateStarter = {
   id: string;
   label: string;
   badge: string;
   subject: string;
   body: string;
+  bodyTemplate?: string;
+  sortOrder?: number;
 };
 
-/**
- * Curated, high-converting campaign starters for opted-in product updates.
- * Uses **bold** punchlines, bullet lists, and a single "Label:\nURL" block so
- * backend/shared/mail WrapPlainTextWith promotes the link into the branded CTA.
- */
-export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
+export function resolveStarterBody(template: string, appUrl = publicAppUrl()): string {
+  const base = appUrl.trim().replace(/\/+$/, '');
+  if (!base) return template;
+  return template.replaceAll(STARTER_APP_URL_TOKEN, base);
+}
+
+type RawStarter = Omit<ProductUpdateStarter, 'body'> & { bodyTemplate: string };
+
+const RAW_PRODUCT_UPDATE_STARTERS: readonly RawStarter[] = [
   {
     id: 'interview-canvas',
     label: 'Interview Canvas',
     badge: 'Whiteboard',
     subject: 'Practicing system design on a blank doc?',
-    body: [
+    bodyTemplate: [
       'Hi there,',
       '',
       'Reading about system design is easy. Drawing a distributed architecture live while an interviewer probes your bottlenecks? **That is the hard part.**',
@@ -31,7 +40,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
       '- **Pair system design and coding** inside one focused workspace.',
       '',
       'Try the Interview Canvas:',
-      'https://linearbits.com/interviews?utm_source=email&utm_medium=email&utm_campaign=product_update',
+      `${STARTER_APP_URL_TOKEN}/interviews?utm_source=email&utm_medium=email&utm_campaign=product_update`,
       '',
       '— LinearBits',
     ].join('\n'),
@@ -41,7 +50,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
     label: 'Memory Rooms',
     badge: 'Recall',
     subject: 'Why you blank on problems you solved last month',
-    body: [
+    bodyTemplate: [
       'Hi there,',
       '',
       'You solved dozens of problems last month. Then an interviewer tweaks two sentences in the prompt — and **your mind goes completely blank.**',
@@ -55,7 +64,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
       '- **Navigate Big O City** to see how every pattern connects on one map.',
       '',
       'Step into a Memory Room:',
-      'https://linearbits.com/learn/memory?utm_source=email&utm_medium=email&utm_campaign=product_update',
+      `${STARTER_APP_URL_TOKEN}/learn/memory?utm_source=email&utm_medium=email&utm_campaign=product_update`,
       '',
       '— LinearBits',
     ].join('\n'),
@@ -65,7 +74,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
     label: 'Visual Replay',
     badge: 'Animation',
     subject: 'Stop tracing pointers in your head',
-    body: [
+    bodyTemplate: [
       'Hi there,',
       '',
       'Staring at a wall of pointer swaps (`prev`, `curr`, `next`) and trying to simulate five loop iterations mentally? **One off-by-one slip breaks the whole solution.**',
@@ -77,7 +86,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
       '- **Code right below the replay** in your browser with zero setup.',
       '',
       'Step through Reverse Linked List:',
-      'https://linearbits.com/learn/memory/rooms?utm_source=email&utm_medium=email&utm_campaign=product_update#p/reverse-linked-list',
+      `${STARTER_APP_URL_TOKEN}/learn/memory/rooms?utm_source=email&utm_medium=email&utm_campaign=product_update#p/reverse-linked-list`,
       '',
       '— LinearBits',
     ].join('\n'),
@@ -87,7 +96,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
     label: '5-Min Blindspot Quiz',
     badge: 'Dojo',
     subject: 'Find your interview blindspots in 5 minutes',
-    body: [
+    bodyTemplate: [
       'Hi there,',
       '',
       'In a 45-minute coding interview, **spending 20 minutes on the wrong pattern is game over.**',
@@ -99,7 +108,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
       '- **Keep your momentum alive** in five focused minutes.',
       '',
       'Start a 5-minute Blindspot Quiz:',
-      'https://linearbits.com/learn/dojo?utm_source=email&utm_medium=email&utm_campaign=product_update',
+      `${STARTER_APP_URL_TOKEN}/learn/dojo?utm_source=email&utm_medium=email&utm_campaign=product_update`,
       '',
       '— LinearBits',
     ].join('\n'),
@@ -109,7 +118,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
     label: '7-Day Sprint Playbook',
     badge: 'Prep Plans',
     subject: 'Interview coming up? Run this 4-stage drill',
-    body: [
+    bodyTemplate: [
       'Hi there,',
       '',
       'When an interview hits your calendar, grinding random problems burns your best energy. Run this focused four-stage drill on LinearBits instead:',
@@ -120,7 +129,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
       '4. **Rehearse out loud** on the live Interview Canvas.',
       '',
       'Open your Prep Plan:',
-      'https://linearbits.com/learn/plans?utm_source=email&utm_medium=email&utm_campaign=product_update',
+      `${STARTER_APP_URL_TOKEN}/learn/plans?utm_source=email&utm_medium=email&utm_campaign=product_update`,
       '',
       '— LinearBits',
     ].join('\n'),
@@ -130,7 +139,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
     label: 'Memory Room Diorama',
     badge: 'Diorama',
     subject: 'Why Two Sum II clicks the second you see the brass clamps',
-    body: [
+    bodyTemplate: [
       'Hi there,',
       '',
       'Most people memorize `left++` and `right--` for Two Sum II — and forget why it works the moment the prompt changes.',
@@ -142,7 +151,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
       '- **Invariant Rule:** shrink from the side that can no longer reach the target.',
       '',
       'Walk into the Two Sum II Room:',
-      'https://linearbits.com/learn/memory/rooms?utm_source=email&utm_medium=email&utm_campaign=product_update#p/two-sum-sorted',
+      `${STARTER_APP_URL_TOKEN}/learn/memory/rooms?utm_source=email&utm_medium=email&utm_campaign=product_update#p/two-sum-sorted`,
       '',
       '— Leo · The LinearBits team',
     ].join('\n'),
@@ -152,7 +161,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
     label: 'Pattern Similarity Map',
     badge: 'Similarity',
     subject: 'Solve Two Sum II once — unlock 4 interview twins',
-    body: [
+    bodyTemplate: [
       'Hi there,',
       '',
       'Interviewers love disguising the same pointer skeleton inside four different stories. If you study problems in isolation, **every disguise feels like a brand-new problem.**',
@@ -165,7 +174,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
       '- **Reverse Words in a String** (`Same family`) — twin cursors marching from both ends.',
       '',
       'Explore Code-to-Pattern:',
-      'https://linearbits.com/learn/memory/code-to-pattern?utm_source=email&utm_medium=email&utm_campaign=product_update',
+      `${STARTER_APP_URL_TOKEN}/learn/memory/code-to-pattern?utm_source=email&utm_medium=email&utm_campaign=product_update`,
       '',
       '— Dex · The LinearBits team',
     ].join('\n'),
@@ -175,7 +184,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
     label: 'Meet Big O City Cast',
     badge: 'Characters',
     subject: 'Meet the guides living inside Big O City',
-    body: [
+    bodyTemplate: [
       'Hi there,',
       '',
       'Algorithms stick when they have a face, a workshop, and a physical rule you can picture under pressure.',
@@ -188,7 +197,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
       '- **Professor Quest & Tya** — Complexity Stairs and the Dynamic Programming ledger.',
       '',
       'Enter Big O City:',
-      'https://linearbits.com/learn/memory?utm_source=email&utm_medium=email&utm_campaign=product_update',
+      `${STARTER_APP_URL_TOKEN}/learn/memory?utm_source=email&utm_medium=email&utm_campaign=product_update`,
       '',
       '— The LinearBits team',
     ].join('\n'),
@@ -198,7 +207,7 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
     label: 'Linear Job & Careers',
     badge: 'Careers',
     subject: 'From coding prep to offers — in one place',
-    body: [
+    bodyTemplate: [
       'Hi there,',
       '',
       'Solving problems is only half the search. Juggling scattered job boards, rewriting résumés in separate tabs, and guessing which patterns a team tests **drains your momentum.**',
@@ -210,9 +219,21 @@ export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] = [
       '- **Drill the exact patterns** those roles test using Prep Plans and Interview Canvas.',
       '',
       'Explore Linear Job:',
-      'https://linearbits.com/jobs?utm_source=email&utm_medium=email&utm_campaign=product_update',
+      `${STARTER_APP_URL_TOKEN}/jobs?utm_source=email&utm_medium=email&utm_campaign=product_update`,
       '',
       '— LinearBits',
     ].join('\n'),
   },
 ];
+
+/**
+ * Built-in fallback starters matching the Postgres seed
+ * (`20261221160000_admin_product_update_starters.sql`). Live starters from
+ * `/api/admin/engagement/product-updates/starters` always take precedence.
+ */
+export const PRODUCT_UPDATE_STARTERS: readonly ProductUpdateStarter[] =
+  RAW_PRODUCT_UPDATE_STARTERS.map((starter, index) => ({
+    ...starter,
+    sortOrder: (index + 1) * 10,
+    body: resolveStarterBody(starter.bodyTemplate),
+  }));

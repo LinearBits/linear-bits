@@ -12,6 +12,7 @@ import {
 import { useLiveCatalog } from '@/content/catalogStore';
 import { isProOnlyProblem } from '@/content/catalogLock';
 import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useProgressStats } from '@/store/persistence/progress';
 import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/learnProfile';
@@ -85,7 +86,8 @@ export function LocalLearningHub() {
     );
   };
 
-  const freeIds = FREE_PRACTICE_ITEM_IDS as readonly string[];
+  const { config: siteConfig } = useSiteConfig();
+  const freeIds = (siteConfig.freeAccess?.itemIds ?? FREE_PRACTICE_ITEM_IDS) as readonly string[];
   const recommendedItem = useMemo(() => {
     const items = catalog.items.filter(
       (item) =>

@@ -13,7 +13,7 @@ import {
 import { useAppLink } from '@/hooks/useAppLink';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pagePath, replaceAppUrl } from '@/lib/navigation/appRoute';
-import { SITE_CONTACT_EMAIL } from '@/lib/seo/site';
+import { useSiteContactEmail } from '@/platform/config/useSiteConfigFeatures';
 import { removeCompanyMember, type CompanyPage } from '@/platform/api/enterpriseApi';
 import { useCompanyPage } from '@/platform/api/queries/enterpriseQueries';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -83,6 +83,7 @@ export function CompanyPlanPage() {
   useDocumentTitle('Company plan · LinearBits');
   useAppHeader({ title: 'Company plan' });
   const link = useAppLink();
+  const contactEmail = useSiteContactEmail();
   const profile = useAuthOptional()?.profile;
   const myId = profile && !profile.is_anonymous ? profile.id : null;
   const [polling, setPolling] = useState(() => stripeReturnFromUrl() !== null);
@@ -112,7 +113,7 @@ export function CompanyPlanPage() {
           <Admonition
             type="warning"
             title="Your plan is taking longer than usual to turn on"
-            description={`Reload this page in a minute. If it is still off, email ${SITE_CONTACT_EMAIL}. Do not pay again.`}
+            description={`Reload this page in a minute. If it is still off, email ${contactEmail}. Do not pay again.`}
           />
         ) : null}
 

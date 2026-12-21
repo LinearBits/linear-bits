@@ -12,6 +12,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -144,6 +145,8 @@ func (h *Handler) adminSiteConfigResponse(ctx context.Context, cfg map[string]an
 		view["featureFlags"] = h.flags.PublicFlagsWithExtensions(ctx)
 	}
 	view["configVersion"] = siteConfigVersion(cfg)
+	view[runtimeconfig.LimitsKey] = runtimeconfig.EffectiveLimits(cfg)
+	view["limitDefs"] = runtimeconfig.LimitDefs()
 	return view
 }
 
@@ -164,6 +167,7 @@ func splitSiteConfigSave(body json.RawMessage) (json.RawMessage, string, error) 
 		delete(fields, "expectedVersion")
 	}
 	delete(fields, "configVersion")
+	delete(fields, "limitDefs")
 	patch, err := json.Marshal(fields)
 	if err != nil {
 		return nil, "", err

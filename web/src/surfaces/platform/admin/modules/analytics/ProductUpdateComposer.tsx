@@ -16,7 +16,12 @@ import {
 } from '@admin/shell/forms/adminFormUi';
 import { AdminDisclosure, InfoButton } from '@admin/shell/InfoPopover';
 import { StatCard } from '@admin/shell/StatCard';
-import { PRODUCT_UPDATE_STARTERS, type ProductUpdateStarter } from './productUpdateTemplates';
+import { ProductUpdateStarterEditor } from './ProductUpdateStarterEditor';
+import {
+  PRODUCT_UPDATE_STARTERS,
+  resolveStarterBody,
+  type ProductUpdateStarter,
+} from './productUpdateTemplates';
 
 const SUBJECT_MAX_BYTES = 240;
 const BODY_MAX_BYTES = 8000;
@@ -124,6 +129,8 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
   const { profile } = useAuth();
   const owner = isPlatformOwner(profile);
   const [view, setView] = useState<CampaignView | null>(null);
+  const [starters, setStarters] =
+    useState<readonly ProductUpdateStarter[]>(PRODUCT_UPDATE_STARTERS);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [reviewed, setReviewed] = useState(false);
@@ -144,6 +151,21 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
     setNotice('');
   };
 
+  const refreshStarters = async () => {
+    const result = await platformFetchStatus<{
+      appUrl?: string;
+      starters?: ProductUpdateStarter[];
+    }>('/api/admin/engagement/product-updates/starters');
+    if (result.ok && Array.isArray(result.data?.starters) && result.data.starters.length > 0) {
+      setStarters(
+        result.data.starters.map((s) => ({
+          ...s,
+          body: s.body || resolveStarterBody(s.bodyTemplate ?? '', result.data?.appUrl),
+        })),
+      );
+    }
+  };
+
   const refresh = async () => {
     setLoadError('');
     const result = await platformFetchStatus<CampaignView>('/api/admin/engagement/product-updates');
@@ -151,7 +173,9 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
     else setLoadError(result.error);
   };
   useEffect(() => {
-    if (owner) void refresh();
+    if (!owner) return;
+    void refresh();
+    void refreshStarters();
   }, [owner, reload]);
   useUnsavedChangesWarning(Boolean(subject.trim() || body.trim() || pending));
   if (!owner) return null;
@@ -281,7 +305,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
               <span>Start from a campaign template</span>
             </div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Campaign templates">
-              {PRODUCT_UPDATE_STARTERS.map((starter) => (
+              {starters.map((starter) => (
                 <button
                   key={starter.id}
                   type="button"
@@ -297,6 +321,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
                 </button>
               ))}
             </div>
+            <ProductUpdateStarterEditor starters={starters} onSaved={refreshStarters} />
           </div>
           <label className="text-[11px] font-semibold text-ink3">
             Subject
