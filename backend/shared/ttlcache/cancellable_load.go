@@ -51,16 +51,9 @@ func (c *CancellableLoads[V]) GetOrLoad(
 			if hit {
 				return inFlightResult[V]{val: current, ok: true}, nil
 			}
-			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), loadTimeout)
+			loadCtx, cancel := context.WithTimeout(ctx, loadTimeout)
 			defer cancel()
 			value, err := fetch(loadCtx)
-			if loadCtx.Err() != nil {
-				// Return the timeout/cancellation error instead of looping forever.
-				if err != nil {
-					return nil, err
-				}
-				return nil, loadCtx.Err()
-			}
 			if err != nil {
 				return nil, err
 			}
@@ -74,6 +67,12 @@ func (c *CancellableLoads[V]) GetOrLoad(
 				return zero, err
 			}
 			if result.Err != nil {
+				// If another caller's context aborted the shared flight while
+				// ours is still live, retry under our own context (bounded by
+				// maxLoadAttempts).
+				if errors.Is(result.Err, context.Canceled) || errors.Is(result.Err, context.DeadlineExceeded) {
+					continue
+				}
 				return zero, result.Err
 			}
 			loaded := result.Val.(inFlightResult[V])
