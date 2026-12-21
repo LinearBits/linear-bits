@@ -727,6 +727,12 @@ register(hermetic, 'github.com/LinearBits/linear-bits/internal/domains/commerce/
 ]);
 register(hermetic, 'github.com/LinearBits/linear-job/jobs', 'TEST_DATABASE_URL is not set', [
   'TestDatedApplicationCreationIsAtomicAndIdempotent',
+  'TestApplicationListCost',
+  'TestApplicationListViews',
+  'TestSentDatesAreInstantsInTheWindow',
+  'TestHomeFollowUpReadCosts',
+  'TestKitDraftsLetterAndFollowUpTogether',
+  'TestCancelledKitRequestStillFinishesTheKit',
   'TestDeleteApplicationPreservesUnfinishedDelivery',
   'TestApplicationResumeSelectionPersistence',
   'TestRetrackingPreservesConcurrentPipelineAdvancement',
@@ -763,6 +769,8 @@ register(hermetic, 'github.com/LinearBits/linear-job/resume', 'TEST_DATABASE_URL
 // Jobs database suites added since the last sweep; they run in the integration lane.
 register(hermetic, 'github.com/LinearBits/linear-job', 'TEST_DATABASE_URL not set', [
   'TestCareerSearchOpensTheApplicationOnTheTracker',
+  'TestCareerSearchFindsCompaniesByNameAndDomain',
+  'TestCareerSearchReadsCompaniesThroughTheirTrigramIndexes',
   'TestPrivateTrackerPostgres',
 ]);
 register(hermetic, 'github.com/LinearBits/linear-job/privacy', 'TEST_DATABASE_URL is not set', [

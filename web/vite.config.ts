@@ -562,37 +562,27 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx'),
               ]),
             );
-            const routeAssets = JSON.stringify(
-              [
-                routePreload([landing]),
-                learn,
-                memoryHub,
-                memoryLanguage,
-                memoryLanguageChapter,
-                memoryRooms,
-                plans,
-                studioShell,
-                memoryLanguageCoreChapter,
-                // Every other page: without the utilities its first paint has no layout.
-                withAppUtilities({ js: [], css: [] }),
-                studioLibrary,
-                learnMap,
-              ].map((assets) => [assets.js, assets.css]),
+            const routeAssets = [
+              routePreload([landing]),
+              learn,
+              memoryHub,
+              memoryLanguage,
+              memoryLanguageChapter,
+              memoryRooms,
+              plans,
+              studioShell,
+              memoryLanguageCoreChapter,
+              // Every other page: without the utilities its first paint has no layout.
+              withAppUtilities({ js: [], css: [] }),
+              studioLibrary,
+              learnMap,
+            ].map((assets) => [assets.js, assets.css]);
+            const assetNames = Array.from(new Set(routeAssets.flat(2)));
+            const routeIndices = routeAssets.map((route) =>
+              route.map((files) => files.map((name) => assetNames.indexOf(name))),
             );
-            const assetNames: string[] = routeAssets.match(/"[^"]+\.(?:css|js)"/g) ?? [];
-            const repeated = Array.from(
-              new Set(assetNames.filter((name, i) => assetNames.indexOf(name) !== i)),
-            );
-            const references = routeAssets.replace(/"[^"]+\.(?:css|js)"/g, (name) => {
-              const index = repeated.indexOf(name);
-              return index < 0 ? name : `f[${index}]`;
-            });
-            const routes = repeated.length
-              ? `(f=>${references})([${repeated.join(',')}])`
-              : routeAssets;
-            const coreChapterPaths = JSON.stringify(
-              MEMORY_LANGUAGE_CORE_CHAPTER_IDS.map((id) => `/learn/memory/grammar/${id}`),
-            );
+            const routes = `(f=>${JSON.stringify(routeIndices)}.map(r=>r.map(a=>a.map(i=>f[i]))))(${JSON.stringify(assetNames)})`;
+            const coreChapterPaths = `${JSON.stringify(MEMORY_LANGUAGE_CORE_CHAPTER_IDS)}.map(i=>'/learn/memory/grammar/'+i)`;
             const seoRouteShells = JSON.parse(
               readFileSync(path.join(here, 'public/seo-route-shells.json'), 'utf8'),
             ) as Record<string, { image?: unknown; imageSrcSet?: unknown; imageSizes?: unknown }>;
