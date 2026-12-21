@@ -31,6 +31,19 @@ func TestEngagementEligibilityAndSessionsAgainstPostgres(t *testing.T) {
 	t.Cleanup(pool.Close)
 	freeID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
 	proID := dbtest.EngagementProfile(t, ctx, pool, "pro", false)
+	// Free and Pro both include scheduling (migration 20261218022800), so a plan
+	// without it stands in for the accounts eligibility must leave out.
+	const lockedPlan = "engagement-no-scheduling"
+	if _, err := pool.Exec(ctx, `
+insert into public.plan_catalog (id,name,features) values ($1,'No scheduling','{problem_scenes}')`, lockedPlan); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := pool.Exec(context.Background(), `delete from public.plan_catalog where id=$1`, lockedPlan); err != nil {
+			t.Error(err)
+		}
+	})
+	lockedID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
 	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	w := engagementWindow{From: start, To: start.Add(time.Hour)}
 	var eventIDs []string
@@ -38,6 +51,7 @@ func TestEngagementEligibilityAndSessionsAgainstPostgres(t *testing.T) {
 		{freeID, "free", "screen_view"}, {proID, "pro", "screen_view"},
 		{freeID, "free", "schedule_viewed"}, {proID, "pro", "schedule_viewed"},
 		{freeID, "free", "room_opened"}, {proID, "pro", "room_opened"},
+		{lockedID, lockedPlan, "schedule_viewed"}, {lockedID, lockedPlan, "room_opened"},
 	} {
 		var id string
 		err = pool.QueryRow(ctx, `
@@ -60,14 +74,15 @@ returning id::text`, x.profileID, x.name, x.planID, start.Add(time.Minute)).Scan
 	if err := h.queryEngagementFeatureEligibility(ctx, w, &out); err != nil {
 		t.Fatal(err)
 	}
+	eligible := map[string]engagementFeatureCount{}
 	for _, x := range out.Features {
-		// Migration 20261218022800 opened scheduling to free and starter plans.
-		if x.Name == "schedule_viewed" && (x.EligibleUsers != 2 || x.EligibleAdopters != 2) {
-			t.Fatalf("scheduling eligibility missing account: %+v", x)
-		}
-		if x.Name == "room_opened" && (x.EligibleUsers != 2 || x.EligibleAdopters != 2) {
-			t.Fatalf("public room eligibility missing account: %+v", x)
-		}
+		eligible[x.Name] = x
+	}
+	if x := eligible["schedule_viewed"]; x.EligibleUsers != 2 || x.EligibleAdopters != 2 {
+		t.Fatalf("scheduling eligibility = %+v, want the free and pro accounts only", x)
+	}
+	if x := eligible["room_opened"]; x.EligibleUsers != 3 || x.EligibleAdopters != 3 {
+		t.Fatalf("room eligibility = %+v, want all three accounts", x)
 	}
 	var sessionIDs []string
 	for i := 0; i < 2; i++ {
