@@ -514,7 +514,7 @@ func (c *CompanyPlans) handleUpdateMember(w http.ResponseWriter, r *http.Request
 			return
 		}
 	}
-	if err := c.store.UpdateMember(r.Context(), company.ID, id, MemberChange{Role: body.Role, HasSeat: body.HasSeat}); err != nil {
+	if err := c.store.UpdateMemberAs(r.Context(), company.ID, id, me.Role, MemberChange{Role: body.Role, HasSeat: body.HasSeat}); err != nil {
 		writeCompanyErr(w, err, "could not change this person")
 		return
 	}
@@ -541,7 +541,7 @@ func (c *CompanyPlans) handleRemoveMember(w http.ResponseWriter, r *http.Request
 		writeCompanyErr(w, ErrCompanyForbidden, "could not remove this person")
 		return
 	}
-	if err := c.store.RemoveMember(r.Context(), company.ID, id); err != nil {
+	if err := c.store.RemoveMemberAs(r.Context(), company.ID, id, me.Role, strings.EqualFold(id, p.ID)); err != nil {
 		writeCompanyErr(w, err, "could not remove this person")
 		return
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
@@ -67,6 +68,7 @@ func openEngagementAndAdmin(
 	mailSvc *mail.Service,
 	adminOpts ...admin.HandlerOption,
 ) *engagementAdminBundle {
+	adminOpts = append([]admin.HandlerOption{admin.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx)}, adminOpts...)
 	platformHandler := admin.NewHandler(db, profileRepo, billingRepo, jobsHub.CreditsLedger(), authSvc, adminOpts...)
 	telemetry.SetDBSink(platformHandler.RecordDomainTelemetryLog)
 	telemetry.SetStructuredLoggingCheck(func(ctx context.Context) bool {

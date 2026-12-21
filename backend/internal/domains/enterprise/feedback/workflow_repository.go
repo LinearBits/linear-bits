@@ -195,7 +195,7 @@ for update`, arg).Scan(&parentID, &parentRef, &parentDup); err != nil {
 	if _, err := tx.Exec(ctx, `
 update crm_ops.tickets
 set duplicate_of = $2, updated_at = now()
-where duplicate_of = $1`, childStr, parentID); err != nil {
+where duplicate_of = $1 and ticket_origin = 'product_feedback'`, childStr, parentID); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `
@@ -206,7 +206,7 @@ set status = 'duplicate',
     resolved_at = coalesce(resolved_at, now()),
     resolved_by_profile_id = coalesce(resolved_by_profile_id, $4::uuid),
     updated_at = now()
-where id = $1`, childStr, parentID, "Merged into "+parentRef, actor.ID); err != nil {
+where id = $1 and ticket_origin = 'product_feedback'`, childStr, parentID, "Merged into "+parentRef, actor.ID); err != nil {
 		return nil, err
 	}
 	item, err := scanRow(tx.QueryRow(ctx, `select`+selectColumns+fromClause+` where f.id = $1`, childStr))
@@ -241,6 +241,7 @@ with updated as (
   update crm_ops.tickets
   set csat = $3, csat_comment = $4, csat_at = now()
   where id = $1 and reporter_profile_id = $2::uuid
+    and ticket_origin = 'product_feedback'
     and status in ('resolved', 'declined', 'duplicate')
     and not is_internal
   returning *
@@ -377,7 +378,7 @@ select p.id::text, coalesce(nullif(p.display_name, ''), p.email, '')
 from public.profiles p where p.id = any($1::text[]::uuid[])
 union all
 select f.id::text, coalesce(f.reference, '')
-from crm_ops.tickets f where f.id = any($1::text[])`, keys)
+from crm_ops.tickets f where f.id = any($1::text[]) and f.ticket_origin = 'product_feedback'`, keys)
 	if err != nil {
 		return err
 	}

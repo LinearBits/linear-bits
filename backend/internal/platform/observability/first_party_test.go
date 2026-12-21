@@ -12,9 +12,8 @@ import (
 )
 
 func TestFirstPartyCaptureWithoutSentry(t *testing.T) {
-	previous := enabled
-	enabled = false
-	defer func() { enabled = previous; SetErrorSink(nil) }()
+	previous := sentryRT.enabled.Swap(false)
+	defer func() { sentryRT.enabled.Store(previous); SetErrorSink(nil) }()
 	var events []ErrorEvent
 	SetErrorSink(func(event ErrorEvent) { events = append(events, event) })
 	logger := slog.New(NewSentryHandler(slog.NewJSONHandler(io.Discard, nil)))

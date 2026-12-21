@@ -458,6 +458,7 @@ const attachDuplicateCountsSQL = `
 select duplicate_of::text, count(*)::int
 from crm_ops.tickets
 where duplicate_of = any($1::text[])
+  and ticket_origin = 'product_feedback'
 group by duplicate_of`
 
 func (r *Repository) attachDuplicateCounts(ctx context.Context, items []Item) error {

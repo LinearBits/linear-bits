@@ -540,9 +540,15 @@ func (h *Handler) allowReturnURL(raw string) bool {
 // httpOrigin returns scheme://host for an absolute http(s) URL, or "".
 // Paths on APP_URL / ALLOWED_ORIGINS are ignored so a mis-set
 // https://app.example/learn still allowlists https://app.example/profile.
+// Userinfo and control characters are rejected so https://evil.com@allowed
+// cannot pass origin matching.
 func httpOrigin(raw string) string {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Host == "" {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || strings.IndexFunc(trimmed, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
+		return ""
+	}
+	u, err := url.Parse(trimmed)
+	if err != nil || u.Host == "" || u.User != nil {
 		return ""
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {

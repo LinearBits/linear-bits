@@ -17,6 +17,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 )
 
@@ -65,11 +66,15 @@ type Handler struct {
 	replyGuard replyGuard
 	// notifications tracks in-flight background notifies (tests wait on it).
 	notifications sync.WaitGroup
+	notifySlots   chan struct{}
 }
 
 // notifyTimeout bounds one background notification; it no longer shares the
 // request's deadline.
-const notifyTimeout = 30 * time.Second
+const (
+	notifyTimeout       = 30 * time.Second
+	maxConcurrentNotify = 16
+)
 
 // WaitNotifications blocks until every background notification started so far
 // has returned. Shutdown calls it (under its own drain budget) so an operator
@@ -86,21 +91,25 @@ func (h *Handler) WaitNotifications() {
 // the mail provider, and a slow provider cannot push the request past its
 // deadline into a 503 that invites a duplicate submission.
 func (h *Handler) notifyInBackground(ctx context.Context, item Item, failure string) {
+	if h.notifySlots != nil {
+		select {
+		case h.notifySlots <- struct{}{}:
+		default:
+			slog.Warn("feedback: notification queue saturated, skipping background notify", "reference", item.Reference)
+			return
+		}
+	}
 	ctx = context.WithoutCancel(ctx)
-	h.notifications.Add(1)
-	go func() {
-		defer h.notifications.Done()
-		defer func() {
-			if r := recover(); r != nil {
-				slog.Error("feedback: notify panic", "error", r, "reference", item.Reference)
-			}
-		}()
-		ctx, cancel := context.WithTimeout(ctx, notifyTimeout)
+	safe.GoWG(ctx, &h.notifications, "feedback.notify", func(notifyCtx context.Context) {
+		if h.notifySlots != nil {
+			defer func() { <-h.notifySlots }()
+		}
+		notifyCtx, cancel := context.WithTimeout(notifyCtx, notifyTimeout)
 		defer cancel()
-		if err := h.notifier.Notify(ctx, item); err != nil {
+		if err := h.notifier.Notify(notifyCtx, item); err != nil {
 			slog.Warn(failure, "error", err, "reference", item.Reference)
 		}
-	}()
+	})
 }
 
 func NewHandler(repo Store, auth Authenticator, notifier Notifier) *Handler {
@@ -113,6 +122,7 @@ func NewHandler(repo Store, auth Authenticator, notifier Notifier) *Handler {
 		notifier:      notifier,
 		captures:      newCaptureBudgetFromEnv(),
 		aiTriageCache: cache.NewTTLCache[string, TriageSuggestion](mlCacheEntries),
+		notifySlots:   make(chan struct{}, maxConcurrentNotify),
 	}
 }
 

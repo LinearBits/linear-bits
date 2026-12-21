@@ -131,6 +131,7 @@ type Handler struct {
 	erpInspector     ERPModulesInspector
 	erpSync          func(ctx context.Context, profileID, email, displayName string)
 	interviewRevoker func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)
+	mcpTokenRevoker  func(ctx context.Context, tx pgx.Tx, profileID string) (int64, error)
 }
 
 // ProfileStore is the identity domain's account reads and the platform AI

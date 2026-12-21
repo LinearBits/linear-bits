@@ -378,12 +378,12 @@ where id=$1 and lease_token=$2::uuid`, d.ID, d.LeaseToken, providerID)
 	if d.Attempts >= 5 {
 		status = "failed"
 	}
-	backoff := time.Duration(1<<min(d.Attempts, 5)) * time.Minute
+	backoffMinutes := 1 << min(d.Attempts, 5)
 	_, err := h.db.Pool().Exec(ctx, `
 update crm_ops.admin_feedback_digest_deliveries
-set status=$3, next_attempt_at=now()+$4::interval, last_error=$5,
+set status=$3, next_attempt_at=now()+($4::int * interval '1 minute'), last_error=$5,
     lease_token=null, lease_until=null, updated_at=now()
-where id=$1 and lease_token=$2::uuid`, d.ID, d.LeaseToken, status, backoff.String(), truncateDigestError(sendErr))
+where id=$1 and lease_token=$2::uuid`, d.ID, d.LeaseToken, status, backoffMinutes, truncateDigestError(sendErr))
 	if err != nil {
 		return err
 	}

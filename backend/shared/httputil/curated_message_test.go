@@ -25,6 +25,12 @@ func TestCuratedMessageRejectsInfrastructureLeaks(t *testing.T) {
 		"runtime error: index out of range [3] with length 2",
 		"panic: assignment to entry in nil map",
 		"goroutine 1 [running]: stack trace follows",
+		"x509: certificate signed by unknown authority",
+		"tls: handshake failure",
+		"lookup api.internal: no such host",
+		"read tcp 10.0.0.1:443->10.0.0.2:1234: i/o timeout",
+		"context deadline exceeded",
+		"EOF",
 	}
 	for _, msg := range leaks {
 		if isCuratedClientMessage(msg) {
@@ -104,5 +110,13 @@ func TestWriteClientErrKeepsWrappedInternalsHidden(t *testing.T) {
 	}
 	if !strings.Contains(body, "save failed") {
 		t.Fatalf("body = %q, want the public message", body)
+	}
+}
+
+func TestWriteClientErrAllowsExplicitClientError(t *testing.T) {
+	w := httptest.NewRecorder()
+	WriteClientErr(w, NewClientError("custom endpoint must use https"), http.StatusBadRequest, "invalid request")
+	if !strings.Contains(w.Body.String(), "custom endpoint must use https") {
+		t.Fatalf("body = %q, want explicit ClientError message", w.Body.String())
 	}
 }

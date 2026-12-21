@@ -15,16 +15,36 @@ const (
 	userOpsStatusConflict  = 409
 )
 
-// revokeConnectedAppGrantsOnTx withdraws every Jobs connected-app (OAuth/MCP)
-// grant the profile holds, inside the force-logout tx. The Jobs module owns
-// the grant tables and the statements (jobcontract.PrivacyPlan); a binary
-// without Jobs has no server to redeem a grant, so it reports none revoked.
-func revokeConnectedAppGrantsOnTx(ctx context.Context, tx pgx.Tx, profileID string) (int64, error) {
-	plan, ok := jobcontract.RegisteredPrivacyPlan()
-	if !ok || plan.RevokeConnectedApps == nil {
-		return 0, nil
+// WithMCPTokenRevoker wires platform MCP token revocation (OAuth tokens, codes,
+// and PATs) into admin force-logout and account suspension transactions.
+func WithMCPTokenRevoker(fn func(ctx context.Context, tx pgx.Tx, profileID string) (int64, error)) HandlerOption {
+	return func(h *Handler) {
+		if fn != nil {
+			h.mcpTokenRevoker = fn
+		}
 	}
-	return plan.RevokeConnectedApps(ctx, tx, profileID)
+}
+
+// revokeConnectedAppGrantsOnTx withdraws every Jobs and platform MCP
+// connected-app (OAuth/MCP/PAT) grant the profile holds, inside the
+// force-logout or suspension tx.
+func (h *Handler) revokeConnectedAppGrantsOnTx(ctx context.Context, tx pgx.Tx, profileID string) (int64, error) {
+	var total int64
+	if plan, ok := jobcontract.RegisteredPrivacyPlan(); ok && plan.RevokeConnectedApps != nil {
+		n, err := plan.RevokeConnectedApps(ctx, tx, profileID)
+		if err != nil {
+			return 0, err
+		}
+		total += n
+	}
+	if h != nil && h.mcpTokenRevoker != nil {
+		n, err := h.mcpTokenRevoker(ctx, tx, profileID)
+		if err != nil {
+			return 0, err
+		}
+		total += n
+	}
+	return total, nil
 }
 
 // priorXPAdjustment finds the audit row an earlier request with the same ref

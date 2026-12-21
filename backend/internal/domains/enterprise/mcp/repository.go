@@ -313,6 +313,38 @@ func (r *Repository) ListConnectedApps(ctx context.Context, profileID string) ([
 	return apps, rows.Err()
 }
 
+// RevokeAllForProfileTx withdraws every platform MCP grant (pending OAuth
+// authorization codes, active OAuth tokens, and active Personal Access Tokens)
+// for profileID inside the caller's transaction.
+func RevokeAllForProfileTx(ctx context.Context, tx pgx.Tx, profileID string) (int64, error) {
+	pid, err := database.ParseUUID(profileID)
+	if err != nil {
+		return 0, err
+	}
+	var affected int64
+	err = tx.QueryRow(ctx, `
+		WITH codes AS (
+			DELETE FROM public.mcp_oauth_codes
+			WHERE profile_id = $1
+			RETURNING 1
+		),
+		oauth_toks AS (
+			UPDATE public.mcp_oauth_tokens SET revoked_at = now()
+			WHERE profile_id = $1 AND revoked_at IS NULL
+			RETURNING 1
+		),
+		pats AS (
+			UPDATE public.mcp_personal_tokens SET revoked_at = now()
+			WHERE profile_id = $1 AND revoked_at IS NULL
+			RETURNING 1
+		)
+		SELECT (SELECT count(*) FROM codes) + (SELECT count(*) FROM oauth_toks) + (SELECT count(*) FROM pats)`, pid).Scan(&affected)
+	if err != nil {
+		return 0, err
+	}
+	return affected, nil
+}
+
 // RevokeConnectedApp revokes all active OAuth tokens and pending authorization codes for a client on profileID.
 func (r *Repository) RevokeConnectedApp(ctx context.Context, profileID, clientID string) (bool, error) {
 	pid, err := database.ParseUUID(profileID)

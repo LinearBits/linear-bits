@@ -45,7 +45,8 @@ select
   ) as daily_entries,
   (
     select count(*) from public.friends f
-    where f.profile_id = $1::uuid and f.status = 'accepted'
+    where (f.profile_id = $1::uuid or f.friend_profile_id = $1::uuid)
+      and f.status = 'accepted'
   ) as accepted_friends
 `
 

@@ -27,7 +27,6 @@ var oversizeFileRatchet = map[string]int{
 	"internal/domains/admin/admin/plan_templates.go":                              651,
 	"internal/domains/admin/admin/platform_reports_config.go":                     607,
 	"internal/domains/admin/admin/referrals.go":                                   601,
-	"internal/domains/admin/admin/resources_handler_mutations.go":                 601,
 	"internal/domains/admin/admin/revenue_ledgers.go":                             697,
 	"internal/domains/admin/admin/users_learning.go":                              627,
 	"internal/domains/admin/youtubestudio/youtube_studio_ai.go":                   670,
@@ -45,13 +44,10 @@ var oversizeFileRatchet = map[string]int{
 	"internal/domains/learning/credential/repository.go":                          625,
 	"internal/domains/learning/learndrip/drip.go":                                 689,
 	"internal/domains/learning/learning/ai_repository.go":                         669,
-	"internal/domains/learning/learning/coaching_repository.go":                   626,
 	"internal/domains/learning/learning/memory_room_admin_api.go":                 671,
 	"internal/domains/learning/learning/ml_gateway_repository.go":                 605,
 	"internal/domains/learning/learning/run_token_api.go":                         614,
 	"internal/domains/learning/learning/scenes_api.go":                            609,
-	"internal/domains/commerce/entitlement/registry.go":                           609,
-	"internal/platform/featureflags/service.go":                                   634,
 	"shared/mail/sendfrom.go":                                                     607,
 }
 

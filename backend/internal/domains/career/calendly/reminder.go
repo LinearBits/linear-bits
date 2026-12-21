@@ -176,6 +176,9 @@ func (h *Handler) runReminderPass(ctx context.Context, leads []int, maxLead int)
 	// per distinct event type rather than one per booking.
 	etCache := make(map[string]*EventType)
 	for _, bk := range bookings {
+		if ctx.Err() != nil {
+			return
+		}
 		var due []int
 		for _, lead := range owed[bk.ID] {
 			if !claimedLeads[bk.ID][lead] {
@@ -201,6 +204,9 @@ func (h *Handler) runReminderPass(ctx context.Context, leads []int, maxLead int)
 			continue
 		}
 		for _, lead := range due {
+			if ctx.Err() != nil {
+				return
+			}
 			// A pass sends one reminder at a time; behind a slow provider a
 			// later one can come up after its meeting began, when it only
 			// confuses.

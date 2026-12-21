@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	sentry "github.com/getsentry/sentry-go"
@@ -25,9 +26,14 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 )
 
+type sentryState struct {
+	enabled  atomic.Bool
+	testSink atomic.Pointer[func(testCapture)]
+}
+
 var (
 	initOnce sync.Once
-	enabled  bool
+	sentryRT sentryState
 )
 
 // Init reads SENTRY_DSN once per process and is safe to call from anywhere on
@@ -67,10 +73,10 @@ func Init() bool {
 			slog.Error("sentry init failed; error reporting stays off", "error", err)
 			return
 		}
-		enabled = true
+		sentryRT.enabled.Store(true)
 		slog.Info("sentry error reporting enabled")
 	})
-	return enabled
+	return sentryRT.enabled.Load()
 }
 
 // sentryEnvironment names the deploy events belong to. Railway's development
@@ -81,11 +87,11 @@ func sentryEnvironment() string {
 }
 
 // Enabled reports whether Init found a usable DSN.
-func Enabled() bool { return enabled }
+func Enabled() bool { return sentryRT.enabled.Load() }
 
 // Flush gives queued events a bounded chance to leave before shutdown.
 func Flush(timeout time.Duration) {
-	if !enabled {
+	if !sentryRT.enabled.Load() {
 		return
 	}
 	sentry.Flush(timeout)
@@ -103,10 +109,10 @@ func CaptureMessage(msg string, level sentry.Level, tags map[string]string, extr
 	if msg != "" {
 		emitError("go."+string(level), msg, tags, extra)
 	}
-	if !enabled || msg == "" || !budgetAllows(level) {
+	if !sentryRT.enabled.Load() || msg == "" || !budgetAllows(level) {
 		return
 	}
-	if sink := testCaptureSink; sink != nil {
+	if sink := loadTestCaptureSink(); sink != nil {
 		sink(testCapture{
 			Kind:    "message",
 			Message: msg,
@@ -129,10 +135,10 @@ func CaptureMessage(msg string, level sentry.Level, tags map[string]string, extr
 // CapturePanic reports a panic value that a recover() already swallowed.
 func CapturePanic(value any, tags map[string]string) {
 	emitError("go.panic", fmt.Sprint(value), tags, nil)
-	if !enabled {
+	if !sentryRT.enabled.Load() {
 		return
 	}
-	if sink := testCaptureSink; sink != nil {
+	if sink := loadTestCaptureSink(); sink != nil {
 		sink(testCapture{
 			Kind:  "panic",
 			Level: sentry.LevelFatal,
@@ -154,10 +160,10 @@ func captureSlogException(err error, tags map[string]string, extra map[string]st
 	if err != nil && !errors.Is(err, context.Canceled) {
 		emitError("go.error", err.Error(), tags, extra)
 	}
-	if !enabled || err == nil || !budgetAllows(sentry.LevelError) {
+	if !sentryRT.enabled.Load() || err == nil || !budgetAllows(sentry.LevelError) {
 		return
 	}
-	if sink := testCaptureSink; sink != nil {
+	if sink := loadTestCaptureSink(); sink != nil {
 		sink(testCapture{
 			Kind:  "exception",
 			Err:   err,
@@ -234,7 +240,7 @@ func (r *statusRecorder) Flush() {
 // when reporting is off, and never wraps a WebSocket upgrade.
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if (!enabled && !hasErrorSink()) || IsWebSocketUpgrade(r) {
+		if (!sentryRT.enabled.Load() && !hasErrorSink()) || IsWebSocketUpgrade(r) {
 			next.ServeHTTP(w, r)
 			return
 		}

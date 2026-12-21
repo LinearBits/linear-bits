@@ -76,10 +76,15 @@ func (p *backgroundProcessor) submit(
 		select {
 		case p.active <- struct{}{}:
 		case <-p.ctx.Done():
+			// Still respect the active semaphore when unwinding cancelled jobs
+			// so shutdown cannot launch all queued jobs simultaneously.
+			p.active <- struct{}{}
+		}
+		defer func() { <-p.active }()
+		if p.ctx.Err() != nil {
 			run(p.ctx)
 			return
 		}
-		defer func() { <-p.active }()
 		ctx, cancel := context.WithTimeout(p.ctx, voiceProcessTimeout)
 		defer cancel()
 		run(ctx)

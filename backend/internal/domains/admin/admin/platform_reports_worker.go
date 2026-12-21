@@ -371,9 +371,11 @@ func (h *Handler) runPlatformReportWorkerCycle(ctx context.Context, now time.Tim
 	var runIDs []int64
 	for rows.Next() {
 		var id int64
-		if err := rows.Scan(&id); err == nil {
-			runIDs = append(runIDs, id)
+		if err := rows.Scan(&id); err != nil {
+			slog.Warn("admin: daily platform report retry scan failed", "error", err)
+			continue
 		}
+		runIDs = append(runIDs, id)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
