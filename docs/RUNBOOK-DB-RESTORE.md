@@ -10,11 +10,15 @@ every learner's progress. This is the procedure for getting it back.
 | Layer | Covers | Where |
 | --- | --- | --- |
 | Railway native backups | Railway-side volume loss, accidental `DROP` | Railway dashboard → Postgres → Backups |
-| Logical dumps, production (weekly) | A bad migration, volume or database loss — **not** project deletion or account loss: the bucket is in the same Railway project | Production storage bucket (the API's `S3_BUCKET`), `s3://$BACKUP_S3_BUCKET/db-backup/postgres-weekly/`, encrypted with `age` |
+| Logical dumps, production (recurring schedule paused) | A bad migration, volume or database loss — **not** project deletion or account loss: the bucket is in the same Railway project | Production storage bucket (the API's `S3_BUCKET`), `s3://$BACKUP_S3_BUCKET/db-backup/postgres-weekly/`, encrypted with `age` |
 | Historical development dumps | The former development database | Cloudflare R2 `linear-pad-db-backups-development/postgres/`, encrypted with `age` |
 | Pre-deploy snapshot | The specific deploy you just shipped | `.local/db-snapshots/` on the machine that ran `make ship-prod` |
 
-Logical dumps are taken by the `db-backup` Railway cron service in
+> [!WARNING]
+> The recurring production dump is paused. Do not assume a recent one exists: check the date of the
+> newest object in the bucket first, and take a dump before any risky change.
+
+Logical dumps are taken by the `db-backup` Railway service in
 [`linear-services/db-backup/`](../linear-services/db-backup/): a
 `postgres:18-alpine` image with `age` and the AWS CLI whose `backup.sh` runs
 `pg_dump -Fc | age | aws s3 cp`. The job publishes a `.dump.age` object after the pipeline
@@ -26,21 +30,22 @@ private URL, the same job also writes a separate encrypted dump under
 `db-backup` and verify a restore into a separate logical database. The success
 heartbeat covers both databases when the second URL is configured.
 It is not an in-API worker because the API image has no `pg_dump` and a single
-replica must not spend minutes dumping. Its variables are listed in its
-`railway-settings.toml`.
+replica must not spend minutes dumping. Its variables are listed at the
+top of [`backup.sh`](../linear-services/db-backup/backup.sh).
 `npm run test:db-backup` exercises the script against fake tools.
 
 Railway runs one `production` environment. Preserve the latest verified
 usable historical dump for each former development database in R2.
 
-- The production job runs weekly on Sunday at 03:17 UTC (`17 3 * * 0`) with keep-last-1
-  retention under `BACKUP_PREFIX=db-backup/postgres-weekly`. Main Postgres PITR
+- The production job has no recurring schedule at present: it runs only when an operator starts it,
+  with keep-last-1 retention under `BACKUP_PREFIX=db-backup/postgres-weekly`. Main Postgres PITR
   and recurring native snapshots are disabled. Redundant historical snapshots
-  and dump objects may be pruned only after verifying a retained recovery point. Weekly dumps can leave up to seven days
-  of data to recover by other means. Jobs Postgres retains weekly native snapshots; Railway fixes weekly retention
+  and dump objects may be pruned only after verifying a retained recovery point. Everything written
+  since the newest dump has to be recovered by other means. The paused schedule was weekly,
+  on Sunday at 03:17 UTC (`17 3 * * 0`), which left up to seven days uncovered. Jobs Postgres retains weekly native snapshots; Railway fixes weekly retention
   at 27 days and has no keep-last-1 schedule setting. Do not increase frequency
   merely to obtain a shorter TTL.
-  Configure the backup heartbeat monitor for a weekly interval plus run grace;
+  If you turn a weekly schedule back on, configure the backup heartbeat monitor for a weekly interval plus run grace;
   setting the cron does not update the external monitor. Deploy the backup service
   with `../linear-private/linear-bits/scripts/ship.sh db-backup --env production`.
   It writes to the production media bucket under
@@ -66,7 +71,7 @@ of the identities they were originally encrypted to.
 ## Decide what you are recovering from
 
 - **Bad migration, database otherwise healthy** → restore the pre-deploy snapshot
-  or the most recent weekly dump into a *new* database, verify, then cut over.
+  or the most recent logical dump into a *new* database, verify, then cut over.
   Do not restore over the live database while the app is writing to it.
 - **Database gone / project deleted** → provision new, restore latest dump, repoint.
 - **Accidental delete of a few rows, recent** → Railway's own backup is faster;
@@ -122,9 +127,11 @@ psql "$TARGET_DATABASE_URL" -c "select max(version) from public.schema_migration
 ```
 
 Row counts must be in the range you expect for the dump's timestamp, and the
-migration version must match what the deployed backend expects. A restore that
-is one migration behind the running image will fail its startup checksum
-validation — restore, then let the backend apply the remainder forward.
+migration version must match what the deployed backend expects. When a restore is
+behind the running image, the API applies the missing migrations at boot, and in
+production only if `MIGRATIONS_APPROVED_THROUGH` covers them (see
+[production migration approval](DATABASE.md#production-migration-approval)). An image
+older than the restored database does not become ready.
 
 ### 5. Cut over
 
@@ -134,14 +141,17 @@ unified backend at it: the engine refuses that ledger. Restore it and follow the
 
 `DATABASE_URL` is a Railway reference (`${{Postgres.DATABASE_URL}}`) on
 `linearbits-app` — see `../linear-private/linear-bits/scripts/ship.sh`.
-Point the service at the restored instance, redeploy, then walk the post-deploy smoke
-checklist in `docs/DEPLOYMENT.md`. Sign in, load `/learn`, run one code
+Point the service at the restored instance. Move `OWNER_DATABASE_URL`,
+`RLS_BYPASS_DATABASE_URL` and `HOCUSPOCUS_DATABASE_URL` with it when they are set; otherwise
+migrations, cross-tenant work or collaborative documents keep using the old database. A new
+instance has none of the old one's roles, so create the ones those URLs name first. Redeploy, then
+walk the [production checks](RELEASE_CHECKLIST.md#production). Sign in, load `/learn`, run one code
 submission, and confirm a known Pro account still resolves as Pro.
 
 ### 6. Afterwards
 
 Keep the broken instance until you are certain. Write down what happened, what
-the data-loss window actually was, and whether the 6-hour cadence was tight
+the data-loss window actually was, and whether the backup cadence was tight
 enough.
 
 ## Quarterly drill
@@ -158,7 +168,8 @@ Work through it top to bottom; every box is evidence for the handoff.
 - [ ] The Better Stack heartbeat for `db-backup` shows a ping within one
       schedule interval (a week plus run grace in production), and `aws s3 ls
       "s3://$BACKUP_S3_BUCKET/$BACKUP_PREFIX/" --endpoint-url
-      "$BACKUP_S3_ENDPOINT" | tail -3` lists a dump from that interval.
+      "$BACKUP_S3_ENDPOINT" | tail -3` lists a dump from that interval. While the
+      schedule is paused, record the age of the newest dump instead.
 - [ ] The newest dump decrypts with the key from the password manager
       (`age --decrypt --identity … -o restore.dump …`); the file is `-Fc`
       (`pg_restore --list restore.dump | head`).
@@ -174,7 +185,7 @@ Work through it top to bottom; every box is evidence for the handoff.
 - [ ] Wall-clock time from "get the dump" to "verified" is written down, with
       the date, in the release handoff; the scratch instance is deleted.
 - [ ] If any box fails: the finding goes to the owner the same day, and
-      `BACKUP_RETENTION_DAYS`, the cadence, or the runbook is changed before
+      `BACKUP_KEEP_LAST`, the cadence, or the runbook is changed before
       the next drill.
 
 ## Enabling the pre-deploy snapshot

@@ -1,17 +1,52 @@
 # Development
 
+This guide covers local setup and daily work on LinearBits: the Learn web app (`web/`) and its Go
+API (`backend/`), which these docs also call the Pad API.
+
+- New contributor: follow [Standalone contributor setup](#standalone-contributor-setup).
+- Daily work: read [Choose a run mode](#choose-a-run-mode), then
+  [Start the application](#start-the-application).
+- Something failed: see [Troubleshooting](#troubleshooting).
+
+## Choose a run mode
+
+| Command | Starts | Needs | Use it for |
+| --- | --- | --- | --- |
+| `make community-dev` | Learn, API with embedded collaboration, catalog fixtures, its own PostgreSQL 18 container | Node.js, npm, Go, Python 3, Git, OpenSSL, `curl`, `lsof`, Docker with Compose v2 | First setup, and changes that need saved data without configuring anything |
+| `make dev` | Learn only | Node.js, `make install` | Interface work that does not need an account or saved data |
+| `make start` | Learn and API with embedded collaboration | `make install`, Go, Python 3, Perl, `curl`, `lsof`, and a PostgreSQL 18 URL in `backend/.env` | Daily full-stack work against your own database |
+| `make dev-ml` | The `make start` stack and the Python helpers | Everything above and `uv` | Work on `ml/services/pad` |
+
+`make community-dev` uses its own ports and database, so it can run beside `make start`. `make dev`,
+`make start` and `make dev-ml` stop whatever already listens on their ports.
+
+### Local ports
+
+| Port | Service | Started by |
+| --- | --- | --- |
+| 4431 | Learn, contributor stack | `make community-dev` (`PAD_DEV_WEB_PORT`) |
+| 8170 | API, contributor stack | `make community-dev` (`PAD_DEV_API_PORT`) |
+| 4490 | Catalog fixtures, contributor stack | `make community-dev` (`PAD_DEV_CATALOG_PORT`) |
+| 4321 | Learn | `make dev`, `make start` |
+| 8070 | API and `/collab` | `make start`, `make backend` |
+| 8092 | Pad Python helpers | `make dev-ml` |
+| 8091 | Résumé parser API | `make resume-parser-dev` |
+| 4390 | Local catalog files for authoring | `npm run assets:serve` (`ASSETS_CDN_PORT`) |
+| 2000 | Optional Piston sandbox | `make piston-up` |
+| 8080 | Production-shaped image | [Self-hosted Compose stack](DEPLOYMENT.md#one-machine-with-docker) (`APP_PORT`) |
+
 ## Prerequisites
 
-- Node.js `24.19.0` and npm
-- Go toolchain for the Pad API in `backend/`
+- Node.js `24.19.0` (pinned in `.nvmrc`) and npm `11.17.0`
+- Go `1.26.11` for the API in `backend/`
 - PostgreSQL 18 for ordinary local development; the isolated audit requires the `psql`, `createdb`, and `dropdb` client commands
 - Docker for optional local PostgreSQL and Piston. Collaboration runs inside the Pad API. The isolated audit starts a separate local Hocuspocus process
-- Python 3.11 or newer on `PATH` for the release contract checks
+- Python 3 to prepare the API's native rules library, and Python 3.11 or newer for the release contract checks
 - `uv` for workspace ML/resume checks
 - FFmpeg, including `ffprobe`, for the backend audio checks
 - Go, Git, `make`, `curl`, `lsof`, OpenSSL, Perl with POSIX support, `rg`, and `shasum` for the isolated completion audit
 - standard Unix commands: `tee`, `grep`, `sed`, `find`, `sort`, `readlink`, and `awk`
-- Pad ML lives in the checked-in `ml/` uv workspace. Optional sibling checkouts are `../linear-erp` (ERP), `../linear-job` (Jobs), `../linear-browser-extension` (browser extensions), `../linear-mcp` (MCP CLI, bridge, and ecosystem manifests), `../linear-memory-language` (Memory Language sources, its reader and room UI, and Big O City) and `../linear-private` (maintainer deploy tooling); see `scripts/workspace/manifest.json`. Games, the company site, the résumé parser, price tags, dev tools, Big O City, palaces and docs are ERP modules inside Learn at `/erp/<id>` on the same dev server (`:4321`); their former repositories are in `../../archived/`
+- Pad ML lives in the checked-in `ml/` uv workspace. Optional sibling checkouts are `../linear-erp` (ERP), `../linear-job` (Jobs), `../linear-browser-extension` (browser extensions), `../linear-mcp` (MCP CLI, bridge, and ecosystem manifests), `../linear-memory-language` (Memory Language sources, its reader and room UI, and Big O City), `../linear-runtime` (the published mirror of `packages/anim-runtime`) and `../linear-private` (maintainer deploy tooling); see `scripts/workspace/manifest.json`. Games (`/games`), the company site (`/company`), Big O City (`/learn/memory/city`), palaces (`/learn/memory/palaces`), the résumé parser (`/jobs/resume-parser`) and the ERP modules (`/erp/<id>`) all run inside Learn on the same dev server (`:4321`)
 - Catalog text lives in `../linear-memory-language/catalog/designed/`. Raster, video, and audio stay gitignored and publish through the existing `/catalog` worker
 - Animation packages live in `packages/anim-*`. The Hub is `/learn/animation-hub` on a development build, visible only to admin accounts (the nav entry and the route both check `canOpenAdminConsole`). `make start` sets `AUTHORING_ENABLED=true` on the Pad API so admin saves write `packages/anim-animations` on disk. Production leaves that variable unset
 
@@ -29,7 +64,7 @@ cd linear-bits
 
 The local stack uses catalog fixtures. Before installing packages, `make community-dev` and `make install` fetch the courses and encyclopedia repositories into `../linear-courses` and `../linear-encyclopedia`. For a manual `npm ci`, run `node scripts/release/prepare-courses.mjs` first. Set `LINEARBITS_COURSES_REMOTE` and `LINEARBITS_ENCYCLOPEDIA_REMOTE` to use fork URLs. Existing checkouts stay in place.
 
-From a fresh checkout, activate the Node version in `.nvmrc`, start Docker with Compose v2, and install Go (see `backend/go.mod`), `openssl`, `curl`, and `lsof`. Then run:
+From a fresh checkout, activate the Node version in `.nvmrc`, start Docker with Compose v2, and install Go (see `backend/go.mod`), Python 3, `openssl`, `curl`, and `lsof`. Then run:
 
 ```bash
 make community-dev
@@ -40,7 +75,6 @@ Open http://127.0.0.1:4431. The launcher installs from both npm lockfiles, build
 Set `PAD_DEV_SKIP_INSTALL=1` to reuse installed workspace and collaboration dependencies when iterating locally.
 
 In GitHub Actions, the community smoke test uses a disposable native PostgreSQL 18 cluster when available and removes it on exit. It falls back to Docker Compose. An explicit `PAD_DEV_DATABASE_URL` still takes precedence.
-Set `VITE_JOBS_DEMO_DATA=1` to browse sample Jobs listings with an empty local catalog.
 Set `PAD_DEV_REDIS_URL` to a dedicated loopback Redis server to test ERP device pairing and cashier sessions.
 Set `PAD_DEV_API_RATE_LIMIT` for high-volume local browser route sweeps.
 
@@ -58,15 +92,14 @@ and you want misses forwarded there.
 
 ```bash
 make install
-make learn-stage-check
 ```
 
-`make install` installs the npm workspace and creates the gitignored animation-package link.
-`make learn-stage-check` proves the production staging input exists.
+`make install` fetches the course and encyclopedia checkouts if they are missing, installs the npm
+workspace, and links the animation packages. Run it again after `package-lock.json` changes.
 
 ## Multi-repository workspace control plane
 
-When developing across this repository and the optional sibling checkouts (`linear-erp`, `linear-mobile`) listed in `../linear-bits.code-workspace`, drive workspace checks from `linear-bits`.
+When developing across this repository and the optional sibling checkouts (such as `linear-erp`, `linear-job` and `linear-browser-extension`) listed in `../linear-bits.code-workspace`, drive workspace checks from `linear-bits`.
 
 ```bash
 make workspace-list        # list workspace checkouts and presence
@@ -155,8 +188,8 @@ quickest way to drive a guest next to a signed-in host on `localhost`.
 
 Use `make help` for specialized Admin, Job, ML, and resume-parser targets. The admin console (`/admin`)
 and Jobs (`/jobs`) run inside Learn under `make start`; `make resume-parser-dev` starts only the résumé NLP API
-(`:8091`) for the `/erp/resume-parser` module, and `make smoke-split` probes the `/erp/*`
-routes on Learn.
+(`:8091`) for the `/jobs/resume-parser` screen, and `make smoke-split` probes `/games`, `/company` and
+`/jobs/resume-parser` on Learn.
 
 ### Local ML
 
@@ -173,7 +206,7 @@ parser as the `linearbits-ml` gateway; see [the gateway deploy instructions](../
 
 Learn serves paintings and portraits at same-origin `/catalog/…`. Its Vite dev server
 proxies that path to the assets host, the same way the production hub does.
-Use `make assets-serve` and `VITE_ASSETS_URL=http://localhost:4390` only while authoring webps that
+Use `npm run assets:serve` and `VITE_ASSETS_URL=http://localhost:4390` only while authoring webps that
 are not published yet.
 
 After starting a local stack, check every current runtime dependency without printing credentials:
@@ -270,7 +303,8 @@ export DATABASE_URL='postgres://postgres:postgres@localhost:5432/postgres?sslmod
 PLATFORM_ADMIN_EMAIL=admin@linearbits.com SEED_CONTENT=1 ./scripts/migrate-db.sh
 ```
 
-The migration/seed command is idempotent.
+The migration/seed command is idempotent. Put the same `DATABASE_URL` in `backend/.env`, where
+`make start` reads it.
 `scripts/migrate-db.sh` (`make db-migrate`) applies `backend/db/migrations`, which holds Pad's, Jobs' and the embedded Linear ERP's schema, with the Go engine the API runs at boot (it needs Go), then the seeds in `backend/db/seeds/`.
 The Pad API boots the embedded ERP engine natively by default (`ERP_ENABLED=auto`) when the database holds the ERP tables, which every migrated database does; `RUN_MIGRATIONS=true` applies pending migrations, the ERP's included, at boot. Set `ERP_ENABLED=false` for Learn-only lean startup and `ERP_ENABLED=true` to require ERP boot. In `process-compose.workspace.yaml` and browser builds, `/` and `/erp` talk directly to the unified `pad-api` on `:8070` (`/api/v1/*`, `/api/platform/*`, and `ws://127.0.0.1:8070/api/v1/ws`) using the LinearBits session cookie.
 See [DATABASE.md](DATABASE.md).
@@ -300,7 +334,7 @@ Live Stripe, OAuth, email/SMS, storage, OpenAI, and voice delivery is outside th
 Those boundaries use isolated stubs and contract tests and must be reported separately from
 live-provider proof.
 
-The workflow lane opens all 25 registered admin modules and checks the Articles workbench and its
+The workflow lane opens all 26 registered admin modules and checks the Articles workbench and its
 private studio routes.
 It runs reversible, audited local mutations for the 12 modules with write APIs and restores
 their active state; the compiled mail-template module proves
@@ -337,6 +371,22 @@ not a claim of local product support.
 
 Do not run the large release gate during ordinary iteration. Follow [TESTING.md](TESTING.md) and ask
 before a large sweep.
+
+## Troubleshooting
+
+The [README](../README.md#troubleshooting) covers messages from `make community-dev`. This table covers
+the other run modes and the sibling repositories.
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Workspace dependencies missing. Run make install first.` | `make dev` or `make start` ran before the install | Run `make install` |
+| `make start` warns that `/api/*` routes are not mounted | The API started without a database | Set `DATABASE_URL` in `backend/.env`, stop the stack with Ctrl+C and run `make start` again. `make backend-restart` alone starts the API without collaboration |
+| `Only one of ../linear-erp and ../linear-job is checked out.` | Make builds the API with both suites or with neither | Clone both beside this repository, or set `LINEARBITS_PROFILE=oss` |
+| `Expected a valid linear-courses checkout at …` | A directory with that name exists but is not the course repository | Move it aside, or clone the repository there |
+| A target asks for `../linear-private` | It is a maintainer target | Use the contributor targets in `make help` that are not marked `[maintainers]` |
+| Placeholder images in the contributor stack | Catalog media is not in Git, so fixtures stand in | Nothing to fix. To work on artwork, use [`npm run assets:serve`](#standalone-contributor-setup) with `make dev` or `make start` |
+
+`make learn-doctor` reports which local services and capabilities are missing.
 
 ## Environment files
 
@@ -391,8 +441,7 @@ For trusted code execution, keep `CODE_RUNNER_URL`, `CODE_RUNNER_AUTH_TOKEN`, an
 `RUNNER_SESSION_SECRET` in the protected runner state described in [code-run.md](code-run.md). Do
 not expose those server values as `VITE_*` variables.
 
-Set `SEED_TEST_USER_PASSWORD` in the pad API `.env` (and the same Railway variable on
-development/preview only) so startup can create `test1@linearbits.com` through
+Set `SEED_TEST_USER_PASSWORD` in `backend/.env` so a non-production startup can create `test1@linearbits.com` through
 `test20@linearbits.com`. Production boots refuse that variable. Those accounts are marked
 `is_test` and email-activated in Postgres, so they can use authenticated local QA flows.
 For Pro versus Free checks, assign the intended plan through the local admin billing API;

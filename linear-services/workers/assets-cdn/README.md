@@ -11,7 +11,7 @@ for catalog publishing and as an alternate origin. Do not attach
 `assets.linearbits.com` as a Worker custom domain.
 
 Apps resolve art via `@linearbits/shared/assets`
-(`requireCatalogAssetUrl`, `learnSceneUrl`, `problemHeroUrl`, …). Git keeps
+(`requireCatalogAssetUrl`, `problemHeroUrl`, `mindMapMemoryUrl`, …). Git keeps
 the hashed map in `packages/shared/src/assets/catalog-manifest.json` plus
 typed paths in `catalog-paths.generated.ts`.
 
@@ -47,13 +47,25 @@ continues to answer video ranges directly when used as an alternate origin.
 
 ### Scan roots → logical prefixes
 
+Paths that start with `../linear-memory-language` are in the sibling
+[linear-memory-language](https://github.com/LinearBits/linear-memory-language) checkout. The list in code is
+[`scripts/lib/catalog-local-files.mjs`](../../../scripts/lib/catalog-local-files.mjs).
+
 | Disk tree | Logical prefix |
 |---|---|
-| `linear-memory/src/assets/memory-scenes/` | `memory-scenes/` |
-| `linear-memory/src/assets/pattern-verse/` | `pattern-verse/` |
+| `../linear-memory-language/catalog/generated/memory-scenes/` | `memory-scenes/` |
+| `../linear-memory-language/assets/memory-scene-previews/` (`.png`) | `memory-room-previews/` |
+| `../linear-memory-language/catalog/generated/image-variants/` | `image-variants/` |
+| `../linear-memory-language/catalog/generated/pattern-verse/` | `pattern-verse/` |
+| `../linear-memory-language/catalog/generated/learn-scenes/characters/` | `learn-scenes/characters/` |
+| `web/public/assets/two-pointer-memory-class/` | `memory-room-classes/two-pointers/` |
+| `web/public/assets/scene-book/` | `scene-book/` |
 | `web/public/assets/mind-map-memory/` | `mind-map-memory/` |
 | `web/src/assets/scenes/` | `learn-scenes/` |
 | `web/src/assets/characters/` | `learn-scenes/characters/` |
+
+Only the files selected for release are published from `memory-scene-previews/`, `two-pointer-memory-class/`, and
+`scene-book/`.
 
 Publish merges scanned files into the committed manifest. An empty disk scan
 (post-eviction) **keeps** the map. Use `--replace-manifest` only for an
@@ -87,28 +99,26 @@ DNS-only Railway hostname on the same hub.
 
 ```ts
 import {
-  learnSceneUrl,
-  learnCharacterUrl,
-  memorySceneUrl,
-  problemHeroUrl,
-  mindMapMemoryUrl,
-  patternVerseUrl,
   listCatalogByPrefix,
+  mindMapMemoryUrl,
+  problemHeroUrl,
   requireCatalogAssetUrl,
 } from '@linearbits/shared/assets';
 
-learnSceneUrl('hash-brown-cafe');
 problemHeroUrl('arrays', 'two-sum');
-memorySceneUrl('algorithms-house', 'two-pointers');
+mindMapMemoryUrl('arrays', 'accumulate');
+requireCatalogAssetUrl('learn-scenes/characters/professor-quest-guide.webp');
 listCatalogByPrefix('memory-scenes/problems/arrays/');
 ```
+
+These `Url` helpers throw when the manifest has no such file. `catalogAssetUrl` returns `null` instead.
 
 ## Verify
 
 ```bash
-curl -sI "$CATALOG_UPSTREAM/catalog/learn-scenes/hash-brown-cafe.<sha12>.webp"
+curl -sI "$CATALOG_UPSTREAM/catalog/memory-scenes/problems/arrays/two-sum.<sha12>.webp"
 
-curl -sI "https://linearbits.com/catalog/learn-scenes/hash-brown-cafe.<sha12>.webp" \
+curl -sI "https://linearbits.com/catalog/memory-scenes/problems/arrays/two-sum.<sha12>.webp" \
   | head -n 15
 ```
 

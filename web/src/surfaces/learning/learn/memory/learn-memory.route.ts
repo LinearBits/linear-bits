@@ -45,12 +45,6 @@ export default defineRoute({
       priority: 0.9,
       section: 'learn',
     },
-    disallow: [
-      {
-        path: '/code-to-pattern',
-        reason: 'merged into /learn/memory/code-to-pattern',
-      },
-    ],
   },
   prefetch: { boot: 'learn-memory', bootSubtree: true },
   commands: [

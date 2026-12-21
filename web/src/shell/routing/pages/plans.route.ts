@@ -3,7 +3,8 @@ import { pageTitle } from '@/lib/seo/site';
 
 /**
  * A Learn surface with its own admin toggle: turning off either the product or the surface
- * closes the direct URL, not just the nav.
+ * closes the direct URL, not just the nav. The formerly indexed `/company-prep` 301s here, so
+ * crawlers may fetch it under the disallowed `/learn` to read its `noindex`.
  */
 export default defineRoute({
   id: 'plans',
@@ -22,11 +23,9 @@ export default defineRoute({
     navigators: { enterCompanyPrep: '' },
   },
   seo: {
-    disallow: [
-      { reason: 'Practice hub — local or account session state' },
-      { path: '/plans', reason: 'legacy alias of the disallowed Practice hub' },
-    ],
+    disallow: [{ path: '/plans', reason: 'legacy alias of the unlisted Practice hub' }],
     noindexTitle: pageTitle('Practice'),
+    crawlable: true,
   },
   prefetch: { boot: 'plans' },
   commands: [

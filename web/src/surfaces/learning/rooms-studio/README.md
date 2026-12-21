@@ -25,5 +25,5 @@ shows "This room could not be loaded.", and a renderer that cannot be created sh
 could not draw the 3D room." followed by the host's fallback (the room guide or the district guide);
 choosing another room tries again. The room route follows Learn's flag independently of the legacy
 Memory House flag. Both studios load through separate lazy routes. The legacy Memory deployment
-remains until traffic and links can be cut over. Its source is in
-`../../archived/linear-memory-archived/`; Learn does not import it.
+remains until traffic and links can be cut over. Learn
+does not import its source.

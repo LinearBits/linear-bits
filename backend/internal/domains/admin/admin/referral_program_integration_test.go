@@ -29,6 +29,8 @@ func TestReferralProgramSettingsVisitsAndMilestones(t *testing.T) {
 	if dbURL == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
+	// Each actor below gets its own Handler; the secret lets them agree on who visited.
+	t.Setenv("OAUTH_STATE_SECRET", "referral-visit-test")
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, dbURL)
 	if err != nil {

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { registerScribbleHost } from '@/lib/memory/scribbleHost';
+import { LearningHubCanvas } from '@/shell/prefetchFrameChunks';
 import type { DataStructureMemoryHubCourseId } from '@/content/dataStructureMemoryHubSpecs';
 import type { Item } from '@/content/types';
 import type { HubCanvasBodyProps } from '@/surfaces/learning/learn/hub/HubCanvasContext';
@@ -62,12 +63,6 @@ const LazyProblemSimilarButton = lazy(() =>
 const LazyDataStructureCabinGalleryButton = lazy(() =>
   import('@/surfaces/learning/learn/memory-scenes/DataStructureCabinGallery').then((m) => ({
     default: m.DataStructureCabinGalleryButton,
-  })),
-);
-
-const LazyLearningHubCanvas = lazy(() =>
-  import('@/surfaces/learning/learn/hub/LearningHubCanvas').then((m) => ({
-    default: m.LearningHubCanvas,
   })),
 );
 
@@ -195,7 +190,7 @@ function DataStructureCabinGalleryButtonSlot(props: DataStructureCabinGalleryBut
 function LearningHubCanvasSlot(props: LearningHubCanvasSlotProps) {
   return (
     <Suspense fallback={null}>
-      <LazyLearningHubCanvas {...(props as HubCanvasBodyProps)} />
+      <LearningHubCanvas {...(props as HubCanvasBodyProps)} />
     </Suspense>
   );
 }

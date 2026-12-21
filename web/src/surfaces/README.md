@@ -10,7 +10,7 @@ workspace framing. Self-contained extension manifests live in `src/modules/<doma
 | -------------------------------- | -------- | -------- | ------------------------------------------- |
 | `platform/admin/`                | `@admin` | `/admin` | `AdminConsole.tsx`                          |
 | `../../linear-job/web/apps/jobs` | `@jobs`  | `/jobs`  | `JobsApp.tsx` (sibling repo overlay)        |
-| `../../linear-erp/web/apps/erp`  | `@erp`   | `/erp`   | `ErpApp.tsx` (sibling private repo overlay) |
+| `../../linear-erp/web/apps/erp`  | `@erp`   | `/erp`   | `ErpApp.tsx` (sibling repo overlay)         |
 
 A sealed surface may import the host app's seams (`@/lib`, `@/platform`, `@/design`,
 `@/shell/<slice>`, `@/surfaces/<domain>/<slice>`). Nothing outside it may import it
@@ -40,7 +40,7 @@ imports, and the build switch that requires its source. `vite.config.ts`, `vites
 `vitest.jobs.config.ts`, `vitest.memory-language.config.ts`, `eslint.config.js`, `knip.js`, and the
 `check-orphans`, `check-unused-exports`, and `check-dead-css` gates read that record. To mount
 another suite, add its record and its stub folder (a typed twin of every file the host imports
-through the alias, as `shell/ErpShellEntry.tsx` is for `@erp`), then run `node --test
+through the alias, as `web/src/lib/erpPlatform/unavailableErp/shell/ErpShellEntry.tsx` is for `@erp`), then run `node --test
 web/scripts/lib/siblingSuites.test.mjs`. It names what is still missing: the `web/tsconfig.json` path, the `@source` lines in
 `web/src/styles/app-utilities.css`, the root `Dockerfile` switch and `COPY .release-deps/<repo>`
 line, the `scripts/stage-release-dependencies.mjs` layouts, the release gate switch, the workspace

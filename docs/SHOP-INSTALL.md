@@ -19,7 +19,8 @@ internet drops, because everything runs on that computer. For the general produc
 ## Make the shop folder
 
 Do this on the computer that has the source code, from a clean checkout of `linear-bits` and its
-sibling repositories. Use `linux/arm64` instead for an Apple silicon shop computer.
+sibling repositories. Use `linux/arm64` instead for an Apple silicon shop computer. If
+`.release-deps/` is left from an earlier build, delete it first.
 
 ```bash
 node scripts/stage-release-dependencies.mjs --target all --dest .
@@ -63,8 +64,10 @@ Open `http://localhost:8080/erp/workspaces` on the shop computer.
 
 1. Sign in with the owner's email. The first password is `PLATFORM_ADMIN_PASSWORD` in
    `~/linearbits/.env`. Change it after you sign in.
-2. Create the workspace: shop name, country, currency, sales tax rate, and whether prices include
-   tax. Check the tax choice twice. It changes every receipt.
+2. Create the workspace: shop name and country. The currency, time zone, and sales tax follow the
+   country. Then check the tax twice, because it changes every receipt: the rate is in
+   **Settings > Tax > Tax rates**, and **Prices include tax** is in
+   **Settings > Finance > Fiscal defaults**.
 3. **Catalog > Import**: preview the CSV, read every note, then import. Opening stock is posted to
    the books at cost. Importing the file again never changes stock that has already moved.
 4. **Settings > Inventory**: decide whether the till may sell below zero. It may by default, so a

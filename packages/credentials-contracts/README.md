@@ -4,7 +4,7 @@ Reference ERC-5192 soulbound credential contract (`contracts/LinearPadCredential
 
 ## Offline verification
 
-A LinearBits credential is an Ed25519-signed compact JWS whose RFC 8785 (JCS) evidence bundle is SHA-256 hashed and optionally Merkle-anchored. Verification requires zero third-party packages and trusts nothing except the credential bytes and published JWKS:
+A LinearBits credential is an Ed25519-signed compact JWS whose RFC 8785 (JCS) evidence bundle is SHA-256 hashed and optionally Merkle-anchored. Verification requires zero third-party packages and trusts nothing except the credential bytes and published JWKS. The package is not published to npm, so run these from this repository after `make install`:
 
 ```bash
 npx verify-linearbits-credential --api https://linearbits.com --slug <slug>

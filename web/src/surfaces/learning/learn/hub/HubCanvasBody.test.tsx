@@ -75,10 +75,17 @@ vi.mock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces', () => {
   };
 });
 
-vi.mock('@/shell/prefetchHubChunks', () => ({
-  prefetchLearnDashboard: mocks.prefetchLearnDashboard,
-  prefetchPlansSurface: async () => ({ PlansSurface: () => null }),
-}));
+vi.mock('@/shell/prefetchHubChunks', async () => {
+  const { lazy } = await import('react');
+  return {
+    LearnDashboard: lazy(() =>
+      mocks.prefetchLearnDashboard().then((m) => ({ default: m.LearnDashboard })),
+    ),
+    PlansSurface: () => null,
+    StudioGallery: () => null,
+    prefetchPlansSurface: async () => ({}),
+  };
+});
 
 vi.mock('@/surfaces/learning/sync/useProblemBrief', () => ({
   useProblemBrief: mocks.useProblemBrief,

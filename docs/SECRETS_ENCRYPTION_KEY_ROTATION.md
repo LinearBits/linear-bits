@@ -22,17 +22,15 @@ aggregate counts and never emits record identifiers, plaintext, or ciphertext.
    `SECRETS_ENCRYPTION_KEY_PREVIOUS`, redeploy the whole fleet, and verify
    readiness again. During this rollout, old and new instances can decrypt
    writes from either active key.
-4. From a Railway-linked checkout, execute the binary inside the active Linear
-   Pad deployment. This bypasses the image `ENTRYPOINT` instead of passing the
-   command as arguments to `/app/server`:
+4. From a Railway-linked checkout, run the binary inside the active
+   `linearbits-app` deployment, beside the running server:
 
    ```bash
    railway ssh --service linearbits-app --environment development -- /app/rekey-secrets --apply --batch-size 100
    railway ssh --service linearbits-app --environment production -- /app/rekey-secrets --apply --batch-size 100
    ```
 
-   Run only the environment currently being rotated. If the checkout is not
-   linked, add `--project <project-id>` before `--service`.
+   Run only the line for the environment you are rotating. If the checkout is not linked, add `--project <project-id>` before `--service`.
 5. For an isolated Docker one-off using the exact released image, explicitly
    replace the image entrypoint and inherit the three values from the operator
    environment without placing their contents in command arguments:
@@ -40,12 +38,12 @@ aggregate counts and never emits record identifiers, plaintext, or ciphertext.
    ```bash
    docker run --rm --entrypoint /app/rekey-secrets \
      -e DATABASE_URL -e SECRETS_ENCRYPTION_KEY -e SECRETS_ENCRYPTION_KEY_PREVIOUS \
-     linear-pad:<immutable-release-tag> --apply --batch-size 100
+     linearbits-app:<immutable-release-tag> --apply --batch-size 100
    ```
 
-   Do not run `docker run <image> /app/rekey-secrets ...`; the image entrypoint
-   remains `/app/server`, so that form passes the path as gameserver
-   arguments.
+   Do not run `docker run <image> /app/rekey-secrets ...`. That form depends on the
+   image's own entrypoint; `--entrypoint` always runs the binary itself. With no
+   command, the image starts `node productionServer.mjs`, the web and API supervisor.
 6. Run the same one-off command again. Every target must report
    `reencrypted=0`; a nonzero count means a writer still used a previous key or
    the first pass did not cover a stable deployment.

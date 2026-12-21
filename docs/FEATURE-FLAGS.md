@@ -3,7 +3,7 @@
 Release control for Linear Bits: one operator kill switch per product surface,
 stored in Postgres, changed from `/admin/flags`, and enforced on both sides of
 the wire. Paths below are relative to `web/` unless they start with
-`internal/`, which means `backend/`. Policy that belongs to one feature (route
+`internal/`, which means `backend/`. Run the `npm run` commands in `web/`, or add `--prefix web` after `npm` at the repository root. Policy that belongs to one feature (route
 tables, worked examples) lives in a README beside its code, indexed under
 [Feature policies](#feature-policies).
 
@@ -30,7 +30,7 @@ and a PostHog experiment: the two systems would answer the same question with
 different authorities, so `src/lib/featureFlags.invariants.test.ts` holds flags
 to snake_case and experiments to kebab-case so a collision cannot be spelled.
 
-`VITE_*` toggles (`src/lib/env.ts`, `src/shell/canvas/layout/layoutAlgorithms.ts`)
+`VITE_*` toggles (`src/lib/env.ts`, `src/surfaces/collaboration/canvas/layout/layoutAlgorithms.ts`)
 are a fourth thing: build-time engineering switches, baked into the bundle,
 never operator-facing. Nothing enforces that boundary today — treat it as a
 review rule, not a gate, and do not add product gates there.
@@ -41,7 +41,8 @@ review rule, not a gate, and do not add product gates there.
 2. `npm run build-feature-flags` — writes the Go catalog and the JSON contract.
 3. Gate the surface (any combination):
    - a component: `<FeatureGate flags={['your_flag']}>…</FeatureGate>`
-   - a route: set `flags` in the page's `<id>.route.ts` and run `npm run build:route-manifest`;
+   - a route: set `flags` in the page's `<id>.route.ts` and run
+     `npm run build:route-manifest`;
      `ROUTE_DEFS`, `ROUTE_FLAG_GATES` and the page's SEO rows read it
    - a nav entry: list its id in the declaration's `nav.items` (generated into
      `NAV_ITEM_ROUTE`); it takes the route's gate
@@ -252,8 +253,8 @@ steady state is a 304.
 Two places where the two sides of the wire deliberately do not agree. Both are
 decisions, not drift, and neither is reported by the registry-drift panel.
 
-**`buildAvailability` is a client-side decision.** The only non-`'all'` value is
-`experiments: 'development'`, and `buildSnapshot` never reads the field: the
+**`buildAvailability` is a client-side decision.** Two flags are not `'all'`:
+`experiments` and `animation_hub` are `'development'`. `buildSnapshot` never reads the field: the
 server has no idea which build the caller runs. So `/api/config/site` can
 publish `experiments: true` to a production client whose `featureFlagDecision`
 hard-blocks it before looking at anything stored; the console says **"Not in
@@ -289,7 +290,7 @@ with an "Impact when on" count ([artifacts](../web/src/lib/seo/README.md#generat
 |---|---|
 | `npm run check-feature-flags` | the Go catalog and contract match the TS registry |
 | `npm run check-flag-impact` | the generated impact map is current |
-| `npm run check:flag-invariants` (runs `featureFlags.test.ts`, `featureFlags.invariants.test.ts`, `siteConfig.test.ts` and `seo/routes.seoFlags.test.ts`) | one surface flag per route gate, and its closure covers the gate; every declared nav gate is actually asked for; every flag key appears beside a real flag read or in a gate table; **every registered mirror — keyed by the mirror, not by its flag — moves its own module store, matched both ways so one mirror cannot cover for a sibling sharing its key**; every inline action-only nav gate is registered in `NAV_ACTION_GATES` and matches the source id-for-id and flag-for-flag (the `feedback` row has no route, so its gate was written inline, and inline meant unwatched); the client-enforced flag list this document prints in § "The propagation window" equals the registry's `enforcement: 'client'` rows — that prose is parsed, not merely read; every `npm run` command this document names exists; every flag ships as the lifecycle it claims — a `ga` flag defaults on unless it is `derived`, a `preview` flag defaults off, with mutated-registry positive controls and a per-branch non-vacuity count; flag and experiment namespaces cannot collide |
+| `npm run check:flag-invariants` (runs `featureFlags.test.ts`, `featureFlags.invariants.test.ts`, `siteConfig.test.ts` and `seo/routes.seoFlags.test.ts` from `src/lib/`) | one surface flag per route gate, and its closure covers the gate; every declared nav gate is actually asked for; every flag key appears beside a real flag read or in a gate table; **every registered mirror — keyed by the mirror, not by its flag — moves its own module store, matched both ways so one mirror cannot cover for a sibling sharing its key**; every inline action-only nav gate is registered in `NAV_ACTION_GATES` and matches the source id-for-id and flag-for-flag (the `feedback` row has no route, so its gate was written inline, and inline meant unwatched); the client-enforced flag list this document prints in § "The propagation window" equals the registry's `enforcement: 'client'` rows — that prose is parsed, not merely read; every `npm run` command this document names exists; every flag ships as the lifecycle it claims — a `ga` flag defaults on unless it is `derived`, a `preview` flag defaults off, with mutated-registry positive controls and a per-branch non-vacuity count; flag and experiment namespaces cannot collide |
 | `npm run check:flags` | the three `npm run` checks above, in order |
 | `src/lib/seo/routes.seoFlags.test.ts` (runs inside `check:flag-invariants`) | each SEO row declares exactly its route's `requiredFlags`; a route is advertised iff its whole dependency closure ships reachable; no advertised or emitted route depends on a default-off, preview-only or fail-closed flag, except the reviewed `/pricing`; the emitted families are pinned ([detail](../web/src/lib/seo/README.md#what-routesseoflagstestts-asserts)) |
 | `go test ./internal/platform/featureflags/` (from `backend/`) | the generated Go matches the embedded contract, and every definition reaches the effective flag map the config routes serve |
@@ -298,8 +299,7 @@ with an "Impact when on" count ([artifacts](../web/src/lib/seo/README.md#generat
 | `go test ./internal/app/` (from `backend/`) | `feature_gate_wiring_test.go`: every `Service` field whose handler accepts a feature gate is reached by `featureGatedHandlers()` (through its core module entry or as a listed worker) and actually holds the process gate. `core_modules_test.go` separately requires every route handler on `Service` to be a core module. Needs no database, so the boot-time `verifyFeatureGates` check is also a CI check. |
 
 The invariant scans read source with comments stripped, so a gate that has been
-commented out cannot pass for a gate that exists. `check-feature-flags` (from
-the root: `npm --prefix web run check-feature-flags`) writes the generated
+commented out cannot pass for a gate that exists. `build-feature-flags` writes the generated
 catalog into `backend/internal/platform/featureflags/`; `check:generated` in
 this repo covers that pair because the Learn API lives here.
 

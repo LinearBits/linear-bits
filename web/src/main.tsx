@@ -21,6 +21,7 @@ import { learnBootTargetFromPathname, prefetchInterviewRoute } from '@/shell/pre
 import { markLearnRouteBootStart } from '@/lib/performance/learnLoadTiming';
 import { scheduleBaseFontsLoaded } from '@/lib/runtime/externalFonts';
 import { afterRoutePaint } from '@/lib/runtime/afterRoutePaint';
+import { RouteFallback } from '@/shell/RouteFallback';
 // Landing-critical CSS only. Full theme packs and studio shell load on demand.
 import './index.css';
 import './styles/themes/mint-saas.css';
@@ -54,9 +55,9 @@ applyStoredAppearanceBeforePaint();
 // The shared memoized import promises are reused by lazy() when React mounts.
 const initialLearnBootTarget =
   typeof window === 'undefined' ? null : learnBootTargetFromPathname(window.location.pathname);
+const routeChunks = initialLearnBootTarget ? prefetchLearnBoot(initialLearnBootTarget) : null;
 if (initialLearnBootTarget) {
   markLearnRouteBootStart(initialLearnBootTarget);
-  prefetchLearnBoot(initialLearnBootTarget);
 } else if (
   typeof window !== 'undefined' &&
   window.location.pathname.replace(/\/+$/, '').startsWith('/interview')
@@ -274,9 +275,22 @@ const handleUtilityStyleError = (error: unknown) => {
   reportCrash(error, { where: 'boot-styles' });
 };
 
-// Keep the static boot shell visible until the nonblocking stylesheets apply,
-// so a fast JavaScript response cannot paint a route without its layout.
-const layoutStyles = Promise.allSettled([utilityStyles, chromeStyles]);
+// Mounting the app also mounts the rail, extensions, banners and tours, whose
+// ~100 chunks share the connection with the page's own and push it seconds back
+// on a slow link. So the page's chunks and layout CSS get a bounded head start,
+// under the static shell or, where that shell has no copy, the route skeleton.
+const ROUTE_HOLD_MS = 4_000;
+const SKELETON_DELAY_MS = 120;
+const routeReady = Promise.race([
+  Promise.allSettled([routeChunks, utilityStyles, chromeStyles]),
+  new Promise((resolve) => window.setTimeout(resolve, ROUTE_HOLD_MS)),
+]);
+const shellHasCopy =
+  document.documentElement.getAttribute('data-boot-route') !== 'app' ||
+  rootElement.querySelector('.seo-prerender-shell') !== null;
+
+// Keep the static boot shell visible until the nonblocking core stylesheet
+// applies, so a fast JavaScript response cannot paint an unstyled route.
 const coreStyleLink = document.querySelector<HTMLLinkElement>('link[data-core-style]');
 if (coreStyleLink) {
   let started = false;
@@ -287,7 +301,13 @@ if (coreStyleLink) {
     window.clearTimeout(timeout);
     renderApplication();
   };
-  const startWhenStyled = () => void layoutStyles.then(startApplication);
+  const startWhenStyled = () => {
+    void routeReady.then(startApplication);
+    if (shellHasCopy) return;
+    window.setTimeout(() => {
+      if (!started) root.render(<RouteFallback />);
+    }, SKELETON_DELAY_MS);
+  };
   coreStyleLink.addEventListener('load', startWhenStyled, { once: true });
   coreStyleLink.addEventListener('error', startWhenStyled, { once: true });
   timeout = window.setTimeout(startApplication, 15_000);

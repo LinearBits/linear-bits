@@ -10,9 +10,10 @@ import {
 import { CRAWLABLE_NOINDEX_PATHS, DISALLOWED_PREFIXES, SEO_ROUTES } from './routes';
 
 const publicDir = join(__dirname, '..', '..', '..', 'public');
-const committedRedirects = Object.keys(
-  JSON.parse(readFileSync(join(publicDir, 'seo-redirects.json'), 'utf8')) as Record<string, string>,
-);
+const committedRedirectMap = JSON.parse(
+  readFileSync(join(publicDir, 'seo-redirects.json'), 'utf8'),
+) as Record<string, string>;
+const committedRedirects = Object.keys(committedRedirectMap);
 const committedRobots = readFileSync(join(publicDir, 'robots.txt'), 'utf8');
 
 function evalRobots(rules: string[], pathname: string): 'allow' | 'disallow' {
@@ -199,6 +200,22 @@ describe('buildRobotsTxt', () => {
     ]) {
       expect(disallowed.has(path), path).toBe(false);
     }
+  });
+
+  it('never sends a crawler from a 301 onto a page it may not fetch', () => {
+    const wildcard = rulesFor('*');
+    for (const [from, to] of Object.entries(committedRedirectMap)) {
+      expect(evalRobots(wildcard, to), `${from} -> ${to}`).toBe('allow');
+    }
+  });
+
+  it('301s every retired page that used to be in the sitemap instead of disallowing it', () => {
+    expect(committedRedirectMap).toMatchObject({
+      '/blindspot-test': '/learn/dojo/quiz',
+      '/code-to-pattern': '/learn/memory/code-to-pattern',
+      '/dojo/duel': '/learn/dojo/duel',
+      '/company-prep': '/learn/plans',
+    });
   });
 
   it('never disallows a top-level indexable route', () => {

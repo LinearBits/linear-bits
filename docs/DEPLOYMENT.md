@@ -16,7 +16,54 @@ Use separate upstream origins for the API and catalog. The server rejects an ups
 that points back to the configured Learn host or its `www` alias.
 Set `BIND_ADDRESS=127.0.0.1` on Learn when a reverse proxy on the same host terminates TLS.
 
-For a single cohesive container image (Learn SPA, Go Pad API, embedded ERP, and embedded Hocuspocus under one `$PORT` process supervised by `productionServer.mjs` with `SINGLE_UNIT=true`), build from the repository root [Dockerfile](../Dockerfile) or run the self-contained stack in [docker-compose.yml](../docker-compose.yml) (`docker compose up -d --build`). External Piston judging (`--profile piston` / `CODE_RUNNER_URL`) and the deterministic Python utilities (`LINEAR_ML_PAD_BASE_URL`) remain optional.
+For a single cohesive container image (Learn SPA, Go Pad API, embedded ERP, and embedded Hocuspocus under one `$PORT` process supervised by `productionServer.mjs` with `SINGLE_UNIT=true`), build from the repository root [Dockerfile](../Dockerfile) or run the self-contained stack in [docker-compose.yml](../docker-compose.yml) (see [One machine with Docker](#one-machine-with-docker)). External Piston judging (`--profile piston` / `CODE_RUNNER_URL`) and the deterministic Python utilities (`LINEAR_ML_PAD_BASE_URL`) remain optional.
+
+### One machine with Docker
+
+[`scripts/self-host/self-host.sh`](../scripts/self-host/self-host.sh) writes the settings, builds
+the image and starts the Compose stack. The image needs source from six sibling repositories
+(`linear-erp`, `linear-job`, `linear-memory-language`, `linear-browser-extension`,
+`linear-courses` and `linear-encyclopedia`), so clone them beside this one first. Check each out
+at its commit in [`.github/workspace-revisions.json`](../.github/workspace-revisions.json) to
+build the combination that CI tests. Then run:
+
+```bash
+scripts/self-host/self-host.sh init owner@example.com   # writes ~/linearbits/.env once
+scripts/self-host/self-host.sh up                       # builds, starts, waits for an answer
+```
+
+`init` generates every key listed below, sets `CODE_RUNNER_DISABLED=true`, and never overwrites
+an existing file. `up` stages the sibling sources into the Git-ignored `.release-deps/`, builds
+the image and prints `LinearBits answers at http://localhost:8080`. Sign in with the owner email.
+The first password is `PLATFORM_ADMIN_PASSWORD` in the settings file; change it after you sign in.
+`SELF_HOST_DIR` moves the settings and backups, and `APP_PORT` changes the port when you run `init`.
+The script also has `status`, `backup`, `verify`, `restore` and `reset-password` commands.
+
+To update, run `backup` first, because a new version can change the database when it starts. Then
+delete the staged copy and run `up` again:
+
+```bash
+scripts/self-host/self-host.sh backup
+rm -rf .release-deps      # from the root of this checkout; it holds only copied sources
+scripts/self-host/self-host.sh up
+```
+
+Without that deletion, `up` stops with `Release dependencies already staged; use a fresh context`
+and leaves the running stack as it was.
+
+To run Compose directly, stage the siblings, put the required variables in `.env`, then build:
+
+```bash
+node scripts/stage-release-dependencies.mjs --target all --dest .
+docker compose up -d --build
+```
+
+The app listens on `127.0.0.1:8080` (`APP_BIND`, `APP_PORT`) and PostgreSQL on
+`127.0.0.1:5432` (`POSTGRES_BIND`, `POSTGRES_PORT`). The settings that `init` writes use port
+`55432` for PostgreSQL instead. See [Install the till in one
+shop](SHOP-INSTALL.md) for a full walkthrough of a single-computer ERP install.
+
+### Required production settings
 
 In production the single-unit supervisor refuses to start, before it launches
 any child process, until every persistent secret is set. It names the missing
@@ -35,9 +82,12 @@ variables and never prints a value. Production means `APP_ENV`, `GO_ENV` or
 A value generated at boot would change on every restart: encrypted rows would
 stop decrypting and every session would end. `METRICS_BEARER_TOKEN` stays
 optional, because without it the operator endpoints answer only loopback
-callers. In production `TRUST_PROXY_HEADERS` defaults to `false`; set it to
-`true` behind a proxy you control (see
-[Client addresses and rate limits](#client-addresses-and-rate-limits)). Every
+callers. The image defaults `TRUST_PROXY_HEADERS` to `false` in production, but
+`docker-compose.yml` passes `true` unless you set it. Keep `true` only behind a
+proxy you control, and otherwise put `TRUST_PROXY_HEADERS=false` in `.env`, or
+callers can choose the address that rate limits see (see
+[Client addresses and rate limits](#client-addresses-and-rate-limits)).
+`self-host.sh init` writes `false` for you. Every
 other run, such as `APP_ENV=development` or `preview` off Railway, still
 generates ephemeral values and trusts proxy headers. Compose sets `APP_ENV=production`, so
 put these variables in its `.env` file. Generate the single values with
@@ -120,20 +170,18 @@ by hand before a normal production release.
 
 ## Branch release flow
 
-`development` is the integration branch; `main` is the production
-release branch. Run integration and entitlement QA on an isolated local stack
-and ship the reviewed `main` revision to Railway `production`. See the
+`main` is the production release branch. Changes reach it from topic branches
+through reviewed pull requests, as described in [Contributing](../CONTRIBUTING.md#review-and-merge).
+Run integration and entitlement QA on an isolated local stack before merging, then
+ship the reviewed `main` revision to Railway `production`. See the
 [release checklist](RELEASE_CHECKLIST.md#local-release-qa).
 
 Every companion repository in the `linearbits` workspace follows the same branch
-roles. Integrate worktree and topic branches into `development`, run the relevant
-repository checks, and promote the verified revision to `main`. Keep everyday
-checkouts on `development`; production deployments and package releases use
-revisions promoted to `main`. Companion libraries and course packs ship through
+roles. Production deployments and package releases use revisions on `main`. Companion libraries and course packs ship through
 the platform's pinned dependencies unless they have their own release workflow.
 
 1. Commit and push the reviewed core and companion repositories, then sync pinned dependencies (`npm run workspace:sync`).
-2. Promote the reviewed revision to `main` and run `make check` on that exact
+2. Merge the reviewed revision into `main` and run `make check` on that exact
    source graph. For an urgent hotfix, record the focused checks and any omitted gate.
 3. Ship the unified app with `make ship-prod` (or `../linear-private/linear-bits/scripts/ship.sh app --env production`).
    Its root image contains the web supervisor, Go API, ERP and embedded collaboration relay.
@@ -143,7 +191,9 @@ the platform's pinned dependencies unless they have their own release workflow.
 Both upload scripts require HEAD at the production branch tip pushed to `origin`.
 A clean detached worktree at that commit is valid. Set `RAILWAY_PRODUCTION_BRANCH`
 if your repository uses a different production branch name.
-A deliberate rollback from an older checkout can use `--allow-branch-mismatch`.
+To redeploy an older commit, name it with `--from-commit`, which accepts any commit reachable
+from that pushed tip. Add `--allow-branch-mismatch` only when the commit is not on the
+production branch. See [Rollback](#rollback).
 Railway has no automatic deployment triggers for these services: pushing a branch alone
 does not deploy it. The scripts pass the project, environment, and service on
 every Railway command, independent of the current CLI link.
@@ -185,10 +235,11 @@ changes. Archived app contexts must
 include this staged private source; a raw core-only GitHub build is not a hosted ERP
 release. The backend image explicitly enables the `erp_embedded` build tag.
 
-For `--archive` or `--from-commit`, the upload uses the ERP and Jobs commits in
-the selected Pad revision's `.github/workspace-revisions.json`. Both pinned commits
-must be available locally and reachable from published branches. Run the archive
-command from an updated tooling checkout when selecting a historical Pad revision.
+For `--archive` or `--from-commit`, the upload uses the sibling commits in
+the selected Pad revision's `.github/workspace-revisions.json`. Every pinned commit
+must be available locally and reachable from a published branch. For a historical Pad
+revision, run the command from an up-to-date checkout of this repository, with
+`linear-private` at the commit that revision pins.
 
 Useful flags: `--no-check` (skip the preflight, for a rollback), `--full-check`
 (run the app's whole unit suite), `--no-wait` (upload and return),
@@ -342,7 +393,7 @@ The `linearbits` Railway project runs a single `production` environment. The dep
 | `linearbits-app` | Root `Dockerfile`; `make ship-prod` | Web, Go API, ERP and embedded Hocuspocus in one supervised container; one replica |
 | `linearbits-ml` | `ml/`; `make ship-ml` | Python gateway for Pad utilities and resume parsing (`LINEAR_ML_GATEWAY_SERVICES=pad,resume`) |
 | `ai-apply-worker` | `../linear-browser-extension/services/ai-apply-worker/` at the pinned `linear-browser-extension` revision; `make ship-worker` | Optional; disabled in `../linear-private/linear-bits/.railway/railway.ts` unless explicitly enabled |
-| `db-backup` | `linear-services/db-backup/`; `../linear-private/linear-bits/scripts/ship.sh db-backup --env production` | Encrypted backups and retention. The recurring production schedule is paused. |
+| `db-backup` | `linear-services/db-backup/`; `../linear-private/linear-bits/scripts/ship.sh db-backup --env production` | Encrypted backups and retention; see the [restore runbook](RUNBOOK-DB-RESTORE.md). The recurring production schedule is paused. |
 | `Postgres` | Existing Railway database service | Owner credentials reserved for migrations, seeds and backup operations |
 
 When converting an existing installation, preserve the learning-hub service ID and domains while
@@ -551,8 +602,8 @@ include the ML gateway only when configured, and leave the optional worker disab
 The committed upload excludes `web/tmp/` review renders; those local PDF files are not needed by the image and can exceed Railway's upload limit.
 
 ```bash
-../linear-private/linear-bits/scripts/ship.sh --all --env production
-../linear-private/linear-bits/scripts/ship.sh app ml --only
+../linear-private/linear-bits/scripts/ship.sh --all --env production   # every target, the worker and db-backup included
+../linear-private/linear-bits/scripts/ship.sh --only app,ml
 ../linear-private/linear-bits/scripts/ship.sh --list                   # what it knows about
 ```
 
@@ -632,7 +683,7 @@ already approved. To let one through by hand, take the restore point first
 
 ```bash
 railway variables set MIGRATIONS_APPROVED_THROUGH=<highest migration in the release> \
-  --service linear-pad-backend --environment production
+  --service linearbits-app --environment production
 ```
 
 Development and local runs never need the variable.
@@ -817,13 +868,17 @@ name ends in something hash-shaped (`logo-icon-256.webp`).
 
 The Pad API keys its per-address limits (sign-in, sign-up, password reset, guest
 sessions, writes) on the client address. In production it believes a forwarded
-address only when the request also carries the shared edge secret, so the learning
-hub and the backend need the same two settings:
+address only when the request also carries the shared edge secret, so the web
+server (the hub) and the API need the same two settings:
 
-| Variable              | Services                                        | Value                                 |
-| --------------------- | ----------------------------------------------- | ------------------------------------- |
-| `TRUST_PROXY_HEADERS` | `linear-pad-learning-hub`, `linear-pad-backend` | `true`                                |
-| `EDGE_PROXY_SECRET`   | `linear-pad-learning-hub`, `linear-pad-backend` | the same random value, one ASCII line |
+| Variable              | Value                                 |
+| --------------------- | ------------------------------------- |
+| `TRUST_PROXY_HEADERS` | `true`                                |
+| `EDGE_PROXY_SECRET`   | the same random value, one ASCII line |
+
+In the unified app, set both once on `linearbits-app`: the supervisor passes its
+environment to the API it starts. When you run the web server and the API as
+separate services, set both on each.
 
 On `/api` the hub drops every visitor-supplied `X-Forwarded-For`, `Forwarded`,
 `X-Real-IP`, `CF-Connecting-IP` and `X-LinearBits-*` header, then sends the one
@@ -835,7 +890,7 @@ The single-unit `linearbits-app` image defaults `TRUST_PROXY_HEADERS` to
 Each service logs one warning at startup when its half is missing or unusable (the
 hub's starts with `[client-ip] WARNING`; the backend's names the missing
 variables); `/readyz` never fails on it, because Railway's deploy health check
-uses it. Set the secret on the backend first, then on the hub.
+uses it. With separate services, set the secret on the API first, then on the hub.
 
 An IPv6 caller is keyed by its /64, since one host can send each request from a
 new address in its prefix. General `/api` reads and writes each have a
@@ -859,8 +914,25 @@ messages so credentials and user data do not enter the log.
 ## Rollback
 
 Restore the last known-good artifact from Railway's deployment history, or
-redeploy a known-good checkout with `../linear-private/linear-bits/scripts/ship.sh app --no-check`. Never
-roll a database back by deleting migrations — restore into a new target and
+redeploy a known-good commit:
+
+```bash
+../linear-private/linear-bits/scripts/ship.sh app --env production --from-commit <full sha> --no-check
+```
+
+Before you run it:
+
+- Fetch `main` here, and fetch the sibling repositories so that the commits this release pins in
+  its `.github/workspace-revisions.json` exist locally.
+- Check out `linear-private` at the commit the release pins.
+- Add `--allow-branch-mismatch` only if the commit is not on `main`.
+
+Do not run the script from an older checkout without `--from-commit`. The branch check refuses a
+HEAD that is not the pushed `main` tip, and staging refuses sibling commits that are no longer
+branch tips. `--no-check` skips the preflight, not the [database gate](#production-database-gate).
+
+An older release does not become ready against a database that has newer migrations, whichever way
+you roll back. Never roll a database back by deleting migrations — restore into a new target and
 follow [RUNBOOK-DB-RESTORE.md](RUNBOOK-DB-RESTORE.md). After any rollback, rerun
 `/readyz` and the smallest smoke that covers the incident path.
 

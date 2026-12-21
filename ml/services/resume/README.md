@@ -12,9 +12,9 @@ uv sync --package linearml-resume
 uv run --package linearml-resume uvicorn linearml_resume.main:app --host 0.0.0.0 --port 8091
 ```
 
-The React comparison canvas is the ERP module at `/erp/resume-parser` in Learn
-(`web/src/modules/career/resume-parser`). From `linear-bits`,
-`make dev` serves it on `http://localhost:4321/erp/resume-parser`, and
+The comparison screen is the Linear Jobs page at `/jobs/resume-parser`
+([source](https://github.com/LinearBits/linear-job/tree/main/web/apps/jobs/shell/resume-parser)).
+From the `linear-bits` root, `make start` serves it on `http://localhost:4321/jobs/resume-parser`, and
 `make resume-parser-dev` runs this API on `http://localhost:8091` with
 `RESUME_PARSER_ALLOWED_ORIGINS` set to the Learn origin.
 
@@ -84,4 +84,5 @@ frontend's production `VITE_RESUME_PARSER_API_URL` must include this service's `
 make resume-parser-check
 ```
 
-This gate checks the frontend build and tests, backend lint and tests, and lockfile consistency.
+Run it from the `linear-bits` root. It covers this Python service only. The comparison screen is tested with
+Linear Jobs.
