@@ -294,27 +294,21 @@ func (s *referralVisitSaltState) get() []byte {
 			s.key = mac.Sum(nil)
 		}
 		if s.key == nil {
-			s.key = processReferralVisitSalt()
+			buf := make([]byte, 32)
+			if _, err := rand.Read(buf); err != nil {
+				buf = []byte(time.Now().String())
+			}
+			s.key = buf
+			slog.Info("referrals: no server secret for visit hashing; using a random salt until restart")
 		}
 	})
 	return s.key
 }
 
-// processReferralVisitSalt is the random visit-hash key used when no server
-// secret is configured. It is shared by every Handler in the process, so a
-// repeat visit still counts once whichever Handler serves it.
-var processReferralVisitSalt = sync.OnceValue(func() []byte {
-	slog.Info("referrals: no server secret for visit hashing; using a per-process salt")
-	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
-		return []byte(time.Now().String())
-	}
-	return buf
-})
-
-// referralVisitSalt derives the visit-hash key once per Handler. With no
-// server secret configured (a local run) it is random per process: visits are
-// still private, they just stop deduplicating across restarts and replicas.
+// referralVisitSalt derives the visit-hash key once per Handler; the server
+// builds one. With no server secret configured (a local run) it is random:
+// visits are still private, they just stop deduplicating across restarts and
+// replicas.
 func (h *Handler) referralVisitSalt() []byte {
 	return h.visitSalt.get()
 }
