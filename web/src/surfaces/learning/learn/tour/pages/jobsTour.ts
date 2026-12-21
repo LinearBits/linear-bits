@@ -13,7 +13,7 @@ export const JOBS_TOUR: PageTour = {
       kicker: 'Jobs Studio',
       title: 'Jobs beside the rail',
       body: [
-        "Your Jobs workspaces sit in the LinearBits rail on the left; beside it this bar keeps the open workspace's pages, your role search, Jump, credits, notifications and the gear menu. On a phone, or with the rail hidden, the bar lists every page: Home and Market, Pipeline, AI Apply, Résumés and Writing Kit. Alt+J (⌥J on a Mac) jumps anywhere, and ? lists every shortcut.",
+        "Your Jobs workspaces sit in the LinearBits rail on the left; beside it this bar keeps the open workspace's pages, your role search, Jump, credits, notifications and the gear menu. On a phone, or with the rail hidden, the bar lists every page: Home, Pipeline, Find jobs and Apply Kit. Alt+J (⌥J on a Mac) jumps anywhere, and ? lists every shortcut.",
       ],
     },
     {
@@ -44,9 +44,9 @@ export const JOBS_TOUR: PageTour = {
       anchor: TOUR_ANCHORS.jobsCards,
       side: 'top',
       kicker: 'At a glance',
-      title: 'Tracker, interviews, résumé',
+      title: 'Follow-ups and pipeline',
       body: [
-        'Where your applications stand, the interviews coming up, and your résumé with its top matches. Each card links to its full page.',
+        'What to chase today, and where every application stands. Job Companion adds the jobs you open and recognizes the ones you already have, even on another website.',
       ],
     },
     {
