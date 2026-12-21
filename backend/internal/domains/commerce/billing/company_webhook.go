@@ -229,9 +229,9 @@ func (c *CompanyPlans) applyCompanyPaymentFailure(ctx context.Context, company *
 }
 
 // paidCurrentPeriod reports whether charge paid for the period the company is
-// in now, and when that period ends. For refunds, money back for a seat top-up
-// (subscription_update) says nothing about everyone's base access today; for
-// disputes, a contested seat-expansion invoice still triggers cancellation.
+// in now, and when that period ends. Money back or a dispute on a seat top-up
+// (subscription_update) says nothing about everyone's base access today (a
+// disputed top-up still alerts an operator).
 func (c *CompanyPlans) paidCurrentPeriod(r *http.Request, company *CompanyAccount, charge *stripe.Charge, includeSeatUpdates bool) (bool, *time.Time, error) {
 	if company.StripeSubscriptionID == "" {
 		return false, nil, nil
@@ -289,7 +289,7 @@ func (c *CompanyPlans) applyCompanyDispute(r *http.Request, company *CompanyAcco
 	if charge == nil {
 		return nil
 	}
-	current, _, err := c.paidCurrentPeriod(r, company, charge, true)
+	current, _, err := c.paidCurrentPeriod(r, company, charge, false)
 	if err != nil {
 		return err
 	}
