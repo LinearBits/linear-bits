@@ -90,7 +90,7 @@ jobs:
           npm run typecheck:realtime
           npm run typecheck:sdk
           npm run check:linearbits-sdk-api
-          node --test scripts/check-linearbits-sdk-api.test.mjs scripts/sync-installed-packs.test.mjs scripts/workspace/workspace.test.mjs scripts/scaffold/scaffolds.test.mjs scripts/build-workspaces.test.mjs scripts/lib/siblingPins.test.mjs scripts/content-gates.test.mjs
+          node --test scripts/check-linearbits-sdk-api.test.mjs scripts/sync-installed-packs.test.mjs scripts/workspace/workspace.test.mjs scripts/scaffold/scaffolds.test.mjs scripts/build-workspaces.test.mjs scripts/image-install-scripts.test.mjs scripts/lib/siblingPins.test.mjs scripts/content-gates.test.mjs
           npm pack --workspace @linearbits/sdk --dry-run
           npm pack --workspace @linear-anim/runtime --dry-run
           npm run typecheck:animations
