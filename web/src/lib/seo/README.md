@@ -4,27 +4,28 @@ How release flags decide what a crawler sees. Which artifacts are generated,
 and why only a regeneration and a redeploy can advertise a page, is in
 [docs/FEATURE-FLAGS.md](../../../../docs/FEATURE-FLAGS.md#turning-a-flag-on-is-not-always-a-launch).
 Paths are relative to `web/` unless they start with `internal/`, which means
-`backend/`.
+`backend/`. Run the npm scripts on this page in `web/`, or from the repository root
+as `npm --prefix web run <script>`.
 
 ## Generated artifacts
 
 The SEO artifacts are generated at **build time from the shipped defaults** in
 `src/lib/featureFlags.ts`, not from the live config. `npm run build-seo-assets`
 writes six committed files under `public/`: `robots.txt`, `sitemap.xml`,
-`llms.txt`, `llms-full.txt`, `seo-redirects.json`, and `seo-route-shells.json` (the prerendered `<head>`
-and body for the public problem and Memory Language routes — the only two
-families with prerender shells). `isRouteShipped()` reads
-`DEFAULT_FEATURE_FLAGS`, so a route whose flag ships `defaultOn: false` is
-filtered out of `SEO_ROUTES` and never reaches an artifact. `npm run
-build:route-manifest` writes `spa-routes.json`, the production server's path
-allowlist, from the same build-time defaults.
+`llms.txt`, `llms-full.txt`, `seo-redirects.json`, and `seo-route-shells.json`
+(the `<head>` and body that the server sends on a cold load of a known route).
+It also refreshes the public problem metadata in `src/content/_generated/`.
+`isRouteShipped()` reads `DEFAULT_FEATURE_FLAGS`, so a route whose flag ships
+`defaultOn: false` is filtered out of `SEO_ROUTES` and never reaches an
+artifact. `npm run build:route-manifest` writes `spa-routes.json`, the
+production server's path allowlist, from the same build-time defaults.
 
 This is the general rule, not a quirk of any one surface: **flipping a switch in
 the console can make a page reachable, but only a regeneration and a redeploy
 can advertise it.** The console says so — the detail sheet renders an "Impact
 when on" warning **counting** the URLs a flag gates that no generated sitemap
 names, above a list that names the hub paths individually and each generated
-family as a single line (`73 more under /learn/tech/…`).
+family as a single line.
 
 ## What `routes.seoFlags.test.ts` asserts
 
@@ -32,19 +33,16 @@ It runs inside `check:flag-invariants` and asserts, over the hand-written
 `ROUTE_LIST`: each SEO row declares **exactly** its route's `requiredFlags` keys
 — the literal set, not the closure; a route is advertised iff its whole
 dependency closure ships reachable; and no advertised route's closure contains a
-fail-closed flag, with one reviewed exception (`FAIL_CLOSED_ADVERTISED =
-{'/pricing'}`, line 42 — `billing` must fail closed, and a missing marketing
-page beats an unenforced checkout). It then walks the rows the _generated_
-families actually **emit**, which are most of the sitemap and which an earlier
-version of this guard never looked at: the same declared-set check, plus a
-single combined assertion that no emitted row's closure is default-off,
-preview-only (`buildAvailability`) or fail-closed — no exception list on that
-side. A non-vacuity assertion pins the emitted families to exactly
-`EXPECTED_EMITTED_FAMILIES` — `learn-map`, `learn-problems` and
-`learn-memory-language` (declared at line 137, asserted at line 161): the
-tech-skill family is written but emits nothing while `tech` is dark, so
-**turning `tech` on and regenerating will fail this line** — that is deliberate,
-and step 5 of the launch checklist below is where you update it.
+fail-closed flag, except the reviewed paths in `FAIL_CLOSED_ADVERTISED`
+(`/pricing`, `/pro`, and `/enterprise`: `billing` must fail closed, and a missing
+marketing page beats an unenforced checkout). It then walks the rows the _generated_
+families actually **emit**, which are most of the sitemap: the same declared-set
+check, plus a single combined assertion that no emitted row's closure is
+default-off, preview-only (`buildAvailability`) or fail-closed, with no exception
+list on that side. A non-vacuity assertion pins the emitted families to exactly
+`EXPECTED_EMITTED_FAMILIES`, which holds `learn-map` and `learn-memory`. The Tech
+Encyclopedia has no generated family: its entries are edited at runtime, so there
+are no build-time URL rows for them.
 
 ## `/learn/tech` is deliberately not a public crawlable surface
 
@@ -54,12 +52,11 @@ The Tech Encyclopedia ships `defaultOn: false`, `failureMode: 'closed'`, and
 the SPA on a cold request, and the six public `/api/tech-skills` routes
 (catalog, categories, lookup, `GET /api/tech-skills/{id}`, and the résumé
 interview-prep pair `POST /api/tech-skills/skill-prep` and
-`POST /api/tech-skills/skill-prep/evaluate` — all six wrapped in
-`publicFeature`, `internal/domains/learning/techskills/api.go:78-83,95`) stop answering 503 —
-for anyone who already has the URL. It does **not** advertise it: the page still
-emits `noindex,nofollow`, `robots.txt` still carries `Disallow: /learn`
-(line 17) with no `Allow: /learn/tech` beneath it to win that prefix match back,
-and no sitemap or `llms` file lists a `/learn/tech` URL.
+`POST /api/tech-skills/skill-prep/evaluate` — all six wrapped in `publicFeature`
+in `internal/domains/learning/techskills/api.go`) stop answering 503 —
+for anyone who already has the URL. It does **not** advertise it: `robots.txt`
+still carries `Disallow: /learn` with no longer `Allow: /learn/tech` to win that
+prefix match back, and no sitemap or `llms` file lists a `/learn/tech` URL.
 That is the intended state today.
 
 Content Studio editors can prepare the catalog while the preview is off. The
@@ -76,24 +73,16 @@ The day someone wants it public, it is a checklist, not a toggle:
 2. `defaultOn: true` — this is what `isRouteShipped()` actually reads.
 3. `npm run build-feature-flags` and `npm run build-flag-impact`.
 4. `npm run build-seo-assets` — this is the step that changes what a crawler
-   can see, and it moves four of the five generated files. `robots.txt` gains
-   `Allow: /learn/tech`, because `reAllowedPaths()` filters `SEO_ROUTES` and
-   `/learn/tech` stops being filtered out (a prefix match, so it covers the
-   skill pages too). `sitemap.xml`, `llms.txt` and `llms-full.txt` gain the hub
-   plus every `/learn/tech/{skill}` row — 73 of them as the encyclopedia stands
-   today, which is what the flag's detail sheet is counting when it says 74 URLs
-   will not be advertised by the switch alone. `seo-route-shells.json` does not move:
-   the encyclopedia has no prerender shell. Commit what changed, or
+   can see. `robots.txt` gains `Allow: /learn/tech`, because `reAllowedPaths()`
+   filters `SEO_ROUTES` and `/learn/tech` stops being filtered out (a prefix
+   match, so it covers the entry pages too). `sitemap.xml` and the `llms` files
+   gain the hub. They do not gain a row for each entry: the generator emits no
+   build-time URLs for the encyclopedia. Commit what changed, or
    `npm run check-seo-assets` fails next.
-5. **Expect a red test on this step, and update it — it is the guard noticing
-   the launch, not a regression.** `EXPECTED_EMITTED_FAMILIES`
-   (`src/lib/seo/routes.seoFlags.test.ts:137`) is a deliberate tripwire: its
-   non-vacuity assertion (`routes.seoFlags.test.ts:161`) pins the emitted
-   content families to exactly the three that ship today, and a live `tech`
-   flag adds `learn-tech` as a fourth. The failure message spells out both
-   directions — a family appearing is a legitimate launch, a family
-   disappearing almost never is. Add `learn-tech` to that list as part of the
-   launch, then re-run step 4.
+5. Run `npm run check:flag-invariants`. If you also add a generated family for the
+   entries, `EXPECTED_EMITTED_FAMILIES` in `src/lib/seo/routes.seoFlags.test.ts`
+   fails until you add its key. That test is a deliberate tripwire: a family
+   appearing is a legitimate launch, and a family disappearing almost never is.
 6. Redeploy the learn app. Until the new bundle and the new artifacts are live,
    steps 1–5 have changed nothing a crawler can see.
 7. Only then flip the switch in `/admin/flags` — which by that point is the

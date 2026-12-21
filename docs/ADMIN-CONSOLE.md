@@ -78,9 +78,9 @@ as the sidebar groups them (`ADMIN_MODULE_GROUPS` in `src/surfaces/platform/admi
 | Customers  | Accounts, People, Revenue, Billing Catalog, Company Plans, Free Access, Growth   |
 | Insights   | Product Analytics, ML Lab                                                        |
 | Settings   | Site Config, Feature Flags, Templates, Admin Access                              |
-| Platform   | System, Extensions, Database, Audit log, Error reporting, Docs, ERP Platform Ops |
+| Platform   | System, Modules, Database, Audit log, Error reporting, Docs, ERP Platform Ops    |
 
-Revenue, Billing Catalog, Company Plans, Free Access, Growth, System, Extensions, Admin Access, ML Lab, and Docs
+Revenue, Billing Catalog, Company Plans, Free Access, Growth, System, Modules, Admin Access, ML Lab, and Docs
 are platform-owner only. Jobs opens with a Site Config **manage** grant (see
 [Jobs operations](../web/src/surfaces/platform/admin/modules/jobs/README.md)). People rides the
 Users grant and shows ERP accounts only to the owner or an `erp-platform` grant (see
@@ -120,7 +120,7 @@ are in the [console shell README](../web/src/surfaces/platform/admin/README.md).
 | Feature Flags | [flags](../web/src/surfaces/platform/admin/modules/flags/README.md) |
 | Templates | [templates](../web/src/surfaces/platform/admin/modules/templates/README.md) |
 | System | [system](../web/src/surfaces/platform/admin/modules/system/README.md), including the AI spend guards |
-| Extensions | [extensions](../web/src/surfaces/platform/admin/modules/extensions/README.md) |
+| Modules (`/admin/extensions`) | [extensions](../web/src/surfaces/platform/admin/modules/extensions/README.md) |
 | Database | [data](../web/src/surfaces/platform/admin/modules/data/README.md) |
 | Audit log | [audit](../web/src/surfaces/platform/admin/modules/audit/README.md) |
 | Error reporting | [errors](../web/src/surfaces/platform/admin/modules/errors/README.md); the server collector and scrubbing in [clienterror](../backend/internal/domains/admin/clienterror/README.md) |
@@ -226,7 +226,7 @@ grant boundary.
 **titles** and catalog **labels** can differ on purpose (`Accounts` vs `Users`, `Revenue` vs
 `Subscriptions & Revenue`) — update both when the operator-facing name should match. ⌥1–9 and ⌥0
 open the first ten modules the signed-in operator can see, in sidebar order, from any console route
-(`shell/moduleShortcuts.ts`); the Home cards show the same positional keys.
+(`src/surfaces/platform/admin/shell/moduleShortcuts.ts`); the Home cards show the same positional keys.
 
 ## How it is wired
 
@@ -251,7 +251,7 @@ Two rules keep the port isolated:
 
 `eslint.config.js` enforces both halves: `no-restricted-imports` covers static specifiers in every
 spelling (aliased and deep-relative), and an `import/no-restricted-paths` zone covers `import()` —
-with `pages/AdminEntryRoute.tsx` exempted from that zone alone, so the single lazy edge stays single.
+with `src/shell/routing/pages/AdminEntryRoute.tsx` exempted from that zone alone, so the single lazy edge stays single.
 
 Admin-only API clients live in their own shared leaves — `packages/shared/src/api/adminUsersApi.ts`,
 `packages/shared/src/billing/adminApi.ts` and `packages/shared/src/feedback/adminFeedbackApi.ts` —
@@ -267,15 +267,15 @@ Both are guarded now; both are easy to reintroduce.
    shared module in the _Content Studio_ chunk — after which the barrel chunk statically imported
    the console, and the whole Editor.js stack (~124 KiB gzip) landed on the learner's first load.
    Fixed by a focused subpath plus a `shared-boot` chunk pin in `vite.config.ts`. The gates are
-   `npm run check-boot-imports` and `npm run check:bundle-budget`; verify with `npx vite build` and
-   confirm no `ContentWorkbench-*` in `dist/index.html`.
+   `npm --prefix web run check-boot-imports` and `npm --prefix web run check:bundle-budget`; verify
+   with `npx vite build` in `web/` and confirm no `ContentWorkbench-*` in `dist/index.html`.
 2. **Shared class names.** The standalone SPA styled `.canvas-console` and `.studio-rack__channel`;
    the learner app owns both (`src/index.css`), and the console's stylesheet stays loaded after the
    operator navigates back — so a shared name silently restyles learner surfaces for the rest of the
    session. Console selectors are now `admin-`-prefixed or scoped to `.admin-console-bar`.
 
-`/admin` is disallowed in `robots.txt` (generated — run `npm run build-seo-assets` after touching
-`src/lib/seo/routes.ts`, and `npm run check:generated` catches a stale one) and excluded from the
+`/admin` is disallowed in `robots.txt` (generated — run `npm --prefix web run build-seo-assets` after
+touching `src/lib/seo/routes.ts`, and `npm --prefix web run check:generated` catches a stale one) and excluded from the
 service worker's navigation fallback, so it is neither indexed nor served from the offline shell.
 The learner's global search and feedback hosts unmount on `/admin` so their ⌘K binding cannot fight
 the console's command palette.

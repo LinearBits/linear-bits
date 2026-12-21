@@ -38,14 +38,14 @@ interactive incident triage drills). Pro learners sync state through `/api/learn
 (`tech_prep_profiles`, `tech_prep_skill_state`, `tech_prep_quiz_attempts`). Interview questions
 offer temporary local practice notes and collapsed answer guidance; changing topics clears those
 notes.
-The authored catalog in `src/content/techSkills/` includes one production scenario
-per topic in `interview/`, existing fundamentals, and an experience question grounded
-in the learner's actual work. Keep these focused on explanation, trade-offs, and
-failure modes rather than turning entries into full courses.
+The entries are authored in the sibling
+[linear-encyclopedia](https://github.com/LinearBits/linear-encyclopedia) repository and reach Learn as
+`@linearbits/encyclopedia` (`web/src/content/techSkills.data.ts`). Keep them focused on explanation, trade-offs,
+and failure modes rather than turning entries into full courses.
 An entry lists the course lessons the package's `LESSON_LINKS` table names, titled
 by the live catalog, and each of those lessons shows the entries as chips in its
 guide; the chips load the table and the entry names after the lesson paints.
-`npm run export-tech-skills` updates the backend bootstrap catalog. Existing database
+`npm --prefix web run export-tech-skills` updates the backend bootstrap catalog. Existing database
 catalogs require a canonical migration that preserves editor-authored content;
 changing the bootstrap alone does not update them. The same API catalog supplies
 résumé explanations and skill interview preparation, so question order matters:
@@ -53,11 +53,15 @@ the first question supplies the preparation flow's concept prompt and guidance.
 
 ## Memory room vs Memory rooms
 
-`learn/memory-room` is one problem's plate: decoder, study rail, Spatial dialog (`MemoryRoomDialog`), and the catalog of entitled rooms (`problemMemoryRooms`). `learn/memory-rooms` is the house — foyer, walk, and workspace over many doors. The house imports `@/shell/learn/memory-room/house` (plate alignment, scene explorer, study hooks, payload, and comparable solutions) and does not import the `decoder/` or `study/` barrels. `house` re-exports `memoryRoomPlateAlignment` from `decoder/plateClaim` as part of that façade. Problem-plate `.w800.webp` URLs are rewritten in `lib/memory/memoryRoomPlate` so Learn serves the derivative instead of a missing CDN file. The City Decoder quiz is registered from routing so this slice never imports `learn/memory-language`. `learn/problems` is company-tag chrome only.
+`memory-room/` here is one problem's room: the plate, its preview and dialog shell (`MemoryRoomDialogShell`), and the
+catalog of rooms the viewer may open (`problemMemoryRooms`). `memory-rooms/` holds the house's index and walk order. The
+house screens and the memory course are in the sibling [linear-memory-language](https://github.com/LinearBits/linear-memory-language) repository, which
+mounts into Learn at build time. Problem-plate `.w800.webp` URLs are rewritten in `web/src/lib/memory/memoryRoomPlate.ts`,
+so Learn serves the smaller image instead of a missing CDN file.
 
 ## Pager scope
 
-Every "next problem" control resolves through `studio/chrome/pagerItems.ts` (`pagerItemsForItem`): the studio pager, ←/→, the sidebar list, the replay dialog, and the memory-room dialog. A running plan's steps come first; then the list the learner opened from, held in one session slot (`studio/browser/galleryPagerSession.ts`, `source: 'library' | 'practice'`); then browse, course, and category order. Practice surfaces open problems through `plans/practicePagerScope.ts` so a plan never pages into the catalog, and the Library only replaces a Practice set when a row is opened. During a run those controls call `stepPlanRunTo` (`plans/planState/planRunSignal.ts`) so the runner moves instead of a problem opening beside it. The Memory House walks the same Practice set while the open room belongs to it.
+`plans/` paths in this section are relative to this folder. Every "next problem" control resolves through `web/src/store/study/pagerItems.ts` (`pagerItemsForItem`): the studio pager, ←/→, the sidebar list, the replay dialog, and the memory-room dialog. A running plan's steps come first; then the list the learner opened from, held in one session slot (`web/src/store/study/galleryPagerSession.ts`, `source: 'library' | 'practice'`); then browse, course, and category order. Practice surfaces open problems through `plans/practicePagerScope.ts` so a plan never pages into the catalog, and the Library only replaces a Practice set when a row is opened. During a run those controls call `stepPlanRunTo` (`web/src/store/study/planRunSignal.ts`) so the runner moves instead of a problem opening beside it. The Memory House walks the same Practice set while the open room belongs to it.
 
 ## Depending on another feature
 
@@ -68,10 +72,9 @@ here reached before is a deliberate manifest edit — the moment to ask whether 
 shared thing belongs in a lower layer instead.
 
 Depth is not what is enforced. An `index.ts` barrel is the right public face for
-a feature with one, but 43 of the 60 slices have none, and the `@/shell/canvas`
-barrel once pulled Yjs and xyflow onto the Library route — so importing a
-specific module out of another feature is the bundle-safe default here, not a
-smell. `SHELL_BARREL_ONLY_ZONES` names the few features whose barrel is worth
+a feature with one, but many slices have none, and a barrel can pull a large
+library onto a route that does not need it. Importing a specific module out of
+another feature is the bundle-safe default here, not a smell. `SHELL_BARREL_ONLY_ZONES` names the few features whose barrel is worth
 defending.
 
 ## Registering a new Learn surface

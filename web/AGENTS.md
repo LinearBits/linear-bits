@@ -4,14 +4,16 @@ Follow the root [AGENTS.md](../AGENTS.md) and [docs/ARCHITECTURE.md](../docs/ARC
 
 ## Task → doc / skill / command
 
+A skill marked *local* is ignored by Git, so a fresh clone does not have it. Use it when `../.agents/skills/<name>/SKILL.md` exists.
+
 | Task | Load / read first | Focused check |
 | --- | --- | --- |
 | New learner page or URL-backed overlay | [docs/EXTENDING.md](../docs/EXTENDING.md), `src/lib/navigation/README.md` | `npm --prefix web run check:route-manifest` |
 | API calls, TanStack Query hooks, account state | `src/platform/api/query/README.md`, `src/platform/api/queries/__templates/README.md` | `npm --prefix web run check:boundaries` |
-| Design tokens, typography, CSS, primitives | `../packages/design/src/`, `vercel-composition-patterns` skill | `npm --prefix web run check:design` |
-| React components & performance | `vercel-react-best-practices` skill | `npm --prefix web run typecheck` |
-| Unit / component tests | `vitest` skill | `npm exec --workspace web -- vitest run <file>` |
-| Articles Studio / Memory Rooms | `content/articles/AGENTS.md`, `memory-room-authoring` skill | `npm --prefix web run articles:check` |
+| Design tokens, typography, CSS, primitives | `DESIGN.md`, `../packages/design/README.md`, `vercel-composition-patterns` skill (local) | `npm --prefix web run check:design` |
+| React components & performance | `../docs/ARCHITECTURE.md#frontend-boundaries`, `vercel-react-best-practices` skill (local) | `npm --prefix web run typecheck` |
+| Unit / component tests | `../docs/TESTING.md#1-focused-iteration`, `vitest` skill (local) | `npm exec --workspace web -- vitest run <file>` |
+| Articles Studio / Memory Rooms | `content/articles/AGENTS.md`, `../docs/EXTENDING.md#drop-in-3d-memory-rooms` | `npm --prefix web run articles:check` |
 | Telemetry / PostHog events | `../.agents/skills/telemetry-standards/SKILL.md` | `npm exec --workspace web -- vitest run src/lib/analytics/` |
 | Sibling suite mount (`@erp`, `@jobs`, `@memory`) | `scripts/lib/siblingSuites.mjs`, `src/surfaces/README.md` | `node --test web/scripts/lib/siblingSuites.test.mjs` |
 

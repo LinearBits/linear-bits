@@ -4,17 +4,19 @@ Follow the root [AGENTS.md](../AGENTS.md) and [docs/ARCHITECTURE.md](../docs/ARC
 
 ## Task → doc / skill / command
 
+A skill marked *local* is ignored by Git, so a fresh clone does not have it. Use it when `../.agents/skills/<name>/SKILL.md` exists.
+
 | Task | Load / read first | Focused check |
 | --- | --- | --- |
-| Go style, errors, naming | `../.agents/skills/golang-code-style/SKILL.md` | `GOWORK=off go -C backend vet ./...` |
-| Goroutines, channels, locks | `../.agents/skills/golang-concurrency/SKILL.md` | `GOWORK=off go -C backend test -race <pkg>` |
-| Go unit & integration tests | `../.agents/skills/golang-testing/SKILL.md` | `GOWORK=off go -C backend test <pkg> -count=1` |
+| Go style, errors, naming | `.golangci.yml`, `golang-code-style` skill (local) | `GOWORK=off go -C backend vet ./...` |
+| Goroutines, channels, locks | `shared/safe/`, `internal/app/worker.go`, `golang-concurrency` skill (local) | `GOWORK=off go -C backend test -race <pkg>` |
+| Go unit & integration tests | `../docs/TESTING.md`, `golang-testing` skill (local) | `GOWORK=off go -C backend test <pkg> -count=1` |
 | Routes, auth, staff & entitlement guards | `shared/httproute/README.md` | `GOWORK=off go -C backend test ./internal/app -run 'TestRoute'` |
-| Migrations, seeds, sqlc, ownership | `../docs/DATABASE.md`, `db/OWNERSHIP.md`, `../.agents/skills/supabase-postgres-best-practices/SKILL.md` | `make backend-sqlc-diff && bash scripts/check-migrations.sh` |
-| Dynamic SQL / raw fragments | `../.agents/skills/safe-sql-execution/SKILL.md`, `shared/pgkit/` | `GOWORK=off go -C backend test ./shared/pgkit` |
+| Migrations, seeds, sqlc, ownership | `../docs/DATABASE.md`, `db/OWNERSHIP.md`, `supabase-postgres-best-practices` skill (local) | `make backend-sqlc-diff && bash scripts/check-migrations.sh` |
+| Dynamic SQL / raw fragments | `../.agents/skills/safe-sql-execution/SKILL.md`, `shared/pgkit/` | `GOWORK=off go -C backend/shared test ./pgkit` |
 | Generated TS wire types | `cmd/gen-api-types/` | `GOWORK=off go -C backend run ./cmd/gen-api-types --check` |
 | Cross-repo seams (`erpcontract`, `jobcontract`) | `shared/erpcontract/`, `shared/jobcontract/`, `internal/domains/enterprise/erpbridge/README.md` | `make erp-arch jobs-arch` |
-| Security review | `../.agents/skills/security-audit/SKILL.md` | `golangci-lint run` (via `backend/.golangci.yml`) |
+| Security review | `../docs/ARCHITECTURE.md#security-boundary`, `../SECURITY.md`, `security-audit` skill (local) | `make backend-lint` (rules in `backend/.golangci.yml`) |
 
 ## Non-deducible traps
 

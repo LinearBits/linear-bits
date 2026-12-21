@@ -1,34 +1,51 @@
 # Documentation
 
-This directory has one canonical document per engineering concern.
+These guides explain how LinearBits is built, changed, deployed and operated. Each engineering
+concern has one canonical document, so a fact lives in one place and other pages link to it. For a
+first look at the project, start with the [README](../README.md).
 
-| Concern | Canonical document |
+## Reading paths
+
+| Goal | Read in this order |
 | --- | --- |
-| System ownership and boundaries | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Application modules and source entry points | [MODULES.md](MODULES.md) |
-| Local setup and development | [DEVELOPMENT.md](DEVELOPMENT.md) |
-| Contributor extension guide | [EXTENDING.md](EXTENDING.md) |
-| Test selection and evidence | [TESTING.md](TESTING.md) |
-| Production artifacts | [BUILD.md](BUILD.md) |
-| Migrations, seeds, and data safety | [DATABASE.md](DATABASE.md) |
-| Self-hosted production and Railway | [DEPLOYMENT.md](DEPLOYMENT.md) |
-| Customer-ready release proof | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) |
+| Make a first code change | [Development](DEVELOPMENT.md) → [Module map](MODULES.md) → [Testing](TESTING.md) → [Contributing](../CONTRIBUTING.md) |
+| Understand the system | [Architecture](ARCHITECTURE.md) → [Module map](MODULES.md) → [Database](DATABASE.md) → [API guide](../backend/README.md) |
+| Build an extension, panel, page or course | [Extending](EXTENDING.md) → [SDK reference](../packages/sdk/README.md) → [Feature flags](FEATURE-FLAGS.md) |
+| Host your own copy | [Deployment](DEPLOYMENT.md#self-hosted-production) → [Database](DATABASE.md) → [Code runner](code-run.md) → [Admin console](ADMIN-CONSOLE.md) |
+| Run a till in one shop | [Install the till in one shop](SHOP-INSTALL.md) |
+| Ship a release | [Release checklist](RELEASE_CHECKLIST.md) → [Deployment](DEPLOYMENT.md) → [Database restore](RUNBOOK-DB-RESTORE.md) |
+
+## Canonical documents
+
+| Concern | Document | What it covers |
+| --- | --- | --- |
+| System ownership and boundaries | [ARCHITECTURE.md](ARCHITECTURE.md) | Repositories, layers, table ownership, MCP and Jobs |
+| Application modules and source entry points | [MODULES.md](MODULES.md) | Where each product area lives in the code |
+| Local setup and development | [DEVELOPMENT.md](DEVELOPMENT.md) | Run modes, ports, prerequisites, environment files, troubleshooting |
+| Contributor extension guide | [EXTENDING.md](EXTENDING.md) | Modules, pages, panels, API modules, migrations and packs |
+| Test selection and evidence | [TESTING.md](TESTING.md) | Which check proves which change, from one file to a release |
+| Production artifacts | [BUILD.md](BUILD.md) | Web and API builds, generated inputs, build profiles, extensions |
+| Migrations, seeds, and data safety | [DATABASE.md](DATABASE.md) | Schemas, tenancy, roles, migrations, seeds and cutover |
+| Self-hosted production and Railway | [DEPLOYMENT.md](DEPLOYMENT.md) | Self-hosting, required settings, the reference deployment |
+| Customer-ready release proof | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Source releases and hosted releases |
 
 ## Operational addenda
 
 These documents cover a bounded subsystem and do not duplicate the canonical lifecycle:
 
-- [Admin console](ADMIN-CONSOLE.md)
-- [Feature flags](FEATURE-FLAGS.md)
-- [Billing engine](BILLING-ENGINE.md)
-- [Brand assets](brand/README.md)
-- [Code runner](code-run.md)
-- [Content QA](RUNBOOK-CONTENT-QA.md)
-- [Database restore](RUNBOOK-DB-RESTORE.md)
-- [Install the till in one shop](SHOP-INSTALL.md)
-- [Secrets encryption key rotation](SECRETS_ENCRYPTION_KEY_ROTATION.md)
-- [PostHog operations](POSTHOG-OPERATIONS.md)
-- [Credential contracts](../packages/credentials-contracts/README.md)
+| Document | Use it to |
+| --- | --- |
+| [Admin console](ADMIN-CONSOLE.md) | Grant access and find the module that controls a setting |
+| [Feature flags](FEATURE-FLAGS.md) | Add a release flag or turn a product area off |
+| [Billing engine](BILLING-ENGINE.md) | Change plans, prices, entitlements and promotions |
+| [Code runner](code-run.md) | Configure the sandbox and understand how runs and submissions are judged |
+| [Content QA](RUNBOOK-CONTENT-QA.md) | Read the prerequisite and misconception panels |
+| [Database restore](RUNBOOK-DB-RESTORE.md) | Recover the production database and run the restore drill |
+| [Secrets encryption key rotation](SECRETS_ENCRYPTION_KEY_ROTATION.md) | Replace the key that protects stored credentials |
+| [Install the till in one shop](SHOP-INSTALL.md) | Set up the ERP till on one computer |
+| [PostHog operations](POSTHOG-OPERATIONS.md) | Configure analytics, experiments and saved views |
+| [Brand assets](brand/README.md) | Use the logo files |
+| [Credential contracts](../packages/credentials-contracts/README.md) | Work on the optional on-chain credential contract |
 
 Maintainer launch and growth playbooks (`MONETIZATION_PLAYBOOK.md`, `ONBOARDING.md`, `ACQUISITION.md`, and `LAUNCH_STATE.md`), Railway IaC, and deploy tooling live in the sibling private ops repository (`../linear-private`).
 
@@ -37,8 +54,7 @@ See the [solution method guide](../web/docs/problem-catalog/METHOD_GUIDES.md) fo
 
 ## Feature READMEs
 
-Feature behaviour is documented beside the code it describes. The local notes in `packages/design/src/`, `web/src/store/README.md`, and
-`web/src/surfaces/learning/learn/README.md` are authoritative for those folders.
+Feature behavior is documented beside the code it describes, and that README is authoritative for its folder.
 
 - Learn: [Articles Studio](../web/src/surfaces/learning/article-studio/README.md),
   [3D Rooms Studio and Animation Hub](../web/src/surfaces/learning/rooms-studio/README.md),
@@ -49,6 +65,9 @@ Feature behaviour is documented beside the code it describes. The local notes in
   [problem plugins](../web/src/plugins/README.md),
   [company interview evidence](../web/scripts/data/company-interviews/README.md), and
   [the recording overlay](../packages/recording-tools/README.md#in-learn).
+- Design and state: [design system](../packages/design/README.md) and
+  [client stores](../web/src/store/README.md).
+- Learn structure: [how the Learn folders are organized](../web/src/surfaces/learning/learn/README.md).
 - Web shell: [chrome, scrolling and the extension host](../web/src/shell/README.md),
   [navigation and URL-backed overlays](../web/src/lib/navigation/README.md), and
   [product surfaces](../web/src/surfaces/README.md).
@@ -61,8 +80,13 @@ Feature behaviour is documented beside the code it describes. The local notes in
   [identity and account lifecycle](../backend/internal/domains/identity/README.md),
   [people](../backend/internal/domains/identity/people/README.md),
   [enterprise continuity](../backend/internal/domains/enterprise/README.md),
-  [ERP bridge](../backend/internal/domains/enterprise/erpbridge/README.md), and
+  [ERP bridge](../backend/internal/domains/enterprise/erpbridge/README.md),
+  [transactional mail](../backend/shared/mail/README.md), and
   [route declarations](../backend/shared/httproute/README.md).
+- Services and tools: [Python workspace](../ml/README.md),
+  [Piston sandbox](../linear-services/piston/README.md),
+  [assets Worker](../linear-services/workers/assets-cdn/README.md) and
+  [repository scripts](../scripts/README.md).
 - Subsystems: each admin console module's README is listed in
   [the admin console](ADMIN-CONSOLE.md#module-documentation), and each feature's flag policy in
   [feature flags](FEATURE-FLAGS.md#feature-policies).

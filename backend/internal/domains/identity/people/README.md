@@ -11,7 +11,7 @@ Jobs and the ERP is in [the ERP bridge README](../../enterprise/erpbridge/README
   employee and customer records their account there is linked to (`erp.Runtime.WorkspacePresenceForEmail`,
   one batched read for the records). A product that is off reports `null`; ERP is left out of an
   impersonated or suspended session. Learn shows it on the profile's Account tab
-  (`shell/profile/YourWorkspacesSection.tsx`).
+  (`web/src/surfaces/account/profile/YourWorkspacesSection.tsx`).
 - The staff People directory (`GET /api/admin/people?q=&cursor=`, `GET /api/admin/people/{profileId}`,
   console module **People** under Customers) is a `httproute.Staff` route that needs the Users grant.
   A page of profiles is joined in one read each to Jobs memberships and to ERP accounts

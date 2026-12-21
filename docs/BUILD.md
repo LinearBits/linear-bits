@@ -63,13 +63,13 @@ and `npm --prefix ../linear-browser-extension/services/ai-apply-worker run test:
 local synthetic API and HTTPS employer fixtures (requires `openssl`). The browser test verifies
 confirmed submission, one claim per tick, CAPTCHA handoff, and a pause that survives restart;
 it does not submit to real employers.
-The browser TypeScript pass uses the same 8 GiB Node heap as `npm run typecheck`; the default
+The browser TypeScript pass uses the same 8 GiB Node heap as `npm --prefix web run typecheck`; the default
 4 GiB heap can spend over a minute in garbage collection before failing on this project.
 Local Learn and animation typechecks reuse separate ignored TypeScript build-info files after the
 first pass; a clean install runs the full check.
 
 Scribble (doodle) explainer specs contain verbatim reference solutions, so they never enter a
-runtime bundle. `npm run export-scribble-specs` (in `web`) exports them to
+runtime bundle. `npm --prefix web run export-scribble-specs` exports them to
 `backend/internal/domains/learning/content/scribble_specs.json`, and `GET /api/content/problems/{id}/doodles` serves
 one only to viewers the problem's solution gate admits; the browser ships just the generated id list
 (`src/content/_generated/scribbleSpecIds.ts`). `check-scribble-specs` fails when either drifts.
@@ -100,7 +100,7 @@ make build-all
 make typecheck-all
 ```
 
-The build covers `web` (`src/shell/`, `src/surfaces/`, `src/modules/`) plus `@linear-anim/*`. The typecheck covers `web`, the in-tree `packages/*` libraries/SDKs, and the three animation packages. Games, the company site, Admin, the résumé parser, and the other integrated surfaces build inside `web/` (`web/src/surfaces/` and `web/src/modules/`), Linear Jobs comes from `../linear-job`, and Enterprise/ERP modules come from `../linear-erp`.
+The build covers `web` (`src/shell/`, `src/surfaces/`, `src/modules/`) plus `@linear-anim/*`. The typecheck covers `web`, the in-tree `packages/*` libraries/SDKs, and the two animation packages (`anim-runtime` and `anim-animations`). Games, the company site, Admin, the résumé parser, and the other integrated surfaces build inside `web/` (`web/src/surfaces/` and `web/src/modules/`), Linear Jobs comes from `../linear-job`, and Enterprise/ERP modules come from `../linear-erp`.
 
 ## Required build context
 

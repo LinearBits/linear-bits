@@ -5,7 +5,7 @@ progress and content, entitlements and billing state, Jobs applications and rés
 collaborative work, platform operations, and the embedded Linear ERP. One database, one
 migration tree (`backend/db/migrations/`), one ledger (`public.schema_migrations`), one engine
 (`backend/shared/migrate`), applied by the Pad API at boot, by `scripts/migrate-db.sh`, and by
-`../linear-erp/backend/cmd/migrate`.
+`backend/cmd/migrate`. The ERP's own `../linear-erp/backend/cmd/migrate` drives the same engine.
 
 ## Unified schema
 
@@ -287,14 +287,15 @@ foreign-key checks off and proves integrity afterwards; the same `PLATFORM_ADMIN
    stopping writers. Take `pg_dump -Fc --no-owner --no-privileges`, record its hash, and
    validate its archive list. Preserve an encrypted copy off the database volume under a
    distinct cutover prefix before changing the regular backup URL; retain its byte count,
-   ciphertext hash and verified object metadata without changing the weekly schedule or retention.
+   ciphertext hash and verified object metadata without changing the backup job's retention.
 3. **Restore the snapshot into the new database.** `pg_restore --no-owner --no-privileges
    --exit-on-error -d <new>`; the new database now holds the legacy schema and its ledger.
 4. **Move the restored schemas aside.** `psql "$NEW" -v ON_ERROR_STOP=1 -f
    scripts/db-cutover/prepare_legacy_schemas.sql` renames every schema to `legacy_<name>`,
    recreates `public`, and moves the extensions back. The engine now sees a fresh database.
 5. **Apply the unified tree, migrations only.** `cd backend && DATABASE_URL="$NEW"
-   MIGRATIONS_DIR=db/migrations go run github.com/LinearBits/linear-erp/cmd/migrate` (in production this honours
+   MIGRATIONS_DIR=db/migrations GOWORK=off go run -tags erp_embedded ./cmd/migrate`, with `OWNER_DATABASE_URL` and
+   `DATABASE_CONNECTION` unset because either can override `DATABASE_URL` (in production this honours
    `MIGRATIONS_APPROVED_THROUGH`; set it to the latest migration first). Do not run
    `scripts/migrate-db.sh` yet: the seeds come after the copy, so that educator and operator
    edits in the legacy rows win over seeded defaults.
@@ -431,7 +432,7 @@ PLATFORM_ADMIN_EMAIL=admin@linearbits.com SEED_CONTENT=1 ./scripts/migrate-db.sh
 The script:
 
 1. checks migration naming, numbering, and retired versions (`scripts/check-migrations.sh --migrations-only`);
-2. applies pending migrations of `backend/db/migrations/` with the Go engine (`go run github.com/LinearBits/linear-erp/cmd/migrate` in `backend`, so it needs Go): under the migration advisory lock, refusing a ledger another tree wrote, checking and recording checksums, then reconciling the ERP suite layout. `OWNER_DATABASE_URL`, when set, is the role that migrates (else `DATABASE_CONNECTION` picks `DATABASE_PUBLIC_URL` or `DATABASE_URL_PRODUCTION`); the script refuses to start when that is a different database (host, port or name) from `DATABASE_URL`, which the seeds use;
+2. applies pending migrations of `backend/db/migrations/` with the Go engine (`go run ./cmd/migrate` in `backend`, with `-tags erp_embedded` when `../linear-erp` is checked out, so it needs Go): under the migration advisory lock, refusing a ledger another tree wrote, checking and recording checksums, then reconciling the ERP suite layout. `OWNER_DATABASE_URL`, when set, is the role that migrates (else `DATABASE_CONNECTION` picks `DATABASE_PUBLIC_URL` or `DATABASE_URL_PRODUCTION`); the script refuses to start when that is a different database (host, port or name) from `DATABASE_URL`, which the seeds use;
 3. applies idempotent achievement and JobTrace seeds from `backend/db/seeds/`;
 4. applies content, enrichment, and Memory Room seeds from `backend/db/seeds/` when `SEED_CONTENT=1`.
 

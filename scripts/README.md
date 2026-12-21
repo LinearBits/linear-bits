@@ -16,6 +16,7 @@ Operational, database, QA, asset, release, and workspace automation for `linear-
 | [`qa/`](qa/) | Local QA, Learn Doctor, functional audit, Go test audit, test lane audit, secret-leak guard, and API supervisor |
 | [`release/`](release/) | Release preflight, backend readiness, runner key generation, sibling course preparation, content gates, and runtime mirror sync |
 | [`scaffold/`](scaffold/) | Code generators (`new-migration.mjs`, `new-backend-module.mjs`) |
+| [`self-host/`](self-host/) | Self-host helper (`self-host.sh`) and the image-based Compose file |
 | [`workspace/`](workspace/) | Multi-repo workspace manifest (`manifest.json`), sync (`sync-workspace.mjs`), and verification (`verify-workspace.mjs`) |
 
 ## Stable Root Entrypoints

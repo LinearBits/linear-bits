@@ -49,6 +49,74 @@ names; the host's stylesheet draws them.
 `course-preview-server`, `course-review-content`, `course-review-site`, `course-study-compiler`, and
 `course-study-formatters` expose the lower-level course tooling that the entries above use.
 
+## Module example
+
+A platform module is one folder that default-exports `defineModule(...)`:
+
+```ts
+// web/src/modules/learning/reading-log/module.ts
+import { NotebookPen } from 'lucide-react';
+import { defineModule } from '@linearbits/sdk';
+
+export default defineModule({
+  id: 'reading-log',
+  suite: 'kernel',
+  title: 'Reading log',
+  description: 'Keep a list of the papers you read.',
+  icon: NotebookPen,
+  category: 'Learning',
+  order: 500,
+  scope: 'both',
+  backendModules: [],
+  featureFlag: 'ext_reading_log_enabled',
+  featureFlags: [
+    {
+      key: 'ext_reading_log_enabled',
+      label: 'Reading log',
+      description: 'Show the Reading log module.',
+      defaultOn: true,
+      group: 'external',
+    },
+  ],
+  pages: [
+    {
+      path: '',
+      title: 'Reading log',
+      icon: NotebookPen,
+      load: () => import('./HomePage'),
+    },
+  ],
+});
+```
+
+Its page reads and saves through the host, and never imports from the app:
+
+```tsx
+// web/src/modules/learning/reading-log/HomePage.tsx
+import { useState } from 'react';
+import { usePlatformHost } from '@linearbits/sdk';
+import { Button } from '@linearbits/sdk/ui';
+
+export default function HomePage() {
+  const { state } = usePlatformHost();
+  const [count, setCount] = useState(() => state.getLocal<number>('count', 0));
+
+  const addPaper = () => {
+    state.setLocal('count', count + 1); // kept in this browser, for this account
+    setCount(count + 1);
+  };
+
+  return <Button onClick={addPaper}>Papers read: {count}</Button>;
+}
+```
+
+The host serves the page at `/ext/reading-log`, or at `/erp/reading-log` inside an ERP workspace. The folder name must match `id`, and the parent folder must
+match `category` in lower case.
+
+`defineModule` throws an error that lists every problem when a definition is invalid. To generate the folder,
+run `npm --prefix web run new-extension -- reading-log "Reading log" --category Learning`. In-tree modules are covered in
+[Extending LinearBits](../../docs/EXTENDING.md#in-tree-platform-modules).
+
 ## Minimal pack example
 
 ```ts
@@ -76,6 +144,19 @@ export default definePluginPack({
 
 Packs carry `problems`, `variants`, and `languages`. Pages, panels, hooks, and other platform UI are
 declared with `defineModule`.
+
+## Commands
+
+From the repository root:
+
+```bash
+npm run typecheck:sdk
+npm run test:sdk
+npm run check:linearbits-sdk-api
+npm run build -w @linearbits/sdk
+```
+
+The SDK is an npm workspace and is not published to npm.
 
 ## API compatibility lock
 

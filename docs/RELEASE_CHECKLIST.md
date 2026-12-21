@@ -108,8 +108,7 @@ past `MIGRATIONS_APPROVED_THROUGH`.
       the backend refuses to migrate such a database in place.
 - [ ] `make launch-state` is green, and the maintainer launch-state register is updated for every row it probed.
       A `skip` is recorded in the handoff, not read as a pass.
-- [ ] Integrate the change on `development` and push the reviewed release commit
-      to `main`. Use a clean checkout at that commit for the production upload.
+- [ ] The reviewed change is merged to `main` through a pull request. Use a clean checkout at that commit for the production upload.
 - [ ] If Learn animation packages are in the cohort, `packages/anim-*` are
       committed here. `make app-stage-check` confirms the in-repo package
       manifests and lockfile source.
@@ -147,7 +146,7 @@ past `MIGRATIONS_APPROVED_THROUGH`.
 
 ## Local release QA
 
-Run integration QA on `development` before promotion to `main`. Use the
+Run integration QA on the topic branch before it merges to `main`. Use the
 [isolated local audit](DEVELOPMENT.md#isolated-completion-audit) for provider
 contracts and entitlement flows. Railway hosts the single `production`
 environment.
@@ -187,7 +186,7 @@ signup can return 403 before the Free entitlement check, and mail may be sent.
 ## Production
 
 - [ ] Deploy the promoted `main` commit (`make ship-prod`), and for a full-stack release
-      use `make railway-deploy` (`../linear-private/linear-bits/scripts/ship.sh --all --env production`).
+      use `make railway-deploy` (`../linear-private/linear-bits/scripts/ship.sh --only app,ml,worker --archive --env production`).
       The production server refuses a push-built image using its baked release source,
       even if a Railway start command removes the Git branch environment variable.
 - [ ] If the backend failed to start with `pending migrations are not
@@ -234,6 +233,6 @@ Record the production `/readyz` release SHAs, commands run, exact pass/skip coun
 ## After
 
 - [ ] Watch Sentry and `/api/client-errors` for new signatures.
-- [ ] Rollback plan is a known-good SHA you can `../linear-private/linear-bits/scripts/ship.sh app
-      --no-check` from, plus [RUNBOOK-DB-RESTORE.md](RUNBOOK-DB-RESTORE.md) if
+- [ ] Rollback plan is a known-good SHA you can redeploy as described in
+      [Rollback](DEPLOYMENT.md#rollback), plus [RUNBOOK-DB-RESTORE.md](RUNBOOK-DB-RESTORE.md) if
       schema moved.

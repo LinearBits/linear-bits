@@ -18,6 +18,7 @@ Build generators, architecture gates, smoke harnesses, production server modules
 | [`rooms-studio/`](rooms-studio/) | 3D Rooms Studio authoring and validation scripts |
 | [`scaffold/`](scaffold/) | Scaffolds (`new-problem`, `new-panel`, `new-addon`, `new-article`, `new-extension`, `new-effect`) |
 | [`smoke/`](smoke/) | Browser, staging, console-error, layout, and route smoke checks |
+| [`static-server/`](static-server/) | Pinned `serve` package that the production image installs |
 
 ## Root Entrypoints
 
@@ -25,5 +26,5 @@ Root files under `web/scripts/` are referenced directly by `web/package.json`, `
 
 - **Production server & judge:** `productionServer.mjs`, `judgeServer.mjs`, `pistonJudgeCertification.mjs`, `hocuspocus-server.mjs`, `serve.static.json`
 - **Runner compatibility proof:** `check-production-runner-compatibility.mts`, `runnerCompatibilityAttestation.mts`, `runnerCompatibilityCorpus.mts`, `runnerCompatibilityIncremental.mts`, `runnerCompatibilityLessons.mts`, `runnerVariantSupportGeneration.mts`, `runner-case-validation.mts`
-- **Vite dev/build plugins:** `viteArticleCoverUpload.mts`, `viteCatalogProxy.mts`, `viteCodeRunnerProxy.mts`, `viteErpSuites.mts`, `viteFsDeny.mts`, `viteLocalCodeRunner.mts`, `viteSoftwareLicenses.mts`
+- **Vite dev/build plugins:** `viteArticleCoverUpload.mts`, `viteCatalogProxy.mts`, `viteCodeRunnerProxy.mts`, `viteErpSuites.mts`, `viteFsDeny.mts`, `viteLocalCodeRunner.mts`, `vitePaidIncidents.mts`, `viteSoftwareLicenses.mts`
 - **Case generation & helpers:** `hidden-case-generation.ts`, `private-case-families.ts`, `extract-error-maps.mjs`, `precompress-dist.mjs`, `sync-capture-extension.mjs`, `pwaNavigation.mts`, `productionPublicAssets.mts`, `webDeployment.mts`

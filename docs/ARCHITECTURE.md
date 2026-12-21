@@ -22,12 +22,15 @@ Browser
 | Repository               | Responsibility                                                                                                                                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `linear-bits`            | Unified core platform (`backend/` modular Go API & canonical `backend/db/`, `web/` shell/surfaces/modules, `ml/services/gateway/` unified ML API, `linear-services/`, workspace `packages/*`, `extensions/*`, build & verification scripts) |
-| `linear-courses`         | Open-source curriculum monorepo (`https://github.com/LinearBits/linear-courses`, `courses/{algorithms,data-structures,design,go,java,math,python}`) built on `@linearbits/sdk` |
+| `linear-courses`         | Curriculum monorepo (`https://github.com/LinearBits/linear-courses`, `courses/{algorithms,data-structures,design,go,java,math,python}`) built on `@linearbits/sdk` |
 | `linear-encyclopedia`    | Tech Encyclopedia sibling repository (`https://github.com/LinearBits/linear-encyclopedia`, `@linearbits/encyclopedia`) |
 | `linear-mobile`      | Unified native iOS and Android Expo client (`../linear-mobile/`, Learn + ERP), co-located inside `linearbits/` with its own lockfile |
 | `linear-erp`             | Enterprise/ERP sibling repository (`github.com/LinearBits/linear-erp` Go module injected via `-tags erp_embedded` (`!no_erp`), `@erp/*` & `@erp-platform/*` web modules and `../linear-erp/web/apps/erp`, the ERP data add-ons in `../linear-erp/addons/*`, and ERP ML service), with BSL 1.1 application code and separate terms for Canvas and other components |
 | `linear-memory-language`        | Memory Language sibling repository (grammar, book, room specs, Designed-Asset catalog, Big O City, and the `@memory/*` and `@memory-platform/*` web UI) |
 | `linear-job`             | Linear Jobs sibling repository (`github.com/LinearBits/linear-job` Go module injected via `-tags jobs_embedded` (`!no_jobs`), `@jobs/*`, `@jobs-platform/*` admin console, and `../linear-job/web/modules/career`), with BSL 1.1 application code and separate terms for Canvas and other components |
+| `linear-browser-extension` | Chrome extensions (`../linear-browser-extension/extensions/`: `creators`, `job-companion`, `leetcode`) and the self-hosted AI Apply worker (`../linear-browser-extension/services/ai-apply-worker/`) |
+| `linear-mcp`             | `@linearbits/mcp` command-line bridge to the hosted MCP endpoint, the client installer, and editor plugin manifests (see [LinearBits MCP](#linearbits-mcp)) |
+| `linear-runtime`         | Standalone home of the `@linearbits/runtime` animation library, kept in step with `packages/anim-runtime` |
 | `../../archived/cleanup-2026-12-03/*` | Archived legacy and retired single-purpose checkouts excluded from active builds and deployment |
 
 Each area's source entry points are in [the contributor stack](MODULES.md#contributor-stack).
@@ -94,7 +97,7 @@ alias `@erp`, `/erp`, backed by OSS stubs in `web/src/lib/erpPlatform/unavailabl
 
 - A surface or sealed app may import learner seams (`@/lib`, `@/platform`, `@/design`, `@/shell/<slice>`). Nothing
   outside a sealed app may import it, except the lazy `import()` calls in its one route entry under
-  `src/shell/routing/` (`pages/AdminEntryRoute.tsx` for the console). That keeps each app's dependency
+  `src/shell/routing/` (`src/shell/routing/pages/AdminEntryRoute.tsx` for the console). That keeps each app's dependency
   tree out of every learner chunk.
 - Sealed apps never import each other. Code two apps share moves down into `src/lib`, `@linearbits/design`, or
   `@linearbits/shared`.
