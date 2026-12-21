@@ -10,10 +10,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// statement_timestamp, not now(): now() is when this transaction began, which
+// can be before the grant that a concurrent spend wrote while it held the lock.
 const activeTokenGrantSQL = `
 select expires_at from billing.grants
 where profile_id = $1 and source_kind = $2 and content_ref_type = $3 and content_ref_id = $4
-  and revoked_at is null and starts_at <= now() and (expires_at is null or expires_at > now())
+  and revoked_at is null and starts_at <= statement_timestamp()
+  and (expires_at is null or expires_at > statement_timestamp())
 order by expires_at desc nulls first
 limit 1`
 

@@ -368,6 +368,55 @@ func TestConcurrentSpendsOnOneTargetChargeOnce(t *testing.T) {
 	}
 }
 
+// The second click's transaction can start first and still take the lock last.
+// The winner's grant then starts after the loser's now(), and must count anyway,
+// also when the loser carries the next month's period.
+func TestUnlockSeesAGrantMadeWhileItWaited(t *testing.T) {
+	for name, nextPeriod := range map[string]bool{"same period": false, "next period": true} {
+		t.Run(name, func(t *testing.T) {
+			e, ownerID, ctx := legacyPricedTokenEngine(t)
+			opts := freeTokenOptions(ownerID)
+			state, err := e.TokenStateFor(ctx, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			price, ok := e.Registry.TokenPriceFor(ctx, entitlementkit.TokenActionProblemUnlock)
+			if !ok {
+				t.Fatal("problem_unlock must be priced")
+			}
+			pid, err := ParseUUID(ownerID)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			loser, err := e.db.Pool().Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer loser.Rollback(ctx) //nolint:errcheck
+			winner, err := e.SpendForUnlock(ctx, opts, entitlementkit.TokenActionProblemUnlock, "two-sum")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			periodRef := state.PeriodRef
+			if nextPeriod {
+				periodRef += "-next"
+			}
+			balance, _, alreadyUnlocked, _, applied, err := debitUnlockOnTx(
+				ctx, loser, pid, price, "two-sum", periodRef, TokenUnlockExpiry(time.Now().UTC()),
+			)
+			if err != nil {
+				t.Fatalf("second click: %v", err)
+			}
+			if !alreadyUnlocked || applied || balance != winner.Balance {
+				t.Fatalf("second click: alreadyUnlocked=%v applied=%v balance=%d, want the first unlock and balance %d",
+					alreadyUnlocked, applied, balance, winner.Balance)
+			}
+		})
+	}
+}
+
 // Historical token price rows remain visible to admins but cannot be spent.
 func TestMigrationRetiresLearningTokenPrices(t *testing.T) {
 	e, _, ctx := tokenIntegrationEngine(t)
