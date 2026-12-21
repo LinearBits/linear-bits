@@ -23,6 +23,7 @@ import {
   prefetchWorkspace,
   type LearnBootTarget,
 } from '@/shell/prefetchRouteChunks';
+import { prefetchJobsRoute } from './jobsChunks';
 
 // Chrome that AppFrame mounts beside the route (sidebar, sync hooks),
 // plus the Scene Book leaf. main.tsx calls prefetchLearnBoot
@@ -31,6 +32,10 @@ import {
 const prefetchProductSyncHooks = memoizedImport(() => import('@/shell/ProductSyncHooks'));
 const prefetchAppearanceSyncHooks = memoizedImport(() => import('@/shell/AppearanceSyncHooks'));
 
+const prefetchErpRoute = memoizedImport(() =>
+  import('@erp/ErpApp').then((m) => m.preloadErpRoute(window.location.pathname)),
+);
+
 type LearnBootPreload = () => Promise<unknown>;
 
 let idleChromeScheduled = false;
@@ -38,6 +43,8 @@ let idleChromeScheduled = false;
 export function learnBootRoutePreloads(
   target: LearnBootTarget,
 ): readonly LearnBootPreload[] | null {
+  if (target === 'jobs') return [prefetchJobsRoute];
+  if (target === 'erp') return [prefetchErpRoute];
   if (target === 'pricing') return [prefetchPricingPage];
   if (target === 'booking') return [prefetchPublicBookingPage];
   if (target === 'onboarding') {

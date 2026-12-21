@@ -20,6 +20,7 @@ export default defineRoute({
   core: 'jobs',
   analytics: 'jobs',
   chrome: { sidebar: 'rail', tabs: false },
+  prefetch: { boot: 'jobs' },
   nav: {
     items: ['jobs', 'resume'],
     navigators: {

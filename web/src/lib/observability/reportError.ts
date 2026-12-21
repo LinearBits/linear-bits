@@ -287,9 +287,32 @@ function load(): Promise<SentryModule | null> {
   return attempt;
 }
 
-/** Starts the SDK if a DSN is configured. Safe to call more than once. */
-export function initErrorMonitoring(): void {
+const EARLY_EVENTS = ['error', 'unhandledrejection'] as const;
+
+/** Stands in for the SDK's global handlers until it has loaded and installed them. */
+function onEarlyError(event: Event): void {
+  const { error, reason, message } = event as Partial<ErrorEventInit & PromiseRejectionEventInit>;
+  if (sentry) return;
+  reportQueued(error ?? reason ?? message, { where: event.type });
+}
+
+/**
+ * Starts the SDK if a DSN is configured. Safe to call more than once. `defer`
+ * puts the 128 KB chunk off until the caller's moment; an error before then
+ * loads it at once and is reported from the queue.
+ */
+export function initErrorMonitoring(defer?: (load: () => void) => void): void {
   if (!isErrorMonitoringEnabled()) return;
+  if (!defer) {
+    void load();
+    return;
+  }
+  for (const type of EARLY_EVENTS) window.addEventListener(type, onEarlyError);
+  defer(() => void load());
+}
+
+function reportQueued(error: unknown, context?: ErrorReportContext): void {
+  if (queued.length < QUEUE_LIMIT) queued.push([error, context]);
   void load();
 }
 
@@ -308,8 +331,7 @@ export function reportError(error: unknown, context?: ErrorReportContext): void 
     capture(sentry, error, context);
     return;
   }
-  if (queued.length < QUEUE_LIMIT) queued.push([error, context]);
-  void load();
+  reportQueued(error, context);
 }
 
 /** Test-only: the module caches the SDK and the backlog at module scope. */
