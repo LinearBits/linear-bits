@@ -30,8 +30,22 @@ const IMMEDIATE_PATHS = new Set([
 /** CMS pages (`/pages/privacy`) are read-only content. */
 const IMMEDIATE_PREFIXES = ['/pages'] as const;
 
+/** Live shop terminals must never silently reload and lose in-memory auth or carts. */
+const NEVER_AUTO_RELOAD_PREFIXES = ['/erp/pos/terminal'] as const;
+
+function normalizePath(pathname: string): string {
+  return (pathname.split(/[?#]/, 1)[0] ?? pathname).replace(/\/+$/, '') || '/';
+}
+
+export function shouldNeverAutoReloadServiceWorker(pathname: string): boolean {
+  const path = normalizePath(pathname);
+  return NEVER_AUTO_RELOAD_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+  );
+}
+
 export function shouldDeferServiceWorkerReload(pathname: string): boolean {
-  const path = (pathname.split(/[?#]/, 1)[0] ?? pathname).replace(/\/+$/, '') || '/';
+  const path = normalizePath(pathname);
   if (IMMEDIATE_PATHS.has(path)) return false;
   return !IMMEDIATE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
@@ -51,14 +65,20 @@ function embeddedFormInProgress(doc: Document): boolean {
  * Whether a waiting service worker may take over now, or must wait out another
  * idle spell. `update` is the worker arriving: a hidden tab or a read-only page
  * takes it at once, any other page waits for idle. `idle` and `hidden` are that
- * wait ending. Nothing applies under an embedded form.
+ * wait ending. Nothing applies under an embedded form or on a live POS terminal.
  */
 export function serviceWorkerUpdateReady(
   trigger: 'update' | 'idle' | 'hidden',
   doc: Document = document,
   pathname: string = location.pathname,
 ): boolean {
-  if (hasPendingRecordingRisk() || embeddedFormInProgress(doc)) return false;
+  if (
+    hasPendingRecordingRisk() ||
+    embeddedFormInProgress(doc) ||
+    shouldNeverAutoReloadServiceWorker(pathname)
+  ) {
+    return false;
+  }
   if (trigger !== 'update') return true;
   return doc.visibilityState === 'hidden' || !shouldDeferServiceWorkerReload(pathname);
 }

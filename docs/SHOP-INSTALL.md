@@ -78,7 +78,7 @@ Open `http://localhost:8080/erp/workspaces` on the shop computer.
 ## Set up the till
 
 1. **Point of sale > Device pairing**: make a pairing code for the register.
-2. Open `http://localhost:8080/erp/pos/terminal`, enter the code, and choose **Install POS**.
+2. Open `http://localhost:8080/erp/pos/terminal`, enter the code, and choose **Install as an app**.
 3. Connect the receipt printer in the till's hardware settings and print a test page. Turn on
    **Print the receipt after every sale** if the shop wants it. The till reconnects to a saved USB
    printer by itself.

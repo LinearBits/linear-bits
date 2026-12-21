@@ -894,6 +894,18 @@ export default defineConfig(({ command, mode }): UserConfig => {
               options: { precacheFallback: { fallbackURL: '/index.html' } },
             },
             {
+              // Keep the POS web manifest available when a paired terminal reloads offline.
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && url.pathname === '/pos-manifest.webmanifest',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'linear-pos-manifest-v1',
+                networkTimeoutSeconds: 4,
+                cacheableResponse: { statuses: [200] },
+                expiration: { maxEntries: 4, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              },
+            },
+            {
               // NetworkFirst + v2 cache name: drop any HTML-as-JS entries poisoned by
               // the old SPA fallback, and never cache non-200 (e.g. opaque/404).
               urlPattern: isPwaLazyAsset,
@@ -908,7 +920,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 // network to finish.
                 networkTimeoutSeconds: 12,
                 cacheableResponse: { statuses: [200] },
-                expiration: { maxEntries: 180, maxAgeSeconds: 7 * 24 * 60 * 60 },
+                // Keep enough entries that browsing Learn/ERP never evicts cached POS terminal chunks.
+                expiration: { maxEntries: 400, maxAgeSeconds: 14 * 24 * 60 * 60 },
               },
             },
             {
