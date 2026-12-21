@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Read-only preflight for the constraints that the 20261221 hardening
 # migrations validate on existing rows. A row that breaks one stops the
-# release migration, so count them first. Prints counts, never row contents.
+# release migration, so count them first, right before the release: the live
+# server can still write such a row. Prints counts, never row contents.
 set -euo pipefail
 
 if [[ -z "${DATABASE_URL:-}" ]]; then
@@ -56,15 +57,22 @@ commit;
 SQL
 )"
 
+checked=0
 broken=0
 while read -r count what; do
+  checked=$((checked + 1))
   case "$count" in
     0) echo "ok      $what" ;;
     absent) echo "absent  $what (the release creates it, so no rows to check)" ;;
-    *) echo "BROKEN  $what: $count row(s)"; broken=$((broken + 1)) ;;
+    [1-9]*) echo "BROKEN  $what: $count row(s)"; broken=$((broken + 1)) ;;
+    *) echo "Unexpected answer from the database: $count $what" >&2; exit 1 ;;
   esac
 done <<<"$result"
 
+if ((checked != 11)); then
+  echo "Hardening row preflight failed: $checked of 11 rules were checked." >&2
+  exit 1
+fi
 if ((broken > 0)); then
   echo "Hardening row preflight failed: $broken rule(s) broken. Fix those rows before the release migrates." >&2
   exit 1

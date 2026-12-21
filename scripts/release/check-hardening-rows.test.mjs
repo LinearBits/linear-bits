@@ -22,5 +22,6 @@ test('the row preflight checks every constraint the hardening migrations validat
   ];
   const rules = (matches) => matches.map(([, name, rule]) => [name, squash(rule)]).sort();
   assert.equal(added.length, 11);
+  assert.match(read('scripts/release/check-hardening-rows.sh'), /checked != 11\b/);
   assert.deepEqual(rules(checked), rules(added));
 });
