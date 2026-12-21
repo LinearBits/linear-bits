@@ -62,11 +62,15 @@ func TestScoreDailyAttemptRollsBackTheConsumptionWhenTheScoreFails(t *testing.T)
 		t.Fatal(err)
 	}
 
-	// A profile id with no profiles row fails the score's foreign key after
-	// the attempt has been consumed inside the same transaction.
+	// Another profile cannot consume the owner's nonce.
 	ghost := "00000000-0000-4000-8000-00000000dead"
-	if _, err := repo.ScoreDailyAttempt(ctx, nonce, ghost, date, 50); err == nil {
-		t.Fatal("score for a missing profile succeeded")
+	if res, err := repo.ScoreDailyAttempt(ctx, nonce, ghost, date, 50); err != nil || res.Scored {
+		t.Fatalf("cross-profile score attempt = %+v, %v; want un-scored nil error", res, err)
+	}
+	// A missing challenge_date fails the score's foreign key after the owner's
+	// attempt has been consumed inside the same transaction.
+	if _, err := repo.ScoreDailyAttempt(ctx, nonce, owner, "2099-01-01", 50); err == nil {
+		t.Fatal("score for a missing daily challenge succeeded")
 	}
 	attempt, err := repo.DailyAttemptByNonce(ctx, nonce)
 	if err != nil || attempt == nil {

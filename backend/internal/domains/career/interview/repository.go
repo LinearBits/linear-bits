@@ -122,7 +122,7 @@ func ProvisionBookingBoard(ctx context.Context, tx pgx.Tx, bookingID, ownerID, t
 		return "", err
 	}
 	var existing string
-	err = tx.QueryRow(ctx, `select id::text from public.interview_sessions where calendly_booking_id = $1::uuid`, bid).Scan(&existing)
+	err = tx.QueryRow(ctx, `select id::text from public.interview_sessions where calendly_booking_id = $1`, database.PgUUIDString(bid)).Scan(&existing)
 	if err == nil {
 		return existing, nil
 	}

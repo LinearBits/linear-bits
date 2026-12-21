@@ -91,7 +91,7 @@ func (r *Repository) AnonymizeProfile(ctx context.Context, profileID string) (bo
 		return false, err
 	}
 	if isAnon && accountStatus == "suspended" {
-		return false, nil
+		return true, nil
 	}
 	if err := EraseUnclaimedCompInvitations(ctx, tx, uid); err != nil {
 		return false, err

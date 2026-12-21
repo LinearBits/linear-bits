@@ -338,13 +338,13 @@ func TestPostgresRunMintQueriesUseAtomicDailyCounter(t *testing.T) {
 func TestRunMintReconcileDueOncePerInterval(t *testing.T) {
 	s := &PostgresRunMintStore{}
 	now := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
-	if !s.reconcileDue(now) {
+	if _, due := s.reconcileDue(now); !due {
 		t.Fatal("first mint should reconcile")
 	}
-	if s.reconcileDue(now.Add(runMintReconcileInterval - time.Second)) {
+	if _, due := s.reconcileDue(now.Add(runMintReconcileInterval - time.Second)); due {
 		t.Fatal("reconcile repeated inside the interval")
 	}
-	if !s.reconcileDue(now.Add(runMintReconcileInterval)) {
+	if _, due := s.reconcileDue(now.Add(runMintReconcileInterval)); !due {
 		t.Fatal("reconcile not due after the interval")
 	}
 }
