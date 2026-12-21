@@ -64,11 +64,11 @@ import {
   libraryProgressSummary,
   listLibraryItems,
   paginateLibraryItems,
-  pickLibraryItem,
   sortLibraryItems,
   type LibrarySortContext,
   type LibrarySortKey,
 } from '@/store/study/studioLibraryRows';
+import { pickLibraryItem } from '@/store/study/pickLibraryItem';
 import {
   readGalleryPagerSession,
   recordGalleryPagerSession,

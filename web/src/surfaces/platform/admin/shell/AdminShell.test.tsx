@@ -144,6 +144,21 @@ describe('AdminShell', () => {
     expect(screen.queryByRole('button', { name: /Admin sections/i })).toBeNull();
   });
 
+  it('offers the modules the operator was just in, never the open one', () => {
+    renderShell('/content');
+    const quick = () =>
+      within(within(screen.getByRole('banner')).getByRole('group', { name: 'Quick actions' }));
+    expect(quick().queryAllByRole('link')).toHaveLength(0);
+
+    const navigation = screen.getByRole('navigation', { name: 'Admin modules' });
+    fireEvent.click(within(navigation).getByRole('link', { name: 'Home' }));
+    const back = quick().getByRole('link', { name: 'Back to Content Studio' });
+    expect(back.getAttribute('href')).toBe('/admin/content');
+    fireEvent.click(back);
+    expect(screen.getByText('Content canvas')).toBeTruthy();
+    expect(quick().queryAllByRole('link')).toHaveLength(0);
+  });
+
   it('shows launcher and overview destinations on a module route for admins', () => {
     renderShell('/content');
 

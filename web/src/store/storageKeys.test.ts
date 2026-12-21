@@ -15,6 +15,7 @@ describe('STORAGE_KEYS', () => {
     expect(STORAGE_KEYS.CANVAS_PREFS).toBe('linear-pad:canvas-prefs');
     expect(STORAGE_KEYS.DEFAULTS).toBe('linear-pad:defaults');
     expect(STORAGE_KEYS.LAST_ITEM).toBe('linear-pad:last-item');
+    expect(STORAGE_KEYS.FOCUS_TIMER).toBe('linear-pad:focus-timer');
     expect(STORAGE_KEYS.STUDIO_GALLERY_DENSITY).toBe('linear-pad:studio-gallery-density');
     expect(STORAGE_KEYS.STUDIO_GALLERY_RECENT_QUERIES).toBe(
       'linear-pad:studio-gallery-recent-queries',

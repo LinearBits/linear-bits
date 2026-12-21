@@ -101,6 +101,14 @@ vi.mock('./NotificationCenter', async () => {
   };
 });
 
+vi.mock('./HeaderQuickActions', () => ({
+  HeaderQuickActions: ({ mode }: { mode: string }) => (
+    <div role="group" aria-label="Quick actions">
+      {mode}
+    </div>
+  ),
+}));
+
 vi.mock('@/shell/navRegistryContext', () => ({
   useNavRegistry: () => ({
     primary: [
@@ -558,14 +566,32 @@ describe('AppHeader', () => {
     expect(screen.queryByText('Two Sum')).toBeNull();
   });
 
-  it('keeps center clear on desktop-nav-hidden workspace routes', () => {
+  it('puts quick actions, not navigation, in the center of workspace routes', async () => {
     render(
       <AppHeaderProvider>
         <AppHeader desktopNavHidden workspaceLabel="Linear Jobs" appLauncher={<span />} />
       </AppHeaderProvider>,
     );
+    expect(await screen.findByRole('group', { name: 'Quick actions' })).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'App sections' })).toBeNull();
     expect(screen.getByText('Linear Jobs')).toBeTruthy();
+  });
+
+  it('leaves quick actions out on phones and where the header carries navigation', () => {
+    const { container, rerender } = render(
+      <AppHeaderProvider>
+        <AppHeader />
+      </AppHeaderProvider>,
+    );
+    expect(container.querySelector('.app-header__quick')).toBeNull();
+
+    viewport.width = 390;
+    rerender(
+      <AppHeaderProvider>
+        <AppHeader desktopNavHidden unifiedRail="learn" />
+      </AppHeaderProvider>,
+    );
+    expect(container.querySelector('.app-header__quick')).toBeNull();
   });
 
   it('keeps the plain page label where the header carries no app launcher', () => {

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { getAppBasePath } from '@/lib/navigation/appRoute';
+import { isPlainLeftClick } from '@/lib/navigation/plainLeftClick';
 import {
   isExplicitModePathname,
   productModeForPathname,
@@ -23,6 +24,8 @@ import { GitHubStarsButton } from '@/hooks/GitHubStarsButton';
 import { BrandWordmark } from '@/shell/BrandLogo';
 import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 import { EagleMark } from '@/shell/EagleMark';
+import { ErrorBoundary } from '@/shell/ErrorBoundary';
+import { canSpeculateSignedInSession } from '@/store/auth/signedInHint';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
 import { startFreeRoom } from '@/surfaces/account/onboarding/freeRoom';
 import { SearchTrigger } from '@/shell/search/SearchTrigger';
@@ -43,6 +46,9 @@ const CollabHeaderCapsule = lazy(() =>
 );
 const NotificationCenter = lazy(() =>
   import('./NotificationCenter').then((m) => ({ default: m.NotificationCenter })),
+);
+const HeaderQuickActions = lazy(() =>
+  import('./HeaderQuickActions').then((m) => ({ default: m.HeaderQuickActions })),
 );
 import { useNavRegistry } from '@/shell/navRegistryContext';
 import { MARKETING_ROUTES, useSidebarCarriesMap } from '@/shell/sidebarViewer';
@@ -69,10 +75,6 @@ const WIDE_NAV_TARGETS = [
   '.app-header-nav .app-header-nav__pill',
   '.app-header__brand',
 ];
-
-function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
-  return !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0;
-}
 
 function openSearchFromHeader(event: MouseEvent<HTMLButtonElement>) {
   openGlobalSearch(event.currentTarget);
@@ -252,6 +254,19 @@ export function AppHeader({
                 groups={nav.groups}
                 hiddenIds={hiddenIds}
               />
+            </div>
+          )}
+
+          {desktopNavHidden && !isPhone && (
+            <div className="app-header__quick">
+              <ErrorBoundary label="header-quick-actions" fallback={null}>
+                <Suspense fallback={null}>
+                  <HeaderQuickActions
+                    mode={productMode}
+                    signedIn={signedIn || canSpeculateSignedInSession(auth)}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             </div>
           )}
 

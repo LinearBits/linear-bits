@@ -1,47 +1,17 @@
-import { useState } from 'react';
 import { ChevronRight, History } from 'lucide-react';
-import { useLiveCatalog } from '@/content/catalogStore';
-import { useLastItemId } from '@/store/workspace/lastItemId';
-import { useWorkspaceNavigation } from '@/store/workspace';
-import {
-  catalogLockPresentation,
-  ContentLockChip,
-  useLockHold,
-} from '@/surfaces/commerce/billing/cards/ContentLockChip';
-import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
+import { ContentLockChip } from '@/surfaces/commerce/billing/cards/ContentLockChip';
+import { useContinueItem } from './useContinueItem';
 
 /** "Where you left off" jump-back hero row; hidden while that item is already open. */
 export function ContinueRow({ rail = false }: { rail?: boolean }) {
-  const catalog = useLiveCatalog();
-  const lockVerdictFor = useCatalogItemVerdict();
-  const lockHold = useLockHold();
-  const { problemFocused, activeItemId, openProblem } = useWorkspaceNavigation();
-  const storedItemId = useLastItemId();
-  // Focus can leave before the provider's persistence effect stores the item,
-  // so hold the focused item against the stored id it was focused over; any
-  // later write (this tab or another) supersedes the hold.
-  const [held, setHeld] = useState<{ itemId: string; over: string } | null>(null);
-  if (
-    problemFocused &&
-    activeItemId &&
-    (held?.itemId !== activeItemId || held.over !== storedItemId)
-  ) {
-    setHeld({ itemId: activeItemId, over: storedItemId });
-  }
-  const lastItemId =
-    activeItemId &&
-    (problemFocused || (held?.itemId === activeItemId && held.over === storedItemId))
-      ? activeItemId
-      : storedItemId;
-  const item = lastItemId ? catalog.getItem(lastItemId) : undefined;
-  if (!item) return null;
-  if (problemFocused && activeItemId === item.id) return null;
-  const lock = catalogLockPresentation(item, lockVerdictFor(item.id), lockHold);
+  const resume = useContinueItem();
+  if (!resume) return null;
+  const { item, lock, open } = resume;
   return (
     <button
       type="button"
       data-sidebar-destination
-      onClick={() => openProblem(item.id)}
+      onClick={open}
       className="app-sidebar__continue group flex w-full items-center text-left transition-[color,background-color,border-color,opacity,transform] duration-150"
       aria-label={`Continue ${item.title}${lock.ariaSuffix}`}
       // One element in both presentations (the rail only hides the text), so

@@ -1,12 +1,8 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import { isPlainLeftClick } from '@/lib/navigation/plainLeftClick';
 import { cn } from '@/lib/utils/cn';
-import {
-  handleLandingLinkClick,
-  isPlainLeftClick,
-  landingHref,
-  type LandingNavigate,
-} from './landingNav';
+import { handleLandingLinkClick, landingHref, type LandingNavigate } from './landingNav';
 
 export interface LandingLinkProps {
   readonly href: string;
