@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
@@ -23,12 +24,14 @@ type entitlementEngine interface {
 	CountryEligibleForPriceBook(ctx context.Context, priceBook, countryCode string) bool
 	AllowanceFor(ctx context.Context, opts entitlementkit.ResolveOptions, meterKey string, now time.Time) (entitlementkit.Allowance, bool, error)
 	AllowancesFor(ctx context.Context, opts entitlementkit.ResolveOptions, resolved *entitlementkit.Resolved, meterKeys []string, now time.Time) (map[string]entitlementkit.Allowance, error)
+	AccountBalances(ctx context.Context, opts entitlementkit.ResolveOptions, resolved *entitlementkit.Resolved, periodKeys []string, initial map[string]int, now time.Time, alongside ...database.Read) (map[string]entitlementkit.Allowance, map[string]int, error)
 	Balances(ctx context.Context, profileID string, initial map[string]int) (map[string]int, error)
-	ListLedger(ctx context.Context, profileID, meterKey string, limit int) ([]entitlementkit.LedgerEntry, error)
+	LedgerRead(ctx context.Context, profileID, meterKey string, limit int, ledger *[]entitlementkit.LedgerEntry) database.Read
 	ListPurchases(ctx context.Context, profileID string, limit int) ([]entitlementkit.Purchase, error)
 	RecordPurchase(ctx context.Context, p entitlementkit.Purchase) (string, error)
 	FulfillOffer(ctx context.Context, profileID, offerID, stripeRef string, quantity int) error
 	GetSubscriptionItem(ctx context.Context, profileID, offerID string) (*entitlementkit.SubscriptionItem, error)
+	ActiveAddonsRead(ctx context.Context, profileID string, addons *[]entitlementkit.SubscriptionItem) database.Read
 	ListActiveAddons(ctx context.Context, profileID string) ([]entitlementkit.SubscriptionItem, error)
 	UpsertSubscriptionItem(ctx context.Context, item entitlementkit.SubscriptionItem) error
 	CancelSubscriptionItem(ctx context.Context, profileID, offerID string) error

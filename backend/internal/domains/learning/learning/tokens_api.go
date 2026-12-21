@@ -3,7 +3,6 @@ package learning
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net/http"
 	"strings"
 
@@ -79,16 +78,12 @@ func (h *Handler) handleTokenState(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "entitlement service unavailable")
 		return
 	}
-	state, err := h.engine.TokenStateFor(r.Context(), tokenResolveOptions(p))
+	wallet, err := h.engine.TokenWalletFor(r.Context(), tokenResolveOptions(p))
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "token balance unavailable")
 		return
 	}
-	unlocks, err := h.engine.ListTokenUnlocks(r.Context(), p.ID)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "token unlocks unavailable")
-		return
-	}
+	state := wallet.State
 	// Every active price ships, problem_unlock included: since migration 240 it
 	// is the backbone of the economy rather than a retired row, and a client
 	// that cannot see a price cannot render what a token buys.
@@ -104,21 +99,15 @@ func (h *Handler) handleTokenState(w http.ResponseWriter, r *http.Request) {
 		"period_ref":         state.PeriodRef,
 		"period_end":         state.PeriodEnd,
 		"prices":             prices,
-		"unlocks":            unlocks,
+		"unlocks":            wallet.Unlocks,
 		"price_confirmation": true,
 	}
 	// What the period's tokens bought. It is a description for the wallet's own
 	// copy ("you ran your code 48 times"), never an input to a charge, so a
-	// failed read costs the client the sentence rather than the balance: an
-	// unlimited plan has no spend to describe, and an error is logged and the
-	// key left off, which the client reads the same as an API that predates it.
-	if !state.Unlimited {
-		usage, uerr := h.engine.TokenUsageFor(r.Context(), p.ID, state.PeriodRef)
-		if uerr != nil {
-			slog.WarnContext(r.Context(), "token usage unavailable", "error", uerr, "profileId", p.ID)
-		} else {
-			body["usage"] = usage
-		}
+	// failed read costs the client the sentence rather than the balance: the key
+	// is left off, which the client reads the same as an API that predates it.
+	if wallet.Usage != nil {
+		body["usage"] = wallet.Usage
 	}
 	setTokenCacheHeaders(w)
 	httputil.WriteJSON(w, http.StatusOK, body)

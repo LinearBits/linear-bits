@@ -53,7 +53,7 @@ func (r *Repository) ListProblemMemoryCards(
 	if limit <= 0 || limit > maxProblemMemoryCardsPush {
 		limit = maxProblemMemoryCardsPush
 	}
-	rows, err := r.db.Q.ListProblemMemoryCards(ctx, postgres.ListProblemMemoryCardsParams{
+	rows, err := r.queries().ListProblemMemoryCards(ctx, postgres.ListProblemMemoryCardsParams{
 		ProfileID: uid,
 		Lim:       int32(limit),
 	})

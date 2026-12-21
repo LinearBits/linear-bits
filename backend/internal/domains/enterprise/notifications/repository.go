@@ -14,6 +14,7 @@ import (
 // Store abstracts persistence for handler unit testing.
 type Store interface {
 	List(ctx context.Context, profileID string, filter ListFilter) (ListResult, error)
+	CountUnread(ctx context.Context, profileID, sourceModule, scope string) (int, error)
 	Create(ctx context.Context, in CreateInput) (*Notification, bool, error)
 	MarkRead(ctx context.Context, profileID, notificationID string) (bool, int, error)
 	MarkAllRead(ctx context.Context, profileID, sourceModule string) (int, int, error)
@@ -36,6 +37,42 @@ func (r *Repository) pool() (*database.DB, error) {
 		return nil, errors.New("database unavailable")
 	}
 	return r.db, nil
+}
+
+// CountUnread is the unread count List reports, without the page or its total,
+// for the badge every page load asks for. Like List it runs on the RLS bypass
+// pool, so profile_id is what keeps it to the caller's own rows.
+func (r *Repository) CountUnread(ctx context.Context, profileID, sourceModule, scope string) (int, error) {
+	db, err := r.pool()
+	if err != nil {
+		return 0, err
+	}
+	uid, err := database.ParseUUID(profileID)
+	if err != nil {
+		return 0, fmt.Errorf("invalid profile id: %w", err)
+	}
+	pool, err := db.BypassPool(ctx)
+	if err != nil {
+		return 0, err
+	}
+	var unread int
+	if err := pool.QueryRow(ctx, `
+		SELECT count(*)
+		  FROM kernel.notifications
+		 WHERE profile_id = $1
+		   AND deleted_at IS NULL
+		   AND NOT archived
+		   AND NOT is_read
+		   AND ($2 = '' OR source_module = $2)
+		   AND ($3 = ''
+		     OR ($3 = 'erp' AND source_module IN ('erp', 'billing', 'support', 'system'))
+		     OR ($3 = 'jobs' AND source_module IN ('jobs', 'system'))
+		     OR ($3 = 'learn' AND source_module NOT IN ('erp', 'jobs')))`,
+		uid, strings.ToLower(strings.TrimSpace(sourceModule)), strings.ToLower(strings.TrimSpace(scope)),
+	).Scan(&unread); err != nil {
+		return 0, fmt.Errorf("count unread notifications: %w", err)
+	}
+	return unread, nil
 }
 
 // List returns the user's cross-tenant unified notifications ordered newest first.
@@ -65,8 +102,12 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 	scope := strings.ToLower(strings.TrimSpace(filter.Scope))
 
 	res := ListResult{Notifications: []Notification{}}
-	err = database.WithBypassRLSTx(ctx, db, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `
+	pool, err := db.BypassPool(ctx)
+	if err != nil {
+		return ListResult{}, err
+	}
+	batch := &pgx.Batch{}
+	batch.Queue(`
 			SELECT count(*) FILTER (
 			         WHERE NOT is_read
 			           AND ($2 = '' OR source_module = $2)
@@ -87,12 +128,14 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 			 WHERE profile_id = $1
 			   AND deleted_at IS NULL
 			   AND NOT archived`,
-			uid, source, filter.UnreadOnly, scope,
-		).Scan(&res.UnreadCount, &res.Total); err != nil {
+		uid, source, filter.UnreadOnly, scope,
+	).QueryRow(func(row pgx.Row) error {
+		if err := row.Scan(&res.UnreadCount, &res.Total); err != nil {
 			return fmt.Errorf("count notifications: %w", err)
 		}
-
-		rows, err := tx.Query(ctx, `
+		return nil
+	})
+	batch.Queue(`
 			SELECT id,
 			       tenant_id::text,
 			       COALESCE(company_id, ''),
@@ -123,13 +166,8 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 			   AND (NOT $3 OR NOT is_read)
 			 ORDER BY created_at DESC, id DESC
 			 OFFSET $4 LIMIT $5`,
-			uid, source, filter.UnreadOnly, offset, limit, scope,
-		)
-		if err != nil {
-			return fmt.Errorf("list notifications: %w", err)
-		}
-		defer rows.Close()
-
+		uid, source, filter.UnreadOnly, offset, limit, scope,
+	).Query(func(rows pgx.Rows) error {
 		for rows.Next() {
 			var n Notification
 			var metaRaw []byte
@@ -150,9 +188,15 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 			}
 			res.Notifications = append(res.Notifications, n)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return fmt.Errorf("list notifications: %w", err)
+		}
+		return nil
 	})
-	return res, err
+	if err := pool.SendBatch(ctx, batch).Close(); err != nil {
+		return ListResult{}, err
+	}
+	return res, nil
 }
 
 // Create inserts a notification idempotently (deduping on (profile_id, dedupe_key)

@@ -2,11 +2,14 @@ package entitlement
 
 import (
 	"context"
+	"log/slog"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type TokenUsageAction = entitlementkit.TokenUsageAction
@@ -33,7 +36,12 @@ func (e *Engine) TokenUsageFor(ctx context.Context, profileID, periodRef string)
 	if err != nil {
 		return usage, err
 	}
-	rows, err := e.db.Pool().Query(ctx, `
+	return tokenUsage(ctx, e.db.Pool(), pid, periodRef)
+}
+
+func tokenUsage(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, periodRef string) (TokenUsage, error) {
+	usage := TokenUsage{Actions: []TokenUsageAction{}}
+	rows, err := q.Query(ctx, `
 select l.reason, count(*)::int, coalesce(sum(-l.delta), 0)::int, min(l.created_at)
 from billing.meter_ledger l
 where l.profile_id = $1
@@ -70,4 +78,50 @@ group by l.reason`, pid, entitlementkit.MeterLearnTokens, periodRef)
 		return usage.Actions[i].ActionKey < usage.Actions[j].ActionKey
 	})
 	return usage, nil
+}
+
+// TokenWalletFor is TokenStateFor, ListTokenUnlocks and TokenUsageFor in the
+// one round trip the balance takes.
+func (e *Engine) TokenWalletFor(ctx context.Context, opts entitlementkit.ResolveOptions) (entitlementkit.TokenWallet, error) {
+	now := time.Now().UTC()
+	periodRef := TokenPeriodRef(now)
+	var wallet entitlementkit.TokenWallet
+	pid, err := ParseUUID(opts.ProfileID)
+	if err != nil {
+		return wallet, err
+	}
+	wallet.State, err = e.tokenStateAt(ctx, opts, now,
+		func(q postgres.DBTX) (err error) {
+			wallet.Unlocks, err = tokenUnlocks(ctx, q, pid)
+			return err
+		},
+		func(q postgres.DBTX) error {
+			usage, err := tokenUsage(ctx, q, pid, periodRef)
+			wallet.Usage = &usage
+			return err
+		})
+	if err == nil && !wallet.State.Unlimited {
+		return wallet, nil
+	}
+	// Nothing was read for an unlimited wallet, and one failed read fails the
+	// batch: read each on its own, so losing the usage costs only the usage.
+	wallet.Usage = nil
+	if err != nil {
+		if ctx.Err() != nil {
+			return wallet, err
+		}
+		if wallet.State, err = e.tokenStateAt(ctx, opts, now); err != nil {
+			return wallet, err
+		}
+	}
+	if wallet.Unlocks, err = e.ListTokenUnlocks(ctx, opts.ProfileID); err != nil || wallet.State.Unlimited {
+		return wallet, err
+	}
+	usage, err := e.TokenUsageFor(ctx, opts.ProfileID, periodRef)
+	if err != nil {
+		slog.WarnContext(ctx, "token usage unavailable", "error", err, "profileId", opts.ProfileID)
+		return wallet, nil
+	}
+	wallet.Usage = &usage
+	return wallet, nil
 }

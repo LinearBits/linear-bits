@@ -71,15 +71,7 @@ func (h *Handler) cachedRewardEvidence(
 			if !c.versions.matchesLocked(owner, gen) {
 				return nil, errRewardEvidenceRetry
 			}
-			if c.byOwner == nil {
-				c.byOwner = map[string]rewardsEvidenceCacheEntry{}
-			}
-			evictForInsert(c.byOwner, owner, now, func(e rewardsEvidenceCacheEntry) time.Time {
-				return e.at.Add(rewardsEvidenceTTL)
-			})
-			c.byOwner[owner] = rewardsEvidenceCacheEntry{at: now, evidence: evidence}
-			scheduleCachePrune(&c.pruner, &c.mu, &c.byOwner,
-				func(e rewardsEvidenceCacheEntry) time.Time { return e.at.Add(rewardsEvidenceTTL) })
+			h.keepRewardEvidenceLocked(owner, now, evidence)
 			return evidence, nil
 		})
 		select {
@@ -97,15 +89,39 @@ func (h *Handler) cachedRewardEvidence(
 	}
 }
 
-func (h *Handler) invalidateRewardEvidenceCache(owner string) {
-	if h == nil {
-		return
+func (h *Handler) keepRewardEvidenceLocked(owner string, now time.Time, evidence RewardEvidence) {
+	c := &h.rewardsEvidenceCache
+	if c.byOwner == nil {
+		c.byOwner = map[string]rewardsEvidenceCacheEntry{}
 	}
-	h.rewardsEvidenceCache.mu.Lock()
-	h.rewardsEvidenceCache.versions.advanceLocked(
-		&h.rewardsEvidenceCache.mu, owner, time.Now(), rewardsEvidenceTTL)
-	delete(h.rewardsEvidenceCache.byOwner, owner)
-	h.rewardsEvidenceCache.mu.Unlock()
+	expiry := func(e rewardsEvidenceCacheEntry) time.Time { return e.at.Add(rewardsEvidenceTTL) }
+	evictForInsert(c.byOwner, owner, now, expiry)
+	c.byOwner[owner] = rewardsEvidenceCacheEntry{at: now, evidence: evidence}
+	scheduleCachePrune(&c.pruner, &c.mu, &c.byOwner, expiry)
+}
+
+// rewardEvidenceVersion is taken before a recompute reads evidence, for
+// replaceRewardEvidence.
+func (h *Handler) rewardEvidenceVersion(owner string) uint64 {
+	c := &h.rewardsEvidenceCache
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.versions.currentLocked(&c.mu, owner, rewardsEvidenceTTL)
+}
+
+// replaceRewardEvidence serves the evidence a recompute just read to the reads
+// that follow it. Loads still in flight are older and are discarded. If another
+// recompute finished since version was taken, neither result is kept.
+func (h *Handler) replaceRewardEvidence(owner string, version uint64, now time.Time, evidence RewardEvidence) {
+	c := &h.rewardsEvidenceCache
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	unchanged := c.versions.matchesLocked(owner, version)
+	c.versions.advanceLocked(&c.mu, owner, time.Now(), rewardsEvidenceTTL)
+	delete(c.byOwner, owner)
+	if unchanged {
+		h.keepRewardEvidenceLocked(owner, now, evidence)
+	}
 }
 
 // xpAwards is the whole XP economy, server-side. Nothing on the request names a
@@ -436,11 +452,12 @@ func (h *Handler) handleRecomputeRewards(w http.ResponseWriter, r *http.Request)
 	)
 	recompute := func(ctx context.Context) error {
 		var err error
-		evidence, awarded, unlocked, err = recomputeRewards(ctx, store, owner, time.Now().UTC())
+		now, version := time.Now().UTC(), h.rewardEvidenceVersion(owner)
+		evidence, awarded, unlocked, err = recomputeRewards(ctx, store, owner, now)
 		if err != nil {
 			return err
 		}
-		h.invalidateRewardEvidenceCache(owner)
+		h.replaceRewardEvidence(owner, version, now, evidence)
 		rewards, err = readRewards(ctx, store, owner, evidence)
 		return err
 	}

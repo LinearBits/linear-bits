@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 )
 
 func boundedRepositoryLimit(limit, maximum int) int32 {
@@ -17,6 +18,8 @@ func boundedRepositoryLimit(limit, maximum int) int32 {
 type Repository struct {
 	db      *database.DB
 	freeSet FreeSet
+	// batch is set on the copy a readTogether read runs on.
+	batch postgres.DBTX
 }
 
 func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }

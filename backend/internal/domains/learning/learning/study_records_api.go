@@ -13,13 +13,20 @@ func (h *Handler) handleGetReads(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	list, err := h.repo.ListReads(r.Context(), owner, getCap(r, maxReadsPush))
-	if err != nil {
-		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	tombstones, err := h.syncTombstones(r.Context(), owner, tombstoneReads, nil, maxReadsPush)
-	if err != nil {
+	var (
+		list       []LessonReadDTO
+		tombstones []syncTombstone
+	)
+	if err := h.readTogether(r.Context(),
+		func(store Store) (err error) {
+			list, err = store.ListReads(r.Context(), owner, getCap(r, maxReadsPush))
+			return err
+		},
+		func(store Store) (err error) {
+			tombstones, err = storedSyncTombstones(r.Context(), store, owner, tombstoneReads, nil, maxReadsPush)
+			return err
+		},
+	); err != nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
@@ -162,18 +169,25 @@ func (h *Handler) handleGetAssessments(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	list, err := h.repo.ListAssessments(r.Context(), owner, getCap(r, maxAssessmentsPush))
-	if err != nil {
-		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
-		return
-	}
+	var list []AssessmentResultDTO
 	recall := []string{}
-	if store, ok := h.repo.(recallCompletionReader); ok {
-		recall, err = store.listCompletedRecallProblemIDs(r.Context(), owner)
-		if err != nil {
-			h.writeErr(w, r, err, http.StatusInternalServerError, "recall progress unavailable")
-			return
-		}
+	failure := ""
+	if err := h.readTogether(r.Context(),
+		func(store Store) (err error) {
+			failure = "query failed"
+			list, err = store.ListAssessments(r.Context(), owner, getCap(r, maxAssessmentsPush))
+			return err
+		},
+		func(store Store) (err error) {
+			failure = "recall progress unavailable"
+			if completions, ok := store.(recallCompletionReader); ok {
+				recall, err = completions.listCompletedRecallProblemIDs(r.Context(), owner)
+			}
+			return err
+		},
+	); err != nil {
+		h.writeErr(w, r, err, http.StatusInternalServerError, failure)
+		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
 		"results": publicAssessments(list), "completedRecallProblemIds": recall,

@@ -320,15 +320,14 @@ where datname = current_database() and application_name = 'run_ceiling_atomic_te
 // release the O(1) daily total in public.run_token_mint_days without scanning
 // all per-user rows with SUM(count).
 func TestPostgresRunMintQueriesUseAtomicDailyCounter(t *testing.T) {
-	readLower := strings.ToLower(readRunMintCountsQuery)
-	if strings.Contains(readLower, "sum(") {
-		t.Fatalf("readRunMintCountsQuery still performs SUM scan:\n%s", readRunMintCountsQuery)
+	admit := strings.ToLower(admitRunMintQuery)
+	if strings.Contains(admit, "sum(") {
+		t.Fatalf("admitRunMintQuery still performs SUM scan:\n%s", admitRunMintQuery)
 	}
-	if !strings.Contains(readLower, "public.run_token_mint_days") {
-		t.Fatalf("readRunMintCountsQuery does not read public.run_token_mint_days:\n%s", readRunMintCountsQuery)
-	}
-	if !strings.Contains(strings.ToLower(incrementRunMintQuery), "public.run_token_mint_days") {
-		t.Fatalf("incrementRunMintQuery does not update public.run_token_mint_days:\n%s", incrementRunMintQuery)
+	for _, want := range []string{"from public.run_token_mint_days", "into public.run_token_mint_days"} {
+		if !strings.Contains(admit, want) {
+			t.Fatalf("admitRunMintQuery missing %q:\n%s", want, admitRunMintQuery)
+		}
 	}
 	if !strings.Contains(strings.ToLower(releaseRunMintQuery), "public.run_token_mint_days") {
 		t.Fatalf("releaseRunMintQuery does not decrement public.run_token_mint_days:\n%s", releaseRunMintQuery)

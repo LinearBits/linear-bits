@@ -19,8 +19,7 @@ type entitlementEngine interface {
 	TokenPrices(ctx context.Context) []entitlementkit.TokenPrice
 	TokenPriceForE(ctx context.Context, actionKey string) (entitlementkit.TokenPrice, bool, error)
 	TokenStateFor(ctx context.Context, opts entitlementkit.ResolveOptions) (entitlementkit.TokenState, error)
-	TokenUsageFor(ctx context.Context, profileID, periodRef string) (entitlementkit.TokenUsage, error)
-	ListTokenUnlocks(ctx context.Context, profileID string) ([]entitlementkit.TokenUnlock, error)
+	TokenWalletFor(ctx context.Context, opts entitlementkit.ResolveOptions) (entitlementkit.TokenWallet, error)
 	SpendForUnlock(ctx context.Context, opts entitlementkit.ResolveOptions, actionKey, targetID string, expectedCost ...int) (entitlementkit.TokenSpendResult, error)
 	SpendForAction(ctx context.Context, opts entitlementkit.ResolveOptions, actionKey, usageRef string) (entitlementkit.TokenSpendResult, error)
 	AllowanceFor(ctx context.Context, opts entitlementkit.ResolveOptions, meterKey string, now time.Time) (entitlementkit.Allowance, bool, error)

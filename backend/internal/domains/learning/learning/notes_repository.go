@@ -14,7 +14,7 @@ func (r *Repository) ListNotes(ctx context.Context, ownerID string, limit int) (
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListNotes(ctx, postgres.ListNotesParams{
+	rows, err := r.queries().ListNotes(ctx, postgres.ListNotesParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxNotesPush),
 	})
@@ -43,7 +43,7 @@ func (r *Repository) ListNotesPage(ctx context.Context, ownerID string, cursor *
 		params.CursorItemID = cursor.ItemID
 		params.CursorVariant = cursor.Variant
 	}
-	rows, err := r.db.Q.ListNotesPage(ctx, params)
+	rows, err := r.queries().ListNotesPage(ctx, params)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +123,7 @@ func (r *Repository) ListDrafts(ctx context.Context, ownerID string, limit int) 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListCodeDrafts(ctx, postgres.ListCodeDraftsParams{
+	rows, err := r.queries().ListCodeDrafts(ctx, postgres.ListCodeDraftsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxDraftsPush),
 	})
@@ -152,7 +152,7 @@ func (r *Repository) ListDraftsPage(ctx context.Context, ownerID string, cursor 
 		params.CursorItemID = cursor.ItemID
 		params.CursorVariant = cursor.Variant
 	}
-	rows, err := r.db.Q.ListCodeDraftsPage(ctx, params)
+	rows, err := r.queries().ListCodeDraftsPage(ctx, params)
 	if err != nil {
 		return nil, err
 	}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -140,39 +141,33 @@ func (h *Handler) handleBillingUsage(w http.ResponseWriter, r *http.Request) {
 		}
 		wanted[key] = meterInitialGrant(key, lim)
 	}
-	if len(periodKeys) > 0 {
-		allowances, allowErr := h.engine.AllowancesFor(r.Context(), opts, res, periodKeys, now)
-		if allowErr != nil {
-			httputil.LogAndWriteErr(w, allowErr, http.StatusInternalServerError, "billing usage unavailable")
-			return
-		}
-		for _, key := range periodKeys {
-			a, known := allowances[key]
-			if !known {
-				wanted[key] = meterInitialGrant(key, selected[key])
-				continue
-			}
-			if a.Unlimited {
-				read[key] = entitlementkit.Unlimited
-			} else {
-				read[key] = a.Remaining
-			}
-			meta := map[string]any{"period": a.Period}
-			if a.ResetsAt != nil {
-				meta["resets_at"] = *a.ResetsAt
-			}
-			meterMeta[key] = meta
+	ledgerMeter := ledgerFilter
+	if ledgerMeter == "" {
+		ledgerMeter = filter
+	}
+	if ledgerMeter == "" {
+		if surface == "learn" {
+			ledgerMeter = entitlementkit.MeterSandboxRuns
+		} else {
+			ledgerMeter = entitlementkit.MeterJobApplies
 		}
 	}
-	if len(wanted) > 0 {
-		ledgerRead, err := h.engine.Balances(r.Context(), p.ID, wanted)
-		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing usage unavailable")
-			return
+	var ledger []entitlementkit.LedgerEntry
+	allowances, balances, err := h.engine.AccountBalances(
+		r.Context(), opts, res, periodKeys, initialGrants(wanted, periodKeys, limits), now,
+		h.engine.LedgerRead(r.Context(), p.ID, ledgerMeter, 50, &ledger))
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing usage unavailable")
+		return
+	}
+	maps.Copy(read, balances)
+	for key, allowance := range allowances {
+		read[key] = allowanceBalance(allowance)
+		meta := map[string]any{"period": allowance.Period}
+		if allowance.ResetsAt != nil {
+			meta["resets_at"] = *allowance.ResetsAt
 		}
-		for key, bal := range ledgerRead {
-			read[key] = bal
-		}
+		meterMeta[key] = meta
 	}
 	for key, lim := range selected {
 		bal := 0
@@ -186,22 +181,6 @@ func (h *Handler) handleBillingUsage(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		meters[key] = billingUsageMeter(lim, bal)
-	}
-	ledgerMeter := ledgerFilter
-	if ledgerMeter == "" {
-		ledgerMeter = filter
-	}
-	if ledgerMeter == "" {
-		if surface == "learn" {
-			ledgerMeter = entitlementkit.MeterSandboxRuns
-		} else {
-			ledgerMeter = entitlementkit.MeterJobApplies
-		}
-	}
-	ledger, err := h.engine.ListLedger(r.Context(), p.ID, ledgerMeter, 50)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing usage unavailable")
-		return
 	}
 	if ledger == nil {
 		ledger = []entitlementkit.LedgerEntry{}
