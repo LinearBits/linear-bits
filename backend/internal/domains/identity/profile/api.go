@@ -48,7 +48,7 @@ type Handler struct {
 	closer             AccountCloser
 	billingCancel      BillingCanceller
 	lookupLimit        *profileLookupLimiter
-	validateAIProvider func(context.Context, string, string, string) error
+	validateAIProvider func(context.Context, string, string, string, string) error
 	aiWriteAccess      func(context.Context, *identitykit.Profile, bool, bool) (int, string)
 	// terms records acceptances (terms_api.go). Nil answers 503.
 	terms TermsRecorder
@@ -157,7 +157,7 @@ func NewHandler(repo Store, authenticator identitykit.Authenticator) *Handler {
 		repo:               repo,
 		auth:               authenticator,
 		lookupLimit:        newProfileLookupLimiter(),
-		validateAIProvider: validateAIProviderCredential,
+		validateAIProvider: validateAIProviderConfig,
 	}
 }
 

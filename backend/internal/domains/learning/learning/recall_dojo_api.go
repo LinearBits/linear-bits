@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -62,7 +61,7 @@ type recallDojoAccess struct {
 
 func (h *Handler) recallDojoAccess(w http.ResponseWriter, r *http.Request, requireDojo bool) (*recallDojoAccess, bool) {
 	var p *identitykit.Profile
-	if entitlement.FreeLearningPolicy(r.Context(), h.engine) {
+	if freeLearningPolicy(r.Context(), h.engine) {
 		p = h.optionalViewer(r)
 	} else {
 		var ok bool
@@ -75,7 +74,7 @@ func (h *Handler) recallDojoAccess(w http.ResponseWriter, r *http.Request, requi
 	if !ok {
 		return nil, false
 	}
-	if h.recallDojoProblems == nil || h.engine == nil || h.engine.Registry == nil {
+	if h.recallDojoProblems == nil || h.engine == nil || !h.engine.HasRegistry() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "dojo access unavailable")
 		return nil, false
 	}
@@ -101,7 +100,7 @@ func (h *Handler) recallDojoAccess(w http.ResponseWriter, r *http.Request, requi
 		deny("problem_access_required", "Open this problem before starting its Recall Dojo.")
 		return nil, false
 	}
-	if requireDojo && !entitlement.FreeLearningPolicy(r.Context(), h.engine) {
+	if requireDojo && !freeLearningPolicy(r.Context(), h.engine) {
 		resolved, err := h.engine.Resolve(r.Context(), tokenResolveOptions(p))
 		if err != nil || resolved == nil {
 			httputil.WriteErr(w, http.StatusServiceUnavailable, "dojo access unavailable")
@@ -308,7 +307,7 @@ func (h *Handler) handleUnlockRecallDojo(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	if entitlement.FreeLearningPolicy(r.Context(), h.engine) {
+	if freeLearningPolicy(r.Context(), h.engine) {
 		httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "cost": 0,
 			"unlimited": true, "already_unlocked": true, "target_id": access.definition.Descriptor.GameID})
 		return
@@ -324,7 +323,7 @@ func (h *Handler) handleUnlockRecallDojo(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusBadRequest, "expected_cost must be a non-negative integer")
 		return
 	}
-	price, available, err := h.engine.Registry.TokenPriceForE(r.Context(), entitlementkit.TokenActionDojoSession)
+	price, available, err := h.engine.TokenPriceForE(r.Context(), entitlementkit.TokenActionDojoSession)
 	if err != nil {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "dojo token price unavailable")
 		return
@@ -335,19 +334,19 @@ func (h *Handler) handleUnlockRecallDojo(w http.ResponseWriter, r *http.Request)
 	}
 	result, err := h.engine.SpendForUnlock(r.Context(), tokenResolveOptions(access.profile),
 		entitlementkit.TokenActionDojoSession, access.definition.Descriptor.GameID, *body.ExpectedCost)
-	if errors.Is(err, entitlement.ErrTokenPriceChanged) {
+	if errors.Is(err, entitlementkit.ErrTokenPriceChanged) {
 		httputil.WriteJSON(w, http.StatusConflict, map[string]any{"error": "token price changed", "cost": result.Cost})
 		return
 	}
-	if errors.Is(err, entitlement.ErrTokenActionUnknown) {
+	if errors.Is(err, entitlementkit.ErrTokenActionUnknown) {
 		httputil.WriteErr(w, http.StatusNotFound, "dojo token access unavailable")
 		return
 	}
-	if errors.Is(err, entitlement.ErrTokenUnlockRevoked) {
+	if errors.Is(err, entitlementkit.ErrTokenUnlockRevoked) {
 		httputil.WriteErr(w, http.StatusConflict, "token unlock revoked")
 		return
 	}
-	if errors.Is(err, entitlement.ErrInsufficientTokens) {
+	if errors.Is(err, entitlementkit.ErrInsufficientTokens) {
 		httputil.WriteJSON(w, http.StatusPaymentRequired, map[string]any{"error": "insufficient tokens", "cost": result.Cost, "balance": result.Balance})
 		return
 	}

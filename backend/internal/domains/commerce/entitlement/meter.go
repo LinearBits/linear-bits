@@ -7,11 +7,12 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const MaxMeterBalance = 1<<31 - 1
+const MaxMeterBalance = entitlementkit.MaxMeterBalance
 
 var ErrMeterBalanceOverflow = errors.New("meter balance exceeds storage limit")
 
@@ -246,12 +247,7 @@ func (e *Engine) Spend(ctx context.Context, profileID, meterKey string, amount i
 	return SpendResult{OK: ok, Balance: bal}, nil
 }
 
-type SpendReceipt struct {
-	OK        bool
-	Balance   int
-	ChargedAt time.Time
-	Replayed  bool
-}
+type SpendReceipt = entitlementkit.SpendReceipt
 
 // SpendWithReceipt pins an idempotent debit to its first ledger timestamp.
 // Callers minting single-use tokens can return the same token on a retry.

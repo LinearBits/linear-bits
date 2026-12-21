@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
+	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
@@ -33,6 +35,7 @@ type identityBillingBundle struct {
 	hostedDraftSpendGuard *aispend.AccountGuard
 	feedbackHandler       *feedback.Handler
 	profileHandler        *profile.Handler
+	catalogWG             *sync.WaitGroup
 	unwind                func()
 }
 
@@ -48,10 +51,14 @@ func openIdentityAndBilling(
 	profileRepo := profile.NewRepository(db, privacyPlan)
 	// Built below, once billing exists: nobody signs in before wiring is done.
 	var companyPlans *billing.CompanyPlans
-	authSvc, err := auth.NewHandler(auth.NewAccounts(db, profileRepo), databaseURL, mailSvc,
+	authSvc, err := auth.NewHandler(
+		auth.NewAccounts(db, profileRepo, auth.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx)),
+		databaseURL,
+		mailSvc,
 		auth.WithCompanySeatClaim(func(ctx context.Context, profileID, verifiedEmail string) (bool, error) {
 			return companyPlans.ClaimSeat(ctx, profileID, verifiedEmail)
-		}))
+		}),
+	)
 	if err != nil {
 		if authSvc != nil {
 			authSvc.Close()
@@ -69,7 +76,6 @@ func openIdentityAndBilling(
 
 	entEngine := entitlement.NewEngine(db)
 	entEngine.StartRefresh(backgroundCtx)
-	billing.SetDefaultEngine(entEngine)
 	billingHandler.SetEngine(entEngine)
 	billingHandler.SetSupportOpsStore(billingRepo)
 	billingHandler.SetLifecycleMailer(billingMailAdapter{svc: mailSvc})
@@ -95,7 +101,8 @@ func openIdentityAndBilling(
 		_, err := profileRepo.RecordTermsAcceptance(ctx, profileID, surface)
 		return err
 	})
-	billing.StartCatalogRefresh(backgroundCtx, db)
+	var catalogWG sync.WaitGroup
+	billing.StartCatalogRefreshWG(backgroundCtx, db, &catalogWG)
 
 	feedbackRepo := feedback.NewRepository(db)
 	feedbackHandler := feedback.NewHandler(feedbackRepo, authSvc, feedback.NewNotifierFromEnv(mailSvc))
@@ -124,9 +131,11 @@ func openIdentityAndBilling(
 		hostedDraftSpendGuard: hostedDraftSpendGuard,
 		feedbackHandler:       feedbackHandler,
 		profileHandler:        profileHandler,
+		catalogWG:             &catalogWG,
 		unwind: func() {
-			billing.ClearDefaultEngineIf(entEngine)
 			authSvc.Close()
+			catalogWG.Wait()
+			entEngine.Wait()
 		},
 	}, nil
 }

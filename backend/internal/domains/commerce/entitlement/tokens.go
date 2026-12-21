@@ -16,91 +16,31 @@ import (
 // as the reason, so the ledger reads as a list of what the tokens bought.
 const reasonRolloverGrant = "monthly_rollover_grant"
 
-// tokenUnlockMinWindow floors how long a token-funded unlock lasts. Unlocks
-// otherwise expire with the token period, and without a floor a token spent
-// late on the last day of the month would buy minutes of access. Set to 0 for
-// strict end-of-period expiry.
-const tokenUnlockMinWindow = 72 * time.Hour
-
 var (
-	// ErrTokenActionUnknown means no ACTIVE billing.token_prices row matches.
-	// Deactivating a row is how an operator turns a token surface off, so this
-	// is an ordinary answer rather than a misconfiguration.
-	ErrTokenActionUnknown = errors.New("token action unavailable")
-	// ErrInsufficientTokens means the balance would go negative.
-	ErrInsufficientTokens = errors.New("insufficient tokens")
-	// ErrTokenActionNotUnlock means an unlock spend named a consumable action
-	// (target kind 'run'), or a consumable spend named an unlock action. Always
-	// a programming error, never a viewer's doing.
-	ErrTokenActionNotUnlock     = errors.New("token action is not an unlock")
-	ErrTokenActionNotUsage      = errors.New("token action is not a consumable")
-	ErrTokenPriceChanged        = errors.New("token price changed")
-	ErrTokenExpectedCostInvalid = errors.New("expected_cost must be a non-negative integer")
-	// ErrTokenUnlockRevoked means this period's unlock was paid for but its
-	// grant has since been revoked (by an operator or a refund), so the
-	// target stays closed until the next period.
-	ErrTokenUnlockRevoked = errors.New("token unlock revoked")
+	ErrTokenActionUnknown       = entitlementkit.ErrTokenActionUnknown
+	ErrInsufficientTokens       = entitlementkit.ErrInsufficientTokens
+	ErrTokenActionNotUnlock     = entitlementkit.ErrTokenActionNotUnlock
+	ErrTokenActionNotUsage      = entitlementkit.ErrTokenActionNotUsage
+	ErrTokenPriceChanged        = entitlementkit.ErrTokenPriceChanged
+	ErrTokenExpectedCostInvalid = entitlementkit.ErrTokenExpectedCostInvalid
+	ErrTokenUnlockRevoked       = entitlementkit.ErrTokenUnlockRevoked
 )
 
-// TokenPeriodRef is the ledger period key for the calendar month containing
-// now, in UTC. Grants are claimed once per key.
 func TokenPeriodRef(now time.Time) string {
-	return "month:" + now.UTC().Format("2006-01")
+	return entitlementkit.TokenPeriodRef(now)
 }
 
-// TokenPeriodEnd is the first instant of the next UTC month.
 func TokenPeriodEnd(now time.Time) time.Time {
-	utc := now.UTC()
-	return time.Date(utc.Year(), utc.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, 1, 0)
+	return entitlementkit.TokenPeriodEnd(now)
 }
 
-// TokenUnlockExpiry is when an unlock bought at now stops granting access.
 func TokenUnlockExpiry(now time.Time) time.Time {
-	expires := TokenPeriodEnd(now)
-	if floor := now.UTC().Add(tokenUnlockMinWindow); floor.After(expires) {
-		return floor
-	}
-	return expires
+	return entitlementkit.TokenUnlockExpiry(now)
 }
 
-// TokenState is the account's token standing for one period.
-type TokenState struct {
-	Balance   int       `json:"balance"`
-	Allowance int       `json:"allowance"`
-	Cap       int       `json:"cap"`
-	Unlimited bool      `json:"unlimited"`
-	PeriodRef string    `json:"period_ref"`
-	PeriodEnd time.Time `json:"period_end"`
-}
-
-// TokenUnlock is one live token-funded unlock.
-type TokenUnlock struct {
-	ActionKey  string    `json:"action_key"`
-	TargetKind string    `json:"target_kind"`
-	TargetID   string    `json:"target_id"`
-	ExpiresAt  time.Time `json:"expires_at"`
-}
-
-// TokenSpendResult reports the outcome of a spend attempt.
-type TokenSpendResult struct {
-	Cost    int `json:"cost"`
-	Balance int `json:"balance"`
-	// Allowance is the resolved monthly grant. Carried so a wallet notice can
-	// say "low" against the real number instead of a hard-coded 1,000.
-	Allowance       int       `json:"-"`
-	Unlimited       bool      `json:"unlimited"`
-	AlreadyUnlocked bool      `json:"already_unlocked"`
-	ExpiresAt       time.Time `json:"expires_at,omitempty"`
-	// PeriodEnd is when the next allowance lands. Carried on every result (not
-	// only the unlimited/insufficient ones) so a caller that just watched the
-	// balance land on zero can say when it refills without a second query.
-	PeriodEnd time.Time `json:"-"`
-	// ChargedAt is when the ledger first recorded this attempt's debit, read back
-	// from the row that is the idempotency key. A replay therefore reports the
-	// ORIGINAL charge's time, which is what lets a caller hold everything it
-	// issues for one attempt to one window. Zero when nothing was debited.
-	ChargedAt time.Time `json:"-"`
-}
+type TokenState = entitlementkit.TokenState
+type TokenUnlock = entitlementkit.TokenUnlock
+type TokenSpendResult = entitlementkit.TokenSpendResult
 
 // tokenAllowance reads the resolved monthly allowance and its accumulation
 // ceiling. A resolved limit of Unlimited short-circuits every token path.

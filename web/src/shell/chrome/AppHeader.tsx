@@ -52,6 +52,7 @@ const HeaderQuickActions = lazy(() =>
 );
 import { useNavRegistry } from '@/shell/navRegistryContext';
 import { MARKETING_ROUTES, useSidebarCarriesMap } from '@/shell/sidebarViewer';
+import { preloadSidebarDrawer } from '@/shell/sidebarDrawer';
 import './appHeader.css';
 
 const ICON_BTN =
@@ -142,6 +143,10 @@ export function AppHeader({
 
   if (variant === 'none') return null;
 
+  // Ahead of the idle preload when the pointer gets there first.
+  const warmDrawer = opensWorkspace
+    ? () => preloadSidebarDrawer({ learn: unifiedRail === 'learn' })
+    : undefined;
   const signedIn = Boolean(!auth.isAnonymous && (auth.profile || auth.userId));
   const isLanding = route === 'home' || route === undefined;
   // The brand is the company front door at '/' for everyone; Learn's landing is '/home'.
@@ -180,6 +185,8 @@ export function AppHeader({
               <button
                 type="button"
                 className={`${ICON_BTN} app-header__nav-toggle`}
+                onPointerEnter={warmDrawer}
+                onFocus={warmDrawer}
                 onClick={() => {
                   if (opensWorkspace) chrome?.setMenuOpen(!chrome.menuOpen);
                   else {

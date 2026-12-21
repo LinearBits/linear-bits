@@ -13,8 +13,6 @@ import (
 // and the client replaced the learner's local progress with it. The unchecked
 // call keeps failing closed for the write paths.
 func TestProblemsLockedForProfileCheckedReportsAPlacementOutage(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	viewer := &identitykit.Profile{ID: "00000000-0000-0000-0000-000000000002", PlanID: "pro", SubscriptionStatus: "active"}
 	engines := map[string]*entitlement.Engine{
 		"free learning": freeLibraryEngine(),
@@ -54,8 +52,6 @@ func TestProblemsLockedForProfileCheckedReportsAMissingRegistry(t *testing.T) {
 // Non-vacuity: with readable sources the checked gate decides exactly as the
 // unchecked one does.
 func TestProblemsLockedForProfileCheckedMatchesTheGateWhenReadable(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	store := &stubStore{courses: freeLibraryCourses(), itemIDsByProb: map[string][]string{
 		"pa": {"free-a"}, "pp": {"plan-walled"},
 	}}

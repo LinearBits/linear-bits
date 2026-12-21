@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/stripe/stripe-go/v82"
 )
@@ -83,7 +83,7 @@ func (h *Handler) lockAddonProfile(ctx context.Context, profileID string) (func(
 // cross-replica advisory lease) outside any Postgres transaction;
 // WithSubscriptionEvent is opened only for the local database write so slow
 // Stripe I/O never holds DB row locks.
-func (h *Handler) addAddonToExistingSubscription(r *http.Request, p *identitykit.Profile, offerID string, quantity int) (*entitlement.SubscriptionItem, error) {
+func (h *Handler) addAddonToExistingSubscription(r *http.Request, p *identitykit.Profile, offerID string, quantity int) (*entitlementkit.SubscriptionItem, error) {
 	if h.engine == nil || p == nil {
 		return nil, ErrBillingNotConfigured
 	}
@@ -103,12 +103,12 @@ func (h *Handler) addAddonToExistingSubscription(r *http.Request, p *identitykit
 	return out, nil
 }
 
-func (h *Handler) persistAddonSubscriptionItem(ctx context.Context, profileID string, out entitlement.SubscriptionItem) error {
+func (h *Handler) persistAddonSubscriptionItem(ctx context.Context, profileID string, out entitlementkit.SubscriptionItem) error {
 	serializer, _ := h.repo.(subscriptionEventSerializer)
 	return h.persistAddonSubscriptionItemWith(ctx, serializer, profileID, out)
 }
 
-func (h *Handler) persistAddonSubscriptionItemWith(ctx context.Context, serializer subscriptionEventSerializer, profileID string, out entitlement.SubscriptionItem) error {
+func (h *Handler) persistAddonSubscriptionItemWith(ctx context.Context, serializer subscriptionEventSerializer, profileID string, out entitlementkit.SubscriptionItem) error {
 	if serializer != nil {
 		applied, err := serializer.WithSubscriptionEvent(ctx, profileID, "", time.Time{}, func(Store) error {
 			return h.engine.UpsertSubscriptionItem(ctx, out)
@@ -124,15 +124,15 @@ func (h *Handler) persistAddonSubscriptionItemWith(ctx context.Context, serializ
 	return h.engine.UpsertSubscriptionItem(ctx, out)
 }
 
-func (h *Handler) attachAddonInStripe(r *http.Request, p *identitykit.Profile, offerID string, quantity int) (*entitlement.SubscriptionItem, error) {
+func (h *Handler) attachAddonInStripe(r *http.Request, p *identitykit.Profile, offerID string, quantity int) (*entitlementkit.SubscriptionItem, error) {
 	offerID = strings.TrimSpace(offerID)
-	offer, ok := h.engine.Registry.Offer(r.Context(), offerID)
+	offer, ok := h.engine.Offer(r.Context(), offerID)
 	// Same sellability bar as createOfferCheckoutSession: a hidden offer is not
 	// for sale, whichever of the two purchase paths the request takes.
-	if !ok || !offer.Active || !offer.Visible || offer.Kind != entitlement.OfferAddonRecurring {
+	if !ok || !offer.Active || !offer.Visible || offer.Kind != entitlementkit.OfferAddonRecurring {
 		return nil, ErrInvalidCreditPack
 	}
-	moved, err := offerMovedToJobs(r.Context(), h.engine.Registry, offerID)
+	moved, err := offerMovedToJobs(r.Context(), h.engine, offerID)
 	if err != nil {
 		return nil, err
 	}
@@ -244,7 +244,7 @@ func (h *Handler) attachAddonInStripe(r *http.Request, p *identitykit.Profile, o
 	}
 	end := time.Unix(endUnix, 0).UTC()
 	periodEnd := &end
-	out := entitlement.SubscriptionItem{
+	out := entitlementkit.SubscriptionItem{
 		ProfileID: p.ID, OfferID: offer.ID, Quantity: quantity,
 		StripeSubscriptionItemID: item.ID, StripeSubscriptionID: subscriptionID,
 		Status: "active", CurrentPeriodEnd: periodEnd,
@@ -282,7 +282,7 @@ func (h *Handler) cancelStripeAddon(r *http.Request, profileID, offerID string) 
 // on the subscription the row names. Empty means Stripe bills nothing for it.
 // A row still open that names no subscription cannot be shown to have stopped
 // billing, so it is refused rather than closed locally.
-func (h *Handler) legacyAddonItemID(r *http.Request, item *entitlement.SubscriptionItem) (string, error) {
+func (h *Handler) legacyAddonItemID(r *http.Request, item *entitlementkit.SubscriptionItem) (string, error) {
 	if !addonSubscriptionOpen(item.Status) {
 		return "", nil
 	}
@@ -409,7 +409,7 @@ func (h *Handler) fulfillAddonCheckoutSession(r *http.Request, profileID string,
 		if err != nil {
 			return err
 		}
-		if itemOfferID != "" && (sub.Status == "" || entitlement.AddonStatusGrantsAccess(string(sub.Status))) && subItem.CurrentPeriodEnd <= 0 {
+		if itemOfferID != "" && (sub.Status == "" || entitlementkit.AddonStatusGrantsAccess(string(sub.Status))) && subItem.CurrentPeriodEnd <= 0 {
 			return fmt.Errorf("Stripe active add-on item %s has no current period end", subItem.ID)
 		}
 		if itemOfferID == offerID {
@@ -440,7 +440,7 @@ func (h *Handler) fulfillAddonCheckoutSession(r *http.Request, profileID string,
 	}
 	// No billing-cycle meter grant here: this subscription's period end is not
 	// the plan's, and a cycle keyed by it would refill the plan allowance.
-	_, err = h.engine.RecordPurchase(r.Context(), entitlement.Purchase{
+	_, err = h.engine.RecordPurchase(r.Context(), entitlementkit.Purchase{
 		ProfileID: profileID, OfferID: offerID, StripeSessionID: sess.ID, AmountCents: int(sess.AmountTotal), Status: "completed",
 	})
 	return err
@@ -474,10 +474,10 @@ func (h *Handler) syncSubscriptionAddons(r *http.Request, profileID string, sub 
 		}
 		// Every status that keeps access does so only through the period end, so
 		// one missing would store an item that silently grants nothing.
-		if entitlement.AddonStatusGrantsAccess(status) && periodEnd == nil {
+		if entitlementkit.AddonStatusGrantsAccess(status) && periodEnd == nil {
 			return fmt.Errorf("Stripe %s add-on item %s has no current period end", status, item.ID)
 		}
-		if err := h.engine.UpsertSubscriptionItem(r.Context(), entitlement.SubscriptionItem{
+		if err := h.engine.UpsertSubscriptionItem(r.Context(), entitlementkit.SubscriptionItem{
 			ProfileID: profileID, OfferID: offerID, Quantity: qty,
 			StripeSubscriptionItemID: item.ID, StripeSubscriptionID: sub.ID,
 			Status: status, CurrentPeriodEnd: periodEnd,

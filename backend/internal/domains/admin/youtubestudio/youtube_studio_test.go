@@ -345,9 +345,6 @@ func TestYouTubeStudioSettingsSaveReportsADatabaseFailure(t *testing.T) {
 		globalYouTubeMemStore.mu.Lock()
 		delete(globalYouTubeMemStore.preferences, profileID)
 		globalYouTubeMemStore.mu.Unlock()
-		globalYouTubeAIConfig.mu.Lock()
-		delete(globalYouTubeAIConfig.byProfile, profileID)
-		globalYouTubeAIConfig.mu.Unlock()
 	})
 	h := &Handler{db: database.NewDB(pool), auth: bookAuth{profile: &identitykit.Profile{ID: profileID, AdminRole: "owner"}}}
 
@@ -370,9 +367,10 @@ func TestYouTubeStudioSettingsSaveReportsADatabaseFailure(t *testing.T) {
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("AI config status = %d, want 500; body = %s", rec.Code, rec.Body.String())
 	}
-	globalYouTubeAIConfig.mu.RLock()
-	scoped := globalYouTubeAIConfig.byProfile[profileID]
-	globalYouTubeAIConfig.mu.RUnlock()
+	aiCfg := h.runtimeAIConfig()
+	aiCfg.mu.RLock()
+	scoped := aiCfg.byProfile[profileID]
+	aiCfg.mu.RUnlock()
 	if scoped.apiKey != "" || scoped.model != "" {
 		t.Fatalf("a failed AI config write still changed the session: %+v", scoped)
 	}

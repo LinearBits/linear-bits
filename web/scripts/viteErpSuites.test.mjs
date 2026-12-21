@@ -148,11 +148,15 @@ test('ERP code behind the shared shell gets its own chunk, apart from the ERP sc
     write('shell/ErpHome.tsx', "import '../components/EntityTablePage';\n");
     write('hooks/useErpPrefs.ts', "import { humanize } from '../kit/entity';\n");
     write('kit/entity.ts', 'export const humanize = String;\n');
+    write('platform/publicApi.ts', "import { apiWebSocketUrl } from './wsClient';\n");
+    write('platform/wsClient.ts', 'export const apiWebSocketUrl = String;\n');
     write('components/EntityTablePage.tsx', "import '../kit/entity';\n");
     assert.deepEqual([...readErpShellFiles(app)].sort(), [
       'hooks/useErpPrefs.ts',
       'kit/entity.ts',
       'kit/fields/index.ts',
+      'platform/publicApi.ts',
+      'platform/wsClient.ts',
       'shell/Apps.tsx',
       'shell/ErpShellEntry.tsx',
       'shell/ErpSidebar.tsx',

@@ -81,7 +81,7 @@ func communityCommentWhere(f communityCommentFilter, add func(any) string) strin
 	}
 	if f.q != "" {
 		p := add(likeContains(f.q))
-		where = append(where, "(c.body ilike "+p+" or c.entity_id ilike "+p+" or p.email ilike "+p+")")
+		where = append(where, "(c.body ilike "+p+` escape '\'`+" or c.entity_id ilike "+p+` escape '\'`+" or p.email ilike "+p+` escape '\'`+")")
 	}
 	return strings.Join(where, " and ")
 }
@@ -213,7 +213,7 @@ func (h *Handler) queryCommunityReactions(ctx context.Context, table, entityType
 		where = append(where, "entity_type = "+add(entityType))
 	}
 	if search != "" {
-		where = append(where, "entity_id ilike "+add(likeContains(search)))
+		where = append(where, "entity_id ilike "+add(likeContains(search))+` escape '\'`)
 	}
 	base := `from ` + table + ` where ` + strings.Join(where, " and ")
 	var total int

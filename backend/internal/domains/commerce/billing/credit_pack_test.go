@@ -167,7 +167,7 @@ func TestOfferMovedToJobsChecksGrantRules(t *testing.T) {
 		{"jobs-pack", true},
 		{"learn-pack", false},
 	} {
-		got, err := offerMovedToJobs(context.Background(), engine.Registry, tc.id)
+		got, err := offerMovedToJobs(context.Background(), engine, tc.id)
 		if err != nil || got != tc.want {
 			t.Errorf("offerMovedToJobs(%q) = %v, %v; want %v", tc.id, got, err, tc.want)
 		}

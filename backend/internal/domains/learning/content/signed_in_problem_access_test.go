@@ -17,8 +17,6 @@ func TestSignedInAccountsOpenEveryPublishedProblem(t *testing.T) {
 		{ID: "lapsed-account", PlanID: "pro", SubscriptionStatus: "canceled"},
 	} {
 		t.Run(viewer.ID, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			problemID := "two-sum"
 			item := publishedContentItemForTest(&ContentItem{
 				ID: "outside-curated-set", Kind: problemItemKind, CourseID: "paid-course", TopicID: "paid-topic",

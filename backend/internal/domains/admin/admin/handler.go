@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -19,7 +18,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -44,14 +42,7 @@ func (h *Handler) invalidateAccessCaches(profileID string) {
 		h.engine.InvalidateResolveCache(profileID)
 	}
 	if h.erpSync != nil && h.profiles != nil {
-		pid := profileID
-		safe.GoFunc("admin.erp_sync", func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			defer cancel()
-			if p, err := h.profiles.ProfileByID(ctx, pid); err == nil && p != nil {
-				h.erpSync(ctx, p.ID, p.Email, p.DisplayName)
-			}
-		})
+		h.enqueueERPSync(profileID)
 	}
 }
 
@@ -83,7 +74,7 @@ type Handler struct {
 	billing                BillingStore
 	credits                CreditsAdjuster
 	auth                   Authenticator
-	engine                 *entitlement.Engine
+	engine                 entitlementEngine
 	regionalPriceValidator interface {
 		ValidateRegionalAccessPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
 		ValidateStandardPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
@@ -130,7 +121,10 @@ type Handler struct {
 	coreInspector    CoreModulesInspector
 	erpInspector     ERPModulesInspector
 	erpSync          func(ctx context.Context, profileID, email, displayName string)
+	erpSyncState     erpSyncDispatcher
+	visitSalt        referralVisitSaltState
 	interviewRevoker func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)
+	mcpTokenRevoker  func(ctx context.Context, tx pgx.Tx, profileID string) (int64, error)
 }
 
 // ProfileStore is the identity domain's account reads and the platform AI
@@ -184,7 +178,7 @@ func NewHandler(db *database.DB, profiles ProfileStore, billingRepo BillingStore
 	h := &Handler{db: db, profiles: profiles, billing: billingRepo, credits: credits, auth: auth}
 	applyHandlerOptions(h, opts)
 	if db != nil {
-		h.flags = featureflags.NewService(db.Pool())
+		h.ensureDefaultFlags(db)
 		h.telemetryLogs = newTelemetryLogWriter(telemetryLogQueueSize, h.insertTelemetryLogs, h.pruneTelemetryLogs)
 	}
 	return h

@@ -3,11 +3,9 @@ package reminders
 import (
 	"context"
 	"fmt"
-	"os"
-	"strconv"
-	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
@@ -349,28 +347,15 @@ func laterTime(a, b *time.Time) *time.Time {
 }
 
 func envFlag(key string, fallback bool) bool {
-	raw := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
-	if raw == "" {
-		return fallback
-	}
-	return raw == "1" || raw == "true" || raw == "yes" || raw == "on"
+	return config.Bool(key, fallback)
 }
 
-func envInt(key string, fallback, min, max int) int {
-	parsed, err := strconv.Atoi(strings.TrimSpace(os.Getenv(key)))
-	if err != nil || parsed < min || parsed > max {
-		return fallback
-	}
-	return parsed
+func envInt(key string, fallback, minVal, maxVal int) int {
+	return config.Int(key, fallback, minVal, maxVal)
 }
 
 func firstNonEmptyEnv(keys ...string) string {
-	for _, key := range keys {
-		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
-			return value
-		}
-	}
-	return ""
+	return config.FirstString(keys...)
 }
 
 var _ reviewDigestStore = (*reviewDigestPostgresStore)(nil)

@@ -266,7 +266,12 @@ func (b *Bus) Close(timeout time.Duration) bool {
 		}
 	}
 
-	drainTimer := time.NewTimer(timeout)
+	drainBudget := timeout
+	graceBudget := b.grace
+	if drainBudget > graceBudget {
+		drainBudget -= graceBudget
+	}
+	drainTimer := time.NewTimer(drainBudget)
 	defer drainTimer.Stop()
 	select {
 	case <-b.stopped:
@@ -277,7 +282,7 @@ func (b *Bus) Close(timeout time.Duration) bool {
 	b.timedOut.Store(true)
 	b.log.Warn("domainevents: close timed out; cancelling subscribers")
 	b.cancel()
-	graceTimer := time.NewTimer(b.grace)
+	graceTimer := time.NewTimer(graceBudget)
 	defer graceTimer.Stop()
 	select {
 	case <-b.stopped:
@@ -289,6 +294,11 @@ func (b *Bus) Close(timeout time.Duration) bool {
 
 func (b *Bus) run() {
 	defer b.workers.Done()
+	defer func() {
+		if n := b.dropped.Swap(0); n > 0 {
+			b.log.Warn("domainevents: queue full, event dropped", "count", n)
+		}
+	}()
 	for env := range b.queue {
 		b.dispatch(env)
 		if b.ctx.Err() != nil {

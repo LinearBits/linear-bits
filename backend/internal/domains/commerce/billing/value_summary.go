@@ -179,8 +179,8 @@ func (h *Handler) handleBillingValueSummary(w http.ResponseWriter, r *http.Reque
 	}
 
 	monthlyCents, annualCents, currency := 1700, 0, "usd"
-	if h.engine != nil && h.engine.Registry != nil {
-		if cat, err := h.engine.Registry.Catalog(ctx); err == nil {
+	if h.engine != nil && h.engine.HasRegistry() {
+		if cat, err := h.engine.Catalog(ctx); err == nil {
 			book := h.pricingContext(r).PriceBook
 			for _, plan := range cat.Plans {
 				if plan.ID != PlanPro || !h.planCheckoutPriceAvailableForBook(plan, IntervalMonth, book) {

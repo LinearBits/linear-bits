@@ -8,6 +8,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
@@ -150,7 +151,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	auditFailure := errors.New("audit unavailable")
 	if _, _, err := engine.AdjustLearnTokensWithAudit(
 		ctx, ownerID, 5, "admin_adjust:support", "atomic-token",
-		func(context.Context, pgx.Tx, int) error { return auditFailure },
+		func(context.Context, audit.Executor, int) error { return auditFailure },
 	); !errors.Is(err, auditFailure) {
 		t.Fatalf("audit failure=%v", err)
 	}
@@ -159,25 +160,25 @@ returning id::text`).Scan(&ownerID); err != nil {
 	}
 
 	var audited []int
-	audit := func(_ context.Context, _ pgx.Tx, balance int) error {
+	auditFn := func(_ context.Context, _ audit.Executor, balance int) error {
 		audited = append(audited, balance)
 		return nil
 	}
 	if balance, ok, err := engine.AdjustLearnTokensWithAudit(
-		ctx, ownerID, 5, "admin_adjust:support", "atomic-token", audit,
+		ctx, ownerID, 5, "admin_adjust:support", "atomic-token", auditFn,
 	); err != nil || !ok || balance != 5 {
 		t.Fatalf("first adjustment balance=%d ok=%v err=%v", balance, ok, err)
 	}
 	// The same reference again is a replay: accepted, nothing moves, nothing new to record.
 	if balance, ok, err := engine.AdjustLearnTokensWithAudit(
-		ctx, ownerID, 5, "admin_adjust:support", "atomic-token", audit,
+		ctx, ownerID, 5, "admin_adjust:support", "atomic-token", auditFn,
 	); err != nil || !ok || balance != 5 {
 		t.Fatalf("replay balance=%d ok=%v err=%v", balance, ok, err)
 	}
 	// The operator reworded the note before retrying a lost response: the
 	// console keeps the key, so this is still the same correction.
 	if balance, ok, err := engine.AdjustLearnTokensWithAudit(
-		ctx, ownerID, 5, "admin_adjust:support, reworded", "atomic-token", audit,
+		ctx, ownerID, 5, "admin_adjust:support, reworded", "atomic-token", auditFn,
 	); err != nil || !ok || balance != 5 {
 		t.Fatalf("reworded replay balance=%d ok=%v err=%v, want 5 with nothing applied", balance, ok, err)
 	}
@@ -189,7 +190,7 @@ where profile_id = $1 and meter_key = $2 and ref_id = 'atomic-token'`, ownerID, 
 	}
 	// A debit the wallet cannot cover is rejected, and a rejection is not a movement.
 	if balance, ok, err := engine.AdjustLearnTokensWithAudit(
-		ctx, ownerID, -100, "admin_adjust:overdraw", "atomic-overdraw", audit,
+		ctx, ownerID, -100, "admin_adjust:overdraw", "atomic-overdraw", auditFn,
 	); err != nil || ok || balance != 5 {
 		t.Fatalf("overdraw balance=%d ok=%v err=%v, want a rejection at 5", balance, ok, err)
 	}

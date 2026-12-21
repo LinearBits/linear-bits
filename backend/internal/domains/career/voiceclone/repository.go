@@ -296,7 +296,7 @@ func (r *Repository) CreateJob(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	queries := r.db.Q.WithTx(tx)
-	if err := queries.LockVoiceJobOwner(ctx, ownerKey); err != nil {
+	if err := queries.LockVoiceJobOwner(ctx, "voice-job:"+ownerKey); err != nil {
 		return nil, err
 	}
 	active, err := queries.CountActiveVoiceJobsForOwner(ctx, ownerKey)

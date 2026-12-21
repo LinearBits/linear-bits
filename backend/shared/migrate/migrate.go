@@ -553,3 +553,18 @@ func (r *Runner) Inspect(ctx context.Context, pool *pgxpool.Pool) (Status, error
 	sort.Strings(status.Unexpected)
 	return status, nil
 }
+
+// RevokeLedgerWrites revokes DML privileges on public.schema_migrations from
+// runtimeRole so a compromised runtime session cannot tamper with the ledger.
+func RevokeLedgerWrites(ctx context.Context, ownerPool *pgxpool.Pool, runtimeRole string) error {
+	runtimeRole = strings.TrimSpace(runtimeRole)
+	if ownerPool == nil || runtimeRole == "" {
+		return nil
+	}
+	roleIdent := pgx.Identifier{runtimeRole}.Sanitize()
+	_, err := ownerPool.Exec(ctx,
+		"DO $$ BEGIN IF to_regclass('public.schema_migrations') IS NOT NULL THEN "+
+			"EXECUTE 'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.schema_migrations FROM "+
+			strings.ReplaceAll(roleIdent, "'", "''")+"'; END IF; END $$")
+	return err
+}

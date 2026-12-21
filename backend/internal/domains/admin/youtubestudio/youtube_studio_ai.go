@@ -6,13 +6,13 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"os"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -104,8 +104,9 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 	inlineModel string,
 ) (*resumeopenai.Client, YouTubeStudioAIStatusResponse) {
 	models := []string{"gpt-4o", "gpt-4o-mini", "o3-mini"}
-	envKey := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
-	envModel := strings.TrimSpace(os.Getenv("OPENAI_MODEL"))
+	openaiEnv := config.LoadOpenAIEnv()
+	envKey := openaiEnv.APIKey
+	envModel := openaiEnv.Model
 	if envModel == "" {
 		envModel = "gpt-4o"
 	}
@@ -115,11 +116,12 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 		profileID = strings.TrimSpace(p.ID)
 	}
 
-	globalYouTubeAIConfig.mu.RLock()
-	sessKey := globalYouTubeAIConfig.apiKey
-	sessModel := globalYouTubeAIConfig.model
-	if profileID != "" && globalYouTubeAIConfig.byProfile != nil {
-		if scoped, exists := globalYouTubeAIConfig.byProfile[profileID]; exists && (scoped.updatedAt.IsZero() || time.Since(scoped.updatedAt) <= youtubeStudioAIConfigTTL) {
+	aiCfg := h.runtimeAIConfig()
+	aiCfg.mu.RLock()
+	sessKey := aiCfg.apiKey
+	sessModel := aiCfg.model
+	if profileID != "" && aiCfg.byProfile != nil {
+		if scoped, exists := aiCfg.byProfile[profileID]; exists && (scoped.updatedAt.IsZero() || time.Since(scoped.updatedAt) <= youtubeStudioAIConfigTTL) {
 			sessKey = scoped.apiKey
 			if scoped.model != "" {
 				sessModel = scoped.model
@@ -128,7 +130,7 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 			sessKey = ""
 		}
 	}
-	globalYouTubeAIConfig.mu.RUnlock()
+	aiCfg.mu.RUnlock()
 
 	// A failed read only costs this call the stored plain-text key and model;
 	// the encrypted profile key and the server key still resolve below.
@@ -458,6 +460,7 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 		httputil.WriteErr(w, http.StatusForbidden, "hidden while impersonating")
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var input struct {
 		APIKey string `json:"apiKey"`
 		Model  string `json:"model"`
@@ -472,6 +475,10 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 	if model == "" {
 		model = "gpt-4o"
 	}
+	if len(model) > 128 || strings.ContainsAny(model, "\r\n\x00") {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid AI model")
+		return
+	}
 
 	profileID := ""
 	if p != nil {
@@ -482,7 +489,7 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 	// process, so the session copy follows the write. Clearing a key is the
 	// exception: the old key stops being used even if the row keeps it.
 	if input.Clear {
-		setYouTubeStudioSessionAIConfig(profileID, "", true, "")
+		h.setYouTubeStudioSessionAIConfig(profileID, "", true, "")
 	}
 	// The preferences route writes the same row, so the read and the write run
 	// under its lock; a failed read is an error rather than defaults that the
@@ -547,7 +554,7 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 	// A key held in the encrypted store is resolved from it on every call, so
 	// revoking it from the profile's integrations takes effect at once; only
 	// a key with no store behind it (no database) stays in process memory.
-	setYouTubeStudioSessionAIConfig(profileID, input.APIKey, input.Clear || encrypted, model)
+	h.setYouTubeStudioSessionAIConfig(profileID, input.APIKey, input.Clear || encrypted, model)
 
 	_, status := h.resolveYouTubeStudioAIClient(r.Context(), p, "", model)
 	httputil.WriteJSON(w, http.StatusOK, status)
@@ -565,9 +572,14 @@ func (h *Handler) handleYouTubeStudioAIGenerate(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	var req YouTubeStudioAIGenerateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid AI generation payload")
+		return
+	}
+	if len(strings.TrimSpace(req.Model)) > 128 || strings.ContainsAny(req.Model, "\r\n\x00") {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid AI model")
 		return
 	}
 

@@ -83,11 +83,13 @@ describe('learnBootTargetFromPathname', () => {
 
   it('keeps config-gated deep links on their narrow preload plans', async () => {
     const { learnBootRoutePreloads } = await import('./prefetchLearnChunks');
+    const { prefetchAppHeader } = await import('@/shell/prefetchFrameChunks');
     const route = await import('@/shell/prefetchRouteChunks');
 
     expect(learnBootRoutePreloads('map')).toEqual([
       route.prefetchCatalogProvider,
       route.prefetchLearnMapPage,
+      prefetchAppHeader,
     ]);
     expect(learnBootRoutePreloads('scratch')).toEqual([
       route.prefetchCatalogProvider,
@@ -104,6 +106,7 @@ describe('learnBootTargetFromPathname', () => {
     expect(learnBootRoutePreloads('learn-memory')).toEqual([
       route.prefetchCatalogProvider,
       route.prefetchMemoryHubPage,
+      prefetchAppHeader,
     ]);
   });
 });
@@ -117,6 +120,7 @@ describe('studio deep link warm', () => {
     vi.doUnmock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces');
     vi.doUnmock('@/shell/memoryLanguageChunks');
     vi.doUnmock('@/content/similarProblems');
+    vi.doUnmock('@/shell/prefetchFrameChunks');
   });
 
   async function bootStudio(search: string) {
@@ -127,23 +131,31 @@ describe('studio deep link warm', () => {
     const surfaces = { prefetchStudioDeepLinkItem: vi.fn() };
     const memoryChunks = { loadProblemSimilarDialog: vi.fn(async () => ({})) };
     const similar = { ensureSimilarProblemsIndex: vi.fn(async () => true) };
+    const gallery = vi.fn(async () => ({}));
     vi.doMock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces', () => surfaces);
     vi.doMock('@/shell/memoryLanguageChunks', () => memoryChunks);
     vi.doMock('@/content/similarProblems', () => similar);
+    vi.doMock('@/shell/prefetchFrameChunks', () => ({
+      prefetchAppHeader: vi.fn(async () => ({})),
+      prefetchLearningHubCanvas: vi.fn(async () => ({})),
+    }));
     vi.doMock('@/shell/prefetchRouteChunks', async (importOriginal) => ({
       ...(await importOriginal<typeof import('@/shell/prefetchRouteChunks')>()),
       prefetchCatalogProvider: vi.fn(async () => ({})),
       prefetchWorkspace: vi.fn(async () => ({})),
+      prefetchStudioGallery: gallery,
     }));
     const { prefetchLearnBoot } = await import('./prefetchLearnChunks');
     // StudioRoute calls this from its render body, so repeats must not re-warm.
     prefetchLearnBoot('workspace');
     prefetchLearnBoot('workspace');
-    return { surfaces, memoryChunks, similar };
+    return { surfaces, memoryChunks, similar, gallery };
   }
 
   it('hands a pasted problem link to the studio warmer before the hub renders', async () => {
-    const { surfaces, memoryChunks, similar } = await bootStudio('?item=two-sum&focus=problem');
+    const { surfaces, memoryChunks, similar, gallery } = await bootStudio(
+      '?item=two-sum&focus=problem',
+    );
 
     await vi.waitFor(() =>
       expect(surfaces.prefetchStudioDeepLinkItem).toHaveBeenCalledWith('two-sum', true),
@@ -151,6 +163,7 @@ describe('studio deep link warm', () => {
     expect(surfaces.prefetchStudioDeepLinkItem).toHaveBeenCalledTimes(1);
     expect(memoryChunks.loadProblemSimilarDialog).not.toHaveBeenCalled();
     expect(similar.ensureSimilarProblemsIndex).not.toHaveBeenCalled();
+    expect(gallery).not.toHaveBeenCalled();
   });
 
   it('warms the similar dialog and index alongside a pasted similar deep link', async () => {
@@ -171,10 +184,11 @@ describe('studio deep link warm', () => {
     );
   });
 
-  it('does nothing for a studio entry that names no item', async () => {
-    const { surfaces, memoryChunks, similar } = await bootStudio('?page=gallery');
+  it('warms the library, and no item, for a studio entry that names none', async () => {
+    const { surfaces, memoryChunks, similar, gallery } = await bootStudio('?page=gallery');
 
     await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(gallery).toHaveBeenCalled();
     expect(surfaces.prefetchStudioDeepLinkItem).not.toHaveBeenCalled();
     expect(memoryChunks.loadProblemSimilarDialog).not.toHaveBeenCalled();
     expect(similar.ensureSimilarProblemsIndex).not.toHaveBeenCalled();

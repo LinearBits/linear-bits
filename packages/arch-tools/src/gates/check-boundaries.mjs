@@ -110,7 +110,8 @@ export function runBoundariesGate({
   const dirsIn = (dir) =>
     existsSync(dir)
       ? readdirSync(dir, { withFileTypes: true })
-          .filter((entry) => entry.isDirectory())
+          // Git keeps no empty directories, so one left behind is not a slice.
+          .filter((entry) => entry.isDirectory() && readdirSync(join(dir, entry.name)).length > 0)
           .map((entry) => entry.name)
       : [];
 

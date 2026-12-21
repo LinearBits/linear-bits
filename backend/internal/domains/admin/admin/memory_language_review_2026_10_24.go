@@ -46,7 +46,7 @@ func (h *Handler) handleMemoryLanguageReview(w http.ResponseWriter, r *http.Requ
 		httputil.WriteErr(w, http.StatusNotFound, "review item unavailable")
 		return
 	}
-	root := strings.TrimSpace(os.Getenv("MEMORY_LANGUAGE_REVIEW_ROOT"))
+	root := config.String("MEMORY_LANGUAGE_REVIEW_ROOT")
 	if root == "" {
 		root = config.PrivateAsset(memoryLanguageReviewRoot, "backend/private/memory-language/review-2026-10-24")
 	}

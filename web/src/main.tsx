@@ -20,6 +20,8 @@ import { prefetchLearnBoot } from '@/shell/routing/prefetchLearnChunks';
 import { learnBootTargetFromPathname, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
 import { markLearnRouteBootStart } from '@/lib/performance/learnLoadTiming';
 import { scheduleBaseFontsLoaded } from '@/lib/runtime/externalFonts';
+import { afterRoutePaint } from '@/lib/runtime/afterRoutePaint';
+import { RouteFallback } from '@/shell/RouteFallback';
 // Landing-critical CSS only. Full theme packs and studio shell load on demand.
 import './index.css';
 import './styles/themes/mint-saas.css';
@@ -33,7 +35,7 @@ const CookieConsentBanner = React.lazy(() =>
 // Before anything else can throw. No-ops without VITE_SENTRY_DSN, and the SDK
 // itself is a dynamic import so a build without one never downloads it.
 scheduleBaseFontsLoaded();
-initErrorMonitoring();
+initErrorMonitoring(afterRoutePaint);
 captureFirstTouchCampaign();
 // Before any checkout handler strips `?billing=`: the first catalog pull after a
 // Stripe return must not reuse the pre-checkout copy from the HTTP cache.
@@ -53,9 +55,9 @@ applyStoredAppearanceBeforePaint();
 // The shared memoized import promises are reused by lazy() when React mounts.
 const initialLearnBootTarget =
   typeof window === 'undefined' ? null : learnBootTargetFromPathname(window.location.pathname);
+const routeChunks = initialLearnBootTarget ? prefetchLearnBoot(initialLearnBootTarget) : null;
 if (initialLearnBootTarget) {
   markLearnRouteBootStart(initialLearnBootTarget);
-  prefetchLearnBoot(initialLearnBootTarget);
 } else if (
   typeof window !== 'undefined' &&
   window.location.pathname.replace(/\/+$/, '').startsWith('/interview')
@@ -273,10 +275,24 @@ const handleUtilityStyleError = (error: unknown) => {
   reportCrash(error, { where: 'boot-styles' });
 };
 
+// Mounting the app also mounts the rail, extensions, banners and tours, whose
+// ~100 chunks share the connection with the page's own and push it seconds back
+// on a slow link. So the page's chunks and layout CSS get a bounded head start,
+// under the static shell or, where that shell has no copy, the route skeleton.
+const ROUTE_HOLD_MS = 4_000;
+const SKELETON_DELAY_MS = 120;
+const routeReady = Promise.race([
+  Promise.allSettled([routeChunks, utilityStyles, chromeStyles]),
+  new Promise((resolve) => window.setTimeout(resolve, ROUTE_HOLD_MS)),
+]);
+const shellHasCopy =
+  document.documentElement.getAttribute('data-boot-route') !== 'app' ||
+  rootElement.querySelector('.seo-prerender-shell') !== null;
+
 // Keep the static boot shell visible until the nonblocking core stylesheet
 // applies, so a fast JavaScript response cannot paint an unstyled route.
 const coreStyleLink = document.querySelector<HTMLLinkElement>('link[data-core-style]');
-if (coreStyleLink && !document.documentElement.hasAttribute('data-core-styles-ready')) {
+if (coreStyleLink) {
   let started = false;
   let timeout: number;
   const startApplication = () => {
@@ -285,10 +301,17 @@ if (coreStyleLink && !document.documentElement.hasAttribute('data-core-styles-re
     window.clearTimeout(timeout);
     renderApplication();
   };
-  coreStyleLink.addEventListener('load', startApplication, { once: true });
-  coreStyleLink.addEventListener('error', startApplication, { once: true });
+  const startWhenStyled = () => {
+    void routeReady.then(startApplication);
+    if (shellHasCopy) return;
+    window.setTimeout(() => {
+      if (!started) root.render(<RouteFallback />);
+    }, SKELETON_DELAY_MS);
+  };
+  coreStyleLink.addEventListener('load', startWhenStyled, { once: true });
+  coreStyleLink.addEventListener('error', startWhenStyled, { once: true });
   timeout = window.setTimeout(startApplication, 15_000);
-  if (document.documentElement.hasAttribute('data-core-styles-ready')) startApplication();
+  if (document.documentElement.hasAttribute('data-core-styles-ready')) startWhenStyled();
 } else {
   renderApplication();
 }

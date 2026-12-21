@@ -2,10 +2,6 @@ package observability
 
 import sentry "github.com/getsentry/sentry-go"
 
-// testCaptureSink, when non-nil, records Capture* calls for unit tests without
-// requiring a real DSN or network. Production code leaves this nil.
-var testCaptureSink func(testCapture)
-
 type testCapture struct {
 	Kind    string // exception | message | panic
 	Message string
@@ -14,4 +10,19 @@ type testCapture struct {
 	Tags    map[string]string
 	Extra   map[string]string
 	Value   any
+}
+
+func loadTestCaptureSink() func(testCapture) {
+	if fn := sentryRT.testSink.Load(); fn != nil {
+		return *fn
+	}
+	return nil
+}
+
+func setTestCaptureSink(fn func(testCapture)) {
+	if fn == nil {
+		sentryRT.testSink.Store(nil)
+		return
+	}
+	sentryRT.testSink.Store(&fn)
 }

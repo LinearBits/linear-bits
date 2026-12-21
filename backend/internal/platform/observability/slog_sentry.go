@@ -278,7 +278,7 @@ func warnThrottleKey(message string, attrs map[string]any) string {
 }
 
 func (h *sentryHandler) forward(record slog.Record) {
-	if !enabled && !hasErrorSink() {
+	if !sentryRT.enabled.Load() && !hasErrorSink() {
 		return
 	}
 	if _, skip := panicAlreadyReported[record.Message]; skip {
@@ -438,7 +438,7 @@ func splitTagsExtra(attrs map[string]any) (tags map[string]string, extra map[str
 			if tags == nil {
 				tags = map[string]string{}
 			}
-			tags[key] = s
+			tags[key] = redactEmails(s)
 			continue
 		}
 		if extra == nil {

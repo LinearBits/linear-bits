@@ -3,10 +3,17 @@ package admin
 import (
 	"context"
 	"log/slog"
-	"os"
-	"strconv"
-	"strings"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
+
+func envCents(name string) (int64, bool) {
+	v, ok := config.NonNegativeInt64(name)
+	if !ok && config.String(name) != "" {
+		slog.Warn("admin: ignoring invalid cost env", "name", name)
+	}
+	return v, ok
+}
 
 // The cost side of the dashboard.
 //
@@ -84,19 +91,6 @@ type costEnv struct {
 	resendK int64
 	feeBps  int64
 	feeFix  int64
-}
-
-func envCents(name string) (int64, bool) {
-	raw := strings.TrimSpace(os.Getenv(name))
-	if raw == "" {
-		return 0, false
-	}
-	n, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || n < 0 {
-		slog.Warn("admin: ignoring invalid cost env", "name", name)
-		return 0, false
-	}
-	return n, true
 }
 
 func readCostEnv() costEnv {

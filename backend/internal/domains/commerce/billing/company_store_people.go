@@ -346,9 +346,15 @@ type MemberChange struct {
 	HasSeat *bool
 }
 
-// UpdateMember applies change. Making someone the owner turns the current owner
-// into an admin.
+// UpdateMember applies change as the owner (keeping the existing signature for callers/tests).
+// Making someone the owner turns the current owner into an admin.
 func (s *CompanyStore) UpdateMember(ctx context.Context, companyID, profileID string, change MemberChange) error {
+	return s.UpdateMemberAs(ctx, companyID, profileID, companyOwner, change)
+}
+
+// UpdateMemberAs applies change enforcing actorRole against the target row:
+// only the owner may change the owner's seat assignment.
+func (s *CompanyStore) UpdateMemberAs(ctx context.Context, companyID, profileID, actorRole string, change MemberChange) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		company, err := lockCompany(ctx, tx, companyID)
 		if err != nil {
@@ -365,11 +371,17 @@ select role, has_seat from billing.company_members where company_id = $1::uuid a
 		if err != nil {
 			return err
 		}
+		if role == companyOwner && actorRole != companyOwner && change.HasSeat != nil && *change.HasSeat != hasSeat {
+			return ErrCompanyOwnerOnly
+		}
 		if change.Role != nil && *change.Role != role {
 			if role == companyOwner {
 				return ErrCompanyOwnerLeaves
 			}
 			if *change.Role == companyOwner {
+				if actorRole != companyOwner {
+					return ErrCompanyOwnerOnly
+				}
 				if _, err := tx.Exec(ctx, `
 update billing.company_members set role = 'admin', updated_at = now()
 where company_id = $1::uuid and role = 'owner'`, companyID); err != nil {
@@ -400,10 +412,15 @@ where company_id = $1::uuid and profile_id = $2::uuid`, companyID, profileID, ro
 	})
 }
 
-// RemoveMember takes a person out of the company and keeps its email domain
-// from adding them back. The owner can leave once the plan has ended, and an
-// admin then takes over.
+// RemoveMember takes a person out of the company (keeping the existing signature for callers/tests).
 func (s *CompanyStore) RemoveMember(ctx context.Context, companyID, profileID string) error {
+	return s.RemoveMemberAs(ctx, companyID, profileID, companyOwner, true)
+}
+
+// RemoveMemberAs takes a person out of the company and keeps its email domain
+// from adding them back. Only the owner themselves may leave once the plan has
+// ended, handing ownership to an admin; an admin may never remove the owner.
+func (s *CompanyStore) RemoveMemberAs(ctx context.Context, companyID, profileID, actorRole string, self bool) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		company, err := lockCompany(ctx, tx, companyID)
 		if err != nil {
@@ -420,6 +437,9 @@ select role from billing.company_members where company_id = $1::uuid and profile
 			return err
 		}
 		if role == companyOwner {
+			if !self || actorRole != companyOwner {
+				return ErrCompanyOwnerOnly
+			}
 			if !company.Ended(time.Now()) {
 				return ErrCompanyOwnerLeaves
 			}

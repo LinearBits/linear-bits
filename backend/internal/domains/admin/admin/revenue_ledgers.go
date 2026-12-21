@@ -9,12 +9,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // Cross-customer revenue ledgers for the Revenue module: every refund, every
@@ -68,7 +67,7 @@ func buildRefundLedgerFilter(since time.Time, q string) (ledgerFilter, error) {
 		f.add("r.created_at >= " + f.arg(since))
 	}
 	q = strings.TrimSpace(q)
-	if len(q) > ledgerMaxQueryLen {
+	if utf8.RuneCountInString(q) > ledgerMaxQueryLen {
 		return f, errLedgerQueryTooLong
 	}
 	if q != "" {
@@ -98,7 +97,7 @@ func buildEventFeedFilter(eventType, q string) (ledgerFilter, error) {
 		f.add("e.status = " + f.arg(eventType))
 	}
 	q = strings.TrimSpace(q)
-	if len(q) > ledgerMaxQueryLen {
+	if utf8.RuneCountInString(q) > ledgerMaxQueryLen {
 		return f, errLedgerQueryTooLong
 	}
 	if q != "" {
@@ -147,11 +146,15 @@ type refundCurrencyTotal struct {
 	AmountCents int64  `json:"amount_cents"`
 }
 
+func (h *Handler) hasDatabasePool() bool {
+	return h.db != nil && h.db.Pool() != nil
+}
+
 func (h *Handler) handleRefundLedger(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanViewBilling); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
+	if !h.hasDatabasePool() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
@@ -252,7 +255,7 @@ func (h *Handler) handleSubscriptionEventFeed(w http.ResponseWriter, r *http.Req
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanViewBilling); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
+	if !h.hasDatabasePool() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
@@ -360,7 +363,7 @@ func (h *Handler) handlePastDueQueue(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanViewBilling); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
+	if !h.hasDatabasePool() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
@@ -499,7 +502,7 @@ func (h *Handler) handlePayingSeries(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanViewBilling); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
+	if !h.hasDatabasePool() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
@@ -547,150 +550,5 @@ func (h *Handler) handlePayingSeries(w http.ResponseWriter, r *http.Request) {
 		"points":  payingSeries(today, days, current, deltas),
 		"current": current,
 		"days":    days,
-	})
-}
-
-type unifiedRevenueRow struct {
-	Source           string  `json:"source"`
-	ExternalID       string  `json:"external_id"`
-	EntryKind        string  `json:"entry_kind"`
-	TenantID         string  `json:"tenant_id"`
-	TenantName       string  `json:"tenant_name,omitempty"`
-	AmountMinor      int64   `json:"amount_minor"`
-	Currency         string  `json:"currency"`
-	ERPInvoiceID     *string `json:"erp_invoice_id,omitempty"`
-	ERPInvoiceNumber *string `json:"erp_invoice_number,omitempty"`
-	Status           string  `json:"status"`
-	OccurredAt       string  `json:"occurred_at"`
-	PostedAt         *string `json:"posted_at,omitempty"`
-}
-
-type unifiedRevenueTotal struct {
-	Source      string `json:"source"`
-	Currency    string `json:"currency"`
-	Count       int    `json:"count"`
-	AmountMinor int64  `json:"amount_minor"`
-}
-
-// handleUnifiedRevenueLedger serves GET /api/admin/billing/unified-ledger across
-// both Linear Pad Stripe postings and ERP SaaS subscription invoices via
-// billing.unified_revenue_ledger.
-func (h *Handler) handleUnifiedRevenueLedger(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanViewBilling); !ok {
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
-	source := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("source")))
-	if source == "all" {
-		source = ""
-	}
-	if source != "" && source != "pad_stripe" && source != "erp_saas" {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid source (want all, pad_stripe, or erp_saas)")
-		return
-	}
-	since, err := parseLedgerSince(r.URL.Query().Get("since"))
-	if err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	if len(q) > ledgerMaxQueryLen {
-		httputil.WriteErr(w, http.StatusBadRequest, errLedgerQueryTooLong.Error())
-		return
-	}
-
-	var f ledgerFilter
-	if source != "" {
-		f.add("u.source = " + f.arg(source))
-	}
-	if !since.IsZero() {
-		f.add("u.occurred_at >= " + f.arg(since))
-	}
-	if q != "" {
-		ph := f.arg(likeContains(q))
-		f.add("(coalesce(u.external_id, '') ilike " + ph + ` escape '\'` +
-			" or coalesce(u.erp_invoice_number, '') ilike " + ph + ` escape '\'` +
-			" or coalesce(t.name, '') ilike " + ph + ` escape '\'` +
-			" or u.entry_kind ilike " + ph + ` escape '\')`)
-	}
-
-	from := `
-from billing.unified_revenue_ledger u
-left join kernel.tenants t on t.id = u.tenant_id
-where ` + f.sql()
-
-	start, end := parsePagination(r)
-	totals := make([]unifiedRevenueTotal, 0, 4)
-	out := make([]unifiedRevenueRow, 0, 32)
-	total := 0
-
-	err = database.WithBypassRLSTx(r.Context(), h.db, func(tx pgx.Tx) error {
-		totalRows, err := tx.Query(r.Context(), `
-			select u.source, u.currency, count(*)::int, coalesce(sum(u.amount_minor), 0)::bigint`+from+`
-			group by u.source, u.currency
-			order by u.source, u.currency`, f.args...)
-		if err != nil {
-			return err
-		}
-		for totalRows.Next() {
-			var t unifiedRevenueTotal
-			if err := totalRows.Scan(&t.Source, &t.Currency, &t.Count, &t.AmountMinor); err != nil {
-				totalRows.Close()
-				return err
-			}
-			total += t.Count
-			totals = append(totals, t)
-		}
-		totalRows.Close()
-		if err := totalRows.Err(); err != nil {
-			return err
-		}
-
-		listArgs := append(append([]any{}, f.args...), start, end-start)
-		n := len(f.args)
-		rows, err := tx.Query(r.Context(), `
-			select u.source,
-			       coalesce(u.external_id, ''),
-			       u.entry_kind,
-			       u.tenant_id::text,
-			       coalesce(t.name, ''),
-			       u.amount_minor,
-			       u.currency,
-			       u.erp_invoice_id,
-			       u.erp_invoice_number,
-			       u.status,
-			       to_char(u.occurred_at at time zone 'UTC', `+ledgerTimestamp+`),
-			       to_char(u.posted_at at time zone 'UTC', `+ledgerTimestamp+`)`+from+`
-			order by u.occurred_at desc, u.external_id desc
-			offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), listArgs...)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var row unifiedRevenueRow
-			if err := rows.Scan(
-				&row.Source, &row.ExternalID, &row.EntryKind, &row.TenantID, &row.TenantName,
-				&row.AmountMinor, &row.Currency, &row.ERPInvoiceID, &row.ERPInvoiceNumber,
-				&row.Status, &row.OccurredAt, &row.PostedAt,
-			); err != nil {
-				return err
-			}
-			out = append(out, row)
-		}
-		return rows.Err()
-	})
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "unified revenue ledger failed")
-		return
-	}
-	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"rows":   out,
-		"total":  total,
-		"totals": totals,
 	})
 }

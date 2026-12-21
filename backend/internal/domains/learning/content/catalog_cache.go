@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
@@ -61,7 +60,7 @@ type catalogResponseCacheItem struct {
 	entry catalogResponseEntry
 }
 
-func catalogResponseKey(p *identitykit.Profile) string {
+func catalogResponseKeyFor(generation uint64, p *identitykit.Profile) string {
 	viewer := "guest"
 	if p != nil {
 		viewer = strings.Join([]string{
@@ -74,7 +73,11 @@ func catalogResponseKey(p *identitykit.Profile) string {
 			strconv.FormatBool(p.CurrentPeriodEnd != nil && p.CurrentPeriodEnd.After(time.Now())),
 		}, "|")
 	}
-	return strconv.FormatUint(catalogCacheToken(), 10) + "|" + viewer
+	return strconv.FormatUint(generation, 10) + "|" + viewer
+}
+
+func (h *Handler) catalogResponseKey(p *identitykit.Profile) string {
+	return catalogResponseKeyFor(h.cache.catalogToken(), p)
 }
 
 // resolvedAccessFingerprint names what a resolved account may open: its plan,
@@ -225,7 +228,7 @@ func (c *catalogResponseCache) clearLocked() {
 func (h *Handler) catalogResponseView(
 	ctx context.Context, p *identitykit.Profile, index bool,
 ) (catalogResponseEntry, error) {
-	key := catalogResponseKey(p)
+	key := h.catalogResponseKey(p)
 	if p != nil && h.engine != nil {
 		if opts := resolveOpts(p); !entitlementkit.Bypass(opts) {
 			// A token unlock, a bought problem or an admin grant opens content
@@ -331,33 +334,13 @@ type catalogItemRef struct {
 	ID, Kind, CourseID, TopicID string
 }
 
-// catalogSnapshotCache holds the snapshot between admin writes; it is
-// invalidated whenever admin content mutations succeed.
-var catalogSnapshotCache atomic.Pointer[catalogSnapshot]
-var catalogLoadGroup singleflight.Group
-
-var (
-	catalogCacheMu      sync.Mutex
-	catalogCacheVersion atomic.Uint64
-)
-
-func invalidateCatalogCache() {
-	catalogCacheMu.Lock()
-	catalogCacheVersion.Add(1)
-	catalogSnapshotCache.Store(nil)
-	catalogCacheMu.Unlock()
-	invalidatePatternQuestCache()
-	invalidatePatternCardCache()
-	invalidateBrowseCache()
-}
-
 // InvalidateCatalogCache drops the memoized catalog from outside this package.
 // Exported as a method (not a package function) so callers inject it as a
 // narrow interface rather than importing content for its globals — the admin
 // free-set save uses it, because a change to what is practiceable should not
 // wait out a cached catalog build.
 func (h *Handler) InvalidateCatalogCache() {
-	invalidateCatalogCache()
+	h.cache.invalidateCatalog()
 	h.catalogResponses.clear()
 }
 
@@ -394,8 +377,6 @@ func joinPublicLoad(
 		return loaded.Val, nil
 	}
 }
-
-func catalogCacheToken() uint64 { return catalogCacheVersion.Load() }
 
 // newCatalogSnapshot derives the positional-paywall indexes for one catalog
 // build. The catalog is stored as passed: callers that share the snapshot
@@ -459,8 +440,11 @@ func newCatalogSnapshot(catalog []ContentCourse) *catalogSnapshot {
 	return s
 }
 
-func freshCatalogSnapshot() (*catalogSnapshot, bool) {
-	s := catalogSnapshotCache.Load()
+func (c *contentCache) freshCatalogSnapshot() (*catalogSnapshot, bool) {
+	if c == nil {
+		return nil, false
+	}
+	s := c.catalogSnap.Load()
 	if s == nil || s.cachedAt.IsZero() || time.Since(s.cachedAt) >= catalogSnapshotCacheTTL {
 		return nil, false
 	}
@@ -468,14 +452,27 @@ func freshCatalogSnapshot() (*catalogSnapshot, bool) {
 }
 
 func (h *Handler) publicCatalogSnapshot(ctx context.Context) (*catalogSnapshot, error) {
-	if snapshot, ok := freshCatalogSnapshot(); ok {
+	if h.cache == nil {
+		if h.repo == nil {
+			return nil, errors.New("content store unavailable")
+		}
+		courses, err := h.repo.ContentCatalog(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if courses == nil {
+			courses = []ContentCourse{}
+		}
+		return newCatalogSnapshot(cloneCatalog(courses)), nil
+	}
+	if snapshot, ok := h.cache.freshCatalogSnapshot(); ok {
 		return snapshot, nil
 	}
 	// Keyed by the cache generation: a caller that arrives after an
 	// invalidation must not join a flight that read the catalog before it.
-	token := catalogCacheToken()
-	result := catalogLoadGroup.DoChan("public|"+strconv.FormatUint(token, 10), func() (any, error) {
-		if snapshot, ok := freshCatalogSnapshot(); ok {
+	token := h.cache.catalogToken()
+	result := h.cache.catalogLoads.DoChan("public|"+strconv.FormatUint(token, 10), func() (any, error) {
+		if snapshot, ok := h.cache.freshCatalogSnapshot(); ok {
 			return snapshot, nil
 		}
 		if h.repo == nil {
@@ -490,8 +487,8 @@ func (h *Handler) publicCatalogSnapshot(ctx context.Context) (*catalogSnapshot, 
 		if courses == nil {
 			courses = []ContentCourse{}
 		}
-		storePublicCatalog(courses, token)
-		if snapshot, ok := freshCatalogSnapshot(); ok {
+		h.cache.storePublicCatalog(courses, token)
+		if snapshot, ok := h.cache.freshCatalogSnapshot(); ok {
 			return snapshot, nil
 		}
 		return newCatalogSnapshot(cloneCatalog(courses)), nil
@@ -515,19 +512,22 @@ func (h *Handler) loadPublicCatalog(ctx context.Context) ([]ContentCourse, error
 	return cloneCatalogForPaywall(snapshot.catalog), nil
 }
 
-func storePublicCatalog(courses []ContentCourse, token uint64) bool {
+func (c *contentCache) storePublicCatalog(courses []ContentCourse, token uint64) bool {
+	if c == nil {
+		return false
+	}
 	if courses == nil {
 		courses = []ContentCourse{}
 	}
 	// Snapshot a deep copy so the caller's slice (and nested LessonBody bytes)
 	// cannot alias the cached value.
 	snapshot := newCatalogSnapshot(cloneCatalog(courses))
-	catalogCacheMu.Lock()
-	defer catalogCacheMu.Unlock()
-	if catalogCacheVersion.Load() != token {
+	c.catalogMu.Lock()
+	defer c.catalogMu.Unlock()
+	if c.catalogVersion.Load() != token {
 		return false
 	}
-	catalogSnapshotCache.Store(snapshot)
+	c.catalogSnap.Store(snapshot)
 	return true
 }
 

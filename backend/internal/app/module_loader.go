@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/extcontract"
 )
@@ -332,6 +333,7 @@ func (s *Service) probeModuleHealth(ctx context.Context, out []ModuleStatus) {
 		go func() {
 			defer func() {
 				if v := recover(); v != nil {
+					observability.CapturePanic(v, map[string]string{"module": hm.Name(), "op": "health_check"})
 					slog.Error("app: module health check panic", "module", hm.Name(), "panic", v)
 					results <- healthResult{index: i, err: fmt.Errorf("health check panicked")}
 				}

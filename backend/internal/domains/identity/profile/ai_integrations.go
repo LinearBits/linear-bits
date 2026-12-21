@@ -16,6 +16,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+func aiCredentialScope(profileID, provider string) string {
+	return "profile/" + profileID + "/ai/" + provider
+}
+
 func resolveStoredAIModel(provider, model string) string {
 	if strings.TrimSpace(model) == "" {
 		if definition, ok := aikit.AIProviderByID(provider); ok {
@@ -131,7 +135,7 @@ func (r *Repository) GetActiveAIProviderForProfile(ctx context.Context, profileI
 	if err != nil {
 		return aikit.AIProviderCredential{}, false, fmt.Errorf("get active AI integration: %w", err)
 	}
-	key, err := crypto.DecryptSecret(encrypted)
+	key, err := crypto.DecryptSecretScoped(encrypted, aiCredentialScope(database.PgUUIDString(uid), provider))
 	if err != nil {
 		return aikit.AIProviderCredential{}, false, err
 	}
@@ -168,7 +172,7 @@ func (r *Repository) GetAIProviderForProfile(ctx context.Context, profileID, pro
 	if err != nil {
 		return aikit.AIProviderCredential{}, false, fmt.Errorf("get AI integration: %w", err)
 	}
-	key, err := crypto.DecryptSecret(encrypted)
+	key, err := crypto.DecryptSecretScoped(encrypted, aiCredentialScope(database.PgUUIDString(uid), provider))
 	if err != nil {
 		return aikit.AIProviderCredential{}, false, err
 	}
@@ -229,7 +233,7 @@ func (r *Repository) SaveAIProviderConfigForProfile(ctx context.Context, profile
 	if !crypto.SecretsEncryptionConfigured() {
 		return errSecretsEncryptionUnavailable
 	}
-	encrypted, err := crypto.EncryptSecret(apiKey)
+	encrypted, err := crypto.EncryptSecretScoped(apiKey, aiCredentialScope(database.PgUUIDString(uid), provider))
 	if err != nil {
 		return err
 	}
@@ -400,7 +404,7 @@ func (r *Repository) updateAIProviderConfigForProfile(
 	if err != nil {
 		return fmt.Errorf("read AI integration before model update: %w", err)
 	}
-	currentKey, err := crypto.DecryptSecret(encrypted)
+	currentKey, err := crypto.DecryptSecretScoped(encrypted, aiCredentialScope(database.PgUUIDString(uid), provider))
 	if err != nil {
 		return err
 	}

@@ -16,6 +16,7 @@ export default defineRoute({
   redirects: [{ from: '/accept-invite', to: '/accept-invite', subtree: true }],
   analytics: 'erp',
   chrome: { sidebar: 'rail', tabs: false },
+  prefetch: { boot: 'erp' },
   nav: { items: ['erp'], navigators: { enterErp: '' } },
   seo: {
     disallow: 'Linear ERP — signed-in tenant workspaces',

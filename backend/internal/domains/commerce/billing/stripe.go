@@ -75,10 +75,10 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 		return "", "", "", ErrInvalidInterval
 	}
 	if priceBook == PriceBookAccess {
-		if h.engine == nil || h.engine.Registry == nil {
+		if h.engine == nil || !h.engine.HasRegistry() {
 			return "", "", "", ErrInvalidPlan
 		}
-		cat, catalogErr := h.engine.Registry.Catalog(r.Context())
+		cat, catalogErr := h.engine.Catalog(r.Context())
 		if catalogErr != nil || !h.accessPriceBookReady(r.Context(), cat.Plans) {
 			return "", "", "", ErrInvalidPlan
 		}

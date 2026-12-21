@@ -9,11 +9,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -129,7 +129,7 @@ func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil || !h.productUpdateDeliveryReady {
+	if h.db == nil || h.db.Pool() == nil || !h.productUpdateDeliveryReady || strings.TrimRight(config.LoadOrigins().APIPublicURL, "/") == "" {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "product update delivery unavailable")
 		return
 	}
@@ -221,7 +221,10 @@ type productRecipient struct{ ID, Token, Email, Timezone string }
 
 func (h *Handler) prepareProductCampaign(ctx context.Context, c productCampaignClaim) error {
 	cursor := c.Cursor
-	apiBaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("API_PUBLIC_URL")), "/")
+	apiBaseURL := strings.TrimRight(config.LoadOrigins().APIPublicURL, "/")
+	if apiBaseURL == "" {
+		return errors.New("API_PUBLIC_URL must be configured before sending product updates")
+	}
 	for page := 0; page < 100; page++ {
 		rows, err := h.db.Pool().Query(ctx, `
 select p.id::text,pref.unsubscribe_token,lower(btrim(p.email)),coalesce(nullif(btrim(pref.timezone),''),'UTC')

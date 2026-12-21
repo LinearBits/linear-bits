@@ -103,7 +103,7 @@ func (h *Handler) planTrialDaysForBook(r *http.Request, planID, interval, priceB
 	if h.engine == nil {
 		return 0
 	}
-	p, ok := h.engine.Registry.Plan(r.Context(), NormalizePlanID(planID))
+	p, ok := h.engine.Plan(r.Context(), NormalizePlanID(planID))
 	if !ok {
 		return 0
 	}

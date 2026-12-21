@@ -166,23 +166,8 @@ func (r *Repository) DeleteContentWithAudit(
 	if err := tx.Commit(ctx); err != nil {
 		return false, err
 	}
-	invalidateAfterContentDelete(resource)
+	r.cache.invalidateAfterDelete(resource)
 	return true, nil
-}
-
-// invalidateAfterContentDelete drops, on this replica, the cache that served
-// the row an audited delete removed, as the plain Delete* store methods do.
-// Browse rows and pattern cards have their own caches; every other content
-// table feeds the catalog and the caches derived from it.
-func invalidateAfterContentDelete(resource string) {
-	switch resource {
-	case "browse_tracks", "browse_categories":
-		invalidateBrowseCache()
-	case "pattern_cards":
-		invalidatePatternCardCache()
-	default:
-		invalidateCatalogCache()
-	}
 }
 
 func (r *Repository) SetItemPublishedWithAudit(
@@ -220,6 +205,6 @@ select title, to_jsonb(i) from public.items i where id = $1`, id,
 	if err != nil || !found {
 		return nil, err
 	}
-	invalidateCatalogCache()
+	r.cache.invalidateCatalog()
 	return r.adminItemByID(ctx, id)
 }

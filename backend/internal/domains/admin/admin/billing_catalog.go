@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -43,8 +42,8 @@ func (h *Handler) commitBillingCatalogMutation(
 	// rules, plan features), and the content catalog response is memoized
 	// with paywalls already applied. The registry goes first so a rebuild
 	// started between the two cannot cache the old rules for its whole TTL.
-	if h.engine != nil && h.engine.Registry != nil {
-		h.engine.Registry.Invalidate()
+	if h.engine != nil {
+		h.engine.InvalidateCatalog()
 	}
 	if h.catalogCache != nil {
 		h.catalogCache.InvalidateCatalogCache()
@@ -85,7 +84,7 @@ order by sort_order`, priceBook, includeInactive)
 }
 
 // SetEntitlementEngine wires the billing catalog admin CRUD.
-func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
+func (h *Handler) SetEntitlementEngine(e entitlementEngine) {
 	h.engine = e
 	if h.credits == nil && e != nil {
 		h.credits = e
@@ -129,7 +128,7 @@ func (h *Handler) handleAdminBillingCatalog(w http.ResponseWriter, r *http.Reque
 	// CatalogAllWithRulesAndPaywalls, not Catalog: an operator who deactivates a
 	// row must still see it to turn it back on, and grant rules + paywalls come
 	// from the same uncached read.
-	cat, rules, paywalls, err := h.engine.Registry.CatalogAllWithRulesAndPaywalls(r.Context())
+	cat, rules, paywalls, err := h.engine.CatalogAllWithRulesAndPaywalls(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
 		return
@@ -475,7 +474,7 @@ where plan_id = $1 and price_book = 'access' and interval in ('week','month','ye
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": planID, "price_book": priceBook, "interval": interval})
 }
 
@@ -539,7 +538,7 @@ func (h *Handler) handleAdminDeletePlanPrice(w http.ResponseWriter, r *http.Requ
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": planID, "price_book": priceBook, "interval": interval})
 }
 
@@ -600,6 +599,6 @@ on conflict (id) do update set
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": id})
 }

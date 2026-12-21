@@ -316,7 +316,7 @@ where profile_id = $1 and used_at is null`, uid); err != nil {
 	}
 	var appsRevoked int64
 	if nextStatus == "suspended" {
-		appsRevoked, err = revokeConnectedAppGrantsOnTx(ctx, tx, targetID)
+		appsRevoked, err = h.revokeConnectedAppGrantsOnTx(ctx, tx, targetID)
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account security update failed")
 			return

@@ -19,6 +19,7 @@ set consumed_at = $1::timestamptz,
     source_hash = $4::bytea
 where nonce_hash = $5::bytea
   and consumed_at is null
+  and expires_at > $1::timestamptz
 `
 
 type ConsumeRunChallengeParams struct {

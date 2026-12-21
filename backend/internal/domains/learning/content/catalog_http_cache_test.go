@@ -56,8 +56,6 @@ func serveCatalog(t *testing.T, h *Handler, ifNoneMatch string) *httptest.Respon
 }
 
 func TestCatalogETagTracksRepresentationAcrossCacheLifetimes(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 
 	first := serveCatalog(t, NewHandler(&stubStore{courses: testCatalog("first")}, stubAuth{}), "")
 	firstETag := first.Header().Get("ETag")
@@ -74,7 +72,6 @@ func TestCatalogETagTracksRepresentationAcrossCacheLifetimes(t *testing.T) {
 	// A process restart begins with an empty in-memory snapshot and the same
 	// generation number. A generation-only validator would incorrectly return
 	// 304 here even though the database representation changed while offline.
-	catalogSnapshotCache.Store(nil)
 	secondHandler := NewHandler(&stubStore{courses: testCatalog("second")}, stubAuth{})
 	second := serveCatalog(t, secondHandler, firstETag)
 	secondETag := second.Header().Get("ETag")
@@ -97,8 +94,6 @@ func TestCatalogETagTracksRepresentationAcrossCacheLifetimes(t *testing.T) {
 }
 
 func TestCatalogResponseReusesSerializedPayload(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	h := NewHandler(&stubStore{courses: testCatalog("cached")}, stubAuth{})
 
 	first, err := h.catalogResponseView(t.Context(), nil, false)
@@ -118,8 +113,6 @@ func TestCatalogResponseReusesSerializedPayload(t *testing.T) {
 }
 
 func TestCatalogResponseRefreshSurvivesInitiatorCancellation(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	store := &blockingCatalogStore{
 		stubStore: &stubStore{courses: testCatalog("shared")},
 		started:   make(chan struct{}, 1),
@@ -172,8 +165,6 @@ func TestCatalogResponseRefreshSurvivesInitiatorCancellation(t *testing.T) {
 // Its validator hashes the viewer's own payload, so a 304 never stands in for a
 // different representation.
 func TestSignedInCatalogIsPrivateAndRevalidatedEveryRead(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 
 	h := NewHandler(
 		&stubStore{courses: testCatalog("signed-in")},
@@ -305,8 +296,6 @@ func (a *flakyAuth) ProfileFromRequest(context.Context, *http.Request) (*identit
 // A session lookup that fails after the 5xx guard already passed must not
 // downgrade a signed-in browser to the public guest catalog.
 func TestCatalogResolvesTheViewerOnce(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 
 	auth := &flakyAuth{profile: &identitykit.Profile{ID: "profile-1"}}
 	h := NewHandler(&stubStore{courses: testCatalog("once")}, auth)
@@ -325,8 +314,6 @@ func TestCatalogResolvesTheViewerOnce(t *testing.T) {
 // An unreadable entitlement set is not a free account: gating a subscriber's
 // catalog without it locked the Pro library and cached that for the TTL.
 func TestSignedInCatalogRefusesToCacheWithoutEntitlements(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	viewer := &identitykit.Profile{ID: "00000000-0000-0000-0000-0000000000a1", PlanID: "pro", SubscriptionStatus: "active"}
 	h := NewHandler(&stubStore{courses: testCatalog("pro-viewer")}, stubAuth{profile: viewer})
 	// No database behind the registry: Resolve fails, as in an outage.
@@ -339,7 +326,7 @@ func TestSignedInCatalogRefusesToCacheWithoutEntitlements(t *testing.T) {
 	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
 		t.Fatalf("Cache-Control = %q, want no-store", got)
 	}
-	if _, ok := h.catalogResponses.get(catalogResponseKey(viewer)); ok {
+	if _, ok := h.catalogResponses.get(h.catalogResponseKey(viewer)); ok {
 		t.Fatal("catalog gated without entitlements was cached")
 	}
 }

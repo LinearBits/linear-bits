@@ -19,7 +19,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -151,8 +150,9 @@ func New(opts Options) *Notifier {
 // is set, else mail to the contact inbox when a mailer is available, else the
 // log. The store persists the debounce; pass nil to keep it in memory.
 func NewFromEnv(store Store, mailer Mailer, contactTo string) *Notifier {
+	oa := config.LoadOpsAlert()
 	var sink Sink
-	if url := strings.TrimSpace(os.Getenv(envWebhookURL)); url != "" {
+	if url := oa.WebhookURL; url != "" {
 		sink = NewWebhookSink(url, nil)
 		slog.Info("opsalert: alerts go to the configured webhook")
 	} else if mailer != nil && mailer.Available() && strings.TrimSpace(contactTo) != "" {
@@ -162,7 +162,7 @@ func NewFromEnv(store Store, mailer Mailer, contactTo string) *Notifier {
 		slog.Warn("opsalert: no webhook or mail configured; alerts only reach the log")
 	}
 	debounce := defaultDebounce
-	if raw := strings.TrimSpace(os.Getenv(envDebounce)); raw != "" {
+	if raw := oa.DebounceMinutesRaw; raw != "" {
 		if minutes, err := strconv.Atoi(raw); err == nil && minutes > 0 {
 			debounce = time.Duration(minutes) * time.Minute
 		} else {
@@ -174,7 +174,7 @@ func NewFromEnv(store Store, mailer Mailer, contactTo string) *Notifier {
 		Store:              store,
 		Debounce:           debounce,
 		Production:         config.IsProduction(),
-		AllowNonProduction: strings.EqualFold(strings.TrimSpace(os.Getenv(envAllowNonProd)), "true"),
+		AllowNonProduction: oa.AllowNonProduction,
 	})
 }
 

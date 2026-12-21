@@ -351,8 +351,8 @@ func TestBadPreferenceDoesNotBlockOtherRecipients(t *testing.T) {
 	first.ID, second.ID = 1, 2
 	s := &firstPreferenceError{queueDeliveryStore{queue: []*delivery{first, second}}}
 	runDeliveryPass(t.Context(), s, &fakeSender{}, time.Now)
-	if !s.deferred || len(s.delivered) != 1 || s.delivered[0] != 2 {
-		t.Fatalf("deferred=%v delivered=%v", s.deferred, s.delivered)
+	if !s.rescheduled || len(s.delivered) != 1 || s.delivered[0] != 2 {
+		t.Fatalf("rescheduled=%v delivered=%v", s.rescheduled, s.delivered)
 	}
 }
 

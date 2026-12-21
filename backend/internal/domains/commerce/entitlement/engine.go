@@ -39,6 +39,13 @@ func (e *Engine) StartRefresh(ctx context.Context) {
 	e.Registry.StartRefresh(ctx)
 }
 
+func (e *Engine) Wait() {
+	if e == nil || e.Registry == nil {
+		return
+	}
+	e.Registry.Wait()
+}
+
 func (e *Engine) HasFlag(ctx context.Context, opts entitlementkit.ResolveOptions, flag string) bool {
 	res, err := e.Resolve(ctx, opts)
 	if err != nil || res == nil {

@@ -3,6 +3,7 @@ package erpbridge
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -261,6 +262,19 @@ func (r *Repository) LearnCredentialByID(ctx context.Context, credentialID strin
 
 // LearnCredentialsForProfiles lists Learn credentials held by the given profiles.
 func (r *Repository) LearnCredentialsForProfiles(ctx context.Context, profileIDs []string) ([]LearnCredentialRow, error) {
+	return r.LearnCredentialsForProfilesPage(ctx, profileIDs, time.Time{}, "", 0)
+}
+
+// LearnCredentialsForProfilesPage lists up to limit Learn credentials ordered by
+// (issued_at ASC, id ASC) after (afterIssuedAt, afterID). When limit <= 0, no cap
+// is applied (for small single-call lookups).
+func (r *Repository) LearnCredentialsForProfilesPage(
+	ctx context.Context,
+	profileIDs []string,
+	afterIssuedAt time.Time,
+	afterID string,
+	limit int,
+) ([]LearnCredentialRow, error) {
 	db, err := r.pool()
 	if err != nil {
 		return nil, err
@@ -268,7 +282,7 @@ func (r *Repository) LearnCredentialsForProfiles(ctx context.Context, profileIDs
 	if len(profileIDs) == 0 {
 		return nil, nil
 	}
-	rows, err := db.Pool().Query(ctx, `
+	query := `
 		SELECT c.id::text,
 		       c.profile_id::text,
 		       c.subject_kind,
@@ -286,8 +300,18 @@ func (r *Repository) LearnCredentialsForProfiles(ctx context.Context, profileIDs
 		  FROM public.credentials c
 		  JOIN public.credential_evidence e ON e.id = c.evidence_id
 		  LEFT JOIN public.courses co ON co.id = e.subject_id
-		 WHERE c.profile_id = ANY($1::uuid[])
-		 ORDER BY c.issued_at DESC`, profileIDs)
+		 WHERE c.profile_id = ANY($1::uuid[])`
+	args := []any{profileIDs}
+	if afterID != "" {
+		query += ` AND (c.issued_at, c.id) > ($2::timestamptz, $3::uuid)`
+		args = append(args, afterIssuedAt, afterID)
+	}
+	query += ` ORDER BY c.issued_at ASC, c.id ASC`
+	if limit > 0 {
+		args = append(args, limit)
+		query += fmt.Sprintf(` LIMIT $%d`, len(args))
+	}
+	rows, err := db.Pool().Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

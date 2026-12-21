@@ -204,12 +204,30 @@ func (s *Service) CreateExternalServer(ctx context.Context, profileID, name, end
 	return created, nil
 }
 
+func sanitizeSyncError(err error) string {
+	var userErr mcp.UserError
+	if errors.As(err, &userErr) {
+		return clampRunes(userErr.Error(), 240)
+	}
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return "sync timed out"
+	case errors.Is(err, context.Canceled):
+		return "sync canceled"
+	case errors.Is(err, errSecretsUnavailable):
+		return "secret encryption is not configured"
+	default:
+		return "remote server sync failed"
+	}
+}
+
 // recordSyncFailure stores why a sync failed and returns the server as it now
 // reads. The failure is often ctx's own deadline, so the write outlives it.
 func (s *Service) recordSyncFailure(ctx context.Context, profileID string, rec *externalServerWithSecret, cause error) *ExternalServer {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	if err := s.store.RecordExternalServerError(ctx, profileID, rec.ID, clampRunes(cause.Error(), 240)); err != nil {
+	slog.WarnContext(ctx, "mcp: remote server sync failed", "server", rec.ID, "error", cause)
+	if err := s.store.RecordExternalServerError(ctx, profileID, rec.ID, sanitizeSyncError(cause)); err != nil {
 		slog.ErrorContext(ctx, "mcp: sync failure not recorded", "server", rec.ID, "error", err)
 	}
 	if updated, err := s.store.GetExternalServer(ctx, profileID, rec.ID); err == nil && updated != nil {
@@ -337,7 +355,7 @@ func (s *Service) CoachToolCatalog(ctx context.Context, p *identitykit.Profile) 
 				Title:         t.Title,
 				Description:   t.Description,
 				InputSchema:   rawSchema,
-				ReadOnly:      t.Annotations.ReadOnly,
+				ReadOnly:      t.Annotations.ReadOnly && !t.Annotations.Destructive,
 				Destructive:   t.Annotations.Destructive,
 			})
 		}
@@ -356,7 +374,7 @@ func (s *Service) CoachToolCatalog(ctx context.Context, p *identitykit.Profile) 
 				Title:         t.Title,
 				Description:   t.Description,
 				InputSchema:   t.InputSchema,
-				ReadOnly:      t.Annotations.ReadOnly,
+				ReadOnly:      t.Annotations.ReadOnly && !t.Annotations.Destructive,
 				Destructive:   t.Annotations.Destructive,
 			})
 		}
@@ -420,10 +438,17 @@ func (s *Service) ExecuteCoachTool(ctx context.Context, p *identitykit.Profile, 
 		out, err := target.Run(ctx, args)
 		dur := int(time.Since(start).Milliseconds())
 		if err != nil {
+			publicMsg := "LinearBits could not complete this request. Try again later."
+			var userErr mcp.UserError
+			if errors.As(err, &userErr) {
+				publicMsg = userErr.Error()
+			} else {
+				slog.ErrorContext(ctx, "mcp coach tool failed", "tool", toolName, "error", err)
+			}
 			s.RecordAudit(ctx, p.ID, AuditEntry{
 				Direction: "outbound", ActorName: "AI Coach", Method: "tools/call",
 				Target: toolName, Scope: target.Scope, OK: false, ErrorCode: -1,
-				ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
+				ErrorSummary: clampRunes(publicMsg, 240), DurationMs: dur,
 			})
 			return &CoachToolInvocation{
 				QualifiedName: source + "__" + toolName,
@@ -431,7 +456,7 @@ func (s *Service) ExecuteCoachTool(ctx context.Context, p *identitykit.Profile, 
 				ServerName:    "LinearBits",
 				Name:          toolName,
 				ReadOnly:      readOnly,
-				Text:          err.Error(),
+				Text:          publicMsg,
 				IsError:       true,
 			}, nil
 		}

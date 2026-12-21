@@ -49,6 +49,10 @@ type Config struct {
 	// AllowLocalLLMEndpoints permits loopback and private-network LLM base URLs
 	// (Ollama, LM Studio, LAN servers) when ALLOW_LOCAL_LLM_ENDPOINTS is enabled.
 	AllowLocalLLMEndpoints bool
+	// ExtensionCatalogPath is PAD_EXTENSION_CATALOG, optional extension pack catalog JSON.
+	ExtensionCatalogPath string
+	// StudyCanvasHistoryEnabled is STUDY_CANVAS_HISTORY_ENABLED.
+	StudyCanvasHistoryEnabled bool
 
 	// Stripe billing (optional — checkout disabled until all checkout fields are set).
 	AppURL                            string
@@ -203,6 +207,8 @@ func LoadFrom(get Lookup) Config {
 	cfg.AppURL = strings.TrimRight(cfg.Origins.AppURL, "/")
 	cfg.AllowCustomFreePractice = envEnabled(get, "FREE_PRACTICE_ALLOW_CUSTOM_POLICY")
 	cfg.AllowLocalLLMEndpoints = envEnabled(get, "ALLOW_LOCAL_LLM_ENDPOINTS")
+	cfg.ExtensionCatalogPath = strings.TrimSpace(get("PAD_EXTENSION_CATALOG"))
+	cfg.StudyCanvasHistoryEnabled = envEnabled(get, "STUDY_CANVAS_HISTORY_ENABLED")
 	cfg.StripeSecretKey = strings.TrimSpace(get("STRIPE_SECRET_KEY"))
 	cfg.StripeWebhookSecret = strings.TrimSpace(get("STRIPE_WEBHOOK_SECRET"))
 	cfg.StripePortalConfigurationStandard = strings.TrimSpace(get("STRIPE_PORTAL_CONFIGURATION_STANDARD"))

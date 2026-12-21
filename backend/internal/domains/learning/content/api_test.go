@@ -1068,8 +1068,6 @@ func TestPublicCheckpointRequiresHundredPercentAndUsesItemVersion(t *testing.T) 
 }
 
 func TestListPatternQuests(t *testing.T) {
-	invalidatePatternQuestCache()
-	t.Cleanup(invalidatePatternQuestCache)
 	h := NewHandler(&stubStore{item: publishedContentItemForTest(&ContentItem{
 		ID: "graphs-pattern-quest", CourseID: "graphs", Kind: "quiz", Title: "Graphs Pattern Quest",
 	})}, stubAuth{})
@@ -1090,8 +1088,6 @@ func TestListPatternQuests(t *testing.T) {
 }
 
 func TestCatalogPaywallDoesNotCorruptSharedCache(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	body := json.RawMessage(`{"secret":"lesson"}`)
 	courses := []ContentCourse{{
@@ -1133,7 +1129,7 @@ func TestCatalogPaywallDoesNotCorruptSharedCache(t *testing.T) {
 	}
 
 	// Peek the shared cache entry directly (loadPublicCatalog returns a clone).
-	snap := catalogSnapshotCache.Load()
+	snap := h.cache.catalogSnap.Load()
 	if snap == nil || len(snap.catalog) == 0 {
 		t.Fatal("expected catalog cache to be populated")
 	}
@@ -1169,8 +1165,6 @@ func TestCatalogPaywallDoesNotCorruptSharedCache(t *testing.T) {
 }
 
 func TestConcurrentCatalogMissesShareOneDatabaseLoad(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	store := &slowCatalogStore{stubStore: &stubStore{courses: []ContentCourse{{ID: "course-1"}}}}
 	h := NewHandler(store, stubAuth{})
 	mux := http.NewServeMux()

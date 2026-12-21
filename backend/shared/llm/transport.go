@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net/http"
 	"strconv"
 	"strings"
@@ -313,8 +314,9 @@ func retryDelay(attempt int, retryAfter time.Duration) time.Duration {
 		return min(retryAfter, maxRetryAfter)
 	}
 	base := min(time.Duration(250*(1<<uint(attempt-1)))*time.Millisecond, 4*time.Second)
-	// Deterministic jitter derived from the attempt index (no rand needed).
-	return base + time.Duration(attempt*37)*time.Millisecond
+	// Equal jitter avoids synchronized retry waves across concurrent callers.
+	jitter := time.Duration(rand.Int64N(int64(max(base/2, time.Millisecond))))
+	return base/2 + jitter
 }
 
 // parseRetryAfter interprets a Retry-After header, which is either a delay in

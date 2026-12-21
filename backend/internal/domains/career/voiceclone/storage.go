@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 type Storage struct {
@@ -52,7 +54,7 @@ func NewStorage(root string) (*Storage, error) {
 }
 
 func NewStorageFromEnv() (*Storage, error) {
-	return NewStorage(os.Getenv("VOICE_CLONE_DATA_DIR"))
+	return NewStorage(config.LoadVoiceClone().DataDir)
 }
 
 func defaultVoiceDataDir() string {

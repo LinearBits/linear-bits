@@ -3,10 +3,10 @@ package reminders
 import (
 	"context"
 	"log/slog"
-	"os"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
@@ -58,7 +58,7 @@ func reviewDigestConfigFromEnv(baseURL string) reviewDigestConfig {
 		BaseURL:       strings.TrimSpace(baseURL),
 		// Same variable the OAuth callbacks resolve their own origin from, so the
 		// two cannot drift: internal/auth/{google,github}.go.
-		UnsubscribeBaseURL: strings.TrimSpace(os.Getenv("API_PUBLIC_URL")),
+		UnsubscribeBaseURL: config.LoadOrigins().APIPublicURL,
 	}
 	if cfg.BaseURL == "" {
 		cfg.BaseURL = strings.TrimSpace(firstNonEmptyEnv("APP_BASE_URL", "APP_URL"))

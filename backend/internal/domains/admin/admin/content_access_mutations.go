@@ -184,8 +184,8 @@ func (h *Handler) handlePutContentAccess(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if h.engine != nil && h.engine.Registry != nil {
-		h.engine.Registry.Invalidate()
+	if h.engine != nil {
+		h.engine.InvalidateCatalog()
 	}
 	if h.catalogCache != nil {
 		h.catalogCache.InvalidateCatalogCache()

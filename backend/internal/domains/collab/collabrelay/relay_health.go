@@ -276,7 +276,7 @@ func relayClientAddress(r *http.Request) string {
 }
 
 func serverDir() (string, error) {
-	if dir := strings.TrimSpace(os.Getenv("HOCUSPOCUS_SERVER_DIR")); dir != "" {
+	if dir := config.String("HOCUSPOCUS_SERVER_DIR"); dir != "" {
 		if _, err := os.Stat(filepath.Join(dir, "server.mjs")); err != nil {
 			return "", fmt.Errorf("collab relay: %s: %w", dir, err)
 		}

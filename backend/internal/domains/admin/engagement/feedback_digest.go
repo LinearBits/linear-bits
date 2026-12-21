@@ -11,11 +11,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -263,9 +263,9 @@ func renderFeedbackDigest(period digestPeriod, analysis feedbackAnalysis) (strin
 }
 
 func feedbackDigestAppURL() string {
-	base := strings.TrimSpace(os.Getenv("APP_URL"))
+	base := config.LoadOrigins().AppURL
 	if base == "" {
-		base = strings.TrimSpace(os.Getenv("PUBLIC_APP_URL"))
+		base = config.String("PUBLIC_APP_URL")
 	}
 	u, err := url.Parse(base)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||
@@ -378,12 +378,12 @@ where id=$1 and lease_token=$2::uuid`, d.ID, d.LeaseToken, providerID)
 	if d.Attempts >= 5 {
 		status = "failed"
 	}
-	backoff := time.Duration(1<<min(d.Attempts, 5)) * time.Minute
+	backoffMinutes := 1 << min(d.Attempts, 5)
 	_, err := h.db.Pool().Exec(ctx, `
 update crm_ops.admin_feedback_digest_deliveries
-set status=$3, next_attempt_at=now()+$4::interval, last_error=$5,
+set status=$3, next_attempt_at=now()+($4::int * interval '1 minute'), last_error=$5,
     lease_token=null, lease_until=null, updated_at=now()
-where id=$1 and lease_token=$2::uuid`, d.ID, d.LeaseToken, status, backoff.String(), truncateDigestError(sendErr))
+where id=$1 and lease_token=$2::uuid`, d.ID, d.LeaseToken, status, backoffMinutes, truncateDigestError(sendErr))
 	if err != nil {
 		return err
 	}

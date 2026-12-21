@@ -21,8 +21,6 @@ func captureContentErrorLogs(t *testing.T) *bytes.Buffer {
 }
 
 func TestCatalogRequestCancellationDoesNotLogOrWrite500(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	logs := captureContentErrorLogs(t)
 	store := &blockingCatalogStore{
 		stubStore: &stubStore{courses: testCatalog("shared")},
@@ -68,8 +66,6 @@ func TestCatalogRequestCancellationDoesNotLogOrWrite500(t *testing.T) {
 }
 
 func TestLoadCatalogSnapshotJoinsInFlightCatalog(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	store := &blockingCatalogStore{
 		stubStore: &stubStore{courses: testCatalog("shared")},
 		started:   make(chan struct{}, 1),

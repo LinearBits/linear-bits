@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
@@ -267,7 +266,7 @@ func (h *Handler) handleAdjustLearnTokens(w http.ResponseWriter, r *http.Request
 	// that never happened. A failed audit now rolls the movement back.
 	balance, applied, err := h.engine.AdjustLearnTokensWithAudit(
 		r.Context(), target.ID, body.Delta, "admin_adjust:"+reason, ref,
-		func(ctx context.Context, tx pgx.Tx, nextBalance int) error {
+		func(ctx context.Context, tx audit.Executor, nextBalance int) error {
 			after, _ := json.Marshal(map[string]any{
 				"profile_id": target.ID, "delta": body.Delta,
 				"reason": reason, "balance": nextBalance,
@@ -303,17 +302,17 @@ func (h *Handler) handleListTokenPrices(w http.ResponseWriter, r *http.Request) 
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanViewBillingCatalog); !ok {
 		return
 	}
-	if h.engine == nil || h.engine.Registry == nil {
+	if h.engine == nil {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "entitlement service unavailable")
 		return
 	}
-	prices, err := h.engine.Registry.TokenPricesAll(r.Context())
+	prices, err := h.engine.TokenPricesAll(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "token prices unavailable")
 		return
 	}
 	if prices == nil {
-		prices = []entitlement.TokenPrice{}
+		prices = []entitlementkit.TokenPrice{}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"prices": prices})
@@ -402,6 +401,6 @@ where action_key = $1`,
 	}
 	// Without this the change waits out the registry's cache TTL, and an
 	// operator pulling the kill switch would watch it appear to do nothing.
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "action_key": action})
 }

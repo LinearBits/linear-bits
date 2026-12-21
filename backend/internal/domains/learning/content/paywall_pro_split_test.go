@@ -11,8 +11,6 @@ import (
 )
 
 func TestProProblemSplitPaywallBehavior(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	// Both Two Sum problems are Free since migration 319 (kept by 330); merge-sort is Pro.
 	freeProbID := "prep-arrays-two-sum"

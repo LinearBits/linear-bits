@@ -9,7 +9,7 @@ import (
 
 func (r *Repository) ListPatternCards(ctx context.Context, includeArchived bool) ([]PatternCard, error) {
 	if !includeArchived {
-		return loadCachedRepoPatternCards(ctx, func(ctx context.Context) ([]PatternCard, error) {
+		return r.cache.loadCachedRepoPatternCards(ctx, func(ctx context.Context) ([]PatternCard, error) {
 			return r.queryPatternCards(ctx, false)
 		})
 	}
@@ -51,7 +51,7 @@ func (r *Repository) queryPatternCards(ctx context.Context, includeArchived bool
 }
 
 func (r *Repository) UpsertPatternCard(ctx context.Context, in PatternCardInput) (*PatternCard, error) {
-	defer invalidatePatternCardCache()
+	defer r.cache.invalidatePatternCards()
 	_, err := r.db.Pool().Exec(ctx, `
 		insert into public.pattern_cards (
 		  id, title, idea, when_to_use, complexity, real_world, interview_tip,
@@ -83,7 +83,7 @@ func (r *Repository) UpsertPatternCard(ctx context.Context, in PatternCardInput)
 }
 
 func (r *Repository) UpdatePatternCard(ctx context.Context, id string, in PatternCardInput) (*PatternCard, error) {
-	defer invalidatePatternCardCache()
+	defer r.cache.invalidatePatternCards()
 	tag, err := r.db.Pool().Exec(ctx, `
 		update public.pattern_cards set
 		  title = coalesce(nullif($2, ''), title),
@@ -110,7 +110,7 @@ func (r *Repository) UpdatePatternCard(ctx context.Context, id string, in Patter
 }
 
 func (r *Repository) ArchivePatternCard(ctx context.Context, id string) (bool, error) {
-	defer invalidatePatternCardCache()
+	defer r.cache.invalidatePatternCards()
 	tag, err := r.db.Pool().Exec(ctx, `
 		update public.pattern_cards
 		set archived_at = now(), edited_by_admin_at = now(), updated_at = now()
@@ -122,7 +122,7 @@ func (r *Repository) ArchivePatternCard(ctx context.Context, id string) (bool, e
 }
 
 func (r *Repository) UnarchivePatternCard(ctx context.Context, id string) (bool, error) {
-	defer invalidatePatternCardCache()
+	defer r.cache.invalidatePatternCards()
 	tag, err := r.db.Pool().Exec(ctx, `
 		update public.pattern_cards
 		set archived_at = null, edited_by_admin_at = now(), updated_at = now()
@@ -134,7 +134,7 @@ func (r *Repository) UnarchivePatternCard(ctx context.Context, id string) (bool,
 }
 
 func (r *Repository) DeletePatternCard(ctx context.Context, id string) (bool, error) {
-	defer invalidatePatternCardCache()
+	defer r.cache.invalidatePatternCards()
 	tag, err := r.db.Pool().Exec(ctx, `
 		update public.pattern_cards
 		set deleted_at = now(), edited_by_admin_at = now(), updated_at = now()

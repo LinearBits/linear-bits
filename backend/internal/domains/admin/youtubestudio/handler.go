@@ -36,12 +36,15 @@ type Handler struct {
 	youtubeDBSeedMu      sync.Mutex
 	scriptsSeedPassMu    sync.Mutex
 	articlesSeedPassMu   sync.Mutex
+	studioMemWriteMu     sync.Mutex
 	youtubeDBSeededRoot  string
 	articlesDBSeededRoot string
 	dbHooks              *studioDBHooks
 	studioAIGuard        resumeopenai.SpendGuard
 	studioAIMeter        resumeopenai.UsageMeter
 	studioAIDaily        studioAIDailyCeiling
+	aiConfigOnce         sync.Once
+	aiConfig             *youtubeStudioRuntimeAIConfig
 	memberYouTubeStore   memberYouTubeStorage
 	memberCreativeStore  memberCreativeDocumentStore
 }

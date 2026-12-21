@@ -161,7 +161,7 @@ func (c *TTLCache[K, V]) setLocked(key K, value V, exp time.Time) {
 		return
 	}
 	if len(c.items) >= c.maxEntries {
-		c.pruneExpiredLocked(c.now())
+		c.pruneExpiredTailLocked(c.now(), 16)
 	}
 	for len(c.items) >= c.maxEntries {
 		back := c.order.Back()
@@ -177,6 +177,19 @@ func (c *TTLCache[K, V]) setLocked(key K, value V, exp time.Time) {
 		expiresAt: exp,
 	})
 	c.items[key] = elem
+}
+
+func (c *TTLCache[K, V]) pruneExpiredTailLocked(now time.Time, limit int) {
+	checked := 0
+	for elem := c.order.Back(); elem != nil && checked < limit; checked++ {
+		prev := elem.Prev()
+		entry := elem.Value.(*cacheEntry[K, V])
+		if !entry.expiresAt.After(now) {
+			c.order.Remove(elem)
+			delete(c.items, entry.key)
+		}
+		elem = prev
+	}
 }
 
 func (c *TTLCache[K, V]) pruneExpiredLocked(now time.Time) {

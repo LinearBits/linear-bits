@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -93,9 +92,9 @@ func (h *Handler) handleTokenState(w http.ResponseWriter, r *http.Request) {
 	// Every active price ships, problem_unlock included: since migration 240 it
 	// is the backbone of the economy rather than a retired row, and a client
 	// that cannot see a price cannot render what a token buys.
-	prices := h.engine.Registry.TokenPrices(r.Context())
+	prices := h.engine.TokenPrices(r.Context())
 	if prices == nil {
-		prices = []entitlement.TokenPrice{}
+		prices = []entitlementkit.TokenPrice{}
 	}
 	body := map[string]any{
 		"balance":            state.Balance,
@@ -139,7 +138,7 @@ var errTokenEntitlementsUnavailable = errors.New("entitlement service unavailabl
 // by its own row or by sitting in a Pro course — is refused here, before the
 // debit. A target already unlocked stays spendable so a retry replays.
 func (h *Handler) problemUnlockNeedsPlan(ctx context.Context, p *identitykit.Profile, targetID string) (bool, error) {
-	paywall, found := h.engine.Registry.PaywallFor(ctx, entitlementkit.TokenTargetProblem, targetID)
+	paywall, found := h.engine.PaywallFor(ctx, entitlementkit.TokenTargetProblem, targetID)
 	rowWall := found && paywall.RequiredOfferID == "" && paywall.RequiredEntitlement == entitlementkit.FlagPremiumContent
 	gate, gated := h.problemGate.(problemPlanWallGate)
 	planWall := gated && gate.ProblemPlanWalledForProfile(ctx, p, targetID)
@@ -189,7 +188,7 @@ func (h *Handler) problemUnlockTarget(ctx context.Context, p *identitykit.Profil
 // client reloads the problem instead of reading a 409 as a price change.
 func (h *Handler) writeProblemAlreadyOpen(w http.ResponseWriter, r *http.Request, p *identitykit.Profile, actionKey, problemID string) {
 	setTokenCacheHeaders(w)
-	price, priced, priceErr := h.engine.Registry.TokenPriceForE(r.Context(), actionKey)
+	price, priced, priceErr := h.engine.TokenPriceForE(r.Context(), actionKey)
 	if priceErr != nil {
 		httputil.LogAndWriteErr(w, priceErr, http.StatusServiceUnavailable, "token pricing unavailable")
 		return
@@ -294,22 +293,22 @@ func (h *Handler) handleTokenSpend(w http.ResponseWriter, r *http.Request) {
 	result, err := h.engine.SpendForUnlock(r.Context(), tokenResolveOptions(p), req.ActionKey, req.TargetID, expectedCost...)
 	setTokenCacheHeaders(w)
 	switch {
-	case errors.Is(err, entitlement.ErrTokenExpectedCostInvalid):
+	case errors.Is(err, entitlementkit.ErrTokenExpectedCostInvalid):
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
-	case errors.Is(err, entitlement.ErrTokenPriceChanged):
+	case errors.Is(err, entitlementkit.ErrTokenPriceChanged):
 		httputil.WriteJSON(w, http.StatusConflict, map[string]any{"error": "token price changed", "cost": result.Cost})
 		return
-	case errors.Is(err, entitlement.ErrTokenActionUnknown):
+	case errors.Is(err, entitlementkit.ErrTokenActionUnknown):
 		httputil.WriteErr(w, http.StatusNotFound, "token action unavailable")
 		return
-	case errors.Is(err, entitlement.ErrTokenActionNotUnlock):
+	case errors.Is(err, entitlementkit.ErrTokenActionNotUnlock):
 		httputil.WriteErr(w, http.StatusBadRequest, "token action is not an unlock")
 		return
-	case errors.Is(err, entitlement.ErrTokenUnlockRevoked):
+	case errors.Is(err, entitlementkit.ErrTokenUnlockRevoked):
 		httputil.WriteErr(w, http.StatusConflict, "token unlock revoked")
 		return
-	case errors.Is(err, entitlement.ErrInsufficientTokens):
+	case errors.Is(err, entitlementkit.ErrInsufficientTokens):
 		// 402 is the same status the flag paywalls return, so the client's
 		// existing upgrade path handles it; cost and balance let it say how
 		// many tokens were short before pitching a subscription.
@@ -317,7 +316,7 @@ func (h *Handler) handleTokenSpend(w http.ResponseWriter, r *http.Request) {
 			"error":   "insufficient tokens",
 			"cost":    result.Cost,
 			"balance": result.Balance,
-			"min_plan": entitlement.MinPlanFor(
+			"min_plan": minPlanFor(
 				h.engine, entitlementkit.FlagPremiumContent),
 		}
 		if !result.PeriodEnd.IsZero() {

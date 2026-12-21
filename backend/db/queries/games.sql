@@ -47,7 +47,8 @@ select
   ) as daily_entries,
   (
     select count(*) from public.friends f
-    where f.profile_id = sqlc.arg(profile_id)::uuid and f.status = 'accepted'
+    where (f.profile_id = sqlc.arg(profile_id)::uuid or f.friend_profile_id = sqlc.arg(profile_id)::uuid)
+      and f.status = 'accepted'
   ) as accepted_friends;
 
 -- name: AcceptFriendRequest :execrows

@@ -309,8 +309,8 @@ func TestRetryDelayCapsRetryAfterHint(t *testing.T) {
 	if got := retryDelay(1, 2*time.Second); got != 2*time.Second {
 		t.Fatalf("retryDelay(1, 2s)=%v want 2s", got)
 	}
-	if got := retryDelay(2, 0); got != 500*time.Millisecond+74*time.Millisecond {
-		t.Fatalf("retryDelay(2, 0)=%v", got)
+	if got := retryDelay(2, 0); got < 250*time.Millisecond || got >= 500*time.Millisecond {
+		t.Fatalf("retryDelay(2, 0)=%v, want in [250ms, 500ms)", got)
 	}
 }
 

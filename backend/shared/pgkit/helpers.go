@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"time"
 
@@ -82,7 +83,7 @@ func NormalizeJSON(v any) any {
 	case string:
 		return x
 	case float64:
-		if x == float64(int64(x)) {
+		if !math.IsNaN(x) && !math.IsInf(x, 0) && x >= -9223372036854775808.0 && x < 9223372036854775808.0 && x == math.Trunc(x) {
 			return int64(x)
 		}
 		return x
@@ -214,7 +215,7 @@ func PgTimestamptzTime(t pgtype.Timestamptz) time.Time {
 
 // PgTimestamptzRFC3339 formats a timestamptz as RFC3339Nano UTC.
 func PgTimestamptzRFC3339(t pgtype.Timestamptz) string {
-	if !t.Valid {
+	if !t.Valid || t.InfinityModifier != pgtype.Finite {
 		return ""
 	}
 	return t.Time.UTC().Format(time.RFC3339Nano)
@@ -222,7 +223,7 @@ func PgTimestamptzRFC3339(t pgtype.Timestamptz) string {
 
 // PgDateString formats a pgtype.Date as YYYY-MM-DD.
 func PgDateString(d pgtype.Date) string {
-	if !d.Valid {
+	if !d.Valid || d.InfinityModifier != pgtype.Finite {
 		return ""
 	}
 	return d.Time.Format("2006-01-02")

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -27,8 +28,22 @@ const (
 // so there is no fallback.
 var ErrNoBypassPool = errors.New("database: cross-tenant operation needs RLS_BYPASS_DATABASE_URL (a role with BYPASSRLS)")
 
+// RollbackTx rolls back tx using a detached short deadline so a cancelled
+// caller context still sends ROLLBACK to Postgres instead of forcing pgx to
+// tear down and discard the pooled connection.
+func RollbackTx(ctx context.Context, tx pgx.Tx) {
+	if tx == nil {
+		return
+	}
+	rbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	_ = tx.Rollback(rbCtx)
+}
+
 // ApplyTenantRLS sets the transaction-local tenant GUC, scoping the
 // transaction strictly to tenantID (the system tenant when empty).
+// When targeting a non-system tenant, app.pad_session is cleared so the
+// transaction cannot inherit Pad's cross-tenant marker.
 func ApplyTenantRLS(ctx context.Context, tx pgx.Tx, tenantID string) error {
 	if tx == nil {
 		return nil
@@ -36,10 +51,16 @@ func ApplyTenantRLS(ctx context.Context, tx pgx.Tx, tenantID string) error {
 	tid := strings.TrimSpace(tenantID)
 	if tid == "" {
 		tid = SystemTenantID
+	} else if _, err := ParseUUID(tid); err != nil {
+		return fmt.Errorf("apply tenant rls: invalid tenant id: %w", err)
 	}
-	_, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, tid)
-	if err != nil {
+	if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, tid); err != nil {
 		return fmt.Errorf("apply tenant rls (%s): %w", tid, err)
+	}
+	if tid != SystemTenantID {
+		if _, err := tx.Exec(ctx, `SELECT set_config($1, 'off', true)`, PadSessionParam); err != nil {
+			return fmt.Errorf("clear pad session marker: %w", err)
+		}
 	}
 	return nil
 }
@@ -54,7 +75,7 @@ func WithTenantTx(ctx context.Context, pool *pgxpool.Pool, tenantID string, fn f
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer RollbackTx(ctx, tx)
 	if err := ApplyTenantRLS(ctx, tx, tenantID); err != nil {
 		return err
 	}
@@ -78,16 +99,34 @@ func (d *DB) BypassPool(ctx context.Context) (*pgxpool.Pool, error) {
 		return d.bypass, nil
 	}
 	d.bypassMu.Lock()
-	defer d.bypassMu.Unlock()
-	if !d.bypassProbed {
-		bypasses, err := roleBypassesRLS(ctx, d.pool)
-		if err != nil {
-			// Not recorded: a failed probe (a cancelled request, say) is retried.
-			return nil, fmt.Errorf("inspect runtime role: %w", err)
+	probed, selfBypass := d.bypassProbed, d.selfBypass
+	d.bypassMu.Unlock()
+	if !probed {
+		// Deduplicate the probe without holding bypassMu across network I/O so
+		// concurrent callers can cancel immediately via ctx.Done().
+		ch := d.bypassGroup.DoChan("probe", func() (any, error) {
+			probeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			bypasses, err := roleBypassesRLS(probeCtx, d.pool)
+			if err != nil {
+				return false, fmt.Errorf("inspect runtime role: %w", err)
+			}
+			d.bypassMu.Lock()
+			d.bypassProbed, d.selfBypass = true, bypasses
+			d.bypassMu.Unlock()
+			return bypasses, nil
+		})
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case res := <-ch:
+			if res.Err != nil {
+				return nil, res.Err
+			}
+			selfBypass = res.Val.(bool)
 		}
-		d.bypassProbed, d.selfBypass = true, bypasses
 	}
-	if d.selfBypass {
+	if selfBypass {
 		return d.pool, nil
 	}
 	return nil, ErrNoBypassPool
@@ -106,7 +145,7 @@ func WithBypassRLSTx(ctx context.Context, db *DB, fn func(pgx.Tx) error) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer RollbackTx(ctx, tx)
 	if err := fn(tx); err != nil {
 		return err
 	}

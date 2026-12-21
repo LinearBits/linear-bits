@@ -10,7 +10,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -70,7 +69,7 @@ func (h *Handler) handleAdminUsageLimits(w http.ResponseWriter, r *http.Request)
 	// CatalogAllWithRules carries deactivated entitlements and reads grant rules
 	// in the same uncached load so an operator never sees a fresh row paired
 	// with stale TTL-cached rules.
-	cat, rules, err := h.engine.Registry.CatalogAllWithRules(r.Context())
+	cat, rules, err := h.engine.CatalogAllWithRules(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
 		return
@@ -88,7 +87,7 @@ func (h *Handler) handleAdminUsageLimits(w http.ResponseWriter, r *http.Request)
 		if def.Kind != "meter" {
 			continue
 		}
-		meta := entitlement.UsageLimitSurfaceFor(def.Key)
+		meta := entitlementkit.UsageLimitSurfaceFor(def.Key)
 		row := usageLimitRow{
 			Key: def.Key, ServiceID: def.ServiceID, DisplayName: def.DisplayName,
 			Description: def.Description, Unit: def.Unit,
@@ -127,7 +126,7 @@ func (h *Handler) handleAdminUsageLimits(w http.ResponseWriter, r *http.Request)
 		"plans":   plans,
 		"offers":  offers,
 		"limits":  rows,
-		"periods": entitlement.AllowancePeriods,
+		"periods": entitlementkit.AllowancePeriods,
 	})
 }
 
@@ -197,8 +196,8 @@ func validateUsageLimitUpdate(body usageLimitUpdate, countable bool) error {
 	}
 	if body.Period != nil {
 		p := strings.TrimSpace(*body.Period)
-		if p != "billing_cycle" && !slices.Contains(entitlement.AllowancePeriods, p) {
-			return fmt.Errorf("period must be one of %s", strings.Join(entitlement.AllowancePeriods, ", "))
+		if p != "billing_cycle" && !slices.Contains(entitlementkit.AllowancePeriods, p) {
+			return fmt.Errorf("period must be one of %s", strings.Join(entitlementkit.AllowancePeriods, ", "))
 		}
 		if countable && p != "never" {
 			return fmt.Errorf("a standing limit (a count of things you own) cannot reset; use period never")
@@ -257,7 +256,7 @@ func (h *Handler) handleAdminUpsertUsageLimit(w http.ResponseWriter, r *http.Req
 	}
 	body, err := normalizeUsageLimitIDs(body)
 	if err == nil {
-		err = validateUsageLimitUpdate(body, entitlement.UsageLimitSurfaceFor(key).Countable)
+		err = validateUsageLimitUpdate(body, entitlementkit.UsageLimitSurfaceFor(key).Countable)
 	}
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
@@ -333,7 +332,7 @@ where key = $1`, key, body.Period, body.Active); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "usage limit update failed")
 		return
 	}
-	h.engine.Registry.Invalidate()
+	h.engine.InvalidateCatalog()
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "key": key})
 }
 

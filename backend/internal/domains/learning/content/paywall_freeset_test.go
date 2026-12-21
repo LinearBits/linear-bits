@@ -80,8 +80,6 @@ func fetchContentItem(t *testing.T, h *Handler, path string) ContentItem {
 
 func freeSetHandler(t *testing.T, set FreeSet, auth stubAuth) *Handler {
 	t.Helper()
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{courses: positionalTestCourses()}, auth)
 	h.SetEntitlementEngine(premiumMemoryEngine(nil))
 	h.SetFreeSet(set)
@@ -110,8 +108,6 @@ func freeLearningContentEngine() *entitlement.Engine {
 }
 
 func TestPublishedCatalogIsPublicAfterPersonalizationMigration(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{courses: positionalTestCourses()}, freeSetGuest)
 	h.SetEntitlementEngine(freeLearningContentEngine())
 	items := catalogItemsByID(fetchCatalog(t, h))
@@ -142,7 +138,6 @@ func TestPublishedProblemIncludesSolutionsForGuests(t *testing.T) {
 }
 
 func TestOpenLibraryForFreeAccountsAndGuestTasterOnNonEasyProblems(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
 	easyProbID := "two-sum"
 	mediumProbID := "three-sum"
 	easyItem := publishedContentItemForTest(&ContentItem{
@@ -171,7 +166,6 @@ func TestOpenLibraryForFreeAccountsAndGuestTasterOnNonEasyProblems(t *testing.T)
 		entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
 	})
 	newHandler := func(auth stubAuth, problem *ContentProblem) *Handler {
-		invalidateCatalogCache()
 		h := NewHandler(&stubStore{
 			courses: []ContentCourse{{ID: "arrays", Topics: []ContentTopic{{ID: "t1", Items: []ContentItem{*easyItem, *mediumItem}}}}},
 			problem: problem,
@@ -238,7 +232,6 @@ func TestOpenLibraryForFreeAccountsAndGuestTasterOnNonEasyProblems(t *testing.T)
 // Legacy item rows still wall guests under free learning (docs/BILLING-ENGINE.md),
 // and only guests: the card and the page must agree on both sides.
 func TestLegacyItemRowWallsGuestPageLikeItsCard(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
 	engine := entitlement.NewMemoryEngine([]entitlement.Paywall{
 		{RefType: "item", RefID: "p1", RequiredOfferID: "legacy-pack"},
 	}, nil, map[string]entitlement.EntitlementDef{
@@ -247,7 +240,6 @@ func TestLegacyItemRowWallsGuestPageLikeItsCard(t *testing.T) {
 		},
 	})
 	newHandler := func(auth stubAuth) *Handler {
-		invalidateCatalogCache()
 		h := NewHandler(&stubStore{
 			courses:       positionalTestCourses(),
 			problem:       fullyPopulatedProblem(),
@@ -352,8 +344,6 @@ func TestCuratedFreeSetReplacesPositionalRule(t *testing.T) {
 // opened and read (problem id, illustration, gist) and loses the authored
 // curriculum (objectives, lesson body).
 func TestCuratedDenialKeepsCardAndStripsCurriculum(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	courses := positionalTestCourses()
 	for ti := range courses[0].Topics {
 		for ii := range courses[0].Topics[ti].Items {
@@ -421,8 +411,6 @@ func TestCuratedHintTargetsTheRightAction(t *testing.T) {
 
 // Problem detail: a curated denial serves the read tier — story in, answer out.
 func TestProblemDetailCuratedDenialServesReadTier(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	prob := premiumProblemForTest()
 	prob.Extra = json.RawMessage(`{"drills":["secret"]}`)
@@ -442,8 +430,6 @@ func TestProblemDetailCuratedDenialServesReadTier(t *testing.T) {
 // not itself curated, mirroring the min-rank fan-out of the positional rule so
 // a catalog card and the problem endpoint cannot disagree.
 func TestCuratedPlacementFanOutFreesTheProblem(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	h := NewHandler(&stubStore{
 		courses: positionalTestCourses(),
@@ -465,8 +451,6 @@ func TestCuratedPlacementFanOutFreesTheProblem(t *testing.T) {
 // GET /api/content/problems/{id} serves freely. That fan-out is what
 // catalogSnapshot.itemsByProblem exists for.
 func TestCuratedFanOutAgreesOnTheCatalogCard(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	shared := "two-sum"
 	courses := []ContentCourse{{
@@ -490,8 +474,6 @@ func TestCuratedFanOutAgreesOnTheCatalogCard(t *testing.T) {
 		{name: "signed-in free", auth: freeSetFree},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			h := NewHandler(&stubStore{courses: courses}, tc.auth)
 			h.SetEntitlementEngine(premiumMemoryEngine(nil))
 			h.SetFreeSet(curatedSet())
@@ -509,8 +491,6 @@ func TestCuratedFanOutAgreesOnTheCatalogCard(t *testing.T) {
 
 // Signed-in practice access also covers progress and evidence writes.
 func TestSignedInUncuratedProblemsAcceptWritePaths(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	h := NewHandler(&stubStore{
 		courses:       positionalTestCourses(),
@@ -606,8 +586,6 @@ func TestGuestTasteCountZeroLocksEveryCuratedProblem(t *testing.T) {
 // An explicit billing.paywalls row is authored intent and still outranks the
 // synthetic curated gate.
 func TestExplicitPaywallRowOverridesTheCuratedSet(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{courses: positionalTestCourses()}, freeSetFree)
 	h.SetEntitlementEngine(premiumMemoryEngine(
 		[]entitlement.Paywall{{
@@ -627,8 +605,6 @@ func TestExplicitPaywallRowOverridesTheCuratedSet(t *testing.T) {
 // make membership unknowable — it only costs the sibling-placement fan-out,
 // which can make fewer items practiceable, never more.
 func TestCuratedSetSurvivesCatalogLoadFailure(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&failingCatalogStore{&stubStore{
 		item: publishedContentItemForTest(&ContentItem{
 			ID: "p4", Kind: "problem", Title: "Curated",
@@ -643,8 +619,6 @@ func TestCuratedSetSurvivesCatalogLoadFailure(t *testing.T) {
 		t.Fatalf("a curated item must stay practiceable through a catalog outage: %+v", got.Unlock)
 	}
 
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h2 := NewHandler(&failingCatalogStore{&stubStore{
 		item: publishedContentItemForTest(&ContentItem{
 			ID: "p6", Kind: "problem", Title: "Uncurated",
@@ -668,8 +642,6 @@ func TestCuratedSetSurvivesCatalogLoadFailure(t *testing.T) {
 // topic-less item is uncurated and therefore practice-gated, where the
 // positional rule left it free for want of a rank.
 func TestTopicLessItemIsGatedByTheCuratedSet(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{
 		courses: positionalTestCourses(),
 		item: publishedContentItemForTest(&ContentItem{
@@ -717,8 +689,6 @@ func (s *aliasingProblemStore) ResolveProblemContentIDs(ctx context.Context, ids
 // the imported problem row; the paywall must resolve first or placement
 // discovery sees an empty list and hands the visitor the solutions.
 func TestProblemGetByCatalogItemIDAppliesTheSamePaywall(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	problemID := "prep-strings-is-palindrome"
 	itemID := "valid-palindrome-core"
