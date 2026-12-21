@@ -299,7 +299,7 @@ func TestParseHandler_DOCXMultipartFallback(t *testing.T) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}))
 	defer unavailable.Close()
-	client := newPythonParserClient(unavailable.URL, unavailable.Client(), defaultPythonParserTimeout)
+	client := newPythonParserClient(unavailable.URL, unavailable.Client())
 	ai, _ := aiReplying(t, `{"contact":{"name":"Alex Rivera","email":"alex.rivera@example.com"},"skills":[{"category":"","names":["Go","Python"]}],"experience":[]}`)
 	h := NewHandler(adminAuth(), client, ai, nil)
 	mux := http.NewServeMux()
@@ -448,7 +448,7 @@ func TestParseHandlerUsesAIWithoutPythonNLP(t *testing.T) {
 	pySrv := httptest.NewServer(pyMux)
 	defer pySrv.Close()
 
-	pyClient := newPythonParserClient(pySrv.URL+"/api", pySrv.Client(), defaultPythonParserTimeout)
+	pyClient := newPythonParserClient(pySrv.URL+"/api", pySrv.Client())
 	ai, _ := aiReplying(t, `{"contact":{"name":"Alex Rivera","email":"alex@example.com"},"skills":[{"category":"","names":["Go","PostgreSQL"]}],"experience":[]}`)
 	h := NewHandler(adminAuth(), pyClient, ai, nil)
 	mux := http.NewServeMux()
@@ -591,7 +591,7 @@ func TestParseHandler_DoesNotFallbackOnNonRetryablePythonRejection(t *testing.T)
 		}))
 		defer srv.Close()
 
-		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), nil, nil)
+		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client()), nil, nil)
 		mux := http.NewServeMux()
 		h.Register(mux)
 
@@ -613,7 +613,7 @@ func TestParseHandler_DoesNotFallbackOnNonRetryablePythonRejection(t *testing.T)
 		defer srv.Close()
 
 		ai, _ := aiReplying(t, `{"contact":{"name":"Alex Rivera"},"skills":[{"category":"","names":["Go","Kubernetes"]}],"experience":[]}`)
-		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), ai, nil)
+		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client()), ai, nil)
 		mux := http.NewServeMux()
 		h.Register(mux)
 

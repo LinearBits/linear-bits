@@ -83,8 +83,8 @@ func NewHandler(authH Authenticator, pyClient *PythonParserClient, aiClient *ope
 // admin-tier session and reject impersonation.
 //
 //	Route                         Auth                     Policy
-//	GET  /api/resume/health       public                   Parser probe, cached healthProbeTTL
-//	GET  /api/resume/parsers      admin tier               Read-only parser descriptor catalog
+//	GET  /api/resume/health       public                   File service probe, cached healthProbeTTL
+//	GET  /api/resume/parsers      admin tier               Always empty: reading is the AI provider's job
 //	GET  /api/resume/formats      admin tier               Read-only supported file format list
 //	POST /api/resume/parse        admin tier               10 MiB multipart / 400k text cap, read by the AI provider only
 //	POST /api/resume/questions    admin tier               1 MiB JSON cap, AI coach -> deterministic rubric fallback

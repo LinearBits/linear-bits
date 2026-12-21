@@ -63,4 +63,15 @@ describe('textEntityAtPoint over a drawn page', () => {
     const { root } = drawn(['Took the rest of the shift'], 'rest');
     expect(textEntityAtPoint(root, 50, 16, find)).toBeNull();
   });
+
+  it('ignores the blank space beside a term', () => {
+    const { root } = drawn(['Built the ISO 20022 gateway'], '20022');
+    expect(textEntityAtPoint(root, 200, 16, find)).toBeNull();
+  });
+
+  it('leaves a term the page already marks to its own handler', () => {
+    const { root } = drawn(['ISO 20022'], '20022');
+    root.querySelector('[data-text-runs]')!.setAttribute('data-entity', 'skill');
+    expect(textEntityAtPoint(root, 50, 16, find)).toBeNull();
+  });
 });

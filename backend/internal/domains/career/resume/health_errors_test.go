@@ -28,7 +28,7 @@ func TestResumeHealthCachesTheProbeAndHidesAIConfig(t *testing.T) {
 	}))
 	t.Cleanup(parser.Close)
 
-	h := NewHandler(nil, newPythonParserClient(parser.URL+"/api", parser.Client(), 0), nil, nil)
+	h := NewHandler(nil, newPythonParserClient(parser.URL+"/api", parser.Client()), nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	for i := 0; i < 3; i++ {
@@ -54,7 +54,7 @@ func TestResumeHealthIgnoresACallerThatHungUp(t *testing.T) {
 	}))
 	t.Cleanup(parser.Close)
 
-	h := NewHandler(nil, newPythonParserClient(parser.URL+"/api", parser.Client(), 0), nil, nil)
+	h := NewHandler(nil, newPythonParserClient(parser.URL+"/api", parser.Client()), nil, nil)
 	gone, cancel := context.WithCancel(context.Background())
 	cancel()
 	if !h.parserReady(gone) {
