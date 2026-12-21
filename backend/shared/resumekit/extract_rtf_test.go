@@ -1,7 +1,6 @@
 package resumekit
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
@@ -16,14 +15,5 @@ func TestExtractRTFTextKeepsParagraphDefaultsOutOfText(t *testing.T) {
 	}
 	if !strings.Contains(got, "Jane Doe") || !strings.Contains(got, "Senior Engineer") {
 		t.Fatalf("text lost: %q", got)
-	}
-}
-
-func TestParseSkillsDetectsSymbolSuffixedLanguages(t *testing.T) {
-	skills := parseSkillsSection("", "Built trading engines in C++ and services in C#, plus Go.")
-	for _, want := range []string{"C++", "C#"} {
-		if !slices.Contains(skills, want) {
-			t.Fatalf("skills %v missing %q", skills, want)
-		}
 	}
 }

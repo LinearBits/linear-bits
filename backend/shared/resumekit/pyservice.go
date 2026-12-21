@@ -18,24 +18,17 @@ import (
 	"github.com/LinearBits/linear-bits/shared/mlgateway"
 )
 
-// The résumé parser service (ml/services/resume) has one wire contract and one
+// The résumé file service (ml/services/resume) has one wire contract and one
 // transport. Pad's interview résumé panel and the Jobs résumé pipeline both
-// call it through PythonService so neither keeps a private copy that drifts
-// (timeouts, the character cap, error handling, the format catalog shape).
+// extract text through PythonService so neither keeps a private copy that
+// drifts (timeouts, error handling, the format catalog shape).
 
 const (
-	DefaultPythonParserID      = "unified-v1"
 	DefaultPythonParserBaseURL = "http://127.0.0.1:8091/api"
 
-	// MaxPythonParseCharacters mirrors the service's max_text_characters. The
-	// service rejects anything longer outright, and its request body cap is
-	// 2 MiB, so oversized résumés are cut here rather than turned into a
-	// failed parse.
-	MaxPythonParseCharacters = 400_000
-
-	// PythonCatalogTimeout bounds the parser and format catalog calls. Those
-	// routes sit behind the 10s non-AI transport timeout, so the client
-	// deadline has to be shorter to ever fire.
+	// PythonCatalogTimeout bounds the format catalog call. That route sits
+	// behind the 10s non-AI transport timeout, so the client deadline has to be
+	// shorter to ever fire.
 	PythonCatalogTimeout = 5 * time.Second
 	// PythonExtractTimeout bounds one hardened text extraction.
 	PythonExtractTimeout = 30 * time.Second
@@ -100,97 +93,6 @@ type PythonFileFormat struct {
 type PythonFormatCatalog struct {
 	Formats        []PythonFileFormat `json:"formats"`
 	MaxUploadBytes int64              `json:"maxUploadBytes"`
-}
-
-// PythonParsedExperience is one experience entry as the service returns it.
-// Older service builds sent snake_case dates; Normalize folds them in.
-type PythonParsedExperience struct {
-	Role            string   `json:"role"`
-	Company         string   `json:"company"`
-	Location        string   `json:"location"`
-	StartDate       string   `json:"startDate"`
-	EndDate         string   `json:"endDate"`
-	LegacyStartDate string   `json:"start_date,omitempty"`
-	LegacyEndDate   string   `json:"end_date,omitempty"`
-	Current         bool     `json:"current"`
-	Highlights      []string `json:"highlights"`
-}
-
-// PythonParsedEducation is one education entry as the service returns it.
-type PythonParsedEducation struct {
-	Institution     string `json:"institution"`
-	Degree          string `json:"degree"`
-	Field           string `json:"field"`
-	Location        string `json:"location"`
-	StartDate       string `json:"startDate"`
-	EndDate         string `json:"endDate"`
-	LegacyStartDate string `json:"start_date,omitempty"`
-	LegacyEndDate   string `json:"end_date,omitempty"`
-}
-
-// PythonParsedProject is one project entry as the service returns it.
-type PythonParsedProject struct {
-	Name         string   `json:"name"`
-	Description  string   `json:"description"`
-	Technologies []string `json:"technologies"`
-	Link         string   `json:"link"`
-}
-
-// PythonParsedResume is one engine's résumé as the service returns it.
-type PythonParsedResume struct {
-	Name           string                   `json:"name"`
-	Headline       string                   `json:"headline"`
-	Email          string                   `json:"email"`
-	Phone          string                   `json:"phone"`
-	Location       string                   `json:"location"`
-	Links          []string                 `json:"links"`
-	Summary        string                   `json:"summary"`
-	Skills         []string                 `json:"skills"`
-	Experience     []PythonParsedExperience `json:"experience"`
-	Education      []PythonParsedEducation  `json:"education"`
-	Projects       []PythonParsedProject    `json:"projects"`
-	Certifications []string                 `json:"certifications"`
-	Awards         []string                 `json:"awards"`
-	Publications   []string                 `json:"publications"`
-	Languages      []string                 `json:"languages"`
-}
-
-// Normalize folds legacy snake_case dates into the camelCase fields.
-func (r *PythonParsedResume) Normalize() {
-	for i := range r.Experience {
-		e := &r.Experience[i]
-		if e.StartDate == "" {
-			e.StartDate = e.LegacyStartDate
-		}
-		if e.EndDate == "" {
-			e.EndDate = e.LegacyEndDate
-		}
-		e.LegacyStartDate, e.LegacyEndDate = "", ""
-	}
-	for i := range r.Education {
-		e := &r.Education[i]
-		if e.StartDate == "" {
-			e.StartDate = e.LegacyStartDate
-		}
-		if e.EndDate == "" {
-			e.EndDate = e.LegacyEndDate
-		}
-		e.LegacyStartDate, e.LegacyEndDate = "", ""
-	}
-}
-
-// TruncateForPythonParse cuts by rune, not byte, so a multi-byte character is
-// never split into invalid UTF-8 on the way to the service.
-func TruncateForPythonParse(text string) (string, bool) {
-	if len(text) <= MaxPythonParseCharacters {
-		// A byte length within the limit guarantees the rune count is too.
-		return text, false
-	}
-	runes := []rune(text)
-	if len(runes) <= MaxPythonParseCharacters {
-		return text, false
-	}
-	return string(runes[:MaxPythonParseCharacters]), true
 }
 
 // PythonService is the transport to the résumé parser service. Its HTTP client
@@ -268,22 +170,6 @@ func (s *PythonService) Ping(ctx context.Context) bool {
 	return resp.StatusCode == http.StatusOK
 }
 
-// ListParsers returns the service's parser catalog.
-func (s *PythonService) ListParsers(ctx context.Context) ([]ParserDescriptor, error) {
-	if !s.Available() {
-		return nil, ErrPythonParserNotConfigured
-	}
-	ctx, cancel := context.WithTimeout(ctx, PythonCatalogTimeout)
-	defer cancel()
-	var body struct {
-		Parsers []ParserDescriptor `json:"parsers"`
-	}
-	if err := s.Do(ctx, http.MethodGet, "/parsers", "", nil, &body); err != nil {
-		return nil, err
-	}
-	return body.Parsers, nil
-}
-
 // ListFormats returns the service's declared intake surface. Callers clamp the
 // advertised sizes to their own ceiling before showing them to a user.
 func (s *PythonService) ListFormats(ctx context.Context) (PythonFormatCatalog, error) {
@@ -357,15 +243,6 @@ func (s *PythonService) Extract(ctx context.Context, filename, contentType strin
 		Warnings:  body.Warnings,
 		Metrics:   body.Metrics,
 	}, nil
-}
-
-// PostJSON sends payload as JSON to path and decodes the reply into out.
-func (s *PythonService) PostJSON(ctx context.Context, path string, payload, out any) error {
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	return s.Do(ctx, http.MethodPost, path, "application/json", bytes.NewReader(raw), out)
 }
 
 // Do performs one call and turns a non-2xx response into a *PythonServiceError
