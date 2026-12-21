@@ -6,7 +6,6 @@ import { useAppPathname } from '@/lib/navigation/useAppLocation';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { HeaderFocusTimer } from './HeaderFocusTimer';
 import { HeaderQuickButton, type HeaderQuickAction } from './HeaderQuickButton';
-import './headerQuickActions.css';
 
 const HeaderLearnActions = lazy(() =>
   import('./HeaderLearnActions').then((m) => ({ default: m.HeaderLearnActions })),

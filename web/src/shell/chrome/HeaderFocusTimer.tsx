@@ -11,6 +11,7 @@ import {
 } from '@/store/focusTimer';
 import { HeaderMenuPanel } from './HeaderMenuPanel';
 import { useHeaderSplitMenu } from './useHeaderSplitMenu';
+import './headerQuickActions.css';
 
 const PRESETS = [
   { minutes: 15, label: 'Quick sprint' },
@@ -21,27 +22,32 @@ const PRESETS = [
 
 const PHASE_ICON = { idle: Timer, running: Pause, paused: Play, done: BellRing } as const;
 
-/** Re-renders each second while `running`, and at once when the tab comes back. */
-function useNow(running: boolean): number {
+/** Re-renders each second up to `endsAt`, and at once when the tab comes back. */
+function useNowUntil(endsAt: number | null): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!running) return undefined;
-    const tick = () => setNow(Date.now());
-    tick();
+    if (endsAt === null) return undefined;
+    const tick = () => {
+      const at = Date.now();
+      setNow(at);
+      if (at >= endsAt) stop();
+    };
     const timer = window.setInterval(tick, 1000);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
+    const stop = () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', tick);
     };
-  }, [running]);
+    document.addEventListener('visibilitychange', tick);
+    tick();
+    return stop;
+  }, [endsAt]);
   return now;
 }
 
 /** A focus block that keeps counting across pages, reloads and tabs. */
 export function HeaderFocusTimer() {
   const timer = useFocusTimer();
-  const now = useNow(timer.endsAt !== null);
+  const now = useNowUntil(timer.endsAt);
   const phase = focusTimerPhase(timer, now);
   const time = formatFocusTime(focusTimerRemaining(timer, now));
   const Icon = PHASE_ICON[phase];

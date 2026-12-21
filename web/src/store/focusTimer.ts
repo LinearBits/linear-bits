@@ -6,6 +6,8 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
 const MINUTE_MS = 60_000;
 const DEFAULT_MINUTES = 25;
 const MAX_MINUTES = 240;
+/** "Time's up" is news for this long; a later visit starts from a fresh block. */
+const DONE_KEPT_MS = 60 * MINUTE_MS;
 
 /**
  * The header's focus timer. A running timer stores its deadline, not a
@@ -46,7 +48,11 @@ function isFocusTimer(value: unknown): value is FocusTimer {
 const KEY = STORAGE_KEYS.FOCUS_TIMER;
 const store = createKeyedStore<FocusTimer>({ notify: 'sync' });
 
-const readStored = () => readStorageJson<FocusTimer>(KEY, DEFAULT_TIMER, isFocusTimer);
+function readStored(): FocusTimer {
+  const timer = readStorageJson<FocusTimer>(KEY, DEFAULT_TIMER, isFocusTimer);
+  const stale = timer.endsAt !== null && Date.now() - timer.endsAt > DONE_KEPT_MS;
+  return stale ? idleTimer(timer.minutes) : timer;
+}
 
 function subscribe(listener: () => void): () => void {
   // Another tab may have moved the timer while nobody here was listening.

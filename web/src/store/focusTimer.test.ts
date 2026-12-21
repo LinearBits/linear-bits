@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   focusTimerPhase,
   focusTimerRemaining,
@@ -18,7 +18,11 @@ const MINUTE = 60_000;
 const NOW = 1_800_000_000_000;
 
 describe('focus timer', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers({ now: NOW });
+  });
+  afterEach(() => vi.useRealTimers());
 
   it('runs, pauses with the time left, resumes and finishes', () => {
     const { result } = renderHook(useFocusTimer);
@@ -52,6 +56,20 @@ describe('focus timer', () => {
       window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEYS.FOCUS_TIMER }));
     });
     expect(result.current.minutes).toBe(5);
+  });
+
+  it('keeps "time’s up" for a while, then offers a fresh block', () => {
+    const stored = (endsAt: number) =>
+      JSON.stringify({ minutes: 15, endsAt, remainingMs: 15 * MINUTE });
+    localStorage.setItem(STORAGE_KEYS.FOCUS_TIMER, stored(NOW - 5 * MINUTE));
+    const { result, unmount } = renderHook(useFocusTimer);
+    expect(focusTimerPhase(result.current, NOW)).toBe('done');
+    unmount();
+
+    localStorage.setItem(STORAGE_KEYS.FOCUS_TIMER, stored(NOW - 61 * MINUTE));
+    const later = renderHook(useFocusTimer);
+    expect(focusTimerPhase(later.result.current, NOW)).toBe('idle');
+    expect(later.result.current.minutes).toBe(15);
   });
 
   it('ignores a stored value it cannot use', () => {

@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { getAppBasePath } from '@/lib/navigation/appRoute';
 import { isPlainLeftClick } from '@/lib/navigation/plainLeftClick';
+import './headerQuickActions.css';
 
 export interface HeaderQuickAction {
   id: string;

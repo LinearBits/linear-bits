@@ -103,6 +103,7 @@
 }
 
 .admin-shell-icon-button--rail,
+.admin-shell-quick,
 .admin-sidebar-slot,
 .admin-sidebar--persistent {
   display: none;
@@ -182,6 +183,18 @@
 
   .admin-shell-icon-button--rail {
     display: inline-flex;
+  }
+
+  .admin-shell-identity {
+    flex: 0 1 auto;
+  }
+
+  .admin-shell-quick {
+    --app-header-control: var(--studio-control-h);
+    container: header-quick / inline-size;
+    display: block;
+    flex: 1 1 0;
+    min-inline-size: 0;
   }
 
   .admin-sidebar-slot {

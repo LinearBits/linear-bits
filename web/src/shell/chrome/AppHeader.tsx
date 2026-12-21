@@ -25,6 +25,7 @@ import { BrandWordmark } from '@/shell/BrandLogo';
 import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 import { EagleMark } from '@/shell/EagleMark';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
+import { canSpeculateSignedInSession } from '@/store/auth/signedInHint';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
 import { startFreeRoom } from '@/surfaces/account/onboarding/freeRoom';
 import { SearchTrigger } from '@/shell/search/SearchTrigger';
@@ -260,7 +261,10 @@ export function AppHeader({
             <div className="app-header__quick">
               <ErrorBoundary label="header-quick-actions" fallback={null}>
                 <Suspense fallback={null}>
-                  <HeaderQuickActions mode={productMode} signedIn={signedIn} />
+                  <HeaderQuickActions
+                    mode={productMode}
+                    signedIn={signedIn || canSpeculateSignedInSession(auth)}
+                  />
                 </Suspense>
               </ErrorBoundary>
             </div>
