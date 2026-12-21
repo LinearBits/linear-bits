@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./AppRouter', () => ({ AppRouter: () => null }));
-vi.mock('@jobs/JobsApp', () => ({ JobsApp: 'app' }));
+const preloadJobsRoute = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('@jobs/JobsApp', () => ({ JobsApp: 'app', preloadJobsRoute }));
 vi.mock('@jobs/shell/onboarding/JobsOverviewPage', () => ({ JobsOverviewPage: 'overview' }));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  preloadJobsRoute.mockClear();
+});
 
 describe('jobs cold boot', () => {
   it.each([
@@ -17,5 +21,7 @@ describe('jobs cold boot', () => {
     const { prefetchJobsRoute } = await import('./jobsChunks');
     const [, page] = (await prefetchJobsRoute()) as [unknown, { default: string }];
     expect(page.default).toBe(chunk);
+    if (chunk === 'app') expect(preloadJobsRoute).toHaveBeenLastCalledWith(pathname);
+    else expect(preloadJobsRoute).not.toHaveBeenCalled();
   });
 });

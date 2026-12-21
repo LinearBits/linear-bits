@@ -1,6 +1,5 @@
 import {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
   useId,
@@ -61,18 +60,18 @@ import { LessonBlockView } from './LessonBlockView';
 import { FeedbackPrompt } from '@linearbits/shared/feedback/FeedbackPrompt';
 import { FeatureGate } from '@/shell/config/FeatureGate';
 import { LessonPageSkeleton, NotebookLessonPageSkeleton } from '@/shell/RouteFallback';
+import { LazyBoundary } from '@/shell/LazyBoundary';
+import { lazyOf, preloadableLazy } from '@/shell/preloadableLazy';
 import { notebookLessonViewImport } from './notebook/notebookLessonViewImport';
 import './lesson-surface.css';
 
-const NotebookLessonView = lazy(notebookLessonViewImport);
+const NotebookLessonView = lazyOf(notebookLessonViewImport, (module) => module.default);
 // Lazy: this route sits at its deferred-file budget (bundle-budget.mjs).
-const lessonBookViewImport = () =>
-  import('./LessonBookView').then((module) => ({ default: module.LessonBookView }));
-const LessonBookView = lazy(lessonBookViewImport);
-const AddToBoardButton = lazy(() =>
-  import('@/shell/chrome/AddToBoardButton').then((module) => ({
-    default: module.AddToBoardButton,
-  })),
+const LessonBookView = preloadableLazy(() =>
+  import('./LessonBookView').then((module) => module.LessonBookView),
+);
+const AddToBoardButton = preloadableLazy(() =>
+  import('@/shell/chrome/AddToBoardButton').then((module) => module.AddToBoardButton),
 );
 
 function lessonHeadingId(text: string, index: number): string {
@@ -470,7 +469,7 @@ export function LessonSurface({ item }: { item: Item }) {
   // was only requested once the body had arrived — two round trips in series.
   const bookChunkWanted = usesCompactGrid && !notebookSkin && item.locked !== true;
   useEffect(() => {
-    if (bookChunkWanted) void lessonBookViewImport().catch(() => undefined);
+    if (bookChunkWanted) void LessonBookView.preload().catch(() => undefined);
   }, [bookChunkWanted]);
   const surfaceClassName = cn(
     'lesson-surface',
@@ -663,13 +662,13 @@ export function LessonSurface({ item }: { item: Item }) {
           notebookSkin ? (
             // The skin's own page shape while its chunk lands, never the
             // standard book: that painted the lesson twice, then restyled it.
-            <Suspense fallback={<NotebookLessonPageSkeleton />}>
+            <LazyBoundary fallback={<NotebookLessonPageSkeleton />}>
               <NotebookLessonView {...bookViewProps} lessonBody={lazyBody} />
-            </Suspense>
+            </LazyBoundary>
           ) : (
-            <Suspense fallback={<LessonPageSkeleton />}>
+            <LazyBoundary fallback={<LessonPageSkeleton />}>
               <LessonBookView {...bookViewProps} />
-            </Suspense>
+            </LazyBoundary>
           )
         ) : (
           <LessonClassicView

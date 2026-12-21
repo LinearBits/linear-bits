@@ -1,20 +1,18 @@
-import { lazy } from 'react';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { lazyOf } from '@/shell/preloadableLazy';
 import { RouteFallback } from '@/shell/RouteFallback';
 import { prefetchInterviewAccountGate, prefetchWorkspace } from '@/shell/prefetchRouteChunks';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { FeatureDisabled } from '../FeatureDisabled';
 import { prefetchLearnBoot } from '../prefetchLearnChunks';
 
-const Workspace = lazy(() => prefetchWorkspace().then((m) => ({ default: m.Workspace })));
-const InterviewAccountGate = lazy(() =>
-  prefetchInterviewAccountGate().then((m) => ({ default: m.InterviewAccountGate })),
-);
+const Workspace = lazyOf(prefetchWorkspace, (m) => m.Workspace);
+const InterviewAccountGate = lazyOf(prefetchInterviewAccountGate, (m) => m.InterviewAccountGate);
 
 export function StudioRoute({ boot }: { boot?: 'learn' | 'plans' | 'workspace' } = {}) {
   // Start hub-page chunks alongside Workspace so Suspense does not wait twice.
-  if (boot) prefetchLearnBoot(boot);
+  if (boot) void prefetchLearnBoot(boot);
   else void prefetchWorkspace();
   const interviewCanvasEnabled = useFeatureFlag('interview_canvas');
   const { settled } = useSiteConfig();

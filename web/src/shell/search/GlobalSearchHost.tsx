@@ -1,25 +1,16 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useToast } from '@/shell/ToastProvider';
 import { prefetchCatalogProvider } from '@/shell/prefetchRouteChunks';
 import { productModeForPathname } from '@/lib/navigation/productMode';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
+import { afterRoutePaint } from '@/lib/runtime/afterRoutePaint';
+import { lazyOf } from '@/shell/preloadableLazy';
+import { loadGlobalSearch, warmGlobalSearch } from './globalSearchChunk';
 import { subscribeGlobalSearch } from '@/lib/search/searchEvents';
 
-const GlobalSearchDialog = lazy(() =>
-  import('./GlobalSearch').then((module) => ({
-    default: module.GlobalSearchDialog,
-  })),
-);
+const GlobalSearchDialog = lazyOf(loadGlobalSearch, (module) => module.GlobalSearchDialog);
 
 /**
  * The dialog chunk failed to load or the dialog threw. Contained here, so ⌘K
@@ -96,6 +87,9 @@ export function GlobalSearchHost({
       window.removeEventListener('keydown', onKey);
     };
   }, []);
+
+  // ⌘K gives no hover to warm on, so the dialog's chunk comes once the page is idle.
+  useEffect(() => afterRoutePaint(warmGlobalSearch), []);
 
   // Routes the shell never catalog-hydrates (landing, mind maps…) leave
   // the empty boot catalog installed, so the client index would hold no

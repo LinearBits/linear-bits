@@ -5,19 +5,24 @@
 
 type StageNav = (stage: string) => void;
 
-let nav: StageNav | null = null;
+let stage: { go: StageNav; warmRun?: (() => void) | undefined } | null = null;
 
-export function registerStudioStageNav(fn: StageNav | null): void {
-  nav = fn;
+/** `warmRun` starts the Run stage's chunks; a control that opens Run calls it on hover. */
+export function registerStudioStageNav(fn: StageNav | null, warmRun?: () => void): void {
+  stage = fn && { go: fn, warmRun };
+}
+
+export function warmRunStage(): void {
+  stage?.warmRun?.();
 }
 
 /** Drop `fn` only while it is still the navigator. A replacement must survive. */
 export function unregisterStudioStageNav(fn: StageNav): void {
-  if (nav === fn) nav = null;
+  if (stage?.go === fn) stage = null;
 }
 
-export function requestStudioStage(stage: string): boolean {
-  if (!nav) return false;
-  nav(stage);
+export function requestStudioStage(name: string): boolean {
+  if (!stage) return false;
+  stage.go(name);
   return true;
 }

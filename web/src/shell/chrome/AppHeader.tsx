@@ -37,8 +37,8 @@ import {
 } from '@/store/workspace';
 import { useAppHeaderActionHostRefs, useAppHeaderState } from '@/shell/AppHeaderContext';
 import { HeaderNavigationMark } from './HeaderWayfindingIcons';
-const AppHeaderMobileDrawer = lazy(() =>
-  import('./AppHeaderMobileDrawer').then((m) => ({ default: m.AppHeaderMobileDrawer })),
+const AppHeaderMobileDrawer = preloadableLazy(() =>
+  import('./AppHeaderMobileDrawer').then((m) => m.AppHeaderMobileDrawer),
 );
 import { AppHeaderNav } from './AppHeaderNav';
 const CollabHeaderCapsule = lazy(() =>
@@ -52,6 +52,7 @@ const HeaderQuickActions = lazy(() =>
 );
 import { useNavRegistry } from '@/shell/navRegistryContext';
 import { MARKETING_ROUTES, useSidebarCarriesMap } from '@/shell/sidebarViewer';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 import { preloadSidebarDrawer } from '@/shell/sidebarDrawer';
 import './appHeader.css';
 
@@ -146,7 +147,7 @@ export function AppHeader({
   // Ahead of the idle preload when the pointer gets there first.
   const warmDrawer = opensWorkspace
     ? () => preloadSidebarDrawer({ learn: unifiedRail === 'learn' })
-    : undefined;
+    : () => void AppHeaderMobileDrawer.preload();
   const signedIn = Boolean(!auth.isAnonymous && (auth.profile || auth.userId));
   const isLanding = route === 'home' || route === undefined;
   // The brand is the company front door at '/' for everyone; Learn's landing is '/home'.

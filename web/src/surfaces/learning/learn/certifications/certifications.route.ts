@@ -1,4 +1,5 @@
 import { defineRoute } from '@linearbits/sdk';
+import { prefetchCertificationsPage } from '@/shell/prefetchRouteChunks';
 import { CERTIFICATIONS_PROMISE, pageTitle } from '@/lib/seo/site';
 
 /**
@@ -9,7 +10,7 @@ export default defineRoute({
   id: 'certifications',
   path: '/learn/certifications',
   label: 'Certifications',
-  load: () => import('./CertificationsPage').then((m) => ({ default: m.CertificationsPage })),
+  load: () => prefetchCertificationsPage().then((m) => ({ default: m.CertificationsPage })),
   flags: { keys: ['learn', 'certifications'], feature: 'Certifications' },
   sync: true,
   core: 'certifications',

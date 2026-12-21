@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { countLabel } from '@/lib/utils/plural';
 import { useBookmarkCount } from '@/store/persistence/bookmarks';
 import { useWrittenNoteCount } from '@/store/persistence/notes';
@@ -7,10 +7,15 @@ import { censusLine } from './learningCommandCenterModel';
 import type { TopicJourney } from './learningInsights';
 import type { DashboardAggregates } from './useDashboardAggregates';
 import type { ProgressionView } from '@/hooks/useProgression';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 import { LearnDrawer } from './widgets/LearnDrawer';
 
-const DrawerProgressDeck = lazy(() => import('./DrawerProgressDeck'));
-const DrawerLibraryDeck = lazy(() => import('./DrawerLibraryDeck'));
+const DrawerProgressDeck = preloadableLazy(() =>
+  import('./DrawerProgressDeck').then((module) => module.default),
+);
+const DrawerLibraryDeck = preloadableLazy(() =>
+  import('./DrawerLibraryDeck').then((module) => module.default),
+);
 
 interface CommandCenterDrawersProps {
   activityDays: Record<string, number>;
@@ -78,6 +83,7 @@ export function CommandCenterDrawers({
         census={progressCensus}
         open={deckPrefs.open.includes('progress')}
         onToggle={(next) => toggleDrawer('progress', next)}
+        onIntent={() => void DrawerProgressDeck.preload()}
       >
         {everOpened.progress ? (
           <Suspense fallback={null}>
@@ -96,6 +102,7 @@ export function CommandCenterDrawers({
         census={libraryCensus}
         open={deckPrefs.open.includes('library')}
         onToggle={(next) => toggleDrawer('library', next)}
+        onIntent={() => void DrawerLibraryDeck.preload()}
       >
         {everOpened.library ? (
           <Suspense fallback={null}>

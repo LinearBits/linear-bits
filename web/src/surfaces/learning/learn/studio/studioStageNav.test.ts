@@ -7,6 +7,7 @@ import {
   registerStudioStageNav,
   requestStudioStage,
   unregisterStudioStageNav,
+  warmRunStage,
 } from './studioStageNav';
 import { STAGE_KINDS } from './canvas/studioProblemCanvasLayout';
 import { canonicalStudioStage } from './canvas/studioProblemCanvasModel';
@@ -55,6 +56,18 @@ describe('studioStageNav', () => {
     expect(requestStudioStage('run')).toBe(true);
     expect(second).toHaveBeenCalledWith('run');
     expect(first).not.toHaveBeenCalled();
+  });
+
+  it('warms Run only through the registered navigator', () => {
+    const nav = vi.fn();
+    const warm = vi.fn();
+    warmRunStage();
+    registerStudioStageNav(nav, warm);
+    warmRunStage();
+    expect(warm).toHaveBeenCalledTimes(1);
+    unregisterStudioStageNav(nav);
+    warmRunStage();
+    expect(warm).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -51,6 +51,18 @@ function neighborIsPaywalled(item: Item, viewerEntitled: boolean): boolean {
   return isPositionallyPremium(catalog, item.id);
 }
 
+/**
+ * The page prints the statement from the public brief shards. Left to its first
+ * render, they are requested only after the page's own chunk has arrived.
+ */
+export function warmProblemStatement(itemId: string): void {
+  const item = catalog.getItem(itemId);
+  if (item?.kind !== 'problem') return;
+  void import('@/content/loadProblemBrief')
+    .then((module) => module.preloadPublicProblemBrief(item))
+    .catch(() => undefined);
+}
+
 function warmStudioItem(item: Item | null | undefined, warmPlugin = true): void {
   if (!item) return;
   try {
@@ -61,6 +73,7 @@ function warmStudioItem(item: Item | null | undefined, warmPlugin = true): void 
     }
     if (item.kind === 'problem') {
       warmSurface?.(item.kind, item.id);
+      warmProblemStatement(item.id);
       try {
         prefetchProblemSourceAvailability(problemSourceLookupId(item));
       } catch {

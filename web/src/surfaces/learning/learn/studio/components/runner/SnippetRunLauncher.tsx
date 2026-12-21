@@ -26,6 +26,7 @@ import { useLockedAccessPrompt } from '@/surfaces/learning/learn/premium/useLock
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { warmRunStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import { snippetScratchRequest } from './snippetScratch';
 
 export interface SnippetRunLauncherProps {
@@ -275,6 +276,8 @@ export function SnippetRunLauncher({
             isMobile && 'snippet-run-float--compact h-6 px-2',
             className,
           )}
+          onPointerEnter={onOpenRunPage ? warmRunStage : undefined}
+          onFocus={onOpenRunPage ? warmRunStage : undefined}
           onPointerDown={(event) => {
             event.stopPropagation();
           }}

@@ -1,7 +1,9 @@
 import { memoizedImport } from '@/shell/memoizedImport';
 
+const loadJobsSuite = memoizedImport(() => import('@jobs/JobsApp'));
+
 export const loadJobsApp = memoizedImport(() =>
-  import('@jobs/JobsApp').then((m) => ({ default: m.JobsApp })),
+  loadJobsSuite().then((m) => ({ default: m.JobsApp })),
 );
 
 /** The `/jobs/overview` showcase on its own: it uses none of the suite behind it. */
@@ -13,8 +15,15 @@ export function isJobsOverviewPath(pathname: string): boolean {
   return pathname.replace(/\/+$/, '').endsWith('/jobs/overview');
 }
 
-/** Cold load: fetch the page's code beside the session and site config it waits for. */
-export function prefetchJobsRoute(): Promise<unknown> {
-  const page = isJobsOverviewPath(window.location.pathname) ? loadJobsOverview : loadJobsApp;
-  return Promise.all([import('./AppRouter'), page()]);
+/**
+ * Everything `pathname` needs to paint: the suite's shell and the page inside
+ * it, requested together rather than the page after the shell has rendered.
+ */
+export function prefetchJobsRoute(pathname = window.location.pathname): Promise<unknown> {
+  const page = isJobsOverviewPath(pathname)
+    ? loadJobsOverview()
+    : Promise.all([loadJobsApp(), loadJobsSuite().then((m) => m.preloadJobsRoute(pathname))]).then(
+        ([app]) => app,
+      );
+  return Promise.all([import('./AppRouter'), page]);
 }

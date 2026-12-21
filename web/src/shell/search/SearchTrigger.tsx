@@ -3,6 +3,7 @@ import type { MouseEventHandler } from 'react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { shortcutHint } from '@/lib/utils/keyboard';
+import { warmGlobalSearch } from './globalSearchChunk';
 
 export function SearchTrigger({
   onOpen,
@@ -17,6 +18,8 @@ export function SearchTrigger({
       <button
         type="button"
         onClick={onOpen}
+        onPointerEnter={warmGlobalSearch}
+        onFocus={warmGlobalSearch}
         className={cn(
           'inline-flex items-center gap-2 rounded-[var(--studio-control,6px)] border border-border-control bg-field px-2.5 py-1 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-100 hover:text-ink',
           className,
