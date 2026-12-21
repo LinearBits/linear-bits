@@ -63,7 +63,9 @@ export function BannerStackProvider({ children }: { readonly children: ReactNode
     const target = bannersRef.current.find((item) => item.id === id);
     if (!target || target.isDismissed) return;
     target.onDismiss?.();
-    setBanners((prev) => prev.map((item) => (item.id === id ? { ...item, isDismissed: true } : item)));
+    setBanners((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, isDismissed: true } : item)),
+    );
     const timer = setTimeout(() => {
       timersRef.current.delete(timer);
       setBanners((prev) => prev.filter((item) => item.id !== id || !item.isDismissed));
@@ -149,8 +151,9 @@ export function BannerStack({ className }: { readonly className?: string | undef
   if (active.length === 0) return null;
 
   const [front, ...rest] = active;
-  const peekDepths = Array.from({ length: Math.min(rest.length, 2) }, (_, i) =>
-    Math.min(rest.length, 2) - i,
+  const peekDepths = Array.from(
+    { length: Math.min(rest.length, 2) },
+    (_, i) => Math.min(rest.length, 2) - i,
   );
 
   return (

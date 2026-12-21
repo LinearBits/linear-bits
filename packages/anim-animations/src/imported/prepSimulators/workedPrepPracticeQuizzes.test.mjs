@@ -9,7 +9,11 @@ test('every generated worked quiz replaces its Prep template with exact case ans
   for (const brief of WORKED_PREP_BRIEFS) {
     const slug = brief.id.slice(`prep-${brief.course}-`.length);
     const source = readFileSync(new URL(`./problems/${slug}.tsx`, import.meta.url), 'utf8');
-    assert.match(source, new RegExp(`workedPrepPracticeQuiz\\(\\s*'${brief.id}',?\\s*\\)`), brief.id);
+    assert.match(
+      source,
+      new RegExp(`workedPrepPracticeQuiz\\(\\s*'${brief.id}',?\\s*\\)`),
+      brief.id,
+    );
     assert.doesNotMatch(
       source,
       /different problem goal|core recall line|common failure mode/i,

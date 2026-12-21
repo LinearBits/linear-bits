@@ -67,7 +67,11 @@ function measureGhostInk(ghost: HTMLElement, bare: DOMRect, zoom: number): Ghost
   };
 }
 
-function fitScaleFromMetrics(metrics: readonly GhostInkMetrics[], bareW: number, bareH: number): number {
+function fitScaleFromMetrics(
+  metrics: readonly GhostInkMetrics[],
+  bareW: number,
+  bareH: number,
+): number {
   let next = ART_SCALE_CEILING;
   for (const m of metrics) {
     let scale = Infinity;
@@ -145,7 +149,11 @@ export function DesignAnimStage({
         metricsRef.current = { key: measureKey, metrics: measured };
         setMeasuredKey(measureKey);
       }
-      const next = fitScaleFromMetrics(metricsRef.current.metrics, bare.offsetWidth, bare.offsetHeight);
+      const next = fitScaleFromMetrics(
+        metricsRef.current.metrics,
+        bare.offsetWidth,
+        bare.offsetHeight,
+      );
       setArtScale((prev) => (prev === next ? prev : next));
     };
     const scheduleFit = () => {

@@ -10,40 +10,40 @@ on.
 
 **Build a module, course, or animation**
 
-| Package | Purpose | License |
-| --- | --- | --- |
-| [`@linearbits/sdk`](sdk/README.md) | The contract for platform modules, pages, and course packs | MIT |
-| [`@linear-anim/runtime`](anim-runtime/README.md) | Playback, boards, and drawing parts for algorithm animations | MIT |
-| [`@linear-anim/animations`](anim-animations/README.md) | The authored animations and their catalog | AGPL-3.0-or-later |
+| Package                                                | Purpose                                                      | License           |
+| ------------------------------------------------------ | ------------------------------------------------------------ | ----------------- |
+| [`@linearbits/sdk`](sdk/README.md)                     | The contract for platform modules, pages, and course packs   | MIT               |
+| [`@linear-anim/runtime`](anim-runtime/README.md)       | Playback, boards, and drawing parts for algorithm animations | MIT               |
+| [`@linear-anim/animations`](anim-animations/README.md) | The authored animations and their catalog                    | AGPL-3.0-or-later |
 
 **Build a screen**
 
-| Package | Purpose | License |
-| --- | --- | --- |
-| [`@linearbits/design`](design/README.md) | Components, accessibility hooks, and style tokens | MIT |
-| [`@linearbits/shared`](shared/README.md) | API types and calls, billing state, catalog art, and safe storage | MIT |
-| [`@linearbits/realtime`](realtime/README.md) | Rooms, shared state, and chat over WebSocket | MIT |
+| Package                                      | Purpose                                                           | License |
+| -------------------------------------------- | ----------------------------------------------------------------- | ------- |
+| [`@linearbits/design`](design/README.md)     | Components, accessibility hooks, and style tokens                 | MIT     |
+| [`@linearbits/shared`](shared/README.md)     | API types and calls, billing state, catalog art, and safe storage | MIT     |
+| [`@linearbits/realtime`](realtime/README.md) | Rooms, shared state, and chat over WebSocket                      | MIT     |
 
 **Add a learning tool or editor**
 
-| Package | Purpose | License |
-| --- | --- | --- |
-| [`@linearbits/block-editor`](block-editor/README.md) | Block editor with a slash menu and drag and drop | MIT |
-| [`@linearbits/draft-editor`](draft-editor/README.md) | Rich-text notes editor built on Draft.js | MIT |
-| [`@linearbits/code-puzzle`](code-puzzle/README.md) | Splits code into pieces that learners put back in order | MIT |
-| [`@linearbits/typealong`](typealong/README.md) | Type-along practice engine | MIT |
-| [`@linearbits/rooms-3d`](rooms-3d/README.md) | 3D memory rooms | MIT |
-| [`@linearbits/recording-tools`](recording-tools/README.md) | Drawing and zoom overlay for screen recordings | AGPL-3.0-or-later |
-| [`@linearbits/credentials-contracts`](credentials-contracts/README.md) | Offline credential verifier and a reference contract | MIT |
+| Package                                                                | Purpose                                                 | License           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------- | ----------------- |
+| [`@linearbits/block-editor`](block-editor/README.md)                   | Block editor with a slash menu and drag and drop        | MIT               |
+| [`@linearbits/draft-editor`](draft-editor/README.md)                   | Rich-text notes editor built on Draft.js                | MIT               |
+| [`@linearbits/code-puzzle`](code-puzzle/README.md)                     | Splits code into pieces that learners put back in order | MIT               |
+| [`@linearbits/typealong`](typealong/README.md)                         | Type-along practice engine                              | MIT               |
+| [`@linearbits/rooms-3d`](rooms-3d/README.md)                           | 3D memory rooms                                         | MIT               |
+| [`@linearbits/recording-tools`](recording-tools/README.md)             | Drawing and zoom overlay for screen recordings          | AGPL-3.0-or-later |
+| [`@linearbits/credentials-contracts`](credentials-contracts/README.md) | Offline credential verifier and a reference contract    | MIT               |
 
 **Check and maintain the code**
 
-| Package | Purpose | License |
-| --- | --- | --- |
-| [`@linearbits/arch-tools`](arch-tools/README.md) | Architecture checks | MIT |
-| [`@linearbits/oxlint-config`](oxlint-config/README.md) | Shared lint rules | MIT |
-| [`@linearbits/dev-tools`](dev-tools/README.md) | Toolbar for development and staging builds | MIT |
-| [`@linearbits/maybe-turbo`](maybe-turbo/README.md) | Runs a script through Turborepo once | AGPL-3.0-or-later |
+| Package                                                | Purpose                                    | License           |
+| ------------------------------------------------------ | ------------------------------------------ | ----------------- |
+| [`@linearbits/arch-tools`](arch-tools/README.md)       | Architecture checks                        | MIT               |
+| [`@linearbits/oxlint-config`](oxlint-config/README.md) | Shared lint rules                          | MIT               |
+| [`@linearbits/dev-tools`](dev-tools/README.md)         | Toolbar for development and staging builds | MIT               |
+| [`@linearbits/maybe-turbo`](maybe-turbo/README.md)     | Runs a script through Turborepo once       | AGPL-3.0-or-later |
 
 Larger drop-in features live in [`extensions/`](../extensions/README.md). The
 [license map](../LICENSE-MAP.md) is authoritative.
@@ -76,13 +76,13 @@ npm run typecheck -w @linearbits/realtime
 npm test -w @linearbits/realtime
 ```
 
-| Command | Checks |
-| --- | --- |
-| `npm run typecheck:packages`, `npm run test:packages` | Most packages at once |
-| `npm run typecheck:sdk`, `npm run test:sdk` | The SDK |
-| `npm run check:linearbits-sdk-api` | The SDK's public types against the locked copy |
-| `npm run typecheck:animations`, `npm run test:animations` | The animation runtime and catalog |
-| `npm run check:workspace-deps` | Dependency versions that must match across packages |
+| Command                                                   | Checks                                              |
+| --------------------------------------------------------- | --------------------------------------------------- |
+| `npm run typecheck:packages`, `npm run test:packages`     | Most packages at once                               |
+| `npm run typecheck:sdk`, `npm run test:sdk`               | The SDK                                             |
+| `npm run check:linearbits-sdk-api`                        | The SDK's public types against the locked copy      |
+| `npm run typecheck:animations`, `npm run test:animations` | The animation runtime and catalog                   |
+| `npm run check:workspace-deps`                            | Dependency versions that must match across packages |
 
 ## Rules
 

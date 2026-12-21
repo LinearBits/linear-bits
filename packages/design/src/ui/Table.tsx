@@ -45,49 +45,52 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
   );
 });
 
-export const TableHeader = forwardRef<HTMLTableSectionElement, HTMLAttributes<HTMLTableSectionElement>>(
-  function TableHeader({ className, ...props }, ref) {
-    return (
-      <thead
-        ref={ref}
-        data-slot="table-header"
-        className={cn('bg-surface-75 [&_tr]:border-b [&_tr]:border-border-muted', className)}
-        {...props}
-      />
-    );
-  },
-);
+export const TableHeader = forwardRef<
+  HTMLTableSectionElement,
+  HTMLAttributes<HTMLTableSectionElement>
+>(function TableHeader({ className, ...props }, ref) {
+  return (
+    <thead
+      ref={ref}
+      data-slot="table-header"
+      className={cn('bg-surface-75 [&_tr]:border-b [&_tr]:border-border-muted', className)}
+      {...props}
+    />
+  );
+});
 
-export const TableBody = forwardRef<HTMLTableSectionElement, HTMLAttributes<HTMLTableSectionElement>>(
-  function TableBody({ className, ...props }, ref) {
-    return (
-      <tbody
-        ref={ref}
-        data-slot="table-body"
-        className={cn(
-          '[&_tr:last-child]:border-0',
-          // :where() keeps specificity below a row's own hover:* class so rows can opt out.
-          '[:where(&)>tr]:hover:bg-surface-100',
-          className,
-        )}
-        {...props}
-      />
-    );
-  },
-);
+export const TableBody = forwardRef<
+  HTMLTableSectionElement,
+  HTMLAttributes<HTMLTableSectionElement>
+>(function TableBody({ className, ...props }, ref) {
+  return (
+    <tbody
+      ref={ref}
+      data-slot="table-body"
+      className={cn(
+        '[&_tr:last-child]:border-0',
+        // :where() keeps specificity below a row's own hover:* class so rows can opt out.
+        '[:where(&)>tr]:hover:bg-surface-100',
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 
-export const TableFooter = forwardRef<HTMLTableSectionElement, HTMLAttributes<HTMLTableSectionElement>>(
-  function TableFooter({ className, ...props }, ref) {
-    return (
-      <tfoot
-        ref={ref}
-        data-slot="table-footer"
-        className={cn('border-t border-border-muted bg-surface-75 font-medium', className)}
-        {...props}
-      />
-    );
-  },
-);
+export const TableFooter = forwardRef<
+  HTMLTableSectionElement,
+  HTMLAttributes<HTMLTableSectionElement>
+>(function TableFooter({ className, ...props }, ref) {
+  return (
+    <tfoot
+      ref={ref}
+      data-slot="table-footer"
+      className={cn('border-t border-border-muted bg-surface-75 font-medium', className)}
+      {...props}
+    />
+  );
+});
 
 export const TableRow = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTableRowElement>>(
   function TableRow({ className, ...props }, ref) {
@@ -135,18 +138,19 @@ export const TableCell = forwardRef<HTMLTableCellElement, TdHTMLAttributes<HTMLT
   },
 );
 
-export const TableCaption = forwardRef<HTMLTableCaptionElement, HTMLAttributes<HTMLTableCaptionElement>>(
-  function TableCaption({ className, ...props }, ref) {
-    return (
-      <caption
-        ref={ref}
-        data-slot="table-caption"
-        className={cn('mt-3 text-xs text-ink3', className)}
-        {...props}
-      />
-    );
-  },
-);
+export const TableCaption = forwardRef<
+  HTMLTableCaptionElement,
+  HTMLAttributes<HTMLTableCaptionElement>
+>(function TableCaption({ className, ...props }, ref) {
+  return (
+    <caption
+      ref={ref}
+      data-slot="table-caption"
+      className={cn('mt-3 text-xs text-ink3', className)}
+      {...props}
+    />
+  );
+});
 
 export type TableSortDirection = 'asc' | 'desc' | null;
 
@@ -164,55 +168,64 @@ export function ariaSortFor(direction: TableSortDirection): 'ascending' | 'desce
   return 'none';
 }
 
-export interface TableHeadSortProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'children'> {
+export interface TableHeadSortProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'onClick' | 'children'
+> {
   readonly direction: TableSortDirection;
   /** Called with the next direction in the asc → desc → none cycle. */
   readonly onSortChange: (next: TableSortDirection) => void;
   readonly children: ReactNode;
 }
 
-const SORT_ICON = 'absolute inset-0 size-3 motion-safe:transition-[transform,opacity] motion-safe:duration-150';
+const SORT_ICON =
+  'absolute inset-0 size-3 motion-safe:transition-[transform,opacity] motion-safe:duration-150';
 
-export const TableHeadSort = forwardRef<HTMLButtonElement, TableHeadSortProps>(function TableHeadSort(
-  { direction, onSortChange, children, className, disabled, ...props },
-  ref,
-) {
-  const isAsc = direction === 'asc';
-  const isDesc = direction === 'desc';
-  return (
-    <button
-      ref={ref}
-      type="button"
-      data-slot="table-head-sort"
-      data-direction={direction ?? 'none'}
-      disabled={disabled}
-      className={cn(
-        focusRing,
-        RADIUS_CTRL,
-        'group/table-head-sort -mx-1 inline-flex w-[calc(100%+0.5rem)] select-none items-center gap-1 whitespace-nowrap bg-transparent px-1 py-0.5 text-start text-xs font-medium text-ink3 hover:text-ink2 disabled:cursor-not-allowed disabled:opacity-60',
-        direction !== null && 'text-ink2',
-        className,
-      )}
-      onClick={() => onSortChange(nextSortDirection(direction))}
-      {...props}
-    >
-      {children}
-      <span aria-hidden="true" className="relative size-3 shrink-0 overflow-hidden">
-        <ArrowUp className={cn(SORT_ICON, isAsc ? 'translate-y-0' : 'translate-y-full opacity-0')} />
-        <ArrowDown className={cn(SORT_ICON, isDesc ? 'translate-y-0' : '-translate-y-full opacity-0')} />
-        <ChevronsUpDown
-          className={cn(
-            SORT_ICON,
-            direction === null
-              ? 'opacity-60 md:opacity-40 group-hover/table-head-sort:opacity-80'
-              : 'opacity-0',
-          )}
-        />
-      </span>
-    </button>
-  );
-});
+export const TableHeadSort = forwardRef<HTMLButtonElement, TableHeadSortProps>(
+  function TableHeadSort(
+    { direction, onSortChange, children, className, disabled, ...props },
+    ref,
+  ) {
+    const isAsc = direction === 'asc';
+    const isDesc = direction === 'desc';
+    return (
+      <button
+        ref={ref}
+        type="button"
+        data-slot="table-head-sort"
+        data-direction={direction ?? 'none'}
+        disabled={disabled}
+        className={cn(
+          focusRing,
+          RADIUS_CTRL,
+          'group/table-head-sort -mx-1 inline-flex w-[calc(100%+0.5rem)] select-none items-center gap-1 whitespace-nowrap bg-transparent px-1 py-0.5 text-start text-xs font-medium text-ink3 hover:text-ink2 disabled:cursor-not-allowed disabled:opacity-60',
+          direction !== null && 'text-ink2',
+          className,
+        )}
+        onClick={() => onSortChange(nextSortDirection(direction))}
+        {...props}
+      >
+        {children}
+        <span aria-hidden="true" className="relative size-3 shrink-0 overflow-hidden">
+          <ArrowUp
+            className={cn(SORT_ICON, isAsc ? 'translate-y-0' : 'translate-y-full opacity-0')}
+          />
+          <ArrowDown
+            className={cn(SORT_ICON, isDesc ? 'translate-y-0' : '-translate-y-full opacity-0')}
+          />
+          <ChevronsUpDown
+            className={cn(
+              SORT_ICON,
+              direction === null
+                ? 'opacity-60 md:opacity-40 group-hover/table-head-sort:opacity-80'
+                : 'opacity-0',
+            )}
+          />
+        </span>
+      </button>
+    );
+  },
+);
 
 export interface TableRowEmptyProps extends Omit<HTMLAttributes<HTMLTableRowElement>, 'title'> {
   /** Number of columns the message spans. */
@@ -224,25 +237,35 @@ export interface TableRowEmptyProps extends Omit<HTMLAttributes<HTMLTableRowElem
 }
 
 /** Single full-width row for zero results: dulled text, no hover highlight. */
-export const TableRowEmpty = forwardRef<HTMLTableRowElement, TableRowEmptyProps>(function TableRowEmpty(
-  { colSpan, title = 'No results found', description, children, className, cellClassName, ...props },
-  ref,
-) {
-  return (
-    <tr
-      ref={ref}
-      data-slot="table-row-empty"
-      className={cn('border-0 hover:bg-transparent', className)}
-      {...props}
-    >
-      <td colSpan={Math.max(1, colSpan)} className={cn('px-4 py-6 text-sm', cellClassName)}>
-        {children ?? (
-          <div className="flex flex-col gap-0.5">
-            <p className="m-0 text-ink2">{title}</p>
-            {description !== undefined ? <p className="m-0 text-ink3">{description}</p> : null}
-          </div>
-        )}
-      </td>
-    </tr>
-  );
-});
+export const TableRowEmpty = forwardRef<HTMLTableRowElement, TableRowEmptyProps>(
+  function TableRowEmpty(
+    {
+      colSpan,
+      title = 'No results found',
+      description,
+      children,
+      className,
+      cellClassName,
+      ...props
+    },
+    ref,
+  ) {
+    return (
+      <tr
+        ref={ref}
+        data-slot="table-row-empty"
+        className={cn('border-0 hover:bg-transparent', className)}
+        {...props}
+      >
+        <td colSpan={Math.max(1, colSpan)} className={cn('px-4 py-6 text-sm', cellClassName)}>
+          {children ?? (
+            <div className="flex flex-col gap-0.5">
+              <p className="m-0 text-ink2">{title}</p>
+              {description !== undefined ? <p className="m-0 text-ink3">{description}</p> : null}
+            </div>
+          )}
+        </td>
+      </tr>
+    );
+  },
+);

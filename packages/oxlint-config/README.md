@@ -30,12 +30,12 @@ ignored.
 
 ## Rules
 
-| Rule | What it reports |
-| --- | --- |
-| `linearbits/no-re-export-all` | `export *` of values, which hurts tree shaking |
-| `linearbits/no-await-before-copy-to-clipboard` | A clipboard write after an `await`. Safari blocks it |
-| `linearbits/require-explicit-tabindex` | A raw `<button>` or `role="button"` element without `tabIndex` |
-| `linearbits/lucide-icon-imports` | A `lucide-react` icon imported without its `Icon` suffix |
+| Rule                                           | What it reports                                                |
+| ---------------------------------------------- | -------------------------------------------------------------- |
+| `linearbits/no-re-export-all`                  | `export *` of values, which hurts tree shaking                 |
+| `linearbits/no-await-before-copy-to-clipboard` | A clipboard write after an `await`. Safari blocks it           |
+| `linearbits/require-explicit-tabindex`         | A raw `<button>` or `role="button"` element without `tabIndex` |
+| `linearbits/lucide-icon-imports`               | A `lucide-react` icon imported without its `Icon` suffix       |
 
 The four rules are warnings. The configuration also makes `no-debugger` and `no-var` errors, and
 `eqeqeq` and `react/jsx-no-useless-fragment` warnings.
@@ -59,11 +59,11 @@ npm test -w @linearbits/oxlint-config
 
 ## Exports
 
-| Path | Contents |
-| --- | --- |
-| `@linearbits/oxlint-config` | `createOxlintConfig` |
-| `@linearbits/oxlint-config/plugin` | The rule plugin |
-| `@linearbits/oxlint-config/ratchet-rules` | The ratchet list |
+| Path                                      | Contents             |
+| ----------------------------------------- | -------------------- |
+| `@linearbits/oxlint-config`               | `createOxlintConfig` |
+| `@linearbits/oxlint-config/plugin`        | The rule plugin      |
+| `@linearbits/oxlint-config/ratchet-rules` | The ratchet list     |
 
 The package is a private npm workspace and is not published to npm.
 

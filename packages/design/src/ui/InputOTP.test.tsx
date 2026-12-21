@@ -2,7 +2,12 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { InputOTP, OTP_PATTERN_DIGITS_AND_CHARS, sanitizeOtp, type InputOTPHandle } from './InputOTP';
+import {
+  InputOTP,
+  OTP_PATTERN_DIGITS_AND_CHARS,
+  sanitizeOtp,
+  type InputOTPHandle,
+} from './InputOTP';
 
 afterEach(() => {
   cleanup();

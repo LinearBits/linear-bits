@@ -41,17 +41,17 @@ gates are in [`web/scripts/gates/`](../../web/scripts/gates).
 
 The package root exports every function. Each check also has its own path:
 
-| Path | Check |
-| --- | --- |
-| `./layer-rules`, `./boundaries`, `./slice-cycles` | Import layers and cycles between slices |
-| `./graph`, `./walkFiles`, `./circular` | Import graph, file walking, and circular imports |
-| `./file-size` | Production file-size ratchet |
-| `./suite-gate` | The whole gate for a sibling suite |
-| `./extension-isolation` | Module isolation |
-| `./boot-imports`, `./styles-charter`, `./dead-css` | First-paint imports and CSS |
-| `./monorepo` | Package metadata and host imports |
-| `./ratchet-rules` | Lint counts that may only go down |
-| `./oss-proof` | Required files, secrets, and excluded paths in the public source export |
+| Path                                               | Check                                                                   |
+| -------------------------------------------------- | ----------------------------------------------------------------------- |
+| `./layer-rules`, `./boundaries`, `./slice-cycles`  | Import layers and cycles between slices                                 |
+| `./graph`, `./walkFiles`, `./circular`             | Import graph, file walking, and circular imports                        |
+| `./file-size`                                      | Production file-size ratchet                                            |
+| `./suite-gate`                                     | The whole gate for a sibling suite                                      |
+| `./extension-isolation`                            | Module isolation                                                        |
+| `./boot-imports`, `./styles-charter`, `./dead-css` | First-paint imports and CSS                                             |
+| `./monorepo`                                       | Package metadata and host imports                                       |
+| `./ratchet-rules`                                  | Lint counts that may only go down                                       |
+| `./oss-proof`                                      | Required files, secrets, and excluded paths in the public source export |
 
 `./circular` needs `madge` from the caller. The package is an npm workspace and is not published to npm.
 

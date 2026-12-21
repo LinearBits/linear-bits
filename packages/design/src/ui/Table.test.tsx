@@ -124,7 +124,10 @@ describe('Table primitives', () => {
     render(
       <table>
         <tbody>
-          <TableRowEmpty colSpan={4} description='Your search for "zz" did not return any results' />
+          <TableRowEmpty
+            colSpan={4}
+            description='Your search for "zz" did not return any results'
+          />
         </tbody>
       </table>,
     );

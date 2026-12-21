@@ -48,7 +48,15 @@ describe('promoted studio primitives', () => {
   it('LiveButton polls onRefresh at interval when live', async () => {
     vi.useFakeTimers();
     const onRefresh = vi.fn().mockResolvedValue(undefined);
-    render(<LiveButton live onToggle={() => undefined} onRefresh={onRefresh} refreshOnStart={false} intervalMs={2000} />);
+    render(
+      <LiveButton
+        live
+        onToggle={() => undefined}
+        onRefresh={onRefresh}
+        refreshOnStart={false}
+        intervalMs={2000}
+      />,
+    );
     expect(onRefresh).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(2100);
     expect(onRefresh).toHaveBeenCalledTimes(1);
@@ -56,7 +64,9 @@ describe('promoted studio primitives', () => {
 
   it('SkipToContent targets main landmark', () => {
     render(<SkipToContent href="#main" />);
-    expect(screen.getByRole('link', { name: 'Skip to content' }).getAttribute('href')).toBe('#main');
+    expect(screen.getByRole('link', { name: 'Skip to content' }).getAttribute('href')).toBe(
+      '#main',
+    );
   });
 
   it('NoPermission surfaces action and permission key', () => {
@@ -135,7 +145,14 @@ describe('promoted studio primitives', () => {
   it('SteppedFlow navigates steps cleanly', () => {
     const onStep = vi.fn();
     render(
-      <SteppedFlow steps={[{ id: '1', label: 'One' }, { id: '2', label: 'Two' }]} currentStep="1" onStepChange={onStep}>
+      <SteppedFlow
+        steps={[
+          { id: '1', label: 'One' },
+          { id: '2', label: 'Two' },
+        ]}
+        currentStep="1"
+        onStepChange={onStep}
+      >
         <SteppedFlowHeader title="Setup" />
       </SteppedFlow>,
     );
@@ -145,7 +162,9 @@ describe('promoted studio primitives', () => {
 
   it('TraceWaterfall renders hierarchical spans and formats durations', () => {
     expect(formatTraceDuration(1500)).toBe('1.50s');
-    const spans = [{ id: 's1', parentId: null, name: 'Run', startMs: 0, endMs: 500, status: 'ok' as const }];
+    const spans = [
+      { id: 's1', parentId: null, name: 'Run', startMs: 0, endMs: 500, status: 'ok' as const },
+    ];
     expect(buildTraceRows(spans, new Set()).rows).toHaveLength(1);
     render(<TraceWaterfall spans={spans} />);
     expect(screen.getByText('Run')).toBeTruthy();
