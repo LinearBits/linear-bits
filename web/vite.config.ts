@@ -467,22 +467,46 @@ export default defineConfig(({ command, mode }): UserConfig => {
             // explicitly so cold /learn/studio always gets gallery layout styles
             // even if chunk CSS metadata attribution drifts.
             const learnStudioCss = routeAsset('/src/styles/learnStudioCss.ts', true);
-            const studioShell = routePreload([
-              routeAsset('/src/shell/workspace/WorkspaceRoot.tsx', true),
-              learnStudioCss,
-              routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx', true),
-            ]);
-            const learn = routePreload([
-              routeAsset('/src/shell/workspace/WorkspaceRoot.tsx'),
-              routeAsset('/src/surfaces/learning/learn/dashboard/LearnDashboard.tsx'),
-              routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx'),
-            ]);
-            const plans = routePreload([
-              routeAsset('/src/shell/workspace/WorkspaceRoot.tsx', true),
-              learnStudioCss,
-              routeAsset('/src/surfaces/learning/learn/plans/PlansPage.tsx', true),
-              routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx', true),
-            ]);
+            const studioShell = withAppUtilities(
+              routePreload([
+                routeAsset('/src/shell/workspace/WorkspaceRoot.tsx', true),
+                learnStudioCss,
+                routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx', true),
+              ]),
+            );
+            const hubCanvas = routeAsset('/src/surfaces/learning/learn/hub/LearningHubCanvas.tsx');
+            const studioLibrary = withAppUtilities(
+              routePreload([
+                routeAsset('/src/shell/workspace/WorkspaceRoot.tsx', true),
+                learnStudioCss,
+                hubCanvas,
+                routeAsset('/src/surfaces/learning/learn/studio/browser/StudioBrowser.tsx', true),
+                routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx', true),
+              ]),
+            );
+            const learnMap = withAppUtilities(
+              routePreload([
+                routeAsset('/src/surfaces/learning/learn/map/LearnMapPage.tsx', true),
+                routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx', true),
+              ]),
+            );
+            const learn = withAppUtilities(
+              routePreload([
+                routeAsset('/src/shell/workspace/WorkspaceRoot.tsx'),
+                hubCanvas,
+                routeAsset('/src/surfaces/learning/learn/dashboard/LearnDashboard.tsx'),
+                routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx'),
+              ]),
+            );
+            const plans = withAppUtilities(
+              routePreload([
+                routeAsset('/src/shell/workspace/WorkspaceRoot.tsx', true),
+                learnStudioCss,
+                hubCanvas,
+                routeAsset('/src/surfaces/learning/learn/plans/PlansPage.tsx', true),
+                routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx', true),
+              ]),
+            );
             const memoryHub = withAppUtilities(
               routePreload([routeAsset('/src/surfaces/learning/learn/memory/MemoryHubPage.tsx')]),
             );
@@ -551,6 +575,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 memoryLanguageCoreChapter,
                 // Every other page: without the utilities its first paint has no layout.
                 withAppUtilities({ js: [], css: [] }),
+                studioLibrary,
+                learnMap,
               ].map((assets) => [assets.js, assets.css]),
             );
             const assetNames: string[] = routeAssets.match(/"[^"]+\.(?:css|js)"/g) ?? [];
@@ -608,7 +634,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
             // kick the credentialed config fetch in this same helper.
             // The crawler shell already exposes responsive images. Its <img>
             // chooses one size; a second dynamic hint can fetch another size.
-            const bootstrap = `(()=>{const o=location,p=o.pathname.replace(/\\/+$/,'')||'/',x=${routes},c=${coreChapterPaths},u=${apiBaseUrl},s=q=>p===q||p.startsWith(q+'/'),r=p==='/home'?x[0]:p==='/learn'?x[1]:p==='/learn/memory'?x[3]:s('/learn/memory/grammar')?(c.includes(p)?x[8]:x[4]):s('/learn/memory/rooms')?x[5]:s('/learn/memory')?x[2]:p==='/plans'||p==='/learn/plans'?x[6]:s('/workspace')||s('/learn/studio')?x[7]:p==='/'?null:x[9],v=${routeImages}[p],a=Array.isArray(v)?v[0]:v,l=(r,h,a,m)=>{if(!a)h='/assets/'+h;const e=document.createElement('link');e.rel=r;e.href=h;if(a){e.as=a;if(a==='fetch')e.crossOrigin='use-credentials';if(a==='image'){e.type='image/webp';if(Array.isArray(v)){e.setAttribute('imagesrcset',v[1]);e.setAttribute('imagesizes',v[2])}}}else e.crossOrigin='anonymous';e.fetchPriority=r==='modulepreload'&&document.documentElement.hasAttribute('data-lcp-image-shell')?'low':'high';document.head.append(e);if(a==='image'){const n=()=>{if(document.querySelector('img[data-boot-preload]'))return;const i=document.createElement('img');i.className='boot-preload-img';i.src=h;if(Array.isArray(v)){i.setAttribute('srcset',v[1]);i.setAttribute('sizes',v[2])}i.alt='';i.setAttribute('aria-hidden','true');i.setAttribute('decoding','async');i.setAttribute('data-boot-preload','');(document.querySelector('#root')||document.body).appendChild(i)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',n):n()}if(a==='fetch'){const q=fetch(h,{credentials:'include',signal:AbortSignal.timeout(15e3)});if(m){globalThis.__linearBitsAuthMeFetch__=q;q.catch(()=>{})}else{globalThis.__linearBitsConfigFetch__=q;q.then(e=>{if(e.ok)e.clone().json().then(d=>globalThis.__linearBitsConfigData__=d,()=>{})},()=>{})}}};if(a&&!Array.isArray(v))l('preload',a,'image');if(p!=='/home'&&(p!=='/'||(()=>{try{return localStorage.getItem('linear-pad:auth-signed-in-hint')==='1'}catch(e){return!1}})()))l('preload',u+'/api/auth/me','fetch',1);l('preload',u+'/api/config/site','fetch');if(!r)return;for(const h of r[1])l('stylesheet',h);for(const h of r[0])l('modulepreload',h)})();`;
+            const bootstrap = `(()=>{const o=location,p=o.pathname.replace(/\\/+$/,'')||'/',x=${routes},c=${coreChapterPaths},u=${apiBaseUrl},s=q=>p===q||p.startsWith(q+'/'),r=p==='/home'?x[0]:p==='/learn'?x[1]:p==='/learn/memory'?x[3]:s('/learn/memory/grammar')?(c.includes(p)?x[8]:x[4]):s('/learn/memory/rooms')?x[5]:s('/learn/memory')?x[2]:p==='/plans'||p==='/learn/plans'?x[6]:p==='/learn/studio'&&!/[?&](item|similar)=/.test(o.search)?x[10]:s('/workspace')||s('/learn/studio')?x[7]:p==='/learn/map'?x[11]:p==='/'?null:x[9],v=${routeImages}[p],a=Array.isArray(v)?v[0]:v,l=(r,h,a,m)=>{if(!a)h='/assets/'+h;const e=document.createElement('link');e.rel=r;e.href=h;if(a){e.as=a;if(a==='fetch')e.crossOrigin='use-credentials';if(a==='image'){e.type='image/webp';if(Array.isArray(v)){e.setAttribute('imagesrcset',v[1]);e.setAttribute('imagesizes',v[2])}}}else e.crossOrigin='anonymous';e.fetchPriority=r==='modulepreload'&&document.documentElement.hasAttribute('data-lcp-image-shell')?'low':'high';document.head.append(e);if(a==='image'){const n=()=>{if(document.querySelector('img[data-boot-preload]'))return;const i=document.createElement('img');i.className='boot-preload-img';i.src=h;if(Array.isArray(v)){i.setAttribute('srcset',v[1]);i.setAttribute('sizes',v[2])}i.alt='';i.setAttribute('aria-hidden','true');i.setAttribute('decoding','async');i.setAttribute('data-boot-preload','');(document.querySelector('#root')||document.body).appendChild(i)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',n):n()}if(a==='fetch'){const q=fetch(h,{credentials:'include',signal:AbortSignal.timeout(15e3)});if(m){globalThis.__linearBitsAuthMeFetch__=q;q.catch(()=>{})}else{globalThis.__linearBitsConfigFetch__=q;q.then(e=>{if(e.ok)e.clone().json().then(d=>globalThis.__linearBitsConfigData__=d,()=>{})},()=>{})}}};if(a&&!Array.isArray(v))l('preload',a,'image');if(p!=='/home'&&(p!=='/'||(()=>{try{return localStorage.getItem('linear-pad:auth-signed-in-hint')==='1'}catch(e){return!1}})()))l('preload',u+'/api/auth/me','fetch',1);l('preload',u+'/api/config/site','fetch');if(!r)return;for(const h of r[1])l('stylesheet',h);for(const h of r[0])l('modulepreload',h)})();`;
             const charset = '<meta charset="UTF-8" />';
             if (!html.includes(charset)) {
               throw new Error('Critical route preload requires the UTF-8 charset marker');

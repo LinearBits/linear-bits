@@ -20,9 +20,11 @@ import {
   prefetchPricingPage,
   prefetchPublicBookingPage,
   prefetchScratchPad,
+  prefetchStudioGallery,
   prefetchWorkspace,
   type LearnBootTarget,
 } from '@/shell/prefetchRouteChunks';
+import { prefetchAppHeader, prefetchLearningHubCanvas } from '@/shell/prefetchFrameChunks';
 import { prefetchJobsRoute } from './jobsChunks';
 
 // Chrome that AppFrame mounts beside the route (sidebar, sync hooks),
@@ -56,9 +58,9 @@ export function learnBootRoutePreloads(
   }
   if (target === 'scratch') return [prefetchCatalogProvider, prefetchScratchPad];
   if (target === 'learn-memory') {
-    return [prefetchCatalogProvider, prefetchMemoryHubPage];
+    return [prefetchCatalogProvider, prefetchMemoryHubPage, prefetchAppHeader];
   }
-  if (target === 'map') return [prefetchCatalogProvider, prefetchLearnMapPage];
+  if (target === 'map') return [prefetchCatalogProvider, prefetchLearnMapPage, prefetchAppHeader];
   if (target === 'dojo') return [prefetchCatalogProvider, prefetchDojoRouteRoot];
   if (target === 'certifications') {
     return [prefetchCatalogProvider, prefetchCertificationsPage];
@@ -66,37 +68,43 @@ export function learnBootRoutePreloads(
   return null;
 }
 
-/** Warm every chunk needed before the hub body can paint. */
-export function prefetchLearnBoot(target: LearnBootTarget = 'learn') {
+/** Warm every chunk needed before the hub body can paint; settles when they are in. */
+export function prefetchLearnBoot(target: LearnBootTarget = 'learn'): Promise<unknown> {
   // Eager imports race Vitest environment teardown; lazy() still works via
   // the shared promise helpers when a route actually mounts.
-  if (import.meta.env.MODE === 'test') return;
+  if (import.meta.env.MODE === 'test') return Promise.resolve();
   // Most public deep links do not mount Workspace. Starting its full graph on
   // a cold load fills the HTTP/1.1 queue ahead of the route leaf and delays the
   // first useful image by several seconds under mobile throttling. Memory Rooms,
   // Onboarding, map, Dojo, and certifications need the catalog provider;
   // Problems, BigO City, Mind Maps, Pricing, and booking are leaf-only.
   const routePreloads = learnBootRoutePreloads(target);
-  if (routePreloads) {
-    for (const preload of routePreloads) void preload();
-    return;
-  }
-  void prefetchCatalogProvider();
-  void prefetchWorkspace();
-  // The studio hub lazy-loads the dashboard; start that chunk alongside the
-  // workspace so cold `/learn` does not wait for the hub to mount first.
-  if (target === 'learn') void prefetchLearnDashboard();
-  if (target === 'plans') void prefetchPlansSurface();
-  if (target === 'workspace') warmStudioDeepLinkItem();
+  if (routePreloads) return Promise.allSettled(routePreloads.map((preload) => preload()));
+  // Workspace mounts the hub stage, which mounts the page; start all three so
+  // the page does not wait for each parent to arrive and render first.
+  const chunks: Promise<unknown>[] = [
+    prefetchCatalogProvider(),
+    prefetchWorkspace(),
+    prefetchLearningHubCanvas(),
+    prefetchAppHeader(),
+  ];
+  if (target === 'learn') chunks.push(prefetchLearnDashboard());
+  if (target === 'plans') chunks.push(prefetchPlansSurface());
+  if (target === 'workspace' && !warmStudioDeepLinkItem()) chunks.push(prefetchStudioGallery());
+  const ready = Promise.allSettled(chunks);
   // StudioRoute calls this from its render body (so the chunks start before
   // Suspense), so without the guard every studio re-render queued another
   // idle callback.
-  if (idleChromeScheduled) return;
-  idleChromeScheduled = true;
-  scheduleIdleLearnChrome(() => {
-    void prefetchProductSyncHooks();
-    void prefetchAppearanceSyncHooks();
-  });
+  if (!idleChromeScheduled) {
+    idleChromeScheduled = true;
+    void ready.then(() =>
+      scheduleIdleLearnChrome(() => {
+        void prefetchProductSyncHooks();
+        void prefetchAppearanceSyncHooks();
+      }),
+    );
+  }
+  return ready;
 }
 
 let warmedDeepLinkKey: string | null = null;
@@ -104,16 +112,17 @@ let warmedDeepLinkKey: string | null = null;
 /**
  * A pasted studio link names its item before the hub can render it. Warm that
  * item now so the problem book chunk downloads beside Workspace and the
- * catalog rather than after the hub's first render.
+ * catalog rather than after the hub's first render. False when the link names
+ * no item, so the hub opens the library.
  */
-function warmStudioDeepLinkItem(): void {
-  if (typeof location === 'undefined') return;
+function warmStudioDeepLinkItem(): boolean {
+  if (typeof location === 'undefined') return false;
   const params = new URLSearchParams(location.search);
   const itemId = params.get('item')?.trim() || '';
   const similarId = params.get('similar')?.trim() || '';
-  if (!itemId && !similarId) return;
+  if (!itemId && !similarId) return false;
   const nextKey = `${itemId}\0${similarId}`;
-  if (nextKey === warmedDeepLinkKey) return;
+  if (nextKey === warmedDeepLinkKey) return true;
   const [prevItem = '', prevSimilar = ''] = (warmedDeepLinkKey ?? '').split('\0');
   warmedDeepLinkKey = nextKey;
   if (itemId && itemId !== prevItem) {
@@ -132,6 +141,7 @@ function warmStudioDeepLinkItem(): void {
       .then((similar) => similar.ensureSimilarProblemsIndex())
       .catch(() => undefined);
   }
+  return true;
 }
 
 function scheduleIdleLearnChrome(task: () => void): void {

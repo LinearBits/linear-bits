@@ -136,7 +136,6 @@
     "shell/extensions/ExtensionPageRoute.tsx": 1,
     "shell/extensions/ExtensionStudioActions.tsx": 1,
     "shell/learnMapPresence.ts": 2,
-    "shell/prefetchHubChunks.ts": 2,
     "shell/prefetchInterviewBoard.ts": 1,
     "shell/routing/prefetchLearnChunks.ts": 2,
     "shell/routing/RouteFocusManager.tsx": 1,

@@ -36,7 +36,12 @@ import {
 import { releaseStudioSpineApi, setStudioSpineApi } from '@/store/study/studioSpineStore';
 import { studioSpineIds } from '@/lib/canvas/studioTabs';
 import { getProblemSourceAvailability } from '@/lib/run/problemSourceAvailability';
-import { prefetchLearnDashboard, prefetchPlansSurface } from '@/shell/prefetchHubChunks';
+import {
+  LearnDashboard,
+  PlansSurface,
+  prefetchPlansSurface,
+  StudioGallery,
+} from '@/shell/prefetchHubChunks';
 import { markLearnPluginReady } from '@/lib/performance/learnLoadTiming';
 import {
   CatalogItemGate,
@@ -49,20 +54,6 @@ import type { Frame, Player, ProblemPlugin } from '@/core';
 import { useHubCanvasBody } from './HubCanvasContext';
 import type { HubPageId } from '@/lib/chrome/hubPages';
 
-// Lazy so problem/lesson deep links do not download the dashboard. Cold /learn
-// still gets it in parallel: the route HTML modulepreloads it and
-// prefetchLearnBoot warms the same memoized promise.
-const LearnDashboard = lazy(() =>
-  prefetchLearnDashboard().then((module) => ({ default: module.LearnDashboard })),
-);
-const PlansSurface = lazy(() =>
-  prefetchPlansSurface().then((module) => ({ default: module.PlansSurface })),
-);
-const StudioGallery = lazy(() =>
-  import('../studio/browser/StudioBrowser').then((module) => ({
-    default: module.StudioGallery,
-  })),
-);
 const LessonSurface = lazy(() =>
   lessonSurfaceImport().then((module) => ({ default: module.LessonSurface })),
 );
