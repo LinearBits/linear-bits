@@ -61,8 +61,7 @@ import {
   subscriptionStatusLabel,
   trialEndingNotice,
 } from './billingStatus';
-import { appOrigin } from '@/lib/env';
-import { SITE_CONTACT_EMAIL, siteOperator } from '@/lib/seo/site';
+import { useSiteContactEmail } from '@/platform/config/useSiteConfigFeatures';
 import { STORE_LABEL } from '@/lib/chrome/landingCta';
 import {
   effectivePlanId as planFromProfile,
@@ -97,6 +96,7 @@ export function BillingSection({
   const { effectivePlanId, subscriptionStatus, catalog, billingEnabled, ensureCatalog } =
     useEntitlements();
   const model = usePricingModel();
+  const contactEmail = useSiteContactEmail();
   const sharedEntitlements = useOptionalEntitlements();
   const refreshEntitlementsRef = useRef(sharedEntitlements?.refresh);
   refreshEntitlementsRef.current = sharedEntitlements?.refresh;
@@ -612,12 +612,8 @@ export function BillingSection({
             )}
           >
             {manageNotice}{' '}
-            <a
-              className="font-semibold text-accent"
-              href={`mailto:${siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).contactEmail ?? SITE_CONTACT_EMAIL}`}
-            >
-              {siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).contactEmail ??
-                SITE_CONTACT_EMAIL}
+            <a className="font-semibold text-accent" href={`mailto:${contactEmail}`}>
+              {contactEmail}
             </a>
           </p>
         ) : null}

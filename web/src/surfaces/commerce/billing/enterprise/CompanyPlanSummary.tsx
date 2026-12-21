@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Admonition, Button, ConfirmationModal, Field, Meter, TextInput } from '@linearbits/design';
 import { useAppLink } from '@/hooks/useAppLink';
-import { appOrigin } from '@/lib/env';
 import { pagePath } from '@/lib/navigation/appRoute';
-import { SITE_CONTACT_EMAIL, siteOperator } from '@/lib/seo/site';
+import { useSiteContactEmail } from '@/platform/config/useSiteConfigFeatures';
 import {
   changeCompanySeats,
   discardCompany,
@@ -18,10 +17,7 @@ import { useCompanyAction } from './useCompanyAction';
 
 const PANEL = 'rounded-lg border border-border-default bg-surface-100 p-4 sm:p-5';
 
-function standingNotice(company: Company) {
-  const contactEmail =
-    siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).contactEmail ??
-    SITE_CONTACT_EMAIL;
+function standingNotice(company: Company, contactEmail: string) {
   const until = longDate(company.access_until);
   switch (companyStanding(company)) {
     case 'ending':
@@ -76,10 +72,11 @@ function standingNotice(company: Company) {
 
 export function CompanyPlanSummary({ company, isOwner }: { company: Company; isOwner: boolean }) {
   const link = useAppLink();
+  const contactEmail = useSiteContactEmail();
   const { run, busy, error } = useCompanyAction();
   const [discarding, setDiscarding] = useState(false);
   const standing = companyStanding(company);
-  const notice = standingNotice(company);
+  const notice = standingNotice(company, contactEmail);
   const stripe = company.billing_mode === 'stripe';
   const buyAgain = stripe && (standing === 'draft' || standing === 'ended');
   const running =

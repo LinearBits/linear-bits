@@ -111,6 +111,7 @@ owners:
     - public.admin_platform_report_runs
     - public.admin_platform_report_settings
     - public.admin_product_update_campaigns
+    - public.admin_product_update_starters
     - public.analytics_integration_configs
     - public.comp_invitations
     - public.ext_study_journal_entries

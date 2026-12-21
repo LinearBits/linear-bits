@@ -22,6 +22,11 @@ afterEach(() => {
   vi.mocked(platformFetchStatus).mockClear();
 });
 
+const campaignCalls = () =>
+  vi
+    .mocked(platformFetchStatus)
+    .mock.calls.filter(([url]) => url === '/api/admin/engagement/product-updates');
+
 it('guards navigation while a product update draft is unsent', async () => {
   render(<ProductUpdateComposer />);
   await screen.findByText('Eligible recipients');
@@ -38,9 +43,9 @@ it('re-reads the campaigns on the workbench Refresh without dropping the draft',
   await screen.findByText('Eligible recipients');
   fireEvent.click(screen.getByText('Write a product update'));
   fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'New rooms' } });
-  expect(platformFetchStatus).toHaveBeenCalledTimes(1);
+  expect(campaignCalls()).toHaveLength(1);
   rerender(<ProductUpdateComposer reload={1} />);
-  await waitFor(() => expect(platformFetchStatus).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(campaignCalls()).toHaveLength(2));
   expect(screen.getByLabelText<HTMLInputElement>('Subject').value).toBe('New rooms');
 });
 
@@ -55,7 +60,7 @@ it('retries a failed first read of the campaigns in place', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('Eligible recipients')).toBeTruthy();
   expect(screen.queryByText('campaigns unavailable')).toBeNull();
-  expect(platformFetchStatus).toHaveBeenCalledTimes(2);
+  expect(campaignCalls()).toHaveLength(2);
 });
 
 it('shows the Created column as a local date, like the detail view', async () => {
@@ -89,7 +94,8 @@ it('prefills subject and body when choosing a curated campaign starter template'
   render(<ProductUpdateComposer />);
   await screen.findByText('Eligible recipients');
   fireEvent.click(screen.getByText('Write a product update'));
-  fireEvent.click(screen.getByRole('button', { name: /Interview Canvas/i }));
+  const group = screen.getByRole('group', { name: 'Campaign templates' });
+  fireEvent.click(within(group).getByRole('button', { name: /Interview Canvas/i }));
   expect(screen.getByLabelText<HTMLInputElement>('Subject').value).toContain('system design');
   expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toContain('/interviews');
   expect(hasAdminUnsavedChanges()).toBe(true);
@@ -102,9 +108,49 @@ it('prefills world starters and keeps all starter links on learner-accessible ro
   render(<ProductUpdateComposer />);
   await screen.findByText('Eligible recipients');
   fireEvent.click(screen.getByText('Write a product update'));
-  fireEvent.click(screen.getByRole('button', { name: /Pattern Similarity Map/i }));
+  const group = screen.getByRole('group', { name: 'Campaign templates' });
+  fireEvent.click(within(group).getByRole('button', { name: /Pattern Similarity Map/i }));
   expect(screen.getByLabelText<HTMLInputElement>('Subject').value).toContain('Two Sum II');
   expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toContain(
     '/learn/memory/code-to-pattern',
+  );
+});
+
+it('loads starter templates from the database endpoint when available', async () => {
+  vi.mocked(platformFetchStatus).mockImplementation(async (url) => {
+    if (url === '/api/admin/engagement/product-updates/starters') {
+      return {
+        ok: true,
+        status: 200,
+        data: {
+          appUrl: 'https://academy.example.com',
+          starters: [
+            {
+              id: 'db-starter',
+              label: 'DB Launch Note',
+              badge: 'Live',
+              subject: 'Fresh from Postgres',
+              body: 'Open https://academy.example.com/learn/plans',
+              bodyTemplate: 'Open {{APP_URL}}/learn/plans',
+              sortOrder: 1,
+            },
+          ],
+        },
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      data: { eligibleRecipients: 4, deliveryAvailable: true, campaigns: [] },
+    };
+  });
+  render(<ProductUpdateComposer />);
+  await screen.findByText('Eligible recipients');
+  fireEvent.click(screen.getByText('Write a product update'));
+  const group = screen.getByRole('group', { name: 'Campaign templates' });
+  fireEvent.click(await within(group).findByRole('button', { name: /DB Launch Note/i }));
+  expect(screen.getByLabelText<HTMLInputElement>('Subject').value).toBe('Fresh from Postgres');
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toBe(
+    'Open https://academy.example.com/learn/plans',
   );
 });

@@ -33,6 +33,8 @@ func (a routeGrantAuth) ProfileFromRequest(context.Context, *http.Request) (*ide
 var engagementWriteRoutes = []string{
 	"PUT /api/admin/engagement/feedback-digest",
 	"POST /api/admin/engagement/product-updates",
+	"PUT /api/admin/engagement/product-updates/starters/{id}",
+	"DELETE /api/admin/engagement/product-updates/starters/{id}",
 }
 
 func TestEveryMutatingEngagementRouteIsInTheGrantMatrix(t *testing.T) {

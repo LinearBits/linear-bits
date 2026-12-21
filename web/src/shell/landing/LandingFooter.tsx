@@ -1,10 +1,9 @@
-import { appOrigin } from '@/lib/env';
 import { BrandWordmark } from '@/shell/BrandLogo';
 import { EagleMark } from '@/shell/EagleMark';
 import { reopenConsent } from '@/lib/consent/consentStore';
 import { legalPageHref } from '@/lib/navigation/legalPages';
 import { scrollPageToTop } from '@/lib/navigation/pageScroll';
-import { SITE_CONTACT_EMAIL, siteOperator } from '@/lib/seo/site';
+import { useSiteContactEmail } from '@/platform/config/useSiteConfigFeatures';
 import type { LandingPillar } from './LandingHeader';
 import { handleLandingLinkClick, landingHref, type LandingNavigate } from './landingNav';
 import type { LandingViewerState } from './useLandingViewerState';
@@ -24,9 +23,7 @@ interface FooterItem {
 export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps) {
   const year = new Date().getFullYear();
   const isErp = pillar === 'erp';
-  const contactEmail =
-    siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).contactEmail ??
-    SITE_CONTACT_EMAIL;
+  const contactEmail = useSiteContactEmail();
 
   const erpProductLinks: readonly FooterItem[] = [
     { label: 'Overview', href: '/erp/site' },

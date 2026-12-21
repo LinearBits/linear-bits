@@ -54,6 +54,7 @@ func (h *Handler) SetProductUpdateDeliveryReady(ready bool) {
 func (h *Handler) registerProductUpdateRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/admin/engagement/product-updates", h.handleGetProductUpdates)
 	mux.HandleFunc("POST /api/admin/engagement/product-updates", h.handlePostProductUpdates)
+	h.registerProductUpdateStarterRoutes(mux)
 }
 
 func (h *Handler) productUpdateView(ctx context.Context) (productUpdateView, error) {
