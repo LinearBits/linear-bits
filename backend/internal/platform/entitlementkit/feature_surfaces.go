@@ -160,7 +160,8 @@ var featureSurfaces = map[string]FeatureSurface{
 	},
 	FlagJobtrace: {
 		Module: "career", Order: 1, Enforcement: "none", OffMeans: "closed",
-		Surface: "Job tracker in the Jobs app (enforced by the Jobs service).",
+		Meters:  []string{MeterTrackedJobs},
+		Surface: "Job tracker in the Jobs app (enforced by the Jobs service). The Jobs added or applied to allowance caps new jobs.",
 	},
 	FlagAutoApply: {
 		Module: "career", Order: 2, Enforcement: "api+app", OffMeans: "closed",

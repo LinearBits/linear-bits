@@ -16,6 +16,7 @@ import { prioritySupport } from './features/prioritySupport';
 import { streakFreezes } from './features/streakFreezes';
 import { studyPacks } from './features/studyPacks';
 import { timedAssessments } from './features/timedAssessments';
+import { unlimitedJobs } from './features/unlimitedJobs';
 import type { ProFeature, ProFeatureGroup, ProFeatureGroupId } from './types';
 
 export const PRO_FEATURE_GROUPS: readonly ProFeatureGroup[] = [
@@ -59,6 +60,7 @@ const REGISTRY = [
   studyPacks,
   liveBoards,
   certificates,
+  unlimitedJobs,
   aiApply,
   prioritySupport,
 ] as const;

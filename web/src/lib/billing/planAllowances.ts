@@ -19,6 +19,7 @@ export type MeterKey =
   | 'interview_boards'
   | 'board_guests'
   | 'saved_searches'
+  | 'tracked_jobs'
   | 'booking_links'
   | 'certificate_claims'
   | 'streak_freezes';
@@ -55,6 +56,7 @@ export const FALLBACK_PLAN_ALLOWANCES: Readonly<
     interview_boards: { limit: 1, period: 'never' },
     board_guests: { limit: 1, period: 'never' },
     saved_searches: { limit: 10, period: 'never' },
+    tracked_jobs: { limit: 20, period: 'day' },
     booking_links: { limit: 1, period: 'never' },
     streak_freezes: { limit: 1, period: 'month' },
   },
@@ -62,6 +64,7 @@ export const FALLBACK_PLAN_ALLOWANCES: Readonly<
     debug_traces: { limit: 0, period: 'day' },
     printable_pack_exports: { limit: 0, period: 'month' },
     timed_assessment_starts: { limit: 0, period: 'week' },
+    tracked_jobs: { limit: 20, period: 'day' },
   },
   pro: {
     sandbox_runs: { limit: 100, period: 'day' },
@@ -72,6 +75,7 @@ export const FALLBACK_PLAN_ALLOWANCES: Readonly<
     interview_boards: { limit: 10, period: 'never' },
     board_guests: { limit: 9, period: 'never' },
     saved_searches: { limit: 50, period: 'never' },
+    tracked_jobs: { limit: UNLIMITED_ALLOWANCE, period: 'day' },
     booking_links: { limit: 25, period: 'never' },
     certificate_claims: { limit: UNLIMITED_ALLOWANCE, period: 'never' },
     streak_freezes: { limit: 4, period: 'month' },

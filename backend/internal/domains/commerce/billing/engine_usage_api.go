@@ -29,6 +29,7 @@ var periodAllowanceMeters = map[string]bool{
 	entitlementkit.MeterPrintablePacks:    true,
 	entitlementkit.MeterTimedAssessments:  true,
 	entitlementkit.MeterCertificateClaims: true,
+	entitlementkit.MeterTrackedJobs:       true,
 }
 
 // standingCountMeters cap rows a member keeps (CountAllowance in the owning
