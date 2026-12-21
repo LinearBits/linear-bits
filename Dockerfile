@@ -86,7 +86,7 @@ COPY packages/typealong/package.json packages/typealong/
 COPY extensions/animation-hub/package.json extensions/animation-hub/
 COPY extensions/course-workbench/package.json extensions/course-workbench/
 COPY extensions/study-journal/package.json extensions/study-journal/
-COPY scripts/postinstall.mjs scripts/build-workspaces.mjs scripts/ensure-content-sync.mjs scripts/sync-installed-packs.mjs scripts/add-import-extensions.mjs scripts/
+COPY scripts/postinstall.mjs scripts/build-workspaces.mjs scripts/run-workspaces.mjs scripts/ensure-content-sync.mjs scripts/sync-installed-packs.mjs scripts/add-import-extensions.mjs scripts/
 COPY scripts/lib/siblingCourses.mjs scripts/lib/
 ARG TARGETARCH
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,target=/root/.npm,sharing=locked \

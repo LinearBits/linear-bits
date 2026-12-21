@@ -25,6 +25,7 @@
     "tsconfig.base.json",
     "scripts/postinstall.mjs",
     "scripts/build-workspaces.mjs",
+    "scripts/run-workspaces.mjs",
     "scripts/ensure-content-sync.mjs",
     "scripts/sync-installed-packs.mjs",
     "scripts/add-import-extensions.mjs",
