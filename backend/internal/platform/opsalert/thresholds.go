@@ -1,10 +1,10 @@
 package opsalert
 
 import (
-	"os"
 	"strconv"
-	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 // Thresholds are the lines the worker and the daily report both draw. They
@@ -34,13 +34,14 @@ func DefaultThresholds() Thresholds {
 // When the fleet answers the threshold, at least one of N replicas answers
 // ceil(threshold/N) of it, so that per-replica line still pages.
 func ThresholdsFromEnv() Thresholds {
+	oa := config.LoadOpsAlert()
 	t := DefaultThresholds()
-	if raw := strings.TrimSpace(os.Getenv("OPS_ALERT_5XX_PER_MINUTE")); raw != "" {
+	if raw := oa.FiveXXPerMinuteRaw; raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
 			t.FiveXXPerMinute = n
 		}
 	}
-	if raw := strings.TrimSpace(os.Getenv("OPS_ALERT_REPLICAS")); raw != "" {
+	if raw := oa.ReplicasRaw; raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 1 {
 			t.FiveXXPerMinute = (t.FiveXXPerMinute + n - 1) / n
 		}

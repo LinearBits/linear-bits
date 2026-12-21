@@ -14,7 +14,17 @@ import (
 )
 
 // Repository implements Store against Postgres via sqlc.
-type Repository struct{ db *database.DB }
+type Repository struct {
+	db    *database.DB
+	cache *contentCache
+}
+
+func (r *Repository) contentCache() *contentCache {
+	if r == nil {
+		return nil
+	}
+	return r.cache
+}
 
 var errQuizChoiceIDConflict = errors.New("quiz choice id belongs to another question")
 var errItemPlacement = errors.New("topicId must belong to courseId")
@@ -22,7 +32,9 @@ var errItemPlacement = errors.New("topicId must belong to courseId")
 // errItemNoTopic refuses a reorder of an unplaced item: order is per topic.
 var errItemNoTopic = errors.New("item has no topic to reorder within")
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+func NewRepository(db *database.DB) *Repository {
+	return &Repository{db: db, cache: newContentCache()}
+}
 
 // Compile-time assertion that Repository satisfies Store.
 var _ Store = (*Repository)(nil)

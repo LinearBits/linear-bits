@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -95,10 +94,6 @@ func checkArticlePrecondition(expected *time.Time, existing *StudioArticleRecord
 	return checkStudioPrecondition("article", expected, true, existing.UpdatedAt)
 }
 
-// studioMemWriteMu serializes read-modify-write on the in-memory store, the
-// stand-in for the row lock below when no database is configured.
-var studioMemWriteMu sync.Mutex
-
 // withStudioLock runs fn as one unit for one studio record. With a database it
 // opens a transaction and takes a transaction-scoped advisory lock on key, so
 // two saves of the same script or article run one after the other: the second
@@ -108,8 +103,8 @@ var studioMemWriteMu sync.Mutex
 // the transaction; without a database it gets nil and runs under a mutex.
 func (h *Handler) withStudioLock(ctx context.Context, key string, fn func(q studioQuerier) error) error {
 	if !h.dbAvailable() {
-		studioMemWriteMu.Lock()
-		defer studioMemWriteMu.Unlock()
+		h.studioMemWriteMu.Lock()
+		defer h.studioMemWriteMu.Unlock()
 		return fn(nil)
 	}
 	tx, err := h.db.Pool().Begin(ctx)

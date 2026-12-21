@@ -36,6 +36,7 @@ type Handler struct {
 	youtubeDBSeedMu      sync.Mutex
 	scriptsSeedPassMu    sync.Mutex
 	articlesSeedPassMu   sync.Mutex
+	studioMemWriteMu     sync.Mutex
 	youtubeDBSeededRoot  string
 	articlesDBSeededRoot string
 	dbHooks              *studioDBHooks

@@ -112,6 +112,7 @@ type Handler struct {
 	auth             identitykit.Authenticator
 	engine           PaywallEngine
 	freeSet          FreeSet
+	cache            *contentCache
 	catalogResponses catalogResponseCache
 	resolveMu        sync.Mutex
 	resolveCache     map[string]resolvedCacheEntry
@@ -121,7 +122,7 @@ type Handler struct {
 
 // NewHandler constructs a content Handler. auth may be nil (reads still work; writes will 401).
 func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth}
+	return &Handler{repo: repo, auth: auth, cache: resolveContentCache(repo)}
 }
 
 func requireAdmin(p *identitykit.Profile) (int, string) {

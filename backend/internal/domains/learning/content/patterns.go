@@ -9,7 +9,7 @@ import (
 )
 
 func (h *Handler) handleListPatterns(w http.ResponseWriter, r *http.Request) {
-	cards, err := loadPublicPatternCards(r.Context(), func(ctx context.Context) ([]PatternCard, error) {
+	cards, err := h.cache.loadPublicPatternCards(r.Context(), func(ctx context.Context) ([]PatternCard, error) {
 		if h.repo == nil {
 			return nil, errContentStoreUnavailable
 		}

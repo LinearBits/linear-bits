@@ -2,12 +2,11 @@ package observability
 
 import (
 	"log/slog"
-	"os"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	sentry "github.com/getsentry/sentry-go"
 )
 
@@ -48,7 +47,7 @@ func newEventBudget(name string, perDay int) *eventBudget {
 }
 
 func budgetFromEnv(name, key string, fallback int) *eventBudget {
-	if raw := strings.TrimSpace(os.Getenv(key)); raw != "" {
+	if raw := config.String(key); raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n >= 0 {
 			return newEventBudget(name, n)
 		}

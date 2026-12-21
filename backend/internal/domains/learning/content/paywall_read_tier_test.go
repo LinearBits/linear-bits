@@ -48,8 +48,6 @@ func fullyPopulatedProblem() *ContentProblem {
 
 func readTierHandler(t *testing.T, auth stubAuth) *Handler {
 	t.Helper()
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{
 		courses:       positionalTestCourses(),
 		problem:       fullyPopulatedProblem(),
@@ -102,8 +100,6 @@ func TestReadTierHintAlwaysPromptsSignIn(t *testing.T) {
 		{name: "uncurated", placement: "p6", wantMinPlan: "free", wantSignInAsk: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			h := NewHandler(&stubStore{
 				courses:       positionalTestCourses(),
 				problem:       fullyPopulatedProblem(),
@@ -205,8 +201,6 @@ func TestAuthoredPaywallRowStaysAFullWall(t *testing.T) {
 		{name: "anonymous visitor", auth: freeSetGuest},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			h := NewHandler(&stubStore{
 				courses:       positionalTestCourses(),
 				problem:       fullyPopulatedProblem(),

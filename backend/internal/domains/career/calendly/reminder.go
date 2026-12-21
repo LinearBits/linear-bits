@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 // Reminder worker. Every tick it finds confirmed bookings whose reminder
@@ -92,7 +93,7 @@ func (b *reminderBackoff) prune(now time.Time) {
 // reminderLeadsFromEnv parses CALENDLY_REMINDER_MINUTES ("1440,60") into a
 // de-duplicated list of positive lead minutes, falling back to the default.
 func reminderLeadsFromEnv() []int {
-	raw := strings.TrimSpace(os.Getenv("CALENDLY_REMINDER_MINUTES"))
+	raw := config.String("CALENDLY_REMINDER_MINUTES")
 	if raw == "" {
 		return defaultReminderLeads
 	}

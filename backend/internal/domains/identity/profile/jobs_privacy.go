@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/jackc/pgx/v5"
@@ -33,9 +33,10 @@ type LegacyJobsPrivacy struct {
 // OpenLegacyJobsPrivacy keeps standalone installs independent of an archive.
 // Legacy HTTP settings without their replacement must never silently drop archived accounts from exports.
 func OpenLegacyJobsPrivacy(ctx context.Context, primaryDatabase string) (*LegacyJobsPrivacy, error) {
-	dsn := strings.TrimSpace(os.Getenv("LEGACY_JOBS_PRIVACY_DATABASE_URL"))
+	legacy := config.LoadLegacyJobsPrivacy()
+	dsn := legacy.DatabaseURL
 	if dsn == "" {
-		if strings.TrimSpace(os.Getenv("JOBS_API_BASE_URL")) != "" || strings.TrimSpace(os.Getenv("JOBS_SERVICE_TOKEN")) != "" {
+		if legacy.APIBaseURL != "" || legacy.ServiceToken != "" {
 			return nil, errors.New("LEGACY_JOBS_PRIVACY_DATABASE_URL is required when legacy Jobs HTTP settings are present")
 		}
 		return nil, nil

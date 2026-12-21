@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/jackc/pgx/v5"
@@ -22,6 +23,22 @@ func WithMCPTokenRevoker(fn func(ctx context.Context, tx pgx.Tx, profileID strin
 		if fn != nil {
 			h.mcpTokenRevoker = fn
 		}
+	}
+}
+
+// WithFeatureFlagService supplies the shared feature flag service at
+// construction time so NewHandler does not allocate a throwaway instance.
+func WithFeatureFlagService(flags *featureflags.Service) HandlerOption {
+	return func(h *Handler) {
+		if flags != nil {
+			h.flags = flags
+		}
+	}
+}
+
+func (h *Handler) ensureDefaultFlags(db *database.DB) {
+	if h.flags == nil {
+		h.flags = featureflags.NewService(db.Pool())
 	}
 }
 

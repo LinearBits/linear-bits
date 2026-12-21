@@ -204,12 +204,30 @@ func (s *Service) CreateExternalServer(ctx context.Context, profileID, name, end
 	return created, nil
 }
 
+func sanitizeSyncError(err error) string {
+	var userErr mcp.UserError
+	if errors.As(err, &userErr) {
+		return clampRunes(userErr.Error(), 240)
+	}
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return "sync timed out"
+	case errors.Is(err, context.Canceled):
+		return "sync canceled"
+	case errors.Is(err, errSecretsUnavailable):
+		return "secret encryption is not configured"
+	default:
+		return "remote server sync failed"
+	}
+}
+
 // recordSyncFailure stores why a sync failed and returns the server as it now
 // reads. The failure is often ctx's own deadline, so the write outlives it.
 func (s *Service) recordSyncFailure(ctx context.Context, profileID string, rec *externalServerWithSecret, cause error) *ExternalServer {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	if err := s.store.RecordExternalServerError(ctx, profileID, rec.ID, clampRunes(cause.Error(), 240)); err != nil {
+	slog.WarnContext(ctx, "mcp: remote server sync failed", "server", rec.ID, "error", cause)
+	if err := s.store.RecordExternalServerError(ctx, profileID, rec.ID, sanitizeSyncError(cause)); err != nil {
 		slog.ErrorContext(ctx, "mcp: sync failure not recorded", "server", rec.ID, "error", err)
 	}
 	if updated, err := s.store.GetExternalServer(ctx, profileID, rec.ID); err == nil && updated != nil {

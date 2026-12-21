@@ -4,11 +4,9 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"os"
-	"strconv"
-	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -145,12 +143,8 @@ func idleSleep(ctx context.Context, d time.Duration) {
 	}
 }
 
-func envInt(key string, fallback, min, max int) int {
-	parsed, err := strconv.Atoi(strings.TrimSpace(os.Getenv(key)))
-	if err != nil || parsed < min || parsed > max {
-		return fallback
-	}
-	return parsed
+func envInt(key string, fallback, minVal, maxVal int) int {
+	return config.Int(key, fallback, minVal, maxVal)
 }
 
 func idleCutoff() time.Time {

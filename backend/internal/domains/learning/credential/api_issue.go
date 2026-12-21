@@ -11,7 +11,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -366,7 +365,7 @@ func (h *Handler) handleTokenMetadata(w http.ResponseWriter, r *http.Request) {
 		subject = pc.SubjectKind
 	}
 	externalURL := ""
-	if base := strings.TrimRight(strings.TrimSpace(os.Getenv("CREDENTIAL_VERIFY_BASE_URL")), "/"); base != "" {
+	if base := strings.TrimRight(config.String("CREDENTIAL_VERIFY_BASE_URL"), "/"); base != "" {
 		externalURL = base + "/verify/" + slug
 	}
 	attributes := []map[string]any{

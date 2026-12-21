@@ -9,9 +9,10 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"os"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 const maxRawServiceErrorRunes = 300
@@ -39,12 +40,11 @@ type MLClient struct {
 }
 
 func NewExternalClientFromEnv() VoiceML {
-	baseURL := strings.TrimSpace(os.Getenv("VOICE_ML_API_URL"))
-	if baseURL == "" {
+	vc := config.LoadVoiceClone()
+	if vc.APIURL == "" {
 		return nil
 	}
-	apiKey := strings.TrimSpace(os.Getenv("VOICE_ML_API_KEY"))
-	return newMLClient(baseURL, apiKey, &http.Client{Timeout: mlClientTimeout})
+	return newMLClient(vc.APIURL, vc.APIKey, &http.Client{Timeout: mlClientTimeout})
 }
 
 func newMLClient(baseURL, apiKey string, client *http.Client) *MLClient {

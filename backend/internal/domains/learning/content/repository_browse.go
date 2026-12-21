@@ -4,12 +4,9 @@ import (
 	"context"
 	"errors"
 	"strconv"
-	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/sync/singleflight"
 )
 
 type browseTaxonomySnapshot struct {
@@ -17,28 +14,20 @@ type browseTaxonomySnapshot struct {
 	cachedAt time.Time
 }
 
-var (
-	browseTaxonomyCache atomic.Pointer[browseTaxonomySnapshot]
-	browseCacheMu       sync.Mutex
-	browseCacheVersion  uint64
-	browseRepoSFGroup   singleflight.Group
-)
-
-func invalidateBrowseCache() {
-	browseCacheMu.Lock()
-	browseCacheVersion++
-	browseTaxonomyCache.Store(nil)
-	browseCacheMu.Unlock()
+func (c *contentCache) browseCacheToken() uint64 {
+	if c == nil {
+		return 0
+	}
+	c.browseMu.Lock()
+	defer c.browseMu.Unlock()
+	return c.browseVer
 }
 
-func browseCacheToken() uint64 {
-	browseCacheMu.Lock()
-	defer browseCacheMu.Unlock()
-	return browseCacheVersion
-}
-
-func cachedBrowseTaxonomy() (*BrowseTaxonomy, bool) {
-	snap := browseTaxonomyCache.Load()
+func (c *contentCache) cachedBrowseTaxonomy() (*BrowseTaxonomy, bool) {
+	if c == nil {
+		return nil, false
+	}
+	snap := c.browseSnap.Load()
 	if snap == nil || time.Since(snap.cachedAt) >= catalogSnapshotCacheTTL {
 		return nil, false
 	}
@@ -46,17 +35,17 @@ func cachedBrowseTaxonomy() (*BrowseTaxonomy, bool) {
 	return &cp, true
 }
 
-func storeBrowseTaxonomy(data *BrowseTaxonomy, token uint64) {
-	if data == nil {
+func (c *contentCache) storeBrowseTaxonomy(data *BrowseTaxonomy, token uint64) {
+	if c == nil || data == nil {
 		return
 	}
 	cp := cloneBrowseTaxonomy(*data)
-	browseCacheMu.Lock()
-	defer browseCacheMu.Unlock()
-	if browseCacheVersion != token {
+	c.browseMu.Lock()
+	defer c.browseMu.Unlock()
+	if c.browseVer != token {
 		return
 	}
-	browseTaxonomyCache.Store(&browseTaxonomySnapshot{
+	c.browseSnap.Store(&browseTaxonomySnapshot{
 		taxonomy: cp,
 		cachedAt: time.Now(),
 	})
@@ -65,19 +54,22 @@ func storeBrowseTaxonomy(data *BrowseTaxonomy, token uint64) {
 // BrowseTaxonomy loads the assembled public browse payload from Postgres.
 // An empty edited taxonomy is an authoritative empty catalog.
 func (r *Repository) BrowseTaxonomy(ctx context.Context) (*BrowseTaxonomy, error) {
-	if cached, ok := cachedBrowseTaxonomy(); ok {
+	if r.cache == nil {
+		return r.loadBrowseTaxonomy(ctx, false)
+	}
+	if cached, ok := r.cache.cachedBrowseTaxonomy(); ok {
 		return cached, nil
 	}
-	token := browseCacheToken()
-	loaded, err := joinPublicLoad(ctx, &browseRepoSFGroup, strconv.FormatUint(token, 10), func(ctx context.Context) (any, error) {
-		if cached, ok := cachedBrowseTaxonomy(); ok {
+	token := r.cache.browseCacheToken()
+	loaded, err := joinPublicLoad(ctx, &r.cache.browseRepoSF, strconv.FormatUint(token, 10), func(ctx context.Context) (any, error) {
+		if cached, ok := r.cache.cachedBrowseTaxonomy(); ok {
 			return cached, nil
 		}
 		data, err := r.loadBrowseTaxonomy(ctx, false)
 		if err != nil {
 			return nil, err
 		}
-		storeBrowseTaxonomy(data, token)
+		r.cache.storeBrowseTaxonomy(data, token)
 		if data == nil {
 			return (*BrowseTaxonomy)(nil), nil
 		}
@@ -234,7 +226,7 @@ func (r *Repository) loadBrowseTaxonomy(ctx context.Context, includeArchived boo
 }
 
 func (r *Repository) UpsertBrowseTrack(ctx context.Context, in BrowseTrackInput) (*BrowseTrack, error) {
-	defer invalidateBrowseCache()
+	defer r.cache.invalidateBrowse()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -265,7 +257,7 @@ func (r *Repository) UpsertBrowseTrack(ctx context.Context, in BrowseTrackInput)
 }
 
 func (r *Repository) UpdateBrowseTrack(ctx context.Context, id string, in BrowseTrackInput) (*BrowseTrack, error) {
-	defer invalidateBrowseCache()
+	defer r.cache.invalidateBrowse()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -298,7 +290,7 @@ func (r *Repository) UpdateBrowseTrack(ctx context.Context, id string, in Browse
 }
 
 func (r *Repository) DeleteBrowseTrack(ctx context.Context, id string) (bool, error) {
-	defer invalidateBrowseCache()
+	defer r.cache.invalidateBrowse()
 	tag, err := r.db.Pool().Exec(ctx, `delete from public.browse_tracks where id = $1`, id)
 	if err != nil {
 		return false, err
@@ -359,7 +351,7 @@ func (r *Repository) getBrowseTrack(ctx context.Context, id string) (*BrowseTrac
 }
 
 func (r *Repository) UpsertBrowseCategory(ctx context.Context, in BrowseCategoryInput) (*BrowseCategory, error) {
-	defer invalidateBrowseCache()
+	defer r.cache.invalidateBrowse()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -396,7 +388,7 @@ func (r *Repository) UpsertBrowseCategory(ctx context.Context, in BrowseCategory
 }
 
 func (r *Repository) UpdateBrowseCategory(ctx context.Context, id string, in BrowseCategoryInput) (*BrowseCategory, error) {
-	defer invalidateBrowseCache()
+	defer r.cache.invalidateBrowse()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -433,7 +425,7 @@ func (r *Repository) UpdateBrowseCategory(ctx context.Context, id string, in Bro
 }
 
 func (r *Repository) ArchiveBrowseCategory(ctx context.Context, id string) (bool, error) {
-	defer invalidateBrowseCache()
+	defer r.cache.invalidateBrowse()
 	tag, err := r.db.Pool().Exec(ctx, `
 		update public.browse_categories
 		set archived_at = now(), updated_at = now()
@@ -445,7 +437,7 @@ func (r *Repository) ArchiveBrowseCategory(ctx context.Context, id string) (bool
 }
 
 func (r *Repository) UnarchiveBrowseCategory(ctx context.Context, id string) (bool, error) {
-	defer invalidateBrowseCache()
+	defer r.cache.invalidateBrowse()
 	tag, err := r.db.Pool().Exec(ctx, `
 		update public.browse_categories
 		set archived_at = null, updated_at = now()
@@ -457,7 +449,7 @@ func (r *Repository) UnarchiveBrowseCategory(ctx context.Context, id string) (bo
 }
 
 func (r *Repository) DeleteBrowseCategory(ctx context.Context, id string) (bool, error) {
-	defer invalidateBrowseCache()
+	defer r.cache.invalidateBrowse()
 	tag, err := r.db.Pool().Exec(ctx, `delete from public.browse_categories where id = $1`, id)
 	if err != nil {
 		return false, err

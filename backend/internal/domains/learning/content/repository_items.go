@@ -151,7 +151,7 @@ func validateItemPlacement(ctx context.Context, conn postgres.DBTX, id string, i
 }
 
 func (r *Repository) ArchiveItem(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err
@@ -238,7 +238,7 @@ func reorderSortOrders(siblings []postgres.ListTopicItemSortOrdersRow, idx, swap
 }
 
 func (r *Repository) ReorderItem(ctx context.Context, id string, delta int) (*ContentItem, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	if delta != -1 && delta != 1 {
 		return nil, fmt.Errorf("delta must be -1 or 1")
 	}
@@ -323,7 +323,7 @@ func (r *Repository) ReorderItem(ctx context.Context, id string, delta int) (*Co
 // answered "restored" while every public read still hid it behind the
 // archived problem.
 func (r *Repository) UnarchiveItem(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err
@@ -409,7 +409,7 @@ func refuseItemWithLearnerRows(ctx context.Context, q rowQuerier, id string) err
 }
 
 func (r *Repository) DeleteItem(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err

@@ -11,7 +11,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
@@ -335,7 +334,7 @@ values ($1::uuid,$2,false,'unsubscribe')`, profileID, change.category); err != n
 }
 
 func engagementUnsubscribeURL(token string) string {
-	base := strings.TrimRight(strings.TrimSpace(os.Getenv("API_PUBLIC_URL")), "/")
+	base := strings.TrimRight(config.LoadOrigins().APIPublicURL, "/")
 	if base == "" {
 		return ""
 	}

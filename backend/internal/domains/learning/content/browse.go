@@ -12,7 +12,6 @@ import (
 	"sync"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"golang.org/x/sync/singleflight"
 )
 
 // browse_taxonomy.json is exported from web/src/content/taxonomy.data.ts
@@ -205,11 +204,9 @@ func setBrowseNoStore(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
 }
 
-var browseLoadGroup singleflight.Group
-
 func (h *Handler) loadPublicBrowse(ctx context.Context) (BrowseTaxonomy, error) {
 	if h.repo != nil {
-		loaded, err := joinPublicLoad(ctx, &browseLoadGroup, "public", func(ctx context.Context) (any, error) {
+		load := func(ctx context.Context) (any, error) {
 			data, err := h.repo.BrowseTaxonomy(ctx)
 			if err != nil {
 				return nil, err
@@ -225,7 +222,16 @@ func (h *Handler) loadPublicBrowse(ctx context.Context) (BrowseTaxonomy, error) 
 			}
 			pruneUnlistedTrackCategories(data)
 			return cloneBrowseTaxonomy(*data), nil
-		})
+		}
+		var (
+			loaded any
+			err    error
+		)
+		if h.cache != nil {
+			loaded, err = joinPublicLoad(ctx, &h.cache.browseLoads, "public", load)
+		} else {
+			loaded, err = load(ctx)
+		}
 		if err != nil {
 			return BrowseTaxonomy{}, err
 		}

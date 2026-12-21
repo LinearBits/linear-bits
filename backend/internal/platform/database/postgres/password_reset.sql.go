@@ -114,6 +114,7 @@ update public.password_reset_tokens
 set used_at = now()
 where id = $1::uuid
   and used_at is null
+  and expires_at > now()
 `
 
 func (q *Queries) MarkPasswordResetTokenUsed(ctx context.Context, id pgtype.UUID) (int64, error) {

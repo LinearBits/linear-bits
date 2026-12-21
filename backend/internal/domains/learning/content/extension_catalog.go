@@ -310,7 +310,7 @@ func (r *Repository) ApplyExtensionCatalog(ctx context.Context, path string) err
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	invalidateCatalogCache()
+	r.cache.invalidateCatalog()
 	return nil
 }
 

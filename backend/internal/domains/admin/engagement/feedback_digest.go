@@ -11,11 +11,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -263,9 +263,9 @@ func renderFeedbackDigest(period digestPeriod, analysis feedbackAnalysis) (strin
 }
 
 func feedbackDigestAppURL() string {
-	base := strings.TrimSpace(os.Getenv("APP_URL"))
+	base := config.LoadOrigins().AppURL
 	if base == "" {
-		base = strings.TrimSpace(os.Getenv("PUBLIC_APP_URL"))
+		base = config.String("PUBLIC_APP_URL")
 	}
 	u, err := url.Parse(base)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||

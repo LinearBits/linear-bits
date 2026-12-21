@@ -8,11 +8,11 @@ import (
 	"log/slog"
 	"net/http"
 	neturl "net/url"
-	"os"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -126,7 +126,7 @@ func NewWorkerFromEnv(notifier *Notifier, counter Counter, pool *pgxpool.Pool) *
 		Notifier:   notifier,
 		Counter:    counter,
 		Pool:       pool,
-		ProbeURLs:  strings.Split(os.Getenv(envProbeURLs), ","),
+		ProbeURLs:  config.LoadOpsAlert().ProbeURLs,
 		Thresholds: ThresholdsFromEnv(),
 	})
 }

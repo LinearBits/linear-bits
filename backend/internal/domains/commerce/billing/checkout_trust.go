@@ -3,9 +3,8 @@ package billing
 import (
 	"context"
 	"log/slog"
-	"os"
-	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/stripe/stripe-go/v82"
 )
 
@@ -30,17 +29,18 @@ const (
 )
 
 func stripeAutomaticTaxEnabled() bool {
-	return strings.EqualFold(strings.TrimSpace(os.Getenv(envStripeAutomaticTax)), "true")
+	return config.LoadCheckoutTrust().AutomaticTax
 }
 
 func stripeTermsConsentEnabled() bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv(envStripeTermsConsent))) {
+	ct := config.LoadCheckoutTrust()
+	switch ct.TermsConsent {
 	case "true":
 		return true
 	case "false":
 		return false
 	}
-	return stripeAutomaticTaxEnabled()
+	return ct.AutomaticTax
 }
 
 func decorateCheckoutTrust(params *stripe.CheckoutSessionParams) {

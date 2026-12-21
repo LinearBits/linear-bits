@@ -16,8 +16,6 @@ import (
 // The purchase is seeded through the offer cache: HasOfferAccess reads
 // billing.purchases, which the in-memory engine has no table for.
 func TestProCourseOfferRowOpensForItsBuyer(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	courses := []ContentCourse{
 		{ID: "pro-course", Topics: []ContentTopic{{ID: "t1", Items: []ContentItem{
 			{ID: "in-pro", CourseID: "pro-course", TopicID: "t1", Kind: problemItemKind, ProblemID: ptr("two-sum"), Title: "Two Sum"},
@@ -96,8 +94,6 @@ func TestProCourseOfferRowOpensForItsBuyer(t *testing.T) {
 // write paths, exactly like a problem-offer buyer. A member who did not buy
 // it stays locked, and the item row still walls a guest.
 func TestLegacyItemOfferRowOpensAProCourseProblemForItsBuyer(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	courses := []ContentCourse{
 		{ID: "pro-course", Topics: []ContentTopic{{ID: "t1", Items: []ContentItem{
 			{ID: "in-pro", CourseID: "pro-course", TopicID: "t1", Kind: problemItemKind, ProblemID: ptr("two-sum"), Title: "Two Sum"},
@@ -183,8 +179,6 @@ func TestLegacyItemOfferRowOpensAProCourseProblemForItsBuyer(t *testing.T) {
 // walled for a Free member and open to Pro; a problem in no Pro course is not
 // walled at all.
 func TestProblemPlanWalledForProfileNamesProCourseProblems(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	courses := []ContentCourse{
 		{ID: "pro-course", Topics: []ContentTopic{{ID: "t1", Items: []ContentItem{
 			{ID: "in-pro", CourseID: "pro-course", TopicID: "t1", Kind: problemItemKind, ProblemID: ptr("two-sum"), Title: "Two Sum"},
@@ -221,8 +215,6 @@ func TestProblemPlanWalledForProfileNamesProCourseProblems(t *testing.T) {
 }
 
 func TestStandaloneProblemOfferRemainsLockedWithoutPurchaseAcrossPlansAndTokenGate(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	courses := []ContentCourse{
 		{ID: "free-course", Topics: []ContentTopic{{ID: "t1", Items: []ContentItem{
 			{ID: "in-free", CourseID: "free-course", TopicID: "t1", Kind: problemItemKind, ProblemID: ptr("two-sum"), Title: "Two Sum"},

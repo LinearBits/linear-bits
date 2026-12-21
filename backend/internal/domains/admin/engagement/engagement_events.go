@@ -235,13 +235,13 @@ func (h *Handler) persistEngagementBatch(ctx context.Context, p *identitykit.Pro
 		)
 	}
 	results := h.db.Pool().SendBatch(ctx, &batch)
-	defer results.Close()
 	for range events {
 		if _, err := results.Exec(); err != nil {
+			_ = results.Close()
 			return err
 		}
 	}
-	return nil
+	return results.Close()
 }
 
 func (h *Handler) handleRecordEngagement(w http.ResponseWriter, r *http.Request) {

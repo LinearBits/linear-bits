@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -42,10 +41,11 @@ func (e *twilioVerifyHTTPError) Error() string {
 }
 
 func newTwilioVerifyProviderFromEnv() OTPProvider {
+	tw := config.LoadTwilio()
 	provider := &twilioVerifyProvider{
-		accountSID: strings.TrimSpace(os.Getenv("TWILIO_ACCOUNT_SID")),
-		authToken:  strings.TrimSpace(os.Getenv("TWILIO_AUTH_TOKEN")),
-		serviceSID: strings.TrimSpace(os.Getenv("TWILIO_VERIFY_SERVICE_SID")),
+		accountSID: tw.AccountSID,
+		authToken:  tw.AuthToken,
+		serviceSID: tw.VerifyService,
 		baseURL:    twilioVerifyBaseURL,
 		client: &http.Client{
 			Timeout: 12 * time.Second,

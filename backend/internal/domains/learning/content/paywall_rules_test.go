@@ -37,8 +37,6 @@ func ruleTestCourses() []ContentCourse {
 
 func ruleHandler(t *testing.T, set FreeSet, auth stubAuth) *Handler {
 	t.Helper()
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&stubStore{courses: ruleTestCourses()}, auth)
 	h.SetEntitlementEngine(premiumMemoryEngine(nil))
 	h.SetFreeSet(set)
@@ -132,8 +130,6 @@ func TestStarterAllowanceOffMakesRulesTheWholePolicy(t *testing.T) {
 // TestCuratedSetSurvivesCatalogLoadFailure never exercises: a policy with NO
 // curated ids at all, rules only.
 func TestRuleOnlyPolicyFailsClosedOnCatalogLoadError(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	h := NewHandler(&failingCatalogStore{&stubStore{
 		item: publishedContentItemForTest(&ContentItem{
 			ID: "d1", Kind: "problem", Title: "Design problem",

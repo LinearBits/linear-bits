@@ -16,7 +16,7 @@ func TestCatalogResponseKeyTurnsOverWhenTheCompLapses(t *testing.T) {
 	past := time.Now().Add(-time.Hour)
 	live := &identitykit.Profile{ID: "p1", PlanID: "pro", SubscriptionStatus: "comp", CurrentPeriodEnd: &future}
 	lapsed := &identitykit.Profile{ID: "p1", PlanID: "pro", SubscriptionStatus: "comp", CurrentPeriodEnd: &past}
-	if catalogResponseKey(live) == catalogResponseKey(lapsed) {
+	if catalogResponseKeyFor(0, live) == catalogResponseKeyFor(0, lapsed) {
 		t.Fatal("a lapsed comp shares the live comp's catalog cache key")
 	}
 }
@@ -25,8 +25,6 @@ func TestCatalogResponseKeyTurnsOverWhenTheCompLapses(t *testing.T) {
 // re-pulls right after the spend must show the problem open, not the locked
 // paint cached a moment before.
 func TestCatalogResponseTurnsOverWhenAContentGrantLands(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	const problemID = "merge-sort"
 	linked := problemID

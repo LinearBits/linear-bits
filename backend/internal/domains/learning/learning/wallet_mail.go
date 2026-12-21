@@ -7,11 +7,11 @@ import (
 	"errors"
 	"log/slog"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/safe"
@@ -156,7 +156,7 @@ type walletMailRecipientStore interface {
 // or store sends nothing.
 func (h *Handler) walletMailRecipient(ctx context.Context, profileID string) (email, unsubscribeURL string, ok bool) {
 	store, isStore := h.repo.(walletMailRecipientStore)
-	base := strings.TrimRight(strings.TrimSpace(os.Getenv("API_PUBLIC_URL")), "/")
+	base := strings.TrimRight(config.LoadOrigins().APIPublicURL, "/")
 	if !isStore || base == "" {
 		return "", "", false
 	}

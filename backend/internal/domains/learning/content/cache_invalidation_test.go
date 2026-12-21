@@ -6,43 +6,40 @@ import (
 )
 
 func TestStaleCatalogFillCannotUndoInvalidation(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
-	token := catalogCacheToken()
-	invalidateCatalogCache()
-	if storePublicCatalog([]ContentCourse{{ID: "stale"}}, token) {
+	c := newContentCache()
+	token := c.catalogToken()
+	c.invalidateCatalog()
+	if c.storePublicCatalog([]ContentCourse{{ID: "stale"}}, token) {
 		t.Fatal("stale catalog fill was cached after invalidation")
 	}
-	if _, ok := freshCatalogSnapshot(); ok {
+	if _, ok := c.freshCatalogSnapshot(); ok {
 		t.Fatal("stale catalog remained cached")
 	}
 }
 
 func TestExpiredCatalogSnapshotIsNotServed(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
+	c := newContentCache()
 	snapshot := newCatalogSnapshot([]ContentCourse{{ID: "stale"}})
 	snapshot.cachedAt = time.Now().Add(-catalogSnapshotCacheTTL - time.Second)
-	catalogSnapshotCache.Store(snapshot)
-	if _, ok := freshCatalogSnapshot(); ok {
+	c.catalogSnap.Store(snapshot)
+	if _, ok := c.freshCatalogSnapshot(); ok {
 		t.Fatal("expired catalog snapshot was considered fresh")
 	}
 }
 
 func TestPatternQuestsCachePublishesSnapshotAtomically(t *testing.T) {
-	t.Cleanup(invalidatePatternQuestCache)
-	invalidatePatternQuestCache()
+	c := newContentCache()
 
-	staleToken := patternQuestCacheToken()
-	invalidatePatternQuestCache()
-	storePublicPatternQuests([]ContentPatternQuest{{ID: "stale-quest"}}, staleToken)
-	if _, ok := cachedPublicPatternQuests(); ok {
+	staleToken := c.patternQuestCacheToken()
+	c.invalidatePatternQuests()
+	c.storePublicPatternQuests([]ContentPatternQuest{{ID: "stale-quest"}}, staleToken)
+	if _, ok := c.cachedPublicPatternQuests(); ok {
 		t.Fatal("stale pattern quest fill survived invalidation")
 	}
 
-	token := patternQuestCacheToken()
-	storePublicPatternQuests([]ContentPatternQuest{{ID: "arrays-pattern-quest", QuestionCount: 10}}, token)
-	got, ok := cachedPublicPatternQuests()
+	token := c.patternQuestCacheToken()
+	c.storePublicPatternQuests([]ContentPatternQuest{{ID: "arrays-pattern-quest", QuestionCount: 10}}, token)
+	got, ok := c.cachedPublicPatternQuests()
 	if !ok || len(got) != 1 || got[0].ID != "arrays-pattern-quest" {
 		t.Fatalf("fresh pattern quest snapshot missed: ok=%v got=%+v", ok, got)
 	}
@@ -56,26 +53,25 @@ func TestPatternQuestsCachePublishesSnapshotAtomically(t *testing.T) {
 func TestAuditedDeleteInvalidatesTheDeletedRowsCache(t *testing.T) {
 	for _, tc := range []struct {
 		resource string
-		cached   func() bool
+		cached   func(*contentCache) bool
 	}{
-		{"pattern_cards", func() bool { _, ok := cachedRepoPatternCards(); return ok }},
-		{"browse_tracks", func() bool { _, ok := cachedBrowseTaxonomy(); return ok }},
-		{"browse_categories", func() bool { _, ok := cachedBrowseTaxonomy(); return ok }},
-		{"items", func() bool { _, ok := freshCatalogSnapshot(); return ok }},
+		{"pattern_cards", func(c *contentCache) bool { _, ok := c.cachedRepoPatternCards(); return ok }},
+		{"browse_tracks", func(c *contentCache) bool { _, ok := c.cachedBrowseTaxonomy(); return ok }},
+		{"browse_categories", func(c *contentCache) bool { _, ok := c.cachedBrowseTaxonomy(); return ok }},
+		{"items", func(c *contentCache) bool { _, ok := c.freshCatalogSnapshot(); return ok }},
 	} {
 		t.Run(tc.resource, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
-			storeRepoPatternCards([]PatternCard{{ID: "deleted-card"}}, patternCardCacheToken())
-			storeBrowseTaxonomy(&BrowseTaxonomy{Categories: []BrowseCategory{{ID: "deleted-category"}}}, browseCacheToken())
-			if !storePublicCatalog([]ContentCourse{{ID: "deleted-course"}}, catalogCacheToken()) {
+			c := newContentCache()
+			c.storeRepoPatternCards([]PatternCard{{ID: "deleted-card"}}, c.patternCardCacheToken())
+			c.storeBrowseTaxonomy(&BrowseTaxonomy{Categories: []BrowseCategory{{ID: "deleted-category"}}}, c.browseCacheToken())
+			if !c.storePublicCatalog([]ContentCourse{{ID: "deleted-course"}}, c.catalogToken()) {
 				t.Fatal("catalog fill refused")
 			}
-			if !tc.cached() {
+			if !tc.cached(c) {
 				t.Fatal("cache was not primed")
 			}
-			invalidateAfterContentDelete(tc.resource)
-			if tc.cached() {
+			c.invalidateAfterDelete(tc.resource)
+			if tc.cached(c) {
 				t.Fatalf("an audited %s delete left the deleted row cached", tc.resource)
 			}
 		})

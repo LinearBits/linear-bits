@@ -13,11 +13,11 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"os"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
@@ -414,10 +414,6 @@ func days(key string, fallback, min, max int) time.Duration {
 	return time.Duration(envInt(key, fallback, min, max)) * 24 * time.Hour
 }
 
-func envInt(key string, fallback, min, max int) int {
-	parsed, err := strconv.Atoi(strings.TrimSpace(os.Getenv(key)))
-	if err != nil || parsed < min || parsed > max {
-		return fallback
-	}
-	return parsed
+func envInt(key string, fallback, minVal, maxVal int) int {
+	return config.Int(key, fallback, minVal, maxVal)
 }

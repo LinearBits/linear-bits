@@ -46,4 +46,5 @@ set consumed_at = sqlc.arg(consumed_at)::timestamptz,
     result_token_hash = sqlc.arg(result_token_hash)::bytea,
     source_hash = sqlc.arg(source_hash)::bytea
 where nonce_hash = sqlc.arg(nonce_hash)::bytea
-  and consumed_at is null;
+  and consumed_at is null
+  and expires_at > sqlc.arg(consumed_at)::timestamptz;

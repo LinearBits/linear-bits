@@ -151,8 +151,6 @@ func indexTestCourses() []ContentCourse {
 // The learner app's catalog view: smaller, separately validated, gated per
 // viewer exactly like the full body, and cached with the same headers.
 func TestCatalogIndexViewServesTheGatedProjection(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	h := NewHandler(&stubStore{courses: indexTestCourses()}, stubAuth{})
 	h.SetEntitlementEngine(entitlement.NewMemoryEngine([]entitlement.Paywall{
 		{RefType: "problem", RefID: "pro-problem", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true},
@@ -215,8 +213,6 @@ func TestCatalogIndexViewServesTheGatedProjection(t *testing.T) {
 // The catalog is compressed once per build and served as is: the same bytes
 // as the identity body, the same validator, and never for a range or HEAD.
 func TestCatalogServesItsPrecompressedBody(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	h := NewHandler(&stubStore{courses: indexTestCourses()}, stubAuth{})
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -280,8 +276,6 @@ func (a viewerAuth) ProfileFromRequest(context.Context, *http.Request) (*identit
 // subscriber's unlocked projection never reaches a guest, whether the guest
 // asks fresh, gzipped, or revalidates with the subscriber's validator.
 func TestCatalogIndexCacheNeverServesOneViewersGateToAnother(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	var viewer *identitykit.Profile
 	h := NewHandler(&stubStore{courses: indexTestCourses()}, viewerAuth{viewer: &viewer})
 	h.SetEntitlementEngine(entitlement.NewMemoryEngine([]entitlement.Paywall{

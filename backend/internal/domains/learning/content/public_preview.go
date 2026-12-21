@@ -125,7 +125,7 @@ func isCanonicalPublicProblemItemID(itemID string) bool {
 // loadPublicProblemPreviews returns previews shared between requests; callers
 // must not mutate them.
 func (h *Handler) loadPublicProblemPreviews(ctx context.Context) ([]PublicProblemPreview, error) {
-	return h.publicPreviews.load(ctx, h.buildPublicProblemPreviews)
+	return h.publicPreviews.load(ctx, h.cache.catalogToken, h.buildPublicProblemPreviews)
 }
 
 func (h *Handler) buildPublicProblemPreviews(ctx context.Context) ([]PublicProblemPreview, error) {

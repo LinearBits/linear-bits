@@ -13,8 +13,6 @@ func ptr(s string) *string { return &s }
 // problem rows and Pro courses mark it "pro"; offer-only walls, legacy item
 // rows and the curated free set do not.
 func TestStampAccessTiers(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	courses := accessTierCourses()
 	// The store serves the same tree, so the catalog snapshot maps each
 	// placement to its course the way production builds it.
@@ -63,8 +61,6 @@ func accessTierCourses() []ContentCourse {
 // When the snapshot that maps placements to Pro courses cannot be read, the
 // problem page fails closed; the card stamp must not call the same problem Free.
 func TestStampAccessTiersUnreadableCourseWallReadsPro(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	courses := accessTierCourses()
 	h := NewHandler(&failingCatalogStore{&stubStore{}}, stubAuth{})
 	h.SetEntitlementEngine(entitlement.NewMemoryEngine([]entitlement.Paywall{

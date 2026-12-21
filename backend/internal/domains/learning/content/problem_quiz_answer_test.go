@@ -45,8 +45,6 @@ func quizProblem() *ContentProblem {
 
 func quizHandler(t *testing.T, viewer *identitykit.Profile, answers PracticeAnswerRecorder, saves bool) *Handler {
 	t.Helper()
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	stub := &stubStore{
 		courses:       positionalTestCourses(),
 		problem:       quizProblem(),
@@ -182,8 +180,6 @@ func TestProblemQuizAnswerIsRateLimited(t *testing.T) {
 // The paywall is the problem page's: a Pro-course problem's quiz is not graded
 // for a Free member, and the answer key never leaves the server.
 func TestProblemQuizAnswerHonoursTheProblemPaywall(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	courses := []ContentCourse{
 		{ID: "pro-course", Topics: []ContentTopic{{ID: "t1", Items: []ContentItem{
 			{ID: "in-pro", CourseID: "pro-course", TopicID: "t1", Kind: problemItemKind, ProblemID: ptr("two-sum"), Title: "Two Sum"},
