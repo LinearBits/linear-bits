@@ -2,6 +2,7 @@ package engagement
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"regexp"
@@ -90,34 +91,20 @@ func (h *Handler) handleListProductUpdateStarters(w http.ResponseWriter, r *http
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).IsPlatformOwner); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
+	if !h.productUpdateStarters.available() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "campaign starters unavailable")
 		return
 	}
 	appURL := configuredStarterAppURL()
-	rows, err := h.db.Pool().Query(r.Context(), `
-select id, label, badge, subject, body, sort_order, updated_at
-from public.admin_product_update_starters
-order by sort_order asc, id asc`)
+	starters, err := h.productUpdateStarters.list(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
 		return
 	}
-	defer rows.Close()
-	out := productUpdateStartersResponse{AppURL: appURL, Starters: []productUpdateStarter{}}
-	for rows.Next() {
-		var s productUpdateStarter
-		if err := rows.Scan(&s.ID, &s.Label, &s.Badge, &s.Subject, &s.BodyTemplate, &s.SortOrder, &s.UpdatedAt); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
-			return
-		}
-		s.Body = resolveStarterBody(s.BodyTemplate, appURL)
-		out.Starters = append(out.Starters, s)
+	for i := range starters {
+		starters[i].Body = resolveStarterBody(starters[i].BodyTemplate, appURL)
 	}
-	if err := rows.Err(); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
-		return
-	}
+	out := productUpdateStartersResponse{AppURL: appURL, Starters: starters}
 	w.Header().Set("Cache-Control", "no-store")
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
@@ -131,7 +118,7 @@ func (h *Handler) handleUpsertProductUpdateStarter(w http.ResponseWriter, r *htt
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
+	if !h.productUpdateStarters.available() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "campaign starters unavailable")
 		return
 	}
@@ -156,41 +143,9 @@ func (h *Handler) handleUpsertProductUpdateStarter(w http.ResponseWriter, r *htt
 	if in.SortOrder != nil {
 		sortOrder = *in.SortOrder
 	}
-	tx, err := h.db.Pool().Begin(r.Context())
+	stored, err := h.productUpdateStarters.upsert(r.Context(), actor, audit.RequestMetaFromRequest(r), id, in, sortOrder)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
-		return
-	}
-	defer tx.Rollback(r.Context())
-	var stored productUpdateStarter
-	err = tx.QueryRow(r.Context(), `
-insert into public.admin_product_update_starters (id, label, badge, subject, body, sort_order, updated_at, updated_by)
-values ($1, $2, $3, $4, $5, $6, now(), $7::uuid)
-on conflict (id) do update set
-  label = excluded.label,
-  badge = excluded.badge,
-  subject = excluded.subject,
-  body = excluded.body,
-  sort_order = excluded.sort_order,
-  updated_at = now(),
-  updated_by = excluded.updated_by
-returning id, label, badge, subject, body, sort_order, updated_at`,
-		id, in.Label, in.Badge, in.Subject, in.BodyTemplate, sortOrder, actor.ID,
-	).Scan(&stored.ID, &stored.Label, &stored.Badge, &stored.Subject, &stored.BodyTemplate, &stored.SortOrder, &stored.UpdatedAt)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
-		return
-	}
-	after, _ := json.Marshal(map[string]any{"label": stored.Label, "badge": stored.Badge, "sortOrder": stored.SortOrder})
-	if err := audit.InsertEntry(r.Context(), tx, actor, r, auditEntry{
-		Action: auditConfig, Resource: "product_update_starter", RecordID: stored.ID,
-		Summary: "Saved product update starter " + stored.ID, After: after,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "starter audit failed")
-		return
-	}
-	if err := tx.Commit(r.Context()); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
+		writeProductUpdateStarterError(w, err)
 		return
 	}
 	stored.Body = resolveStarterBody(stored.BodyTemplate, configuredStarterAppURL())
@@ -207,7 +162,7 @@ func (h *Handler) handleDeleteProductUpdateStarter(w http.ResponseWriter, r *htt
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
+	if !h.productUpdateStarters.available() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "campaign starters unavailable")
 		return
 	}
@@ -216,32 +171,23 @@ func (h *Handler) handleDeleteProductUpdateStarter(w http.ResponseWriter, r *htt
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid starter id")
 		return
 	}
-	tx, err := h.db.Pool().Begin(r.Context())
+	deleted, err := h.productUpdateStarters.delete(r.Context(), actor, audit.RequestMetaFromRequest(r), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
+		writeProductUpdateStarterError(w, err)
 		return
 	}
-	defer tx.Rollback(r.Context())
-	tag, err := tx.Exec(r.Context(), `delete from public.admin_product_update_starters where id = $1`, id)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
-		return
-	}
-	if tag.RowsAffected() == 0 {
+	if !deleted {
 		httputil.WriteErr(w, http.StatusNotFound, "starter not found")
-		return
-	}
-	if err := audit.InsertEntry(r.Context(), tx, actor, r, auditEntry{
-		Action: audit.ActionDelete, Resource: "product_update_starter", RecordID: id,
-		Summary: "Deleted product update starter " + id,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "starter audit failed")
-		return
-	}
-	if err := tx.Commit(r.Context()); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"deleted": true})
+}
+
+func writeProductUpdateStarterError(w http.ResponseWriter, err error) {
+	if errors.Is(err, errProductUpdateStarterAudit) {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "starter audit failed")
+		return
+	}
+	httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
 }
