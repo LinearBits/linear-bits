@@ -457,7 +457,7 @@ backend-vet: _require-go backend-native ## Run go vet on all backend modules
 
 backend-lint: _require-go backend-native ## Run golangci-lint on backend modules when installed
 	@if ! command -v golangci-lint >/dev/null 2>&1; then \
-		printf '$(YELLOW)golangci-lint not installed; run go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest$(RESET)\n'; \
+		printf '$(YELLOW)golangci-lint not installed; run go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0$(RESET)\n'; \
 		exit 0; \
 	fi
 	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do (cd "$$m" && GOWORK=off golangci-lint run --config .golangci.yml ./...) || exit 1; done
