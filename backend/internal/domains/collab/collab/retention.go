@@ -95,12 +95,11 @@ func (s *YjsStore) WithProtectedDocs(fn func(ctx context.Context) ([]string, err
 //
 // The ctid subquery keeps the DELETE off the table for long: it plans as a
 // bounded scan of yjs_documents_updated_at_idx, so a known-small set of rows is
-// locked rather than everything behind the cutoff. The retained study names
-// are read once per batch into a hashed set; a per-row NOT EXISTS with an OR
-// could use no index and re-scanned interview_sessions for every retained
-// board the walk passes. That matters more here than
-// elsewhere because the rows are bytea and the writer is the relay's persist
-// path, which must not queue behind a sweep.
+// locked rather than everything behind the cutoff. Extra protected names from
+// the protectedDocs hook are excluded via `= any($4::text[])`, and durable
+// study/active boards, canvases, and personal rooms are guarded by NOT EXISTS.
+// That matters more here than elsewhere because the rows are bytea and the
+// writer is the relay's persist path, which must not queue behind a sweep.
 func (s *YjsStore) DeleteDocumentsIdleSince(
 	ctx context.Context,
 	cutoff time.Time,

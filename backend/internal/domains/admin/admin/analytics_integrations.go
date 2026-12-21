@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -106,7 +107,12 @@ select id::text, rule_key, title, metric_key, comparator, threshold::float8,
 from public.analytics_alert_rules
 order by created_at desc, rule_key
 limit $1`, maxAnalyticsAlertRules)
-	if err == nil {
+	if err != nil {
+		if !isMissingRelationError(err) {
+			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to load analytics alert rules")
+			return
+		}
+	} else {
 		for ruleRows.Next() {
 			var rule analyticsAlertRule
 			if err := ruleRows.Scan(&rule.ID, &rule.RuleKey, &rule.Title, &rule.MetricKey,
@@ -127,13 +133,16 @@ limit $1`, maxAnalyticsAlertRules)
 		h.measureAlertRules(ctx, out.AlertRules)
 	}
 
-	_ = h.db.Pool().QueryRow(ctx, `
+	if err := h.db.Pool().QueryRow(ctx, `
 select
   count(*)::int,
   count(*) filter (where outcome = 'failure')::int,
   count(*) filter (where outcome = 'denied')::int
 from public.analytics_telemetry_logs
-where created_at >= now() - interval '24 hours'`).Scan(&out.Summary.TotalLogs24h, &out.Summary.FailureLogs24h, &out.Summary.DeniedLogs24h)
+where created_at >= now() - interval '24 hours'`).Scan(&out.Summary.TotalLogs24h, &out.Summary.FailureLogs24h, &out.Summary.DeniedLogs24h); err != nil && !isMissingRelationError(err) {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to load analytics summary")
+		return
+	}
 
 	qCategory := strings.TrimSpace(r.URL.Query().Get("category"))
 	if qCategory == "all" {
@@ -174,7 +183,12 @@ where ($1 = '' or category = $1)
        or plan_id ilike $3 escape '\')
 order by created_at desc, id desc
 limit $4`, qCategory, qOutcome, qPattern, limit)
-	if err == nil {
+	if err != nil {
+		if !isMissingRelationError(err) {
+			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to load analytics telemetry logs")
+			return
+		}
+	} else {
 		for logRows.Next() {
 			var row analyticsTelemetryLogRow
 			if err := logRows.Scan(&row.ID, &row.Category, &row.EventName, &row.Outcome,
@@ -242,8 +256,14 @@ func (h *Handler) handleUpdateAnalyticsIntegration(w http.ResponseWriter, r *htt
 		return
 	}
 
+	tx, err := h.db.Pool().Begin(r.Context())
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to update integration config")
+		return
+	}
+	defer tx.Rollback(r.Context()) //nolint:errcheck
 	var updated analyticsIntegrationConfig
-	err := h.db.Pool().QueryRow(r.Context(), `
+	err = tx.QueryRow(r.Context(), `
 update public.analytics_integration_configs
 set enabled = $2,
     public_identifier = $3,
@@ -260,20 +280,30 @@ returning provider, display_name, enabled, public_identifier, sample_rate::float
 		provider, in.Enabled, in.PublicIdentifier, in.SampleRate, in.ConsentRequired, in.DebugMode, in.Notes, actor.ID,
 	).Scan(&updated.Provider, &updated.DisplayName, &updated.Enabled, &updated.PublicIdentifier,
 		&updated.SampleRate, &updated.ConsentRequired, &updated.DebugMode, &updated.Notes, &updated.UpdatedAt)
+	if database.IsNoRows(err) {
+		httputil.WriteErr(w, http.StatusNotFound, "unknown analytics provider")
+		return
+	}
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to update integration config")
 		return
 	}
-	h.invalidateIntegrationCache()
-
 	afterJSON, _ := json.Marshal(updated)
-	h.recordAudit(r.Context(), actor, r, auditEntry{
+	if err := insertAudit(r.Context(), tx, actor, r, auditEntry{
 		Action:   auditConfig,
 		Resource: "analytics_integrations",
 		RecordID: provider,
 		Summary:  "updated analytics integration " + provider,
 		After:    afterJSON,
-	})
+	}); err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to update integration config")
+		return
+	}
+	h.invalidateIntegrationCache()
 	telemetry.AnalyticsEvent(r.Context(), "integration_config_updated", provider, "ok", "enabled", updated.Enabled, "sample_rate", updated.SampleRate)
 	h.recordTelemetryLog("analytics", "integration_config_updated", "ok", "", "", provider, afterJSON)
 	httputil.WriteJSON(w, http.StatusOK, analyticsIntegrationForDeployment(updated))
@@ -337,8 +367,14 @@ func (h *Handler) handleCreateAnalyticsAlertRule(w http.ResponseWriter, r *http.
 		return
 	}
 
+	tx, err := h.db.Pool().Begin(r.Context())
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to save alert rule")
+		return
+	}
+	defer tx.Rollback(r.Context()) //nolint:errcheck
 	var rule analyticsAlertRule
-	err := h.db.Pool().QueryRow(r.Context(), `
+	err = tx.QueryRow(r.Context(), `
 insert into public.analytics_alert_rules (
   rule_key, title, metric_key, comparator, threshold, window_hours, enabled, severity
 ) values ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -358,19 +394,26 @@ returning id::text, rule_key, title, metric_key, comparator, threshold::float8, 
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to save alert rule")
 		return
 	}
-	if rule.Enabled {
-		rules := []analyticsAlertRule{rule}
-		h.measureAlertRules(r.Context(), rules)
-		rule = rules[0]
-	}
 	afterJSON, _ := json.Marshal(rule)
-	h.recordAudit(r.Context(), actor, r, auditEntry{
+	if err := insertAudit(r.Context(), tx, actor, r, auditEntry{
 		Action:   auditCreate,
 		Resource: "analytics_alert_rules",
 		RecordID: rule.ID,
 		Summary:  "saved telemetry alert rule " + rule.RuleKey,
 		After:    afterJSON,
-	})
+	}); err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to save alert rule")
+		return
+	}
+	if rule.Enabled {
+		rules := []analyticsAlertRule{rule}
+		h.measureAlertRules(r.Context(), rules)
+		rule = rules[0]
+	}
 	httputil.WriteJSON(w, http.StatusOK, rule)
 }
 
@@ -388,7 +431,13 @@ func (h *Handler) handleDeleteAnalyticsAlertRule(w http.ResponseWriter, r *http.
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "analytics unavailable")
 		return
 	}
-	tag, err := h.db.Pool().Exec(r.Context(), `delete from public.analytics_alert_rules where id = $1::uuid`, id)
+	tx, err := h.db.Pool().Begin(r.Context())
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to delete alert rule")
+		return
+	}
+	defer tx.Rollback(r.Context()) //nolint:errcheck
+	tag, err := tx.Exec(r.Context(), `delete from public.analytics_alert_rules where id = $1::uuid`, id)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to delete alert rule")
 		return
@@ -397,11 +446,18 @@ func (h *Handler) handleDeleteAnalyticsAlertRule(w http.ResponseWriter, r *http.
 		httputil.WriteErr(w, http.StatusNotFound, "alert rule not found")
 		return
 	}
-	h.recordAudit(r.Context(), actor, r, auditEntry{
+	if err := insertAudit(r.Context(), tx, actor, r, auditEntry{
 		Action:   auditDelete,
 		Resource: "analytics_alert_rules",
 		RecordID: id,
 		Summary:  "deleted telemetry alert rule " + id,
-	})
+	}); err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to delete alert rule")
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }

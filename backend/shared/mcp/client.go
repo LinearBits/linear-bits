@@ -358,7 +358,9 @@ func (c *Client) Discover(ctx context.Context) (*DiscoverResult, error) {
 	}
 	nextID := 2
 	if _, hasTools := res.Capabilities["tools"]; hasTools || len(res.Capabilities) == 0 {
+		const maxDiscoveryItems = 1000
 		cursor := ""
+		seenCursors := map[string]struct{}{}
 		for page := 0; page < maxDiscoveryPages; page++ {
 			params := map[string]any{}
 			if cursor != "" {
@@ -377,14 +379,24 @@ func (c *Client) Discover(ctx context.Context) (*DiscoverResult, error) {
 				return nil, fmt.Errorf("%w: invalid tools/list response", ErrRemoteProtocol)
 			}
 			res.Tools = append(res.Tools, out.Tools...)
+			if len(res.Tools) > maxDiscoveryItems {
+				res.Tools = res.Tools[:maxDiscoveryItems]
+				break
+			}
 			if out.NextCursor == "" {
 				break
 			}
+			if _, dup := seenCursors[out.NextCursor]; dup {
+				break
+			}
+			seenCursors[out.NextCursor] = struct{}{}
 			cursor = out.NextCursor
 		}
 	}
 	if _, hasRes := res.Capabilities["resources"]; hasRes {
+		const maxDiscoveryItems = 1000
 		cursor := ""
+		seenCursors := map[string]struct{}{}
 		for page := 0; page < maxDiscoveryPages; page++ {
 			params := map[string]any{}
 			if cursor != "" {
@@ -403,9 +415,17 @@ func (c *Client) Discover(ctx context.Context) (*DiscoverResult, error) {
 				break
 			}
 			res.Resources = append(res.Resources, out.Resources...)
+			if len(res.Resources) > maxDiscoveryItems {
+				res.Resources = res.Resources[:maxDiscoveryItems]
+				break
+			}
 			if out.NextCursor == "" {
 				break
 			}
+			if _, dup := seenCursors[out.NextCursor]; dup {
+				break
+			}
+			seenCursors[out.NextCursor] = struct{}{}
 			cursor = out.NextCursor
 		}
 		if raw, err := c.doRPC(ctx, nextID, "resources/templates/list", map[string]any{}); err == nil {

@@ -104,7 +104,8 @@ func validMP3Signature(data []byte) bool {
 }
 
 func (h *Handler) handleUploadLessonMedia(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanEditContent); !ok {
+	actor, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanEditContent)
+	if !ok {
 		return
 	}
 	if h.lessonMediaStore == nil {
@@ -177,6 +178,10 @@ func (h *Handler) handleUploadLessonMedia(w http.ResponseWriter, r *http.Request
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "media upload failed")
 		return
 	}
+	h.recordAudit(r.Context(), actor, r, auditEntry{
+		Action: auditCreate, Resource: "lesson_media", RecordID: fileName,
+		Summary: fmt.Sprintf("Uploaded lesson media %s (%d bytes)", format.mime, n),
+	})
 	w.Header().Set("Cache-Control", "private, no-store")
 	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
 		"media": map[string]any{

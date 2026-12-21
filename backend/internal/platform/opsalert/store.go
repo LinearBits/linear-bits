@@ -8,7 +8,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -275,43 +274,61 @@ update public.ops_alert_events
 	return err
 }
 
+// RecoverFiring serializes recovery delivery across replicas on a single
+// pooled connection so it cannot deadlock waiting for a second connection
+// while holding the advisory lock.
 func (s *PostgresStore) RecoverFiring(ctx context.Context, key string, local time.Time, send func() error) (bool, error) {
 	if s == nil || s.pool == nil {
 		return false, errNoPool
 	}
-	var sent bool
-	var deliveryErr error
-	ran, err := database.TryWithAdvisoryLock(ctx, s.pool, "opsalert:recovery:"+key, func() {
-		var fired time.Time
-		var found bool
-		fired, found, deliveryErr = s.LastFired(ctx, key)
-		if deliveryErr != nil || (found && !fired.After(recoveredMark)) || (!found && local.IsZero()) {
-			return
-		}
-		if deliveryErr = send(); deliveryErr != nil {
-			return
-		}
-		sent = true
-		ack, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer cancel()
-		// A relapse may have fired while the recovery was in transit. Reset only the incident we actually observed.
-		if found {
-			_, deliveryErr = s.pool.Exec(ack, `
-				update public.ops_alert_events set last_fired_at=$2, last_message='recovered', updated_at=now()
-				where key=$1 and last_fired_at=$3`, key, recoveredMark, fired)
-		} else {
-			_, deliveryErr = s.pool.Exec(ack, `
-				insert into public.ops_alert_events(key,last_fired_at,last_message,fire_count,updated_at)
-				values($1,$2,'recovered',1,now()) on conflict(key) do nothing`, key, recoveredMark)
-		}
-	})
+	conn, err := s.pool.Acquire(ctx)
 	if err != nil {
 		return false, err
 	}
-	if !ran {
+	defer conn.Release()
+	var acquired bool
+	if err := conn.QueryRow(ctx, `select pg_try_advisory_lock(hashtextextended($1, 0))`, "opsalert:recovery:"+key).Scan(&acquired); err != nil {
+		return false, err
+	}
+	if !acquired {
 		return false, errRecoveryBusy
 	}
-	return sent, deliveryErr
+	defer func() {
+		unlockCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if _, unlockErr := conn.Exec(unlockCtx, `select pg_advisory_unlock(hashtextextended($1, 0))`, "opsalert:recovery:"+key); unlockErr != nil {
+			_ = conn.Conn().Close(unlockCtx)
+		}
+	}()
+	var fired time.Time
+	found := true
+	err = conn.QueryRow(ctx, `select last_fired_at from public.ops_alert_events where key = $1`, key).Scan(&fired)
+	if errors.Is(err, pgx.ErrNoRows) {
+		found = false
+		err = nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if (found && !fired.After(recoveredMark)) || (!found && local.IsZero()) {
+		return false, nil
+	}
+	if err := send(); err != nil {
+		return false, err
+	}
+	ack, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	// A relapse may have fired while the recovery was in transit. Reset only the incident we actually observed.
+	if found {
+		_, err = conn.Exec(ack, `
+			update public.ops_alert_events set last_fired_at=$2, last_message='recovered', updated_at=now()
+			where key=$1 and last_fired_at=$3`, key, recoveredMark, fired)
+	} else {
+		_, err = conn.Exec(ack, `
+			insert into public.ops_alert_events(key,last_fired_at,last_message,fire_count,updated_at)
+			values($1,$2,'recovered',1,now()) on conflict(key) do nothing`, key, recoveredMark)
+	}
+	return true, err
 }
 
 // maxStoredMessage bounds last_message in bytes.

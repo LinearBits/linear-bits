@@ -617,7 +617,9 @@ func (h *Handler) handleYouTubeStudioAIGenerate(w http.ResponseWriter, r *http.R
 			httputil.WriteErr(w, http.StatusPaymentRequired, resumeopenai.CreditExhaustedMessage)
 			return
 		}
-		if err == nil && strings.TrimSpace(completion) != "" {
+		if err != nil {
+			slog.Warn("admin: youtube studio AI completion failed; returning template draft", "action", action, "provider", client.Provider(), "error", err)
+		} else if strings.TrimSpace(completion) != "" {
 			resp.Source = "openai"
 			resp.Provider = client.Provider()
 			resp.Model = client.Model()

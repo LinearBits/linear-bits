@@ -36,8 +36,12 @@ func (h *Handler) runOwnerAction(w http.ResponseWriter, r *http.Request, actionF
 		httputil.WriteErr(w, http.StatusUnauthorized, "sign in required")
 		return
 	}
+	h.runOwnerActionFor(w, r, p.ID, actionFunc)
+}
+
+func (h *Handler) runOwnerActionFor(w http.ResponseWriter, r *http.Request, ownerID string, actionFunc func(ctx context.Context, id, ownerProfileID string) (*InterviewSession, bool, error)) {
 	id := r.PathValue("id")
-	session, ok, err := actionFunc(ctx, id, p.ID)
+	session, ok, err := actionFunc(r.Context(), id, ownerID)
 	var limited limitReachedError
 	if errors.As(err, &limited) {
 		h.writeLimitReached(w, limited.allowance)
@@ -142,6 +146,8 @@ func (h *Handler) handleReopenInterview(w http.ResponseWriter, r *http.Request) 
 				return session, found, err
 			}
 		}
+		h.runOwnerActionFor(w, r, p.ID, h.resettingGuests(reopen))
+		return
 	}
 	h.runOwnerAction(w, r, h.resettingGuests(reopen))
 }

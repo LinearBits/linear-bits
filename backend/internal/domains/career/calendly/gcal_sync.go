@@ -31,10 +31,14 @@ type googleBusyEntry struct {
 	busy     []Slot
 }
 
+func googleBusyCacheKey(ownerID string, from time.Time) string {
+	return ownerID + "|" + from.UTC().Truncate(7*24*time.Hour).Format("2006-01-02")
+}
+
 func (c *googleBusyCache) get(ownerID string, from, to, now time.Time) ([]Slot, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	e, ok := c.entries[ownerID]
+	e, ok := c.entries[googleBusyCacheKey(ownerID, from)]
 	if !ok || now.Sub(e.fetched) > googleCalendarBusyCacheTTL || from.Before(e.from) || to.After(e.to) {
 		return nil, false
 	}
@@ -47,7 +51,8 @@ func (c *googleBusyCache) put(ownerID string, from, to, now time.Time, busy []Sl
 	if c.entries == nil {
 		c.entries = make(map[string]googleBusyEntry)
 	}
-	if _, exists := c.entries[ownerID]; !exists && len(c.entries) >= googleBusyCacheMaxEntries {
+	key := googleBusyCacheKey(ownerID, from)
+	if _, exists := c.entries[key]; !exists && len(c.entries) >= googleBusyCacheMaxEntries {
 		for k, e := range c.entries {
 			if now.Sub(e.fetched) > googleCalendarBusyCacheTTL {
 				delete(c.entries, k)
@@ -68,13 +73,18 @@ func (c *googleBusyCache) put(ownerID string, from, to, now time.Time, busy []Sl
 			}
 		}
 	}
-	c.entries[ownerID] = googleBusyEntry{from: from, to: to, fetched: now, busy: busy}
+	c.entries[key] = googleBusyEntry{from: from, to: to, fetched: now, busy: busy}
 }
 
 func (c *googleBusyCache) forget(ownerID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	delete(c.entries, ownerID)
+	prefix := ownerID + "|"
+	for k := range c.entries {
+		if k == ownerID || strings.HasPrefix(k, prefix) {
+			delete(c.entries, k)
+		}
+	}
 }
 
 // googleBusy returns the owner's Google busy intervals within [from, to), or

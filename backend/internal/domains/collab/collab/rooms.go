@@ -173,12 +173,14 @@ func (h *Handler) RoomPolicyChanged(code, host string, locked bool) {
 	// One writer per room, storing the latest change: with a goroutine per
 	// change, a lock write the database held up could land after the unlock
 	// that followed it.
-	if !h.lockWrites.want(code, roomLock{host: host, locked: locked}) {
+	// Hold closeMu across lockWrites.want and GoWG (matching RevokeDocument) so
+	// Close() cannot finish waiting between recording the write and spawning it.
+	h.closeMu.Lock()
+	defer h.closeMu.Unlock()
+	if h.closed {
 		return
 	}
-	h.closeMu.Lock()
-	if h.closed {
-		h.closeMu.Unlock()
+	if !h.lockWrites.want(code, roomLock{host: host, locked: locked}) {
 		return
 	}
 	safe.GoWG(context.Background(), &h.revokeWG, "collab.room_policy_changed", func(context.Context) {
@@ -195,7 +197,6 @@ func (h *Handler) RoomPolicyChanged(code, host string, locked bool) {
 			}
 		}
 	})
-	h.closeMu.Unlock()
 }
 
 // roomLock is a lock a room's host published.

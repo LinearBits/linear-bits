@@ -111,6 +111,7 @@ func (h *Handler) handlePatchUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id = database.PgUUIDString(uid)
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var body struct {
 		IsAdmin      *bool              `json:"is_admin"`
 		AdminRole    *string            `json:"admin_role"`
@@ -379,6 +380,7 @@ func (h *Handler) handlePatchUserBilling(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	id = database.PgUUIDString(uid)
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var body struct {
 		PlanID             string          `json:"plan_id"`
 		SubscriptionStatus string          `json:"subscription_status"`

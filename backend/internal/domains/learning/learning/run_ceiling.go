@@ -191,13 +191,18 @@ type PostgresRunMintStore struct {
 	lastReconcile atomic.Int64
 }
 
-// reconcileDue claims the next reconcile slot when the interval has passed.
-func (s *PostgresRunMintStore) reconcileDue(now time.Time) bool {
+// reconcileDue claims the next reconcile slot when the interval has passed,
+// returning the claimed stamp so a rollback only clears its own claim.
+func (s *PostgresRunMintStore) reconcileDue(now time.Time) (int64, bool) {
 	last := s.lastReconcile.Load()
+	stamp := now.UnixNano()
 	if last != 0 && now.Sub(time.Unix(0, last)) < runMintReconcileInterval {
-		return false
+		return 0, false
 	}
-	return s.lastReconcile.CompareAndSwap(last, now.UnixNano())
+	if !s.lastReconcile.CompareAndSwap(last, stamp) {
+		return 0, false
+	}
+	return stamp, true
 }
 
 // NewRunMintStore wraps the shared pool.
@@ -222,12 +227,12 @@ func (s *PostgresRunMintStore) RecordRunMint(ctx context.Context, profileID stri
 		return RunMintVerdict{}, err
 	}
 	committed := false
-	if s.reconcileDue(time.Now()) {
-		// A rolled-back transaction discards the reconcile too; free the slot so
-		// the next mint retries instead of waiting out the interval.
+	if stamp, due := s.reconcileDue(time.Now()); due {
+		// A rolled-back transaction discards the reconcile too; free only our
+		// slot so a newer successful reconcile is never clobbered.
 		defer func() {
 			if !committed {
-				s.lastReconcile.Store(0)
+				s.lastReconcile.CompareAndSwap(stamp, 0)
 			}
 		}()
 		if _, err := tx.Exec(ctx, reconcileRunMintDayQuery, dayString); err != nil {

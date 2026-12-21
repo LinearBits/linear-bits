@@ -98,7 +98,7 @@ func (h *Handler) handleUserLearning(w http.ResponseWriter, r *http.Request) {
 			if !actor.IsPlatformOwner() {
 				return unavailableBlock(), nil
 			}
-			return h.learningUsageBlock(ctx, id)
+			return h.learningUsageBlock(ctx, database.PgUUIDString(uid))
 		}},
 	}
 	for _, b := range blocks {
