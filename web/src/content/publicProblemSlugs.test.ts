@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MOVED_PATH_PAGES, ROUTE_DEFS } from '@/lib/navigation/routeManifest.generated';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import { authoringCatalog } from '@/plugins/authoringCatalog.testSupport';
 import {
@@ -97,14 +98,26 @@ describe('public problem slugs', () => {
     const sitemapPaths = new Set(
       [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]!).pathname),
     );
+    // A page that became a tab has no shell of its own: the page that owns the
+    // tab must have one.
+    const tabOwners = new Map<string, { tab: string; owner: string }>(
+      Object.entries(MOVED_PATH_PAGES).flatMap(([from, move]) => {
+        const owner = `/${ROUTE_DEFS[move.page].segment}`;
+        return 'path' in move
+          ? [[`/${from}`, { tab: `${owner}${move.path}`, owner }] as const]
+          : [];
+      }),
+    );
     for (const [from, to] of Object.entries(committed)) {
       expect(shells[from], from).toBeUndefined();
       expect(sitemapPaths.has(from), from).toBe(false);
       const targetPath = to.split(/[?#]/)[0]!;
-      expect(shells[targetPath], to).toBeDefined();
-      if (shells[targetPath]?.canonical) {
-        expect(new URL(shells[targetPath]!.canonical!).pathname, to).toBe(targetPath);
-        expect(sitemapPaths.has(targetPath), to).toBe(true);
+      const moved = tabOwners.get(from);
+      const shellPath = !shells[targetPath] && moved?.tab === targetPath ? moved.owner : targetPath;
+      expect(shells[shellPath], to).toBeDefined();
+      if (shells[shellPath]?.canonical) {
+        expect(new URL(shells[shellPath]!.canonical!).pathname, to).toBe(shellPath);
+        expect(sitemapPaths.has(shellPath), to).toBe(true);
       }
     }
   });
