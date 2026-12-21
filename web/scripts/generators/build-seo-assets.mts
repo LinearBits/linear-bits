@@ -51,6 +51,7 @@ import { ALL_ARTICLES, ARTICLE_SERIES } from '@/surfaces/learning/article-studio
 import { canonicalItemId } from '@/content/catalog';
 import { packCourseMoves } from '@/lib/content/courseContinuity';
 import { primaryTwinOf } from '@/lib/content/catalogTwins';
+import { MOVED_PATH_PAGES, ROUTE_DEFS } from '@/lib/navigation/routeManifest.generated';
 import {
   PUBLIC_STATEMENT_METADATA_SHARD_COUNT,
   publicStatementMetadataShardIndex,
@@ -299,6 +300,16 @@ const llmsContent = {
 };
 
 /**
+ * Formerly indexed pages that became a tab of another page. A tab has no shell
+ * of its own, so its owning page's shell is the one that must exist.
+ */
+const MOVED_TO_TAB = (['dojo/duel', 'blindspot-test', 'code-to-pattern'] as const).map((from) => {
+  const { page, path } = MOVED_PATH_PAGES[from];
+  const owner = `/${ROUTE_DEFS[page].segment}`;
+  return { from: `/${from}`, to: `${owner}${path}`, owner };
+});
+
+/**
  * Permanent path moves the production server answers with a 301
  * (`scripts/production-server/redirects.mjs`), covering retired problem slugs,
  * twins, and all consolidated Memory & Visual Learning standalone pages.
@@ -371,6 +382,7 @@ function seoRedirects(shells: Readonly<Record<string, unknown>>): Record<string,
   map.set('/store', '/pricing');
   map.set('/dojo', '/learn/dojo');
   map.set('/company-prep', '/learn/plans');
+  for (const { from, to } of MOVED_TO_TAB) map.set(from, to);
   map.set('/why-you-forget', '/home');
   map.set('/spaced-repetition', '/home');
   map.set('/anki-vs-memory-room', '/home');
@@ -393,7 +405,8 @@ function seoRedirects(shells: Readonly<Record<string, unknown>>): Record<string,
       throw new Error(`${from} redirects to ${to} but still has a shell of its own`);
     }
     const targetPath = to.split(/[?#]/)[0]!;
-    if (!shells[targetPath]) {
+    const shellPath = MOVED_TO_TAB.find((move) => move.to === to)?.owner ?? targetPath;
+    if (!shells[shellPath]) {
       throw new Error(`${from} redirects to ${to}, whose path (${targetPath}) has no shell`);
     }
   }
