@@ -45,6 +45,15 @@ func reportPanic(ctx context.Context, name string, recovered any) {
 		ctx = context.Background()
 	}
 	if h, ok := panicHandler.Load().(panicHandlerHolder); ok && h.fn != nil {
+		defer func() {
+			if hookPanic := recover(); hookPanic != nil {
+				slog.ErrorContext(ctx, "panic handler itself panicked",
+					"goroutine", name,
+					"original_panic", recovered,
+					"hook_panic", hookPanic,
+				)
+			}
+		}()
 		h.fn(ctx, name, recovered, stack)
 		return
 	}

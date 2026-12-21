@@ -7,10 +7,15 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 func (p routePolicy) admissionLimit(next http.Handler, maxInflight int) http.Handler {
+	return p.newAdmissionLimiter(maxInflight, clientip.ResolverFromEnv())(next)
+}
+
+func (p routePolicy) newAdmissionLimiter(maxInflight int, ipResolver clientip.Resolver) func(http.Handler) http.Handler {
 	if maxInflight <= 0 {
 		maxInflight = 256
 	}
@@ -34,32 +39,34 @@ func (p routePolicy) admissionLimit(next http.Handler, maxInflight int) http.Han
 	// lost: EventSource gives up on a non-200 and the client polls instead.
 	streamSlots := make(chan struct{}, max(1, maxInflight/2))
 	streamClients := newStreamClientCap(maxNotificationStreamsPerClient)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		pool := slots
-		if p.isUploadRoute(r) || isLessonMediaUploadRoute(r) {
-			pool = uploadSlots
-		} else if p.acceptsLargeBody(r) {
-			pool = largeSaveSlots
-		}
-		if b, ok := p.budget(r); ok && b.Stream {
-			client := readClientKey(r)
-			if !streamClients.acquire(client) {
-				w.Header().Set("Retry-After", strconv.Itoa(notificationStreamRetryAfterSeconds))
-				httputil.WriteErr(w, http.StatusTooManyRequests, "too many notification streams")
-				return
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			pool := slots
+			if p.isUploadRoute(r) || isLessonMediaUploadRoute(r) || strings.HasPrefix(r.URL.Path, "/api/v1/files") {
+				pool = uploadSlots
+			} else if p.acceptsLargeBody(r) {
+				pool = largeSaveSlots
 			}
-			defer streamClients.release(client)
-			pool = streamSlots
-		}
-		select {
-		case pool <- struct{}{}:
-			defer func() { <-pool }()
-			next.ServeHTTP(w, r)
-		default:
-			w.Header().Set("Retry-After", "1")
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "server busy")
-		}
-	})
+			if b, ok := p.budget(r); ok && b.Stream {
+				client := sessionClientKey(r, ipResolver.LimitKey(r))
+				if !streamClients.acquire(client) {
+					w.Header().Set("Retry-After", strconv.Itoa(notificationStreamRetryAfterSeconds))
+					httputil.WriteErr(w, http.StatusTooManyRequests, "too many notification streams")
+					return
+				}
+				defer streamClients.release(client)
+				pool = streamSlots
+			}
+			select {
+			case pool <- struct{}{}:
+				defer func() { <-pool }()
+				next.ServeHTTP(w, r)
+			default:
+				w.Header().Set("Retry-After", "1")
+				httputil.WriteErr(w, http.StatusServiceUnavailable, "server busy")
+			}
+		})
+	}
 }
 
 // maxNotificationStreamsPerClient bounds the Jobs notification streams one

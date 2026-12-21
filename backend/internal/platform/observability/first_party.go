@@ -5,6 +5,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 )
 
 type ErrorEvent struct {
@@ -17,8 +18,12 @@ type ErrorEvent struct {
 
 var firstParty struct {
 	sync.RWMutex
-	sink func(ErrorEvent)
+	sink        func(ErrorEvent)
+	windowStart time.Time
+	windowCount int
 }
+
+const firstPartyMaxPerMinute = 120
 
 // SetErrorSink installs the process-local, nonblocking first-party collector.
 func SetErrorSink(sink func(ErrorEvent)) {
@@ -33,7 +38,32 @@ func hasErrorSink() bool {
 	return firstParty.sink != nil
 }
 
+func allowFirstParty(name string) bool {
+	if name == "go.panic" {
+		return true
+	}
+	now := time.Now()
+	firstParty.Lock()
+	defer firstParty.Unlock()
+	if firstParty.sink == nil {
+		return false
+	}
+	if firstParty.windowStart.IsZero() || now.Sub(firstParty.windowStart) >= time.Minute {
+		firstParty.windowStart = now
+		firstParty.windowCount = 1
+		return true
+	}
+	if firstParty.windowCount >= firstPartyMaxPerMinute {
+		return false
+	}
+	firstParty.windowCount++
+	return true
+}
+
 func emitError(name, message string, tags, extra map[string]string) {
+	if !allowFirstParty(name) {
+		return
+	}
 	firstParty.RLock()
 	sink := firstParty.sink
 	firstParty.RUnlock()
@@ -53,5 +83,19 @@ func emitError(name, message string, tags, extra map[string]string) {
 			break
 		}
 	}
-	sink(ErrorEvent{Name: name, Message: message, Stack: stack.String(), Tags: copyStringMap(tags), Extra: copyStringMap(extra)})
+	sanitizedExtra := copyStringMap(extra)
+	for k, v := range sanitizedExtra {
+		if shouldScrubAttr(k) {
+			delete(sanitizedExtra, k)
+			continue
+		}
+		sanitizedExtra[k] = redactEmails(v)
+	}
+	sink(ErrorEvent{
+		Name:    name,
+		Message: redactEmails(message),
+		Stack:   stack.String(),
+		Tags:    copyStringMap(tags),
+		Extra:   sanitizedExtra,
+	})
 }

@@ -195,12 +195,17 @@ func (c *Client) completeWithToolsOpenAI(
 			return result, nil
 		}
 
+		const maxToolCallsPerRound = 8
+		calls := msg.ToolCalls
+		if len(calls) > maxToolCallsPerRound {
+			calls = calls[:maxToolCallsPerRound]
+		}
 		messages = append(messages, openAIMessage{
 			Role:      "assistant",
 			Content:   msg.Content,
-			ToolCalls: msg.ToolCalls,
+			ToolCalls: calls,
 		})
-		for _, tc := range msg.ToolCalls {
+		for _, tc := range calls {
 			args := json.RawMessage(strings.TrimSpace(tc.Function.Arguments))
 			if len(args) == 0 || !json.Valid(args) {
 				args = json.RawMessage(`{}`)
@@ -338,6 +343,10 @@ func (c *Client) completeWithToolsAnthropic(
 			return result, nil
 		}
 
+		const maxToolCallsPerRound = 8
+		if len(toolUses) > maxToolCallsPerRound {
+			toolUses = toolUses[:maxToolCallsPerRound]
+		}
 		messages = append(messages, anthropicMessage{Role: "assistant", Content: out.Content})
 		toolResults := make([]anthropicBlock, 0, len(toolUses))
 		for _, tu := range toolUses {

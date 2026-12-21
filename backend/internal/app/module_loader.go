@@ -329,17 +329,33 @@ func (s *Service) probeModuleHealth(ctx context.Context, out []ModuleStatus) {
 		if !ok {
 			continue
 		}
+		s.healthMu.Lock()
+		if s.healthInFlight == nil {
+			s.healthInFlight = map[int]bool{}
+		}
+		if s.healthInFlight[i] {
+			s.healthMu.Unlock()
+			setHealth(&out[i], context.DeadlineExceeded)
+			continue
+		}
+		s.healthInFlight[i] = true
+		s.healthMu.Unlock()
 		pending[i] = true
-		go func() {
+		go func(idx int, checker HealthModule) {
+			defer func() {
+				s.healthMu.Lock()
+				delete(s.healthInFlight, idx)
+				s.healthMu.Unlock()
+			}()
 			defer func() {
 				if v := recover(); v != nil {
-					observability.CapturePanic(v, map[string]string{"module": hm.Name(), "op": "health_check"})
-					slog.Error("app: module health check panic", "module", hm.Name(), "panic", v)
-					results <- healthResult{index: i, err: fmt.Errorf("health check panicked")}
+					observability.CapturePanic(v, map[string]string{"module": checker.Name(), "op": "health_check"})
+					slog.Error("app: module health check panic", "module", checker.Name(), "panic", v)
+					results <- healthResult{index: idx, err: fmt.Errorf("health check panicked")}
 				}
 			}()
-			results <- healthResult{index: i, err: hm.CheckHealth(probeCtx)}
-		}()
+			results <- healthResult{index: idx, err: checker.CheckHealth(probeCtx)}
+		}(i, hm)
 	}
 	for len(pending) > 0 {
 		select {

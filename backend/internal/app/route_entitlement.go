@@ -131,6 +131,10 @@ func entitlementGuard(
 				CurrentPeriodEnd: p.CurrentPeriodEnd, IsAdmin: p.HasStaffEntitlements(),
 			}
 			code, message = entitlement.Require(r.Context(), ents, resolve, opts.Entitlement)
+			if code == http.StatusServiceUnavailable {
+				httputil.WriteErr(w, code, message)
+				return
+			}
 			if opts.PaidOperation != "" {
 				switch paid, _ := entitlement.RequirePaidPlan(r.Context(), ents, resolve); paid {
 				case http.StatusServiceUnavailable:

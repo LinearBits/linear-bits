@@ -179,8 +179,12 @@ func (r *room) ejectByPID(pid string) bool {
 	if matched != "" {
 		r.addBanLocked(matched)
 	} else {
-		// Guard against a join racing between REST admission and Hub.JoinWith.
+		// Guard against a join racing between REST admission and Hub.JoinWith
+		// under either the signed-in profile id or the guest-namespaced token.
 		r.addBanLocked(pid)
+		if !strings.HasPrefix(pid, GuestPIDPrefix) {
+			r.addBanLocked(GuestPID(pid))
+		}
 		r.mu.Unlock()
 		return false
 	}

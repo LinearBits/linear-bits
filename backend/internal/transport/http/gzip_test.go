@@ -86,3 +86,23 @@ func TestAcceptsGzipHonoursZeroQuality(t *testing.T) {
 		}
 	}
 }
+
+func TestGzipJSONDoesNotFlushBufferedBodyOnPanic(t *testing.T) {
+	inner := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"partial":`))
+		panic("boom")
+	})
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/api/things", nil)
+	request.Header.Set("Accept-Encoding", "gzip")
+	recoverPanic(gzipJSON(inner)).ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500 (body=%q)", recorder.Code, recorder.Body.String())
+	}
+	if strings.Contains(recorder.Body.String(), "partial") {
+		t.Fatalf("partial buffered body leaked on panic: %q", recorder.Body.String())
+	}
+}

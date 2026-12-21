@@ -146,7 +146,9 @@ func runDeliveryPass(
 		}
 		switch disposition {
 		case suppressDelivery:
-			ok, suppressErr := store.Suppress(ctx, *item)
+			suppressCtx, cancelSuppress := context.WithTimeout(context.WithoutCancel(ctx), workerSendTimeout)
+			ok, suppressErr := store.Suppress(suppressCtx, *item)
+			cancelSuppress()
 			if suppressErr != nil {
 				telemetry.Failure(
 					ctx, "notification.email.delivery", suppressErr,

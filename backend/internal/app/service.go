@@ -113,10 +113,14 @@ type Service struct {
 	referralRewards *admin.ReferralRewardWorker
 	dripUnsubscribe *reminders.DripUnsubscribeHandler
 
-	stopBackground context.CancelFunc
-	backgroundCtx  context.Context
-	workers        sync.WaitGroup
-	catalogWG      *sync.WaitGroup
+	stopBackground  context.CancelFunc
+	backgroundCtx   context.Context
+	callbacks       *callbackGroup
+	workers         sync.WaitGroup
+	catalogWG       *sync.WaitGroup
+	telemetryUnwind func()
+	healthMu        sync.Mutex
+	healthInFlight  map[int]bool
 	modules        []Module
 	moduleGates    map[string]func(context.Context) bool
 	routes         *httproute.Registry
@@ -164,8 +168,11 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	}()
 
 	db, err := database.Open(ctx, cfg.Database)
-	if err != nil || db == nil {
+	if err != nil {
 		return nil, err
+	}
+	if db == nil {
+		return nil, errors.New("app: database.Open returned nil db without error")
 	}
 	cleanup = append(cleanup, db.Close)
 
@@ -182,6 +189,8 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 
 	backgroundCtx, stopBackground := context.WithCancel(context.WithoutCancel(ctx))
 	cancelBG = stopBackground
+	callbacks := &callbackGroup{}
+	cleanup = append(cleanup, callbacks.CloseAndWait)
 
 	flagService := featureflags.NewService(db.Pool())
 	flagService.Start(backgroundCtx)
@@ -230,6 +239,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		learnBundle.techskillsHandler,
 		identity.billingHandler,
 		identity.profileHandler,
+		callbacks,
 	)
 	if err != nil {
 		return nil, err
@@ -323,7 +333,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	})
 	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
 	cleanup = append(cleanup, func() {
-		closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		closeCtx, cancel := context.WithTimeout(context.Background(), ERPCloseTimeout)
 		defer cancel()
 		_ = erpHandler.Close(closeCtx)
 	})
@@ -382,11 +392,14 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		referralRewards: engageBundle.referralRewardWorker,
 		dripUnsubscribe: engageBundle.dripUnsubscribeHandler,
 
-		stopBackground: stopBackground,
-		backgroundCtx:  backgroundCtx,
-		events:         events,
-		catalogWG:      identity.catalogWG,
-		extStorage:     extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
+		stopBackground:  stopBackground,
+		backgroundCtx:   backgroundCtx,
+		callbacks:       callbacks,
+		events:          events,
+		catalogWG:       identity.catalogWG,
+		extStorage:      extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
+		telemetryUnwind: engageBundle.unwind,
+		healthInFlight:  map[int]bool{},
 	}
 
 	builtModules, err := buildModules(ModuleDeps{
@@ -473,6 +486,9 @@ func (s *Service) Shutdown(ctx context.Context) {
 	if s.stopBackground != nil {
 		s.stopBackground()
 	}
+	if s.callbacks != nil {
+		s.callbacks.CloseAndWait()
+	}
 	// Drain queued domain events before closing the embedded ERP runtime and DB
 	// pools so subscribers complete against live dependencies.
 	s.events.Close(timeWithin(ctx, EventDrainTimeout))
@@ -495,7 +511,9 @@ func (s *Service) Shutdown(ctx context.Context) {
 	if s.auth != nil {
 		s.auth.Close()
 	}
-	if s.backendErrors != nil {
+	if s.telemetryUnwind != nil {
+		s.telemetryUnwind()
+	} else if s.backendErrors != nil {
 		observability.SetErrorSink(nil)
 		s.backendErrors.Close()
 	}

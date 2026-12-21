@@ -298,6 +298,20 @@ func TestAPIPreflightAllowsPrivateTrackerProfileHeader(t *testing.T) {
 	}
 }
 
+func TestAPICORSRejectsMultipleOriginHeaders(t *testing.T) {
+	handler := corsAPI([]string{"https://a.example"}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		t.Fatal("request with multiple Origin headers reached handler")
+	}), 120, 30)
+	req := httptest.NewRequest(http.MethodPost, "/api/profile", strings.NewReader(`{}`))
+	req.Header.Add("Origin", "https://a.example")
+	req.Header.Add("Origin", "https://evil.example")
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	if res.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403", res.Code)
+	}
+}
+
 func TestAPIPreflightAllowsIdempotencyKey(t *testing.T) {
 	request := httptest.NewRequest(http.MethodOptions, "/api/jobs/jobs/job-1/apply", nil)
 	request.Header.Set("Origin", "https://a.example")

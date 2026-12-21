@@ -163,7 +163,10 @@ func (h platformMCP) connectorSearchAndFetchTools(ctx context.Context, p *jobcon
 					if err != nil || item == nil || !item.Published || item.Archived {
 						return nil, err
 					}
-					if h.contentGate != nil && (!mcpSignedInProfile(idProfile) || h.contentGate.ItemLockedForProfile(ctx, idProfile, item)) {
+					if item.Kind == "article" && !on(featureflags.Articles) {
+						return nil, nil
+					}
+					if !mcpSignedInProfile(idProfile) || (h.contentGate != nil && h.contentGate.ItemLockedForProfile(ctx, idProfile, item)) {
 						return nil, mcp.UserError("This lesson requires an active plan upgrade.")
 					}
 					bodyText := strings.TrimSpace(string(content.PublicLessonBody(item)))
@@ -204,7 +207,7 @@ func (h platformMCP) connectorSearchAndFetchTools(ctx context.Context, p *jobcon
 					if err != nil || prob == nil || prob.Archived {
 						return nil, err
 					}
-					if h.contentGate != nil && (!mcpSignedInProfile(idProfile) || h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
+					if !mcpSignedInProfile(idProfile) || (h.contentGate != nil && h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
 						return nil, mcp.UserError("This problem requires an active plan upgrade.")
 					}
 					var textParts []string

@@ -61,7 +61,6 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		billing.PrivacyPlan(),
 		clienterror.PrivacyPlan(),
 		feedback.PrivacyPlan(),
-		mcp.PrivacyPlan(),
 		identity,
 	}
 	registry := privacy.NewRegistry()

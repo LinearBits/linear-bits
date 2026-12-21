@@ -122,6 +122,10 @@ func (h *Handler) handleHostContext(w http.ResponseWriter, r *http.Request) {
 	if host == "" {
 		host = r.Host
 	}
+	if len(host) > 255 {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid host")
+		return
+	}
 	info, err := h.runtime.ResolveWorkspaceHost(r.Context(), host)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to resolve workspace host")

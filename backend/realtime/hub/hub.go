@@ -6,7 +6,6 @@
 package hub
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"sync"
 	"sync/atomic"
@@ -24,6 +23,8 @@ type Hub struct {
 	// roomsBy counts the live rooms each quota key (a creator's address or
 	// account) opened; see JoinOptions.ClientIP. Guarded by mu.
 	roomsBy map[string]int
+	closed  bool
+	serveWG sync.WaitGroup
 	// Codes /new minted for signed-in callers; see issued.go. Own mutex.
 	issued issuedCodes
 	// retained is the state bytes every room retains; see room.setState.
@@ -181,6 +182,9 @@ func (h *Hub) roomFor(code string, pid string, opts JoinOptions) (*room, string)
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if h.closed {
+		return nil, "server-closing"
+	}
 
 	r := h.rooms[code]
 	if r == nil {
@@ -418,24 +422,55 @@ func (h *Hub) SeatZeroOccupied(code string) (pid string, occupied, live bool) {
 	return r.pids[0], r.players[0] != nil, true
 }
 
-// Close disconnects every active peer across all rooms during graceful server
-// shutdown so clients receive a clean close rather than a hard socket drop.
-func (h *Hub) Close() {
+// isHost reports whether c currently occupies seat 0 in room code.
+func (h *Hub) isHost(code string, c Sender) bool {
+	r := h.getRoom(code)
+	if r == nil {
+		return false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return !r.dead && r.isHostLocked(c)
+}
+
+func (h *Hub) trackServe() bool {
 	h.mu.RLock()
+	defer h.mu.RUnlock()
+	if h.closed {
+		return false
+	}
+	h.serveWG.Add(1)
+	return true
+}
+
+func (h *Hub) doneServe() { h.serveWG.Done() }
+
+// Close disconnects every active peer across all rooms during graceful server
+// shutdown so clients receive a clean close rather than a hard socket drop,
+// stops accepting new rooms/serves, and waits for active Serve callbacks to exit.
+func (h *Hub) Close() {
+	h.mu.Lock()
+	h.closed = true
 	rooms := make([]*room, 0, len(h.rooms))
 	for _, r := range h.rooms {
 		rooms = append(rooms, r)
 	}
-	h.mu.RUnlock()
+	clear(h.rooms)
+	clear(h.roomsBy)
+	h.mu.Unlock()
 	for _, r := range rooms {
 		r.mu.Lock()
 		targets := r.everyone()
 		r.dead = true
+		r.retained.Add(-int64(len(r.state)))
+		r.state = nil
+		r.sessionEnvelope = nil
 		r.mu.Unlock()
 		for _, s := range targets {
 			s.Close()
 		}
 	}
+	h.serveWG.Wait()
 }
 
 // HostPID reports the stable pid that holds the host seat of a live room, and
@@ -484,84 +519,4 @@ func (h *Hub) RoomAccess(code, pid string) (host string, spectator bool, state j
 		state = append(json.RawMessage(nil), r.sessionEnvelope...)
 	}
 	return host, spectator, state, true
-}
-
-// GuestPIDPrefix namespaces the reconnect tokens that clients mint for
-// themselves. A signed-in player is seated under their raw profile id, and
-// profile ids are public (the leaderboards return them), so a token a client
-// chose must never be able to equal one. The transport only ever emits the
-// prefix for a caller with no session and strips every ':' from the token it
-// is given, so a caller cannot forge a profile-bound value or another guest's.
-const GuestPIDPrefix = "guest:"
-
-// GuestPID namespaces a client-minted reconnect token. The empty token, which
-// asks for no reconnect, stays empty so pid-less guests never share a seat.
-func GuestPID(token string) string {
-	if token == "" {
-		return ""
-	}
-	return GuestPIDPrefix + token
-}
-
-// FreshCode returns a room code not currently in use. Codes avoid
-// easily-confused characters so they read cleanly on a phone screen.
-func (h *Hub) FreshCode() string {
-	for i := 0; i < 64; i++ {
-		code := randomCode(freshCodeLength)
-		if h.getRoom(code) == nil {
-			return code
-		}
-	}
-	return randomCode(freshCodeLength)
-}
-
-const (
-	codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no I,O,0,1
-	// MaxRoomCodeLength is exported so callers and tests assert the minted
-	// length against one definition instead of a literal.
-	MaxRoomCodeLength = 12
-	maxRoomCodeLength = MaxRoomCodeLength
-	// freshCodeLength is how long a minted code is. It used to be 4 — 20 bits,
-	// enumerable outright — and the uniqueness check above only looks at rooms
-	// that are live right now, so a code was recycled as soon as its room
-	// emptied. The room's Yjs document is keyed by the code and outlives the
-	// room, so a recycled or guessed code opened a stranger's saved canvas. 12
-	// characters is 60 bits, matching the personal room codes the pad API mints,
-	// and is the most NormalizeRoomCode will keep.
-	freshCodeLength = maxRoomCodeLength
-)
-
-// NormalizeRoomCode matches the client: uppercase, strip characters outside
-// codeAlphabet (so "AB-CD" and "ABCD" map to the same room), and cap length.
-func NormalizeRoomCode(input string) string {
-	out := make([]byte, 0, maxRoomCodeLength)
-	for i := 0; i < len(input); i++ {
-		c := input[i]
-		if c >= 'a' && c <= 'z' {
-			c -= 'a' - 'A'
-		}
-		for j := 0; j < len(codeAlphabet); j++ {
-			if codeAlphabet[j] == c {
-				out = append(out, c)
-				break
-			}
-		}
-		if len(out) >= maxRoomCodeLength {
-			break
-		}
-	}
-	return string(out)
-}
-
-func randomCode(n int) string {
-	b := make([]byte, n)
-	if _, err := rand.Read(b); err != nil {
-		// crypto/rand should never fail; fall back to characters in codeAlphabet.
-		return "ABCDEFGHJKLM"[:min(n, 12)]
-	}
-	out := make([]byte, n)
-	for i, x := range b {
-		out[i] = codeAlphabet[int(x)%len(codeAlphabet)]
-	}
-	return string(out)
 }

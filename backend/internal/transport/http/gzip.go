@@ -61,8 +61,10 @@ func gzipJSON(next http.Handler) http.Handler {
 			return
 		}
 		encoder := &gzipResponseWriter{ResponseWriter: w}
-		defer encoder.close()
+		completed := false
+		defer func() { encoder.close(completed) }()
 		next.ServeHTTP(encoder, r)
+		completed = true
 	})
 }
 
@@ -164,7 +166,19 @@ func (w *gzipResponseWriter) Flush() {
 
 func (w *gzipResponseWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
-func (w *gzipResponseWriter) close() {
+func (w *gzipResponseWriter) close(completed bool) {
+	if !completed {
+		// Handler panicked before returning: discard any buffered small body so
+		// recoverPanic can abort or emit 500 instead of committing a truncated 200.
+		w.deciding = false
+		w.pending = nil
+		if w.gz != nil {
+			w.gz.Reset(io.Discard)
+			gzipWriterPool.Put(w.gz)
+			w.gz = nil
+		}
+		return
+	}
 	if w.deciding {
 		// The whole body stayed under gzipMinBytes: send it as it is.
 		w.deciding = false

@@ -239,6 +239,14 @@ func (c *Client) drainOutbound(timeout time.Duration) {
 // pid is a stable per-player id used to reclaim a slot across reconnects; opts
 // carries the requested capacity and whether to join as a spectator.
 func Serve(h *Hub, conn *ws.Conn, code, name, pid string, opts JoinOptions) {
+	if !h.trackServe() {
+		c := newClient(conn, name)
+		c.Send(msgError("server-closing"))
+		c.drainOutbound(100 * time.Millisecond)
+		c.close()
+		return
+	}
+	defer h.doneServe()
 	c := newClient(conn, name)
 	writeDone := make(chan struct{})
 	go func() {
@@ -288,6 +296,12 @@ func (c *Client) readPump(h *Hub, code string) {
 			if !c.stateLimiter.Allow() {
 				continue // throttle a fast-sending peer rather than processing every frame
 			}
+			// Reject oversized non-host state frames before decoding JSON so
+			// guests/spectators cannot amplify CPU via 1 MiB state payloads.
+			if len(data) > maxRelayFrameSize && !h.isHost(code, c) {
+				c.notify(errFrameTooLarge)
+				continue
+			}
 		} else {
 			if !c.frames.Allow() {
 				continue // a flood: not even decoded
@@ -334,6 +348,9 @@ func (c *Client) readPump(h *Hub, code string) {
 				c.notify(errThrottled)
 			}
 		case typeState:
+			if !h.isHost(code, c) {
+				continue
+			}
 			h.setState(code, c, in.D, true)
 		case typeSeat:
 			var s struct {
@@ -363,14 +380,6 @@ func (c *Client) readPump(h *Hub, code string) {
 			// Optional application-level heartbeat; keepalive already handled.
 		}
 	}
-}
-
-// admitRelay charges a relay payload to the sender's budgets: its bytes, then
-// presence or edit by what the payload is. A dropped edit is answered with
-// "throttled"; dropped presence is not, as the next frame supersedes it.
-func (c *Client) admitRelay(d json.RawMessage) bool {
-	_, ok := c.admitRelayTags(d)
-	return ok
 }
 
 func (c *Client) admitRelayTags(d json.RawMessage) (relayTags, bool) {

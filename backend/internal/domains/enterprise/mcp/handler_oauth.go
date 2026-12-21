@@ -179,7 +179,7 @@ func extractClientCredentials(r *http.Request) (clientID, clientSecret string, c
 		if err1 != nil || err2 != nil {
 			basicID, basicSecret = parts[0], parts[1]
 		}
-		if formID != "" && formID != basicID {
+		if (formID != "" && formID != basicID) || (formSecret != "" && formSecret != basicSecret) {
 			return "", "", true
 		}
 		return basicID, basicSecret, false

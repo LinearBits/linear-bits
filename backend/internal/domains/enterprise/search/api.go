@@ -192,7 +192,7 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := strings.TrimSpace(raw)
-	if len(q) < minQueryLen {
+	if utf8.RuneCountInString(q) < minQueryLen {
 		httputil.WriteJSON(w, http.StatusOK, map[string]any{
 			"hits":   []Hit{},
 			"groups": map[string][]Hit{},

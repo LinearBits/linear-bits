@@ -216,7 +216,16 @@ func corsAPIWithConfig(allowed []string, next http.Handler, apiLimitRate, tokenL
 		{method: http.MethodPost, path: "/api/auth/login", primary: credentialLimit},
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
+		origins := r.Header.Values("Origin")
+		if len(origins) > 1 {
+			w.Header().Add("Vary", "Origin")
+			httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
+			return
+		}
+		origin := ""
+		if len(origins) == 1 {
+			origin = origins[0]
+		}
 		mcp := r.URL.Path == "/api/mcp"
 		mcpDiscovery := isMCPDiscoveryPath(r.URL.Path)
 		mcpOAuthPublic := isMCPOAuthPublicPath(r.URL.Path)

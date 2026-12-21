@@ -213,6 +213,10 @@ func newCodeHandler(h *hub.Hub, api *app.Service) http.HandlerFunc {
 	})
 }
 
+type newRoomCodeResponse struct {
+	Code string `json:"code"`
+}
+
 func issuingCodeHandler(
 	h *hub.Hub,
 	withSession func(http.Handler) http.Handler,
@@ -221,7 +225,7 @@ func issuingCodeHandler(
 	mint := withSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// A reserved code is per caller; no shared cache may replay it.
 		w.Header().Set("Cache-Control", "no-store")
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"code": h.FreshCodeFor(issuer(r))})
+		httputil.WriteJSON(w, http.StatusOK, newRoomCodeResponse{Code: h.FreshCodeFor(issuer(r))})
 	}))
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
