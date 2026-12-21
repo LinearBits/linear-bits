@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -26,10 +26,13 @@ type ProgressSummaryWorker struct {
 	quietKey string
 }
 
-const progressSummaryPassLockKey = "notificationemail:progress-summary-pass"
+const (
+	progressSummaryPassLockKey = "notificationemail:progress-summary-pass"
+	maxProgressCacheEntries    = 50_000
+)
 
 func NewProgressSummaryWorker(pool *pgxpool.Pool, baseURL string) *ProgressSummaryWorker {
-	endpoint, err := url.Parse(strings.TrimSpace(os.Getenv("API_PUBLIC_URL")))
+	endpoint, err := url.Parse(config.LoadOrigins().APIPublicURL)
 	if pool == nil || err != nil || endpoint.Scheme != "https" || endpoint.Host == "" {
 		return nil
 	}
@@ -226,7 +229,9 @@ func (w *ProgressSummaryWorker) enqueueBucket(ctx context.Context, db notificati
 	unqueuedIDs := make([]string, 0, len(pending))
 	for _, r := range pending {
 		if alreadyQueued[r.ID] {
-			w.queued[r.ID] = true
+			if len(w.queued) < maxProgressCacheEntries {
+				w.queued[r.ID] = true
+			}
 			continue
 		}
 		unqueued = append(unqueued, r)
@@ -253,7 +258,9 @@ func (w *ProgressSummaryWorker) enqueueBucket(ctx context.Context, db notificati
 		stats := activityByID[r.ID]
 		solves := solvesByID[r.ID]
 		if stats.runs+stats.recalls+stats.rooms+solves == 0 {
-			w.quiet[r.ID] = true
+			if len(w.quiet) < maxProgressCacheEntries {
+				w.quiet[r.ID] = true
+			}
 			continue
 		}
 		active = append(active, r)

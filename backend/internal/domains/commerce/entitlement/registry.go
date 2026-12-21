@@ -14,7 +14,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
-	"github.com/LinearBits/linear-bits/shared/safe"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -69,10 +68,15 @@ type Registry struct {
 	loads        singleflight.Group
 	refreshMu    sync.Mutex
 	refreshing   bool
+	refreshWG    sync.WaitGroup
 	// generation counts Invalidate calls (guarded by mu). A load that began
 	// before an invalidation must neither repopulate the cache nor be joined
 	// by a caller that observed the invalidation.
 	generation uint64
+}
+
+func (r *Registry) hasSource() bool {
+	return r != nil && (r.db != nil || r.loader != nil)
 }
 
 func (r *Registry) readSnapshot(ctx context.Context) (*catalogSnapshot, error) {
@@ -209,25 +213,6 @@ func (r *Registry) Invalidate() {
 	if r.onInvalidate != nil {
 		r.onInvalidate()
 	}
-}
-
-func (r *Registry) StartRefresh(ctx context.Context) {
-	if r == nil || (r.db == nil && r.loader == nil) {
-		return
-	}
-	if _, err := r.Load(ctx); err != nil {
-		slog.Warn("entitlement: load catalog failed", "error", err)
-	}
-	safe.Go(ctx, "entitlement.registry.refresh", func(ctx context.Context) {
-		for {
-			if err := safe.SleepContext(ctx, jitteredRefreshDelay(r.ttl)); err != nil {
-				return
-			}
-			if _, err := r.Load(ctx); err != nil {
-				slog.Warn("entitlement: refresh catalog failed", "error", err)
-			}
-		}
-	})
 }
 
 var errCatalogGenerationChanged = errors.New("catalog changed during refresh")

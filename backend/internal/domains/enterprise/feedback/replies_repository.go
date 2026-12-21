@@ -99,7 +99,7 @@ set reply_count = reply_count + 1,
       else duplicate_of
     end,
     updated_at = now()
-where id = $1`
+where id = $1 and ticket_origin = 'product_feedback'`
 
 // replayReply returns the reply an earlier request stored under the same key.
 // The same key with a different message, or from a different author, is a
@@ -199,7 +199,7 @@ func (r *Repository) ReopenForReporterReply(ctx context.Context, feedbackID stri
 	_, err = r.db.Pool().Exec(ctx, `
 update crm_ops.tickets
 set status = 'in_progress', resolved_at = null, resolved_by_profile_id = null, duplicate_of = null, updated_at = now()
-where id = $1 and status in ('resolved', 'declined', 'duplicate')`, database.PgUUIDString(fid))
+where id = $1 and ticket_origin = 'product_feedback' and status in ('resolved', 'declined', 'duplicate')`, database.PgUUIDString(fid))
 	return err
 }
 

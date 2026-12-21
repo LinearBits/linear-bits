@@ -167,7 +167,7 @@ returning session_epoch - 1, session_epoch`, id).Scan(&beforeEpoch, &afterEpoch)
 	// A connected app's bearer token is not a session and never read the
 	// epoch, so an MCP client authorised from a hijacked session kept acting
 	// for the account for the refresh token's 30 days after "Force logout".
-	appsRevoked, err := revokeConnectedAppGrantsOnTx(r.Context(), tx, id)
+	appsRevoked, err := h.revokeConnectedAppGrantsOnTx(r.Context(), tx, id)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "force logout failed")
 		return

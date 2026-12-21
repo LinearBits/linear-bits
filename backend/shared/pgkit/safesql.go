@@ -47,15 +47,18 @@ func QualifiedIdent(schema, table string) (SafeFragment, error) {
 
 // QuoteTableRef validates and quotes either `table` or `schema.table`.
 func QuoteTableRef(ref string) (SafeFragment, error) {
-	parts := strings.Split(strings.TrimSpace(ref), ".")
-	switch len(parts) {
-	case 1:
-		return Ident(parts[0])
-	case 2:
-		return QualifiedIdent(parts[0], parts[1])
-	default:
-		return SafeFragment{}, fmt.Errorf("pgkit: invalid table reference %q", ref)
+	if parts := strings.Split(strings.TrimSpace(ref), "."); len(parts) > 0 {
+		for i := range parts {
+			parts[i] = strings.TrimSpace(parts[i])
+		}
+		switch len(parts) {
+		case 1:
+			return Ident(parts[0])
+		case 2:
+			return QualifiedIdent(parts[0], parts[1])
+		}
 	}
+	return SafeFragment{}, fmt.Errorf("pgkit: invalid table reference %q", ref)
 }
 
 // JoinFragments concatenates SafeFragment pieces using separator.

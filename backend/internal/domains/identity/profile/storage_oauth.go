@@ -15,10 +15,11 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 var oneDriveTenantPattern = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
@@ -41,57 +42,58 @@ func storageOAuthConfigAvailable(provider string) bool {
 
 func storageOAuthConfig(provider string) (storageOAuthProviderConfig, bool) {
 	provider = strings.ToLower(strings.TrimSpace(provider))
-	if value := strings.ToLower(strings.TrimSpace(os.Getenv("COOKIE_CROSS_SITE"))); value == "1" || value == "true" {
+	sc := config.LoadStorageOAuth()
+	if sc.CookieCrossSite {
 		return storageOAuthProviderConfig{}, false
 	}
-	apiBase, validAPIBase := trustedStorageOrigin(os.Getenv("API_PUBLIC_URL"))
-	_, validAppURL := trustedStorageOrigin(os.Getenv("APP_URL"))
+	apiBase, validAPIBase := trustedStorageOrigin(sc.APIURL)
+	_, validAppURL := trustedStorageOrigin(sc.AppURL)
 	if !validAPIBase || !validAppURL {
 		return storageOAuthProviderConfig{}, false
 	}
-	config := storageOAuthProviderConfig{Provider: provider}
+	cfg := storageOAuthProviderConfig{Provider: provider}
 	switch provider {
 	case "google_drive":
-		config.ClientID = strings.TrimSpace(os.Getenv("GOOGLE_DRIVE_CLIENT_ID"))
-		config.ClientSecret = strings.TrimSpace(os.Getenv("GOOGLE_DRIVE_CLIENT_SECRET"))
-		config.AuthorizeURL = "https://accounts.google.com/o/oauth2/v2/auth"
-		config.TokenURL = "https://oauth2.googleapis.com/token"
-		config.Scopes = []string{"https://www.googleapis.com/auth/drive.file"}
-		config.ExtraAuth = map[string]string{"access_type": "offline", "prompt": "consent"}
+		cfg.ClientID = sc.GoogleDriveClientID
+		cfg.ClientSecret = sc.GoogleDriveClientSecret
+		cfg.AuthorizeURL = "https://accounts.google.com/o/oauth2/v2/auth"
+		cfg.TokenURL = "https://oauth2.googleapis.com/token"
+		cfg.Scopes = []string{"https://www.googleapis.com/auth/drive.file"}
+		cfg.ExtraAuth = map[string]string{"access_type": "offline", "prompt": "consent"}
 	case "onedrive":
-		if !strings.EqualFold(strings.TrimSpace(os.Getenv("ONEDRIVE_ENABLE_PREVIEW_APP_FOLDER")), "true") {
+		if !sc.OneDrivePreviewAppFolder {
 			return storageOAuthProviderConfig{}, false
 		}
-		tenant := strings.TrimSpace(os.Getenv("ONEDRIVE_TENANT"))
+		tenant := sc.OneDriveTenant
 		if tenant == "" {
 			tenant = "common"
 		}
 		if !oneDriveTenantPattern.MatchString(tenant) {
 			return storageOAuthProviderConfig{}, false
 		}
-		config.ClientID = strings.TrimSpace(os.Getenv("ONEDRIVE_CLIENT_ID"))
-		config.ClientSecret = strings.TrimSpace(os.Getenv("ONEDRIVE_CLIENT_SECRET"))
-		config.AuthorizeURL = "https://login.microsoftonline.com/" + tenant + "/oauth2/v2.0/authorize"
-		config.TokenURL = "https://login.microsoftonline.com/" + tenant + "/oauth2/v2.0/token"
-		config.Scopes = []string{"offline_access", "Files.ReadWrite.AppFolder"}
+		cfg.ClientID = sc.OneDriveClientID
+		cfg.ClientSecret = sc.OneDriveClientSecret
+		cfg.AuthorizeURL = "https://login.microsoftonline.com/" + tenant + "/oauth2/v2.0/authorize"
+		cfg.TokenURL = "https://login.microsoftonline.com/" + tenant + "/oauth2/v2.0/token"
+		cfg.Scopes = []string{"offline_access", "Files.ReadWrite.AppFolder"}
 	case "dropbox":
-		if !strings.EqualFold(strings.TrimSpace(os.Getenv("DROPBOX_APP_FOLDER_ONLY")), "true") {
+		if !sc.DropboxAppFolderOnly {
 			return storageOAuthProviderConfig{}, false
 		}
-		config.ClientID = strings.TrimSpace(os.Getenv("DROPBOX_CLIENT_ID"))
-		config.ClientSecret = strings.TrimSpace(os.Getenv("DROPBOX_CLIENT_SECRET"))
-		config.AuthorizeURL = "https://www.dropbox.com/oauth2/authorize"
-		config.TokenURL = "https://api.dropboxapi.com/oauth2/token"
-		config.Scopes = []string{"files.content.write"}
-		config.ExtraAuth = map[string]string{"token_access_type": "offline"}
+		cfg.ClientID = sc.DropboxClientID
+		cfg.ClientSecret = sc.DropboxClientSecret
+		cfg.AuthorizeURL = "https://www.dropbox.com/oauth2/authorize"
+		cfg.TokenURL = "https://api.dropboxapi.com/oauth2/token"
+		cfg.Scopes = []string{"files.content.write"}
+		cfg.ExtraAuth = map[string]string{"token_access_type": "offline"}
 	default:
 		return storageOAuthProviderConfig{}, false
 	}
-	if config.ClientID == "" || config.ClientSecret == "" {
+	if cfg.ClientID == "" || cfg.ClientSecret == "" {
 		return storageOAuthProviderConfig{}, false
 	}
-	config.RedirectURL = apiBase + "/api/integrations/storage/" + url.PathEscape(provider) + "/oauth/callback"
-	return config, true
+	cfg.RedirectURL = apiBase + "/api/integrations/storage/" + url.PathEscape(provider) + "/oauth/callback"
+	return cfg, true
 }
 
 func trustedStorageOrigin(raw string) (string, bool) {

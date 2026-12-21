@@ -18,7 +18,10 @@ func (h *Handler) loadArticlesFromDB(ctx context.Context) ([]*StudioArticleRecor
 		       active_version_number, tags_json, article_json, coalesce(review_notes, ''),
 		       published_at, created_at, updated_at
 		FROM crm_ops.documents
-		WHERE doc_kind = 'studio_article' AND deleted_at IS NULL
+		WHERE tenant_id = kernel.system_tenant_id()
+		  AND doc_kind = 'studio_article'
+		  AND not coalesce(archived, false)
+		  AND deleted_at IS NULL
 		ORDER BY featured DESC, updated_at DESC, slug ASC
 	`)
 	if err != nil {
@@ -98,7 +101,11 @@ func loadArticleBySlug(ctx context.Context, pool studioQuerier, slug string) (*S
 		       active_version_number, tags_json, article_json, coalesce(review_notes, ''),
 		       published_at, created_at, updated_at
 		FROM crm_ops.documents
-		WHERE doc_kind = 'studio_article' AND slug = $1 AND deleted_at IS NULL
+		WHERE tenant_id = kernel.system_tenant_id()
+		  AND doc_kind = 'studio_article'
+		  AND slug = $1
+		  AND not coalesce(archived, false)
+		  AND deleted_at IS NULL
 	`, slug).Scan(
 		&rec.Slug, &rec.Title, &rec.Subtitle, &rec.Status, &rec.Category, &rec.Difficulty, &rec.Pattern,
 		&rec.ReadMinutes, &rec.Featured, &rec.IsBookmarked, &rec.Summary, &rec.Invariant,
@@ -196,6 +203,7 @@ func writeArticleRecord(ctx context.Context, tx studioQuerier, rec *StudioArticl
 			review_notes = EXCLUDED.review_notes,
 			published_at = EXCLUDED.published_at,
 			updated_at = EXCLUDED.updated_at
+		WHERE crm_ops.documents.doc_kind = 'studio_article'
 		RETURNING id
 	`,
 		rec.Slug, rec.Title, rec.Subtitle, rec.Status, rec.Category, rec.Difficulty, rec.Pattern,
@@ -277,7 +285,10 @@ const publicArticlesSelectSQL = `
 		       CASE WHEN coalesce(status, 'published') = 'published' THEN article_json ELSE '{}'::jsonb END,
 		       updated_at
 		FROM crm_ops.documents
-		WHERE doc_kind = 'studio_article' AND deleted_at IS NULL
+		WHERE tenant_id = kernel.system_tenant_id()
+		  AND doc_kind = 'studio_article'
+		  AND not coalesce(archived, false)
+		  AND deleted_at IS NULL
 		ORDER BY featured DESC, updated_at DESC, slug ASC
 	`
 
@@ -325,7 +336,10 @@ func (h *Handler) loadExistingArticleSlugsFromDB(ctx context.Context) (map[strin
 	rows, err := h.db.Pool().Query(ctx, `
 		SELECT slug
 		FROM crm_ops.documents
-		WHERE doc_kind = 'studio_article' AND slug IS NOT NULL AND deleted_at IS NULL
+		WHERE tenant_id = kernel.system_tenant_id()
+		  AND doc_kind = 'studio_article'
+		  AND slug IS NOT NULL
+		  AND deleted_at IS NULL
 	`)
 	out := make(map[string]bool)
 	err = collectStudioRows(rows, err, func(rows pgx.Rows) error {

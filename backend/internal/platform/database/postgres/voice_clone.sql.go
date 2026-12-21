@@ -342,6 +342,8 @@ from public.voice_jobs jobs
 join public.voice_profiles profiles on profiles.id = jobs.profile_id
 where jobs.status = 'failed'
   and jobs.cleanup_pending
+order by jobs.created_at asc
+limit 200
 `
 
 type ListFailedVoiceJobsPendingCleanupRow struct {

@@ -126,11 +126,17 @@ func runDeliveryPass(
 				"stage", "preference_recheck",
 				"outboxId", item.ID,
 			)
-			// Defer with a longer backoff so a persistent Reevaluate error does
-			// not loop every minute and starve other recipients in the outbox.
-			if _, deferErr := store.Defer(ctx, *item, now().UTC().Add(retryDelay(4))); deferErr != nil {
+			// Reschedule with a detached context so persistent Reevaluate
+			// errors back off and eventually dead-letter instead of looping
+			// forever under Defer.
+			retryCtx, cancelRetry := context.WithTimeout(context.WithoutCancel(ctx), workerSendTimeout)
+			_, _, retryErr := store.Reschedule(
+				retryCtx, *item, now().UTC().Add(retryDelay(max(item.Attempts, 4))), truncateError(err.Error()),
+			)
+			cancelRetry()
+			if retryErr != nil {
 				telemetry.Failure(
-					ctx, "notification.email.delivery", deferErr,
+					ctx, "notification.email.delivery", retryErr,
 					"stage", "preference_recheck_release",
 					"outboxId", item.ID,
 				)
@@ -161,7 +167,9 @@ func runDeliveryPass(
 			)
 			continue
 		case deferDelivery:
-			ok, deferErr := store.Defer(ctx, *item, deferredUntil)
+			deferCtx, cancelDefer := context.WithTimeout(context.WithoutCancel(ctx), workerSendTimeout)
+			ok, deferErr := store.Defer(deferCtx, *item, deferredUntil)
+			cancelDefer()
 			if deferErr != nil {
 				telemetry.Failure(
 					ctx, "notification.email.delivery", deferErr,
@@ -261,7 +269,10 @@ func runDeliveryPass(
 			// for tomorrow without spending an attempt, and end the pass: every
 			// row behind this one would hit the same cap.
 			resume := now().UTC().Truncate(24 * time.Hour).Add(24 * time.Hour)
-			if _, deferErr := store.Defer(ctx, *item, resume); deferErr != nil {
+			deferCtx, cancelDefer := context.WithTimeout(context.WithoutCancel(ctx), workerSendTimeout)
+			_, deferErr := store.Defer(deferCtx, *item, resume)
+			cancelDefer()
+			if deferErr != nil {
 				telemetry.Failure(
 					ctx, "notification.email.delivery", deferErr,
 					"stage", "daily_cap_defer",
@@ -279,9 +290,11 @@ func runDeliveryPass(
 		}
 
 		nextAttempt := now().UTC().Add(retryDelay(item.Attempts))
+		retryCtx, cancelRetry := context.WithTimeout(context.WithoutCancel(ctx), workerSendTimeout)
 		ok, deadLettered, retryErr := store.Reschedule(
-			ctx, *item, nextAttempt, truncateError(err.Error()),
+			retryCtx, *item, nextAttempt, truncateError(err.Error()),
 		)
+		cancelRetry()
 		if retryErr != nil {
 			telemetry.Failure(
 				ctx, "notification.email.delivery", retryErr,

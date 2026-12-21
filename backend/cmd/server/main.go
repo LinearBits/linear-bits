@@ -154,10 +154,12 @@ func run() error {
 		})
 	}
 
-	handler := httptransport.HandlerWithMiddleware(hub.NewWithMaxRooms(cfg.MaxRooms), api, cfg, outerWrap)
+	wsHub := hub.NewWithMaxRooms(cfg.MaxRooms)
+	handler := httptransport.HandlerWithMiddleware(wsHub, api, cfg, outerWrap)
 	srv := newHTTPServer(*addr, handler)
 
 	err = serve(rootCtx, stopCtx, srv, srv.ListenAndServe)
+	wsHub.Close()
 	if relay != nil {
 		// Sequence child shutdown AFTER the HTTP server drains in-flight
 		// HTTP/collab requests instead of terminating Hocuspocus at t=0.

@@ -242,7 +242,7 @@ func (h *Handler) handlePlaygroundCall(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handlePlaygroundReadResource(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	p, ok := h.requireSignedIn(w, r)
-	if !ok {
+	if !ok || h.refuseWhileImpersonating(w, r) {
 		return
 	}
 	var body struct {
@@ -323,7 +323,7 @@ func (h *Handler) handlePlaygroundReadResource(w http.ResponseWriter, r *http.Re
 func (h *Handler) handlePlaygroundGetPrompt(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	p, ok := h.requireSignedIn(w, r)
-	if !ok {
+	if !ok || h.refuseWhileImpersonating(w, r) {
 		return
 	}
 	var body struct {

@@ -28,9 +28,13 @@ type publicPreviewCache struct {
 // load returns previews shared between requests; callers must not mutate them.
 func (c *publicPreviewCache) load(
 	ctx context.Context,
+	token func() uint64,
 	build func(context.Context) ([]PublicProblemPreview, error),
 ) ([]PublicProblemPreview, error) {
-	generation := catalogCacheToken()
+	generation := uint64(0)
+	if token != nil {
+		generation = token()
+	}
 	c.mu.RLock()
 	if c.previews != nil && c.generation == generation && time.Since(c.at) < publicPreviewCacheTTL {
 		previews := c.previews
@@ -53,7 +57,11 @@ func (c *publicPreviewCache) load(
 		}
 		c.mu.Lock()
 		// Only publish if no catalog write landed while build ran.
-		if catalogCacheToken() == generation {
+		curGen := uint64(0)
+		if token != nil {
+			curGen = token()
+		}
+		if curGen == generation {
 			c.previews, c.generation, c.at = previews, generation, time.Now()
 		}
 		c.mu.Unlock()

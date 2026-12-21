@@ -60,3 +60,19 @@ func TestBulkDeleteCountsEveryRow(t *testing.T) {
 		t.Errorf("deleted = %d, want 3", deleted)
 	}
 }
+
+func TestBulkDeleteBatchUsesAnyAndRowScope(t *testing.T) {
+	def := adminResourceByName["site_config"]
+	exec := &recordingRowExec{}
+
+	if _, err := def.deleteRowsBatch(context.Background(), exec, []string{"siteLayout", "flags"}); err != nil {
+		t.Fatalf("deleteRowsBatch: %v", err)
+	}
+	if len(exec.sql) != 1 {
+		t.Fatalf("expected 1 batched query, got %d: %v", len(exec.sql), exec.sql)
+	}
+	q := exec.sql[0]
+	if !strings.Contains(q, "= any(") || !strings.Contains(q, def.rowScope()) {
+		t.Fatalf("batched delete must use = any(...) and row scope %q, got %q", def.rowScope(), q)
+	}
+}

@@ -160,9 +160,10 @@ func (d resourceDef) buildWhere(r *http.Request, args *[]any) string {
 		// col_isnull=true|false.
 		if col, ok := strings.CutSuffix(key, "_isnull"); ok {
 			if f, exists := d.field(col); exists && !f.Sensitive {
-				if vals[0] == "false" {
+				switch vals[0] {
+				case "false":
 					clauses = append(clauses, quoteIdent(col)+" is not null")
-				} else {
+				case "true":
 					clauses = append(clauses, quoteIdent(col)+" is null")
 				}
 			}
@@ -183,6 +184,9 @@ func (d resourceDef) buildWhere(r *http.Request, args *[]any) string {
 				// "contains" is literal: % and _ in the value match themselves.
 				*args = append(*args, likeContains(vals[0]))
 				clauses = append(clauses, fmt.Sprintf(`cast(%s as text) ilike $%d escape '\'`, quoteIdent(col), len(*args)))
+			} else if f.Type == ftBool {
+				// Range operators (<, <=, >, >=) are nonsensical on booleans.
+				break
 			} else {
 				*args = append(*args, vals[0])
 				clauses = append(clauses, fmt.Sprintf("%s %s $%d%s", quoteIdent(col), sqlOp, len(*args), filterCast(f.Type)))
@@ -243,9 +247,9 @@ func (d resourceDef) selectCols() string { return d.projectCols(true) }
 func (d resourceDef) sortExpr(r *http.Request) string {
 	col := d.DefaultSort
 	if req := r.URL.Query().Get("_sort"); req != "" {
-		// Heavy columns are pruned from the list projection, so the outer
-		// ORDER BY over the subquery cannot reference them — reject them here.
-		if f, ok := d.field(req); ok && !f.Heavy {
+		// Heavy columns are pruned from the list projection, and Sensitive
+		// columns are masked; rejecting both blocks un-audited sorting oracles.
+		if f, ok := d.field(req); ok && !f.Heavy && !f.Sensitive {
 			col = req
 		}
 	}

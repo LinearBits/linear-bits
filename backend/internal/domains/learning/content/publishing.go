@@ -280,7 +280,7 @@ func (r *Repository) SetItemPublished(
 	id string,
 	published bool,
 ) (*ContentItem, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	found, err := r.withPublishLocks(ctx, id, published, func(tx pgx.Tx) error {
 		return setPublishedAt(ctx, tx, id, published)
 	})

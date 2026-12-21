@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -23,13 +22,13 @@ type debugTraceRequired struct {
 // or the status and message to refuse with. A registry without the flag leaves
 // the allowance alone to decide.
 func (h *Handler) requireDebugTrace(ctx context.Context, p *identitykit.Profile) (int, string) {
-	if h.engine == nil || h.engine.Registry == nil {
+	if h.engine == nil || !h.engine.HasRegistry() {
 		return 0, ""
 	}
-	if _, registered := h.engine.Registry.Entitlement(ctx, entitlementkit.FlagDebugTrace); !registered {
+	if _, registered := h.engine.Entitlement(ctx, entitlementkit.FlagDebugTrace); !registered {
 		return 0, ""
 	}
-	return entitlement.Require(ctx, h.engine, tokenResolveOptions(p), entitlementkit.FlagDebugTrace)
+	return entitlementkit.Require(ctx, h.engine, tokenResolveOptions(p), entitlementkit.FlagDebugTrace)
 }
 
 // spendDebugTrace is requireCodeExecution for a debug trace. hasExecution is
@@ -42,7 +41,7 @@ func (h *Handler) spendDebugTrace(w http.ResponseWriter, r *http.Request, p *ide
 			Reason:  "pro_required",
 			Action:  action,
 			Feature: entitlementkit.FlagDebugTrace,
-			MinPlan: entitlement.MinPlanFor(h.engine, entitlementkit.FlagDebugTrace),
+			MinPlan: minPlanFor(h.engine, entitlementkit.FlagDebugTrace),
 		})
 		return RunQuota{}, nil, false
 	} else if code != 0 {

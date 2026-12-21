@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"unicode/utf8"
 
@@ -184,7 +185,7 @@ func roomFieldProblem(body map[string]any) string {
 		return "mode must be duel, ffa or tournament"
 	}
 	if capacity, ok := body["capacity"].(float64); ok && capacity != 0 &&
-		(capacity < minRoomCapacity || capacity > maxMatchParticipants) {
+		(math.Trunc(capacity) != capacity || capacity < minRoomCapacity || capacity > maxMatchParticipants) {
 		return fmt.Sprintf("capacity must be between %d and %d", minRoomCapacity, maxMatchParticipants)
 	}
 	return ""

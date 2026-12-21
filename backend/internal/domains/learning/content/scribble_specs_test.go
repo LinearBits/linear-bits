@@ -88,8 +88,6 @@ func fetchDoodles(t *testing.T, h *Handler, path string) *httptest.ResponseRecor
 // viewers the problem page shows the solution to; everyone else gets the
 // problem's unlock hint and none of the explainer.
 func TestProblemDoodlesFollowTheSolutionGate(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	engine := entitlement.NewMemoryEngine(
 		[]entitlement.Paywall{{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true}},
 		[]entitlement.GrantRule{{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent}},
@@ -195,8 +193,6 @@ func TestProblemDoodleMethodsFollowTheAlternateGate(t *testing.T) {
 	free := &identitykit.Profile{ID: "00000000-0000-0000-0000-000000000004", PlanID: "free", SubscriptionStatus: "none"}
 	pro := &identitykit.Profile{ID: "00000000-0000-0000-0000-000000000002", PlanID: "pro", SubscriptionStatus: "active"}
 	handler := func(viewer *identitykit.Profile, freeLearning bool, solutions ...ContentSolution) *Handler {
-		t.Cleanup(invalidateCatalogCache)
-		invalidateCatalogCache()
 		h := NewHandler(&stubStore{
 			courses: positionalTestCourses(),
 			problem: &ContentProblem{ID: "two-sum-sorted", Narrative: "story", Solutions: append([]ContentSolution{

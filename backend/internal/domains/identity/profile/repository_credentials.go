@@ -161,7 +161,7 @@ func (r *Repository) GetOpenAIKeyForProfile(ctx context.Context, profileID strin
 	if len(row) == 0 {
 		return "", false, nil
 	}
-	plain, err := crypto.DecryptSecret(row)
+	plain, err := crypto.DecryptSecretScoped(row, aiCredentialScope(database.PgUUIDString(uid), "openai"))
 	if err != nil {
 		return "", false, err
 	}

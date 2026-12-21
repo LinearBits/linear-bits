@@ -8,6 +8,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/jackc/pgx/v5"
 )
 
 // The store_*.go files hold auth's own sign-in records: OAuth and native-app
@@ -17,10 +18,24 @@ import (
 // flows create or update stay with domains/identity/profile, which auth reads
 // through ProfileStore.
 
+// TokenRevokerTx withdraws connected OAuth/MCP/PAT grants inside the caller's transaction.
+type TokenRevokerTx func(ctx context.Context, tx pgx.Tx, profileID string) (int64, error)
+
+// CredentialStoreOption configures optional hooks on a CredentialStore.
+type CredentialStoreOption func(*CredentialStore)
+
+// WithMCPTokenRevoker wires platform MCP token revocation into password resets.
+func WithMCPTokenRevoker(fn TokenRevokerTx) CredentialStoreOption {
+	return func(s *CredentialStore) {
+		s.mcpTokenRevoker = fn
+	}
+}
+
 // CredentialStore persists auth's own sign-in records.
 type CredentialStore struct {
-	db       *database.DB
-	profiles ProfileLoader
+	db              *database.DB
+	profiles        ProfileLoader
+	mcpTokenRevoker TokenRevokerTx
 }
 
 // ProfileLoader loads the profile a sign-in resolved to.
@@ -30,8 +45,14 @@ type ProfileLoader interface {
 
 // NewCredentialStore returns the credential store on db. profiles loads the
 // profile an external sign-in or OTP completion resolved to.
-func NewCredentialStore(db *database.DB, profiles ProfileLoader) *CredentialStore {
-	return &CredentialStore{db: db, profiles: profiles}
+func NewCredentialStore(db *database.DB, profiles ProfileLoader, opts ...CredentialStoreOption) *CredentialStore {
+	s := &CredentialStore{db: db, profiles: profiles}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(s)
+		}
+	}
+	return s
 }
 
 // ProfileStore is what auth needs from the profiles rows themselves.
@@ -50,8 +71,8 @@ type Accounts struct {
 }
 
 // NewAccounts joins the profile store with a credential store on db.
-func NewAccounts(db *database.DB, profiles ProfileStore) Accounts {
-	return Accounts{ProfileStore: profiles, CredentialStore: NewCredentialStore(db, profiles)}
+func NewAccounts(db *database.DB, profiles ProfileStore, opts ...CredentialStoreOption) Accounts {
+	return Accounts{ProfileStore: profiles, CredentialStore: NewCredentialStore(db, profiles, opts...)}
 }
 
 var (

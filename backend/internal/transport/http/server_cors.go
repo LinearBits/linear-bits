@@ -117,6 +117,8 @@ func isTokenRoute(path string) bool {
 		path == "/api/comps/preview" || path == "/api/comps/redeem" ||
 		// Promo-code preview: public, and each call is a guess at a code.
 		strings.HasPrefix(path, "/api/billing/promo-codes/") ||
+		// Company invitation token endpoints.
+		path == "/api/enterprise/invitations/preview" || path == "/api/enterprise/invitations/accept" ||
 		isReminderUnsubscribeRoute(path)
 }
 

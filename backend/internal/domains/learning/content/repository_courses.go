@@ -11,7 +11,7 @@ import (
 // ---- Courses ----
 
 func (r *Repository) ArchiveCourse(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err
@@ -41,7 +41,7 @@ func (r *Repository) ArchiveCourse(ctx context.Context, id string) (bool, error)
 // UnarchiveCourse restores a course and the topics and items ArchiveCourse
 // took down with it (see unarchiveCascadeSQL).
 func (r *Repository) UnarchiveCourse(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	return r.unarchiveWithCascade(ctx, id,
 		`select 1 from public.courses where id = $1 and archived_at is not null for update`,
 		[]string{unarchiveCourseTopicsSQL, unarchiveCourseItemsSQL},
@@ -113,7 +113,7 @@ func (r *Repository) unarchiveWithCascade(ctx context.Context, id, lockSQL strin
 }
 
 func (r *Repository) DeleteCourse(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	n, err := r.db.Q.DeleteCourse(ctx, id)
 	return n > 0, err
 }
@@ -121,7 +121,7 @@ func (r *Repository) DeleteCourse(ctx context.Context, id string) (bool, error) 
 // ---- Topics ----
 
 func (r *Repository) UpdateTopic(ctx context.Context, id string, in TopicInput) (*ContentTopic, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -162,7 +162,7 @@ where id in (
 }
 
 func (r *Repository) ArchiveTopic(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err
@@ -188,7 +188,7 @@ func (r *Repository) ArchiveTopic(ctx context.Context, id string) (bool, error) 
 
 // UnarchiveTopic restores a topic and the items ArchiveTopic took down with it.
 func (r *Repository) UnarchiveTopic(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	return r.unarchiveWithCascade(ctx, id,
 		`select 1 from public.topics where id = $1 and archived_at is not null for update`,
 		[]string{unarchiveTopicItemsSQL},
@@ -196,7 +196,7 @@ func (r *Repository) UnarchiveTopic(ctx context.Context, id string) (bool, error
 }
 
 func (r *Repository) DeleteTopic(ctx context.Context, id string) (bool, error) {
-	defer invalidateCatalogCache()
+	defer r.cache.invalidateCatalog()
 	n, err := r.db.Q.DeleteTopic(ctx, id)
 	return n > 0, err
 }

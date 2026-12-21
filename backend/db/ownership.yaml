@@ -261,7 +261,7 @@ owners:
     - public.auth_otp_challenges
     - public.daily_challenges
     - public.game_stats
-    - public.linearml_news_impression_features # orphan: its news ML writer is gone; drop it (Phase 2.7)
+    - public.linearml_news_impression_features # written by ml/services/news/src/linearml_news/rank/impressions.py
     - public.match_participants
     - public.matches
     - public.memory_house_tours

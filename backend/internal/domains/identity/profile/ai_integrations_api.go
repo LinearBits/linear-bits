@@ -24,10 +24,6 @@ type OpenAIKeyIntegrationStatus struct {
 
 const maxIntegrationBodyBytes = 16 * 1024
 
-func validateAIProviderCredential(ctx context.Context, provider, apiKey, model string) error {
-	return validateAIProviderConfig(ctx, provider, apiKey, model, "")
-}
-
 func validateAIProviderConfig(ctx context.Context, provider, apiKey, model, baseURL string) error {
 	client, err := resumeopenai.NewClientForProviderWithConfig(resumeopenai.ProviderConfig{
 		Provider:   provider,
@@ -55,16 +51,9 @@ func writeAICredentialErr(w http.ResponseWriter, err error) {
 	httputil.WriteClientErr(w, err, http.StatusUnprocessableEntity, "key or model verification failed")
 }
 
-func (h *Handler) validateAICredential(ctx context.Context, provider, apiKey, model string) error {
-	if h.validateAIProvider != nil {
-		return h.validateAIProvider(ctx, provider, apiKey, model)
-	}
-	return validateAIProviderCredential(ctx, provider, apiKey, model)
-}
-
 func (h *Handler) validateAICredentialWithConfig(ctx context.Context, provider, apiKey, model, baseURL string) error {
 	if h.validateAIProvider != nil {
-		return h.validateAIProvider(ctx, provider, apiKey, model)
+		return h.validateAIProvider(ctx, provider, apiKey, model, baseURL)
 	}
 	return validateAIProviderConfig(ctx, provider, apiKey, model, baseURL)
 }

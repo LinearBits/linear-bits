@@ -19,7 +19,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -548,7 +547,7 @@ where source = 'referral' and referrer_profile_id = $1`, uid).Scan(&claims, &rew
 // the same engine resolve for the target profile, the same balance read, with
 // each meter's reset period from the catalog definition.
 func (h *Handler) learningUsageBlock(ctx context.Context, profileID string) (map[string]any, error) {
-	if h.engine == nil || h.engine.Registry == nil || h.profiles == nil {
+	if h.engine == nil || h.profiles == nil {
 		return unavailableBlock(), nil
 	}
 	target, err := h.profiles.ProfileByID(ctx, profileID)
@@ -601,8 +600,8 @@ func (h *Handler) learningUsageBlock(ctx context.Context, profileID string) (map
 	for _, key := range keys {
 		lim := res.Limits[key]
 		period := ""
-		if def, ok := h.engine.Registry.Entitlement(ctx, key); ok {
-			period = entitlement.NormalizeAllowancePeriod(def.ResetPeriod)
+		if def, ok := h.engine.Entitlement(ctx, key); ok {
+			period = entitlementkit.NormalizeAllowancePeriod(def.ResetPeriod)
 		}
 		m := map[string]any{
 			"meter": key, "unlimited": lim == entitlementkit.Unlimited,
@@ -616,7 +615,7 @@ func (h *Handler) learningUsageBlock(ctx context.Context, profileID string) (map
 			}
 			m["limit"], m["used"], m["remaining"] = lim, used, bal
 			if period != "" {
-				_, resetsAt := entitlement.AllowancePeriodRef(period, now)
+				_, resetsAt := entitlementkit.AllowancePeriodRef(period, now)
 				m["resetsAt"] = resetsAt
 			}
 		}

@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -32,7 +31,7 @@ func writeEmptySimilar(w http.ResponseWriter) {
 // return an empty neighbor list with 200 so existence is not oracle-able.
 func (h *Handler) handleGetSimilar(w http.ResponseWriter, r *http.Request) {
 	var ownerProfile *identitykit.Profile
-	if entitlement.FreeLearningPolicy(r.Context(), h.engine) {
+	if freeLearningPolicy(r.Context(), h.engine) {
 		ownerProfile = h.optionalViewer(r)
 	} else {
 		var ok bool

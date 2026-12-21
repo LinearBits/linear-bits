@@ -70,7 +70,9 @@ func (g *Guard) ReserveSpend(ctx context.Context, model, kind, source string, in
 			g.addCachedSpend(reserveAt, actualCost-holdCost)
 		}
 		recorded, heldAsUncertain = known, !known
-		g.checkLevels(writeCtx, g.now().UTC())
+		alertCtx, alertCancel := context.WithTimeout(context.WithoutCancel(ctx), ledgerWriteTimeout)
+		g.checkLevels(alertCtx, g.now().UTC())
+		alertCancel()
 		return nil
 	}, nil
 }

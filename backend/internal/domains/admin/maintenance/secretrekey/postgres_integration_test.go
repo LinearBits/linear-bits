@@ -451,11 +451,17 @@ func TestPostgresRunnerRotatesProductionCiphertextShapes(t *testing.T) {
 	}
 
 	profileNew, aiNew, storageNew := loadRotatedCiphertexts(t, ctx, pool, schema, profileID, provider)
-	if plaintext, err := sharedcrypto.DecryptSecret(profileNew); err != nil || plaintext != profilePlaintext {
+	if plaintext, err := sharedcrypto.DecryptSecretScoped(profileNew, aiCredentialScope(profileID, "openai")); err != nil || plaintext != profilePlaintext {
 		t.Fatal("production profile decrypt failed after rotation")
 	}
-	if plaintext, err := sharedcrypto.DecryptSecret(aiNew); err != nil || plaintext != aiPlaintext {
+	if _, err := sharedcrypto.DecryptSecretScoped(profileNew, aiCredentialScope("00000000-0000-0000-0000-000000000000", "openai")); err == nil {
+		t.Fatal("rotated profile ciphertext accepted another profile's scope")
+	}
+	if plaintext, err := sharedcrypto.DecryptSecretScoped(aiNew, aiCredentialScope(profileID, "openai")); err != nil || plaintext != aiPlaintext {
 		t.Fatal("production AI decrypt failed after rotation")
+	}
+	if _, err := sharedcrypto.DecryptSecretScoped(aiNew, aiCredentialScope(profileID, "anthropic")); err == nil {
+		t.Fatal("rotated AI ciphertext accepted another provider's scope")
 	}
 	if plaintext, err := sharedcrypto.DecryptSecretScoped(storageNew, scope); err != nil || plaintext != storagePlaintext {
 		t.Fatal("production storage decrypt failed after rotation")
@@ -712,7 +718,6 @@ func TestPostgresRestartAfterCommittedPartialBatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	restarted.reencrypt = rewriteMarker
 	restarted.reencryptScoped = func(encrypted []byte, _ string) ([]byte, bool, error) {
 		return rewriteMarker(encrypted)
 	}
@@ -1128,7 +1133,7 @@ func beginProfileRekey(
 
 func finishProfileRekey(t *testing.T, ctx context.Context, store *PostgresStore, tx pgx.Tx, record Record) {
 	t.Helper()
-	reencrypted, changed, err := sharedcrypto.ReencryptSecret(record.Encrypted)
+	reencrypted, changed, err := sharedcrypto.ReencryptSecretScoped(record.Encrypted, aiCredentialScope(record.ProfileID, "openai"))
 	if err != nil {
 		t.Fatal(err)
 	}

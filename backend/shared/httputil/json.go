@@ -64,11 +64,27 @@ func LogAndWriteErrForRequest(
 		append([]any{"method", r.Method, "route", route, "request_id", reqID}, args...)...)
 }
 
-// WriteClientErr reflects err.Error() only when it looks like a short curated
-// client message (gap G013). Otherwise it logs the real error and returns publicMsg.
+// ClientError marks an error message explicitly approved for HTTP responses.
+type ClientError struct {
+	Msg string
+}
+
+func (e ClientError) Error() string { return e.Msg }
+
+// NewClientError returns an error whose message WriteClientErr returns verbatim.
+func NewClientError(msg string) error { return ClientError{Msg: msg} }
+
+// WriteClientErr reflects err.Error() when wrapped as ClientError or when it
+// looks like a short curated client message. Otherwise it logs the real error
+// and returns publicMsg.
 func WriteClientErr(w http.ResponseWriter, err error, status int, publicMsg string, args ...any) {
 	if err == nil {
 		WriteErr(w, status, publicMsg)
+		return
+	}
+	var ce ClientError
+	if errors.As(err, &ce) && strings.TrimSpace(ce.Msg) != "" {
+		WriteErr(w, status, strings.TrimSpace(ce.Msg))
 		return
 	}
 	if msg := strings.TrimSpace(err.Error()); isCuratedClientMessage(msg) {
@@ -86,9 +102,17 @@ func isCuratedClientMessage(msg string) bool {
 		return false
 	}
 	lower := strings.ToLower(msg)
+	if lower == "eof" {
+		return false
+	}
 	for _, needle := range []string{
 		"sqlstate", "pq:", "pgx", "driver:", "connection refused",
-		"dial tcp", "stack", "panic:", "runtime error", "violates",
+		"dial tcp", "read tcp", "write tcp", "stack", "panic:",
+		"runtime error", "violates", "x509:", "tls:", "ssl:",
+		"no such host", "i/o timeout", "context deadline exceeded",
+		"context canceled", "unexpected eof", "lookup ", "certificate",
+		"broken pipe", "reset by peer", "server misbehaving",
+		"no route to host", "network is unreachable", "net/http:",
 	} {
 		if strings.Contains(lower, needle) {
 			return false

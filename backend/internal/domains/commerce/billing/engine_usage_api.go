@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -205,7 +204,7 @@ func (h *Handler) handleBillingUsage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ledger == nil {
-		ledger = []entitlement.LedgerEntry{}
+		ledger = []entitlementkit.LedgerEntry{}
 	}
 	telemetry.EntitlementEvent(r.Context(), "billing_usage_read", "", ledgerMeter, "ok", "plan_id", res.EffectivePlan, "meters", len(meters))
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
@@ -420,7 +419,7 @@ func (h *Handler) fulfillOfferCheckout(r *http.Request, profileID string, sess s
 	if offerID == "" {
 		return ErrInvalidPlan
 	}
-	if _, err := h.engine.RecordPurchase(r.Context(), entitlement.Purchase{
+	if _, err := h.engine.RecordPurchase(r.Context(), entitlementkit.Purchase{
 		ProfileID: profileID, OfferID: offerID, StripeSessionID: sess.id, AmountCents: sess.amountCents, Status: "completed",
 	}); err != nil {
 		return err

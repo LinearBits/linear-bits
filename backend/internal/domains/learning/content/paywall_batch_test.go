@@ -156,8 +156,6 @@ func TestProblemsLockedForProfileRejectsMissingPublicPlacement(t *testing.T) {
 }
 
 func TestItemsLockedForProfileIDs_UsesCatalogHierarchyAndFailsClosed(t *testing.T) {
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	courses := []ContentCourse{
 		{ID: "paid-course", Topics: []ContentTopic{{
 			ID: "open-topic", Items: []ContentItem{{ID: "course-item", Kind: "reading"}},

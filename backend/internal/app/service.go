@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -115,6 +116,7 @@ type Service struct {
 	stopBackground context.CancelFunc
 	backgroundCtx  context.Context
 	workers        sync.WaitGroup
+	catalogWG      *sync.WaitGroup
 	modules        []Module
 	moduleGates    map[string]func(context.Context) bool
 	routes         *httproute.Registry
@@ -143,26 +145,35 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		return nil, err
 	}
 	logUnavailableOptionalCatalogs()
+	var (
+		opened   bool
+		cancelBG context.CancelFunc
+		cleanup  []func()
+	)
+	defer func() {
+		if opened {
+			return
+		}
+		// Cancel background loops first so every Wait call below can return.
+		if cancelBG != nil {
+			cancelBG()
+		}
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}()
+
 	db, err := database.Open(ctx, cfg.Database)
 	if err != nil || db == nil {
 		return nil, err
 	}
-	opened := false
-	defer func() {
-		if !opened {
-			db.Close()
-		}
-	}()
+	cleanup = append(cleanup, db.Close)
 
 	legacyJobsPrivacy, err := profile.OpenLegacyJobsPrivacy(ctx, db.Pool().Config().ConnConfig.Database)
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if !opened {
-			legacyJobsPrivacy.Close()
-		}
-	}()
+	cleanup = append(cleanup, legacyJobsPrivacy.Close)
 
 	mailSvc := mail.NewFromEnv()
 	if err := validateBootSecretsAndOrigins(cfg, mailSvc); err != nil {
@@ -170,21 +181,14 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	}
 
 	backgroundCtx, stopBackground := context.WithCancel(context.WithoutCancel(ctx))
-	defer func() {
-		if !opened {
-			stopBackground()
-		}
-	}()
+	cancelBG = stopBackground
 
 	flagService := featureflags.NewService(db.Pool())
 	flagService.Start(backgroundCtx)
+	cleanup = append(cleanup, flagService.Wait)
 
 	events := domainevents.New(domainevents.Options{})
-	defer func() {
-		if !opened {
-			events.Close(0)
-		}
-	}()
+	cleanup = append(cleanup, func() { events.Close(0) })
 
 	privacyPlan, err := newPrivacyRegistry()
 	if err != nil {
@@ -195,11 +199,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		return nil, err
 	}
 	identity.profileRepo.SetLegacyJobsPrivacy(legacyJobsPrivacy)
-	defer func() {
-		if !opened {
-			identity.unwind()
-		}
-	}()
+	cleanup = append(cleanup, identity.unwind)
 
 	learnBundle, err := openLearningAndContent(
 		backgroundCtx,
@@ -234,37 +234,29 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if !opened {
-			careerBundle.unwind()
-		}
-	}()
+	cleanup = append(cleanup, careerBundle.unwind)
 
-	engageBundle := openEngagementAndAdmin(
-		db,
-		identity.authSvc,
-		identity.profileRepo,
-		identity.billingRepo,
-		identity.billingHandler,
-		careerBundle.jobsHub,
-		learnBundle.prepHandler,
-		flagService,
-		identity.entEngine,
-		learnBundle.freeAccessSvc,
-		learnBundle.contentHandler,
-		learnBundle.learningHandler,
-		learnBundle.learningRepo,
-		learnBundle.padClient,
-		identity.aiGuard,
-		identity.opsNotifier,
-		mailSvc,
-		admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
-	)
-	defer func() {
-		if !opened {
-			engageBundle.unwind()
-		}
-	}()
+	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
+		db:              db,
+		authSvc:         identity.authSvc,
+		profileRepo:     identity.profileRepo,
+		billingRepo:     identity.billingRepo,
+		billingHandler:  identity.billingHandler,
+		jobsHub:         careerBundle.jobsHub,
+		prepHandler:     learnBundle.prepHandler,
+		flagService:     flagService,
+		entEngine:       identity.entEngine,
+		freeAccessSvc:   learnBundle.freeAccessSvc,
+		contentHandler:  learnBundle.contentHandler,
+		learningHandler: learnBundle.learningHandler,
+		learningRepo:    learnBundle.learningRepo,
+		padClient:       learnBundle.padClient,
+		aiGuard:         identity.aiGuard,
+		opsNotifier:     identity.opsNotifier,
+		mailSvc:         mailSvc,
+		adminOpts:       []admin.HandlerOption{admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession)},
+	})
+	cleanup = append(cleanup, engageBundle.unwind)
 
 	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events)
 	if err != nil {
@@ -330,13 +322,11 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		RegistryAuth: cfg.MCPRegistryAuth,
 	})
 	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
-	defer func() {
-		if !opened {
-			closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			_ = erpHandler.Close(closeCtx)
-		}
-	}()
+	cleanup = append(cleanup, func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = erpHandler.Close(closeCtx)
+	})
 
 	svc := &Service{
 		allowCustomFreePractice: cfg.AllowCustomFreePractice,
@@ -395,6 +385,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		stopBackground: stopBackground,
 		backgroundCtx:  backgroundCtx,
 		events:         events,
+		catalogWG:      identity.catalogWG,
 		extStorage:     extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
 	}
 
@@ -412,12 +403,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if !opened {
-			events.Close(0)
-			closeModules(builtModules.modules)
-		}
-	}()
+	cleanup = append(cleanup, func() { closeModules(builtModules.modules) })
 
 	svc.modules = builtModules.modules
 	svc.moduleGates = builtModules.gates
@@ -427,65 +413,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	if err := svc.wireFeatureGates(flagService); err != nil {
 		return nil, err
 	}
-	svc.platform.SetExtensionModulesInspector(func(inspectCtx context.Context) []admin.ExtensionModuleStatus {
-		statuses := svc.InspectModules(inspectCtx)
-		out := make([]admin.ExtensionModuleStatus, len(statuses))
-		for i, st := range statuses {
-			out[i] = admin.ExtensionModuleStatus{
-				Name:          st.Name,
-				Category:      st.Category,
-				RoutePrefix:   st.RoutePrefix,
-				Flag:          st.Flag,
-				Mounted:       st.Mounted,
-				Enabled:       st.Enabled,
-				SkipReason:    st.SkipReason,
-				HasWorkers:    st.HasWorkers,
-				HasHealth:     st.HasHealth,
-				Healthy:       st.Healthy,
-				HealthError:   st.HealthError,
-				PrivacyTables: st.PrivacyTables,
-				Requires:      st.Requires,
-			}
-		}
-		return out
-	})
-	svc.platform.SetCoreModulesInspector(func() []admin.CoreModuleStatus {
-		statuses := svc.InspectCoreModules()
-		out := make([]admin.CoreModuleStatus, len(statuses))
-		for i, st := range statuses {
-			out[i] = admin.CoreModuleStatus(st)
-		}
-		return out
-	})
-	svc.platform.SetERPModulesInspector(func(inspectCtx context.Context) admin.ERPModulesSnapshot {
-		if svc.erp == nil {
-			return admin.ERPModulesSnapshot{Modules: []admin.ERPModuleStatus{}}
-		}
-		st := svc.erp.Status(inspectCtx)
-		mods := make([]admin.ERPModuleStatus, len(st.Modules))
-		for i, m := range st.Modules {
-			mods[i] = admin.ERPModuleStatus{
-				ID:               m.ID,
-				Suite:            m.Suite,
-				Title:            m.Title,
-				Description:      m.Description,
-				Version:          m.Version,
-				Core:             m.Core,
-				EnabledByDefault: m.EnabledByDefault,
-				CatalogStatus:    m.CatalogStatus,
-				DependsOn:        m.DependsOn,
-				Routes:           m.Routes,
-				PublicRoutes:     m.PublicRoutes,
-				EntityCount:      m.EntityCount,
-				FunctionCount:    m.FunctionCount,
-			}
-		}
-		return admin.ERPModulesSnapshot{
-			Mounted: st.Mounted,
-			Healthy: st.Healthy,
-			Modules: mods,
-		}
-	})
+	svc.wireAdminInspectors()
 	opened = true
 	return svc, nil
 }
@@ -551,10 +479,11 @@ func (s *Service) Shutdown(ctx context.Context) {
 	s.waitForWorkers(timeWithin(ctx, WorkerDrainTimeout))
 	if s.erp.Mounted() {
 		erpCtx, erpCancel := context.WithTimeout(ctx, ERPCloseTimeout)
-		_ = s.erp.Close(erpCtx)
+		if err := s.erp.Close(erpCtx); err != nil {
+			slog.Warn("app: erp close failed", "error", err)
+		}
 		erpCancel()
 	}
-	billing.ClearDefaultEngineIf(s.entEngine)
 	if s.collab != nil {
 		collabCtx, collabCancel := context.WithTimeout(ctx, collabCloseTimeout)
 		s.collab.Close(collabCtx)
@@ -575,6 +504,15 @@ func (s *Service) Shutdown(ctx context.Context) {
 		s.platform.CloseTelemetryLogs(timeWithin(ctx, admin.TelemetryLogDrainTimeout))
 	}
 	s.jobsPrivacy.Close()
+	if s.catalogWG != nil {
+		s.catalogWG.Wait()
+	}
+	if s.entEngine != nil {
+		s.entEngine.Wait()
+	}
+	if s.flags != nil {
+		s.flags.Wait()
+	}
 	if s.db != nil {
 		s.db.Close()
 	}

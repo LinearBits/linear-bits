@@ -463,11 +463,6 @@ func TestYouTubeStudioOpenAICopilot(t *testing.T) {
 	routeOpenAIToStub(t, openAIServer)
 	t.Setenv("OPENAI_API_KEY", "")
 
-	globalYouTubeAIConfig.mu.Lock()
-	globalYouTubeAIConfig.apiKey = ""
-	globalYouTubeAIConfig.model = "gpt-4o"
-	globalYouTubeAIConfig.mu.Unlock()
-
 	owner := bookAuth{profile: &identitykit.Profile{AdminRole: "owner"}}
 	mux := bookMux(t, owner)
 

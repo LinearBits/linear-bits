@@ -9,9 +9,9 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -54,7 +54,7 @@ returning id::text`, label).Scan(&id); err != nil {
 
 	engine := NewEngine(database.NewDB(pool))
 	audits := 0
-	audit := func(context.Context, pgx.Tx, AdminGrantMutation) error {
+	audit := func(context.Context, audit.Executor, AdminGrantMutation) error {
 		audits++
 		return nil
 	}

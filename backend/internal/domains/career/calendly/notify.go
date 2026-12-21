@@ -7,11 +7,13 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
@@ -81,9 +83,10 @@ func NewNotifierFromEnv(mailSvc *mail.Service) Notifier {
 		channels = append(channels, &emailNotifier{mail: mailSvc})
 		slog.Info("calendly: email notifications enabled")
 	}
-	sid := strings.TrimSpace(os.Getenv("TWILIO_ACCOUNT_SID"))
-	tok := strings.TrimSpace(os.Getenv("TWILIO_AUTH_TOKEN"))
-	fromNum := firstNonEmpty(os.Getenv("CALENDLY_FROM_SMS"), os.Getenv("TWILIO_FROM_NUMBER"))
+	tw := config.LoadTwilio()
+	sid := tw.AccountSID
+	tok := tw.AuthToken
+	fromNum := firstNonEmpty(tw.CalendlyFrom, tw.FromNumber)
 	if sid != "" && tok != "" && fromNum != "" {
 		channels = append(channels, &smsNotifier{sid: sid, token: tok, from: fromNum, client: sharedHTTPClient})
 		slog.Info("calendly: SMS notifications enabled (Twilio)")
@@ -461,7 +464,7 @@ func (s *smsNotifier) Deliver(ctx context.Context, ev NotificationEvent) error {
 		slog.Warn("calendly sms send failed", "error", err)
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = safe.DrainAndClose(resp.Body, 0) }()
 	if resp.StatusCode >= 300 {
 		slog.Warn("calendly sms non-2xx", "status", resp.StatusCode)
 		if twilioRejected(resp.StatusCode) {

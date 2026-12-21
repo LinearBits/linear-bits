@@ -48,7 +48,7 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 		writeOAuthError(w, http.StatusTooManyRequests, "invalid_request", "too many token requests for this client; try later")
 		return
 	}
-	client, err := h.svc.resolveOAuthClient(ctx, clientID)
+	client, err := h.svc.resolveExistingOAuthClient(ctx, clientID)
 	if err != nil && !errors.Is(err, errInvalidCIMD) {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "client verification temporarily unavailable")
 		return
@@ -203,7 +203,7 @@ func (h *Handler) handleOAuthRevoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if clientID != "" {
-		client, err := h.svc.resolveOAuthClient(ctx, clientID)
+		client, err := h.svc.resolveExistingOAuthClient(ctx, clientID)
 		if err != nil && !errors.Is(err, errInvalidCIMD) {
 			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "client verification temporarily unavailable")
 			return
@@ -269,7 +269,7 @@ func (s *Service) revokeToken(ctx context.Context, token, clientID string) error
 // ownedByPublicClient is false, without an error, for a client whose metadata
 // document cannot be verified.
 func (s *Service) ownedByPublicClient(ctx context.Context, clientID string) (bool, error) {
-	client, err := s.resolveOAuthClient(ctx, clientID)
+	client, err := s.resolveExistingOAuthClient(ctx, clientID)
 	if errors.Is(err, errInvalidCIMD) {
 		return false, nil
 	}

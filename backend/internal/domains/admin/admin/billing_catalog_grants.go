@@ -13,11 +13,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/pgtext"
-	"github.com/jackc/pgx/v5"
 )
 
 // grantOperationRef names the operator's intent so a retried manual grant lands
@@ -95,7 +96,7 @@ func (h *Handler) handleAdminCreateGrant(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusBadRequest, "amount must be positive")
 		return
 	}
-	if body.Amount != nil && *body.Amount > entitlement.MaxMeterBalance {
+	if body.Amount != nil && *body.Amount > entitlementkit.MaxMeterBalance {
 		httputil.WriteErr(w, http.StatusBadRequest, "amount exceeds meter limit")
 		return
 	}
@@ -122,7 +123,7 @@ func (h *Handler) handleAdminCreateGrant(w http.ResponseWriter, r *http.Request)
 	// ledger only — the grant row does not store Amount, so Resolve Limits are
 	// not double-counted.
 	replace := body.Replace || (strings.TrimSpace(body.EntitlementKey) != "" && body.Amount == nil)
-	mutation, err := h.engine.AdminCreateGrantWithAudit(r.Context(), entitlement.AdminCreateGrantParams{
+	mutation, err := h.engine.AdminCreateGrantWithAudit(r.Context(), entitlementkit.AdminCreateGrantParams{
 		ProfileID:      body.ProfileID,
 		ActorProfileID: actor.ID,
 		EntitlementKey: body.EntitlementKey,
@@ -133,7 +134,7 @@ func (h *Handler) handleAdminCreateGrant(w http.ResponseWriter, r *http.Request)
 		ExpiresAt:      expiresAt,
 		Replace:        replace,
 		OperationRef:   grantOperationRef(actor, r),
-	}, func(ctx context.Context, tx pgx.Tx, mutation entitlement.AdminGrantMutation) error {
+	}, func(ctx context.Context, tx audit.Executor, mutation entitlementkit.AdminGrantMutation) error {
 		after, _ := json.Marshal(map[string]any{
 			"profile_id": mutation.ProfileID, "entitlement_key": mutation.EntitlementKey,
 			"content_ref_type": mutation.ContentRefType, "content_ref_id": mutation.ContentRefID,
@@ -198,14 +199,14 @@ func (h *Handler) handleAdminListGrants(w http.ResponseWriter, r *http.Request) 
 	}
 	sourceKind := strings.TrimSpace(r.URL.Query().Get("source_kind"))
 	if sourceKind == "" {
-		sourceKind = entitlement.GrantAdmin
+		sourceKind = entitlementkit.GrantAdmin
 	}
 	// Every source a billing.grants row can carry is filterable. Support answers
 	// "why does this account have this problem?" from this list, and a token
 	// unlock that the filter refused to name would make that unanswerable.
 	if !slices.Contains([]string{
-		"all", entitlement.GrantAdmin, entitlement.GrantPurchase,
-		entitlement.GrantPromo, entitlement.GrantReferral, entitlement.GrantToken,
+		"all", entitlementkit.GrantAdmin, entitlementkit.GrantPurchase,
+		entitlementkit.GrantPromo, entitlementkit.GrantReferral, entitlementkit.GrantToken,
 	}, sourceKind) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid source_kind")
 		return
@@ -227,7 +228,7 @@ func (h *Handler) handleAdminListGrants(w http.ResponseWriter, r *http.Request) 
 		where = append(where, "not ("+activeSQL+")")
 	}
 	if profileID := strings.TrimSpace(r.URL.Query().Get("profile_id")); profileID != "" {
-		if _, err := entitlement.ParseUUID(profileID); err != nil {
+		if _, err := database.ParseUUID(profileID); err != nil {
 			httputil.WriteErr(w, http.StatusBadRequest, "invalid profile_id")
 			return
 		}
@@ -344,7 +345,7 @@ func (h *Handler) handleAdminRevokeGrant(w http.ResponseWriter, r *http.Request)
 	}
 	mutation, err := h.engine.AdminRevokeGrant(
 		r.Context(), r.PathValue("id"), actor.ID, body.Reason,
-		func(ctx context.Context, tx pgx.Tx, mutation entitlement.AdminGrantMutation) error {
+		func(ctx context.Context, tx audit.Executor, mutation entitlementkit.AdminGrantMutation) error {
 			before, _ := json.Marshal(map[string]any{
 				"profile_id": mutation.ProfileID, "entitlement_key": mutation.EntitlementKey,
 				"content_ref_type": mutation.ContentRefType, "content_ref_id": mutation.ContentRefID,
@@ -380,17 +381,17 @@ func (h *Handler) handleAdminRevokeGrant(w http.ResponseWriter, r *http.Request)
 
 func writeAdminGrantError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, entitlement.ErrAdminGrantInvalid):
+	case errors.Is(err, entitlementkit.ErrAdminGrantInvalid):
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
-	case errors.Is(err, entitlement.ErrAdminGrantNotFound):
+	case errors.Is(err, entitlementkit.ErrAdminGrantNotFound):
 		httputil.WriteErr(w, http.StatusNotFound, "grant not found")
-	case errors.Is(err, entitlement.ErrAdminGrantWrongSource):
+	case errors.Is(err, entitlementkit.ErrAdminGrantWrongSource):
 		httputil.WriteErr(w, http.StatusConflict, "only manually-created admin grants can be revoked")
-	case errors.Is(err, entitlement.ErrAdminGrantNotActive):
+	case errors.Is(err, entitlementkit.ErrAdminGrantNotActive):
 		httputil.WriteErr(w, http.StatusConflict, "grant is already inactive")
-	case errors.Is(err, entitlement.ErrAdminGrantKeyReused):
+	case errors.Is(err, entitlementkit.ErrAdminGrantKeyReused):
 		httputil.WriteErr(w, http.StatusConflict, "this Idempotency-Key was already used for a different grant")
-	case errors.Is(err, entitlement.ErrAdminGrantLegacyMeter):
+	case errors.Is(err, entitlementkit.ErrAdminGrantLegacyMeter):
 		httputil.WriteErr(w, http.StatusConflict, "this legacy meter grant cannot be safely reversed")
 	default:
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "grant operation failed")

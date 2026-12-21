@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -167,7 +166,7 @@ type Handler struct {
 	aiItemGate         LearningAIItemGate
 	problemGate        LearningProblemGate
 	padML              PadMLClient
-	engine             *entitlement.Engine
+	engine             entitlementEngine
 	flags              featureflags.Gate
 	checkpointKeys     CheckpointGradeKeyLoader
 	recallDojoProblems RecallDojoProblemLoader

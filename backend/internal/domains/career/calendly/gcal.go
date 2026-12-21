@@ -20,10 +20,11 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 
 	sharedcrypto "github.com/LinearBits/linear-bits/shared/crypto"
 	"golang.org/x/oauth2"
@@ -69,18 +70,19 @@ var (
 // COOKIE_CROSS_SITE deployments cannot bind the callback to the session
 // cookie, so they get no connector (same rule as storage integrations).
 func googleCalendarOAuthConfig() *oauth2.Config {
-	if v := strings.ToLower(strings.TrimSpace(os.Getenv("COOKIE_CROSS_SITE"))); v == "1" || v == "true" {
+	gc := config.LoadGoogleCalendarOAuth()
+	if gc.CookieCrossSite {
 		return nil
 	}
-	apiBase, ok := trustedOrigin(os.Getenv("API_PUBLIC_URL"))
+	apiBase, ok := trustedOrigin(gc.APIURL)
 	if !ok {
 		return nil
 	}
-	if _, ok := trustedOrigin(os.Getenv("APP_URL")); !ok {
+	if _, ok := trustedOrigin(gc.AppURL); !ok {
 		return nil
 	}
-	clientID := strings.TrimSpace(os.Getenv("GOOGLE_CALENDAR_CLIENT_ID"))
-	clientSecret := strings.TrimSpace(os.Getenv("GOOGLE_CALENDAR_CLIENT_SECRET"))
+	clientID := gc.ClientID
+	clientSecret := gc.ClientSecret
 	if clientID == "" || clientSecret == "" {
 		return nil
 	}

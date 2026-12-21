@@ -14,8 +14,10 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
+	"github.com/LinearBits/linear-bits/shared/migrate"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/sync/singleflight"
 )
 
 // Default pool sizing leaves headroom for the auth session sql.DB pool
@@ -101,6 +103,7 @@ type DB struct {
 	// bypass is the RLS bypass pool (RLS_BYPASS_DATABASE_URL); see BypassPool.
 	bypass       *pgxpool.Pool
 	bypassMu     sync.Mutex
+	bypassGroup  singleflight.Group
 	bypassProbed bool
 	selfBypass   bool
 }
@@ -422,6 +425,10 @@ func grantRuntimeSchemaDML(ctx context.Context, ownerPool *pgxpool.Pool, runtime
 				return err
 			}
 		}
+	}
+	// Never let the runtime role mutate the migration ledger.
+	if err := migrate.RevokeLedgerWrites(ctx, ownerPool, runtimeRole); err != nil {
+		return err
 	}
 	return nil
 }

@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"os"
-	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
@@ -62,7 +60,7 @@ func openLearningAndContent(
 ) (*learningContentBundle, error) {
 	gamesRepo := games.NewRepository(db)
 	contentRepo := content.NewRepository(db)
-	if packCatalog := strings.TrimSpace(os.Getenv("PAD_EXTENSION_CATALOG")); packCatalog != "" {
+	if packCatalog := cfg.ExtensionCatalogPath; packCatalog != "" {
 		if err := contentRepo.ApplyExtensionCatalog(ctx, packCatalog); err != nil {
 			return nil, fmt.Errorf("apply extension catalog: %w", err)
 		}
@@ -74,7 +72,7 @@ func openLearningAndContent(
 	problemCanvasHandler := problemcanvas.NewHandler(problemcanvas.NewRepository(db), authSvc)
 	problemCanvasHandler.ConfigureVersionHistory(
 		entEngine,
-		strings.EqualFold(strings.TrimSpace(os.Getenv("STUDY_CANVAS_HISTORY_ENABLED")), "true"),
+		cfg.StudyCanvasHistoryEnabled,
 	)
 
 	learningRepo := learning.NewRepository(db)

@@ -110,7 +110,9 @@ func (h *Handler) googleBusy(ctx context.Context, ownerID string, from, to time.
 		}
 		busy, err := queryGoogleFreeBusy(lookupCtx, token, conn.ConflictCalendarIDs, from, to)
 		if errors.Is(err, errGoogleCalendarReauth) {
-			_ = store.MarkGoogleCalendarReauth(loadCtx, ownerID, "Google Calendar access was revoked or expired. Reconnect to keep syncing.")
+			if markErr := store.MarkGoogleCalendarReauth(loadCtx, ownerID, "Google Calendar access was revoked or expired. Reconnect to keep syncing."); markErr != nil {
+				slog.Warn("calendly: failed to mark google calendar for reauth", "owner_id", ownerID, "error", markErr)
+			}
 		}
 		if err != nil {
 			slog.Warn("calendly: google calendar busy lookup failed", "owner_id", ownerID, "error", err)

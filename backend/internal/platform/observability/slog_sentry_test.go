@@ -18,26 +18,27 @@ import (
 func resetObservability(t *testing.T) {
 	t.Helper()
 	initOnce = sync.Once{}
-	enabled = false
-	testCaptureSink = nil
+	runtimeEnabled := &sentryRT.enabled
+	runtimeEnabled.Store(false)
+	setTestCaptureSink(nil)
 	sentryWarnThrottle = &warnThrottle{}
 	sentryWarnBudget = newEventBudget("warning", defaultWarnBudgetPerDay)
 	sentryErrorBudget = newEventBudget("error", defaultErrorBudgetPerDay)
 	t.Cleanup(func() {
 		initOnce = sync.Once{}
-		enabled = false
-		testCaptureSink = nil
+		runtimeEnabled.Store(false)
+		setTestCaptureSink(nil)
 	})
 }
 
 func enableWithSink(t *testing.T) *[]testCapture {
 	t.Helper()
 	resetObservability(t)
-	enabled = true
+	sentryRT.enabled.Store(true)
 	var calls []testCapture
-	testCaptureSink = func(c testCapture) {
+	setTestCaptureSink(func(c testCapture) {
 		calls = append(calls, c)
-	}
+	})
 	return &calls
 }
 
@@ -54,7 +55,7 @@ func TestSentryHandlerDisabledWritesNextOnly(t *testing.T) {
 	if buf.Len() == 0 {
 		t.Fatal("expected JSON logs on next handler")
 	}
-	if testCaptureSink != nil {
+	if loadTestCaptureSink() != nil {
 		t.Fatal("sink should stay nil when disabled")
 	}
 	// Capture* must not panic with reporting off.

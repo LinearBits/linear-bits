@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	mailaddress "net/mail"
-	"os"
 	"strings"
 	"time"
 	_ "time/tzdata"
@@ -30,7 +29,7 @@ func defaultPlatformReportConfig() platformReportConfig {
 // Migration 231 initialized report settings with the reference deployment's
 // recipient. Other installations require an owner to save their own settings.
 func allowLegacyPlatformReportSettings() bool {
-	return strings.TrimRight(strings.TrimSpace(os.Getenv("APP_URL")), "/") == "https://linearbits.com"
+	return strings.TrimRight(config.LoadOrigins().AppURL, "/") == "https://linearbits.com"
 }
 
 func effectivePlatformReportConfig(cfg platformReportConfig, savedByOwner bool) platformReportConfig {
@@ -50,24 +49,11 @@ func PlatformReportAutomaticDeliveryEnabled() bool {
 }
 
 func platformReportEnvironment() (string, bool) {
-	if railway := strings.ToLower(strings.TrimSpace(os.Getenv("RAILWAY_ENVIRONMENT_NAME"))); railway != "" {
-		if railway == "production" || railway == "prod" {
-			return "production", true
-		}
-		return platformReportEnvironmentLabel(railway), false
+	label, prod := config.PlatformReportEnv()
+	if prod {
+		return "production", true
 	}
-	label := "local"
-	for _, name := range []string{"APP_ENV", "GO_ENV", "ENVIRONMENT"} {
-		value := strings.ToLower(strings.TrimSpace(os.Getenv(name)))
-		if value == "production" || value == "prod" {
-			return "production", true
-		}
-		if value == "" {
-			continue
-		}
-		label = platformReportEnvironmentLabel(value)
-	}
-	return label, false
+	return platformReportEnvironmentLabel(label), false
 }
 
 func platformReportEnvironmentLabel(value string) string {

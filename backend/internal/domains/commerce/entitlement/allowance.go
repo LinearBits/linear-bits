@@ -2,14 +2,12 @@ package entitlement
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
-	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -32,25 +30,16 @@ import (
 // a refill of what was spent, and a lowering takes back what is left of the
 // larger allowance.
 
-// ErrAllowanceUnavailable means the engine could not say what is left. Callers
-// answer 503: an outage must neither hand out free use nor wall someone who
-// still has some.
-var ErrAllowanceUnavailable = errors.New("usage allowance unavailable")
+var ErrAllowanceUnavailable = entitlementkit.ErrAllowanceUnavailable
 
-// AllowancePeriods are the reset periods a usage limit can run on. The admin
-// writes these to billing.entitlements.reset_period.
-var AllowancePeriods = []string{"day", "week", "month", "never"}
+var AllowancePeriods = entitlementkit.AllowancePeriods
 
-// NormalizeAllowancePeriod maps a stored reset_period onto a period this file
-// can key (shared/planaccess owns the rule).
 func NormalizeAllowancePeriod(period string) string {
-	return planaccess.NormalizeAllowancePeriod(period)
+	return entitlementkit.NormalizeAllowancePeriod(period)
 }
 
-// AllowancePeriodRef is the claim prefix for now's period and when the next
-// one starts (shared/planaccess owns the rule).
 func AllowancePeriodRef(period string, now time.Time) (ref string, resetsAt *time.Time) {
-	return planaccess.AllowancePeriodRef(period, now)
+	return entitlementkit.AllowancePeriodRef(period, now)
 }
 
 // ClaimAllowance brings meterKey's allowance for the period behind periodRef

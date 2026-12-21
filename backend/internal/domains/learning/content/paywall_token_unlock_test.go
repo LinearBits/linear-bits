@@ -36,8 +36,6 @@ func tokenUnlockCourses(problemID string) []ContentCourse {
 
 func TestTokenUnlockClearsTheCatalogCardGate(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	h := NewHandler(&stubStore{courses: tokenUnlockCourses("two-sum")}, freeSetFree)
 	h.SetEntitlementEngine(tokenUnlockEngine("two-sum"))
@@ -54,8 +52,6 @@ func TestTokenUnlockClearsTheCatalogCardGate(t *testing.T) {
 
 func TestTokenUnlockClearsTheProblemEndpoint(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	h := NewHandler(&storeWithSolutionViews{
 		stubStore: &stubStore{
@@ -85,8 +81,6 @@ func TestTokenUnlockClearsTheProblemEndpoint(t *testing.T) {
 // too or a paid-for solve would be silently discarded.
 func TestTokenUnlockClearsTheWritePathGate(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	h := NewHandler(&stubStore{
 		courses:       tokenUnlockCourses("two-sum"),

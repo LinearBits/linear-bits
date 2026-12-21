@@ -9,11 +9,11 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -27,7 +27,7 @@ var nativeVerifierPattern = regexp.MustCompile(`^[A-Za-z0-9._~-]{43,128}$`)
 var nativeSchemePattern = regexp.MustCompile(`^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$`)
 
 func configuredNativeRedirectURI() string {
-	scheme := strings.TrimSpace(os.Getenv("NATIVE_AUTH_SCHEME"))
+	scheme := config.String("NATIVE_AUTH_SCHEME")
 	if scheme == "" {
 		return nativeRedirectURI
 	}

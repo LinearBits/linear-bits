@@ -47,8 +47,7 @@ func findPrivateStudioRoot() string {
 	if _, err := os.Stat(youtubeStudioRoot); err == nil {
 		return youtubeStudioRoot
 	}
-	if priv, ok := os.LookupEnv("LINEARBITS_PRIVATE_ROOT"); ok {
-		priv = strings.TrimSpace(priv)
+	if priv, ok := config.LookupTrimmed("LINEARBITS_PRIVATE_ROOT"); ok {
 		if priv == "" {
 			return youtubeStudioRoot
 		}
@@ -77,7 +76,7 @@ func findPrivateStudioRoot() string {
 }
 
 func youtubeStudioRootDir() string {
-	if root := strings.TrimSpace(os.Getenv("YOUTUBE_STUDIO_ROOT")); root != "" {
+	if root := config.String("YOUTUBE_STUDIO_ROOT"); root != "" {
 		return root
 	}
 	return findPrivateStudioRoot()

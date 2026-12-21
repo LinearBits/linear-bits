@@ -9,31 +9,8 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
-// TokenUsageAction is what one priced action cost an account over a period.
-type TokenUsageAction struct {
-	ActionKey string `json:"action_key"`
-	// Count is how many times it was bought, which is the number a learner
-	// recognises: nobody thinks of last week's work in tokens.
-	Count  int `json:"count"`
-	Tokens int `json:"tokens"`
-}
-
-// TokenUsage is one period's spending, read off the ledger.
-//
-// The balance cannot answer this. Rollover makes allowance-minus-balance
-// meaningless (a learner carrying 2,400 against a 1,000 allowance would report
-// negative use), and operator corrections move the balance without being spend.
-// The ledger already records every debit with the action key as its reason, so
-// the summary is a read, not new bookkeeping.
-type TokenUsage struct {
-	Spent int `json:"spent"`
-	// FirstSpendAt is when the period's first debit landed. A burn-rate
-	// projection has to be measured from here: an account that joined on the
-	// 20th and spent 60 tokens in three days is spending 20 a day, not 60 over
-	// twenty-three.
-	FirstSpendAt *time.Time         `json:"first_spend_at,omitempty"`
-	Actions      []TokenUsageAction `json:"actions"`
-}
+type TokenUsageAction = entitlementkit.TokenUsageAction
+type TokenUsage = entitlementkit.TokenUsage
 
 // TokenUsageFor summarises what profileID spent tokens on during periodRef.
 //

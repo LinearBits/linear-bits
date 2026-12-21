@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/clientip"
 )
 
@@ -25,8 +25,8 @@ func normalizePriceBook(raw string) (string, bool) {
 	}
 }
 
-func (h *Handler) pricingContext(r *http.Request) entitlement.PricingContext {
-	ctx := entitlement.PricingContext{
+func (h *Handler) pricingContext(r *http.Request) entitlementkit.PricingContext {
+	ctx := entitlementkit.PricingContext{
 		PriceBook:    PriceBookStandard,
 		BaseCurrency: "usd",
 		AutomaticTax: stripeAutomaticTaxEnabled(),
@@ -48,6 +48,6 @@ func (h *Handler) countryEligibleForPriceBook(ctx context.Context, priceBook, co
 	if h.countryPriceBookLookup != nil {
 		return h.countryPriceBookLookup(ctx, priceBook, country)
 	}
-	return h.engine != nil && h.engine.Registry != nil &&
-		h.engine.Registry.CountryEligibleForPriceBook(ctx, priceBook, country)
+	return h.engine != nil && h.engine.HasRegistry() &&
+		h.engine.CountryEligibleForPriceBook(ctx, priceBook, country)
 }

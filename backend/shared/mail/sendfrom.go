@@ -12,7 +12,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	netmail "net/mail"
 	"net/url"
 	"strconv"
 	"strings"
@@ -559,47 +558,22 @@ func (s *ResendSender) SendFromThreaded(ctx context.Context, from, to, subject, 
 		return "", err
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	body, readErr := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if readErr != nil {
+		if resp.StatusCode >= 300 {
+			return "", fmt.Errorf("mail: resend status %d (read body: %w)", resp.StatusCode, readErr)
+		}
+		slog.Warn("mail: resend response body read failed", "error", readErr)
+		return "", nil
+	}
 	if resp.StatusCode >= 300 {
 		return "", fmt.Errorf("mail: resend status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 	var out struct {
 		ID string `json:"id"`
 	}
-	_ = json.Unmarshal(body, &out)
+	if err := json.Unmarshal(body, &out); err != nil {
+		slog.Warn("mail: resend response body decode failed", "error", err)
+	}
 	return out.ID, nil
-}
-
-// InboundMailDomains keeps earlier addresses receiving replies after the sender transition.
-func (s *Service) InboundMailDomains() []string {
-	preferred := s.ApplyMailDomain()
-	if preferred == "" {
-		return nil
-	}
-	domains := []string{preferred}
-	legacy := ""
-	if preferred == DefaultCareersMailDomain {
-		legacy = "apply.linearbits.com"
-	}
-	if s != nil && s.cfg.CareersMailDomain == "" && strings.EqualFold(s.cfg.ApplyMailDomain, preferred) {
-		if suffix, ok := strings.CutPrefix(preferred, "careers."); ok {
-			legacy = "apply." + suffix
-		}
-	}
-	if s != nil && strings.TrimSpace(s.cfg.ApplyMailDomain) != "" && !strings.EqualFold(strings.TrimSpace(s.cfg.ApplyMailDomain), preferred) {
-		legacy = strings.ToLower(strings.TrimSpace(s.cfg.ApplyMailDomain))
-	}
-	if legacy != "" && legacy != preferred {
-		domains = append(domains, legacy)
-	}
-	return domains
-}
-
-func IsLegacyApplyAddress(value string) bool {
-	address, err := netmail.ParseAddress(strings.TrimSpace(value))
-	if err != nil {
-		return false
-	}
-	_, domain, ok := strings.Cut(strings.ToLower(address.Address), "@")
-	return ok && strings.HasPrefix(domain, "apply.")
 }

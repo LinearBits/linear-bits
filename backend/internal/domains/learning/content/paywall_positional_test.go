@@ -165,8 +165,6 @@ func TestPositionalFreeTierGatesProblemsPerTopic(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			h := NewHandler(&stubStore{courses: positionalTestCourses()}, tc.auth)
 			h.SetEntitlementEngine(premiumMemoryEngine(nil))
 
@@ -211,8 +209,6 @@ func TestPositionalFreeTierGatesProblemsPerTopic(t *testing.T) {
 
 func TestExplicitPaywallRowOverridesPositionalRule(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	// p6 (past the free allotment) carries an explicit row satisfied by the
 	// free plan's learn flag, so the positional premium gate must not apply
@@ -237,8 +233,6 @@ func TestExplicitPaywallRowOverridesPositionalRule(t *testing.T) {
 
 func TestItemDetailPositionalGate(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	body := json.RawMessage(`{"secret":"lesson"}`)
 	h := NewHandler(&stubStore{
@@ -271,8 +265,6 @@ func TestItemDetailPositionalGate(t *testing.T) {
 
 func TestItemDetailPositionalGateClearsWhenSignedIn(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 
 	body := json.RawMessage(`{"secret":"lesson"}`)
 	h := NewHandler(&stubStore{
@@ -348,8 +340,6 @@ func TestProblemDetailPositionalGate(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Cleanup(invalidateCatalogCache)
-			invalidateCatalogCache()
 			h := NewHandler(&stubStore{
 				courses:       positionalTestCourses(),
 				problem:       problem(),
@@ -419,8 +409,6 @@ func TestPositionalGateFailsClosedOnCatalogLoadError(t *testing.T) {
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				t.Cleanup(invalidateCatalogCache)
-				invalidateCatalogCache()
 				body := json.RawMessage(`{"secret":"lesson"}`)
 				h := NewHandler(&failingCatalogStore{&stubStore{
 					item: publishedContentItemForTest(&ContentItem{
@@ -469,8 +457,6 @@ func TestPositionalGateFailsClosedOnCatalogLoadError(t *testing.T) {
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				t.Cleanup(invalidateCatalogCache)
-				invalidateCatalogCache()
 				h := NewHandler(&failingCatalogStore{&stubStore{
 					problem: &ContentProblem{
 						ID: "two-sum", Title: "Two Sum",
@@ -634,8 +620,6 @@ func TestFreeProblemsPerTopicMatchesTSMirror(t *testing.T) {
 // fails closed.
 func TestLoadedRankMapAbsentItemStaysFree(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
-	t.Cleanup(invalidateCatalogCache)
-	invalidateCatalogCache()
 	body := json.RawMessage(`{"secret":"lesson"}`)
 	h := NewHandler(&stubStore{
 		courses: positionalTestCourses(),

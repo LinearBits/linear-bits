@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
@@ -60,7 +61,7 @@ returning id::text`).Scan(&profileID); err != nil {
 	_, err = engine.AdminCreateGrantWithAudit(ctx, AdminCreateGrantParams{
 		ProfileID: profileID, ActorProfileID: profileID, EntitlementKey: entitlementkit.MeterAIRequests,
 		MeterAmount: &rollbackAmount, Reason: "rollback-create",
-	}, func(context.Context, pgx.Tx, AdminGrantMutation) error { return errors.New("audit unavailable") })
+	}, func(context.Context, audit.Executor, AdminGrantMutation) error { return errors.New("audit unavailable") })
 	if err == nil {
 		t.Fatal("create succeeded after audit failure")
 	}
@@ -93,7 +94,7 @@ where profile_id = $1 and meter_key = $2 and reason = 'admin_grant'`,
 	}
 
 	_, err = engine.AdminRevokeGrant(ctx, created.ID, profileID, "rollback revoke",
-		func(context.Context, pgx.Tx, AdminGrantMutation) error { return errors.New("audit unavailable") })
+		func(context.Context, audit.Executor, AdminGrantMutation) error { return errors.New("audit unavailable") })
 	if err == nil {
 		t.Fatal("revoke succeeded after audit failure")
 	}

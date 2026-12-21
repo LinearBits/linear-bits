@@ -49,8 +49,6 @@ func TestNoStoreOnErrorOnlyTouchesFailures(t *testing.T) {
 }
 
 func TestContentReadFailuresAreNoStore(t *testing.T) {
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 
 	t.Run("signed-in catalog", func(t *testing.T) {
 		h := NewHandler(&failingCatalogStore{&stubStore{}}, stubAuth{profile: &identitykit.Profile{ID: "profile-1"}})

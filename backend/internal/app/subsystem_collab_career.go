@@ -186,7 +186,7 @@ func (s *Service) BindRoomHub(ejector interview.RoomEjector) {
 
 func (s *Service) roomKicked(code, pid string) {
 	if s.interview != nil {
-		safe.GoFunc("app.room_kicked", func() {
+		safe.GoWG(s.backgroundCtx, &s.workers, "app.room_kicked", func(context.Context) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			if handled, err := s.interview.KickParticipantByRoomCode(ctx, code, pid); err != nil {

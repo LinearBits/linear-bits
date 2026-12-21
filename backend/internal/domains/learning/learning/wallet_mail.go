@@ -7,12 +7,12 @@ import (
 	"errors"
 	"log/slog"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5"
@@ -77,7 +77,7 @@ func (h *Handler) WaitNotifications() {
 // every failure is logged and swallowed, matching the billing lifecycle
 // pattern this mirrors.
 func (h *Handler) notifyIfWalletJustEmptied(
-	ctx context.Context, p *identitykit.Profile, result entitlement.TokenSpendResult,
+	ctx context.Context, p *identitykit.Profile, result entitlementkit.TokenSpendResult,
 ) {
 	if h.walletMailer == nil || !h.walletMailer.Available() {
 		return
@@ -95,7 +95,7 @@ func (h *Handler) notifyIfWalletJustEmptied(
 }
 
 func (h *Handler) notifyIfWalletLow(
-	ctx context.Context, p *identitykit.Profile, result entitlement.TokenSpendResult,
+	ctx context.Context, p *identitykit.Profile, result entitlementkit.TokenSpendResult,
 ) {
 	if h.walletMailer == nil || !h.walletMailer.Available() {
 		return
@@ -125,14 +125,14 @@ func (h *Handler) notifyIfWalletLow(
 
 const walletMailTimeout = 30 * time.Second
 
-type walletMailSend func(ctx context.Context, email, displayName, unsubscribeURL string, result entitlement.TokenSpendResult)
+type walletMailSend func(ctx context.Context, email, displayName, unsubscribeURL string, result entitlementkit.TokenSpendResult)
 
 // sendWalletMail detaches from the request (the spend already succeeded) but
 // bounds the send so a hung mail provider cannot pin the goroutine forever.
 func (h *Handler) sendWalletMail(
 	ctx context.Context,
 	send walletMailSend,
-	profileID, displayName string, result entitlement.TokenSpendResult,
+	profileID, displayName string, result entitlementkit.TokenSpendResult,
 ) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), walletMailTimeout)
 	defer cancel()
@@ -156,7 +156,7 @@ type walletMailRecipientStore interface {
 // or store sends nothing.
 func (h *Handler) walletMailRecipient(ctx context.Context, profileID string) (email, unsubscribeURL string, ok bool) {
 	store, isStore := h.repo.(walletMailRecipientStore)
-	base := strings.TrimRight(strings.TrimSpace(os.Getenv("API_PUBLIC_URL")), "/")
+	base := strings.TrimRight(config.LoadOrigins().APIPublicURL, "/")
 	if !isStore || base == "" {
 		return "", "", false
 	}
@@ -223,7 +223,7 @@ select r.email, t.unsubscribe_token from recipient r cross join token t`,
 }
 
 func (h *Handler) sendWalletLowMail(
-	ctx context.Context, email, displayName, unsubscribeURL string, result entitlement.TokenSpendResult,
+	ctx context.Context, email, displayName, unsubscribeURL string, result entitlementkit.TokenSpendResult,
 ) {
 	data := walletLowMail(displayName, result)
 	data.UnsubscribeURL = unsubscribeURL
@@ -234,7 +234,7 @@ func (h *Handler) sendWalletLowMail(
 	slog.InfoContext(ctx, "learning: wallet-low mail sent")
 }
 
-func walletLowMail(displayName string, result entitlement.TokenSpendResult) WalletMail {
+func walletLowMail(displayName string, result entitlementkit.TokenSpendResult) WalletMail {
 	name := strings.TrimSpace(displayName)
 	greeting := "Hi,"
 	if name != "" {
@@ -268,7 +268,7 @@ func formatTokenCount(n int) string {
 }
 
 func (h *Handler) sendWalletEmptyMail(
-	ctx context.Context, email, displayName, unsubscribeURL string, result entitlement.TokenSpendResult,
+	ctx context.Context, email, displayName, unsubscribeURL string, result entitlementkit.TokenSpendResult,
 ) {
 	data := walletEmptyMail(displayName, result)
 	data.UnsubscribeURL = unsubscribeURL
@@ -284,7 +284,7 @@ func (h *Handler) sendWalletEmptyMail(
 // action link is left for the adapter to fill in (see learningMailAdapter in
 // internal/app) — this package has no app-URL config of its own, matching how
 // the auth package's welcome mail defers to mail.Service.AppBaseURL().
-func walletEmptyMail(displayName string, result entitlement.TokenSpendResult) WalletMail {
+func walletEmptyMail(displayName string, result entitlementkit.TokenSpendResult) WalletMail {
 	name := strings.TrimSpace(displayName)
 	greeting := "Hi,"
 	if name != "" {

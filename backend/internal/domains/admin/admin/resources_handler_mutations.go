@@ -285,25 +285,9 @@ func (h *Handler) handleResourceUpdate(w http.ResponseWriter, r *http.Request) {
 	if _, ok := def.field("updated_at"); ok {
 		sets = append(sets, "updated_at = now()")
 	}
-	// ended_at is a derived lifecycle column, not an operator-editable one, so
-	// it is stamped here on the status transition exactly as the app's own
-	// EndInterviewSession / ReopenInterviewSession queries do. The console's
-	// "End session" control goes through this generic PATCH; without the stamp
-	// the session's duration reads "—" forever. coalesce preserves the original
-	// end time if an already-ended session is patched again.
-	if def.Name == "interview_sessions" {
-		if raw, present := body["status"]; present {
-			var status string
-			if err := json.Unmarshal(raw, &status); err == nil {
-				switch status {
-				case "ended":
-					sets = append(sets, "ended_at = coalesce(ended_at, now())")
-				case "active":
-					sets = append(sets, "ended_at = null")
-				}
-			}
-		}
-	}
+	// ended_at is a derived lifecycle column, not an operator-editable one.
+	// Note: interview_sessions uses mutationDomainOnly (interview_ops.go handles
+	// reopening with guest_token rotation and roster reset).
 
 	pred := def.pkPredicate(r.PathValue("id"), &args)
 	// The row scope bounds writes exactly as it bounds reads: a row the resource
@@ -453,19 +437,13 @@ func (h *Handler) handleResourceBulk(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback(r.Context()) //nolint:errcheck
 
 	// Before-images, as a single delete keeps: ids alone cannot restore a
-	// mistaken bulk delete.
-	rows := make([]json.RawMessage, 0, len(body.IDs))
-	for _, id := range body.IDs {
-		row, err := getOneRawWith(r.Context(), tx, def, id)
-		if err != nil {
-			httputil.WriteErr(w, http.StatusBadRequest, sqlUserError(err))
-			return
-		}
-		if row != nil {
-			rows = append(rows, row)
-		}
+	// mistaken bulk delete. Fetch and delete in one query each instead of N+1.
+	rows, err := getManyRawWith(r.Context(), tx, def, body.IDs)
+	if err != nil {
+		httputil.WriteErr(w, http.StatusBadRequest, sqlUserError(err))
+		return
 	}
-	deleted, err := def.deleteRows(r.Context(), tx, body.IDs)
+	deleted, err := def.deleteRowsBatch(r.Context(), tx, body.IDs)
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, sqlUserError(err))
 		return

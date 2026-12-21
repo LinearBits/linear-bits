@@ -82,8 +82,6 @@ insert into public.items (id, course_id, topic_id, problem_id, kind, title, publ
 	handler := NewHandler(repo, stubAuth{})
 	mux := http.NewServeMux()
 	handler.Register(mux)
-	invalidateCatalogCache()
-	t.Cleanup(invalidateCatalogCache)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/content/catalog", nil))
 	if rec.Code != http.StatusOK {
