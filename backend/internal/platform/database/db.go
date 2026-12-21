@@ -14,6 +14,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
+	"github.com/LinearBits/linear-bits/shared/migrate"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/singleflight"
@@ -424,6 +425,10 @@ func grantRuntimeSchemaDML(ctx context.Context, ownerPool *pgxpool.Pool, runtime
 				return err
 			}
 		}
+	}
+	// Never let the runtime role mutate the migration ledger.
+	if err := migrate.RevokeLedgerWrites(ctx, ownerPool, runtimeRole); err != nil {
+		return err
 	}
 	return nil
 }
