@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,7 +18,7 @@ import (
 const (
 	// readingVersion retires cached readings when the prompt or the resolving
 	// of a reply changes.
-	readingVersion = "1"
+	readingVersion = "2"
 	maxReplyTokens = 8192
 	cacheLifetime  = 30 * time.Minute
 	cacheEntries   = 128
@@ -40,6 +41,9 @@ type Request struct {
 	// Owner scopes the cache: one account's reading is never served to another.
 	Owner string
 	Text  string
+	// ExplainKnown puts widely known software in the glossary as well. Set it
+	// while no encyclopedia explains that software; it costs more output.
+	ExplainKnown bool
 	// Fresh asks the model again even when a reading of this text is cached.
 	Fresh bool
 }
@@ -83,14 +87,14 @@ func (r *Reader) Read(ctx context.Context, model Model, req Request) (Reading, e
 	if len(src.lines) == 0 {
 		return Reading{}, ErrUnreadable
 	}
-	key := cacheKey(req.Owner, model, src)
+	key := cacheKey(req, model, src)
 	if !req.Fresh {
 		if hit, ok := r.lookup(key); ok {
 			return hit, nil
 		}
 	}
 	result, err := model.CompleteLongJSON(
-		ctx, systemPrompt, userPrompt(src, model.StructuredJSON()), "resume", schema, maxReplyTokens,
+		ctx, systemPrompt, userPrompt(src, model.StructuredJSON(), req.ExplainKnown), "resume", schema, maxReplyTokens,
 	)
 	reading := Reading{
 		Truncated: src.truncated, PromptTokens: result.PromptTokens, CompletionTokens: result.CompletionTokens,
@@ -110,9 +114,10 @@ func (r *Reader) Read(ctx context.Context, model Model, req Request) (Reading, e
 	return reading, nil
 }
 
-func cacheKey(owner string, model Model, src source) string {
+func cacheKey(req Request, model Model, src source) string {
 	parts, _ := json.Marshal([]string{
-		readingVersion, strings.TrimSpace(owner), model.Provider(), model.Model(), src.numbered(),
+		readingVersion, strings.TrimSpace(req.Owner), model.Provider(), model.Model(),
+		strconv.FormatBool(req.ExplainKnown), src.numbered(),
 	})
 	sum := sha256.Sum256(parts)
 	return hex.EncodeToString(sum[:])

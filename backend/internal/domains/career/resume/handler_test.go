@@ -57,7 +57,7 @@ func anonymousAuth() Authenticator {
 }
 
 func TestStudioReadEndpoints(t *testing.T) {
-	h := NewHandler(nil, nil, nil)
+	h := NewHandler(nil, nil, nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -78,7 +78,7 @@ func TestStudioReadEndpoints(t *testing.T) {
 		}
 	})
 
-	h = NewHandler(adminAuth(), nil, nil)
+	h = NewHandler(adminAuth(), nil, nil, nil)
 	mux = http.NewServeMux()
 	h.Register(mux)
 
@@ -122,7 +122,7 @@ func TestStudioReadEndpoints(t *testing.T) {
 }
 
 func TestOwnerCanReadStudioCatalog(t *testing.T) {
-	h := NewHandler(&stubAuth{prof: &identitykit.Profile{ID: "owner-1", AdminRole: identitykit.RoleOwner}}, nil, nil)
+	h := NewHandler(&stubAuth{prof: &identitykit.Profile{ID: "owner-1", AdminRole: identitykit.RoleOwner}}, nil, nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -158,7 +158,7 @@ func TestProtectedEndpointsRejectPublicAndAnonymousVisitors(t *testing.T) {
 		{name: "impersonating_admin", auth: &stubAuth{prof: &identitykit.Profile{AdminRole: identitykit.RoleAdmin}, impersonating: true}, want: http.StatusForbidden},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewHandler(tc.auth, nil, nil)
+			h := NewHandler(tc.auth, nil, nil, nil)
 			mux := http.NewServeMux()
 			h.Register(mux)
 
@@ -200,7 +200,7 @@ const janeReply = `{"contact":{"name":"Jane Doe","headline":"Staff Distributed S
 
 func TestParseHandler_TextAndInsights(t *testing.T) {
 	ai, calls := aiReplying(t, janeReply)
-	h := NewHandler(adminAuth(), nil, ai)
+	h := NewHandler(adminAuth(), nil, ai, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -283,7 +283,7 @@ func TestParseNeverGuessesWithoutTheProvider(t *testing.T) {
 		"nothing readable":      {unusable, http.StatusUnprocessableEntity},
 	} {
 		mux := http.NewServeMux()
-		NewHandler(adminAuth(), nil, test.ai).Register(mux)
+		NewHandler(adminAuth(), nil, test.ai, nil).Register(mux)
 		req := httptest.NewRequest(http.MethodPost, "/api/resume/parse", strings.NewReader(`{"text":"Jane Doe\nSKILLS\nGo"}`))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
@@ -301,7 +301,7 @@ func TestParseHandler_DOCXMultipartFallback(t *testing.T) {
 	defer unavailable.Close()
 	client := newPythonParserClient(unavailable.URL, unavailable.Client(), defaultPythonParserTimeout)
 	ai, _ := aiReplying(t, `{"contact":{"name":"Alex Rivera","email":"alex.rivera@example.com"},"skills":[{"category":"","names":["Go","Python"]}],"experience":[]}`)
-	h := NewHandler(adminAuth(), client, ai)
+	h := NewHandler(adminAuth(), client, ai, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -342,7 +342,7 @@ func TestParseHandler_DOCXMultipartFallback(t *testing.T) {
 }
 
 func TestQuestionsHandler(t *testing.T) {
-	h := NewHandler(adminAuth(), nil, nil)
+	h := NewHandler(adminAuth(), nil, nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -399,7 +399,7 @@ func TestQuestionsHandler(t *testing.T) {
 }
 
 func TestEvaluateHandler(t *testing.T) {
-	h := NewHandler(adminAuth(), nil, nil)
+	h := NewHandler(adminAuth(), nil, nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -450,7 +450,7 @@ func TestParseHandlerUsesAIWithoutPythonNLP(t *testing.T) {
 
 	pyClient := newPythonParserClient(pySrv.URL+"/api", pySrv.Client(), defaultPythonParserTimeout)
 	ai, _ := aiReplying(t, `{"contact":{"name":"Alex Rivera","email":"alex@example.com"},"skills":[{"category":"","names":["Go","PostgreSQL"]}],"experience":[]}`)
-	h := NewHandler(adminAuth(), pyClient, ai)
+	h := NewHandler(adminAuth(), pyClient, ai, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -591,7 +591,7 @@ func TestParseHandler_DoesNotFallbackOnNonRetryablePythonRejection(t *testing.T)
 		}))
 		defer srv.Close()
 
-		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), nil)
+		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), nil, nil)
 		mux := http.NewServeMux()
 		h.Register(mux)
 
@@ -613,7 +613,7 @@ func TestParseHandler_DoesNotFallbackOnNonRetryablePythonRejection(t *testing.T)
 		defer srv.Close()
 
 		ai, _ := aiReplying(t, `{"contact":{"name":"Alex Rivera"},"skills":[{"category":"","names":["Go","Kubernetes"]}],"experience":[]}`)
-		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), ai)
+		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), ai, nil)
 		mux := http.NewServeMux()
 		h.Register(mux)
 

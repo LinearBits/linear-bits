@@ -48,6 +48,8 @@ export interface TermInsight {
 }
 
 const QUOTE_LIMIT = 150;
+/** What readers call a skill group the résumé did not name. */
+const SAYS_NOTHING = /^(?:general|other|skills?|misc(?:ellaneous)?)$/i;
 
 function quote(text: string): string {
   const clean = text.trim().replace(/[.;,\s]+$/, '');
@@ -159,7 +161,7 @@ export function termInsight(
   return {
     key,
     name,
-    kind: listing?.category || entry?.kind || '',
+    kind: [listing?.category, entry?.kind].find((kind) => kind && !SAYS_NOTHING.test(kind)) ?? '',
     about: entry?.summary || note?.what || '',
     uses: entry?.whenToUse ?? [],
     mentions,

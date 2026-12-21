@@ -17,6 +17,9 @@ const (
 	FlagJobsHiring     FeatureFlagKey = "jobs_hiring"
 	FlagJobsExtension  FeatureFlagKey = "jobs_extension"
 	FlagJobsConnectors FeatureFlagKey = "jobs_connectors"
+
+	// FlagTech is the Tech Encyclopedia, which explains skills on Jobs pages.
+	FlagTech FeatureFlagKey = "tech"
 )
 
 // FeatureGate evaluates Pad release flags for Jobs routes and background loops.

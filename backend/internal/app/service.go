@@ -240,6 +240,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		identity.billingHandler,
 		identity.profileHandler,
 		callbacks,
+		flagService,
 	)
 	if err != nil {
 		return nil, err

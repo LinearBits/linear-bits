@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -45,6 +46,7 @@ type Handler struct {
 	python   *PythonParserClient
 	aiClient *openai.Client
 	reader   resumeread.Reader
+	flags    featureflags.Gate
 	qs       *resumekit.QuestionService
 
 	// The public health route answers from one parser probe per
@@ -57,8 +59,9 @@ type Handler struct {
 
 const healthProbeTTL = 30 * time.Second
 
-// NewHandler constructs a new Handler.
-func NewHandler(authH Authenticator, pyClient *PythonParserClient, aiClient *openai.Client) *Handler {
+// NewHandler constructs a new Handler. flags says whether the Tech Encyclopedia
+// is open: while it is, readings leave widely known software to it.
+func NewHandler(authH Authenticator, pyClient *PythonParserClient, aiClient *openai.Client, flags featureflags.Gate) *Handler {
 	if pyClient == nil {
 		pyClient = NewPythonParserClientFromEnv()
 	}
@@ -69,6 +72,7 @@ func NewHandler(authH Authenticator, pyClient *PythonParserClient, aiClient *ope
 		auth:     authH,
 		python:   pyClient,
 		aiClient: aiClient,
+		flags:    flags,
 		qs:       resumekit.NewQuestionService(aiClient),
 	}
 }
@@ -287,7 +291,10 @@ func (h *Handler) handleParse(w http.ResponseWriter, r *http.Request) {
 		text = text[:cut]
 	}
 
-	reading, err := h.reader.Read(ctx, h.aiClient, resumeread.Request{Owner: "career", Text: text})
+	reading, err := h.reader.Read(ctx, h.aiClient, resumeread.Request{
+		Owner: "career", Text: text,
+		ExplainKnown: !featureflags.Enabled(ctx, h.flags, featureflags.Tech),
+	})
 	if err != nil {
 		writeReadingError(w, err)
 		return

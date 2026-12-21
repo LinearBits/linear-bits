@@ -59,7 +59,7 @@ const RESUME: Partial<ResumeMapping> = {
     { term: 'React', what: 'A UI library.', ask: ['Which React version did you move to?'] },
   ],
 };
-const finder = createTermFinder(RESUME.glossary);
+const finder = createTermFinder(RESUME);
 const marks = (text: string, find = finder.find) =>
   find(text).map((span) => [span.key, text.slice(span.start, span.end)]);
 
@@ -79,15 +79,24 @@ describe('createTermFinder', () => {
   });
 
   it('leaves everyday words to the vocabulary’s own guard', () => {
-    const { find } = createTermFinder([{ term: 'Go', what: 'A language.', ask: [] }]);
+    const { find } = createTermFinder({
+      glossary: [{ term: 'Go', what: 'A language.', ask: [] }],
+    });
     expect(marks('Go above and beyond', find)).toEqual([]);
     expect(marks('Services in Go', find)).toEqual([['Go', 'Go']]);
+  });
+
+  it('takes a skill the résumé names at its word, wherever it is written as a name', () => {
+    const text = 'Wrote the React console that support uses';
+    expect(marks(text, createTermFinder({}).find)).toEqual([]);
+    expect(marks(text)).toEqual([['React', 'React']]);
+    expect(marks('React to incidents calmly')).toEqual([]);
   });
 
   it('marks job titles only when asked, and never a skill inside one', () => {
     const text = 'Worked as a Machine Learning Engineer';
     expect(marks(text)).toEqual([]);
-    expect(marks(text, createTermFinder([], { titles: true }).find)).toEqual([
+    expect(marks(text, createTermFinder({}, { titles: true }).find)).toEqual([
       ['Machine Learning Engineer', 'Machine Learning Engineer'],
     ]);
   });
@@ -136,8 +145,17 @@ describe('termInsight', () => {
           { company: 'A', role: 'B', start: '', end: '', bullets: [{ text, tags: [] }] },
         ],
       },
-      createTermFinder([]),
+      createTermFinder({}),
     );
     expect(insight.questions[0]?.question).toMatch(/^“Used Kafka .{80,150}(?:to|move|events)…”/);
+  });
+
+  it('names the skill group only when it says something', () => {
+    const grouped = (category: string) => {
+      const resume = { ...RESUME, skills: [{ name: 'Redis', category, tags: [], weight: 1 }] };
+      return termInsight('Redis', resume, createTermFinder({})).kind;
+    };
+    expect(grouped('Data')).toBe('Data');
+    expect(grouped('General')).toBe('');
   });
 });

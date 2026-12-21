@@ -32,7 +32,10 @@
 
 .term-card__kind {
   color: var(--text-3);
-  text-transform: capitalize;
+}
+
+.term-card__kind::first-letter {
+  text-transform: uppercase;
 }
 
 .term-card__body {
@@ -149,6 +152,24 @@
   height: 0.875rem;
 }
 
+/* A term the card can explain, on any résumé this slice wraps. */
+.resume-entity {
+  border-bottom: 1px dashed color-mix(in oklab, var(--accent) 55%, transparent);
+  border-radius: 2px;
+  cursor: help;
+}
+
+.resume-entity:hover,
+.resume-entity[aria-expanded='true'] {
+  border-bottom-style: solid;
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+}
+
+.resume-entity:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .resume-entity-ghost {
   position: fixed;
   z-index: 30;
@@ -237,19 +258,5 @@
 }
 
 .resume-document .resume-entity {
-  border-bottom: 1px dashed color-mix(in oklab, var(--accent) 55%, transparent);
-  border-radius: 2px;
   color: var(--text);
-  cursor: help;
-}
-
-.resume-document .resume-entity:hover,
-.resume-document .resume-entity[aria-expanded='true'] {
-  border-bottom-style: solid;
-  background: color-mix(in oklab, var(--accent) 12%, transparent);
-}
-
-.resume-document .resume-entity:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
 }

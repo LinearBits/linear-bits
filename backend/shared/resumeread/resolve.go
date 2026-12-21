@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	maxGlossaryTerms  = 10
+	maxGlossaryTerms  = 16
 	maxTermRunes      = 80
 	maxMeaningRunes   = 260
 	maxQuestionRunes  = 220
@@ -367,5 +367,10 @@ func foldWords(value string) string {
 func Mentions(text, term string) bool { return containsWords(foldWords(text), foldWords(term)) }
 
 func containsWords(folded, words string) bool {
-	return words != "" && strings.Contains(" "+folded+" ", " "+words+" ")
+	if words == "" {
+		return false
+	}
+	// A slash joins one name ("CI/CD") or parts two ("Python/Flask").
+	return strings.Contains(" "+folded+" ", " "+words+" ") ||
+		strings.Contains(" "+strings.ReplaceAll(folded, "/", " ")+" ", " "+words+" ")
 }

@@ -1,6 +1,12 @@
 import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
-import type { ResumeTerm } from '@/platform/api/resumesApi';
-import { canonicalSkill, findEntitySpans, skillDedupKey, type EntityTextSpan } from './vocabulary';
+import type { ResumeSkill, ResumeTerm } from '@/platform/api/resumesApi';
+import {
+  canonicalSkill,
+  findEntitySpans,
+  skillDedupKey,
+  writtenAsName,
+  type EntityTextSpan,
+} from './vocabulary';
 
 /**
  * Finds and explains the terms of one résumé: every skill the vocabulary knows,
@@ -36,8 +42,14 @@ function keepLongest(candidates: EntityTextSpan[]): EntityTextSpan[] {
 /** Knows the vocabulary only, titles included. */
 export const VOCABULARY_FINDER: TermFinder = { find: findEntitySpans, note: () => null };
 
+/** The parts of a résumé that name its terms. */
+export interface NamedTerms {
+  glossary?: readonly ResumeTerm[] | undefined;
+  skills?: readonly Pick<ResumeSkill, 'name'>[] | undefined;
+}
+
 export function createTermFinder(
-  glossary: readonly ResumeTerm[] | undefined,
+  { glossary, skills }: NamedTerms,
   { titles = false }: { titles?: boolean } = {},
 ): TermFinder {
   const notes = new Map<string, ResumeTerm>();
@@ -46,8 +58,17 @@ export function createTermFinder(
     const term = entry.term.trim();
     if (!term || notes.has(skillDedupKey(term))) continue;
     notes.set(skillDedupKey(term), entry);
-    // The vocabulary already finds the skills it knows, and tells "Go" from "go".
     if (!canonicalSkill(term)) patterns.push({ key: term, re: termPattern(term) });
+  }
+  // The vocabulary is wary of "React" or "Go" in running text. A résumé that
+  // names one as a skill means it wherever it is written as a name.
+  const named = new Map<string, { key: string; re: RegExp }>();
+  for (const name of [
+    ...(skills ?? []).map((s) => s.name),
+    ...(glossary ?? []).map((t) => t.term),
+  ]) {
+    const key = canonicalSkill(name);
+    if (key) named.set(name.trim(), { key, re: new RegExp(termPattern(name).source, 'g') });
   }
   return {
     note: (key) => notes.get(skillDedupKey(key)) ?? null,
@@ -64,7 +85,14 @@ export function createTermFinder(
           });
         }
       }
-      const kept = patterns.length > 0 ? keepLongest(spans) : spans;
+      for (const { key, re } of named.values()) {
+        for (const match of text.matchAll(re)) {
+          const end = match.index + match[0].length;
+          if (!writtenAsName(text, match.index, end)) continue;
+          spans.push({ start: match.index, end, kind: 'skill', key });
+        }
+      }
+      const kept = patterns.length + named.size > 0 ? keepLongest(spans) : spans;
       return titles ? kept : kept.filter((span) => span.kind !== 'title');
     },
   };

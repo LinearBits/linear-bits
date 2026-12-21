@@ -24,6 +24,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/safe"
@@ -55,6 +56,7 @@ func openCollabAndCareer(
 	billingHandler *billing.Handler,
 	profileHandler *profile.Handler,
 	callbacks *callbackGroup,
+	flags featureflags.Gate,
 ) (*collabCareerBundle, error) {
 	interviewRepo := interview.NewRepository(db, interview.WithYjsHooks(
 		collab.DeleteDocumentByNameTx,
@@ -123,7 +125,7 @@ func openCollabAndCareer(
 		voiceStorage,
 	)
 
-	resumeHandler := resume.NewHandler(authSvc, resume.NewPythonParserClientFromEnv(), meteredOpenAIClient(aiGuard, "resume-ai"))
+	resumeHandler := resume.NewHandler(authSvc, resume.NewPythonParserClientFromEnv(), meteredOpenAIClient(aiGuard, "resume-ai"), flags)
 	jobsHub, err := openJobsSubsystem(
 		db,
 		cfg,

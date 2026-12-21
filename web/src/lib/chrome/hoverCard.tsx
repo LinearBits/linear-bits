@@ -163,6 +163,15 @@ export function HoverCardPanel(props: HoverCardPanelProps) {
   return <HoverCardPanelInner key={`${kind}:${key}:${at.visit}`} {...props} />;
 }
 
+/** Room a card wants before it is worth opening on the side it prefers. */
+const COMFORTABLE_HEIGHT_PX = 420;
+
+function roomierSide(anchor: HTMLElement): 'above' | 'below' {
+  const { top, bottom } = anchor.getBoundingClientRect();
+  const below = window.innerHeight - bottom;
+  return below >= COMFORTABLE_HEIGHT_PX || below >= top ? 'below' : 'above';
+}
+
 function HoverCardPanelInner({
   active,
   onClose,
@@ -175,13 +184,14 @@ function HoverCardPanelInner({
 }: HoverCardPanelProps) {
   const anchorRef = useRef<HTMLElement | null>(active.anchor);
   anchorRef.current = active.anchor;
+  const [placement] = useState(() => roomierSide(active.anchor));
 
   const { panelRef, pos, panelStyle } = useAnchoredPopover({
     open: true,
     onClose,
     anchorRef,
     align: 'center',
-    placement: 'below',
+    placement,
     panelWidth: width,
     gap: 8,
   });

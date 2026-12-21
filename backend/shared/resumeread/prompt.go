@@ -23,8 +23,15 @@ Fields
 - languages: spoken languages.
 - sections: the headings in printed order. id is one of summary, skills, experience, projects, education, certifications, awards, publications, languages; line is the heading's line number.
 - templateId: the design that suits the résumé: "classic" for traditional fields, "modern" for technology and design; or one of "classic-serif", "ivy", "compact", "executive", "minimal", "faang", "academic", "product", "editorial", "swiss", "slate", "mono", "atlas", "horizon", "timeline", "bold", "elegant", "cascade".
-- glossary: up to 10 terms printed in this résumé that an interviewer outside the field would have to look up: specialist tools, methods, standards, products. Skip widely known software (React, AWS, SQL, Excel), employers, schools and plain words. term as printed; what: one plain sentence of general knowledge, 25 words at most, saying nothing about the candidate; ask: two short questions that show whether someone has really used it. Leave out a term you are not sure about.
 `
+
+// The glossary rule comes after everything both kinds of reading share.
+const (
+	glossarySpecialist = `- glossary: up to 10 terms printed in this résumé that an interviewer outside the field would have to look up: specialist tools, methods, standards, products. Skip widely known software (React, AWS, SQL, Excel), employers, schools and plain words. ` + glossaryEntry
+	glossaryEverything = `- glossary: every programming language, framework, software, tool, method, standard and product printed in this résumé, the widely known ones (React, AWS, SQL) too. Up to 16; when there are more, keep those the jobs and projects use. One term per entry: "Python/Flask" is two. Skip employers, schools, job titles and plain words. ` + glossaryEntry
+	glossaryEntry      = `term as printed; what: one plain sentence of general knowledge, 25 words at most, saying nothing about the candidate; ask: two short questions that show whether someone has really used it. Leave out a term you are not sure about.
+`
+)
 
 // shape is sent only to providers without native JSON schema support.
 const shape = `
@@ -32,8 +39,11 @@ Reply with one JSON object of exactly this shape:
 {"contact":{"name":"","headline":"","tagline":"","email":"","phone":"","location":"","links":[""]},"summary":"@3-5","skills":[{"category":"","names":[""]}],"experience":[{"company":"","role":"","location":"","start":"","end":"","bullets":["@12-13"]}],"projects":[{"name":"","role":"","link":"","tags":[""],"bullets":["@30"]}],"education":[{"school":"","degree":"","location":"","start":"","end":"","details":""}],"certifications":[{"name":"","issuer":"","date":"","url":""}],"awards":[""],"publications":[""],"languages":[""],"sections":[{"id":"experience","line":10}],"templateId":"classic","glossary":[{"term":"","what":"","ask":["",""]}]}
 `
 
-func userPrompt(src source, structuredJSON bool) string {
-	prompt := instructions
+func userPrompt(src source, structuredJSON, explainKnown bool) string {
+	prompt := instructions + glossarySpecialist
+	if explainKnown {
+		prompt = instructions + glossaryEverything
+	}
 	if !structuredJSON {
 		prompt += shape
 	}

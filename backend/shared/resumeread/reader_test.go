@@ -91,6 +91,50 @@ func TestReadReusesARecentReadingWithinOneAccountOnly(t *testing.T) {
 	}
 }
 
+func TestReadExplainsKnownSoftwareOnlyWhenNothingElseDoes(t *testing.T) {
+	model := &fakeModel{reply: smallReply}
+	reader := &Reader{}
+	if _, err := reader.Read(context.Background(), model, Request{Text: smallResume}); err != nil {
+		t.Fatal(err)
+	}
+	brief := model.prompt
+	got, err := reader.Read(context.Background(), model, Request{Text: smallResume, ExplainKnown: true})
+	if err != nil || got.Cached {
+		t.Fatalf("a brief reading answered for a full one: cached=%v err=%v", got.Cached, err)
+	}
+	if !strings.Contains(brief, "Skip widely known software (React") || !strings.Contains(model.prompt, "(React, AWS, SQL) too") {
+		t.Fatal("the glossary rule does not follow the request")
+	}
+	if !strings.HasPrefix(brief, instructions) || !strings.HasPrefix(model.prompt, instructions) {
+		t.Fatal("the two prompts do not share a cacheable beginning")
+	}
+}
+
+// A small model's own reply, unedited, to the prompt that explains everything.
+func TestRecordedReplyExplainsEverySkillOnTheResume(t *testing.T) {
+	text, err := os.ReadFile("testdata/engineer.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply, err := os.ReadFile("testdata/engineer.known.reply.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := new(Reader).Read(context.Background(), &fakeModel{reply: string(reply)}, Request{Text: string(text), ExplainKnown: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	explained := map[string]bool{}
+	for _, term := range got.Resume.Glossary {
+		explained[term.Term] = term.What != "" && len(term.Ask) == maxQuestions
+	}
+	for _, skill := range []string{"React", "Go", "TypeScript", "Python", "Flask", "SQL", "Kubernetes", "Temporal"} {
+		if !explained[skill] {
+			t.Errorf("%s has no explanation with questions", skill)
+		}
+	}
+}
+
 func TestReaderCacheStaysBounded(t *testing.T) {
 	reader := &Reader{}
 	for i := range cacheEntries * 2 {
@@ -193,6 +237,7 @@ func TestMentionsMatchesWholeWords(t *testing.T) {
 		want       bool
 	}{
 		{"Wrote C++ and Go.", "c++", true}, {"Google Cloud", "Go", false}, {"CAM-ICU score", "cam icu", true},
+		{"Python/Flask", "Flask", true}, {"CI/CD", "ci/cd", true},
 		{"JavaScript", "Java", false}, {"anything", " ", false},
 	} {
 		if got := Mentions(test.text, test.term); got != test.want {

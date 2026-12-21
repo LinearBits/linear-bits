@@ -41,24 +41,26 @@ export function TermHeader({ insight, children }: { insight: TermInsight; childr
   );
 }
 
-/** What the term is, and what this résumé does with it. */
 export function TermAbout({ insight }: { insight: TermInsight }) {
-  const usage = usageLine(insight);
   return (
-    <>
-      <p className="term-card__about">
-        {insight.about || `There is no explanation of ${insight.name} yet.`}
-      </p>
-      {usage ? (
-        <section className="term-card__section">
-          <h4>On this résumé</h4>
-          <p>{usage}</p>
-          {insight.mentions[0] ? (
-            <blockquote dir="auto">{insight.mentions[0].text}</blockquote>
-          ) : null}
-        </section>
+    <p className="term-card__about">
+      {insight.about || `There is no explanation of ${insight.name} yet.`}
+    </p>
+  );
+}
+
+/** Where this résumé uses the term, with the line that says so; `quoted` when a question has it. */
+export function TermUsage({ insight, quoted = false }: { insight: TermInsight; quoted?: boolean }) {
+  const usage = usageLine(insight);
+  if (!usage) return null;
+  return (
+    <section className="term-card__section">
+      <h4>On this résumé</h4>
+      <p>{usage}</p>
+      {insight.mentions[0] && !quoted ? (
+        <blockquote dir="auto">{insight.mentions[0].text}</blockquote>
       ) : null}
-    </>
+    </section>
   );
 }
 
@@ -199,7 +201,7 @@ export function EncyclopediaLink({ insight }: { insight: TermInsight }) {
   );
 }
 
-/** What a term is, how this résumé uses it, and the questions it raises. */
+/** What a term is, the questions it raises, and where this résumé uses it. */
 export function TermInsightCard({
   termKey,
   resume,
@@ -227,6 +229,7 @@ export function TermInsightCard({
           onAddQuestion={onAddQuestion}
           isAdded={isAdded}
         />
+        <TermUsage insight={insight} quoted />
         <EncyclopediaLink insight={insight} />
       </div>
     </div>

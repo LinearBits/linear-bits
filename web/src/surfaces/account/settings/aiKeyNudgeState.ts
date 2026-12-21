@@ -1,3 +1,5 @@
+import { jobsPublicSubpath } from '@/lib/navigation/appRoute';
+
 const STORAGE_PREFIX = 'linearbits:ai-key-nudge:v1:';
 export const AI_KEY_NUDGE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -46,13 +48,14 @@ const AI_FREE_JOBS_PATHS =
  * Maps the current pathname (and query) to an AI-enrichable surface, or null on
  * non-eligible routes. The résumé editor and AI Apply are skipped: both offer
  * their own AI setup, and the card would sit over their side panels. So are the
- * Jobs pages a key changes nothing on.
+ * Jobs pages a key changes nothing on, and those anyone may open, such as a
+ * résumé someone shared.
  */
 export function resolveAiKeyNudgeSurface(pathname: string, search = ''): AiKeyNudgeSurface | null {
   const path = pathname.toLowerCase();
   if (path.startsWith('/jobs/resumes') && /[?&]view=editor\b/.test(search)) return null;
   if (path.startsWith('/jobs/apply/ai')) return null;
-  if (AI_FREE_JOBS_PATHS.test(path)) return null;
+  if (AI_FREE_JOBS_PATHS.test(path) || jobsPublicSubpath(path) !== null) return null;
   if (
     path === '/' ||
     path.startsWith('/admin') ||

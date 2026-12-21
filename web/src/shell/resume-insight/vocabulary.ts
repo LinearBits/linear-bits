@@ -361,6 +361,40 @@ function recall<T>(memo: Map<string, T>, key: string): T | undefined {
   return hit;
 }
 
+/** Skill names and aliases that are ordinary words first: "the rest of", "X-ray", "patient monitoring". */
+const ORDINARY_WORDS = new Set(
+  (
+    'angular azure bun cargo composer consensus containers cypress dart ' +
+    'drizzle dynamo elastic electron elixir eloquent envoy express fabric flask flutter gatekeeper ' +
+    'helm iceberg impeller jest monitoring node outbox pandas phoenix playwright pom ' +
+    'quorum raft rails ray rest restful ruby rust selenium snowflake spark swagger tempo temporal ' +
+    'throttling torch transformers vault'
+  ).split(' '),
+);
+
+/** Whether an ordinary word at `start` is written as a name rather than used as a word. */
+export function writtenAsName(text: string, start: number, end: number): boolean {
+  const word = text.slice(start, end);
+  if (word === text.trim()) return true;
+  if (word[0] === word[0]!.toLowerCase() || text[start - 1] === '-') return false;
+  if (word === word.toUpperCase()) return true;
+  // A capital that only opens a sentence says nothing; one in a list does.
+  const opens = /(?:^|[.!?:•]\s+)$/.test(text.slice(0, start));
+  return !opens || /^\s*(?:[,/|;]|$)/.test(text.slice(end));
+}
+
+function mentionsOf(re: RegExp, text: string): { start: number; end: number }[] {
+  const found: { start: number; end: number }[] = [];
+  re.lastIndex = 0;
+  for (const m of text.matchAll(re)) {
+    const end = m.index + m[0].length;
+    if (!m[0]) continue;
+    if (ORDINARY_WORDS.has(m[0].toLowerCase()) && !writtenAsName(text, m.index, end)) continue;
+    found.push({ start: m.index, end });
+  }
+  return found;
+}
+
 /**
  * All skill mentions in `text`, sorted by start, non-overlapping. Overlaps
  * resolve to the longer span, then the earlier vocabulary entry (so "Ruby on
@@ -374,10 +408,8 @@ export function findSkillSpans(text: string): SkillSpan[] {
 
   const candidates: (SkillSpan & { order: number })[] = [];
   vocab.terms.forEach(({ name, re }, order) => {
-    re.lastIndex = 0;
-    for (const m of text.matchAll(re)) {
-      if (m.index === undefined || !m[0]) continue;
-      candidates.push({ start: m.index, end: m.index + m[0].length, skill: name, order });
+    for (const { start, end } of mentionsOf(re, text)) {
+      candidates.push({ start, end, skill: name, order });
     }
   });
   candidates.sort(
@@ -398,8 +430,7 @@ export function extractSkillNames(text: string, max: number): string[] {
   if (!text) return [];
   const found: string[] = [];
   for (const term of vocabulary().terms) {
-    term.re.lastIndex = 0;
-    if (!term.re.test(text)) continue;
+    if (mentionsOf(term.re, text).length === 0) continue;
     found.push(term.name);
     if (found.length >= max) break;
   }
