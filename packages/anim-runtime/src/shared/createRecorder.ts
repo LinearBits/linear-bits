@@ -1,6 +1,9 @@
 import type { Frame, Tone, Move } from '../core/types';
-import { MAX_ACTIVE_RECORDING_BYTES, MAX_EFFECT_FRAMES, snapshotState } from '../core/recordFrames';
-import { estimateRetainedBytes } from '../core/retainedBytes';
+import {
+  MAX_ACTIVE_RECORDING_BYTES,
+  MAX_EFFECT_FRAMES,
+  snapshotRecordedState,
+} from '../core/recordFrames';
 
 export interface Recorder<S> {
   /** Append a move frame; partial state merges over the recorder baseline. */
@@ -49,9 +52,9 @@ export function createRecorder<S>(
       frames.push({ move, state: base });
       return;
     }
-    const state = snapshotState(base);
-    snapshotBytes += estimateRetainedBytes(state, MAX_ACTIVE_RECORDING_BYTES - snapshotBytes + 1);
-    frames.push({ move, state });
+    const copy = snapshotRecordedState(base, MAX_ACTIVE_RECORDING_BYTES - snapshotBytes + 1);
+    snapshotBytes += copy.bytes;
+    frames.push({ move, state: copy.state });
   };
 
   return {
