@@ -12,6 +12,7 @@ import {
   Copy,
 } from 'lucide-react';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
+import { countLabel } from '@/lib/utils/plural';
 import type { TechSkillDef, TechSkillRelationKind } from '@/content/techSkills.data';
 import type { TechPrepRating } from '@/platform/api/techPrepApi';
 import { TechSkillIcon } from './TechSkillIcon';
@@ -234,7 +235,7 @@ export function TechSkillGuideBody({
           </div>
           {questions.length > INLINE_QUESTIONS ? (
             <button type="button" className="topic-link" onClick={onOpenQuestions}>
-              See all {questions.length} questions
+              See all {countLabel(questions.length, 'question')}
             </button>
           ) : null}
         </section>

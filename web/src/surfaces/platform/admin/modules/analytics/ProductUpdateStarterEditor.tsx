@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
@@ -114,10 +114,11 @@ export function ProductUpdateStarterEditor({
         </span>
         <button
           type="button"
+          tabIndex={0}
           className={cn(consoleChrome.ctrlTiny, 'border border-edge bg-panel text-ink2')}
           onClick={startNew}
         >
-          <Plus className="mr-1 h-3 w-3" aria-hidden="true" />
+          <PlusIcon className="mr-1 h-3 w-3" aria-hidden="true" />
           New template
         </button>
       </div>
@@ -195,6 +196,7 @@ export function ProductUpdateStarterEditor({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              tabIndex={0}
               disabled={busy || !label.trim() || !subject.trim() || bodyTemplate.trim().length < 10}
               className={btnCls}
               onClick={() => void save()}
@@ -203,6 +205,7 @@ export function ProductUpdateStarterEditor({
             </button>
             <button
               type="button"
+              tabIndex={0}
               disabled={busy}
               className={cn(consoleChrome.ctrlTiny, 'border border-edge bg-panel text-ink2')}
               onClick={() => setOpen(false)}
@@ -221,20 +224,22 @@ export function ProductUpdateStarterEditor({
               <span>{starter.label}</span>
               <button
                 type="button"
+                tabIndex={0}
                 aria-label={`Edit ${starter.label} template`}
                 onClick={() => startEdit(starter)}
                 className="hover:text-ink"
               >
-                <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
+                <PencilIcon className="h-2.5 w-2.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
+                tabIndex={0}
                 disabled={busy}
                 aria-label={`Delete ${starter.label} template`}
                 onClick={() => void remove(starter.id)}
                 className="hover:text-bad"
               >
-                <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
+                <Trash2Icon className="h-2.5 w-2.5" aria-hidden="true" />
               </button>
             </span>
           ))}

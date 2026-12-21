@@ -34,6 +34,10 @@ const TEST_ONLY_VISUAL_MODULES = new Set([
 ]);
 
 const TEST_ONLY_CONTRACT_MODULES = new Set([
+  // The dedicated Pricing page owns the live sales flow. LandingPricing.test.tsx
+  // retains the previous landing-section and anchor contracts.
+  'src/surfaces/marketing/home/LandingPricing.tsx',
+  'src/surfaces/marketing/home/pricingAnchor.ts',
   'src/content/dojo/problem/loadProblemDojoDefinition.ts',
   // Installed addon inventory and the legacy alias are verified by extensions/addons.test.ts.
   'src/lib/extensions/addons.ts',

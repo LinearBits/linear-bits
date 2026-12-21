@@ -1,5 +1,11 @@
 import { type RefObject } from 'react';
-import { Loader2, MoreHorizontal, RefreshCw, RotateCcw, Save } from 'lucide-react';
+import {
+  Loader2Icon,
+  MoreHorizontalIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  SaveIcon,
+} from 'lucide-react';
 import { btnCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog, Popover } from '@admin/shell/overlays';
 import { menuItemCls, type ConfigChange } from './configWorkbenchModel';
@@ -42,12 +48,17 @@ export function ConfigToolbarActions({
     <>
       <button
         type="button"
+        tabIndex={0}
         className={primaryBtnCls}
         disabled={!canSave}
         onClick={onSave}
         {...(blockedReason ? { title: blockedReason } : {})}
       >
-        {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+        {saving ? (
+          <Loader2Icon className="h-3 w-3 animate-spin" />
+        ) : (
+          <SaveIcon className="h-3 w-3" />
+        )}
         {loading
           ? 'Loading…'
           : loadError
@@ -61,12 +72,13 @@ export function ConfigToolbarActions({
       <button
         ref={actionsButtonRef}
         type="button"
+        tabIndex={0}
         className={btnCls}
         aria-haspopup="menu"
         aria-expanded={actionsOpen}
         onClick={onToggleActions}
       >
-        <MoreHorizontal className="h-3.5 w-3.5" /> Actions
+        <MoreHorizontalIcon className="h-3.5 w-3.5" /> Actions
       </button>
       <Popover
         open={actionsOpen}
@@ -78,6 +90,7 @@ export function ConfigToolbarActions({
       >
         <button
           type="button"
+          tabIndex={0}
           role="menuitem"
           className={menuItemCls}
           aria-disabled={loading || saving || dirty}
@@ -87,7 +100,7 @@ export function ConfigToolbarActions({
             onRefresh();
           }}
         >
-          <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <RefreshCwIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             <span className="block font-semibold text-ink">Refresh configuration</span>
             <span className="block text-[10px] text-ink3">Re-read config and flag status</span>
@@ -95,6 +108,7 @@ export function ConfigToolbarActions({
         </button>
         <button
           type="button"
+          tabIndex={0}
           role="menuitem"
           className={menuItemCls}
           aria-disabled={saving || !dirty}
@@ -104,7 +118,7 @@ export function ConfigToolbarActions({
             onRequestDiscard();
           }}
         >
-          <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <RotateCcwIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             <span className="block font-semibold text-ink">Discard draft</span>
             <span className="block text-[10px] text-ink3">Restore the stored values</span>

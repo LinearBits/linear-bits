@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { TechSkillDef } from '@/content/techSkills.data';
+import { countLabel } from '@/lib/utils/plural';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { TechSkillIcon } from '../TechSkillIcon';
 import { RecallBar } from './RecallBar';
@@ -72,7 +73,7 @@ export function StudyGuideShelf({
           aria-expanded={expanded}
           onClick={() => setExpanded((open) => !open)}
         >
-          {expanded ? 'Show fewer' : `Show all ${guides.length} guides`}
+          {expanded ? 'Show fewer' : `Show all ${countLabel(guides.length, 'guide')}`}
         </button>
       ) : null}
     </section>

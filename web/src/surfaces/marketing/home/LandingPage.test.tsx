@@ -51,6 +51,7 @@ vi.mock('@/platform/config/useSiteConfigFeatures', () => {
     useFeatureFlag: enabled,
     useFeatureFlagReader: () => enabled,
     useFeatureGate: () => enabled,
+    useSiteContactEmail: () => 'support@example.com',
   };
 });
 
