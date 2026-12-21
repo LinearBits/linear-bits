@@ -72,7 +72,7 @@ describe('TechSkillIcon', () => {
     }
   });
 
-  it('paints a multi-colour mark on its brand colour instead of the default black', () => {
+  it('paints a multi-color mark on its brand color instead of the default black', () => {
     const { container } = render(<TechSkillIcon skillId="typescript" />);
     expect(container.querySelector('svg')?.getAttribute('fill')).toBe(
       TECH_SKILL_MARKS.typescript?.color,

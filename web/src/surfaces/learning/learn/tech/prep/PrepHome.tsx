@@ -53,7 +53,7 @@ export function PrepHome({
       ...track,
       topicIds: track.topicIds.filter((id) => skillById.has(id)),
     })).filter((track) => track.topicIds.length > 0);
-    // Topics with a guide first: they have the most to practise.
+    // Topics with a guide first: they have the most to practice.
     const onResume = [...resumeSkillIds]
       .filter((id) => skillById.has(id))
       .sort((a, b) => Number(!topicGuideSummary(a)) - Number(!topicGuideSummary(b)))

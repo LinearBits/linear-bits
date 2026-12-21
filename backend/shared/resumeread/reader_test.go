@@ -274,8 +274,8 @@ func TestHeadingsPrintedSideBySideGoToTheirOwnSections(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"sections":[{"id":"education","line":1},{"id":"certifications","line":1},{"id":"awards","line":2},{"id":"hobbies","line":2},{"id":"skills","line":9}]}`), &answer); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := resolve(answer, newSource("EDUCATION      REGISTRATIONS:\nHonours"))
-	if got.SectionTitles["education"] != "EDUCATION" || got.SectionTitles["certifications"] != "REGISTRATIONS" || got.SectionTitles["awards"] != "Honours" {
+	got, _ := resolve(answer, newSource("EDUCATION      REGISTRATIONS:\nHonors"))
+	if got.SectionTitles["education"] != "EDUCATION" || got.SectionTitles["certifications"] != "REGISTRATIONS" || got.SectionTitles["awards"] != "Honors" {
 		t.Fatalf("titles=%v", got.SectionTitles)
 	}
 	if strings.Join(got.SectionOrder, ",") != "education,certifications,awards,skills" {

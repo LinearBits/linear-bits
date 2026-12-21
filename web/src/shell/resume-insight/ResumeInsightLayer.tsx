@@ -87,7 +87,7 @@ export function ResumeInsightLayer({
   const { version } = useSkillVocabulary(eager || interested);
   const finder = useMemo(
     () => createTermFinder(resume, { titles }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new vocabulary changes what the finder recognises
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new vocabulary changes what the finder recognizes
     [resume.glossary, resume.skills, titles, version],
   );
 

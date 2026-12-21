@@ -21,7 +21,7 @@ export const PREP_LEVEL_LABELS: Readonly<Record<PrepLevel, string>> = {
   staff: 'Staff',
 };
 
-/** One question a learner can practise, whichever part of the topic it comes from. */
+/** One question a learner can practice, whichever part of the topic it comes from. */
 export interface PrepQuestion {
   readonly id: string;
   readonly skillId: string;

@@ -41,7 +41,7 @@ Thesis on consensus under packet loss; graduated with distinction
 CERTIFICATIONS
 Certified Kubernetes Administrator, CNCF, 2022
 
-HONOURS
+HONORS
 Women in Payments, Rising Engineer 2020
 Porto Hack Week, first place 2018
 

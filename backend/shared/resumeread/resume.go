@@ -93,7 +93,7 @@ var dateRangeOnlyRe = regexp.MustCompile(`(?i)^` + datePart + `\s*(?:-|–|—|t
 
 // Usable reports whether the reading holds real sections. A date range in the
 // employer or title field means the model lost track of which line belongs to
-// which job, and guessing the neighbour it came from would be worse than
+// which job, and guessing the neighbor it came from would be worse than
 // saying so.
 func (r Resume) Usable() bool {
 	found := strings.TrimSpace(r.Summary) != ""

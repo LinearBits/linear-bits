@@ -35,6 +35,7 @@ jobs:
             **/go.sum
             **/_generated/**
             **/*.generated.ts
+            web/public/seo-route-shells.json
             ./.git/*
             **/node_modules/*
             **/dist/*

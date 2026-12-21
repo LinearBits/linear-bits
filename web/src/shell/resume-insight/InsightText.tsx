@@ -44,7 +44,7 @@ export function InsightTitle({ title }: { title: string }) {
   );
 }
 
-// "Go, Python", "AWS and GCP", "React/Redux": neighbours like these read as one
+// "Go, Python", "AWS and GCP", "React/Redux": neighbors like these read as one
 // cluster, while each skill stays its own target.
 const CLUSTER_GAP_RE = /^(?:\s*,\s*|\s+(?:and|&|\+)\s+|\s*\/\s*|\s+)$/i;
 const CLUSTER_GAP_MAX = 8;
@@ -71,7 +71,7 @@ function clusterSpans(text: string, spans: EntityTextSpan[]): EntityTextSpan[][]
 
 /**
  * Résumé text with its explainable terms marked. `whole` is for a skills-list
- * entry: a name nothing recognises is still one mark, because where the résumé
+ * entry: a name nothing recognizes is still one mark, because where the résumé
  * uses it is worth showing.
  */
 export function InsightText({ text, whole = false }: { text: string; whole?: boolean }) {
