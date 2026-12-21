@@ -24,6 +24,6 @@ Operational, database, QA, asset, release, and workspace automation for `linear-
 Root entrypoints invoked directly by `package.json`, `Dockerfile`, CI workflows, `AGENTS.md`, or `../linear-private` remain at `scripts/*.{mjs,sh,py}`:
 
 - **Database & migrations:** `migrate-db.sh`, `check-migrations.sh`, `pre-deploy-database-gate.sh`, `verify-pg18-snapshot.sh`, `railway-private-db-snapshot.py`
-- **Build & workspace bootstrap:** `postinstall.mjs`, `build-workspaces.mjs`, `ensure-content-sync.mjs`, `sync-installed-packs.mjs`, `add-import-extensions.mjs`
+- **Build & workspace bootstrap:** `postinstall.mjs`, `build-workspaces.mjs`, `run-workspaces.mjs`, `ensure-content-sync.mjs`, `sync-installed-packs.mjs`, `add-import-extensions.mjs`
 - **Assets & Memory Rooms:** `assets-publish.mjs`, `assets-pull.mjs`, `assets-serve.mjs`, `assets-evict.mjs`, `assets-static-deploy.mjs`, `sync-designed-memory-rooms.mjs`, `promote-reviewed-room-images.mjs`, `render-catalog-corrections.mjs`, `import-big-o-city-release.mjs`
 - **Docs, SDK, & OSS checks:** `check-docs.mjs`, `check-linearbits-sdk-api.mjs`, `check-oss-proof.mjs`, `check-retired-hosts.mjs`, `check-stripe-webhook.mjs`, `contributor-preflight.mjs`, `prepare-source-export.mjs`, `source-export-push.mjs`, `stage-release-dependencies.mjs`, `stage-ml-context.py`

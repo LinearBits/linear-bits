@@ -92,8 +92,9 @@ export function ConfigWorkbench() {
   const [bannerHref, setBannerHref] = useState('');
   const [bannerTone, setBannerTone] = useState<AnnouncementBannerTone>('info');
   const [bannerDismissible, setBannerDismissible] = useState(true);
-  const [freeSolutionLanguages, setFreeSolutionLanguages] =
-    useState<string[]>(DEFAULT_FREE_LANGUAGES);
+  const [freeSolutionLanguages, setFreeSolutionLanguages] = useState<string[]>(() => [
+    ...DEFAULT_FREE_LANGUAGES,
+  ]);
   const [brand, setBrand] = useState({ contactEmail: '', authorName: '' });
   const [limits, setLimits] = useState<Record<string, number>>({});
   const limitDefs = useMemo(() => cfg?.limitDefs ?? [], [cfg?.limitDefs]);

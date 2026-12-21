@@ -43,7 +43,7 @@ describe('AiKeyNudgePopover', () => {
     mockGetIntegrationCatalog.mockReset();
     mockGetProfileIntegrations.mockReset();
     mockConnectAIProvider.mockReset();
-    mockGetIntegrationCatalog.mockResolvedValue({ ok: false, error: 'unavailable' });
+    mockGetIntegrationCatalog.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -240,20 +240,17 @@ describe('AiKeyNudgePopover', () => {
       data: { openai: { configured: false }, ai: { providers: [] }, storage: { providers: [] } },
     });
     mockGetIntegrationCatalog.mockResolvedValue({
-      ok: true,
-      data: {
-        aiProviders: [],
-        storageProviders: [],
-        customPresets: [
-          {
-            id: 'live-preset',
-            label: 'LiveGateway',
-            baseUrl: 'https://gateway.example.test/v1',
-            defaultModel: 'live-model-1',
-          },
-        ],
-        localEndpointsAllowed: false,
-      },
+      aiProviders: [],
+      storageProviders: [],
+      customPresets: [
+        {
+          id: 'live-preset',
+          label: 'LiveGateway',
+          baseUrl: 'https://gateway.example.test/v1',
+          defaultModel: 'live-model-1',
+        },
+      ],
+      localEndpointsAllowed: false,
     });
 
     render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);

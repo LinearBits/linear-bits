@@ -42,7 +42,8 @@ closed period has one durable delivery key; both digests start disabled. `APP_UR
 `PUBLIC_APP_URL` supplies direct links to the underlying feedback records; automatic delivery stays
 unavailable without one. Nonproduction automatic delivery follows the platform report's QA gate.
 Owners can review the count of verified accounts that opted into product updates, then queue a text
-announcement. The notification outbox checks each recipient's preference again before delivery.
+announcement. Starter templates live in `public.admin_product_update_starters` with portable
+`{{APP_URL}}` placeholders resolved per deployment, editable inline from the composer (owner only). The notification outbox checks each recipient's preference again before delivery.
 Learners manage product updates and weekly progress summaries independently in Profile; both start
 off, and every message carries an unsubscribe link. Weekly progress counts complete UTC days and
 sends after Monday 09:00 in the learner's selected time zone. The Email tab reports current
