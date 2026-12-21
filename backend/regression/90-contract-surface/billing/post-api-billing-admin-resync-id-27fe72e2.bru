@@ -1,7 +1,7 @@
 meta {
   name: POST /api/billing/admin/resync/{id}
   type: http
-  seq: 6
+  seq: 12
   tags: contract, all-routes
 }
 
@@ -14,7 +14,7 @@ post {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.0.185
+  X-Forwarded-For: 198.18.0.191
   Content-Type: application/json
   Cookie: {{learnerCookie}}
 }

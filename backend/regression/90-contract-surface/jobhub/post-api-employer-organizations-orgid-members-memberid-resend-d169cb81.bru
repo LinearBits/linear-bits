@@ -1,7 +1,7 @@
 meta {
   name: POST /api/employer/organizations/{orgId}/members/{memberId}/resend
   type: http
-  seq: 35
+  seq: 32
   tags: contract, all-routes
 }
 
@@ -14,7 +14,7 @@ post {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.1.196
+  X-Forwarded-For: 198.18.1.214
   Content-Type: application/json
   Cookie: {{learnerCookie}}
 }
