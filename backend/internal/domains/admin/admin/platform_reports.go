@@ -234,7 +234,7 @@ func (h *Handler) handlePutPlatformReport(w http.ResponseWriter, r *http.Request
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid platform report configuration")
 		return
 	}
-	cfg, err := normalizePlatformReportInput(input)
+	cfg, err := normalizePlatformReportInputWithLimit(input, h.RuntimeLimits(r.Context()).PlatformReportMaxRecipients)
 	if err != nil {
 		httputil.WriteClientErr(w, err, http.StatusBadRequest, "invalid platform report configuration")
 		return

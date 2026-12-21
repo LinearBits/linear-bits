@@ -74,6 +74,25 @@ func (k *Keyed) Allow(key string) bool {
 	return k.buckets.Get(key, func() *rate.Limiter { return rate.NewLimiter(k.limit, k.burst) }).Allow()
 }
 
+// AllowWithLimit updates the shared rate/burst if the caller's live limit
+// changed and spends one request from key's bucket.
+func (k *Keyed) AllowWithLimit(key string, burst int, window time.Duration) bool {
+	burst = max(burst, 1)
+	nextLimit := rate.Every(window / time.Duration(burst))
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.burst != burst || k.limit != nextLimit {
+		k.burst = burst
+		k.limit = nextLimit
+		for elem := k.buckets.recency.Front(); elem != nil; elem = elem.Next() {
+			lim := elem.Value.(*tableEntry[*rate.Limiter]).value
+			lim.SetLimit(nextLimit)
+			lim.SetBurst(burst)
+		}
+	}
+	return k.buckets.Get(key, func() *rate.Limiter { return rate.NewLimiter(k.limit, k.burst) }).Allow()
+}
+
 // Len is the number of keys that hold a bucket.
 func (k *Keyed) Len() int {
 	k.mu.Lock()

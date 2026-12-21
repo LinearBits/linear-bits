@@ -70,6 +70,10 @@ func platformReportEnvironmentLabel(value string) string {
 }
 
 func normalizePlatformReportInput(input platformReportConfigInput) (platformReportConfig, error) {
+	return normalizePlatformReportInputWithLimit(input, maxPlatformReportRecipients)
+}
+
+func normalizePlatformReportInputWithLimit(input platformReportConfigInput, maxRecipients int) (platformReportConfig, error) {
 	if input.Enabled == nil || input.SendTime == nil || input.Timezone == nil || input.Recipients == nil || input.ExpectedUpdatedAt == nil {
 		return platformReportConfig{}, fmt.Errorf("enabled, sendTime, timezone, recipients, and expectedUpdatedAt are required")
 	}
@@ -87,7 +91,7 @@ func normalizePlatformReportInput(input platformReportConfigInput) (platformRepo
 	if _, err := time.LoadLocation(cfg.Timezone); err != nil {
 		return platformReportConfig{}, fmt.Errorf("timezone must be a valid IANA timezone")
 	}
-	recipients, err := normalizePlatformReportRecipients(*input.Recipients)
+	recipients, err := normalizePlatformReportRecipientsWithLimit(*input.Recipients, maxRecipients)
 	if err != nil {
 		return platformReportConfig{}, err
 	}
@@ -99,8 +103,15 @@ func normalizePlatformReportInput(input platformReportConfigInput) (platformRepo
 }
 
 func normalizePlatformReportRecipients(values []string) ([]string, error) {
-	if len(values) > maxPlatformReportRecipients {
-		return nil, fmt.Errorf("recipients may contain at most %d addresses", maxPlatformReportRecipients)
+	return normalizePlatformReportRecipientsWithLimit(values, maxPlatformReportRecipients)
+}
+
+func normalizePlatformReportRecipientsWithLimit(values []string, maxRecipients int) ([]string, error) {
+	if maxRecipients <= 0 {
+		maxRecipients = maxPlatformReportRecipients
+	}
+	if len(values) > maxRecipients {
+		return nil, fmt.Errorf("recipients may contain at most %d addresses", maxRecipients)
 	}
 	seen := make(map[string]struct{}, len(values))
 	out := make([]string, 0, len(values))
