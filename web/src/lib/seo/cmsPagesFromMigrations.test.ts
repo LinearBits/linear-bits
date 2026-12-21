@@ -33,7 +33,7 @@ describe('replayCmsPages', () => {
       expect(pages.get(slug)?.source, slug).toBe('009_platform_defaults_and_cms.sql');
       expect(pages.get(slug)?.root.length, slug).toBeGreaterThan(3);
     }
-    expect(pages.get('help')?.source).toBe('20261220033129_pro_gate_six_features.sql');
+    expect(pages.get('help')?.source).toBe('20261221133857_jobs_daily_job_limit.sql');
     expect(pages.get('help')?.root.length).toBeGreaterThan(3);
   });
 
