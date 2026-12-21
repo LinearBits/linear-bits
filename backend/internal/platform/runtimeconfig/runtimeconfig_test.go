@@ -1,6 +1,32 @@
 package runtimeconfig
 
-import "testing"
+import (
+	"context"
+	"database/sql"
+	"testing"
+)
+
+func TestReaderCachesAndInvalidatesOwnerValues(t *testing.T) {
+	calls := 0
+	reader := NewReader(func(context.Context) ([]byte, error) {
+		calls++
+		if calls == 1 {
+			return nil, sql.ErrNoRows
+		}
+		return []byte(`{"limits":{"gamesMatchSubmitsPerHour":120}}`), nil
+	})
+	ctx := context.Background()
+	if got := reader.Limits(ctx); got != DefaultLimits() {
+		t.Fatalf("missing site layout = %+v, want defaults", got)
+	}
+	if got := reader.Limits(ctx); got != DefaultLimits() || calls != 1 {
+		t.Fatalf("cached defaults = %+v, reads = %d", got, calls)
+	}
+	reader.Invalidate()
+	if got := reader.Limits(ctx); got.GamesMatchSubmitsPerHour != 120 || calls != 2 {
+		t.Fatalf("refreshed limits = %+v, reads = %d", got, calls)
+	}
+}
 
 func TestEffectiveLimitsAndValidation(t *testing.T) {
 	defaults := DefaultLimits()

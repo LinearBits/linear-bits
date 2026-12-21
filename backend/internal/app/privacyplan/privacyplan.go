@@ -4,6 +4,7 @@ package privacyplan
 
 import (
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
+	"github.com/LinearBits/linear-bits/internal/domains/admin/engagement"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
@@ -60,6 +61,7 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		entitlement.PrivacyPlan(),
 		billing.PrivacyPlan(),
 		clienterror.PrivacyPlan(),
+		engagement.PrivacyPlan(),
 		feedback.PrivacyPlan(),
 		identity,
 	}

@@ -2,12 +2,11 @@ package runtimeconfig
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"sync"
 	"time"
-
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const readerCacheTTL = 5 * time.Second
@@ -15,7 +14,7 @@ const readerCacheTTL = 5 * time.Second
 // Reader reads live operational limits from public.site_config ('siteLayout')
 // with a short in-memory cache so replicas stay fresh without querying on every request.
 type Reader struct {
-	pool *pgxpool.Pool
+	load func(context.Context) ([]byte, error)
 
 	mu     sync.RWMutex
 	at     time.Time
@@ -23,9 +22,9 @@ type Reader struct {
 	gen    uint64
 }
 
-// NewReader creates a cached Reader over pool. A nil pool serves DefaultLimits.
-func NewReader(pool *pgxpool.Pool) *Reader {
-	return &Reader{pool: pool, limits: DefaultLimits()}
+// NewReader caches site layout values supplied by the owning domain.
+func NewReader(load func(context.Context) ([]byte, error)) *Reader {
+	return &Reader{load: load, limits: DefaultLimits()}
 }
 
 // Invalidate drops the cached limits snapshot on this replica immediately.
@@ -41,7 +40,7 @@ func (r *Reader) Invalidate() {
 
 // Limits returns the effective operational limits, falling back to defaults if unreadable.
 func (r *Reader) Limits(ctx context.Context) Limits {
-	if r == nil || r.pool == nil {
+	if r == nil || r.load == nil {
 		return DefaultLimits()
 	}
 	now := time.Now()
@@ -54,10 +53,9 @@ func (r *Reader) Limits(ctx context.Context) Limits {
 	gen := r.gen
 	r.mu.RUnlock()
 
-	var raw []byte
-	err := r.pool.QueryRow(ctx, `select value from public.site_config where key = 'siteLayout'`).Scan(&raw)
+	raw, err := r.load(ctx)
 	if err != nil {
-		if err == pgx.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			out := DefaultLimits()
 			r.store(now, out, gen)
 			return out
