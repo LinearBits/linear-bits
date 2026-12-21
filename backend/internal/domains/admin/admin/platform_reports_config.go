@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	mailaddress "net/mail"
 	"strings"
 	"time"
 	_ "time/tzdata"
@@ -29,7 +28,7 @@ func defaultPlatformReportConfig() platformReportConfig {
 // Migration 231 initialized report settings with the reference deployment's
 // recipient. Other installations require an owner to save their own settings.
 func allowLegacyPlatformReportSettings() bool {
-	return strings.TrimRight(config.LoadOrigins().AppURL, "/") == "https://linearbits.com"
+	return config.IsReferenceDeployment()
 }
 
 func effectivePlatformReportConfig(cfg platformReportConfig, savedByOwner bool) platformReportConfig {
@@ -100,38 +99,6 @@ func normalizePlatformReportInputWithLimit(input platformReportConfigInput, maxR
 	}
 	cfg.Recipients = recipients
 	return cfg, nil
-}
-
-func normalizePlatformReportRecipients(values []string) ([]string, error) {
-	return normalizePlatformReportRecipientsWithLimit(values, maxPlatformReportRecipients)
-}
-
-func normalizePlatformReportRecipientsWithLimit(values []string, maxRecipients int) ([]string, error) {
-	if maxRecipients <= 0 {
-		maxRecipients = maxPlatformReportRecipients
-	}
-	if len(values) > maxRecipients {
-		return nil, fmt.Errorf("recipients may contain at most %d addresses", maxRecipients)
-	}
-	seen := make(map[string]struct{}, len(values))
-	out := make([]string, 0, len(values))
-	for _, value := range values {
-		value = strings.TrimSpace(value)
-		if value == "" || len(value) > 254 || strings.ContainsAny(value, "\r\n") {
-			return nil, fmt.Errorf("each recipient must be a valid email address")
-		}
-		parsed, err := mailaddress.ParseAddress(value)
-		if err != nil || !strings.EqualFold(parsed.Address, value) {
-			return nil, fmt.Errorf("each recipient must be a plain email address")
-		}
-		canonical := strings.ToLower(parsed.Address)
-		if _, ok := seen[canonical]; ok {
-			continue
-		}
-		seen[canonical] = struct{}{}
-		out = append(out, canonical)
-	}
-	return out, nil
 }
 
 const selectPlatformReportConfigQuery = `

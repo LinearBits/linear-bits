@@ -205,16 +205,12 @@ func (h *Handler) FreeSolutionLanguages(ctx context.Context) []string {
 }
 
 // RuntimeLimits returns live operational ceilings from siteLayout through the
-// 5s site-config cache, falling back to safe defaults if unreadable.
+// shared 5s limits reader, falling back to safe defaults if unset or unreadable.
 func (h *Handler) RuntimeLimits(ctx context.Context) runtimeconfig.Limits {
-	if h == nil || h.db == nil {
+	if h == nil || h.limitsReader == nil {
 		return runtimeconfig.DefaultLimits()
 	}
-	cfg, err := h.getSiteConfig(ctx)
-	if err != nil {
-		return runtimeconfig.DefaultLimits()
-	}
-	return runtimeconfig.EffectiveLimits(cfg)
+	return h.limitsReader.Limits(ctx)
 }
 
 func validateFreeSolutionLanguagesPatch(value any) error {
@@ -572,6 +568,7 @@ update public.site_config set value = $1::jsonb, updated_at = now() where key = 
 		return nil, err
 	}
 	h.siteConfig.invalidate()
+	h.limitsReader.Invalidate()
 	if h.catalogCache != nil {
 		h.catalogCache.InvalidateCatalogCache()
 	}

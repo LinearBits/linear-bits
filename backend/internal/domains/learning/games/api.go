@@ -96,14 +96,42 @@ type Handler struct {
 	// dailyResults caps the accepted results per profile per day; only a
 	// result about to be recorded spends from it.
 	dailyResults *ratelimit.Keyed
+	// matchLimits optionally overrides the hourly/daily caps from runtime config.
+	matchLimits func(ctx context.Context) (hourly, daily int)
 }
 
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	return &Handler{
+// HandlerOption configures optional dependencies on a games Handler.
+type HandlerOption func(*Handler)
+
+// WithMatchLimits installs a live provider for per-profile hourly and daily match caps.
+func WithMatchLimits(fn func(ctx context.Context) (hourly, daily int)) HandlerOption {
+	return func(h *Handler) {
+		h.matchLimits = fn
+	}
+}
+
+func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{
 		repo: repo, auth: auth,
 		matchLimit:   ratelimit.NewKeyed(matchSubmitsPerHour, time.Hour),
 		dailyResults: ratelimit.NewKeyed(matchResultsPerDay, 24*time.Hour),
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
+}
+
+func (h *Handler) effectiveMatchLimits(ctx context.Context) (int, int) {
+	hourly, daily := matchSubmitsPerHour, matchResultsPerDay
+	if h != nil && h.matchLimits != nil {
+		if lHourly, lDaily := h.matchLimits(ctx); lHourly > 0 && lDaily > 0 {
+			hourly, daily = lHourly, lDaily
+		}
+	}
+	return hourly, daily
 }
 
 func (h *Handler) Register(mux httproute.Router) {

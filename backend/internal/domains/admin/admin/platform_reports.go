@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	mailaddress "net/mail"
 	"strconv"
 	"strings"
 	"time"
@@ -33,6 +34,38 @@ var (
 	errPlatformReportConflict    = errors.New("platform report configuration changed")
 	errPlatformReportRunNotFound = errors.New("platform report run not found")
 )
+
+func normalizePlatformReportRecipients(values []string) ([]string, error) {
+	return normalizePlatformReportRecipientsWithLimit(values, maxPlatformReportRecipients)
+}
+
+func normalizePlatformReportRecipientsWithLimit(values []string, maxRecipients int) ([]string, error) {
+	if maxRecipients <= 0 {
+		maxRecipients = maxPlatformReportRecipients
+	}
+	if len(values) > maxRecipients {
+		return nil, fmt.Errorf("recipients may contain at most %d addresses", maxRecipients)
+	}
+	seen := make(map[string]struct{}, len(values))
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if value == "" || len(value) > 254 || strings.ContainsAny(value, "\r\n") {
+			return nil, fmt.Errorf("each recipient must be a valid email address")
+		}
+		parsed, err := mailaddress.ParseAddress(value)
+		if err != nil || !strings.EqualFold(parsed.Address, value) {
+			return nil, fmt.Errorf("each recipient must be a plain email address")
+		}
+		canonical := strings.ToLower(parsed.Address)
+		if _, ok := seen[canonical]; ok {
+			continue
+		}
+		seen[canonical] = struct{}{}
+		out = append(out, canonical)
+	}
+	return out, nil
+}
 
 // PlatformReportMailer is kept narrow so admin reporting can be tested without
 // depending on a provider. Implementations must send one message to one address.

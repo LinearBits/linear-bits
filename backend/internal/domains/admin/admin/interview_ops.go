@@ -13,6 +13,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/safe"
@@ -31,6 +32,16 @@ func applyHandlerOptions(h *Handler, opts []HandlerOption) {
 	for _, opt := range opts {
 		if opt != nil {
 			opt(h)
+		}
+	}
+}
+
+// WithLimitsReader shares the replica's cached runtimeconfig reader so saves
+// through site_config invalidate domain limit checks immediately.
+func WithLimitsReader(r *runtimeconfig.Reader) HandlerOption {
+	return func(h *Handler) {
+		if r != nil {
+			h.limitsReader = r
 		}
 	}
 }

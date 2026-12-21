@@ -50,6 +50,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
+	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -210,6 +211,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	identity.profileRepo.SetLegacyJobsPrivacy(legacyJobsPrivacy)
 	cleanup = append(cleanup, identity.unwind)
 
+	limitsReader := runtimeconfig.NewReader(db.Pool())
 	learnBundle, err := openLearningAndContent(
 		backgroundCtx,
 		db,
@@ -221,6 +223,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		events,
 		identity.profileRepo,
 		identity.feedbackHandler,
+		limitsReader,
 	)
 	if err != nil {
 		return nil, err
@@ -241,6 +244,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		identity.profileHandler,
 		callbacks,
 		flagService,
+		limitsReader,
 	)
 	if err != nil {
 		return nil, err
@@ -265,7 +269,10 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		aiGuard:         identity.aiGuard,
 		opsNotifier:     identity.opsNotifier,
 		mailSvc:         mailSvc,
-		adminOpts:       []admin.HandlerOption{admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession)},
+		adminOpts: []admin.HandlerOption{
+			admin.WithLimitsReader(limitsReader),
+			admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
+		},
 	})
 	cleanup = append(cleanup, engageBundle.unwind)
 

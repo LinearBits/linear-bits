@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -158,7 +159,8 @@ func (h *Handler) handleSubmitMatch(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusUnauthorized, "sign in required")
 		return
 	}
-	if h.matchLimit != nil && !h.matchLimit.Allow(p.ID) {
+	hourlyLimit, dailyLimit := h.effectiveMatchLimits(r.Context())
+	if h.matchLimit != nil && !h.matchLimit.AllowWithLimit(p.ID, hourlyLimit, time.Hour) {
 		w.Header().Set("Retry-After", "60")
 		httputil.WriteErr(w, http.StatusTooManyRequests, "too many match results")
 		return
@@ -243,7 +245,7 @@ func (h *Handler) handleSubmitMatch(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	if recent >= matchResultsPerDay || (h.dailyResults != nil && !h.dailyResults.Allow(p.ID)) {
+	if recent >= dailyLimit || (h.dailyResults != nil && !h.dailyResults.AllowWithLimit(p.ID, dailyLimit, 24*time.Hour)) {
 		w.Header().Set("Retry-After", "3600")
 		httputil.WriteErr(w, http.StatusTooManyRequests, "daily match result limit reached")
 		return
@@ -251,7 +253,7 @@ func (h *Handler) handleSubmitMatch(w http.ResponseWriter, r *http.Request) {
 	var out json.RawMessage
 	if budgeted, ok := h.repo.(dailyMatchBudgetStore); ok {
 		out, err = budgeted.SubmitMatchResultWithinDailyLimit(
-			r.Context(), p.ID, body.GameID, room, body.Mode, participants, meta, matchResultsPerDay,
+			r.Context(), p.ID, body.GameID, room, body.Mode, participants, meta, dailyLimit,
 		)
 	} else {
 		out, err = h.repo.SubmitMatchResult(r.Context(), body.GameID, room, body.Mode, participants, meta)

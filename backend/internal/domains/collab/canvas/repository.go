@@ -33,6 +33,14 @@ func canvasDocBytes(doc json.RawMessage) []byte {
 
 // CreateCanvas returns ErrCanvasLimit once the owner holds MaxCanvasesPerProfile.
 func (r *Repository) CreateCanvas(ctx context.Context, ownerID, title string, doc json.RawMessage, roomCode *string) (string, time.Time, error) {
+	return r.CreateCanvasWithLimit(ctx, ownerID, title, doc, roomCode, MaxCanvasesPerProfile)
+}
+
+// CreateCanvasWithLimit enforces maxCanvases under an owner-scoped advisory lock.
+func (r *Repository) CreateCanvasWithLimit(ctx context.Context, ownerID, title string, doc json.RawMessage, roomCode *string, maxCanvases int) (string, time.Time, error) {
+	if maxCanvases <= 0 {
+		maxCanvases = MaxCanvasesPerProfile
+	}
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return "", time.Time{}, err
@@ -51,7 +59,7 @@ func (r *Repository) CreateCanvas(ctx context.Context, ownerID, title string, do
 		Title:          title,
 		Doc:            canvasDocBytes(doc),
 		RoomCode:       database.OptionalText(roomCode),
-		MaxCanvases:    MaxCanvasesPerProfile,
+		MaxCanvases:    int64(maxCanvases),
 	})
 	if database.IsNoRows(err) {
 		return "", time.Time{}, ErrCanvasLimit

@@ -71,6 +71,19 @@ func IsSingleUnit() bool { return sharedconfig.IsSingleUnit() }
 // Enabled reports name set to 1 or true (lower, upper or title case).
 func Enabled(name string) bool { return sharedconfig.Enabled(name) }
 
+// IsReferenceDeployment reports whether this process is the reference
+// linearbits.com deployment. Set REFERENCE_DEPLOYMENT=true|false to override
+// the APP_URL check explicitly on custom domains or preview hosts.
+func IsReferenceDeployment() bool {
+	switch strings.ToLower(strings.TrimSpace(processEnv("REFERENCE_DEPLOYMENT"))) {
+	case "1", "true", "yes":
+		return true
+	case "0", "false", "no":
+		return false
+	}
+	return strings.TrimRight(LoadOrigins().AppURL, "/") == "https://linearbits.com"
+}
+
 // processEnv is the process environment as a Lookup.
 func processEnv(name string) string { return os.Getenv(name) }
 

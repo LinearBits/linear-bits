@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
@@ -106,7 +105,7 @@ type analyticsIntegrationsResponse struct {
 }
 
 func analyticsIntegrationForDeployment(cfg analyticsIntegrationConfig) analyticsIntegrationConfig {
-	if strings.TrimRight(config.LoadOrigins().AppURL, "/") == "https://linearbits.com" {
+	if config.IsReferenceDeployment() {
 		return cfg
 	}
 	if (cfg.Provider == "gtm" && cfg.PublicIdentifier == referenceGTMContainer) ||
