@@ -156,6 +156,9 @@ describe('appRoute', () => {
 
   it('keeps a shared résumé link public', () => {
     expect(jobsPublicSubpath('/jobs/r/adp79msbu77v')).toBe('/r/adp79msbu77v');
+    expect(jobsPublicSubpath('/jobs/r/maya-okonkwo-adp79msbu77v')).toBe(
+      '/r/maya-okonkwo-adp79msbu77v',
+    );
     expect(jobsPublicSubpath('/jobs/r/short')).toBeNull();
     expect(jobsPublicSubpath('/jobs/r/adp79msbu77v/extra')).toBeNull();
   });

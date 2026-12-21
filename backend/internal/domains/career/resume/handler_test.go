@@ -10,9 +10,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	openai "github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/resumekit"
 )
 
@@ -55,7 +57,7 @@ func anonymousAuth() Authenticator {
 }
 
 func TestStudioReadEndpoints(t *testing.T) {
-	h := NewHandler(nil, nil, nil)
+	h := NewHandler(nil, nil, nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -76,7 +78,7 @@ func TestStudioReadEndpoints(t *testing.T) {
 		}
 	})
 
-	h = NewHandler(adminAuth(), nil, nil)
+	h = NewHandler(adminAuth(), nil, nil, nil)
 	mux = http.NewServeMux()
 	h.Register(mux)
 
@@ -120,7 +122,7 @@ func TestStudioReadEndpoints(t *testing.T) {
 }
 
 func TestOwnerCanReadStudioCatalog(t *testing.T) {
-	h := NewHandler(&stubAuth{prof: &identitykit.Profile{ID: "owner-1", AdminRole: identitykit.RoleOwner}}, nil, nil)
+	h := NewHandler(&stubAuth{prof: &identitykit.Profile{ID: "owner-1", AdminRole: identitykit.RoleOwner}}, nil, nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -156,7 +158,7 @@ func TestProtectedEndpointsRejectPublicAndAnonymousVisitors(t *testing.T) {
 		{name: "impersonating_admin", auth: &stubAuth{prof: &identitykit.Profile{AdminRole: identitykit.RoleAdmin}, impersonating: true}, want: http.StatusForbidden},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewHandler(tc.auth, nil, nil)
+			h := NewHandler(tc.auth, nil, nil, nil)
 			mux := http.NewServeMux()
 			h.Register(mux)
 
@@ -174,8 +176,31 @@ func TestProtectedEndpointsRejectPublicAndAnonymousVisitors(t *testing.T) {
 	}
 }
 
+// aiReplying is a provider that answers every call with reply, and counts them.
+func aiReplying(t *testing.T, reply string) (*openai.Client, *atomic.Int32) {
+	t.Helper()
+	calls := &atomic.Int32{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{{"message": map[string]string{"content": reply}}},
+		})
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("OPENAI_BASE_URL", srv.URL)
+	return openai.NewServerClientWithModel("test-key", "gpt-4o"), calls
+}
+
+const janeReply = `{"contact":{"name":"Jane Doe","headline":"Staff Distributed Systems Engineer","email":"jane.doe@example.com","phone":"(555) 123-4567","location":"San Francisco, CA","links":["github.com/janedoe"]},
+"summary":"@5","skills":[{"category":"","names":["Go","Python","Rust","Docker","Kubernetes","PostgreSQL","Redis","Kafka","AWS","Terraform"]}],
+"experience":[{"company":"Acme Corp","role":"Staff Software Engineer","start":"2021","end":"Present","bullets":["@10","@11"]}],
+"projects":[{"name":"RaftKV","tags":[],"bullets":["@14"]}],
+"education":[{"school":"University of California, Berkeley","degree":"Bachelor of Science in Computer Science","start":"2015","end":"2019"}],
+"sections":[{"id":"summary","line":4}],"glossary":[{"term":"Raft","what":"A consensus algorithm that keeps replicated logs identical.","ask":["What happens when a leader fails?"]}]}`
+
 func TestParseHandler_TextAndInsights(t *testing.T) {
-	h := NewHandler(adminAuth(), nil, nil)
+	ai, calls := aiReplying(t, janeReply)
+	h := NewHandler(adminAuth(), nil, ai, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -232,6 +257,41 @@ University of California, Berkeley - Bachelor of Science in Computer Science (20
 	if res.AtsScore.Label == "" {
 		t.Errorf("expected non-empty ATS score label")
 	}
+	bullet := res.Mapping.Experience[0].Bullets[0]
+	if !strings.HasPrefix(bullet.Text, "Architected event-driven microservices") || res.Resume.Experience[0].Bullets[0].Text != bullet.Text {
+		t.Errorf("bullet lost its wording: %q", bullet.Text)
+	}
+	if len(res.Mapping.Glossary) != 1 || res.EngineUsed != "ai" {
+		t.Errorf("glossary=%v engine=%q", res.Mapping.Glossary, res.EngineUsed)
+	}
+
+	again := httptest.NewRequest(http.MethodPost, "/api/resume/parse", bytes.NewReader(reqBody))
+	again.Header.Set("Content-Type", "application/json")
+	mux.ServeHTTP(httptest.NewRecorder(), again)
+	if calls.Load() != 1 {
+		t.Errorf("the same text was sent to the provider %d times", calls.Load())
+	}
+}
+
+func TestParseNeverGuessesWithoutTheProvider(t *testing.T) {
+	unusable, _ := aiReplying(t, `{"contact":{"name":"Jane"},"skills":[],"experience":[]}`)
+	for name, test := range map[string]struct {
+		ai   *openai.Client
+		want int
+	}{
+		"no provider connected": {openai.NewServerClientWithModel("", ""), http.StatusServiceUnavailable},
+		"nothing readable":      {unusable, http.StatusUnprocessableEntity},
+	} {
+		mux := http.NewServeMux()
+		NewHandler(adminAuth(), nil, test.ai, nil).Register(mux)
+		req := httptest.NewRequest(http.MethodPost, "/api/resume/parse", strings.NewReader(`{"text":"Jane Doe\nSKILLS\nGo"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != test.want || strings.Contains(rec.Body.String(), `"resume"`) {
+			t.Errorf("%s: %d %s", name, rec.Code, rec.Body.String())
+		}
+	}
 }
 
 func TestParseHandler_DOCXMultipartFallback(t *testing.T) {
@@ -240,7 +300,8 @@ func TestParseHandler_DOCXMultipartFallback(t *testing.T) {
 	}))
 	defer unavailable.Close()
 	client := newPythonParserClient(unavailable.URL, unavailable.Client(), defaultPythonParserTimeout)
-	h := NewHandler(adminAuth(), client, nil)
+	ai, _ := aiReplying(t, `{"contact":{"name":"Alex Rivera","email":"alex.rivera@example.com"},"skills":[{"category":"","names":["Go","Python"]}],"experience":[]}`)
+	h := NewHandler(adminAuth(), client, ai, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -281,7 +342,7 @@ func TestParseHandler_DOCXMultipartFallback(t *testing.T) {
 }
 
 func TestQuestionsHandler(t *testing.T) {
-	h := NewHandler(adminAuth(), nil, nil)
+	h := NewHandler(adminAuth(), nil, nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -338,7 +399,7 @@ func TestQuestionsHandler(t *testing.T) {
 }
 
 func TestEvaluateHandler(t *testing.T) {
-	h := NewHandler(adminAuth(), nil, nil)
+	h := NewHandler(adminAuth(), nil, nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -388,7 +449,8 @@ func TestParseHandlerUsesAIWithoutPythonNLP(t *testing.T) {
 	defer pySrv.Close()
 
 	pyClient := newPythonParserClient(pySrv.URL+"/api", pySrv.Client(), defaultPythonParserTimeout)
-	h := NewHandler(adminAuth(), pyClient, nil)
+	ai, _ := aiReplying(t, `{"contact":{"name":"Alex Rivera","email":"alex@example.com"},"skills":[{"category":"","names":["Go","PostgreSQL"]}],"experience":[]}`)
+	h := NewHandler(adminAuth(), pyClient, ai, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -412,8 +474,8 @@ func TestParseHandlerUsesAIWithoutPythonNLP(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&res); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if res.EngineUsed != "local-heuristic" {
-		t.Errorf("expected engineUsed local-heuristic without AI client, got %q", res.EngineUsed)
+	if res.EngineUsed != "ai" {
+		t.Errorf("expected engineUsed ai, got %q", res.EngineUsed)
 	}
 	if res.Resume.Contact.Email != "alex@example.com" {
 		t.Errorf("expected email alex@example.com, got %q", res.Resume.Contact.Email)
@@ -529,7 +591,7 @@ func TestParseHandler_DoesNotFallbackOnNonRetryablePythonRejection(t *testing.T)
 		}))
 		defer srv.Close()
 
-		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), nil)
+		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), nil, nil)
 		mux := http.NewServeMux()
 		h.Register(mux)
 
@@ -550,7 +612,8 @@ func TestParseHandler_DoesNotFallbackOnNonRetryablePythonRejection(t *testing.T)
 		}))
 		defer srv.Close()
 
-		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), nil)
+		ai, _ := aiReplying(t, `{"contact":{"name":"Alex Rivera"},"skills":[{"category":"","names":["Go","Kubernetes"]}],"experience":[]}`)
+		h := NewHandler(adminAuth(), newPythonParserClient(srv.URL, srv.Client(), 0), ai, nil)
 		mux := http.NewServeMux()
 		h.Register(mux)
 

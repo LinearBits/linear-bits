@@ -29,7 +29,7 @@ func TestPythonParserErrorBodiesNeverReachErrorsOrClients(t *testing.T) {
 	}
 
 	mux := http.NewServeMux()
-	NewHandler(adminAuth(), client, nil).Register(mux)
+	NewHandler(adminAuth(), client, nil, nil).Register(mux)
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	part, err := form.CreateFormFile("file", "resume.pdf")

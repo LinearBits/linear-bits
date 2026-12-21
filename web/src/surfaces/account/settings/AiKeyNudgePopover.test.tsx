@@ -52,6 +52,7 @@ describe('AiKeyNudgePopover', () => {
     expect(resolveAiKeyNudgeSurface('/jobs/pipeline')?.id).toBe('jobs');
     expect(resolveAiKeyNudgeSurface('/jobs')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/search')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/jobs/r/ada-king-abc123def456')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/interview/session-1')?.id).toBe('interview');
     expect(resolveAiKeyNudgeSurface('/learn/studio/two-sum')?.id).toBe('learn');
 

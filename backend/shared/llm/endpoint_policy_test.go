@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 )
 
@@ -208,19 +207,6 @@ func TestValidateCredentialsReasoningModelBudget(t *testing.T) {
 	}
 	if maxComp, _ := gotBody["max_completion_tokens"].(float64); maxComp < 64 {
 		t.Fatalf("expected reasoning model max_completion_tokens >= 64, got %v", gotBody["max_completion_tokens"])
-	}
-}
-
-func TestParseResumeInstructionsListAll20Templates(t *testing.T) {
-	expected := []string{
-		"classic", "classic-serif", "ivy", "compact", "executive", "modern",
-		"minimal", "faang", "academic", "product", "editorial", "swiss",
-		"slate", "mono", "atlas", "horizon", "timeline", "bold", "elegant", "cascade",
-	}
-	for _, tpl := range expected {
-		if !strings.Contains(resumeParseInstructions, `"`+tpl+`"`) {
-			t.Errorf("resumeParseInstructions missing template %q", tpl)
-		}
 	}
 }
 

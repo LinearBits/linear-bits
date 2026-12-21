@@ -158,6 +158,22 @@ func (c *Client) CompleteJSONCached(
 	return c.completeJSONWithCache(ctx, systemPrompt, userPrompt, schemaName, schema, maxTokens, cache)
 }
 
+// longReplyMaxTokens bounds the replies that hold a whole document.
+const longReplyMaxTokens = 8192
+
+// CompleteLongJSON is CompleteJSON for a reply that holds a whole document,
+// such as a read résumé, with the token usage the provider reported.
+func (c *Client) CompleteLongJSON(ctx context.Context, systemPrompt, userPrompt, schemaName string, schema map[string]any, maxTokens int) (JSONResult, error) {
+	if !c.Enabled() {
+		return JSONResult{}, errNotConfigured()
+	}
+	return c.completeJSONWithCache(ctx, systemPrompt, userPrompt, schemaName, schema, min(maxTokens, longReplyMaxTokens), PromptCacheOptions{})
+}
+
+// StructuredJSON reports whether the provider enforces JSON schemas itself. A
+// prompt for one that does not has to describe the shape in words.
+func (c *Client) StructuredJSON() bool { return c != nil && c.structuredJSON }
+
 func (c *Client) completeJSON(ctx context.Context, userPrompt, schemaName string, schema map[string]any) (json.RawMessage, error) {
 	return c.completeJSONBudget(ctx, userPrompt, schemaName, schema, openAIMaxTokens)
 }

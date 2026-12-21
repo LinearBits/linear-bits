@@ -95,7 +95,7 @@ const JOBS_PUBLIC_SUBPATHS = [
 ] as const;
 
 /** A résumé shared by link: `/r/{slug}`. Public, like the extension pages. */
-const JOBS_SHARED_RESUME = /^\/r\/[a-z0-9]{10,32}$/;
+const JOBS_SHARED_RESUME = /^\/r\/(?:[a-z0-9]+-){0,8}[a-z0-9]{10,32}$/;
 
 /** The public Jobs sub-path `pathname` names (trailing slash ignored), if any. */
 export function jobsPublicSubpath(pathname: string): string | null {
