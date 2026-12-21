@@ -18,6 +18,7 @@ import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/lea
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
+import { DashboardTopicReviewsWidget } from './DashboardTopicReviewsWidget';
 import { learningProfileWithEdit, normalizeLearningProfile } from './learningInsights';
 import './dashboard-command-center.css';
 
@@ -232,6 +233,8 @@ export function LocalLearningHub() {
               ) : null}
             </section>
           ) : null}
+
+          <DashboardTopicReviewsWidget onNavigate={nav.navigateToAppUrl} />
 
           <PlacementDiagnosticPanel onOpenProblem={(id) => nav.openProblem(id)} />
 

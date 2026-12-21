@@ -13,6 +13,24 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/** The questions to print: the whole topic's, or the ones added one at a time. */
+function packedQuestions(
+  skill: TechSkillDef,
+  items: readonly TechStudyPackItem[],
+  includeWhole: boolean,
+): { readonly prompt: string; readonly notes?: string | undefined }[] {
+  const angles = skill.interviewAngles ?? [];
+  if (includeWhole) return [...angles];
+  const ids = new Set(items.map((item) => item.id));
+  const labels = new Set(items.map((item) => item.label));
+  return [
+    ...angles.filter((angle) => labels.has(angle.prompt)),
+    ...(skill.interviewQuestions ?? [])
+      .filter((question) => ids.has(`interview:${skill.id}:${question.id}`))
+      .map((question) => ({ prompt: question.question, notes: question.deepAnswer })),
+  ];
+}
+
 export function buildTechStudyPackMarkdown(
   items: readonly TechStudyPackItem[],
   skillById: ReadonlyMap<string, TechSkillDef>,
@@ -66,11 +84,7 @@ export function buildTechStudyPackMarkdown(
     }
     const interviewItems = group.filter((g) => g.kind === 'interview');
     if (interviewItems.length > 0 || includeWhole) {
-      const prompts = includeWhole
-        ? (skill.interviewAngles ?? [])
-        : (skill.interviewAngles ?? []).filter((a) =>
-            interviewItems.some((i) => i.label === a.prompt),
-          );
+      const prompts = packedQuestions(skill, interviewItems, includeWhole);
       if (prompts.length) {
         bodyLines.push('### Interview questions');
         prompts.forEach((q) => {
@@ -182,11 +196,7 @@ export function buildTechStudyPackPrintHtml(
       );
     }
     const interviewItems = group.filter((g) => g.kind === 'interview');
-    const prompts = includeWhole
-      ? (skill.interviewAngles ?? [])
-      : (skill.interviewAngles ?? []).filter((a) =>
-          interviewItems.some((i) => i.label === a.prompt),
-        );
+    const prompts = packedQuestions(skill, interviewItems, includeWhole);
     if (prompts.length) {
       blocks.push(
         `<h3>Interview Q&amp;A</h3><ol class="qa-list">${prompts

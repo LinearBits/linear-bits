@@ -13,7 +13,7 @@ import { TECH_COMPARISONS } from '@linearbits/encyclopedia/comparisons';
 import { REFERENCE_STACKS } from '@linearbits/encyclopedia/stacks';
 import { CAREER_ROADMAPS } from '@linearbits/encyclopedia/roadmaps';
 import type { TechSkillDef } from '@/content/techSkills.data';
-import type { EncyclopediaHubMode } from './TechEncyclopediaTools';
+import type { EncyclopediaHubMode } from './TechHubModeBar';
 import { TechSkillIcon } from './TechSkillIcon';
 
 interface PaletteItem {

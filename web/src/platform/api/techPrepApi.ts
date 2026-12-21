@@ -46,11 +46,28 @@ export interface TechPrepSkillStats {
   lastAttemptAt?: string;
 }
 
+/** 1 Again, 2 Hard, 3 Good, 4 Easy: the FSRS grades. */
+export type TechPrepRating = 1 | 2 | 3 | 4;
+
+/** One question's review schedule. `fsrs` is the scheduler's own card. */
+export interface TechPrepReview {
+  questionId: string;
+  skillId: string;
+  due: string;
+  intervalDays: number;
+  reps: number;
+  lastRating: number;
+  fsrs: unknown;
+  updatedAt: string;
+}
+
 export interface TechPrepStatePayload {
   profile: TechPrepProfile;
   skills: TechPrepSkillState[];
   recentAttempts: TechPrepAttempt[];
   statsBySkill: Record<string, TechPrepSkillStats>;
+  /** Missing from servers older than question reviews. */
+  reviews?: TechPrepReview[];
 }
 
 export interface SaveTechPrepProfileInput {
@@ -159,6 +176,43 @@ export function toggleTechPrepQuestion(
   return platformFetchResult<{ skill: TechPrepSkillState }>('/api/learning/tech-prep/questions', {
     method: 'POST',
     body: JSON.stringify(input),
+  });
+}
+
+export interface GradeTechPrepReviewInput {
+  skillId: string;
+  questionId: string;
+  rating: TechPrepRating;
+  /** Reviews the client knew of before this grade. */
+  reps: number;
+}
+
+export function gradeTechPrepReview(
+  input: GradeTechPrepReviewInput,
+): Promise<PlatformResult<{ review: TechPrepReview }>> {
+  return platformFetchResult<{ review: TechPrepReview }>('/api/learning/tech-prep/reviews/grade', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+/** The most schedules one merge request may carry. */
+export const TECH_PREP_REVIEW_MERGE_LIMIT = 200;
+
+/** Adds schedules built on this device. The account keeps whichever has more reviews. */
+export function mergeTechPrepReviews(
+  reviews: readonly Pick<TechPrepReview, 'skillId' | 'questionId' | 'lastRating' | 'fsrs'>[],
+): Promise<PlatformResult<{ reviews: TechPrepReview[] }>> {
+  return platformFetchResult<{ reviews: TechPrepReview[] }>('/api/learning/tech-prep/reviews', {
+    method: 'PUT',
+    body: JSON.stringify({
+      reviews: reviews.map(({ skillId, questionId, lastRating, fsrs }) => ({
+        skillId,
+        questionId,
+        lastRating,
+        fsrs,
+      })),
+    }),
   });
 }
 

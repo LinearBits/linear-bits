@@ -75,7 +75,13 @@ export function TechReaderToolbar({
             <span className="max-sm:sr-only">All skills</span>
           </button>
         ) : null}
-        <h1 id="tech-encyclopedia-title" className="m-0 shrink-0 text-sm font-semibold text-ink">
+        <h1
+          id="tech-encyclopedia-title"
+          className={cn(
+            'm-0 shrink-0 text-sm font-semibold text-ink',
+            skillSelected && 'max-sm:sr-only',
+          )}
+        >
           {title}
         </h1>
         <div className="tech-compact-nav" role="group" aria-label="Encyclopedia panels">

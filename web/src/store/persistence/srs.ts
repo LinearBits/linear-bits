@@ -68,7 +68,7 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function hydrateFsrsCard(value: unknown): Card | undefined {
+export function hydrateFsrsCard(value: unknown): Card | undefined {
   if (!isRecord(value)) return undefined;
   // An empty/incomplete/corrupt blob (e.g. `{}` for a legacy card that had no fsrs, or
   // a partial object where JSON turned a NaN into null) is NOT a valid FSRS Card.

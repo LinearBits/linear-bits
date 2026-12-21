@@ -60,27 +60,28 @@ export const TECH_DOMAIN_PRESETS: readonly TechDomainPreset[] = [
   },
 ];
 
-export type TechSkillTabId = 'guide' | 'resume' | 'theory' | 'drill' | 'practice' | 'deep';
+export type TechSkillTabId = 'guide' | 'theory' | 'practice' | 'reference';
 
 export const TECH_SKILL_TABS: readonly { id: TechSkillTabId; label: string }[] = [
-  { id: 'guide', label: 'Overview' },
-  { id: 'resume', label: 'Resume Signals' },
-  { id: 'theory', label: 'Interview Qs' },
-  { id: 'drill', label: 'Quiz & Cards' },
-  { id: 'practice', label: 'Code & Incidents' },
-  { id: 'deep', label: 'Deep Dive' },
+  { id: 'guide', label: 'Learn' },
+  { id: 'theory', label: 'Interview' },
+  { id: 'practice', label: 'Practice' },
+  { id: 'reference', label: 'Reference' },
 ];
 
+/** Reads `?tab=`, including the names of tabs that were folded into these four. */
 export function normalizeTechSkillTab(raw: string | null | undefined): TechSkillTabId {
   switch (raw) {
-    case 'resume':
     case 'theory':
-    case 'drill':
-    case 'practice':
-    case 'deep':
-      return raw;
     case 'interview':
       return 'theory';
+    case 'practice':
+    case 'drill':
+      return 'practice';
+    case 'reference':
+    case 'resume':
+    case 'deep':
+      return 'reference';
     default:
       return 'guide';
   }

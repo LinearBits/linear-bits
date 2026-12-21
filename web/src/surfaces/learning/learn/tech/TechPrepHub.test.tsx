@@ -93,7 +93,7 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     window.history.replaceState(null, '', '/learn/tech/react');
     render(<TechEncyclopediaPage />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Quiz & Cards' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Practice' }));
     expect(screen.getByRole('radiogroup', { name: 'Quiz choices' })).toBeTruthy();
 
     // Press "1" on the keyboard to answer and confirm instant explanation shows immediately
@@ -109,11 +109,11 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     expect(screen.getByText(/Answer · Space to flip/)).toBeTruthy();
   });
 
-  it('switches to Code & Incidents tab and launches a runnable snippet in Quick Scratch', () => {
+  it('opens the Practice tab and launches a runnable snippet in Quick Scratch', () => {
     window.history.replaceState(null, '', '/learn/tech/typescript');
     render(<TechEncyclopediaPage />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Code & Incidents' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Practice' }));
     const runButtons = screen.getAllByRole('button', { name: /Run in Scratch/ });
     expect(runButtons.length).toBeGreaterThan(0);
 
@@ -121,13 +121,17 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     expect(getQuickScratchState().open).toBe(true);
   });
 
-  it('gates Timed Interview Drills behind Pro while letting Free users switch 30s TL;DR vs Deep dive', () => {
+  it('gates Timed Interview Drills behind Pro and leaves the questions open to everyone', async () => {
     window.history.replaceState(null, '', '/learn/tech/react');
     render(<TechEncyclopediaPage />);
 
-    fireEvent.click(screen.getByRole('tab', { name: /^Interview Qs/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Timed drill/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Interview/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Timed drill/ }));
     expect(screen.getByText('Unlock Timed Interview Drills & Rubric History')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show answer' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: /^Good, ask again in/ }));
+    expect(screen.getByText(/^Next review in/)).toBeTruthy();
+    expect(screen.getByText('1 learning')).toBeTruthy();
   });
 
   it('unlocks Timed Interview Drills and full mastery Quiz for Pro users and isolates state across account switches', () => {
@@ -163,7 +167,7 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     expect(screen.queryAllByRole('button', { name: 'Unstar TypeScript' })).toHaveLength(0);
   });
 
-  it('opens the Interview Bank, Resume Signals tab, Dense Table view, and Command Palette', () => {
+  it('opens the Interview Bank, Reference tab, Dense Table view, and Command Palette', async () => {
     window.history.replaceState(null, '', '/learn/tech');
     render(<TechEncyclopediaPage />);
 
@@ -181,13 +185,44 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Search Encyclopedia' })).toBeNull();
 
-    // Resume Signals tab on a skill entry
+    // Resume signals sit in the Reference tab, which the old tab name still opens
     cleanup();
-    window.history.replaceState(null, '', '/learn/tech/react');
+    window.history.replaceState(null, '', '/learn/tech/react?tab=resume');
     render(<TechEncyclopediaPage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Resume Signals' }));
+    expect(screen.getByRole('tab', { name: 'Reference' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
     expect(screen.getByText('Expertise Bar by Seniority')).toBeTruthy();
     expect(screen.getByText('Strong Resume Bullet Patterns')).toBeTruthy();
+  });
+
+  it('teaches from the study guide and schedules the questions beside the text', async () => {
+    window.history.replaceState(null, '', '/learn/tech/react?concept=state-snapshot');
+    render(<TechEncyclopediaPage />);
+    const concept = await screen.findByRole('region', { name: 'State is a snapshot' });
+    await waitFor(() => expect(document.activeElement).toBe(concept));
+    const inConcept = within(concept);
+    const answers = inConcept.getAllByRole('button', { name: 'Show answer' });
+    expect(answers.length).toBeGreaterThan(1);
+    fireEvent.click(answers[0]!);
+    fireEvent.click(inConcept.getByRole('button', { name: /^Again, ask again in/ }));
+    expect(inConcept.getByText(/^Next review in/)).toBeTruthy();
+    const contents = within(screen.getByRole('navigation', { name: 'React concepts' }));
+    expect(contents.getByText(', in progress')).toBeTruthy();
+  });
+
+  it('runs a practice session from a topic and returns to its set-up', async () => {
+    window.history.replaceState(null, '', '/learn/tech/react');
+    render(<TechEncyclopediaPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Practice for interviews' }));
+    expect(await screen.findByRole('heading', { name: 'React practice' })).toBeTruthy();
+    expect(new URLSearchParams(window.location.search).get('skills')).toBe('react');
+    fireEvent.click(await screen.findByRole('button', { name: 'End' }));
+    expect(screen.getByRole('heading', { name: 'Interview prep' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove React' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Interview prep' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
   });
 
   it('authorizes Study Pack PDF export with server printable-packs gate before rendering print sheet', async () => {

@@ -1,15 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import {
-  Activity,
-  Check,
-  Compass,
-  Copy,
-  FileSpreadsheet,
-  GitCompareArrows,
-  GraduationCap,
-  Layers,
-  MessageSquareText,
-} from 'lucide-react';
+import { Check, Copy, GraduationCap } from 'lucide-react';
 import { TECH_COMPARISONS, type TechComparison } from '@linearbits/encyclopedia/comparisons';
 import { REFERENCE_STACKS, type ReferenceStack } from '@linearbits/encyclopedia/stacks';
 import { CAREER_ROADMAPS, type CareerRoadmap } from '@linearbits/encyclopedia/roadmaps';
@@ -25,9 +15,6 @@ export {
   TechSkillIncidentsSection,
   TechSkillScaleStrip,
 } from './TechSkillHeaderParts';
-
-export type EncyclopediaHubMode =
-  'browse' | 'questions' | 'compare' | 'stacks' | 'roadmaps' | 'adr';
 
 // The encyclopedia is not a catalog route, so a deep link has no live catalog;
 // an entry with linked lessons brings the provider, like the Jobs prep panel.
@@ -115,55 +102,6 @@ export function TechSkillCourseLessons({
   );
 }
 
-export function TechHubModeBar({
-  mode,
-  questionCount,
-  onModeChange,
-}: {
-  mode: EncyclopediaHubMode;
-  questionCount?: number | undefined;
-  onModeChange: (next: EncyclopediaHubMode) => void;
-}) {
-  const tabs: { id: EncyclopediaHubMode; label: string; icon: typeof Activity }[] = [
-    { id: 'browse', label: 'Skills', icon: Activity },
-    {
-      id: 'questions',
-      label: questionCount ? `Interview Bank (${questionCount})` : 'Interview Bank',
-      icon: MessageSquareText,
-    },
-    { id: 'compare', label: `Compare (${TECH_COMPARISONS.length})`, icon: GitCompareArrows },
-    { id: 'stacks', label: `Stacks (${REFERENCE_STACKS.length})`, icon: Layers },
-    { id: 'roadmaps', label: `Roadmaps (${CAREER_ROADMAPS.length})`, icon: Compass },
-    { id: 'adr', label: 'ADR', icon: FileSpreadsheet },
-  ];
-
-  return (
-    <div
-      className="mb-4 flex flex-wrap items-center gap-1 border-b border-edge pb-2.5"
-      role="tablist"
-      aria-label="Encyclopedia tools"
-    >
-      {tabs.map((tab) => {
-        const Icon = tab.icon;
-        const active = mode === tab.id;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onModeChange(tab.id)}
-            className={`tech-mode-tab ${active ? 'is-active' : ''}`}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {tab.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export function TechHubToolPanel({
   mode,
   skills,
@@ -171,7 +109,7 @@ export function TechHubToolPanel({
   onCopyText,
   copied,
 }: {
-  mode: Exclude<EncyclopediaHubMode, 'browse' | 'questions'>;
+  mode: 'compare' | 'stacks' | 'roadmaps' | 'adr';
   skills: readonly TechSkillDef[];
   onSelectSkill: (id: string) => void;
   onCopyText: (text: string) => void;

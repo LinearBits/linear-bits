@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CircleHelp,
@@ -12,33 +11,36 @@ import {
   Check,
   Copy,
 } from 'lucide-react';
+import { HighlightedCode } from '@/components/code/HighlightedCode';
 import type { TechSkillDef, TechSkillRelationKind } from '@/content/techSkills.data';
-import { createScratch, getMultiScratches } from '@/store/persistence/multiScratchStore';
-import { openQuickScratch } from '@/store/learn/quickScratchStore';
+import type { TechPrepRating } from '@/platform/api/techPrepApi';
 import { TechSkillIcon } from './TechSkillIcon';
 import { TechSkillHoverTrigger } from '@/components/shared/TechSkillHoverCard';
-import { TechInterviewQuestion, type TheoryDepthMode } from './TechInterviewQuestion';
 import {
   TechSkillCourseBridges,
   TechSkillCourseLessons,
   TechSkillIncidentsSection,
+  TechSkillScaleStrip,
 } from './TechEncyclopediaTools';
-import { stripInlineTicks, toRunnableScratchLang, type TechSkillTabId } from './techPrepModel';
-import type { TechPrepController } from './useTechPrepController';
+import { InlineText } from './prep/InlineText';
+import type { PrepQuestion } from './prep/prepQuestions';
+import { RecallCard } from './prep/RecallCard';
+import { openTopicScratch } from './prep/topicScratch';
+import type { TopicReviewCards } from './prep/topicReviewCards';
+import { toRunnableScratchLang } from './techPrepModel';
 import { useTechCopy } from './TechSkillDrills';
 
+/** How many recall questions sit among the sections before the Interview tab takes over. */
+const INLINE_QUESTIONS = 3;
+
 function UsageExample({
-  skillId,
-  skillName,
-  index,
+  skill,
   title,
   lang,
   code,
   note,
 }: {
-  skillId: string;
-  skillName: string;
-  index: number;
+  skill: TechSkillDef;
   title: string;
   lang?: string | undefined;
   code?: string | undefined;
@@ -46,24 +48,6 @@ function UsageExample({
 }) {
   const { copied, copy } = useTechCopy();
   const scratchLang = toRunnableScratchLang(lang);
-  const runInScratch = () => {
-    if (!code || !scratchLang) return;
-    const tag = `tech:${skillId}:${index}`;
-    const existing = getMultiScratches().find((s) => s.tags.includes(tag) && !s.archived);
-    if (existing) {
-      openQuickScratch({ scratchId: existing.id });
-      return;
-    }
-    const created = createScratch({
-      title: `${skillName}: ${title}`,
-      type: 'code',
-      codeLang: scratchLang,
-      content: code,
-      tags: ['tech-encyclopedia', skillId, tag],
-    });
-    openQuickScratch({ scratchId: created.id });
-  };
-
   return (
     <div>
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
@@ -76,7 +60,7 @@ function UsageExample({
         {code && scratchLang ? (
           <button
             type="button"
-            onClick={runInScratch}
+            onClick={() => openTopicScratch(skill, { title, lang: lang ?? '', code })}
             className="tech-run-scratch-btn"
             aria-label={`Run ${title} in Scratch`}
           >
@@ -97,39 +81,57 @@ function UsageExample({
         ) : null}
       </div>
       {code && (
-        <pre className="tech-code">
-          <code>{code}</code>
-        </pre>
+        <HighlightedCode code={code} lang={lang ?? 'text'} className="topic-example__code" />
       )}
-      {note && <p className="mt-1.5 text-xs text-ink3">{stripInlineTicks(note)}</p>}
+      {note && (
+        <p className="mt-1.5 text-xs text-ink3">
+          <InlineText text={note} />
+        </p>
+      )}
     </div>
+  );
+}
+
+function PointAndDetail({ title, detail }: { title: string; detail?: string | undefined }) {
+  return (
+    <>
+      <span className="font-medium text-ink">
+        <InlineText text={title} />
+      </span>
+      {detail ? (
+        <span className="block text-ink2">
+          <InlineText text={detail} />
+        </span>
+      ) : null}
+    </>
   );
 }
 
 export function TechSkillGuideBody({
   skill,
   related,
-  controller,
+  questions,
+  cards,
+  onGrade,
   onNavigate,
   onSelectRelated,
-  onOpenTab,
+  onOpenQuestions,
 }: {
   skill: TechSkillDef;
   related: readonly { kind: TechSkillRelationKind; target: TechSkillDef }[];
-  controller: TechPrepController;
+  questions: readonly PrepQuestion[];
+  cards: TopicReviewCards;
+  onGrade: (question: PrepQuestion, rating: TechPrepRating) => void;
   onNavigate: (href: string) => void;
   onSelectRelated: (id: string) => void;
-  onOpenTab: (tab: TechSkillTabId) => void;
+  onOpenQuestions: () => void;
 }) {
-  const [guideTheoryDepth, setGuideTheoryDepth] = useState<TheoryDepthMode>('deep');
-  const packIds = useMemo(
-    () => new Set(controller.studyPackItems.map((i) => i.id)),
-    [controller.studyPackItems],
-  );
-
   return (
     <>
-      <p className="tech-skill-detail__lede mt-4">{skill.description || skill.summary}</p>
+      <p className="tech-skill-detail__lede mt-4">
+        <InlineText text={skill.description || skill.summary} />
+      </p>
+      <TechSkillScaleStrip skill={skill} />
 
       {((skill.whenToUse?.length ?? 0) > 0 || (skill.whenNot?.length ?? 0) > 0) && (
         <section id="tech-when" className="tech-skill-section">
@@ -144,7 +146,9 @@ export function TechSkillGuideBody({
                   {skill.whenToUse!.map((item) => (
                     <li key={item}>
                       <span className="tech-skill-list__dot" />
-                      {item}
+                      <span>
+                        <InlineText text={item} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -160,7 +164,9 @@ export function TechSkillGuideBody({
                   {skill.whenNot!.map((item) => (
                     <li key={item}>
                       <span className="tech-skill-list__dot tech-skill-list__dot--muted" />
-                      {item}
+                      <span>
+                        <InlineText text={item} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -181,8 +187,7 @@ export function TechSkillGuideBody({
               <li key={rp.point}>
                 <span className="tech-skill-list__dot" />
                 <span>
-                  <span className="font-medium text-ink">{rp.point}</span>
-                  {rp.detail ? <span className="text-ink3"> — {rp.detail}</span> : null}
+                  <PointAndDetail title={rp.point} detail={rp.detail} />
                 </span>
               </li>
             ))}
@@ -202,8 +207,7 @@ export function TechSkillGuideBody({
                 <li key={p.title}>
                   <span className="tech-skill-list__dot tech-skill-list__dot--warn" />
                   <span>
-                    <span className="font-medium text-ink">{p.title}</span>
-                    {p.detail ? <span className="text-ink3"> — {p.detail}</span> : null}
+                    <PointAndDetail title={p.title} detail={p.detail} />
                   </span>
                 </li>
               ))}
@@ -212,63 +216,27 @@ export function TechSkillGuideBody({
         </section>
       )}
 
-      {(skill.interviewAngles?.length ?? 0) > 0 && (
+      {questions.length > 0 && (
         <section id="tech-interview" className="tech-skill-section">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="tech-skill-section__title !mb-0">
-              <MessageSquareText className="h-4 w-4 text-accent" />
-              Interview angles
-            </h3>
-            <div className="flex items-center gap-2">
-              <div className="tech-depth-pills" role="group" aria-label="Interview answer depth">
-                <button
-                  type="button"
-                  className={guideTheoryDepth === 'concise' ? 'is-active' : undefined}
-                  aria-pressed={guideTheoryDepth === 'concise'}
-                  onClick={() => setGuideTheoryDepth('concise')}
-                >
-                  30s TL;DR
-                </button>
-                <button
-                  type="button"
-                  className={guideTheoryDepth === 'deep' ? 'is-active' : undefined}
-                  aria-pressed={guideTheoryDepth === 'deep'}
-                  onClick={() => setGuideTheoryDepth('deep')}
-                >
-                  Deep dive
-                </button>
-              </div>
-              <button
-                type="button"
-                className="tech-header-action is-accent-active"
-                onClick={() => onOpenTab('theory')}
-              >
-                Timed drill →
-              </button>
-            </div>
+          <h3 className="tech-skill-section__title">
+            <MessageSquareText className="h-4 w-4 text-accent" aria-hidden />
+            Check yourself
+          </h3>
+          <div className="topic-checks">
+            {questions.slice(0, INLINE_QUESTIONS).map((question) => (
+              <RecallCard
+                key={question.id}
+                question={question}
+                card={cards[question.id]}
+                onGrade={onGrade}
+              />
+            ))}
           </div>
-          <ul className="space-y-2">
-            {skill.interviewAngles!.map((a, idx) => {
-              const packId = `interview:${skill.id}:${idx}`;
-              return (
-                <TechInterviewQuestion
-                  key={`${skill.id}:${a.prompt}`}
-                  prompt={a.prompt}
-                  notes={a.notes}
-                  depthMode={guideTheoryDepth}
-                  inStudyPack={packIds.has(packId)}
-                  onToggleStudyPack={() =>
-                    controller.toggleStudyPackItem({
-                      id: packId,
-                      skillId: skill.id,
-                      kind: 'interview',
-                      label: a.prompt,
-                    })
-                  }
-                />
-              );
-            })}
-          </ul>
+          {questions.length > INLINE_QUESTIONS ? (
+            <button type="button" className="topic-link" onClick={onOpenQuestions}>
+              See all {questions.length} questions
+            </button>
+          ) : null}
         </section>
       )}
 
@@ -281,8 +249,12 @@ export function TechSkillGuideBody({
           <dl className="tech-cheatsheet">
             {skill.cheatSheet!.map((row) => (
               <div key={row.term}>
-                <dt>{row.term}</dt>
-                <dd>{row.meaning}</dd>
+                <dt>
+                  <InlineText text={row.term} />
+                </dt>
+                <dd>
+                  <InlineText text={row.meaning} />
+                </dd>
               </div>
             ))}
           </dl>
@@ -296,12 +268,10 @@ export function TechSkillGuideBody({
             Usage
           </h3>
           <div className="space-y-3">
-            {skill.usageExamples!.map((ex, idx) => (
+            {skill.usageExamples!.map((ex) => (
               <UsageExample
                 key={ex.title}
-                skillId={skill.id}
-                skillName={skill.name}
-                index={idx}
+                skill={skill}
                 title={ex.title}
                 lang={ex.lang}
                 code={ex.code}
@@ -323,7 +293,9 @@ export function TechSkillGuideBody({
               {skill.productionChecklist!.map((item) => (
                 <li key={item}>
                   <span className="tech-skill-list__dot" />
-                  {item}
+                  <span>
+                    <InlineText text={item} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -350,7 +322,7 @@ export function TechSkillGuideBody({
                 onNavigate={onSelectRelated}
                 onOpenQuestions={() => {
                   onSelectRelated(target.id);
-                  onOpenTab('theory');
+                  onOpenQuestions();
                 }}
               >
                 <button

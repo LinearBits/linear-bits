@@ -532,23 +532,20 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     ).toBe(true);
   });
 
-  it('keeps a draft when checking the mobile index and returning to the same skill', () => {
+  it('keeps an open answer when checking the mobile index and returning to the same skill', () => {
     window.history.replaceState(null, '', '/learn/tech/alpha');
     render(<TechEncyclopediaPage />);
-    const practice = screen.getAllByText('Practice an answer')[0]!.closest('details')!;
-    practice.open = true;
-    const draft = within(practice).getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'Try your answer',
-    });
-    fireEvent.change(draft, { target: { value: 'local draft' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show answer' })[0]!);
+    const point = screen.getAllByRole<HTMLInputElement>('checkbox')[0]!;
+    fireEvent.click(point);
     const panels = within(screen.getByRole('group', { name: 'Encyclopedia panels' }));
     fireEvent.click(panels.getByRole('button', { name: /Index/ }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Alpha, language' })[0]!);
     expect(panels.getByRole('button', { name: 'Reader' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
-    expect(draft.value).toBe('local draft');
-    expect(document.contains(draft)).toBe(true);
+    expect(point.checked).toBe(true);
+    expect(document.contains(point)).toBe(true);
     expect(location.pathname).toBe('/learn/tech/alpha');
   });
 
@@ -643,29 +640,21 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     expect(screen.getByRole('button', { name: 'Previous: Alpha' })).toBeTruthy();
   });
 
-  it('keeps practice typing out of search shortcuts and clears notes across topic navigation', () => {
+  it('keeps typed answers out of search shortcuts and hides answers again on topic navigation', async () => {
     window.history.replaceState(null, '', '/learn/tech/alpha');
     render(<TechEncyclopediaPage />);
-    const practice = screen.getAllByText('Practice an answer')[0]!.closest('details')!;
-    practice.open = true;
-    const answer = within(practice).getByRole('textbox', { name: 'Try your answer' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show answer' })[0]!);
+    expect(screen.getByRole('button', { name: 'Hide answer' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Beta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous: Alpha' }));
+    expect(screen.queryByRole('button', { name: 'Hide answer' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Practice for interviews' }));
+    const answer = await screen.findByRole('textbox', { name: 'Your answer (optional)' });
     answer.focus();
     fireEvent.change(answer, { target: { value: 'My private answer with I/O details' } });
     fireEvent.keyDown(answer, { key: '/' });
     expect(document.activeElement).toBe(answer);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next: Beta' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Previous: Alpha' }));
-    const returnedPractice = screen.getAllByText('Practice an answer')[0]!.closest('details')!;
-    expect(returnedPractice.open).toBe(false);
-    returnedPractice.open = true;
-    expect(
-      (
-        within(returnedPractice).getByRole('textbox', {
-          name: 'Try your answer',
-        }) as HTMLTextAreaElement
-      ).value,
-    ).toBe('');
   });
 
   it('narrows the index to search hits', () => {
@@ -683,7 +672,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     render(<TechEncyclopediaPage />);
     expect(screen.getByRole('heading', { name: 'When to use' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Pitfalls' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Interview angles' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Check yourself' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Cheat sheet' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Production readiness checklist' })).toBeTruthy();
     expect(screen.getByText('Validate external payloads at API boundaries.')).toBeTruthy();
