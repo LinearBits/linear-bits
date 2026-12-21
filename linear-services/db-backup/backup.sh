@@ -26,6 +26,11 @@ set -Eeuo pipefail
 : "${BACKUP_S3_ENDPOINT:?BACKUP_S3_ENDPOINT is required}"
 : "${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT is required}"
 
+if [[ ! "$BACKUP_S3_ENDPOINT" =~ ^https://[^[:space:]]+$ ]]; then
+  echo "BACKUP_S3_ENDPOINT must use https://" >&2
+  exit 1
+fi
+
 AGE_ARGS=(--recipient "$BACKUP_AGE_RECIPIENT")
 if [[ -n "${BACKUP_AGE_RECOVERY_RECIPIENT:-}" ]]; then
   AGE_ARGS+=(--recipient "$BACKUP_AGE_RECOVERY_RECIPIENT")
@@ -98,6 +103,9 @@ except (KeyError, ValueError):
     raise SystemExit("Invalid PostgreSQL backup URL or unsupported connection option")
 for name in ("DATABASE_URL", "BACKUP_LEGACY_JOBS_DATABASE_URL"):
     os.environ.pop(name, None)
+# Note: dumps omit ownership/ACLs (--no-owner --no-acl). After restoring into
+# a fresh cluster, recreate roles/extensions and re-run database migrations /
+# role-grant bootstrap before pointing services at it.
 os.execvp("pg_dump", ["pg_dump", "--format=custom", "--no-owner", "--no-acl"])
 PYTHON
 }

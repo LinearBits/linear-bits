@@ -82,6 +82,39 @@ def test_gateway_preserves_degraded_but_ready_status(monkeypatch):
         assert response.json()["degraded"] is True
 
 
+def test_effective_environment_fails_closed_on_hosted_prod(monkeypatch):
+    for var in ("LINEAR_ML_ENVIRONMENT", "APP_ENV", "GO_ENV", "ENVIRONMENT", "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_ENVIRONMENT"):
+        monkeypatch.delenv(var, raising=False)
+    assert gateway._effective_environment() == "development"
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
+    assert gateway._effective_environment() == "production"
+
+
+def test_readyz_caches_probes_briefly(monkeypatch):
+    monkeypatch.setenv("LINEAR_ML_GATEWAY_SERVICES", "pad")
+    calls = 0
+
+    def load(_target):
+        def factory():
+            app = FastAPI()
+
+            @app.get("/readyz")
+            def readiness():
+                nonlocal calls
+                calls += 1
+                return {"ready": True, "degraded": False}
+
+            return app
+
+        return factory
+
+    monkeypatch.setattr(gateway, "_load_factory", load)
+    with TestClient(gateway.create_app()) as client:
+        assert client.get("/readyz").status_code == 200
+        assert client.get("/readyz").status_code == 200
+    assert calls == 1
+
+
 @pytest.mark.parametrize("services", ["", "pad,pad", "pad,unknown"])
 def test_invalid_enabled_services_fail_closed(monkeypatch, services):
     monkeypatch.setenv("LINEAR_ML_GATEWAY_SERVICES", services)
