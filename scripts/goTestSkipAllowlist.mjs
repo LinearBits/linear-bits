@@ -362,6 +362,8 @@ register(
     'TestAddonSyncKeepsLegacyRowsInsideTheirPaidPeriodPostgres',
     'TestSpendForUnlockAfterARevokedGrantIsNotReportedUnlocked',
     'TestFulfillOfferThatGrantsNothingFailsPostgres',
+    'TestUnlockSeesAGrantMadeWhileItWaited/same_period',
+    'TestUnlockSeesAGrantMadeWhileItWaited/next_period',
   ],
 );
 register(
