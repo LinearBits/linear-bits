@@ -63,8 +63,10 @@ Open `http://localhost:8080/erp/workspaces` on the shop computer.
 
 1. Sign in with the owner's email. The first password is `PLATFORM_ADMIN_PASSWORD` in
    `~/linearbits/.env`. Change it after you sign in.
-2. Create the workspace: shop name, country, currency, sales tax rate, and whether prices include
-   tax. Check the tax choice twice. It changes every receipt.
+2. Create the workspace: shop name and country. The currency, time zone, and sales tax follow the
+   country. Then check the tax twice, because it changes every receipt: the rate is in
+   **Settings > Tax > Tax rates**, and **Prices include tax** is in
+   **Settings > Finance > Fiscal defaults**.
 3. **Catalog > Import**: preview the CSV, read every note, then import. Opening stock is posted to
    the books at cost. Importing the file again never changes stock that has already moved.
 4. **Settings > Inventory**: decide whether the till may sell below zero. It may by default, so a
