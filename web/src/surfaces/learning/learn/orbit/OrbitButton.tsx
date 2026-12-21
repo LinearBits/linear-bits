@@ -1,16 +1,9 @@
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useId,
-  useState,
-  type SyntheticEvent,
-} from 'react';
+import { Suspense, useCallback, useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageCircle } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 import type { OrbitEntityType } from '@/lib/orbit/reactions';
 import type { OrbitNucleusGlyph } from './OrbitAtom';
 import { OrbitHead, orbitHeadMeta } from './OrbitHead';
@@ -19,7 +12,8 @@ import { useOrbitPopover } from './useOrbitPopover';
 import { useOrbitTrigger } from './useOrbitTrigger';
 import './orbit.css';
 
-const OrbitPanel = lazy(() => import('./OrbitPanel').then((m) => ({ default: m.OrbitPanel })));
+const OrbitPanel = preloadableLazy(() => import('./OrbitPanel').then((m) => m.OrbitPanel));
+const warmOrbit = () => void OrbitPanel.preload();
 
 function stopHostBubble(event: SyntheticEvent) {
   event.stopPropagation();
@@ -93,6 +87,8 @@ export function OrbitButton({
           aria-label={tooltip}
           aria-expanded={open}
           aria-haspopup="dialog"
+          onPointerEnter={warmOrbit}
+          onFocus={warmOrbit}
           onClick={(event) => {
             event.stopPropagation();
             setOpen((current) => !current);

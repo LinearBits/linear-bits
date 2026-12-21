@@ -278,19 +278,30 @@ func TestConsumePasswordResetCommitsPasswordTokenAndSessionEpoch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	user, err := repo.CreatePasswordUser(ctx, fmt.Sprintf("reset-%d@example.com", time.Now().UnixNano()), "", "old-password-hash", "Reset User")
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
+		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id in ($1, $2)`, guest.ProfileID, user.ProfileID)
 	})
-	beforeEpoch, err := repo.SessionEpoch(ctx, guest.ProfileID)
+	guestHash := fmt.Sprintf("reset-guest-%d", time.Now().UnixNano())
+	if _, err := repo.ReplacePasswordResetToken(ctx, guest.ProfileID, guestHash, "integration-test", time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if pid, err := repo.ConsumePasswordReset(ctx, guestHash, "should-fail"); err != nil || pid != "" {
+		t.Fatalf("anonymous guest reset should be refused: got %q, %v", pid, err)
+	}
+	beforeEpoch, err := repo.SessionEpoch(ctx, user.ProfileID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tokenHash := fmt.Sprintf("reset-integration-%d", time.Now().UnixNano())
-	if _, err := repo.ReplacePasswordResetToken(ctx, guest.ProfileID, tokenHash, "integration-test", time.Now().Add(time.Hour)); err != nil {
+	if _, err := repo.ReplacePasswordResetToken(ctx, user.ProfileID, tokenHash, "integration-test", time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	profileID, err := repo.ConsumePasswordReset(ctx, tokenHash, "new-password-hash")
-	if err != nil || profileID != guest.ProfileID {
+	if err != nil || profileID != user.ProfileID {
 		t.Fatalf("consume result = %q, %v", profileID, err)
 	}
 	var storedHash string
@@ -300,7 +311,7 @@ func TestConsumePasswordResetCommitsPasswordTokenAndSessionEpoch(t *testing.T) {
 		select p.password_hash, p.session_epoch, t.used_at is not null
 		from public.profiles p join public.password_reset_tokens t on t.profile_id = p.id
 		where p.id = $1 and t.token_hash = $2
-	`, guest.ProfileID, tokenHash).Scan(&storedHash, &afterEpoch, &used); err != nil {
+	`, user.ProfileID, tokenHash).Scan(&storedHash, &afterEpoch, &used); err != nil {
 		t.Fatal(err)
 	}
 	if storedHash != "new-password-hash" || afterEpoch != beforeEpoch+1 || !used {

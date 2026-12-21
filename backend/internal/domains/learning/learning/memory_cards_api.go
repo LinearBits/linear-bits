@@ -162,32 +162,34 @@ func (h *Handler) handleGetProblemMemoryCards(w http.ResponseWriter, r *http.Req
 	if !ok {
 		return
 	}
-	store, ok := h.problemMemoryCardStore(w)
-	if !ok {
+	if _, ok := h.problemMemoryCardStore(w); !ok {
 		return
 	}
 	limit := getCap(r, maxProblemMemoryCardsPush)
-	cards, err := store.ListProblemMemoryCards(
-		r.Context(),
-		ownerProfile.ID,
-		maxProblemMemoryCardsPush,
+	var (
+		cards      []ProblemMemoryCardDTO
+		tombstones []syncTombstone
 	)
-	if err != nil {
+	if err := h.readTogether(r.Context(),
+		func(store Store) (err error) {
+			cards, err = store.(ProblemMemoryCardStore).ListProblemMemoryCards(r.Context(), ownerProfile.ID, maxProblemMemoryCardsPush)
+			return err
+		},
+		func(store Store) (err error) {
+			tombstones, err = storedSyncTombstones(r.Context(), store, ownerProfile.ID, tombstoneMemoryCards, nil, 2*maxProblemMemoryCardsPush)
+			return err
+		},
+	); err != nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	cards, err = h.accessibleMemoryCards(r.Context(), ownerProfile, cards)
+	cards, err := h.accessibleMemoryCards(r.Context(), ownerProfile, cards)
 	if err != nil {
 		h.writeReadErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if len(cards) > limit {
 		cards = cards[:limit]
-	}
-	tombstones, err := h.syncTombstones(r.Context(), ownerProfile.ID, tombstoneMemoryCards, nil, 2*maxProblemMemoryCardsPush)
-	if err != nil {
-		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
-		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"cards": cards, "tombstones": memoryCardTombstoneDTOs(tombstones)})
 }

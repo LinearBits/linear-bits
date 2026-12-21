@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -290,18 +292,11 @@ where profile_id = $1 and meter_key = $2`, pid, meterKey, int(cur)+delta, period
 // GrantPeriodRollover already recorded periodRef's ledger row, plus the current
 // balance. claimed=false means the caller must run GrantPeriodRollover; its
 // ledger uniqueness still decides the race, so a stale "unclaimed" is harmless.
-func (e *Engine) rolloverClaimedBalance(
-	ctx context.Context, profileID, meterKey, periodRef string,
+func rolloverClaimedBalance(
+	ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKey, periodRef string,
 ) (balance int, claimed bool, err error) {
-	if e == nil || e.db == nil {
-		return 0, false, fmt.Errorf("engine unavailable")
-	}
-	pid, err := ParseUUID(profileID)
-	if err != nil {
-		return 0, false, err
-	}
 	var cur int32
-	err = e.db.Pool().QueryRow(ctx, `
+	err = q.QueryRow(ctx, `
 select
   coalesce((select balance from billing.meter_balances
             where profile_id = $1 and meter_key = $2), 0),
@@ -339,17 +334,20 @@ func rolloverDelta(current, allowance, ceiling int) int {
 // was paid for or given on purpose, and a period claim never trims it.
 var allowanceClaimReasons = []string{reasonPeriodGrant, "monthly_grant", reasonRolloverGrant}
 
-// protectedCredit is the net of every ledger ref holding a non-allowance credit.
-// Spends name no source, so it is an upper bound: what a claim must leave alone.
-func protectedCredit(ctx context.Context, tx pgx.Tx, pid pgtype.UUID, meterKey string) (int, error) {
-	var net int64
-	err := tx.QueryRow(ctx, `
+// protectedCreditSQL is the net of every ledger ref holding a non-allowance
+// credit, for profile $1, meter $2 and allowanceClaimReasons $3. Spends name no
+// source, so it is an upper bound: what a claim must leave alone.
+const protectedCreditSQL = `
 select coalesce(sum(l.delta), 0)::bigint from billing.meter_ledger l
 where l.profile_id = $1 and l.meter_key = $2 and l.reason <> all($3::text[])
   and l.ref_id in (
     select c.ref_id from billing.meter_ledger c
     where c.profile_id = $1 and c.meter_key = $2 and c.delta > 0
-      and c.reason <> all($3::text[]))`, pid, meterKey, allowanceClaimReasons).Scan(&net)
+      and c.reason <> all($3::text[]))`
+
+func protectedCredit(ctx context.Context, tx pgx.Tx, pid pgtype.UUID, meterKey string) (int, error) {
+	var net int64
+	err := tx.QueryRow(ctx, protectedCreditSQL, pid, meterKey, allowanceClaimReasons).Scan(&net)
 	return int(max(net, 0)), err
 }
 
@@ -441,7 +439,23 @@ func (e *Engine) ListLedger(ctx context.Context, profileID, meterKey string, lim
 	if err != nil {
 		return nil, err
 	}
-	rows, err := e.db.Pool().Query(ctx, `
+	return meterLedger(ctx, e.db.Pool(), pid, meterKey, limit)
+}
+
+// LedgerRead is ListLedger as one read of a batch.
+func (e *Engine) LedgerRead(ctx context.Context, profileID, meterKey string, limit int, ledger *[]LedgerEntry) database.Read {
+	return func(q postgres.DBTX) error {
+		pid, err := ParseUUID(profileID)
+		if err != nil {
+			return err
+		}
+		*ledger, err = meterLedger(ctx, q, pid, meterKey, limit)
+		return err
+	}
+}
+
+func meterLedger(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKey string, limit int) ([]LedgerEntry, error) {
+	rows, err := q.Query(ctx, `
 select id, delta, reason, ref_id, period_ref, created_at
 from billing.meter_ledger
 where profile_id = $1 and meter_key = $2

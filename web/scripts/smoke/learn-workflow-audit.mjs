@@ -19,6 +19,7 @@ import { step as adminAudit } from './workflow-audit/steps/admin-audit.mjs';
 import { step as adminBilling } from './workflow-audit/steps/admin-billing.mjs';
 import { step as adminBillingCatalog } from './workflow-audit/steps/admin-billing-catalog.mjs';
 import { step as adminCommunity } from './workflow-audit/steps/admin-community.mjs';
+import { step as adminCompanies } from './workflow-audit/steps/admin-companies.mjs';
 import { step as adminComps } from './workflow-audit/steps/admin-comps.mjs';
 import { step as adminConfig } from './workflow-audit/steps/admin-config.mjs';
 import { step as adminContent } from './workflow-audit/steps/admin-content.mjs';
@@ -109,6 +110,7 @@ const STEPS = Object.freeze([
   adminConfig,
   adminFlags,
   adminTemplates,
+  adminCompanies,
   adminComps,
   adminAccess,
   adminAudit,

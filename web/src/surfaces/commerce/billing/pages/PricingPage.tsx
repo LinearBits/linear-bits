@@ -354,6 +354,8 @@ export function PricingPage() {
                   />
                 </div>
               </div>
+            ) : model.loading ? (
+              <div className="pxp-cycle pxp-cycle--pending" aria-hidden />
             ) : null}
 
             <div className="pcards pcards--pair">

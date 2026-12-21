@@ -119,7 +119,7 @@ describe('prefetchStudioSurfaces', () => {
     });
   });
 
-  it('warms only the problem brief on library hover', async () => {
+  it('warms the problem brief and page, but no plugin or canvas, on library hover', async () => {
     vi.stubEnv('MODE', 'production');
     vi.doMock('@/content/catalog', () => ({ problemContentIdForItem: () => 'two-sum' }));
     const mod = await import('./prefetchStudioSurfaces');

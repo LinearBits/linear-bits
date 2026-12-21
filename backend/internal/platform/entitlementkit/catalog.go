@@ -410,6 +410,15 @@ type TokenUsage struct {
 	Actions      []TokenUsageAction `json:"actions"`
 }
 
+// TokenWallet is an account's token standing with what its tokens bought.
+// Usage only describes, and is never an input to a charge: it is nil for an
+// unlimited wallet and when it could not be read.
+type TokenWallet struct {
+	State   TokenState
+	Unlocks []TokenUnlock
+	Usage   *TokenUsage
+}
+
 // AddonAccessStatuses returns a copy of the add-on statuses that keep access
 // through their current_period_end (mirroring planaccess.EffectivePlanIDAt).
 func AddonAccessStatuses() []string {

@@ -1,25 +1,25 @@
 import '@/surfaces/learning/learn/orbit/orbit.css';
 
-import { lazy, Suspense, useCallback } from 'react';
+import { Suspense, useCallback } from 'react';
 import { Waypoints } from 'lucide-react';
 import { DialogChunkFallback, Tooltip } from '@linearbits/design/components';
 import { ensureSimilarProblemsIndex } from '@/content/similarProblems';
 import { recordEngagement } from '@/lib/analytics/engagement';
 import type { Item } from '@/content/types';
 import { closeOverlay, openOverlay, useOverlayClaim } from '@/lib/navigation/overlayRoute';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 import { cn } from '@/lib/utils/cn';
 import { hasProblemSimilarDialog, loadProblemSimilarDialog } from '@/lib/memory/memoryRoomHost';
 import { useSimilarProblemsOffered } from './useSimilarDialogNeighbours';
 
 // The dialog walks memory rooms side by side, so it lives in the Memory
 // Language suite and routing registers it (`@/lib/memory/memoryRoomHost`); the
-// registered loader is memoized, so the hover warm-up and React.lazy share one
+// registered loader is memoized, so the hover warm-up and the dialog share one
 // import. Waiting for the similarity index alongside the dialog chunk prevents
 // opening the modal on an empty or tag-fallback list and refreshing it a
 // moment later when the generated index lands.
-const loadDialog = () => loadProblemSimilarDialog();
-const ProblemSimilarDialog = lazy(() =>
-  Promise.all([loadDialog(), ensureSimilarProblemsIndex()]).then(([m]) => m),
+const ProblemSimilarDialog = preloadableLazy(() =>
+  Promise.all([loadProblemSimilarDialog(), ensureSimilarProblemsIndex()]).then(([m]) => m.default),
 );
 
 /**
@@ -31,8 +31,7 @@ const ProblemSimilarDialog = lazy(() =>
  * show this button.
  */
 function warmSimilar(): void {
-  void loadDialog();
-  void ensureSimilarProblemsIndex();
+  void ProblemSimilarDialog.preload();
 }
 
 /**

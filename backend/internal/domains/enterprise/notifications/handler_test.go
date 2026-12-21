@@ -57,6 +57,11 @@ func (m *memStore) List(_ context.Context, profileID string, filter ListFilter) 
 	return out, nil
 }
 
+func (m *memStore) CountUnread(ctx context.Context, profileID, sourceModule, scope string) (int, error) {
+	res, err := m.List(ctx, profileID, ListFilter{SourceModule: sourceModule, Scope: scope})
+	return res.UnreadCount, err
+}
+
 func (m *memStore) Create(_ context.Context, in CreateInput) (*Notification, bool, error) {
 	n := Notification{
 		ID:           "n-" + in.EntityID,
@@ -313,6 +318,38 @@ func TestHandleListStrictModeScopeFiltering(t *testing.T) {
 		}
 		if !strings.Contains(rawBody, tc.wantTitle) || strings.Contains(rawBody, tc.banTitle) {
 			t.Fatalf("scope=%s unexpected payload %s", tcScope, rawBody)
+		}
+	}
+}
+
+func TestCountOnlyReturnsTheUnreadCountWithoutAPage(t *testing.T) {
+	const uid = "11111111-1111-4111-8111-111111111111"
+	store := &memStore{items: []Notification{
+		{ID: "n1", ProfileID: uid, SourceModule: "erp"},
+		{ID: "n2", ProfileID: uid, SourceModule: "jobs"},
+		{ID: "n3", ProfileID: uid, SourceModule: "jobs", IsRead: true},
+		{ID: "n4", ProfileID: "22222222-2222-4222-8222-222222222222", SourceModule: "jobs"},
+	}}
+	h := NewHandler(store, stubAuth{p: &identitykit.Profile{ID: uid}})
+	mux := http.NewServeMux()
+	h.Register(mux)
+	for _, tc := range []struct {
+		query string
+		code  int
+		body  string
+	}{
+		{"count_only=true", http.StatusOK, `{"unreadCount":2}`},
+		{"count_only=1&scope=jobs", http.StatusOK, `{"unreadCount":1}`},
+		{"count_only=true&source_module=learn", http.StatusOK, `{"unreadCount":0}`},
+		{"count_only=true&scope=nope", http.StatusBadRequest, ""},
+	} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/notifications?"+tc.query, nil))
+		if rec.Code != tc.code {
+			t.Fatalf("%s status = %d body=%s", tc.query, rec.Code, rec.Body.String())
+		}
+		if tc.body != "" && strings.TrimSpace(rec.Body.String()) != tc.body {
+			t.Fatalf("%s body = %s, want %s", tc.query, rec.Body.String(), tc.body)
 		}
 	}
 }

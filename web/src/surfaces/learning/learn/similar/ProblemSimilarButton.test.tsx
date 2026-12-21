@@ -33,7 +33,7 @@ vi.mock('@/content/catalogLive', () => ({
 }));
 
 // Routing registers the real dialog; the test registers a stub the same way.
-registerProblemSimilarDialog(() =>
+const loadStub = () =>
   Promise.resolve({
     default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
       open ? (
@@ -43,8 +43,8 @@ registerProblemSimilarDialog(() =>
           </button>
         </div>
       ) : null,
-  }),
-);
+  });
+registerProblemSimilarDialog(loadStub);
 
 const source = {
   id: 'two-sum',
@@ -132,6 +132,11 @@ describe('ProblemSimilarButton', () => {
   });
 
   it('shows a non-modal chunk fallback while loading so the dialog shell mounts once', async () => {
+    // A fresh module: an earlier hover already loaded the shared chunk.
+    vi.resetModules();
+    const host = await import('@/lib/memory/memoryRoomHost');
+    host.registerProblemSimilarDialog(loadStub);
+    const { ProblemSimilarButton } = await import('./ProblemSimilarButton');
     let resolveIndex!: () => void;
     similar.ensureIndex.mockImplementationOnce(
       () =>

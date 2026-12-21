@@ -78,7 +78,7 @@ handler-sql internal/domains/learning/content/scribble_specs.go 1
 handler-sql internal/domains/learning/content/write_guards.go 7
 handler-sql internal/domains/learning/learning/activity_days.go 2
 handler-sql internal/domains/learning/learning/mistake_journal.go 7
-handler-sql internal/domains/learning/learning/run_ceiling.go 5
+handler-sql internal/domains/learning/learning/run_ceiling.go 4
 handler-sql internal/domains/learning/learning/streak_freeze.go 6
 handler-sql internal/domains/learning/orbit/api.go 1
 handler-sql internal/domains/learning/problemcanvas/versions.go 9
@@ -166,15 +166,15 @@ nil-db-fallback internal/domains/commerce/billing/cancel_intent.go 4
 nil-db-fallback internal/domains/commerce/billing/plan_catalog.go 1
 nil-db-fallback internal/domains/commerce/billing/repository_addon_lease.go 1
 nil-db-fallback internal/domains/commerce/entitlement/admin_grants.go 2
-nil-db-fallback internal/domains/commerce/entitlement/allowance.go 6
+nil-db-fallback internal/domains/commerce/entitlement/allowance.go 5
 nil-db-fallback internal/domains/commerce/entitlement/meter.go 5
-nil-db-fallback internal/domains/commerce/entitlement/meter_adjustments.go 6
+nil-db-fallback internal/domains/commerce/entitlement/meter_adjustments.go 5
 nil-db-fallback internal/domains/commerce/entitlement/registry.go 5
 nil-db-fallback internal/domains/commerce/entitlement/registry_loader.go 1
 nil-db-fallback internal/domains/commerce/entitlement/resolve.go 3
 nil-db-fallback internal/domains/commerce/entitlement/store.go 11
 nil-db-fallback internal/domains/commerce/entitlement/token_usage.go 1
-nil-db-fallback internal/domains/commerce/entitlement/tokens.go 5
+nil-db-fallback internal/domains/commerce/entitlement/tokens.go 4
 nil-db-fallback internal/domains/enterprise/erpbridge/learning_store.go 1
 nil-db-fallback internal/domains/enterprise/erpbridge/repository.go 2
 nil-db-fallback internal/domains/enterprise/extstorage/repository.go 1

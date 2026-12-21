@@ -14,6 +14,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/jackc/pgx/v5"
 )
 
 // Run ceilings (migration 287).
@@ -136,22 +137,27 @@ const runMintLockNamespace = 0x52554e
 const lockRunMintDayQuery = `
 select pg_advisory_xact_lock($1::int, ($2::date - date '2000-01-01')::int)`
 
-const readRunMintCountsQuery = `
-select
-  coalesce((select count from public.run_token_mints where profile_id = $1::uuid and day = $2::date), 0),
-  coalesce((select count from public.run_token_mint_days where day = $2::date), 0)`
-
-const incrementRunMintQuery = `
-with user_mint as (
+// admitRunMintQuery adds the mint only under both limits and returns the counts
+// from before it. The day row is written from the account's, so both rows are
+// locked in the order a release locks them.
+const admitRunMintQuery = `
+with counts as (
+  select
+    coalesce((select count from public.run_token_mints where profile_id = $1::uuid and day = $2::date), 0) as for_user,
+    coalesce((select count from public.run_token_mint_days where day = $2::date), 0) as for_everyone
+), user_mint as (
   insert into public.run_token_mints (profile_id, day, count)
-  values ($1::uuid, $2::date, 1)
+  select $1::uuid, $2::date, 1 from counts where for_user < $3::int and for_everyone < $4::int
   on conflict (profile_id, day) do update
     set count = public.run_token_mints.count + 1, updated_at = now()
+  returning day
+), day_mint as (
+  insert into public.run_token_mint_days (day, count)
+  select day, 1 from user_mint
+  on conflict (day) do update
+    set count = public.run_token_mint_days.count + 1, updated_at = now()
 )
-insert into public.run_token_mint_days (day, count)
-values ($2::date, 1)
-on conflict (day) do update
-  set count = public.run_token_mint_days.count + 1, updated_at = now()`
+select for_user, for_everyone from counts`
 
 const releaseRunMintQuery = `
 with released as (
@@ -216,43 +222,29 @@ func (s *PostgresRunMintStore) RecordRunMint(ctx context.Context, profileID stri
 		return RunMintVerdict{}, errRunMintStoreUnavailable
 	}
 	dayString := day.UTC().Format("2006-01-02")
-	tx, err := s.db.Pool().Begin(ctx)
-	if err != nil {
-		return RunMintVerdict{}, err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-	// A single CTE reads one statement snapshot and can over-admit concurrent
-	// profiles. Lock first, then take a fresh count snapshot in this transaction.
-	if _, err := tx.Exec(ctx, lockRunMintDayQuery, runMintLockNamespace, dayString); err != nil {
-		return RunMintVerdict{}, err
-	}
-	committed := false
-	if stamp, due := s.reconcileDue(time.Now()); due {
-		// A rolled-back transaction discards the reconcile too; free only our
-		// slot so a newer successful reconcile is never clobbered.
-		defer func() {
-			if !committed {
-				s.lastReconcile.CompareAndSwap(stamp, 0)
-			}
-		}()
-		if _, err := tx.Exec(ctx, reconcileRunMintDayQuery, dayString); err != nil {
-			return RunMintVerdict{}, err
-		}
+	perUserMax, globalMax = unlimitedIfZero(perUserMax), unlimitedIfZero(globalMax)
+	// One round trip and one transaction. The lock is a statement of its own
+	// because a statement counts from the snapshot it started with: the count
+	// after it starts once every mint that held the lock has committed.
+	batch := &pgx.Batch{}
+	batch.Queue(lockRunMintDayQuery, runMintLockNamespace, dayString)
+	stamp, reconciled := s.reconcileDue(time.Now())
+	if reconciled {
+		batch.Queue(reconcileRunMintDayQuery, dayString)
 	}
 	var v RunMintVerdict
-	if err := tx.QueryRow(ctx, readRunMintCountsQuery, profileID, dayString).Scan(&v.UserCount, &v.GlobalCount); err != nil {
-		return RunMintVerdict{}, err
-	}
-	v.Allowed = v.UserCount < unlimitedIfZero(perUserMax) && v.GlobalCount < unlimitedIfZero(globalMax)
-	if v.Allowed {
-		if _, err := tx.Exec(ctx, incrementRunMintQuery, profileID, dayString); err != nil {
-			return RunMintVerdict{}, err
+	batch.Queue(admitRunMintQuery, profileID, dayString, perUserMax, globalMax).QueryRow(func(row pgx.Row) error {
+		return row.Scan(&v.UserCount, &v.GlobalCount)
+	})
+	if err := s.db.Pool().SendBatch(ctx, batch).Close(); err != nil {
+		if reconciled {
+			// The failed batch discarded the reconcile too; free the slot so the
+			// next mint retries instead of waiting out the interval.
+			s.lastReconcile.CompareAndSwap(stamp, 0)
 		}
-	}
-	if err := tx.Commit(ctx); err != nil {
 		return RunMintVerdict{}, err
 	}
-	committed = true
+	v.Allowed = v.UserCount < perUserMax && v.GlobalCount < globalMax
 	v.Scope = refusedScope(v, perUserMax, globalMax)
 	return v, nil
 }

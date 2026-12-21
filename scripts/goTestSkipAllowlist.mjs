@@ -140,6 +140,8 @@ register(hermetic, 'github.com/LinearBits/linear-bits/internal/domains/commerce/
   'TestSpendForUnlockConfirmedPriceRejectsRepriceWithoutDebit',
   'TestSpendForUnlockConfirmedPriceExistingGrantUsesZero',
   'TestSpendForUnlockConfirmedPriceConcurrentRequestsChargeOnce',
+  'TestUnlockSeesAGrantMadeWhileItWaited/same_period',
+  'TestUnlockSeesAGrantMadeWhileItWaited/next_period',
   'TestRefundedOneTimePurchaseLosesOfferAccessPostgres',
   'TestRecurringAddonPurchaseRowNeverGrantsAccessPostgres',
   'TestPeriodClaimTrimsAllowanceCarryoverButNotPaidCreditsPostgres',
@@ -362,8 +364,6 @@ register(
     'TestAddonSyncKeepsLegacyRowsInsideTheirPaidPeriodPostgres',
     'TestSpendForUnlockAfterARevokedGrantIsNotReportedUnlocked',
     'TestFulfillOfferThatGrantsNothingFailsPostgres',
-    'TestUnlockSeesAGrantMadeWhileItWaited/same_period',
-    'TestUnlockSeesAGrantMadeWhileItWaited/next_period',
   ],
 );
 register(
@@ -712,9 +712,27 @@ register(
 
 register(hermetic, 'github.com/LinearBits/linear-bits/internal/domains/commerce/billing', 'TEST_DATABASE_URL not set', [
   'TestBillingValueStreakCountsDaysNotAnswers',
+  'TestCompanyBuysSeatsAndItsPeopleGetProPostgres',
+  'TestCompanyPaymentFailureRefundAndDisputePostgres',
+  'TestCompanyJoinPathsPostgres',
+  'TestCompanyWithNobodyLeftStopsBillingPostgres',
+  'TestInvoicedCompanyPostgres',
+  'TestCompanyDuplicateSubscriptionAlertsPostgres',
+  'TestCompanyRebuysWithSeatsForEveryonePostgres',
+  'TestCompanyCheckoutWaitsForAPaymentInFlightPostgres',
+  'TestCompanyWhoseManagersAreSuspendedStopsBillingPostgres',
+  'TestCompanyDisputeOfATopUpOnlyAlertsPostgres',
+  'TestCompanyOwnerMovesOnAfterThePlanEndsPostgres',
+  'TestStaffGivesACompanyAnOwnerPostgres',
 ]);
 register(hermetic, 'github.com/LinearBits/linear-job/jobs', 'TEST_DATABASE_URL is not set', [
   'TestDatedApplicationCreationIsAtomicAndIdempotent',
+  'TestApplicationListCost',
+  'TestApplicationListViews',
+  'TestSentDatesAreInstantsInTheWindow',
+  'TestHomeFollowUpReadCosts',
+  'TestKitDraftsLetterAndFollowUpTogether',
+  'TestCancelledKitRequestStillFinishesTheKit',
   'TestDeleteApplicationPreservesUnfinishedDelivery',
   'TestApplicationResumeSelectionPersistence',
   'TestRetrackingPreservesConcurrentPipelineAdvancement',
@@ -751,6 +769,8 @@ register(hermetic, 'github.com/LinearBits/linear-job/resume', 'TEST_DATABASE_URL
 // Jobs database suites added since the last sweep; they run in the integration lane.
 register(hermetic, 'github.com/LinearBits/linear-job', 'TEST_DATABASE_URL not set', [
   'TestCareerSearchOpensTheApplicationOnTheTracker',
+  'TestCareerSearchFindsCompaniesByNameAndDomain',
+  'TestCareerSearchReadsCompaniesThroughTheirTrigramIndexes',
   'TestPrivateTrackerPostgres',
 ]);
 register(hermetic, 'github.com/LinearBits/linear-job/privacy', 'TEST_DATABASE_URL is not set', [

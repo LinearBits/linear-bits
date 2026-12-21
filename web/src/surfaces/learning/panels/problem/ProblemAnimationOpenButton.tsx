@@ -1,6 +1,6 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { lazy, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { useToast } from '@/shell/ToastProvider';
 import { DialogChunkFallback } from '@linearbits/design/components';
@@ -31,12 +31,11 @@ import {
   TOKEN_TARGET_PROBLEM,
 } from '@/surfaces/learning/learn/tokens/tokenActions';
 import { listProblemAnimations } from '@/content/problemAnimations';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 import './ProblemAnimationDialog.css';
 
-const ProblemAnimationDialog = lazy(() =>
-  import('./ProblemAnimationDialog').then((module) => ({
-    default: module.ProblemAnimationDialog,
-  })),
+const ProblemAnimationDialog = preloadableLazy(() =>
+  import('./ProblemAnimationDialog').then((module) => module.ProblemAnimationDialog),
 );
 
 /**
@@ -140,6 +139,9 @@ export function ProblemAnimationOpenButton({
 
   const locked = access.state === 'locked';
   const expanded = access.state === 'open' && open;
+  const warmReplay = () => {
+    if (access.state === 'open') void ProblemAnimationDialog.preload();
+  };
   const label = locked
     ? lockedLabel(offer, planLabel, planUnread, planStillUnread)
     : access.state === 'resolving'
@@ -159,6 +161,8 @@ export function ProblemAnimationOpenButton({
         disabled={access.state === 'resolving'}
         data-animation-locked={locked ? '' : undefined}
         data-open={expanded ? '' : undefined}
+        onPointerEnter={warmReplay}
+        onFocus={warmReplay}
         onClick={(event) => {
           event.stopPropagation();
           if (access.state === 'locked') {

@@ -70,6 +70,7 @@ vi.mock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces', () => {
         return React.createElement('div', { 'data-testid': 'problem-studio-canvas' });
       },
     }),
+    prefetchRunStage: () => {},
     prefetchStudioItem: mocks.prefetchStudioItem,
     studioProblemBookImport: () => mocks.studioProblemBookImport(),
   };

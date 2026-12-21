@@ -195,7 +195,7 @@ func (r *Repository) courseEvidenceItems(
 	ctx context.Context, profileID pgtype.UUID, courseID *string,
 ) (map[string][]CourseEvidenceItem, error) {
 	loadRecallDojoCatalog()
-	rows, err := r.db.Pool().Query(ctx, courseEvidenceQuery, profileID, courseID, recallDojoAssessmentKeys)
+	rows, err := r.reader().Query(ctx, courseEvidenceQuery, profileID, courseID, recallDojoAssessmentKeys)
 	if err != nil {
 		return nil, err
 	}

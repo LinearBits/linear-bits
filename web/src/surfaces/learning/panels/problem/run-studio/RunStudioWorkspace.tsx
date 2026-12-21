@@ -1,7 +1,6 @@
 import { Keyboard, Sparkles } from 'lucide-react';
 import type { EditorView } from '@codemirror/view';
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -24,6 +23,7 @@ import {
 } from '@/surfaces/learning/learn/studio/components/typealong';
 import { ensureTypeAlongCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 import { RunQuickActionsDock } from './RunQuickActionsDock';
 
 // This module is the first to render .tal-* markup (guided typing HUD/canvas below) —
@@ -31,11 +31,11 @@ import { RunQuickActionsDock } from './RunQuickActionsDock';
 // same pattern as ensureCanvasFlowCssLoaded/ensureAssembleCssLoaded.
 void ensureTypeAlongCssLoaded();
 
-const CodeMirrorEditor = lazy(() =>
-  import('@/components/code/CodeMirrorEditor').then((module) => ({
-    default: module.CodeMirrorEditor,
-  })),
+const CodeMirrorEditor = preloadableLazy(() =>
+  import('@/components/code/CodeMirrorEditor').then((module) => module.CodeMirrorEditor),
 );
+// Whoever loads this workspace, hover warm-up included, needs its editor next.
+if (import.meta.env.MODE !== 'test') void CodeMirrorEditor.preload();
 import { AiCoachPanel, type AiCoachTestEvidence } from '@/surfaces/learning/learn/ai/AiCoachPanel';
 import { useAiCoachAvailable } from '@/surfaces/learning/learn/ai/useAiCoachAvailable';
 import type { SolutionReviewSectionProps } from '@/surfaces/learning/learn/review';

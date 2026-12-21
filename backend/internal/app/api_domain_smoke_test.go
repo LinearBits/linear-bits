@@ -93,10 +93,10 @@ var domainProbes = []domainProbe{
 	{"collab token", http.MethodPost, "/api/collab/token", authRequired},
 	{"admin users", http.MethodGet, "/api/admin/users", authRequired},
 
-	// Jobs (linear-job's jobhub module): open to everyone by default (`jobs_customers`
-	// ships on). The board reads publicly; the member surfaces ask for a
-	// session. The admin preview is covered in linear-job.
-	{"jobs board", http.MethodGet, "/api/jobs/jobs", public},
+	// Jobs (linear-job's jobhub module): member surfaces ask for a session;
+	// the retired standalone /api/jobs/jobs board route is not mounted.
+	{"jobs roles", http.MethodGet, "/api/jobs/roles", authRequired},
+	{"jobs board", http.MethodGet, "/api/jobs/jobs", absent},
 	{"resumes list", http.MethodGet, "/api/resumes", authRequired},
 	{"resume upload", http.MethodPost, "/api/resumes", authRequired},
 	{"resume preview", http.MethodPost, "/api/resumes/preview", authRequired},

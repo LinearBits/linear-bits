@@ -8,10 +8,11 @@ import { AUTH_ENTRY_PRIORITY } from './authEvents';
 import { useAuthEntryHost } from './useAuthEntryHost';
 import { openAuthDialog, useAuthDialogRequest } from '@/platform/session/authDialogStore';
 import type { AuthTab } from './authValidation';
+import { lazyOf } from '@/shell/preloadableLazy';
+import { loadAuthPopover, warmAuthPopover } from './authPopoverChunk';
 import { loadProfileCharacterAvatar } from '@/shell/ProfileCharacterAvatarLoader';
-const AuthUserMenu = lazy(() =>
-  import('./AuthPopover').then((module) => ({ default: module.AuthUserMenu })),
-);
+
+const AuthUserMenu = lazyOf(loadAuthPopover, (module) => module.AuthUserMenu);
 
 function AccountAvatarIcon({ size = 24 }: { size?: number }) {
   return <CircleUserRound size={size} aria-hidden />;
@@ -166,7 +167,11 @@ export function AuthButton({
 
   if (signedIn) {
     return (
-      <div className={cn('auth-button-wrap relative', className)}>
+      <div
+        className={cn('auth-button-wrap relative', className)}
+        onPointerEnter={warmAuthPopover}
+        onFocus={warmAuthPopover}
+      >
         <button
           ref={anchorRef}
           type="button"
@@ -217,7 +222,11 @@ export function AuthButton({
   }
 
   return (
-    <div className={cn('auth-button-wrap relative flex items-center gap-1.5', className)}>
+    <div
+      className={cn('auth-button-wrap relative flex items-center gap-1.5', className)}
+      onPointerEnter={warmAuthPopover}
+      onFocus={warmAuthPopover}
+    >
       {authUnavailable ? (
         <span
           className="hidden max-w-[9rem] truncate text-[length:var(--fs-2xs)] text-warn sm:inline"

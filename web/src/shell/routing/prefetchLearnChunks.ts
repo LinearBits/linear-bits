@@ -34,9 +34,9 @@ import { prefetchJobsRoute } from './jobsChunks';
 const prefetchProductSyncHooks = memoizedImport(() => import('@/shell/ProductSyncHooks'));
 const prefetchAppearanceSyncHooks = memoizedImport(() => import('@/shell/AppearanceSyncHooks'));
 
-const prefetchErpRoute = memoizedImport(() =>
-  import('@erp/ErpApp').then((m) => m.preloadErpRoute(window.location.pathname)),
-);
+export function prefetchErpRoute(pathname = window.location.pathname): Promise<unknown> {
+  return import('@erp/ErpApp').then((m) => m.preloadErpRoute(pathname));
+}
 
 type LearnBootPreload = () => Promise<unknown>;
 
@@ -45,8 +45,8 @@ let idleChromeScheduled = false;
 export function learnBootRoutePreloads(
   target: LearnBootTarget,
 ): readonly LearnBootPreload[] | null {
-  if (target === 'jobs') return [prefetchJobsRoute];
-  if (target === 'erp') return [prefetchErpRoute];
+  if (target === 'jobs') return [() => prefetchJobsRoute()];
+  if (target === 'erp') return [() => prefetchErpRoute()];
   if (target === 'pricing') return [prefetchPricingPage];
   if (target === 'booking') return [prefetchPublicBookingPage];
   if (target === 'onboarding') {

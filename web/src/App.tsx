@@ -66,6 +66,10 @@ import {
   type RouteEntry,
 } from './shell/routing/routes';
 import { prefetchAppHeader } from './shell/prefetchFrameChunks';
+import { LazyBoundary } from './shell/LazyBoundary';
+import { lazyOf, preloadableLazy } from './shell/preloadableLazy';
+import { useWarmLinks } from './shell/routing/useWarmLinks';
+import { useMountOnceLoaded } from './shell/useMountOnceLoaded';
 import { prefetchLearnBoot } from './shell/routing/prefetchLearnChunks';
 import { prefetchCatalogProvider, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
 import { RouteFocusManager } from './shell/routing/RouteFocusManager';
@@ -98,7 +102,7 @@ import { markLearnRouteShellReady } from './lib/performance/learnLoadTiming';
 import { canOpenYouTubeStudio } from './lib/adminAccess';
 import { HAS_EXTENSION_PACKS } from './lib/extensions/presence';
 
-const AppHeader = lazy(() => prefetchAppHeader().then((m) => ({ default: m.AppHeader })));
+const AppHeader = lazyOf(prefetchAppHeader, (m) => m.AppHeader);
 const ExtensionHooksHost = lazy(() =>
   import('./shell/extensions/ExtensionHooksHost').then((m) => ({ default: m.ExtensionHooksHost })),
 );
@@ -116,19 +120,15 @@ const BillingProblemBanner = lazy(() =>
 const AppearanceSyncHooks = lazy(() =>
   import('./shell/AppearanceSyncHooks').then((m) => ({ default: m.AppearanceSyncHooks })),
 );
-const CatalogSyncHost = lazy(() =>
-  prefetchCatalogProvider().then((m) => ({ default: m.CatalogProvider })),
+const CatalogSyncHost = lazyOf(prefetchCatalogProvider, (m) => m.CatalogProvider);
+const SettingsDialog = preloadableLazy(() =>
+  import('@/surfaces/account/settings/SettingsDialog').then((m) => m.SettingsDialog),
 );
-const SettingsDialog = lazy(() =>
-  import('@/surfaces/account/settings/SettingsDialog').then((m) => ({
-    default: m.SettingsDialog,
-  })),
+const ShortcutsHelpHost = preloadableLazy(() =>
+  import('@/shell/workspace/ShortcutsOverlay').then((m) => m.ShortcutsHelpHost),
 );
-const ShortcutsHelpHost = lazy(() =>
-  import('@/shell/workspace/ShortcutsOverlay').then((m) => ({ default: m.ShortcutsHelpHost })),
-);
-const DojoDialogHost = lazy(() =>
-  import('@/surfaces/learning/dojo/ui/DojoDialogHost').then((m) => ({ default: m.DojoDialogHost })),
+const DojoDialogHost = preloadableLazy(() =>
+  import('@/surfaces/learning/dojo/ui/DojoDialogHost').then((m) => m.DojoDialogHost),
 );
 import { FeedbackFeatureHost } from './shell/FeedbackFeatureHost';
 const AiKeyNudgePopover = lazy(() =>
@@ -205,10 +205,7 @@ function ProblemSourceUnavailableDialogGate() {
 /** Mount SettingsDialog only after first open so canvas UI stays out of the landing chunk. */
 function SettingsDialogHost() {
   const { settingsOpen } = useWorkspaceChrome();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    if (settingsOpen) setMounted(true);
-  }, [settingsOpen]);
+  const mounted = useMountOnceLoaded(settingsOpen, SettingsDialog.preload);
   if (!mounted) return null;
   return (
     <ErrorBoundary label="settings-dialog" fallback={null}>
@@ -221,11 +218,7 @@ function SettingsDialogHost() {
 
 /** Same mounted-once gate for the shortcuts overlay: its chunk stays unfetched until first open. */
 function ShortcutsHelpGate() {
-  const open = useShortcutsHelpOpen();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    if (open) setMounted(true);
-  }, [open]);
+  const mounted = useMountOnceLoaded(useShortcutsHelpOpen(), ShortcutsHelpHost.preload);
   if (!mounted) return null;
   return (
     <ErrorBoundary label="shortcuts-help" fallback={null}>
@@ -242,11 +235,7 @@ function ShortcutsHelpGate() {
  */
 function DojoDialogGate() {
   useDojoDialogUrlSync();
-  const open = useDojoDialogOpen();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    if (open) setMounted(true);
-  }, [open]);
+  const mounted = useMountOnceLoaded(useDojoDialogOpen(), DojoDialogHost.preload);
   if (!mounted) return null;
   return (
     <ErrorBoundary label="dojo-dialog" fallback={null}>
@@ -427,6 +416,7 @@ export function AppFrame() {
   const mountLearnRailSection = showLearnRailSection && (!drawerOnlyRail || menuOpen);
   // Closed overlays every page carries; mounted at boot, their chunks delay the route's own.
   const routePainted = useRoutePainted();
+  useWarmLinks();
   const drawerClosed = showUnifiedErpRail && drawerOnlyRail && !menuOpen;
   useSidebarDrawerPreload(drawerClosed, showLearnRailSection);
   const railStartsCollapsed = showUnifiedErpRail && !sidebarHidden && isImmersiveRailSurface(route);
@@ -525,7 +515,7 @@ export function AppFrame() {
         <RouteFocusManager />
         {showHeader ? (
           <ErrorBoundary label="header" resetKey={route}>
-            <Suspense fallback={<div className="app-header" aria-hidden="true" />}>
+            <Suspense fallback={<div className="app-header-space" aria-hidden="true" />}>
               <AppHeader
                 desktopNavHidden={hideHeaderNavPills}
                 unifiedRail={showUnifiedErpRail ? (showLearnRailSection ? 'learn' : 'apps') : null}
@@ -764,9 +754,9 @@ export function RouteCatalogBoundary({ children }: { children: ReactNode }) {
   if (!routeAvailable) return children;
   if (!catalogRoute) return children;
   return (
-    <Suspense fallback={<RouteFallback />}>
+    <LazyBoundary fallback={<RouteFallback />}>
       <CatalogSyncHost>{children}</CatalogSyncHost>
-    </Suspense>
+    </LazyBoundary>
   );
 }
 

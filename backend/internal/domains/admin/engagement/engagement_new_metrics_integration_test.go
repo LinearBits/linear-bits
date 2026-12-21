@@ -61,8 +61,9 @@ returning id::text`, x.profileID, x.name, x.planID, start.Add(time.Minute)).Scan
 		t.Fatal(err)
 	}
 	for _, x := range out.Features {
-		if x.Name == "schedule_viewed" && (x.EligibleUsers != 1 || x.EligibleAdopters != 1) {
-			t.Fatalf("scheduling eligibility includes free account: %+v", x)
+		// Migration 20261218022800 opened scheduling to free and starter plans.
+		if x.Name == "schedule_viewed" && (x.EligibleUsers != 2 || x.EligibleAdopters != 2) {
+			t.Fatalf("scheduling eligibility missing account: %+v", x)
 		}
 		if x.Name == "room_opened" && (x.EligibleUsers != 2 || x.EligibleAdopters != 2) {
 			t.Fatalf("public room eligibility missing account: %+v", x)

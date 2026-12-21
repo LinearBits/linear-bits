@@ -299,17 +299,21 @@ func (s *referralVisitSaltState) get() []byte {
 				buf = []byte(time.Now().String())
 			}
 			s.key = buf
-			slog.Info("referrals: no server secret for visit hashing; using a random salt until restart")
+			slog.Info("referrals: no server secret for visit hashing; using a per-process salt")
 		}
 	})
 	return s.key
 }
 
-// referralVisitSalt derives the visit-hash key once per Handler; the server
-// builds one. With no server secret configured (a local run) it is random:
-// visits are still private, they just stop deduplicating across restarts and
-// replicas.
+var defaultReferralVisitSalt referralVisitSaltState
+
+// referralVisitSalt derives the visit-hash key. With no server secret
+// configured (a local run) all Handlers in this process share one random salt
+// so visits still deduplicate within the process while staying private.
 func (h *Handler) referralVisitSalt() []byte {
+	if config.ReferralVisitSaltSecret() == "" {
+		return defaultReferralVisitSalt.get()
+	}
 	return h.visitSalt.get()
 }
 

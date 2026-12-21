@@ -12,6 +12,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // Activity days (migration 281, widened by 20261215055805): the one record of
@@ -75,12 +76,32 @@ func (h *Handler) SetActivityDayStore(s ActivityDayStore) {
 // recordActivityDay is best-effort: a failed activity write must never fail
 // the learning write it rides on. Call it only after that write succeeded.
 func (h *Handler) recordActivityDay(ctx context.Context, profileID string, kind ActivityDayKind) {
+	h.recordActivityDayAt(ctx, profileID, kind, h.clock())
+}
+
+func (h *Handler) recordActivityDayAt(ctx context.Context, profileID string, kind ActivityDayKind, at time.Time) {
 	if h.activityDays == nil || strings.TrimSpace(profileID) == "" {
 		return
 	}
-	if err := h.activityDays.RecordActivityDay(ctx, profileID, kind, h.clock()); err != nil {
+	if err := h.activityDays.RecordActivityDay(ctx, profileID, kind, at); err != nil {
 		slog.WarnContext(ctx, "learning: activity day not recorded", "kind", kind, "error", err)
 	}
+}
+
+const activityDayTimeout = 5 * time.Second
+
+// recordActivityDayLater is recordActivityDay after the response, for a route
+// whose own answer waits on nothing it writes.
+func (h *Handler) recordActivityDayLater(ctx context.Context, profileID string, kind ActivityDayKind) {
+	if h.activityDays == nil {
+		return
+	}
+	at := h.clock()
+	safe.GoWG(context.WithoutCancel(ctx), &h.notifications, "learning.activity_day", func(ctx context.Context) {
+		ctx, cancel := context.WithTimeout(ctx, activityDayTimeout)
+		defer cancel()
+		h.recordActivityDayAt(ctx, profileID, kind, at)
+	})
 }
 
 func (r *Repository) RecordActivityDay(ctx context.Context, profileID string, kind ActivityDayKind, at time.Time) error {
@@ -103,11 +124,15 @@ func (r *Repository) ListActivityDays(
 	if err != nil {
 		return nil, err
 	}
+	return localActivityDays(spanStamps(spans), since, loc), nil
+}
+
+func spanStamps(spans []activitySpan) []time.Time {
 	stamps := make([]time.Time, 0, 2*len(spans))
 	for _, span := range spans {
 		stamps = append(stamps, span.first, span.last)
 	}
-	return localActivityDays(stamps, since, loc), nil
+	return stamps
 }
 
 // ListActivityDayCounts is ListActivityDays with each local day's event count,
@@ -131,7 +156,7 @@ type activitySpan struct {
 
 func (r *Repository) activitySpans(ctx context.Context, profileID string, since time.Time) ([]activitySpan, error) {
 	// A local date can sit in the UTC day before it, hence the extra day.
-	rows, err := r.db.Pool().Query(ctx, `
+	rows, err := r.reader().Query(ctx, `
 select first_at, coalesce(last_at, first_at), count
 from public.learning_activity_days
 where profile_id = $1::uuid and day >= $2::date`, profileID, utcDay(since).AddDate(0, 0, -1))

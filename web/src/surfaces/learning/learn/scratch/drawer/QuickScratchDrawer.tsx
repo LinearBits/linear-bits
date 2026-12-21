@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { X, Maximize2, NotebookPen } from 'lucide-react';
 import {
   useQuickScratchState,
@@ -9,15 +9,14 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useAuthDialogRequest } from '@/platform/session/authDialogStore';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 import { useQuickScratchUrlSync } from './useQuickScratchUrlSync';
 
 // The editor chunk (CodeMirror and the scratch workspace) loads on the first
 // open. This file stays mounted on every page for the shortcut and the URL
 // sync, so anything imported statically here ships with the shell.
-const QuickScratchDrawerBody = lazy(() =>
-  import('./QuickScratchDrawerBody').then((module) => ({
-    default: module.QuickScratchDrawerBody,
-  })),
+const QuickScratchDrawerBody = preloadableLazy(() =>
+  import('./QuickScratchDrawerBody').then((module) => module.QuickScratchDrawerBody),
 );
 
 function QuickScratchDrawerLoading() {

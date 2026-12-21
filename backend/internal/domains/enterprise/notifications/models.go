@@ -109,6 +109,11 @@ type ListResult struct {
 	Total         int            `json:"total"`
 }
 
+// unreadCountResponse is GET /api/notifications?count_only=true.
+type unreadCountResponse struct {
+	UnreadCount int `json:"unreadCount"`
+}
+
 // Preference describes one user notification preference rule.
 type Preference struct {
 	ID        string    `json:"id,omitempty"`

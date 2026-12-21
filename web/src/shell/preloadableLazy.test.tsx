@@ -3,7 +3,8 @@
 import { Suspense } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { preloadableLazy } from './preloadableLazy';
+import { memoizedImport } from './memoizedImport';
+import { lazyOf, preloadableLazy } from './preloadableLazy';
 
 function Panel({ label }: { label: string }) {
   return <p>{label}</p>;
@@ -38,5 +39,34 @@ describe('preloadableLazy', () => {
     const node = await screen.findByText('ready');
     rerender(tree('again'));
     expect(screen.getByText('again')).toBe(node);
+  });
+});
+
+describe('lazyOf', () => {
+  it('renders without a fallback once anything else has loaded the shared chunk', async () => {
+    const request = memoizedImport(async () => ({ Panel }));
+    const Lazy = lazyOf(request, (module) => module.Panel);
+    expect(request.peek()).toBeUndefined();
+    await request();
+    render(
+      <Suspense fallback={<p>loading</p>}>
+        <Lazy label="shared" />
+      </Suspense>,
+    );
+    expect(screen.getByText('shared')).toBeTruthy();
+    expect(screen.queryByText('loading')).toBeNull();
+  });
+
+  it('requests again after a failed load', async () => {
+    const load = vi
+      .fn<() => Promise<{ Panel: typeof Panel }>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ Panel });
+    const request = memoizedImport(load);
+    await expect(request()).rejects.toThrow('offline');
+    expect(request.peek()).toBeUndefined();
+    await request();
+    expect(request.peek()).toEqual({ Panel });
+    expect(load).toHaveBeenCalledTimes(2);
   });
 });

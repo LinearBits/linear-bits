@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
 	"sync"
 	"testing"
 	"time"
@@ -547,6 +548,27 @@ func TestTokenUsageSummarisesOnlyThePeriodsPricedDebits(t *testing.T) {
 	}
 	if len(usage.Actions) != 2 {
 		t.Fatalf("actions = %+v, want only the two priced actions", usage.Actions)
+	}
+
+	wallet, err := e.TokenWalletFor(ctx, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now, err := e.TokenStateFor(ctx, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unlocks, err := e.ListTokenUnlocks(ctx, ownerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(unlocks) != 2 || wallet.State != now || !reflect.DeepEqual(wallet.Unlocks, unlocks) ||
+		wallet.Usage == nil || !reflect.DeepEqual(*wallet.Usage, usage) {
+		t.Fatalf("wallet = %+v, want state %+v, unlocks %+v and usage %+v", wallet, now, unlocks, usage)
+	}
+	pro := entitlementkit.ResolveOptions{ProfileID: ownerID, PlanID: "pro", SubscriptionStatus: "active"}
+	if paid, err := e.TokenWalletFor(ctx, pro); err != nil || !paid.State.Unlimited || paid.Usage != nil || len(paid.Unlocks) != 2 {
+		t.Fatalf("unlimited wallet = %+v err=%v, want its unlocks and no usage", paid, err)
 	}
 
 	other, err := e.TokenUsageFor(ctx, ownerID, "month:1999-01")

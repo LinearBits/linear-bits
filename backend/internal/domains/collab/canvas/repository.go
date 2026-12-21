@@ -218,7 +218,7 @@ func (r *Repository) ListCanvases(ctx context.Context, ownerID string, before *C
 // only a minted code (room_code_minted, migration 361) is purged; a legacy
 // board is left to the Yjs retention sweeper. The claim checks stay as a
 // second guard: no other canvas (anyone's) still names it, no interview
-// session of another owner holds it, and it is no other profile's personal room.
+// session holds it, and it is no profile's personal room (including the deleter's).
 //
 // This is the only copy of the statement: db/queries/canvases.sql has no
 // DeleteCanvas, so a generated one cannot bring back the unguarded purge.

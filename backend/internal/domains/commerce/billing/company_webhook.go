@@ -232,7 +232,7 @@ func (c *CompanyPlans) applyCompanyPaymentFailure(ctx context.Context, company *
 // in now, and when that period ends. Money back or a dispute on a seat top-up
 // (subscription_update) says nothing about everyone's base access today (a
 // disputed top-up still alerts an operator).
-func (c *CompanyPlans) paidCurrentPeriod(r *http.Request, company *CompanyAccount, charge *stripe.Charge, includeSeatUpdates bool) (bool, *time.Time, error) {
+func (c *CompanyPlans) paidCurrentPeriod(r *http.Request, company *CompanyAccount, charge *stripe.Charge) (bool, *time.Time, error) {
 	if company.StripeSubscriptionID == "" {
 		return false, nil, nil
 	}
@@ -240,7 +240,7 @@ func (c *CompanyPlans) paidCurrentPeriod(r *http.Request, company *CompanyAccoun
 	if err != nil || subID != company.StripeSubscriptionID {
 		return false, nil, err
 	}
-	if !includeSeatUpdates && reason == stripe.InvoiceBillingReasonSubscriptionUpdate {
+	if reason == stripe.InvoiceBillingReasonSubscriptionUpdate {
 		return false, nil, nil
 	}
 	period, through, err := c.billing.chargeFundedCurrentPeriod(r, subID, charge)
@@ -250,7 +250,7 @@ func (c *CompanyPlans) paidCurrentPeriod(r *http.Request, company *CompanyAccoun
 // revokeCompanyCharge ends the period a fully refunded charge paid for.
 func (c *CompanyPlans) revokeCompanyCharge(r *http.Request, company *CompanyAccount, charge *stripe.Charge) error {
 	ctx, subID := r.Context(), company.StripeSubscriptionID
-	current, through, err := c.paidCurrentPeriod(r, company, charge, false)
+	current, through, err := c.paidCurrentPeriod(r, company, charge)
 	if err != nil {
 		return err
 	}
@@ -289,7 +289,7 @@ func (c *CompanyPlans) applyCompanyDispute(r *http.Request, company *CompanyAcco
 	if charge == nil {
 		return nil
 	}
-	current, _, err := c.paidCurrentPeriod(r, company, charge, false)
+	current, _, err := c.paidCurrentPeriod(r, company, charge)
 	if err != nil {
 		return err
 	}

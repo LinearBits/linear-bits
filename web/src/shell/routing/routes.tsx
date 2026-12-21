@@ -7,6 +7,8 @@ import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { ROUTE_FLAG_GATES, type AppPage, type RouteFlagGate } from '@/lib/navigation/routeDefs';
 import type { RouteEntry } from './routeEntry';
 import { RouteContentReady, WalledTitle } from './RouteContentReady';
+import { LazyBoundary } from '@/shell/LazyBoundary';
+import { preloadableLazy } from '@/shell/preloadableLazy';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { canOpenAdminConsole, canOpenYouTubeStudio } from '@/lib/adminAccess';
@@ -14,18 +16,16 @@ import { FeatureDisabled } from './FeatureDisabled';
 import { GENERATED_ROUTES } from './routeTable.generated';
 import './registerMemoryLanguageHosts';
 
-const PageView = lazy(() =>
-  import('@/surfaces/marketing/pages/PageView').then((m) => ({ default: m.PageView })),
+const PageView = preloadableLazy(() =>
+  import('@/surfaces/marketing/pages/PageView').then((m) => m.PageView),
 );
 /**
  * Plan wall for routes whose feature the admin can move between plans. Lazy so
  * the gate (and the paywall it draws) never rides the boot graph; it loads with
  * the first plan-gated route.
  */
-const FeaturePlanGate = lazy(() =>
-  import('@/surfaces/learning/learn/premium/FeaturePlanGate').then((m) => ({
-    default: m.FeaturePlanGate,
-  })),
+const FeaturePlanGate = preloadableLazy(() =>
+  import('@/surfaces/learning/learn/premium/FeaturePlanGate').then((m) => m.FeaturePlanGate),
 );
 export const PlatformPaletteSync = lazy(() =>
   import('@erp/shell/ErpShellEntry').then((m) => ({ default: m.PlatformPaletteEntry })),
@@ -38,7 +38,7 @@ import { RouteFallback, routeFallbackVariantFromLocation } from '@/shell/RouteFa
 export { RouteFallback, routeFallbackVariantFromLocation };
 
 function LazyRoute({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
+  return <LazyBoundary fallback={<RouteFallback />}>{children}</LazyBoundary>;
 }
 
 function NotFoundRoute() {
@@ -60,6 +60,15 @@ export const ROUTES: Record<AppRoute, RouteEntry> = {
   ) as Record<AppPage, RouteEntry>),
   'not-found': { Component: NotFoundRoute, label: 'Page not found' },
 };
+
+/** Fetch what `route` renders first: its screen, and the plan wall in front of it. */
+export function preloadRoute(route: AppRoute): Promise<unknown> {
+  const { Component, planFeature } = ROUTES[route];
+  return Promise.all([
+    'preload' in Component ? (Component.preload as () => Promise<unknown>)() : undefined,
+    planFeature ? FeaturePlanGate.preload() : undefined,
+  ]);
+}
 
 export function routeNeedsCatalog(route: AppRoute): boolean {
   const entry = ROUTES[route];

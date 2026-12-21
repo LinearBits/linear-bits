@@ -1,13 +1,4 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { cn } from '@/lib/utils/cn';
 import { ArrowLeft } from 'lucide-react';
 import {
@@ -17,6 +8,7 @@ import {
 import {
   checkpointSurfaceImport,
   lessonSurfaceImport,
+  prefetchRunStage,
   prefetchStudioItem,
   studioProblemBookImport,
   studioProblemCanvasImport,
@@ -42,6 +34,8 @@ import {
   prefetchPlansSurface,
   StudioGallery,
 } from '@/shell/prefetchHubChunks';
+import { LazyBoundary } from '@/shell/LazyBoundary';
+import { lazyOf } from '@/shell/preloadableLazy';
 import { markLearnPluginReady } from '@/lib/performance/learnLoadTiming';
 import {
   CatalogItemGate,
@@ -54,24 +48,18 @@ import type { Frame, Player, ProblemPlugin } from '@/core';
 import { useHubCanvasBody } from './HubCanvasContext';
 import type { HubPageId } from '@/lib/chrome/hubPages';
 
-const LessonSurface = lazy(() =>
-  lessonSurfaceImport().then((module) => ({ default: module.LessonSurface })),
+const LessonSurface = lazyOf(lessonSurfaceImport, (module) => module.LessonSurface);
+const CheckpointSurface = lazyOf(checkpointSurfaceImport, (module) => module.CheckpointSurface);
+const StudioProblemCanvas = lazyOf(
+  studioProblemCanvasImport,
+  (module) => module.StudioProblemCanvas,
 );
-const CheckpointSurface = lazy(() =>
-  checkpointSurfaceImport().then((module) => ({
-    default: module.CheckpointSurface,
-  })),
-);
-const StudioProblemCanvas = lazy(() =>
-  studioProblemCanvasImport().then((module) => ({ default: module.StudioProblemCanvas })),
-);
-const StudioProblemBook = lazy(() =>
-  studioProblemBookImport().then((module) => ({ default: module.StudioProblemBook })),
-);
+const StudioProblemBook = lazyOf(studioProblemBookImport, (module) => module.StudioProblemBook);
 // Same chunk as the book: the one CodeStudio + Recall Dojo state the book and
 // the Run canvas above it share (see StudioProblemProviders).
-const StudioProblemProviders = lazy(() =>
-  studioProblemBookImport().then((module) => ({ default: module.StudioProblemProviders })),
+const StudioProblemProviders = lazyOf(
+  studioProblemBookImport,
+  (module) => module.StudioProblemProviders,
 );
 
 const NO_BRIEF_INPUTS = [] as const;
@@ -118,7 +106,7 @@ function ProblemBookStage({
   setCustomInput: (value: unknown) => void;
 }) {
   return (
-    <Suspense fallback={<ProblemBookPending item={item} />}>
+    <LazyBoundary fallback={<ProblemBookPending item={item} />}>
       <StudioProblemBook
         item={item}
         plugin={plugin}
@@ -127,7 +115,7 @@ function ProblemBookStage({
         customInput={customInput}
         setCustomInput={setCustomInput}
       />
-    </Suspense>
+    </LazyBoundary>
   );
 }
 
@@ -155,9 +143,9 @@ export function CheckpointBranch({ item }: { item: Item }) {
     return <WorkspaceLoadingFallback title={item.title} variant="checkpoint" />;
   }
   return (
-    <Suspense fallback={<WorkspaceLoadingFallback title={item.title} variant="checkpoint" />}>
+    <LazyBoundary fallback={<WorkspaceLoadingFallback title={item.title} variant="checkpoint" />}>
       <CheckpointSurface key={item.id} item={item} />
-    </Suspense>
+    </LazyBoundary>
   );
 }
 
@@ -240,7 +228,7 @@ function ProblemHubStage({
       completedNodeIds: EMPTY_COMPLETED,
       onSelect: openStage,
     });
-    registerStudioStageNav(openStage);
+    registerStudioStageNav(openStage, prefetchRunStage);
     return () => {
       releaseStudioSpineApi(openStage);
       unregisterStudioStageNav(openStage);
@@ -303,7 +291,7 @@ function ProblemHubStage({
         {/* One CodeStudio + Recall Dojo state for the book and the Run canvas
             above it: each used to hold its own, so a method picked in Run was
             not the one Understand showed (and could erase the saved pick). */}
-        <Suspense
+        <LazyBoundary
           fallback={
             <div className={runtimeError ? 'min-h-0 flex-1' : 'absolute inset-0 min-h-0'}>
               <ProblemBookPending item={item} />
@@ -341,7 +329,7 @@ function ProblemHubStage({
                 className={cn('absolute inset-0 outline-none', !canvasLaidOut && 'invisible')}
                 {...(canvasLaidOut ? {} : { 'aria-hidden': true })}
               >
-                <Suspense fallback={null}>
+                <LazyBoundary fallback={null}>
                   <StudioProblemCanvas
                     plugin={plugin}
                     item={item}
@@ -357,11 +345,11 @@ function ProblemHubStage({
                     onStageChange={handleStageChange}
                     {...(requestedStage ? { initialStage: requestedStage } : {})}
                   />
-                </Suspense>
+                </LazyBoundary>
               </div>
             ) : null}
           </StudioProblemProviders>
-        </Suspense>
+        </LazyBoundary>
         {runtimeError ? (
           <RuntimeErrorFallback
             embedded
@@ -417,29 +405,29 @@ export function HubCanvasBody({ pageId }: { pageId: HubPageId }) {
 
   if (pageId === 'dashboard') {
     return (
-      <Suspense fallback={<WorkspaceLoadingFallback title="My Learning" variant="dashboard" />}>
+      <LazyBoundary fallback={<WorkspaceLoadingFallback title="My Learning" variant="dashboard" />}>
         <LearnDashboard />
-      </Suspense>
+      </LazyBoundary>
     );
   }
   if (pageId === 'gallery') {
     return (
-      <Suspense fallback={<WorkspaceLoadingFallback title="the library" variant="library" />}>
+      <LazyBoundary fallback={<WorkspaceLoadingFallback title="the library" variant="library" />}>
         <StudioGallery />
-      </Suspense>
+      </LazyBoundary>
     );
   }
   if (pageId === 'plans') {
     void prefetchPlansSurface();
     return (
-      <Suspense fallback={<WorkspaceLoadingFallback title="Practice" variant="plans" />}>
+      <LazyBoundary fallback={<WorkspaceLoadingFallback title="Practice" variant="plans" />}>
         <PlansSurface />
-      </Suspense>
+      </LazyBoundary>
     );
   }
   if (pageId === 'lesson') {
     return (
-      <Suspense
+      <LazyBoundary
         fallback={
           <WorkspaceLoadingFallback
             title={item.title}
@@ -448,7 +436,7 @@ export function HubCanvasBody({ pageId }: { pageId: HubPageId }) {
         }
       >
         <LessonSurface item={item} />
-      </Suspense>
+      </LazyBoundary>
     );
   }
   if (pageId === 'quiz') {

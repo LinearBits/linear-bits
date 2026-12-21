@@ -76,12 +76,12 @@ func TestPeriodClaimTrimsAllowanceCarryoverButNotPaidCreditsPostgres(t *testing.
 
 	credit(30, "purchase", "cs_trim_pack")
 	credit(5, "admin_grant", "admin-grant:trim")
-	claim("2001-01-03", 100, 100) // upgrade: tops up to the allowance
+	claim("2001-01-03", 100, 135) // upgrade: 100 allowance on top of 35 protected credit
 	credit(30, "purchase", "cs_trim_pack_two")
-	if got := balance(); got != 130 {
-		t.Fatalf("after a second pack: balance=%d, want 130", got)
+	if got := balance(); got != 165 {
+		t.Fatalf("after a second pack: balance=%d, want 165", got)
 	}
-	// 130 on hand; at most 65 of it (two packs and the grant) is not allowance.
+	// 165 on hand; at most 65 of it (two packs and the grant) is not allowance.
 	claim("2001-01-04", 20, 85)
 	// A refunded pack stops protecting its credits once they are clawed back.
 	if err := e.ReverseMeterGrant(ctx, ownerID, entitlementkit.MeterSandboxRuns, "cs_trim_pack_two", "refund"); err != nil {
@@ -92,5 +92,5 @@ func TestPeriodClaimTrimsAllowanceCarryoverButNotPaidCreditsPostgres(t *testing.
 	}
 	claim("2001-01-05", 20, 55) // 35 protected + 20 allowance: nothing to trim
 	spend(50, "run:b")
-	claim("2001-01-06", 20, 20) // below the allowance it tops up as before
+	claim("2001-01-06", 20, 25) // new allowance plus the remaining 5 protected credits
 }
