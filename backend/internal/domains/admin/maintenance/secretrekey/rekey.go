@@ -70,7 +70,6 @@ type BatchStore interface {
 type Runner struct {
 	store           BatchStore
 	batchSize       int
-	reencrypt       func([]byte) ([]byte, bool, error)
 	reencryptScoped func([]byte, string) ([]byte, bool, error)
 }
 
@@ -84,7 +83,6 @@ func NewRunner(store BatchStore, batchSize int) (*Runner, error) {
 	return &Runner{
 		store:           store,
 		batchSize:       batchSize,
-		reencrypt:       sharedcrypto.ReencryptSecret,
 		reencryptScoped: sharedcrypto.ReencryptSecretScoped,
 	}, nil
 }
@@ -128,8 +126,8 @@ func (r *Runner) runTarget(ctx context.Context, target Target) (Summary, error) 
 func (r *Runner) rewriteFor(target Target) RewriteFunc {
 	scope := scopeFor(target)
 	if scope == nil {
-		return func(record Record) ([]byte, bool, error) {
-			return r.reencrypt(record.Encrypted)
+		return func(Record) ([]byte, bool, error) {
+			return nil, false, fmt.Errorf("missing secret scope for target %s", target)
 		}
 	}
 	return func(record Record) ([]byte, bool, error) {
@@ -137,10 +135,14 @@ func (r *Runner) rewriteFor(target Target) RewriteFunc {
 	}
 }
 
-// scopeFor returns the additional-data scope a target was encrypted under, or
-// nil for unscoped ciphertext. Each scope must match its writer byte for byte.
+// scopeFor returns the additional-data scope a target is encrypted under.
+// Each scope must match its writer byte for byte.
 func scopeFor(target Target) func(Record) string {
 	switch target {
+	case TargetProfiles:
+		return func(record Record) string { return aiCredentialScope(record.ProfileID, "openai") }
+	case TargetAI:
+		return func(record Record) string { return aiCredentialScope(record.ProfileID, record.Provider) }
 	case TargetStorage:
 		return func(record Record) string { return storageCredentialScope(record.ProfileID, record.Provider) }
 	case TargetAIApplyDefaultPassword:
@@ -152,6 +154,11 @@ func scopeFor(target Target) func(Record) string {
 	default:
 		return nil
 	}
+}
+
+// aiCredentialScope mirrors profile.aiCredentialScope.
+func aiCredentialScope(profileID, provider string) string {
+	return "profile/" + profileID + "/ai/" + provider
 }
 
 // storageCredentialScope mirrors profile.storageCredentialScope.
