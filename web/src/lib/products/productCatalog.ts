@@ -84,10 +84,10 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
   {
     id: 'job-search',
     layer: 'jobs',
-    name: 'Scout & Radar',
+    name: 'Companies & Jobs',
     surface: 'job',
     appPath: '/search',
-    summary: 'Discover engineering roles and watch target companies.',
+    summary: 'See who is hiring, what is open, and watch target companies.',
   },
   {
     id: 'resumes',
