@@ -247,14 +247,11 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/activate', reason: 'tokenized account-activation flow' },
   { path: '/admin', reason: 'back-office console — admin-only' },
   { path: '/articles', reason: 'Articles — admin preview assets and feed' },
-  { path: '/blindspot-test', reason: 'merged into /learn/dojo/quiz' },
   { path: '/board', reason: 'legacy alias of the interview ideas board' },
   { path: '/book', reason: 'booking flow — per-invitee links' },
   { path: '/calendly', reason: 'merged into /interviews/scheduling' },
-  { path: '/code-to-pattern', reason: 'merged into /learn/memory/code-to-pattern' },
   { path: '/company', reason: "members' copy of the company landing; canonical at /" },
   { path: '/connect', reason: 'OAuth consent screen' },
-  { path: '/dojo/duel', reason: 'merged into /learn/dojo/duel' },
   { path: '/embed', reason: 'iframe embed surface — rendered inside external sites' },
   { path: '/enterprise/join', reason: 'tokenized company invitation flow' },
   { path: '/enterprise/manage', reason: 'company plan administration — per-account data' },
@@ -274,11 +271,10 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/learn/animation-hub', reason: 'admin-only animation editor; 404s for learners' },
   { path: '/learn/articles', reason: 'Articles — admin preview' },
   { path: '/learn/mobile', reason: 'mobile drill deck — session workspace' },
-  { path: '/learn/plans', reason: 'Practice hub — local or account session state' },
   { path: '/learn/scratch', reason: 'My Scratch pad — per-account bookmarks, tags, and notes' },
   { path: '/manage', reason: 'booking management — per-invitee links' },
   { path: '/mobile', reason: 'legacy alias of the disallowed drill deck' },
-  { path: '/plans', reason: 'legacy alias of the disallowed Practice hub' },
+  { path: '/plans', reason: 'legacy alias of the unlisted Practice hub' },
   { path: '/profile', reason: 'account settings' },
   { path: '/redeem', reason: 'tokenized gift-redemption flow' },
   { path: '/reset-password', reason: 'tokenized auth flow' },
@@ -299,4 +295,7 @@ export const ROUTE_NOINDEX_SHELL_TITLES = {
 } as const satisfies Record<string, string>;
 
 /** Noindex pages crawlers may fetch under a disallowed parent, only to read the tag. */
-export const ROUTE_CRAWLABLE_NOINDEX_PATHS = ['/learn/studio'] as const satisfies readonly string[];
+export const ROUTE_CRAWLABLE_NOINDEX_PATHS = [
+  '/learn/plans',
+  '/learn/studio',
+] as const satisfies readonly string[];

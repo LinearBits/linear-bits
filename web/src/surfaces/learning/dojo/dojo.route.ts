@@ -43,10 +43,6 @@ export default defineRoute({
       priority: 0.7,
       section: 'learn',
     },
-    disallow: [
-      { path: '/dojo/duel', reason: 'merged into /learn/dojo/duel' },
-      { path: '/blindspot-test', reason: 'merged into /learn/dojo/quiz' },
-    ],
   },
   prefetch: { boot: 'dojo' },
   commands: [

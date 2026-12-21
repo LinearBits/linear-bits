@@ -10,6 +10,7 @@ Allow: /learn/memory
 Allow: /learn/dojo
 Allow: /learn/map
 Allow: /learn/certifications
+Allow: /learn/plans
 Allow: /learn/studio
 Allow: /company-prep
 Allow: /experiments/mind-map-atlas
@@ -24,22 +25,16 @@ Disallow: /activate
 Disallow: /admin
 # Articles — admin preview assets and feed
 Disallow: /articles
-# merged into /learn/dojo/quiz
-Disallow: /blindspot-test
 # legacy alias of the interview ideas board
 Disallow: /board
 # booking flow — per-invitee links
 Disallow: /book
 # merged into /interviews/scheduling
 Disallow: /calendly
-# merged into /learn/memory/code-to-pattern
-Disallow: /code-to-pattern
 # members' copy of the company landing; canonical at /
 Disallow: /company
 # OAuth consent screen
 Disallow: /connect
-# merged into /learn/dojo/duel
-Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
 Disallow: /embed
 # tokenized company invitation flow
@@ -72,15 +67,13 @@ Disallow: /learn/animation-hub
 Disallow: /learn/articles
 # mobile drill deck — session workspace
 Disallow: /learn/mobile
-# Practice hub — local or account session state
-Disallow: /learn/plans
 # My Scratch pad — per-account bookmarks, tags, and notes
 Disallow: /learn/scratch
 # booking management — per-invitee links
 Disallow: /manage
 # legacy alias of the disallowed drill deck
 Disallow: /mobile
-# legacy alias of the disallowed Practice hub
+# legacy alias of the unlisted Practice hub
 Disallow: /plans
 # account settings
 Disallow: /profile
@@ -135,6 +128,7 @@ Allow: /learn/memory
 Allow: /learn/dojo
 Allow: /learn/map
 Allow: /learn/certifications
+Allow: /learn/plans
 Allow: /learn/studio
 Allow: /company-prep
 Allow: /experiments/mind-map-atlas
@@ -149,22 +143,16 @@ Disallow: /activate
 Disallow: /admin
 # Articles — admin preview assets and feed
 Disallow: /articles
-# merged into /learn/dojo/quiz
-Disallow: /blindspot-test
 # legacy alias of the interview ideas board
 Disallow: /board
 # booking flow — per-invitee links
 Disallow: /book
 # merged into /interviews/scheduling
 Disallow: /calendly
-# merged into /learn/memory/code-to-pattern
-Disallow: /code-to-pattern
 # members' copy of the company landing; canonical at /
 Disallow: /company
 # OAuth consent screen
 Disallow: /connect
-# merged into /learn/dojo/duel
-Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
 Disallow: /embed
 # tokenized company invitation flow
@@ -197,15 +185,13 @@ Disallow: /learn/animation-hub
 Disallow: /learn/articles
 # mobile drill deck — session workspace
 Disallow: /learn/mobile
-# Practice hub — local or account session state
-Disallow: /learn/plans
 # My Scratch pad — per-account bookmarks, tags, and notes
 Disallow: /learn/scratch
 # booking management — per-invitee links
 Disallow: /manage
 # legacy alias of the disallowed drill deck
 Disallow: /mobile
-# legacy alias of the disallowed Practice hub
+# legacy alias of the unlisted Practice hub
 Disallow: /plans
 # account settings
 Disallow: /profile
@@ -263,6 +249,7 @@ Allow: /learn/memory
 Allow: /learn/dojo
 Allow: /learn/map
 Allow: /learn/certifications
+Allow: /learn/plans
 Allow: /learn/studio
 Allow: /company-prep
 Allow: /experiments/mind-map-atlas
@@ -277,22 +264,16 @@ Disallow: /activate
 Disallow: /admin
 # Articles — admin preview assets and feed
 Disallow: /articles
-# merged into /learn/dojo/quiz
-Disallow: /blindspot-test
 # legacy alias of the interview ideas board
 Disallow: /board
 # booking flow — per-invitee links
 Disallow: /book
 # merged into /interviews/scheduling
 Disallow: /calendly
-# merged into /learn/memory/code-to-pattern
-Disallow: /code-to-pattern
 # members' copy of the company landing; canonical at /
 Disallow: /company
 # OAuth consent screen
 Disallow: /connect
-# merged into /learn/dojo/duel
-Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
 Disallow: /embed
 # tokenized company invitation flow
@@ -325,15 +306,13 @@ Disallow: /learn/animation-hub
 Disallow: /learn/articles
 # mobile drill deck — session workspace
 Disallow: /learn/mobile
-# Practice hub — local or account session state
-Disallow: /learn/plans
 # My Scratch pad — per-account bookmarks, tags, and notes
 Disallow: /learn/scratch
 # booking management — per-invitee links
 Disallow: /manage
 # legacy alias of the disallowed drill deck
 Disallow: /mobile
-# legacy alias of the disallowed Practice hub
+# legacy alias of the unlisted Practice hub
 Disallow: /plans
 # account settings
 Disallow: /profile

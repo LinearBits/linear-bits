@@ -1286,6 +1286,7 @@ describe('moved problem URLs', () => {
         assert.ok(
           targetUrl.pathname === '/learn/studio' ||
             targetUrl.pathname === '/learn/plans' ||
+            targetUrl.pathname.startsWith('/learn/dojo/') ||
             targetUrl.pathname.startsWith('/learn/memory'),
           to,
         );
@@ -1326,6 +1327,18 @@ describe('moved problem URLs', () => {
     assert.equal(
       pathRedirect({ method: 'GET', url: '/company-prep' }, redirectMap),
       '/learn/plans',
+    );
+    assert.equal(
+      pathRedirect({ method: 'GET', url: '/dojo/duel/?ref=x' }, redirectMap),
+      '/learn/dojo/duel?ref=x',
+    );
+    assert.equal(
+      pathRedirect({ method: 'GET', url: '/blindspot-test' }, redirectMap),
+      '/learn/dojo/quiz',
+    );
+    assert.equal(
+      pathRedirect({ method: 'GET', url: '/code-to-pattern' }, redirectMap),
+      '/learn/memory/code-to-pattern',
     );
     assert.equal(pathRedirect({ method: 'GET', url: '/why-you-forget' }, redirectMap), '/home');
     assert.equal(pathRedirect({ method: 'GET', url: '/spaced-repetition' }, redirectMap), '/home');
