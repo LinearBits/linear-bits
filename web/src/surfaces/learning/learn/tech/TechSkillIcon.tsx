@@ -177,7 +177,8 @@ export function TechSkillIcon({
       >
         <svg
           viewBox="0 0 24 24"
-          className={cn('h-full w-full', mark.mono !== false ? 'fill-current' : undefined)}
+          className="h-full w-full"
+          fill={mark.mono === false ? mark.color : 'currentColor'}
           xmlns="http://www.w3.org/2000/svg"
           preserveAspectRatio="xMidYMid meet"
           dangerouslySetInnerHTML={{ __html: safeMarkPaths(mark.paths) }}

@@ -1,7 +1,7 @@
 import { incidentWithheld, openIncidents } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
-import type { TechPrepMastery, TechPrepSkillState } from '@/platform/api/techPrepApi';
+import type { TechPrepMastery } from '@/platform/api/techPrepApi';
 export { buildTechStudyPackMarkdown, buildTechStudyPackPrintHtml } from './techStudyPackPrint';
 
 export type TechDomainPresetId =
@@ -85,19 +85,6 @@ export function normalizeTechSkillTab(raw: string | null | undefined): TechSkill
     default:
       return 'guide';
   }
-}
-
-export function masteryPercent(
-  state: Pick<TechPrepSkillState, 'mastery'> | undefined,
-  bestScorePct?: number,
-): number {
-  if (!state)
-    return bestScorePct && bestScorePct > 0 ? Math.min(85, Math.max(20, bestScorePct)) : 0;
-  if (state.mastery === 'mastered') return 100;
-  if (state.mastery === 'studying') {
-    return bestScorePct && bestScorePct > 0 ? Math.min(90, Math.max(40, bestScorePct)) : 50;
-  }
-  return bestScorePct && bestScorePct > 0 ? Math.min(40, Math.max(15, bestScorePct)) : 0;
 }
 
 export function masteryLabel(mastery: TechPrepMastery | undefined): string {

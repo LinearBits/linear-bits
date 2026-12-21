@@ -5,10 +5,10 @@
 export const TECH_TOUR_ANCHORS = {
   /** TechSkillTree — the index search box. */
   techSearch: 'tech.search',
-  /** TechSkillTree — the filter-by-kind buttons. */
-  techKinds: 'tech.kinds',
   /** TechSkillTree — the category tree of entries. */
   techIndex: 'tech.index',
-  /** TechEncyclopediaPage — the reader pane (an entry, or the browse prompt). */
-  techReader: 'tech.reader',
+  /** StudyGuideShelf — the topics with a study guide. */
+  techGuides: 'tech.guides',
+  /** TechHubModeBar — the encyclopedia tools, Interview prep among them. */
+  techModes: 'tech.modes',
 } as const;

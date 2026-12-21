@@ -76,7 +76,7 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     window.history.replaceState(null, '', '/learn/tech');
     render(<TechEncyclopediaPage />);
 
-    expect(screen.getByText('Engineering Encyclopedia')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Browse topics' })).toBeTruthy();
 
     // Star TypeScript and add it to the cross-topic Study Pack
     fireEvent.click(screen.getAllByRole('button', { name: 'Star TypeScript' })[0]!);

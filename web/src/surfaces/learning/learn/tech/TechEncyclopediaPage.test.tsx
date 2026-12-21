@@ -233,7 +233,7 @@ describe('TechEncyclopediaPage routing', () => {
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
     expect(screen.getByText('This encyclopedia entry does not exist.')).toBeTruthy();
-    expect(screen.queryByText('Engineering Encyclopedia')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Browse topics' })).toBeNull();
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
       'noindex,nofollow',
     );
@@ -266,7 +266,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'All skills' }));
     expect(screen.queryByRole('heading', { name: 'Alpha' })).toBeNull();
-    expect(screen.getByText('Engineering Encyclopedia')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Browse topics' })).toBeTruthy();
     go.mockRestore();
   });
 
@@ -287,7 +287,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
       window.history.replaceState(null, '', '/learn/tech');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    expect(screen.getByText('Engineering Encyclopedia')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Browse topics' })).toBeTruthy();
     go.mockRestore();
   });
 
@@ -391,7 +391,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     expect(go).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/learn/tech');
-    expect(screen.getByText('Engineering Encyclopedia')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Browse topics' })).toBeTruthy();
     go.mockRestore();
     push.mockRestore();
   });
@@ -408,6 +408,9 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
       'true',
     );
     const indexPane = container.querySelector('aside[aria-label="Skill index"]');
+    expect(indexPane?.className).toContain('hidden');
+    expect(indexPane?.className).toContain('lg:flex');
+    fireEvent.click(within(panels).getByRole('button', { name: /Index/ }));
     expect(indexPane?.className).not.toContain('hidden');
 
     act(() => pushAppUrl('/learn/tech/alpha'));
@@ -422,13 +425,12 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     expect(indexPane?.className).toContain('lg:hidden');
   });
 
-  it('exposes the overview on phones and preserves its filter when using the index', () => {
+  it('opens on the overview on phones and preserves its filter when using the index', () => {
     window.history.replaceState(null, '', '/learn/tech');
     render(<TechEncyclopediaPage />);
     const panels = within(screen.getByRole('group', { name: 'Encyclopedia panels' }));
     const overview = panels.getByRole('button', { name: 'Overview' });
     const index = panels.getByRole('button', { name: /Index/ });
-    fireEvent.click(overview);
     expect(overview.getAttribute('aria-pressed')).toBe('true');
     const filter = screen.getByRole<HTMLInputElement>('searchbox', {
       name: 'Filter topics in command grid',
@@ -455,6 +457,7 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
         <TechEncyclopediaPage />
       </>,
     );
+    fireEvent.click(screen.getByRole('button', { name: /Index/ }));
     const alpha = screen.getAllByRole('button', { name: 'Alpha, language' })[0]!;
     alpha.focus();
     fireEvent.click(alpha);

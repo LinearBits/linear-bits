@@ -65,7 +65,6 @@ export function EncyclopediaHubHome({
   onExitPrep,
   onOpenConcept,
   onSelect,
-  onOpenStudyPack,
   onOpenInterviewBank,
 }: {
   skills: readonly TechSkillDef[];
@@ -89,7 +88,6 @@ export function EncyclopediaHubHome({
   onExitPrep: () => void;
   onOpenConcept: (skillId: string, conceptId: string) => void;
   onSelect: (id: string) => void;
-  onOpenStudyPack: () => void;
   onOpenInterviewBank: (skillIds?: string[]) => void;
 }) {
   const { copied, copy } = useTechCopy();
@@ -106,9 +104,8 @@ export function EncyclopediaHubHome({
       />
     );
   }
-  const dueCount = cardsSettled
-    ? dueByTopic(cards, skillById).reduce((sum, topic) => sum + topic.due, 0)
-    : 0;
+  const dueTopics = cardsSettled ? dueByTopic(cards, skillById) : [];
+  const dueCount = dueTopics.reduce((sum, topic) => sum + topic.due, 0);
   return (
     <div className="w-full">
       <TechHubModeBar
@@ -151,9 +148,11 @@ export function EncyclopediaHubHome({
           skills={skills}
           categories={categories}
           controller={controller}
+          cards={cards}
+          dueTopics={dueTopics}
           resumeSkillIds={resumeSkillIds}
+          onReviewDue={() => onStartPrep({ kind: 'due' })}
           onSelectSkill={onSelect}
-          onOpenStudyPack={onOpenStudyPack}
           onOpenInterviewBank={onOpenInterviewBank}
         />
       )}

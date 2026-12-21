@@ -1,15 +1,17 @@
 import {
-  Activity,
   Compass,
   FileSpreadsheet,
   GitCompareArrows,
   GraduationCap,
   Layers,
+  LayoutGrid,
   MessageSquareText,
+  type LucideIcon,
 } from 'lucide-react';
 import { TECH_COMPARISONS } from '@linearbits/encyclopedia/comparisons';
 import { CAREER_ROADMAPS } from '@linearbits/encyclopedia/roadmaps';
 import { REFERENCE_STACKS } from '@linearbits/encyclopedia/stacks';
+import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 
 export type EncyclopediaHubMode =
@@ -41,8 +43,8 @@ export function TechHubModeBar({
   dueCount: number;
   onModeChange: (next: EncyclopediaHubMode) => void;
 }) {
-  const tabs: { id: EncyclopediaHubMode; label: string; icon: typeof Activity }[] = [
-    { id: 'browse', label: 'Skills', icon: Activity },
+  const tabs: { id: EncyclopediaHubMode; label: string; icon: LucideIcon }[] = [
+    { id: 'browse', label: 'Topics', icon: LayoutGrid },
     {
       id: 'prep',
       label: dueCount > 0 ? `Interview prep (${dueCount} due)` : 'Interview prep',
@@ -61,9 +63,10 @@ export function TechHubModeBar({
 
   return (
     <div
-      className="mb-4 flex flex-wrap items-center gap-1 border-b border-edge pb-2.5"
+      className="tech-mode-bar mb-4 flex flex-wrap items-center gap-1 border-b border-edge pb-2.5"
       role="tablist"
       aria-label="Encyclopedia tools"
+      {...tourAnchor(TOUR_ANCHORS.techModes)}
       onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
     >
       {tabs.map((tab) => {

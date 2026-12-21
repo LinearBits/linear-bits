@@ -4,7 +4,6 @@ import { Button } from '@linearbits/design/ui/formControls';
 import { ToggleGroup, ToggleGroupItem } from '@linearbits/design/ui/ToggleGroup';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { cn } from '@/lib/utils/cn';
-import { countLabel } from '@/lib/utils/plural';
 import { TechSkillIcon } from '../TechSkillIcon';
 import {
   dueByTopic,
@@ -15,6 +14,7 @@ import {
   type PrepLevelFilter,
 } from './prepQuestions';
 import { DEFAULT_PREP_LENGTH, PREP_LENGTHS, type PrepRun } from './prepRoute';
+import { DueReviews } from './DueReviews';
 import { RecallBar } from './RecallBar';
 import { topicGuideSummary } from './topicGuides';
 import { countRecall, type TopicReviewCards } from './topicReviewCards';
@@ -92,23 +92,7 @@ export function PrepHome({
         </p>
       </header>
 
-      {settled && dueCount > 0 ? (
-        <section className="prep-due" aria-labelledby="prep-due-title">
-          <div>
-            <h3 id="prep-due-title">{countLabel(dueCount, 'question')} due</h3>
-            <p>
-              {due
-                .slice(0, 4)
-                .map((topic) => `${topic.skill.name} ${topic.due}`)
-                .join(', ')}
-              {due.length > 4 ? ` and ${countLabel(due.length - 4, 'more topic')}` : ''}
-            </p>
-          </div>
-          <Button variant="primary" size="md" onClick={() => onStart({ kind: 'due' })}>
-            Review now
-          </Button>
-        </section>
-      ) : null}
+      {settled ? <DueReviews topics={due} onReview={() => onStart({ kind: 'due' })} /> : null}
 
       <section aria-labelledby="prep-set-title" className="prep-set">
         <h3 id="prep-set-title">Practice set</h3>

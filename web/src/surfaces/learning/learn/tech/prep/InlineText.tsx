@@ -1,9 +1,9 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
-const INLINE = /(`[^`]+`|\*\*[^*]+\*\*)/;
+const INLINE = /(`[^`]+`|\*\*.+?\*\*)/;
 
-/** Encyclopedia prose: `code` and **bold**, and nothing else. */
-export function InlineText({ text }: { text: string }) {
+/** Encyclopedia prose: `code` and **bold**, which may hold code, and nothing else. */
+export function InlineText({ text }: { text: string }): ReactNode {
   return text.split(INLINE).map((part, index) => {
     if (index % 2 === 0) return <Fragment key={index}>{part}</Fragment>;
     return part.startsWith('`') ? (
@@ -11,7 +11,9 @@ export function InlineText({ text }: { text: string }) {
         {part.slice(1, -1)}
       </code>
     ) : (
-      <strong key={index}>{part.slice(2, -2)}</strong>
+      <strong key={index}>
+        <InlineText text={part.slice(2, -2)} />
+      </strong>
     );
   });
 }

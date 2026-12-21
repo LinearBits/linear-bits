@@ -33,11 +33,11 @@ import { AccountSaveNotice } from './AccountSaveNotice';
 import { useTechPrepController } from './useTechPrepController';
 import { dueByTopic, type PrepQuestion } from './prep/prepQuestions';
 import { prepHomeHref, prepRunHref, readPrepRun, type PrepRun } from './prep/prepRoute';
+import { topicGuideSummary } from './prep/topicGuides';
 import { useTopicReviews } from './prep/useTopicReviews';
 import type { TechPrepRating } from '@/platform/api/techPrepApi';
 import { useTechSkillsCatalog } from './useTechSkillsCatalog';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
-import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './techEncyclopedia.css';
 import './techNotebook.css';
 import './prep/topicPrep.css';
@@ -116,7 +116,7 @@ export function TechEncyclopediaPage() {
   const [prepRun, setPrepRun] = useState(readPrepRunParam);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
-  const [compactHub, setCompactHub] = useState(false);
+  const [compactHub, setCompactHub] = useState(true);
   const [compactIndexFor, setCompactIndexFor] = useState<string>();
   const [studyPackOpen, setStudyPackOpen] = useState(false);
   const resumeSkillIds = useMemo(
@@ -129,6 +129,10 @@ export function TechEncyclopediaPage() {
         (sum, s) => sum + (s.interviewQuestions?.length ?? s.interviewAngles?.length ?? 0),
         0,
       ),
+    [skills],
+  );
+  const guideCount = useMemo(
+    () => skills.filter((skill) => topicGuideSummary(skill.id)).length,
     [skills],
   );
   const lastViewerScopeRef = useRef(controller.viewerScope);
@@ -400,8 +404,7 @@ export function TechEncyclopediaPage() {
           title="Encyclopedia"
           skillSelected={Boolean(selected)}
           skillCount={skills.length}
-          categoryCount={categories.length}
-          questionCount={totalQuestions}
+          guideCount={guideCount}
           filteredSkillCount={filtered.length}
           compactReader={compactReader}
           railCollapsed={railCollapsed}
@@ -447,7 +450,6 @@ export function TechEncyclopediaPage() {
           <div
             id="tech-skill-reader"
             className={cn('tech-encyclopedia-reader', compactReader ? 'block' : 'hidden lg:block')}
-            {...tourAnchor(TOUR_ANCHORS.techReader)}
           >
             <div
               ref={readerScrollRef}
@@ -499,7 +501,6 @@ export function TechEncyclopediaPage() {
                     onExitPrep={exitPrep}
                     onOpenConcept={openConcept}
                     onSelect={select}
-                    onOpenStudyPack={() => setStudyPackOpen(true)}
                     onOpenInterviewBank={(skillIds) => openHubMode('questions', skillIds)}
                   />
                 )}

@@ -235,12 +235,7 @@ export function TechSkillTree({
         )}
       </div>
 
-      <div
-        className="tech-tree__filters"
-        role="group"
-        aria-label="Filter by kind"
-        {...tourAnchor(TOUR_ANCHORS.techKinds)}
-      >
+      <div className="tech-tree__filters" role="group" aria-label="Filter by kind">
         {KIND_FILTERS.map((k) => {
           const KindIcon = k.icon;
           return (
@@ -262,7 +257,7 @@ export function TechSkillTree({
 
       <div className="tech-tree__meta">
         <span className="tech-tree__count" role="status">
-          <strong>{skillCount}</strong> {skillCount === 1 ? 'entry' : 'entries'}
+          <strong>{skillCount}</strong> {skillCount === 1 ? 'topic' : 'topics'}
           {activeKind && activeKind.id !== 'all' ? ` · ${activeKind.label.toLowerCase()}` : ''}
         </span>
         {hasFilters ? (
