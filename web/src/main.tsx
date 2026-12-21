@@ -20,6 +20,7 @@ import { prefetchLearnBoot } from '@/shell/routing/prefetchLearnChunks';
 import { learnBootTargetFromPathname, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
 import { markLearnRouteBootStart } from '@/lib/performance/learnLoadTiming';
 import { scheduleBaseFontsLoaded } from '@/lib/runtime/externalFonts';
+import { afterRoutePaint } from '@/lib/runtime/afterRoutePaint';
 // Landing-critical CSS only. Full theme packs and studio shell load on demand.
 import './index.css';
 import './styles/themes/mint-saas.css';
@@ -33,7 +34,7 @@ const CookieConsentBanner = React.lazy(() =>
 // Before anything else can throw. No-ops without VITE_SENTRY_DSN, and the SDK
 // itself is a dynamic import so a build without one never downloads it.
 scheduleBaseFontsLoaded();
-initErrorMonitoring();
+initErrorMonitoring(afterRoutePaint);
 captureFirstTouchCampaign();
 // Before any checkout handler strips `?billing=`: the first catalog pull after a
 // Stripe return must not reuse the pre-checkout copy from the HTTP cache.
@@ -273,10 +274,11 @@ const handleUtilityStyleError = (error: unknown) => {
   reportCrash(error, { where: 'boot-styles' });
 };
 
-// Keep the static boot shell visible until the nonblocking core stylesheet
-// applies, so a fast JavaScript response cannot paint an unstyled route.
+// Keep the static boot shell visible until the nonblocking stylesheets apply,
+// so a fast JavaScript response cannot paint a route without its layout.
+const layoutStyles = Promise.allSettled([utilityStyles, chromeStyles]);
 const coreStyleLink = document.querySelector<HTMLLinkElement>('link[data-core-style]');
-if (coreStyleLink && !document.documentElement.hasAttribute('data-core-styles-ready')) {
+if (coreStyleLink) {
   let started = false;
   let timeout: number;
   const startApplication = () => {
@@ -285,10 +287,11 @@ if (coreStyleLink && !document.documentElement.hasAttribute('data-core-styles-re
     window.clearTimeout(timeout);
     renderApplication();
   };
-  coreStyleLink.addEventListener('load', startApplication, { once: true });
-  coreStyleLink.addEventListener('error', startApplication, { once: true });
+  const startWhenStyled = () => void layoutStyles.then(startApplication);
+  coreStyleLink.addEventListener('load', startWhenStyled, { once: true });
+  coreStyleLink.addEventListener('error', startWhenStyled, { once: true });
   timeout = window.setTimeout(startApplication, 15_000);
-  if (document.documentElement.hasAttribute('data-core-styles-ready')) startApplication();
+  if (document.documentElement.hasAttribute('data-core-styles-ready')) startWhenStyled();
 } else {
   renderApplication();
 }
