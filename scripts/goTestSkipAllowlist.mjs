@@ -140,6 +140,8 @@ register(hermetic, 'github.com/LinearBits/linear-bits/internal/domains/commerce/
   'TestSpendForUnlockConfirmedPriceRejectsRepriceWithoutDebit',
   'TestSpendForUnlockConfirmedPriceExistingGrantUsesZero',
   'TestSpendForUnlockConfirmedPriceConcurrentRequestsChargeOnce',
+  'TestUnlockSeesAGrantMadeWhileItWaited/same_period',
+  'TestUnlockSeesAGrantMadeWhileItWaited/next_period',
   'TestRefundedOneTimePurchaseLosesOfferAccessPostgres',
   'TestRecurringAddonPurchaseRowNeverGrantsAccessPostgres',
   'TestPeriodClaimTrimsAllowanceCarryoverButNotPaidCreditsPostgres',
