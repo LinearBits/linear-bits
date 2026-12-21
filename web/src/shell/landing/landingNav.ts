@@ -1,13 +1,10 @@
 import type { MouseEvent } from 'react';
 import { decodeRoutePart, getAppBasePath, navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { isPlainLeftClick } from '@/lib/navigation/plainLeftClick';
 import { scrollPageToTop } from '@/lib/navigation/pageScroll';
 import { readReducedMotion } from '@/lib/utils/useReducedMotion';
 
 export type LandingNavigate = (href: string, event?: MouseEvent<HTMLAnchorElement>) => void;
-
-export function isPlainLeftClick(event: MouseEvent<HTMLElement>): boolean {
-  return !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0;
-}
 
 /** Prefix same-origin route paths with the app base path when configured. */
 export function landingHref(path: string): string {
