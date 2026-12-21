@@ -92,7 +92,9 @@ fi
 export PLATFORM_ADMIN_EMAIL=admin@linearbits.com
 SECRETS_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr -d '\n')"
 CREDENTIAL_SIGNING_KEY="$(openssl rand -base64 32 | tr -d '\n')"
-export SECRETS_ENCRYPTION_KEY CREDENTIAL_SIGNING_KEY
+APP_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+JWT_SECRET="$(openssl rand -hex 32)"
+export SECRETS_ENCRYPTION_KEY CREDENTIAL_SIGNING_KEY APP_ENCRYPTION_KEY JWT_SECRET
 unset DATABASE_URL APP_ENV
 
 echo "==> migrations and seeds"
@@ -104,9 +106,6 @@ if [[ -n "${INTEGRATION_ERP_SEED_DIR:-}" ]]; then
     echo 'INTEGRATION_ERP_SEED_DIR must contain the tenants and development directories.' >&2
     exit 1
   fi
-  APP_ENCRYPTION_KEY="$(openssl rand -hex 32)"
-  JWT_SECRET="$(openssl rand -hex 32)"
-  export APP_ENCRYPTION_KEY JWT_SECRET
   echo "==> seeding local ERP development fixtures"
   env -i PATH="$PATH" HOME="$HOME" GOWORK=off APP_ENV=development \
     DATABASE_URL="$TEST_DATABASE_URL" OWNER_DATABASE_URL="$TEST_DATABASE_URL" \
