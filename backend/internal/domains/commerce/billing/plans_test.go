@@ -55,7 +55,7 @@ func TestEffectivePlanID(t *testing.T) {
 // defaultCatalogHas reads the DB-outage fallback catalog for an effective plan.
 func defaultCatalogHas(planID, status, feature string) bool {
 	planID = EffectivePlanIDAt(planID, status, nil, time.Now().UTC())
-	for _, plan := range Catalog() {
+	for _, plan := range defaultCatalog() {
 		if plan.ID == planID {
 			return slices.Contains(plan.Features, feature)
 		}

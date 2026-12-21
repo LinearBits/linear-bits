@@ -129,7 +129,7 @@ func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil || !h.productUpdateDeliveryReady {
+	if h.db == nil || h.db.Pool() == nil || !h.productUpdateDeliveryReady || strings.TrimRight(config.LoadOrigins().APIPublicURL, "/") == "" {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "product update delivery unavailable")
 		return
 	}

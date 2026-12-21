@@ -437,19 +437,13 @@ func (h *Handler) handleResourceBulk(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback(r.Context()) //nolint:errcheck
 
 	// Before-images, as a single delete keeps: ids alone cannot restore a
-	// mistaken bulk delete.
-	rows := make([]json.RawMessage, 0, len(body.IDs))
-	for _, id := range body.IDs {
-		row, err := getOneRawWith(r.Context(), tx, def, id)
-		if err != nil {
-			httputil.WriteErr(w, http.StatusBadRequest, sqlUserError(err))
-			return
-		}
-		if row != nil {
-			rows = append(rows, row)
-		}
+	// mistaken bulk delete. Fetch and delete in one query each instead of N+1.
+	rows, err := getManyRawWith(r.Context(), tx, def, body.IDs)
+	if err != nil {
+		httputil.WriteErr(w, http.StatusBadRequest, sqlUserError(err))
+		return
 	}
-	deleted, err := def.deleteRows(r.Context(), tx, body.IDs)
+	deleted, err := def.deleteRowsBatch(r.Context(), tx, body.IDs)
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, sqlUserError(err))
 		return

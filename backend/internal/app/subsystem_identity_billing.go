@@ -134,6 +134,8 @@ func openIdentityAndBilling(
 		catalogWG:             &catalogWG,
 		unwind: func() {
 			authSvc.Close()
+			catalogWG.Wait()
+			entEngine.Wait()
 		},
 	}, nil
 }

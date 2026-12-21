@@ -18,7 +18,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -43,14 +42,7 @@ func (h *Handler) invalidateAccessCaches(profileID string) {
 		h.engine.InvalidateResolveCache(profileID)
 	}
 	if h.erpSync != nil && h.profiles != nil {
-		pid := profileID
-		safe.GoFunc("admin.erp_sync", func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			defer cancel()
-			if p, err := h.profiles.ProfileByID(ctx, pid); err == nil && p != nil {
-				h.erpSync(ctx, p.ID, p.Email, p.DisplayName)
-			}
-		})
+		h.enqueueERPSync(profileID)
 	}
 }
 
@@ -129,6 +121,8 @@ type Handler struct {
 	coreInspector    CoreModulesInspector
 	erpInspector     ERPModulesInspector
 	erpSync          func(ctx context.Context, profileID, email, displayName string)
+	erpSyncState     erpSyncDispatcher
+	visitSalt        referralVisitSaltState
 	interviewRevoker func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)
 	mcpTokenRevoker  func(ctx context.Context, tx pgx.Tx, profileID string) (int64, error)
 }

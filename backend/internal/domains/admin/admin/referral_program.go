@@ -270,53 +270,46 @@ func referralVisitorHash(salt []byte, ip, userAgent string, at time.Time) string
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// referralVisitSaltSources are existing server secrets the visit salt is
-// derived from, in order. There is no dedicated hashing secret in this
-// service; these are ours (not a provider's), and a derived key never reveals
-// the secret it came from. Provider client secrets are deliberately absent.
-// referralVisitSaltSources is retained for documentation/tests; config owns the lookup order.
-var referralVisitSaltSources = []string{
-	"OAUTH_STATE_SECRET",
-	"RUNNER_SESSION_SECRET",
-	"HOCUSPOCUS_AUTH_SECRET",
+// deriveReferralVisitSalt derives the visit-hash key from the first configured
+// platform secret returned by config.ReferralVisitSaltSecretFrom.
+func deriveReferralVisitSalt(getenv func(string) string) []byte {
+	if secret := config.ReferralVisitSaltSecretFrom(getenv); secret != "" {
+		mac := hmac.New(sha256.New, []byte(secret))
+		mac.Write([]byte("linearbits/referral-visit/v1"))
+		return mac.Sum(nil)
+	}
+	return nil
 }
 
-var (
-	referralVisitSaltOnce sync.Once
-	referralVisitSaltKey  []byte
-)
+type referralVisitSaltState struct {
+	once sync.Once
+	key  []byte
+}
 
-// referralVisitSalt derives the visit-hash key once per process. With no
-// server secret configured (a local run) it is random per process: visits are
-// still private, they just stop deduplicating across restarts and replicas.
-func referralVisitSalt() []byte {
-	referralVisitSaltOnce.Do(func() {
+func (s *referralVisitSaltState) get() []byte {
+	s.once.Do(func() {
 		if secret := config.ReferralVisitSaltSecret(); secret != "" {
 			mac := hmac.New(sha256.New, []byte(secret))
 			mac.Write([]byte("linearbits/referral-visit/v1"))
-			referralVisitSaltKey = mac.Sum(nil)
+			s.key = mac.Sum(nil)
 		}
-		if referralVisitSaltKey == nil {
+		if s.key == nil {
 			buf := make([]byte, 32)
 			if _, err := rand.Read(buf); err != nil {
 				buf = []byte(time.Now().String())
 			}
-			referralVisitSaltKey = buf
+			s.key = buf
 			slog.Info("referrals: no server secret for visit hashing; using a per-process salt")
 		}
 	})
-	return referralVisitSaltKey
+	return s.key
 }
 
-func deriveReferralVisitSalt(getenv func(string) string) []byte {
-	for _, name := range referralVisitSaltSources {
-		if secret := strings.TrimSpace(getenv(name)); secret != "" {
-			mac := hmac.New(sha256.New, []byte(secret))
-			mac.Write([]byte("linearbits/referral-visit/v1"))
-			return mac.Sum(nil)
-		}
-	}
-	return nil
+// referralVisitSalt derives the visit-hash key once per Handler. With no
+// server secret configured (a local run) it is random per Handler: visits are
+// still private, they just stop deduplicating across restarts and replicas.
+func (h *Handler) referralVisitSalt() []byte {
+	return h.visitSalt.get()
 }
 
 // normalizeReferralLandingPath keeps the path of the page a share link opened

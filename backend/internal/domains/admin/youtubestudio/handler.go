@@ -43,6 +43,8 @@ type Handler struct {
 	studioAIGuard        resumeopenai.SpendGuard
 	studioAIMeter        resumeopenai.UsageMeter
 	studioAIDaily        studioAIDailyCeiling
+	aiConfigOnce         sync.Once
+	aiConfig             *youtubeStudioRuntimeAIConfig
 	memberYouTubeStore   memberYouTubeStorage
 	memberCreativeStore  memberCreativeDocumentStore
 }

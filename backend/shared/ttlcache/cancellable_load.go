@@ -16,15 +16,32 @@ const (
 	loadTimeout     = 30 * time.Second
 )
 
-// ErrLoadConflict is returned when concurrent invalidations prevent publishing
-// a loaded cache entry within maxLoadAttempts.
-var ErrLoadConflict = errors.New("ttlcache: concurrent invalidation prevented cache load")
+var (
+	// ErrLoadConflict is returned when concurrent invalidations prevent publishing
+	// a loaded cache entry within maxLoadAttempts.
+	ErrLoadConflict = errors.New("ttlcache: concurrent invalidation prevented cache load")
+	errLoadTimeout  = errors.New("ttlcache: load timed out")
+)
+
+type cancellableLoadResult[V any] struct {
+	val           V
+	ok            bool
+	leaderAborted bool
+}
 
 // CancellableLoads shares one read per key and generation. The owning cache
 // keeps its TTL and eviction policy. Its lookup returns a generation even on
 // a miss, and publish must compare that generation under the write lock.
 type CancellableLoads[V any] struct {
-	group singleflight.Group
+	group       singleflight.Group
+	loadTimeout time.Duration
+}
+
+func (c *CancellableLoads[V]) timeout() time.Duration {
+	if c.loadTimeout > 0 {
+		return c.loadTimeout
+	}
+	return loadTimeout
 }
 
 func (c *CancellableLoads[V]) GetOrLoad(
@@ -46,18 +63,22 @@ func (c *CancellableLoads[V]) GetOrLoad(
 		flight := c.group.DoChan(strconv.FormatUint(generation, 10)+"|"+key, func() (any, error) {
 			current, hit, latest := lookup()
 			if latest != generation {
-				return inFlightResult[V]{}, nil
+				return cancellableLoadResult[V]{}, nil
 			}
 			if hit {
-				return inFlightResult[V]{val: current, ok: true}, nil
+				return cancellableLoadResult[V]{val: current, ok: true}, nil
 			}
-			loadCtx, cancel := context.WithTimeout(ctx, loadTimeout)
+			loadCtx, cancel := context.WithTimeoutCause(ctx, c.timeout(), errLoadTimeout)
 			defer cancel()
 			value, err := fetch(loadCtx)
 			if err != nil {
-				return nil, err
+				// Retry waiters only when the leader's own context aborted the
+				// flight, not when loadTimeout fired or fetch returned its own
+				// internal timeout/cancel error.
+				leaderAborted := ctx.Err() != nil && !errors.Is(context.Cause(loadCtx), errLoadTimeout)
+				return cancellableLoadResult[V]{leaderAborted: leaderAborted}, err
 			}
-			return inFlightResult[V]{val: value, ok: publish(generation, value)}, nil
+			return cancellableLoadResult[V]{val: value, ok: publish(generation, value)}, nil
 		})
 		select {
 		case <-ctx.Done():
@@ -67,15 +88,13 @@ func (c *CancellableLoads[V]) GetOrLoad(
 				return zero, err
 			}
 			if result.Err != nil {
-				// If another caller's context aborted the shared flight while
-				// ours is still live, retry under our own context (bounded by
-				// maxLoadAttempts).
-				if errors.Is(result.Err, context.Canceled) || errors.Is(result.Err, context.DeadlineExceeded) {
+				if loaded, ok := result.Val.(cancellableLoadResult[V]); ok && loaded.leaderAborted &&
+					(errors.Is(result.Err, context.Canceled) || errors.Is(result.Err, context.DeadlineExceeded)) {
 					continue
 				}
 				return zero, result.Err
 			}
-			loaded := result.Val.(inFlightResult[V])
+			loaded := result.Val.(cancellableLoadResult[V])
 			if loaded.ok {
 				return loaded.val, nil
 			}

@@ -25,22 +25,34 @@ type youtubeStudioRuntimeAIConfig struct {
 	byProfile map[string]youtubeStudioProfileAIConfig
 }
 
-var globalYouTubeAIConfig = &youtubeStudioRuntimeAIConfig{
-	provider:  "openai",
-	model:     "gpt-4o",
-	byProfile: make(map[string]youtubeStudioProfileAIConfig),
+func newYouTubeStudioRuntimeAIConfig() *youtubeStudioRuntimeAIConfig {
+	return &youtubeStudioRuntimeAIConfig{
+		provider:  "openai",
+		model:     "gpt-4o",
+		byProfile: make(map[string]youtubeStudioProfileAIConfig),
+	}
 }
 
-func setYouTubeStudioSessionAIConfig(profileID, apiKey string, clear bool, model string) {
+func (h *Handler) runtimeAIConfig() *youtubeStudioRuntimeAIConfig {
+	h.aiConfigOnce.Do(func() {
+		if h.aiConfig == nil {
+			h.aiConfig = newYouTubeStudioRuntimeAIConfig()
+		}
+	})
+	return h.aiConfig
+}
+
+func (h *Handler) setYouTubeStudioSessionAIConfig(profileID, apiKey string, clear bool, model string) {
+	cfg := h.runtimeAIConfig()
 	apiKey = strings.TrimSpace(apiKey)
-	globalYouTubeAIConfig.mu.Lock()
-	defer globalYouTubeAIConfig.mu.Unlock()
-	if globalYouTubeAIConfig.byProfile == nil {
-		globalYouTubeAIConfig.byProfile = make(map[string]youtubeStudioProfileAIConfig)
+	cfg.mu.Lock()
+	defer cfg.mu.Unlock()
+	if cfg.byProfile == nil {
+		cfg.byProfile = make(map[string]youtubeStudioProfileAIConfig)
 	}
 	if profileID != "" {
 		now := time.Now()
-		scoped := globalYouTubeAIConfig.byProfile[profileID]
+		scoped := cfg.byProfile[profileID]
 		if clear {
 			scoped.apiKey = ""
 		} else if apiKey != "" {
@@ -50,44 +62,44 @@ func setYouTubeStudioSessionAIConfig(profileID, apiKey string, clear bool, model
 			scoped.model = model
 		}
 		if scoped.apiKey == "" && scoped.model == "" {
-			delete(globalYouTubeAIConfig.byProfile, profileID)
+			delete(cfg.byProfile, profileID)
 			return
 		}
 		scoped.updatedAt = now
-		if _, exists := globalYouTubeAIConfig.byProfile[profileID]; !exists && len(globalYouTubeAIConfig.byProfile) >= youtubeStudioAIConfigMaxEntries {
-			evictExpiredOrOldestStudioAIConfigLocked(now)
+		if _, exists := cfg.byProfile[profileID]; !exists && len(cfg.byProfile) >= youtubeStudioAIConfigMaxEntries {
+			evictExpiredOrOldestStudioAIConfigLocked(cfg, now)
 		}
-		globalYouTubeAIConfig.byProfile[profileID] = scoped
+		cfg.byProfile[profileID] = scoped
 		return
 	}
 	if clear {
-		globalYouTubeAIConfig.apiKey = ""
+		cfg.apiKey = ""
 	} else if apiKey != "" {
-		globalYouTubeAIConfig.apiKey = apiKey
+		cfg.apiKey = apiKey
 	}
 	if model != "" {
-		globalYouTubeAIConfig.model = model
+		cfg.model = model
 	}
 }
 
-func evictExpiredOrOldestStudioAIConfigLocked(now time.Time) {
-	for k, v := range globalYouTubeAIConfig.byProfile {
+func evictExpiredOrOldestStudioAIConfigLocked(cfg *youtubeStudioRuntimeAIConfig, now time.Time) {
+	for k, v := range cfg.byProfile {
 		if !v.updatedAt.IsZero() && now.Sub(v.updatedAt) > youtubeStudioAIConfigTTL {
-			delete(globalYouTubeAIConfig.byProfile, k)
+			delete(cfg.byProfile, k)
 		}
 	}
-	if len(globalYouTubeAIConfig.byProfile) < youtubeStudioAIConfigMaxEntries {
+	if len(cfg.byProfile) < youtubeStudioAIConfigMaxEntries {
 		return
 	}
 	var oldestKey string
 	var oldestAt time.Time
 	first := true
-	for k, v := range globalYouTubeAIConfig.byProfile {
+	for k, v := range cfg.byProfile {
 		if first || v.updatedAt.Before(oldestAt) {
 			oldestKey, oldestAt, first = k, v.updatedAt, false
 		}
 	}
 	if !first {
-		delete(globalYouTubeAIConfig.byProfile, oldestKey)
+		delete(cfg.byProfile, oldestKey)
 	}
 }

@@ -3,8 +3,6 @@ package entitlement
 import (
 	"context"
 	"time"
-
-	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 // Registry delegation methods allow consuming domains to depend on narrow
@@ -161,6 +159,3 @@ func (e *Engine) MeteredSpend(ctx context.Context, ownerID, key string, limit in
 func (e *Engine) MeteredSpendWithReceipt(ctx context.Context, ownerID, key string, limit int, reason, ref string, now time.Time) (SpendReceipt, error) {
 	return e.MeteredAllowance(ctx, key, now).SpendWithReceipt(ctx, ownerID, limit, reason, ref)
 }
-
-// Keep unused import check satisfied when referencing entitlementkit in future extensions.
-var _ = entitlementkit.Unlimited

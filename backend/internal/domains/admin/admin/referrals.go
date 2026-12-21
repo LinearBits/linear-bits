@@ -586,7 +586,7 @@ func (h *Handler) handleReferralVisit(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	visitor := referralVisitorHash(referralVisitSalt(), clientip.From(r), r.UserAgent(), time.Now())
+	visitor := referralVisitorHash(h.referralVisitSalt(), clientip.From(r), r.UserAgent(), time.Now())
 	if _, err := h.db.Pool().Exec(r.Context(), `
 insert into public.referral_visits (code, visitor_hash, landing_path)
 select $1, $2, $3
