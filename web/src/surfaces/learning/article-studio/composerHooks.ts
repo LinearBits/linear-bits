@@ -1,4 +1,11 @@
-import { type MouseEvent, type RefObject, useCallback, useEffect, useState } from 'react';
+import {
+  type MouseEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { allStudioArticlesWithCompanions } from './catalog';
 import {
@@ -34,7 +41,7 @@ export function useComposerLeaveGuard(
     () => !pendingPrivateSave && (!dirty || window.confirm('Discard your unsaved article edits?')),
     [dirty, pendingPrivateSave],
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     onLeaveGuardChange?.(confirmLeave);
     return () => onLeaveGuardChange?.(null);
   }, [confirmLeave, onLeaveGuardChange]);

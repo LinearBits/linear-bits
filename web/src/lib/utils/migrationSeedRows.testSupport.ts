@@ -9,7 +9,8 @@ const INSERT_ROW = /^INSERT INTO (\S+) \(([^)]*)\) VALUES \((.*)\) ON CONFLICT D
 const DELETE_WHERE =
   /^DELETE FROM (\S+)\s+WHERE\s+("?[a-z_][a-z0-9_]*"?)\s*=\s*'((?:[^']|'')*)';$/i;
 const UPDATE_WHERE =
-  /^UPDATE (\S+)\s+SET\s+([\s\S]+?)\s+WHERE\s+("?[a-z_][a-z0-9_]*"?)\s*=\s*'((?:[^']|'')*)';$/i;
+  /^UPDATE (\S+)\s+SET\s+([\s\S]+?)\s+WHERE\s+((?:"?[a-z_][a-z0-9_]*"?)\s*=\s*'(?:[^']|'')*'(?:\s+AND\s+(?:"?[a-z_][a-z0-9_]*"?)\s*=\s*'(?:[^']|'')*')*);$/i;
+const STRING_EQUALITY = /("?[a-z_][a-z0-9_]*"?)\s*=\s*'((?:[^']|'')*)'/gi;
 const BARE_VALUE = /^(?:NULL|true|false|-?\d+(?:\.\d+)?)(?=, |$)/;
 
 let migrations: { name: string; lines: string[] }[] | undefined;
@@ -95,13 +96,13 @@ export function migrationSeedRows(table: string): Readonly<Record<string, SeedVa
         }
         const upd = UPDATE_WHERE.exec(parts.join(' '));
         if (upd?.[1] === table) {
-          const column = upd[3]!.replaceAll('"', '');
-          const value = upd[4]!.replaceAll("''", "'");
-          const setMatches = [
-            ...upd[2]!.matchAll(/("?[a-z_][a-z0-9_]*"?)\s*=\s*'((?:[^']|'')*)'/gi),
-          ];
+          const conditions = [...upd[3]!.matchAll(STRING_EQUALITY)].map((match) => ({
+            column: match[1]!.replaceAll('"', ''),
+            value: match[2]!.replaceAll("''", "'"),
+          }));
+          const setMatches = [...upd[2]!.matchAll(STRING_EQUALITY)];
           for (const row of rows) {
-            if (row[column] !== value) continue;
+            if (!conditions.every(({ column, value }) => row[column] === value)) continue;
             for (const m of setMatches) {
               row[m[1]!.replaceAll('"', '')] = m[2]!.replaceAll("''", "'");
             }
