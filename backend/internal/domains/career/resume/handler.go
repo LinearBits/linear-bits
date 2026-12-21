@@ -20,6 +20,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	openai "github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/resumekit"
+	"github.com/LinearBits/linear-bits/shared/resumeread"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -43,6 +44,7 @@ type Handler struct {
 	auth     Authenticator
 	python   *PythonParserClient
 	aiClient *openai.Client
+	reader   resumeread.Reader
 	qs       *resumekit.QuestionService
 
 	// The public health route answers from one parser probe per
@@ -80,7 +82,7 @@ func NewHandler(authH Authenticator, pyClient *PythonParserClient, aiClient *ope
 //	GET  /api/resume/health       public                   Parser probe, cached healthProbeTTL
 //	GET  /api/resume/parsers      admin tier               Read-only parser descriptor catalog
 //	GET  /api/resume/formats      admin tier               Read-only supported file format list
-//	POST /api/resume/parse        admin tier               10 MiB multipart / 400k text cap, Python ML -> Go fallback
+//	POST /api/resume/parse        admin tier               10 MiB multipart / 400k text cap, read by the AI provider only
 //	POST /api/resume/questions    admin tier               1 MiB JSON cap, AI coach -> deterministic rubric fallback
 //	POST /api/resume/evaluate     admin tier               512 KiB JSON cap, STAR rubric evaluation
 func (h *Handler) Register(mux httproute.Router) {
@@ -205,7 +207,6 @@ func (h *Handler) handleParse(w http.ResponseWriter, r *http.Request) {
 	var text string
 	var filename string
 	var fileBytes []byte
-	var parserID string
 
 	if strings.HasPrefix(contentType, "multipart/form-data") {
 		// ParseMultipartForm spools what does not fit in memory to disk.
@@ -239,7 +240,6 @@ func (h *Handler) handleParse(w http.ResponseWriter, r *http.Request) {
 			writeResumeError(w, http.StatusRequestEntityTooLarge, "file exceeds maximum allowed size")
 			return
 		}
-		parserID = strings.TrimSpace(r.FormValue("parserId"))
 	} else {
 		var req resumekit.ParseResumeRequest
 		if err := json.NewDecoder(io.LimitReader(r.Body, 2*1024*1024)).Decode(&req); err != nil {
@@ -247,14 +247,12 @@ func (h *Handler) handleParse(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		text = strings.TrimSpace(req.Text)
-		parserID = strings.TrimSpace(req.ParserID)
 		if text == "" {
 			writeResumeError(w, http.StatusBadRequest, "text cannot be empty")
 			return
 		}
 	}
 
-	// 1. Text extraction
 	if len(fileBytes) > 0 {
 		lowerName := strings.ToLower(filename)
 		if strings.HasSuffix(lowerName, ".txt") || strings.HasSuffix(lowerName, ".md") || strings.HasSuffix(lowerName, ".markdown") {
@@ -289,39 +287,21 @@ func (h *Handler) handleParse(w http.ResponseWriter, r *http.Request) {
 		text = text[:cut]
 	}
 
-	// 2. Parsing into structured mapping: use LLM when configured, otherwise
-	// deterministic local heuristics (never Python NLP parsers).
-	var mapping *resumekit.ResumeMapping
-	var diagnostics map[string]any
-	engineUsed := "local-heuristic"
-	_ = parserID
-
-	if h.aiClient != nil && h.aiClient.Enabled() {
-		if aiRaw, err := h.aiClient.ParseResume(ctx, text); err == nil {
-			if aiMap := resumeMappingFromAIJSON(aiRaw); aiMap != nil {
-				mapping = aiMap
-				engineUsed = "ai"
-				diagnostics = map[string]any{"engine": "ai"}
-			}
-		} else {
-			slog.Warn("resume: AI parse failed, falling back to local heuristic parser", "error", err)
-		}
+	reading, err := h.reader.Read(ctx, h.aiClient, resumeread.Request{Owner: "career", Text: text})
+	if err != nil {
+		writeReadingError(w, err)
+		return
 	}
-	if mapping == nil {
-		mapping, diagnostics = resumekit.ParseLocalHeuristics(text)
-	}
-
-	// 3. Compute 6-Dimension + Supporting ATS Score
-	ats := resumekit.CalculateAtsScore(mapping)
-	duration := float64(time.Since(start).Milliseconds())
-
+	resume := studioResume(reading.Resume)
 	httputil.WriteJSON(w, http.StatusOK, resumekit.ParseResumeResponse{
-		Resume:      *mapping,
+		Resume:      resume,
+		Mapping:     reading.Resume,
+		Unplaced:    reading.Unplaced,
 		RawText:     text,
-		AtsScore:    ats,
-		EngineUsed:  engineUsed,
-		DurationMs:  duration,
-		Diagnostics: diagnostics,
+		AtsScore:    resumekit.CalculateAtsScore(&resume),
+		EngineUsed:  "ai",
+		DurationMs:  float64(time.Since(start).Milliseconds()),
+		Diagnostics: map[string]any{"engine": "ai", "cached": reading.Cached},
 	})
 }
 
@@ -398,122 +378,4 @@ func writeResumeError(w http.ResponseWriter, status int, message string) {
 			"status":  status,
 		},
 	})
-}
-
-func resumeMappingFromAIJSON(raw json.RawMessage) *resumekit.ResumeMapping {
-	var parsed struct {
-		Contact struct {
-			Name     string   `json:"name"`
-			Headline string   `json:"headline"`
-			Email    string   `json:"email"`
-			Phone    string   `json:"phone"`
-			Location string   `json:"location"`
-			Links    []string `json:"links"`
-		} `json:"contact"`
-		Summary string `json:"summary"`
-		Skills  []struct {
-			Name     string `json:"name"`
-			Category string `json:"category"`
-		} `json:"skills"`
-		Experience []struct {
-			Company  string `json:"company"`
-			Role     string `json:"role"`
-			Location string `json:"location"`
-			Start    string `json:"start"`
-			End      string `json:"end"`
-			Bullets  []struct {
-				Text string   `json:"text"`
-				Tags []string `json:"tags"`
-			} `json:"bullets"`
-		} `json:"experience"`
-		Projects []struct {
-			Name    string   `json:"name"`
-			Link    string   `json:"link"`
-			Tags    []string `json:"tags"`
-			Bullets []struct {
-				Text string   `json:"text"`
-				Tags []string `json:"tags"`
-			} `json:"bullets"`
-		} `json:"projects"`
-		Education []struct {
-			School   string `json:"school"`
-			Degree   string `json:"degree"`
-			Location string `json:"location"`
-			Start    string `json:"start"`
-			End      string `json:"end"`
-			Details  string `json:"details"`
-		} `json:"education"`
-		Certifications []struct {
-			Name string `json:"name"`
-		} `json:"certifications"`
-		Awards       []string `json:"awards"`
-		Publications []string `json:"publications"`
-		Languages    []string `json:"languages"`
-	}
-	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return nil
-	}
-	out := &resumekit.ResumeMapping{
-		Contact: resumekit.ContactInfo{
-			Name:     strings.TrimSpace(parsed.Contact.Name),
-			Email:    strings.TrimSpace(parsed.Contact.Email),
-			Phone:    strings.TrimSpace(parsed.Contact.Phone),
-			Location: strings.TrimSpace(parsed.Contact.Location),
-			Links:    parsed.Contact.Links,
-		},
-		Headline:     strings.TrimSpace(parsed.Contact.Headline),
-		Summary:      strings.TrimSpace(parsed.Summary),
-		Awards:       parsed.Awards,
-		Publications: parsed.Publications,
-		Languages:    parsed.Languages,
-	}
-	for _, s := range parsed.Skills {
-		if name := strings.TrimSpace(s.Name); name != "" {
-			out.Skills = append(out.Skills, name)
-		}
-	}
-	for _, e := range parsed.Experience {
-		entry := resumekit.ExperienceEntry{
-			Company:  strings.TrimSpace(e.Company),
-			Role:     strings.TrimSpace(e.Role),
-			Location: strings.TrimSpace(e.Location),
-			Start:    strings.TrimSpace(e.Start),
-			End:      strings.TrimSpace(e.End),
-		}
-		for _, b := range e.Bullets {
-			if txt := strings.TrimSpace(b.Text); txt != "" {
-				entry.Bullets = append(entry.Bullets, resumekit.ExperienceBullet{Text: txt, Tags: b.Tags})
-			}
-		}
-		out.Experience = append(out.Experience, entry)
-	}
-	for _, p := range parsed.Projects {
-		proj := resumekit.ProjectEntry{
-			Name:         strings.TrimSpace(p.Name),
-			Link:         strings.TrimSpace(p.Link),
-			Technologies: p.Tags,
-		}
-		for _, b := range p.Bullets {
-			if txt := strings.TrimSpace(b.Text); txt != "" {
-				proj.Bullets = append(proj.Bullets, resumekit.ExperienceBullet{Text: txt, Tags: b.Tags})
-			}
-		}
-		out.Projects = append(out.Projects, proj)
-	}
-	for _, ed := range parsed.Education {
-		out.Education = append(out.Education, resumekit.EducationEntry{
-			School:   strings.TrimSpace(ed.School),
-			Degree:   strings.TrimSpace(ed.Degree),
-			Location: strings.TrimSpace(ed.Location),
-			Start:    strings.TrimSpace(ed.Start),
-			End:      strings.TrimSpace(ed.End),
-			Details:  strings.TrimSpace(ed.Details),
-		})
-	}
-	for _, c := range parsed.Certifications {
-		if name := strings.TrimSpace(c.Name); name != "" {
-			out.Certifications = append(out.Certifications, name)
-		}
-	}
-	return out
 }
