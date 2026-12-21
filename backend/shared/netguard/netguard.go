@@ -27,13 +27,22 @@ var (
 		netip.MustParsePrefix("0.0.0.0/8"),
 		netip.MustParsePrefix("100.64.0.0/10"),
 		netip.MustParsePrefix("192.0.0.0/24"),
+		netip.MustParsePrefix("192.88.99.0/24"), // deprecated 6to4 relay anycast
 		netip.MustParsePrefix("198.18.0.0/15"),
 		netip.MustParsePrefix("224.0.0.0/4"),
 		netip.MustParsePrefix("240.0.0.0/4"),
+		netip.MustParsePrefix("::/96"), // deprecated IPv4-compatible IPv6
+		netip.MustParsePrefix("100::/64"), // discard-only
 		netip.MustParsePrefix("64:ff9b::/96"),
 		netip.MustParsePrefix("64:ff9b:1::/48"),
-		netip.MustParsePrefix("2002::/16"),
 		netip.MustParsePrefix("2001::/32"),
+		netip.MustParsePrefix("2001:2::/48"),  // IPv6 benchmarking
+		netip.MustParsePrefix("2001:10::/28"), // ORCHID
+		netip.MustParsePrefix("2001:20::/28"), // ORCHIDv2
+		netip.MustParsePrefix("2002::/16"),
+		netip.MustParsePrefix("3fff::/20"), // RFC 9637 documentation
+		netip.MustParsePrefix("5f00::/16"), // SRv6
+		netip.MustParsePrefix("fec0::/10"), // deprecated site-local
 		netip.MustParsePrefix("ff00::/8"),
 	}
 

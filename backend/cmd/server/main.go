@@ -97,9 +97,11 @@ func run() error {
 	// to background workers (e.g. the content embedding worker).
 	rootCtx, stopRoot := shutdownSignalContext()
 	// Starts counting when it is first asked for, at the signal.
+	// Shutdown runs after stopRoot() returns; the context expires once after the
+	// budget so we intentionally retain cancel only until process exit.
 	stopCtx := sync.OnceValue(func() context.Context {
 		ctx, cancel := context.WithTimeout(context.Background(), shutdownBudget-sentryFlushTimeout)
-		context.AfterFunc(ctx, cancel)
+		_ = cancel
 		return ctx
 	})
 	var relayStop sync.WaitGroup

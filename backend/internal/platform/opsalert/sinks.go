@@ -32,16 +32,31 @@ type WebhookSink struct {
 	client *http.Client
 }
 
-// NewWebhookSink builds a sink for url. A nil client gets a 10s timeout.
-func NewWebhookSink(url string, client *http.Client) *WebhookSink {
+// NewWebhookSink builds a sink for url. A nil client gets a 10s timeout and
+// refuses redirects so secret webhook paths cannot be redirected elsewhere.
+func NewWebhookSink(rawURL string, client *http.Client) *WebhookSink {
 	if client == nil {
-		client = &http.Client{Timeout: 10 * time.Second}
+		client = &http.Client{
+			Timeout: 10 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
 	}
-	return &WebhookSink{url: strings.TrimSpace(url), client: client}
+	return &WebhookSink{url: strings.TrimSpace(rawURL), client: client}
 }
 
 // Send implements Sink.
 func (s *WebhookSink) Send(ctx context.Context, event Event) error {
+	parsed, err := url.Parse(s.url)
+	if err != nil || parsed.Host == "" {
+		return errors.New("opsalert: webhook URL must use https")
+	}
+	host := parsed.Hostname()
+	isLoopback := host == "127.0.0.1" || host == "::1" || host == "localhost"
+	if parsed.Scheme != "https" && !(parsed.Scheme == "http" && isLoopback) {
+		return errors.New("opsalert: webhook URL must use https")
+	}
 	body, err := json.Marshal(map[string]string{"text": FormatText(event)})
 	if err != nil {
 		return err

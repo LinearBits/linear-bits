@@ -78,11 +78,13 @@ func (c *Client) reserveAttempt(ctx context.Context, body []byte) (func(context.
 }
 
 type billedTokenCounts struct {
-	Prompt     *int `json:"prompt_tokens"`
-	Completion *int `json:"completion_tokens"`
-	Input      *int `json:"input_tokens"`
-	Output     *int `json:"output_tokens"`
-	Total      *int `json:"total_tokens"`
+	Prompt             *int `json:"prompt_tokens"`
+	Completion         *int `json:"completion_tokens"`
+	Input              *int `json:"input_tokens"`
+	Output             *int `json:"output_tokens"`
+	CacheReadInput     *int `json:"cache_read_input_tokens"`
+	CacheCreationInput *int `json:"cache_creation_input_tokens"`
+	Total              *int `json:"total_tokens"`
 }
 
 func (u *billedTokenCounts) split(embedding bool) (int, int, bool) {
@@ -96,8 +98,27 @@ func (u *billedTokenCounts) split(embedding bool) (int, int, bool) {
 	if output == nil {
 		output = u.Output
 	}
-	if (input != nil && *input < 0) || (output != nil && *output < 0) || (u.Total != nil && *u.Total < 0) {
+	if (input != nil && *input < 0) ||
+		(output != nil && *output < 0) ||
+		(u.CacheReadInput != nil && *u.CacheReadInput < 0) ||
+		(u.CacheCreationInput != nil && *u.CacheCreationInput < 0) ||
+		(u.Total != nil && *u.Total < 0) {
 		return 0, 0, false
+	}
+	if !embedding && (u.CacheReadInput != nil || u.CacheCreationInput != nil) {
+		// Include Anthropic prompt-cache tokens in billed input so reservations
+		// never under-count cache writes (1.25x input rate, rounded up) or reads.
+		base := 0
+		if input != nil {
+			base = *input
+		}
+		if u.CacheReadInput != nil {
+			base += *u.CacheReadInput
+		}
+		if u.CacheCreationInput != nil {
+			base += (*u.CacheCreationInput*5 + 3) / 4
+		}
+		input = &base
 	}
 	if embedding {
 		if input == nil {

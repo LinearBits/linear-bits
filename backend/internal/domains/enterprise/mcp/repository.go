@@ -187,12 +187,13 @@ func (r *Repository) RotateRefreshToken(ctx context.Context, refreshHash, client
 
 	var id, profileID, scope string
 	var revoked, refreshExpires *time.Time
+	var familyID string
 	err = tx.QueryRow(ctx, `
-		SELECT id::text, profile_id::text, scope, revoked_at, refresh_expires_at
+		SELECT id::text, profile_id::text, scope, revoked_at, refresh_expires_at, family_id::text
 		FROM public.mcp_oauth_tokens
 		WHERE refresh_hash = $1 AND client_id = $2
 		FOR UPDATE`, refreshHash, clientID).
-		Scan(&id, &profileID, &scope, &revoked, &refreshExpires)
+		Scan(&id, &profileID, &scope, &revoked, &refreshExpires, &familyID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", false, false, nil
 	}
@@ -201,23 +202,13 @@ func (r *Repository) RotateRefreshToken(ctx context.Context, refreshHash, client
 	}
 	now := time.Now()
 	if revoked != nil {
-		var hasUnusedSibling bool
-		if activeErr := tx.QueryRow(ctx, `
-			SELECT EXISTS(
-				SELECT 1 FROM public.mcp_oauth_tokens
-				WHERE profile_id = $1::uuid AND client_id = $2
-				  AND revoked_at IS NULL AND last_used_at IS NULL
-				  AND (refresh_expires_at IS NULL OR refresh_expires_at > now())
-			)`, profileID, clientID).Scan(&hasUnusedSibling); activeErr != nil {
-			return "", "", false, false, activeErr
-		}
-		if shouldGraceConcurrentRefresh(revoked, refreshExpires, hasUnusedSibling, now) {
-			return "", "", false, false, tx.Commit(ctx)
-		}
+		// Scope reuse revocation strictly to this token family (RFC 9700) so
+		// independent devices/grants using the same client_id are unaffected,
+		// and a second login can never suppress theft detection.
 		if _, err := tx.Exec(ctx, `
 			UPDATE public.mcp_oauth_tokens SET revoked_at = now()
-			WHERE profile_id = $1::uuid AND client_id = $2 AND revoked_at IS NULL`,
-			profileID, clientID); err != nil {
+			WHERE family_id = $1::uuid AND revoked_at IS NULL`,
+			familyID); err != nil {
 			return "", "", false, false, err
 		}
 		return "", "", false, true, tx.Commit(ctx)
@@ -230,9 +221,9 @@ func (r *Repository) RotateRefreshToken(ctx context.Context, refreshHash, client
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO public.mcp_oauth_tokens
-			(client_id, profile_id, access_hash, refresh_hash, scope, access_expires_at, refresh_expires_at)
-		VALUES ($1, $2::uuid, $3, $4, $5, $6, $7)`,
-		clientID, profileID, accessHash, newRefreshHash, scope, accessExp, refreshExp); err != nil {
+			(client_id, profile_id, access_hash, refresh_hash, scope, access_expires_at, refresh_expires_at, family_id)
+		VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8::uuid)`,
+		clientID, profileID, accessHash, newRefreshHash, scope, accessExp, refreshExp, familyID); err != nil {
 		return "", "", false, false, err
 	}
 	return profileID, scope, true, false, tx.Commit(ctx)
@@ -375,16 +366,16 @@ func (r *Repository) RevokeByRefresh(ctx context.Context, refreshHash, clientID 
 	if clientID != "" {
 		_, err := r.db.Pool().Exec(ctx, `
 			UPDATE public.mcp_oauth_tokens SET revoked_at = now()
-			WHERE (profile_id, client_id) IN (
-				SELECT profile_id, client_id FROM public.mcp_oauth_tokens
+			WHERE family_id IN (
+				SELECT family_id FROM public.mcp_oauth_tokens
 				WHERE refresh_hash = $1 AND client_id = $2
 			) AND revoked_at IS NULL`, refreshHash, clientID)
 		return err
 	}
 	_, err := r.db.Pool().Exec(ctx, `
 		UPDATE public.mcp_oauth_tokens SET revoked_at = now()
-		WHERE (profile_id, client_id) IN (
-			SELECT profile_id, client_id FROM public.mcp_oauth_tokens
+		WHERE family_id IN (
+			SELECT family_id FROM public.mcp_oauth_tokens
 			WHERE refresh_hash = $1
 		) AND revoked_at IS NULL`, refreshHash)
 	return err

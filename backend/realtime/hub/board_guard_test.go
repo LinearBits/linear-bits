@@ -334,7 +334,7 @@ func TestReadPumpSplitsPresenceFromEditsAndReportsADroppedEdit(t *testing.T) {
 func TestReadPumpRefusesAnOversizedRelayForItsSender(t *testing.T) {
 	conn, _ := upgradeTestConn(t)
 	c := newClient(conn, "Sender")
-	if c.admitRelay(json.RawMessage(`"` + strings.Repeat("x", maxRelayBytes) + `"`)) {
+	if _, ok := c.admitRelayTags(json.RawMessage(`"` + strings.Repeat("x", maxRelayBytes) + `"`)); ok {
 		t.Fatal("an oversized relay payload was admitted")
 	}
 	msg := <-c.out
@@ -342,4 +342,19 @@ func TestReadPumpRefusesAnOversizedRelayForItsSender(t *testing.T) {
 		t.Fatalf("sender was told %s", msg)
 	}
 	c.close()
+}
+
+func TestEjectByPIDBansGuestPrefixWhenNotYetJoined(t *testing.T) {
+	h := New()
+	host := &rec{id: "h1", name: "Host"}
+	if _, ok := h.Join("ROOM1", host, "host-id"); !ok {
+		t.Fatal("host failed to join")
+	}
+	if h.EjectByPID("ROOM1", "guest-tok") {
+		t.Fatal("expected false for absent pid")
+	}
+	guest := &rec{id: "g1", name: "Guest"}
+	if _, ok := h.Join("ROOM1", guest, GuestPID("guest-tok")); ok {
+		t.Fatal("guest joined using GuestPID after EjectByPID on bare token")
+	}
 }

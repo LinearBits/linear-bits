@@ -227,7 +227,10 @@ func EnqueueResolvedBatch(ctx context.Context, db DBTX, entries []ResolvedEntry)
 		  to_address, subject, body_text, list_unsubscribe_url,
 		  cadence, scheduled_for
 		)
-		join public.profiles p on p.id = u.profile_id::uuid and p.account_status = 'active'
+		join public.profiles p on p.id = u.profile_id::uuid
+		  and p.account_status = 'active'
+		  and not p.is_anonymous
+		  and nullif(btrim(p.email), '') is not null
 		on conflict do nothing`,
 		profileIDs, workspaces, events, dedupeKeys,
 		toAddresses, subjects, bodies, unsubURLs,
@@ -280,12 +283,15 @@ func listEmailPreferences(ctx context.Context, db DBTX, params Params) ([]Prefer
 
 func selectEmailPreference(workspace Workspace, event string, preferences []Preference) Preference {
 	selected := defaultEmailPreference(workspace, event)
+	sawWildcard := false
 	for _, preference := range preferences {
 		if preference.Event == event {
 			return preference
 		}
-		if preference.Event == "*" {
+		// preferences arrive ordered updated_at desc, so keep only the newest '*'.
+		if preference.Event == "*" && !sawWildcard {
 			selected = preference
+			sawWildcard = true
 		}
 	}
 	return selected

@@ -18,7 +18,7 @@ func openJobsPrivateWorkspace(cfg config.JobsPrivateWorkspace) jobcontract.Priva
 		"force_path_style": "false",
 	})
 	if err != nil {
-		slog.Warn("Jobs private workspace disabled: cannot initialize dedicated storage")
+		slog.Warn("Jobs private workspace disabled: cannot initialize dedicated storage", "error", err)
 		return jobcontract.PrivateWorkspace{}
 	}
 	return jobcontract.PrivateWorkspace{Store: store, Email: cfg.Email, Key: cfg.Key}

@@ -145,7 +145,7 @@ func (h *Handler) SyncEmployeeCertification(ctx context.Context, cert erp.Employ
 
 // ListEmployeeCertificationsForProfile lists HR certifications synced for a member.
 func (h *Handler) ListEmployeeCertificationsForProfile(ctx context.Context, profileID string) ([]erp.EmployeeCertificationRecord, error) {
-	if !h.Available(ctx) {
+	if !h.Available(ctx) || (h.sessions != nil && h.sessions.IsImpersonating(ctx)) {
 		return []erp.EmployeeCertificationRecord{}, nil
 	}
 	return h.runtime.ListEmployeeCertificationsForProfile(ctx, profileID)

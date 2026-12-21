@@ -77,12 +77,15 @@ func HandlerWithMiddleware(h *hub.Hub, api *app.Service, cfg config.Config, oute
 		api.SetUserFileStorage(mediaStore)
 		api.Register(apiMux)
 		policy = newRoutePolicy(api.Routes(), api.RouteBudgets()...)
+		// Share one budgeted admission pool across Pad and embedded ERP routes so
+		// combined inflight concurrency never multiplies past APIMaxInflight.
+		admit := policy.newAdmissionLimiter(cfg.APIMaxInflight, ipResolver)
 
 		sessioned := api.SessionMiddleware(apiMux)
 		apiHandler := policy.aiRouteTimeout(sessioned)
 		apiHandler = captureAPIRoute(apiMux, apiHandler)
 		apiHandler = policy.maxBytes(apiHandler)
-		apiHandler = policy.admissionLimit(apiHandler, cfg.APIMaxInflight)
+		apiHandler = admit(apiHandler)
 		apiHandler = corsAPIWithConfig(allowed, apiHandler, cfg.APIRateLimit, cfg.TokenRateLimit, isProd, ipResolver)
 		apiHandler = gzipJSON(apiHandler)
 
@@ -95,7 +98,7 @@ func HandlerWithMiddleware(h *hub.Hub, api *app.Service, cfg config.Config, oute
 		erpMux := http.NewServeMux()
 		api.MountERPHTTP(erpMux)
 		erpSessioned := api.SessionContextMiddleware(erpMux)
-		erpLimited := policy.admissionLimit(erpSessioned, cfg.APIMaxInflight)
+		erpLimited := admit(erpSessioned)
 		erpHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if observability.IsWebSocketUpgrade(r) {
 				erpSessioned.ServeHTTP(w, r)

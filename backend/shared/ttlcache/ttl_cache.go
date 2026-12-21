@@ -14,16 +14,12 @@ import (
 const (
 	defaultMaxEntries              = 4096
 	defaultSingleflightLoadTimeout = 30 * time.Second
-	minSingleflightLoadTimeout     = 5 * time.Second
 )
 
 func singleflightLoadTimeout(ctx context.Context) time.Duration {
 	if deadline, ok := ctx.Deadline(); ok {
 		rem := time.Until(deadline)
-		if rem < minSingleflightLoadTimeout {
-			return minSingleflightLoadTimeout
-		}
-		if rem < defaultSingleflightLoadTimeout {
+		if rem > 0 && rem < defaultSingleflightLoadTimeout {
 			return rem
 		}
 	}

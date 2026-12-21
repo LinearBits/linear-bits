@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -53,6 +54,7 @@ func openCollabAndCareer(
 	techskillsHandler *techskills.Handler,
 	billingHandler *billing.Handler,
 	profileHandler *profile.Handler,
+	callbacks *callbackGroup,
 ) (*collabCareerBundle, error) {
 	interviewRepo := interview.NewRepository(db, interview.WithYjsHooks(
 		collab.DeleteDocumentByNameTx,
@@ -65,7 +67,7 @@ func openCollabAndCareer(
 		if interviewHandler == nil {
 			return
 		}
-		safe.GoFunc("calendly.interview_revoke", func() {
+		callbacks.Go("calendly.interview_revoke", func() {
 			revokeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			defer cancel()
 			interviewHandler.RevokeAndEjectSession(revokeCtx, sessionID, roomCode, true)
@@ -184,10 +186,51 @@ func (s *Service) BindRoomHub(ejector interview.RoomEjector) {
 	s.interview.SetRoomEjector(ejector)
 }
 
+// callbackGroup gates async hook goroutines so Shutdown stops accepting new
+// work before waiting for in-flight callbacks to drain (preventing WaitGroup
+// reuse panics and writes racing db.Close).
+type callbackGroup struct {
+	mu     sync.RWMutex
+	closed bool
+	wg     sync.WaitGroup
+}
+
+func (g *callbackGroup) Go(name string, fn func()) {
+	if g == nil {
+		safe.GoFunc(name, fn)
+		return
+	}
+	g.mu.RLock()
+	if g.closed {
+		g.mu.RUnlock()
+		return
+	}
+	g.wg.Add(1)
+	g.mu.RUnlock()
+	safe.GoFunc(name, func() {
+		defer g.wg.Done()
+		fn()
+	})
+}
+
+func (g *callbackGroup) CloseAndWait() {
+	if g == nil {
+		return
+	}
+	g.mu.Lock()
+	g.closed = true
+	g.mu.Unlock()
+	g.wg.Wait()
+}
+
 func (s *Service) roomKicked(code, pid string) {
 	if s.interview != nil {
-		safe.GoWG(s.backgroundCtx, &s.workers, "app.room_kicked", func(context.Context) {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		s.callbacks.Go("app.room_kicked", func() {
+			base := s.backgroundCtx
+			if base == nil {
+				base = context.Background()
+			}
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(base), 5*time.Second)
 			defer cancel()
 			if handled, err := s.interview.KickParticipantByRoomCode(ctx, code, pid); err != nil {
 				slog.Warn("app: persisting interview hub kick failed", "error", err)

@@ -91,6 +91,8 @@ func (g *replyGuard) sweepLocked(now time.Time) {
 	}
 }
 
+const maxReplyGuardEntries = 16384
+
 // take spends one of the reporter's replies. When none is left it reports
 // how long until the oldest one in the window expires.
 func (g *replyGuard) take(reporterID string) (bool, time.Duration) {
@@ -101,7 +103,10 @@ func (g *replyGuard) take(reporterID string) (bool, time.Duration) {
 	if g.sent == nil {
 		g.sent = map[string][]time.Time{}
 	}
-	times := g.sent[reporterID]
+	times, exists := g.sent[reporterID]
+	if !exists && len(g.sent) >= maxReplyGuardEntries {
+		return false, reporterReplyWindow
+	}
 	for len(times) > 0 && now.Sub(times[0]) >= reporterReplyWindow {
 		times = times[1:]
 	}
@@ -134,6 +139,9 @@ func (g *replyGuard) notify(ticketID string) bool {
 	}
 	if g.notified == nil {
 		g.notified = map[string]time.Time{}
+	}
+	if len(g.notified) >= maxReplyGuardEntries {
+		return false
 	}
 	g.notified[ticketID] = now
 	return true

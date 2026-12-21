@@ -30,12 +30,30 @@ func (l *PostgresLedger) Append(ctx context.Context, u Usage, costCents float64,
 	if provider == "" {
 		provider = "openai"
 	}
-	_, err := l.pool.Exec(ctx, `
+	tx, err := l.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `
 insert into public.ai_usage_ledger
   (occurred_at, provider, model, kind, prompt_tokens, completion_tokens, cost_cents, source)
 values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		at.UTC(), provider, u.Model, kind, max(u.PromptTokens, 0), max(u.CompletionTokens, 0), costCents, u.Source)
-	return err
+		at.UTC(), provider, u.Model, kind, max(u.PromptTokens, 0), max(u.CompletionTokens, 0), costCents, u.Source); err != nil {
+		return err
+	}
+	if costCents > 0 {
+		month := monthStart(at).UTC().Format(time.DateOnly)
+		if _, err := tx.Exec(ctx, `
+insert into public.ai_spend_months (spend_month, cost_cents, updated_at)
+values ($1::date, $2::numeric, now())
+on conflict (spend_month) do update
+set cost_cents = public.ai_spend_months.cost_cents + excluded.cost_cents,
+    updated_at = now()`, month, costCents); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 // MonthToDateCents implements Ledger.

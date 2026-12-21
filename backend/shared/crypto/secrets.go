@@ -36,7 +36,15 @@ func loadSecretsKey() ([]byte, [][]byte, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return ring.key, ring.prev, nil
+	key := append([]byte(nil), ring.key...)
+	var prev [][]byte
+	if len(ring.prev) > 0 {
+		prev = make([][]byte, len(ring.prev))
+		for i, k := range ring.prev {
+			prev[i] = append([]byte(nil), k...)
+		}
+	}
+	return key, prev, nil
 }
 
 func loadSecretsRing() (cachedSecretsRing, error) {

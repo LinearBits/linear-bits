@@ -56,6 +56,9 @@ func openIdentityAndBilling(
 		databaseURL,
 		mailSvc,
 		auth.WithCompanySeatClaim(func(ctx context.Context, profileID, verifiedEmail string) (bool, error) {
+			if companyPlans == nil {
+				return false, nil
+			}
 			return companyPlans.ClaimSeat(ctx, profileID, verifiedEmail)
 		}),
 	)
