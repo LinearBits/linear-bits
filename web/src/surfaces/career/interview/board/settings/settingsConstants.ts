@@ -1,5 +1,13 @@
 import type { LucideIcon } from 'lucide-react';
-import { Focus, Grid3x3, Magnet, MapIcon, Rows2, Rows3, Tags } from 'lucide-react';
+import {
+  FocusIcon,
+  Grid3x3Icon,
+  MagnetIcon,
+  MapIcon,
+  Rows2Icon,
+  Rows3Icon,
+  TagsIcon,
+} from 'lucide-react';
 import type { ToolkitToolId } from '../../toolkit/toolkitCatalog';
 import {
   DEFAULT_BOARD_APPEARANCE,
@@ -48,9 +56,9 @@ export const BACKGROUNDS: { value: BoardBackground; label: string }[] = [
 ];
 
 export const DENSITIES: { value: BoardDensity; label: string; hint: string; icon: LucideIcon }[] = [
-  { value: 'comfortable', label: 'Comfortable', hint: 'Full cards', icon: Rows2 },
-  { value: 'compact', label: 'Compact', hint: 'Header and a short body', icon: Rows3 },
-  { value: 'mini', label: 'Mini', hint: 'Icon tile and label', icon: Grid3x3 },
+  { value: 'comfortable', label: 'Comfortable', hint: 'Full cards', icon: Rows2Icon },
+  { value: 'compact', label: 'Compact', hint: 'Header and a short body', icon: Rows3Icon },
+  { value: 'mini', label: 'Mini', hint: 'Icon tile and label', icon: Grid3x3Icon },
 ];
 
 export type CanvasToggleKey = keyof Pick<
@@ -64,14 +72,24 @@ export const CANVAS_TOGGLES: {
   hint: string;
   icon: LucideIcon;
 }[] = [
-  { key: 'snap', label: 'Snap to grid', hint: 'Moves and resizes land on the grid', icon: Magnet },
+  {
+    key: 'snap',
+    label: 'Snap to grid',
+    hint: 'Moves and resizes land on the grid',
+    icon: MagnetIcon,
+  },
   { key: 'minimap', label: 'Minimap', hint: 'Overview in the corner', icon: MapIcon },
-  { key: 'edgeLabels', label: 'Link labels', hint: 'Names and weight badges on links', icon: Tags },
+  {
+    key: 'edgeLabels',
+    label: 'Link labels',
+    hint: 'Names and weight badges on links',
+    icon: TagsIcon,
+  },
   {
     key: 'focusLinks',
     label: 'Focus links',
     hint: 'Dim cards not linked to the selection',
-    icon: Focus,
+    icon: FocusIcon,
   },
 ];
 

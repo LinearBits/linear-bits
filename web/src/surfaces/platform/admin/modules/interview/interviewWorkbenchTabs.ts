@@ -1,4 +1,11 @@
-import { CalendarClock, Lock, Save, UserRound, Users, Video } from 'lucide-react';
+import {
+  CalendarClockIcon,
+  LockIcon,
+  SaveIcon,
+  UserRoundIcon,
+  UsersIcon,
+  VideoIcon,
+} from 'lucide-react';
 import type { ResourceRow } from '@admin/modules/data/resourceApi';
 import type { AdminTabOption } from '@admin/shell/AdminTabs';
 import type { SessionDetailTab } from './SessionDetailPanel';
@@ -31,7 +38,7 @@ export const PAGE_TABS: readonly AdminTabOption<InterviewPageTab>[] = [
   {
     id: 'sessions',
     label: 'Sessions',
-    icon: Video,
+    icon: VideoIcon,
     info: {
       summary:
         'Every durable interview whiteboard session, newest first, with the selected one open in the workspace beside the list.',
@@ -47,7 +54,7 @@ export const PAGE_TABS: readonly AdminTabOption<InterviewPageTab>[] = [
   {
     id: 'scheduling',
     label: 'Scheduling',
-    icon: CalendarClock,
+    icon: CalendarClockIcon,
     info: {
       summary:
         'The booking calendar behind interviews: reservations, the bookable event types, and each owner’s weekly availability.',
@@ -66,7 +73,7 @@ export const DETAIL_TABS: readonly AdminTabOption<SessionDetailTab>[] = [
   {
     id: 'summary',
     label: 'Summary',
-    icon: UserRound,
+    icon: UserRoundIcon,
     info: {
       summary:
         'The stored session record: owner, room code, brief, questions, rubric, timeline and lifecycle timestamps.',
@@ -79,7 +86,7 @@ export const DETAIL_TABS: readonly AdminTabOption<SessionDetailTab>[] = [
   {
     id: 'participants',
     label: 'Participants',
-    icon: Users,
+    icon: UsersIcon,
     info: {
       summary:
         'Join evidence from interview_participants: who was approved into the room, their role, admission state and when they were last seen.',
@@ -93,7 +100,7 @@ export const DETAIL_TABS: readonly AdminTabOption<SessionDetailTab>[] = [
   {
     id: 'review',
     label: 'Review',
-    icon: Save,
+    icon: SaveIcon,
     info: {
       summary: 'The operator’s decision on this session: a recommendation and free-text notes.',
       points: [
@@ -106,7 +113,7 @@ export const DETAIL_TABS: readonly AdminTabOption<SessionDetailTab>[] = [
   {
     id: 'operations',
     label: 'Operations',
-    icon: Lock,
+    icon: LockIcon,
     info: {
       summary:
         'Room controls for this session: the guest link, the canvas lock, and end or reopen.',
