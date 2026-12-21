@@ -164,6 +164,11 @@ export function ErpSidebarEntry({
   );
 }
 
+/** This entry holds the whole fallback sidebar, so there is no second chunk to fetch. */
+export function preloadErpSidebar(): Promise<unknown> {
+  return Promise.resolve();
+}
+
 export function PlatformPaletteEntry() {
   return null;
 }

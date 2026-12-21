@@ -549,6 +549,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 plans,
                 studioShell,
                 memoryLanguageCoreChapter,
+                // Every other page: without the utilities its first paint has no layout.
+                withAppUtilities({ js: [], css: [] }),
               ].map((assets) => [assets.js, assets.css]),
             );
             const assetNames: string[] = routeAssets.match(/"[^"]+\.(?:css|js)"/g) ?? [];
@@ -596,22 +598,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
               : configuredApiServerUrl
                 ? `(()=>{const a=${JSON.stringify(configuredApiServerUrl).replace(/</g, '\\u003c')};try{const v=new URL(a);if((v.hostname==='localhost'||v.hostname==='127.0.0.1')&&(o.hostname==='localhost'||o.hostname==='127.0.0.1'))v.hostname=o.hostname;if(${padHostCheck}&&v.hostname!==o.hostname)return o.origin.replace(/\\/+$/,'');if(v.hostname==='api.linearbits.com'||v.hostname==='api-dev.linearbits.com')return /^(localhost|127\\.0\\.0\\.1)$/.test(o.hostname)?o.protocol+'//'+o.hostname+':8070':/(^|\\.)linearbits\\.com$/.test(o.hostname)?'https://linearbits.com':o.origin;return v.href.replace(/\\/+$/,'')}catch{return a}})()`
                 : `${padHostCheck}?o.origin:/(^|\\.)linearbits\\.com$/.test(o.hostname)?'https://linearbits.com':/^(localhost|127\\.0\\.0\\.1)$/.test(o.hostname)?o.protocol+'//'+o.hostname+':8070':o.origin`;
-            const configBootPaths = JSON.stringify([
-              '/learn',
-              '/workspace',
-              '/plans',
-              '/mobile',
-              '/dojo',
-              '/profile',
-              '/store',
-              '/pricing',
-              '/interviews',
-              '/interview',
-              '/calendly',
-              '/book',
-              '/manage',
-              '/start',
-            ]);
             // Apply critical CSS as stylesheets (not preload-only). Preload alone
             // never paints; /learn/studio used to miss learn-studio.css entirely
             // because Workspace's static CSS import was elided. crossOrigin must
@@ -622,7 +608,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
             // kick the credentialed config fetch in this same helper.
             // The crawler shell already exposes responsive images. Its <img>
             // chooses one size; a second dynamic hint can fetch another size.
-            const bootstrap = `(()=>{const o=location,p=o.pathname.replace(/\\/+$/,'')||'/',x=${routes},c=${coreChapterPaths},y=${configBootPaths},u=${apiBaseUrl},s=q=>p===q||p.startsWith(q+'/'),g=y.some(s),r=p==='/home'?x[0]:p==='/learn'?x[1]:p==='/learn/memory'?x[3]:s('/learn/memory/grammar')?(c.includes(p)?x[8]:x[4]):s('/learn/memory/rooms')?x[5]:s('/learn/memory')?x[2]:p==='/plans'||p==='/learn/plans'?x[6]:s('/workspace')||s('/learn/studio')?x[7]:null,v=${routeImages}[p],a=Array.isArray(v)?v[0]:v,l=(r,h,a,m)=>{if(!a)h='/assets/'+h;const e=document.createElement('link');e.rel=r;e.href=h;if(a){e.as=a;if(a==='fetch')e.crossOrigin='use-credentials';if(a==='image'){e.type='image/webp';if(Array.isArray(v)){e.setAttribute('imagesrcset',v[1]);e.setAttribute('imagesizes',v[2])}}}else e.crossOrigin='anonymous';e.fetchPriority=r==='modulepreload'&&document.documentElement.hasAttribute('data-lcp-image-shell')?'low':'high';document.head.append(e);if(a==='image'){const n=()=>{if(document.querySelector('img[data-boot-preload]'))return;const i=document.createElement('img');i.className='boot-preload-img';i.src=h;if(Array.isArray(v)){i.setAttribute('srcset',v[1]);i.setAttribute('sizes',v[2])}i.alt='';i.setAttribute('aria-hidden','true');i.setAttribute('decoding','async');i.setAttribute('data-boot-preload','');(document.querySelector('#root')||document.body).appendChild(i)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',n):n()}if(a==='fetch'){const q=fetch(h,{credentials:'include',signal:AbortSignal.timeout(15e3)});if(m){globalThis.__linearBitsAuthMeFetch__=q;q.catch(()=>{})}else{globalThis.__linearBitsConfigFetch__=q;q.then(e=>{if(e.ok)e.clone().json().then(d=>globalThis.__linearBitsConfigData__=d,()=>{})},()=>{})}}};if(a&&!Array.isArray(v))l('preload',a,'image');if(p!=='/home'&&(p!=='/'||(()=>{try{return localStorage.getItem('linear-pad:auth-signed-in-hint')==='1'}catch(e){return!1}})()))l('preload',u+'/api/auth/me','fetch',1);if(g)l('preload',u+'/api/config/site','fetch');if(!r)return;for(const h of r[1])l('stylesheet',h);for(const h of r[0])l('modulepreload',h)})();`;
+            const bootstrap = `(()=>{const o=location,p=o.pathname.replace(/\\/+$/,'')||'/',x=${routes},c=${coreChapterPaths},u=${apiBaseUrl},s=q=>p===q||p.startsWith(q+'/'),r=p==='/home'?x[0]:p==='/learn'?x[1]:p==='/learn/memory'?x[3]:s('/learn/memory/grammar')?(c.includes(p)?x[8]:x[4]):s('/learn/memory/rooms')?x[5]:s('/learn/memory')?x[2]:p==='/plans'||p==='/learn/plans'?x[6]:s('/workspace')||s('/learn/studio')?x[7]:p==='/'?null:x[9],v=${routeImages}[p],a=Array.isArray(v)?v[0]:v,l=(r,h,a,m)=>{if(!a)h='/assets/'+h;const e=document.createElement('link');e.rel=r;e.href=h;if(a){e.as=a;if(a==='fetch')e.crossOrigin='use-credentials';if(a==='image'){e.type='image/webp';if(Array.isArray(v)){e.setAttribute('imagesrcset',v[1]);e.setAttribute('imagesizes',v[2])}}}else e.crossOrigin='anonymous';e.fetchPriority=r==='modulepreload'&&document.documentElement.hasAttribute('data-lcp-image-shell')?'low':'high';document.head.append(e);if(a==='image'){const n=()=>{if(document.querySelector('img[data-boot-preload]'))return;const i=document.createElement('img');i.className='boot-preload-img';i.src=h;if(Array.isArray(v)){i.setAttribute('srcset',v[1]);i.setAttribute('sizes',v[2])}i.alt='';i.setAttribute('aria-hidden','true');i.setAttribute('decoding','async');i.setAttribute('data-boot-preload','');(document.querySelector('#root')||document.body).appendChild(i)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',n):n()}if(a==='fetch'){const q=fetch(h,{credentials:'include',signal:AbortSignal.timeout(15e3)});if(m){globalThis.__linearBitsAuthMeFetch__=q;q.catch(()=>{})}else{globalThis.__linearBitsConfigFetch__=q;q.then(e=>{if(e.ok)e.clone().json().then(d=>globalThis.__linearBitsConfigData__=d,()=>{})},()=>{})}}};if(a&&!Array.isArray(v))l('preload',a,'image');if(p!=='/home'&&(p!=='/'||(()=>{try{return localStorage.getItem('linear-pad:auth-signed-in-hint')==='1'}catch(e){return!1}})()))l('preload',u+'/api/auth/me','fetch',1);l('preload',u+'/api/config/site','fetch');if(!r)return;for(const h of r[1])l('stylesheet',h);for(const h of r[0])l('modulepreload',h)})();`;
             const charset = '<meta charset="UTF-8" />';
             if (!html.includes(charset)) {
               throw new Error('Critical route preload requires the UTF-8 charset marker');

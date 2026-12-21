@@ -144,7 +144,8 @@ const isFile = (file: string) => existsSync(file) && statSync(file).isFile();
 export function readErpShellFiles(erpAppDir: string): ReadonlySet<string> {
   const files = new Set<string>();
   const entry = path.join(erpAppDir, 'shell/ErpShellEntry.tsx');
-  const queue = [entry];
+  // The public ERP site and guest pages call this client before any ERP screen.
+  const queue = [entry, path.join(erpAppDir, 'platform/publicApi.ts')];
   while (queue.length > 0) {
     const current = queue.pop()!;
     const rel = path.relative(erpAppDir, current).replace(/\\/g, '/');
