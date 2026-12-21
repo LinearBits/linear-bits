@@ -440,6 +440,8 @@ export const BOOT_PREFETCH_PATHS = [
   { path: '/store', target: 'pricing', subtree: false },
   { path: '/book', target: 'booking', subtree: true },
   { path: '/dojo', target: 'dojo', subtree: true },
+  { path: '/jobs', target: 'jobs', subtree: true },
+  { path: '/erp', target: 'erp', subtree: true },
 ] as const;
 
 export type RouteBootTarget = (typeof BOOT_PREFETCH_PATHS)[number]['target'];

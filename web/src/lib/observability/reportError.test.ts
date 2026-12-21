@@ -122,6 +122,34 @@ describe('error monitoring with a DSN', () => {
     expect(setTag).toHaveBeenCalledWith('where', 'boot-boundary');
   });
 
+  it('holds the SDK back until the deferred moment', async () => {
+    vi.stubGlobal('window', new EventTarget());
+    const observability = await loadModule('https://key@sentry.example/42');
+    let start = () => {};
+    observability.initErrorMonitoring((load) => (start = load));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(init).not.toHaveBeenCalled();
+    start();
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+    vi.unstubAllGlobals();
+  });
+
+  it('loads the SDK at once for an uncaught error raised before then', async () => {
+    const page = new EventTarget();
+    vi.stubGlobal('window', page);
+    const observability = await loadModule('https://key@sentry.example/42');
+    observability.initErrorMonitoring(() => {});
+    const crash = () => Object.assign(new Event('error'), { error: new Error('early crash') });
+    page.dispatchEvent(crash());
+    await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(1));
+    expect((captureException.mock.calls[0]?.[0] as Error).message).toBe('early crash');
+    expect(setTag).toHaveBeenCalledWith('where', 'error');
+    page.dispatchEvent(crash());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(captureException).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
   it('retries a failed SDK load on the next report and flushes the backlog', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     init.mockImplementationOnce(() => {

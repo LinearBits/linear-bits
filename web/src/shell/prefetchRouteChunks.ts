@@ -12,7 +12,11 @@
  * in lazy()) lets the browser fetch them in parallel.
  */
 
-export { prefetchLearnDashboard, prefetchPlansSurface } from './prefetchHubChunks';
+export {
+  prefetchLearnDashboard,
+  prefetchPlansSurface,
+  prefetchStudioGallery,
+} from './prefetchHubChunks';
 // Leaf-of-a-leaf: the scratch warmer lives beside its own feature because the
 // hub-chunk warmer's dynamic imports reach the surfaces that call it.
 export { prefetchScratchPad } from '@/surfaces/learning/learn/scratch/prefetchScratchPad';

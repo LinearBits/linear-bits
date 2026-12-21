@@ -42,6 +42,7 @@ import { NavRegistryHost } from './shell/chrome/NavRegistryHost';
 import { RootCollabBridgeProvider } from './surfaces/collaboration/collab/RootCollabBridgeProvider';
 const loadToolkitHub = () => import('./surfaces/career/interview/toolkit/CollabToolkitHubPanel');
 import { UnifiedRailPlaceholder } from './shell/chrome/WorkspaceNavigation';
+import { SidebarDrawerSkeleton } from './shell/chrome/SidebarDrawerSkeleton';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
 import {
   isImmersiveRailSurface,
@@ -64,9 +65,12 @@ import {
   routeNeedsCatalog,
   type RouteEntry,
 } from './shell/routing/routes';
+import { prefetchAppHeader } from './shell/prefetchFrameChunks';
 import { prefetchLearnBoot } from './shell/routing/prefetchLearnChunks';
 import { prefetchCatalogProvider, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
 import { RouteFocusManager } from './shell/routing/RouteFocusManager';
+import { AppSidebarLearnSections } from '@/shell/sidebarDrawer';
+import { useRoutePainted, useSidebarDrawerPreload } from '@/shell/useAfterRoutePaint';
 import { GlobalSearchHost } from './shell/search/GlobalSearchHost';
 import { AppConfirmDialogHost } from './shell/chrome/AppConfirmDialogHost';
 import { openGlobalSearch } from './shell/search/searchEvents';
@@ -94,9 +98,7 @@ import { markLearnRouteShellReady } from './lib/performance/learnLoadTiming';
 import { canOpenYouTubeStudio } from './lib/adminAccess';
 import { HAS_EXTENSION_PACKS } from './lib/extensions/presence';
 
-const AppHeader = lazy(() =>
-  import('./shell/chrome/AppHeader').then(({ AppHeader }) => ({ default: AppHeader })),
-);
+const AppHeader = lazy(() => prefetchAppHeader().then((m) => ({ default: m.AppHeader })));
 const ExtensionHooksHost = lazy(() =>
   import('./shell/extensions/ExtensionHooksHost').then((m) => ({ default: m.ExtensionHooksHost })),
 );
@@ -148,12 +150,6 @@ const LearnTours = lazy(() =>
 const WelcomeDockHost = lazy(() =>
   import('@/surfaces/account/onboarding/dock/WelcomeDockHost').then((m) => ({
     default: m.WelcomeDockHost,
-  })),
-);
-// Learn's own sidebar body, mounted inside the single persistent platform rail on Learn routes.
-const AppSidebarLearnSections = lazy(() =>
-  import('./shell/chrome/AppSidebarLearnSections').then((m) => ({
-    default: m.AppSidebarLearnSections,
   })),
 );
 const RecordingTools = lazy(() =>
@@ -272,20 +268,20 @@ function DojoDialogGate() {
  * Memory House mid-run, and a gate that dropped on the route change would take
  * the overlay with it.
  */
-function LearnTourGate() {
+function LearnTourGate({ ready }: { ready: boolean }) {
   const { route, hubPage, problemFocused } = useWorkspaceNavigation();
   const surface = tourSurfaceOf({ route, hubPage, problemFocused });
   const replayRequests = useLearnTourReplayRequests();
   const pageTourRequests = usePageTourRequests();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
-    if (mounted) return;
+    if (mounted || !ready) return;
     const walkthrough = isTourRoute(route) && (replayRequests > 0 || !hasSeenLearnTour());
     const pageTour =
       hasPageTour(surface) &&
       (pageTourRequests > 0 || (!pageToursMuted() && !hasSeenPageTour(surface)));
     if (walkthrough || pageTour) setMounted(true);
-  }, [mounted, route, surface, replayRequests, pageTourRequests]);
+  }, [mounted, ready, route, surface, replayRequests, pageTourRequests]);
   if (!mounted) return null;
   return (
     <ErrorBoundary label="learn-tour" fallback={null}>
@@ -429,7 +425,12 @@ export function AppFrame() {
   // Learn routes keep Learn's own sidebar, now inside the single persistent platform rail.
   const showLearnRailSection = showUnifiedErpRail && sidebarRoute && sidebarViewer;
   const mountLearnRailSection = showLearnRailSection && (!drawerOnlyRail || menuOpen);
+  // Closed overlays every page carries; mounted at boot, their chunks delay the route's own.
+  const routePainted = useRoutePainted();
+  const drawerClosed = showUnifiedErpRail && drawerOnlyRail && !menuOpen;
+  useSidebarDrawerPreload(drawerClosed, showLearnRailSection);
   const railStartsCollapsed = showUnifiedErpRail && !sidebarHidden && isImmersiveRailSurface(route);
+  const railPlaceholder = <UnifiedRailPlaceholder collapsed={railStartsCollapsed} />;
   const hideHeaderNavPills = showUnifiedErpRail;
   const unifiedRailVisible = showUnifiedErpRail && !drawerOnlyRail;
   const headerNavHidden = showHeader && hideHeaderNavPills && (!mobile || showUnifiedErpRail);
@@ -578,11 +579,8 @@ export function AppFrame() {
         ) : null}
         <div className="flex min-h-0 w-full flex-1 overflow-clip">
           {showUnifiedErpRail && (!drawerOnlyRail || menuOpen) ? (
-            <Suspense fallback={<UnifiedRailPlaceholder collapsed={railStartsCollapsed} />}>
-              <ErrorBoundary
-                label="erp-rail"
-                fallback={<UnifiedRailPlaceholder collapsed={railStartsCollapsed} />}
-              >
+            <Suspense fallback={drawerOnlyRail ? <SidebarDrawerSkeleton /> : railPlaceholder}>
+              <ErrorBoundary label="erp-rail" fallback={railPlaceholder}>
                 <ErpSidebarHost
                   {...fallbackSidebarProps}
                   mobileOpen={drawerOnlyRail && menuOpen}
@@ -658,7 +656,7 @@ export function AppFrame() {
             </Suspense>
           </ErrorBoundary>
         ) : null}
-        {isAdminRoute ? null : (
+        {isAdminRoute || !routePainted ? null : (
           <FeatureGate flags={['interview_setup']}>
             <ErrorBoundary label="interview-setup" fallback={null}>
               <Suspense fallback={null}>
@@ -688,13 +686,15 @@ export function AppFrame() {
                 </ErrorBoundary>
               </GlobalSearchHost>
             </FeatureGate>
-            <FeatureGate flags={['scratch']}>
-              <ErrorBoundary label="quick-scratch" fallback={null}>
-                <Suspense fallback={null}>
-                  <QuickScratchDrawer />
-                </Suspense>
-              </ErrorBoundary>
-            </FeatureGate>
+            {routePainted || scratchOverlay ? (
+              <FeatureGate flags={['scratch']}>
+                <ErrorBoundary label="quick-scratch" fallback={null}>
+                  <Suspense fallback={null}>
+                    <QuickScratchDrawer />
+                  </Suspense>
+                </ErrorBoundary>
+              </FeatureGate>
+            ) : null}
             <ShortcutsHelpGate />
             {/* Also unbinds the `?game=` URL sync, so a stale link or launcher
                 cannot open a dojo with the switch off. */}
@@ -702,7 +702,7 @@ export function AppFrame() {
               <DojoDialogGate />
             </FeatureGate>
             <FeatureGate flags={['learn_tour']}>
-              <LearnTourGate />
+              <LearnTourGate ready={routePainted} />
             </FeatureGate>
             <WelcomeDockGate />
           </>
@@ -757,7 +757,7 @@ export function RouteCatalogBoundary({ children }: { children: ReactNode }) {
       route === 'scratch' ||
       route === 'workspace'
     )
-      prefetchLearnBoot(route);
+      void prefetchLearnBoot(route);
   }, [route, routeAvailable]);
   // A disabled route must not hydrate data or warm chunks before RouteGuard
   // replaces it with the unavailable state.
