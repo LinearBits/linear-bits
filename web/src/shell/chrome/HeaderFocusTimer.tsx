@@ -1,5 +1,13 @@
 import { useEffect, useId, useState } from 'react';
-import { BellRing, Check, ChevronDown, Pause, Play, RotateCcw, Timer } from 'lucide-react';
+import {
+  BellRingIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  TimerIcon,
+} from 'lucide-react';
 import {
   focusTimerPhase,
   focusTimerRemaining,
@@ -20,7 +28,12 @@ const PRESETS = [
   { minutes: 5, label: 'Short break' },
 ] as const;
 
-const PHASE_ICON = { idle: Timer, running: Pause, paused: Play, done: BellRing } as const;
+const PHASE_ICON = {
+  idle: TimerIcon,
+  running: PauseIcon,
+  paused: PlayIcon,
+  done: BellRingIcon,
+} as const;
 
 /** Re-renders each second up to `endsAt`, and at once when the tab comes back. */
 function useNowUntil(endsAt: number | null): number {
@@ -81,6 +94,7 @@ export function HeaderFocusTimer() {
     >
       <button
         type="button"
+        tabIndex={0}
         className="app-header-quick__btn"
         aria-label={name}
         title={name}
@@ -93,6 +107,7 @@ export function HeaderFocusTimer() {
       <button
         ref={menu.caretRef}
         type="button"
+        tabIndex={0}
         className="app-header-quick__btn app-header-quick__caret"
         aria-label="Focus timer length"
         title="Focus timer length"
@@ -102,7 +117,7 @@ export function HeaderFocusTimer() {
         onClick={menu.onCaretClick}
         onKeyDown={menu.onCaretKeyDown}
       >
-        <ChevronDown aria-hidden="true" />
+        <ChevronDownIcon aria-hidden="true" />
       </button>
       <span className="sr-only" role="status">
         {phase === 'done' ? 'Focus timer finished' : ''}
@@ -128,13 +143,13 @@ export function HeaderFocusTimer() {
             data-active={timer.minutes === minutes ? '' : undefined}
             onClick={choose(() => startFocusTimer(minutes))}
           >
-            <Timer className="app-header-memory-menu__icon" aria-hidden />
+            <TimerIcon className="app-header-memory-menu__icon" aria-hidden />
             <span className="app-header-memory-menu__copy">
               <span className="app-header-memory-menu__label">{label}</span>
               <span className="app-header-memory-menu__desc">{minutes} minutes</span>
             </span>
             {timer.minutes === minutes ? (
-              <Check className="app-header-menu__current" aria-hidden="true" />
+              <CheckIcon className="app-header-menu__current" aria-hidden="true" />
             ) : null}
           </button>
         ))}
@@ -147,7 +162,7 @@ export function HeaderFocusTimer() {
             className="app-header-memory-menu__row"
             onClick={choose(resetFocusTimer)}
           >
-            <RotateCcw className="app-header-memory-menu__icon" aria-hidden />
+            <RotateCcwIcon className="app-header-memory-menu__icon" aria-hidden />
             <span className="app-header-memory-menu__copy">
               <span className="app-header-memory-menu__label">Reset timer</span>
             </span>

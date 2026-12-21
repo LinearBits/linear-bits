@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Code2, Gamepad2, GraduationCap } from 'lucide-react';
+import { Code2Icon, Gamepad2Icon, GraduationCapIcon } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NavItem } from '@/lib/chrome/navTypes';
 import { HeaderQuickActions } from './HeaderQuickActions';
@@ -61,9 +61,9 @@ vi.mock('@/shell/navRegistryContext', () => {
   return {
     useNavRegistry: () => ({
       primary: [
-        item('plans', 'Practice', GraduationCap, [
-          item('code-to-pattern', 'Code to Pattern', Code2),
-          item('dojo', 'Game Dojos', Gamepad2),
+        item('plans', 'Practice', GraduationCapIcon, [
+          item('code-to-pattern', 'Code to Pattern', Code2Icon),
+          item('dojo', 'Game Dojos', Gamepad2Icon),
         ]),
       ],
       sidebar: [],
