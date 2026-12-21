@@ -205,8 +205,10 @@ func (h *Handler) handlePublicReserve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	bookerID := ""
-	if bp, bcode, _ := h.auth.ProfileFromRequest(ctx, r); bcode == 0 && bp != nil && !bp.IsAnonymous {
-		bookerID = bp.ID
+	if h.auth != nil {
+		if bp, bcode, _ := h.auth.ProfileFromRequest(ctx, r); bcode == 0 && bp != nil && !bp.IsAnonymous {
+			bookerID = bp.ID
+		}
 	}
 	in := BookingInput{
 		EventTypeID:     et.ID,

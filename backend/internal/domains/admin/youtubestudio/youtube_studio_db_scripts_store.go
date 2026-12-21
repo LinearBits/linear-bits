@@ -11,10 +11,15 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// loadScriptsFromDB loads all scripts with their versions, tags, and bookmarks from PostgreSQL.
+// loadScriptsFromDB loads all scripts with their versions, tags, and bookmarks
+// from a single read-only repeatable-read snapshot in PostgreSQL.
 func (h *Handler) loadScriptsFromDB(ctx context.Context) ([]*YouTubeScriptRecord, error) {
-	pool := h.db.Pool()
-	rows, err := pool.Query(ctx, `
+	tx, err := h.db.Pool().BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	rows, err := tx.Query(ctx, `
 		SELECT id, title, category_id, series, pattern, difficulty, leetcode_number,
 		       production_status, active_version_id, active_version_number,
 		       is_bookmarked, is_pinned, is_featured, key_concept, thumbnail_idea,
@@ -56,7 +61,7 @@ func (h *Handler) loadScriptsFromDB(ctx context.Context) ([]*YouTubeScriptRecord
 		return list, nil
 	}
 
-	vRows, err := pool.Query(ctx, scriptVersionsSelect+`
+	vRows, err := tx.Query(ctx, scriptVersionsSelect+`
 		ORDER BY script_id ASC, version_number ASC
 	`)
 	if err := collectStudioRows(vRows, err, func(rows pgx.Rows) error {
@@ -69,7 +74,7 @@ func (h *Handler) loadScriptsFromDB(ctx context.Context) ([]*YouTubeScriptRecord
 		return nil, err
 	}
 
-	tRows, err := pool.Query(ctx, scriptTagsSelect+`
+	tRows, err := tx.Query(ctx, scriptTagsSelect+`
 		ORDER BY created_at ASC
 	`)
 	if err := collectStudioRows(tRows, err, func(rows pgx.Rows) error {
@@ -82,7 +87,7 @@ func (h *Handler) loadScriptsFromDB(ctx context.Context) ([]*YouTubeScriptRecord
 		return nil, err
 	}
 
-	bRows, err := pool.Query(ctx, scriptBookmarksSelect+`
+	bRows, err := tx.Query(ctx, scriptBookmarksSelect+`
 		ORDER BY line_index ASC, created_at ASC
 	`)
 	if err := collectStudioRows(bRows, err, func(rows pgx.Rows) error {

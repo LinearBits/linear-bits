@@ -409,6 +409,7 @@ func (h *Handler) handleCreatePage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
 	var in pageInput
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
@@ -444,6 +445,7 @@ func (h *Handler) handleUpdatePage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
 	var raw pageUpdateInput
 	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")

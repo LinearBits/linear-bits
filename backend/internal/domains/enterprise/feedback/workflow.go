@@ -517,8 +517,19 @@ func (h *Handler) notifyStatusInBackground(ctx context.Context, items ...Item) {
 	if len(pending) == 0 {
 		return
 	}
+	if h.notifySlots != nil {
+		select {
+		case h.notifySlots <- struct{}{}:
+		default:
+			slog.Warn("feedback: notification queue saturated, skipping status mail batch", "count", len(pending))
+			return
+		}
+	}
 	ctx = context.WithoutCancel(ctx)
 	safe.GoWG(ctx, &h.notifications, "feedback.status_mail", func(ctx context.Context) {
+		if h.notifySlots != nil {
+			defer func() { <-h.notifySlots }()
+		}
 		for _, item := range pending {
 			h.sendStatusMail(ctx, mailer, item)
 		}
