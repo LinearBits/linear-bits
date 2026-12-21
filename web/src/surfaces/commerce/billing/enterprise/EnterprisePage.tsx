@@ -11,8 +11,9 @@ import {
 } from '@linearbits/design';
 import { useAppLink } from '@/hooks/useAppLink';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
+import { appOrigin } from '@/lib/env';
 import { pagePath } from '@/lib/navigation/appRoute';
-import { SITE_CONTACT_EMAIL } from '@/lib/seo/site';
+import { SITE_CONTACT_EMAIL, siteOperator } from '@/lib/seo/site';
 import { startCompanyCheckout, type SeatPrice } from '@/platform/api/enterpriseApi';
 import { useCompanyPage, useEnterprisePricing } from '@/platform/api/queries/enterpriseQueries';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -42,9 +43,16 @@ const STEPS = [
   },
 ];
 
+function enterpriseContactEmail(): string {
+  return (
+    siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).contactEmail ??
+    SITE_CONTACT_EMAIL
+  );
+}
+
 function salesMailto(): string {
   const params = new URLSearchParams({ subject: 'LinearBits for our company' });
-  return `mailto:${SITE_CONTACT_EMAIL}?${params.toString().replace(/\+/g, '%20')}`;
+  return `mailto:${enterpriseContactEmail()}?${params.toString().replace(/\+/g, '%20')}`;
 }
 
 export function EnterprisePage() {
@@ -131,7 +139,7 @@ export function EnterprisePage() {
               </p>
               <div>
                 <Button asChild variant="primary" size="md" className="pointer-coarse:min-h-11">
-                  <a href={salesMailto()}>Email {SITE_CONTACT_EMAIL}</a>
+                  <a href={salesMailto()}>Email {enterpriseContactEmail()}</a>
                 </Button>
               </div>
             </div>

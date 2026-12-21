@@ -61,7 +61,8 @@ import {
   subscriptionStatusLabel,
   trialEndingNotice,
 } from './billingStatus';
-import { SITE_CONTACT_EMAIL } from '@/lib/seo/site';
+import { appOrigin } from '@/lib/env';
+import { SITE_CONTACT_EMAIL, siteOperator } from '@/lib/seo/site';
 import { STORE_LABEL } from '@/lib/chrome/landingCta';
 import {
   effectivePlanId as planFromProfile,
@@ -611,8 +612,12 @@ export function BillingSection({
             )}
           >
             {manageNotice}{' '}
-            <a className="font-semibold text-accent" href={`mailto:${SITE_CONTACT_EMAIL}`}>
-              {SITE_CONTACT_EMAIL}
+            <a
+              className="font-semibold text-accent"
+              href={`mailto:${siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).contactEmail ?? SITE_CONTACT_EMAIL}`}
+            >
+              {siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).contactEmail ??
+                SITE_CONTACT_EMAIL}
             </a>
           </p>
         ) : null}

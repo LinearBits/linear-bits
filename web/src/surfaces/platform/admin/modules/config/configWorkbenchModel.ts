@@ -66,7 +66,7 @@ export const SOLUTION_LANGUAGES = [
 const LANGUAGE_ID = /^[a-z][a-z0-9+#]{0,19}$/;
 
 /** What the server makes free when nothing is stored (`defaultFreeSolutionLanguages`). */
-export const DEFAULT_FREE_LANGUAGES = SOLUTION_LANGUAGES.map(({ id }) => id);
+export const DEFAULT_FREE_LANGUAGES: readonly string[] = ['python'];
 
 /**
  * The stored list, lowercased and de-duplicated, keeping only ids the server

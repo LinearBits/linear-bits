@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Admonition, Button, ConfirmationModal, Field, Meter, TextInput } from '@linearbits/design';
 import { useAppLink } from '@/hooks/useAppLink';
+import { appOrigin } from '@/lib/env';
 import { pagePath } from '@/lib/navigation/appRoute';
-import { SITE_CONTACT_EMAIL } from '@/lib/seo/site';
+import { SITE_CONTACT_EMAIL, siteOperator } from '@/lib/seo/site';
 import {
   changeCompanySeats,
   discardCompany,
@@ -18,6 +19,9 @@ import { useCompanyAction } from './useCompanyAction';
 const PANEL = 'rounded-lg border border-border-default bg-surface-100 p-4 sm:p-5';
 
 function standingNotice(company: Company) {
+  const contactEmail =
+    siteOperator(appOrigin(), import.meta.env.VITE_PUBLIC_OPERATOR).contactEmail ??
+    SITE_CONTACT_EMAIL;
   const until = longDate(company.access_until);
   switch (companyStanding(company)) {
     case 'ending':
@@ -26,7 +30,7 @@ function standingNotice(company: Company) {
         title: `Your plan ends on ${longDate(company.current_period_end)}`,
         description:
           company.billing_mode === 'invoice'
-            ? `Everyone keeps Pro until then. Email ${SITE_CONTACT_EMAIL} to renew.`
+            ? `Everyone keeps Pro until then. Email ${contactEmail} to renew.`
             : 'Everyone keeps Pro until then. Open billing to keep the plan.',
       };
     case 'payment-failed':
@@ -62,7 +66,7 @@ function standingNotice(company: Company) {
         title: 'This plan has ended',
         description:
           company.billing_mode === 'invoice'
-            ? `Your people are still listed here. Email ${SITE_CONTACT_EMAIL} to start it again.`
+            ? `Your people are still listed here. Email ${contactEmail} to start it again.`
             : 'Your people are still listed here. Buy the plan again to give them Pro back.',
       };
     case 'active':
