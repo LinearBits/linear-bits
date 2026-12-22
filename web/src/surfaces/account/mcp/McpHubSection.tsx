@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   Bot,
-  Check,
-  Copy,
   KeyRound,
   Loader2,
   Plus,
@@ -12,7 +10,6 @@ import {
   Terminal,
 } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
-import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import {
   createMcpPersonalToken,
   getMcpOverview,
@@ -22,29 +19,12 @@ import {
   type McpAuditEntry,
   type McpOverviewResponse,
 } from '@/platform/api/mcpApi';
-import { buildClientSnippets, buildOneClickInstallers, permissionSummary } from './mcpPermissions';
+import { CopyButton, McpClientSetup } from './McpClientSetup';
+import { permissionSummary } from './mcpPermissions';
 import { McpPlaygroundPanel } from './McpPlaygroundPanel';
 import { McpAuditLogPanel, McpExternalServersPanel } from './McpServersAndAudit';
 
 type HubTab = 'connect' | 'servers' | 'playground' | 'audit';
-
-function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
-  const { copied, copy } = useCopyFeedback(2000);
-  return (
-    <Button
-      variant="ghost"
-      className="border border-border-control bg-control hover:border-border-control-hover"
-      onClick={() => void copy(value)}
-    >
-      {copied ? (
-        <Check className="size-3.5 text-good" aria-hidden />
-      ) : (
-        <Copy className="size-3.5" aria-hidden />
-      )}
-      {copied ? 'Copied' : label}
-    </Button>
-  );
-}
 
 export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   const [tab, setTab] = useState<HubTab>('connect');
@@ -53,9 +33,6 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [playgroundRefresh, setPlaygroundRefresh] = useState(0);
-
-  // Client setup snippet selector
-  const [snippetId, setSnippetId] = useState('claude-code');
 
   // New PAT form
   const [patName, setPatName] = useState('');
@@ -170,10 +147,6 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
     );
   }
 
-  const snippets = buildClientSnippets(overview.mcpUrl, newPlaintextPat ?? 'YOUR_LINEARBITS_PAT');
-  const installers = buildOneClickInstallers(overview.mcpUrl);
-  const activeSnippet = snippets.find((s) => s.id === snippetId) ?? snippets[0]!;
-
   return (
     <section
       className="pf-card flex flex-col gap-4"
@@ -241,75 +214,18 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
               {connectError}
             </p>
           ) : null}
-          {/* Endpoint + One-click client configs */}
-          <div className="rounded-lg border border-border-default bg-surface-75 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <h4 className="heading-meta text-foreground-lighter">
-                  Platform MCP Endpoint (Streamable HTTP)
-                </h4>
-                <code className="mt-1.5 block break-all rounded-md border border-border-control bg-field px-2.5 py-1.5 font-mono text-xs text-ink">
-                  {overview.mcpUrl}
-                </code>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <CopyButton value={overview.mcpUrl} label="Copy URL" />
-                <a
-                  href="/mcp"
-                  className="inline-flex items-center rounded-md border border-border-control bg-control px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200"
-                >
-                  Public install guide
-                </a>
-              </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {installers.map((item) => (
-                <a
-                  key={item.id}
-                  href={item.url}
-                  title={item.hint}
-                  {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className="inline-flex items-center rounded-md border border-border-control bg-control px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </div>
-
-            <div className="mt-4 flex flex-col gap-2">
-              <div className="flex flex-wrap gap-1">
-                {snippets.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setSnippetId(s.id)}
-                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
-                      snippetId === s.id
-                        ? 'border-border-default bg-surface-100 text-ink shadow-xs'
-                        : 'border-transparent text-foreground-light hover:text-ink'
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-foreground-light">
-                {activeSnippet.description}
-                {activeSnippet.filename ? (
-                  <code className="ml-1.5 rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink">
-                    {activeSnippet.filename}
-                  </code>
-                ) : null}
-              </p>
-              <div className="flex items-start gap-2">
-                <pre className="min-w-0 flex-1 overflow-auto rounded-md border border-border-default bg-field p-3 font-mono text-[11px] leading-relaxed text-ink">
-                  {activeSnippet.snippet}
-                </pre>
-                <CopyButton value={activeSnippet.snippet} label="Copy" />
-              </div>
-            </div>
-          </div>
+          <McpClientSetup
+            mcpUrl={overview.mcpUrl}
+            token={newPlaintextPat ?? undefined}
+            aside={
+              <a
+                href="/mcp"
+                className="inline-flex items-center rounded-md border border-border-control bg-control px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200"
+              >
+                Public install guide
+              </a>
+            }
+          />
 
           {/* Connected OAuth apps */}
           <div className="flex flex-col gap-2">

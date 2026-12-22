@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { McpServerCardResponse } from '@/platform/api/mcpApi';
 import { queryClient } from '@/platform/api/query/queryClient';
 
@@ -68,27 +68,51 @@ describe('McpLandingPage', () => {
     });
   });
 
-  it('includes the pause-only autopilot tool in the fallback catalog', () => {
+  it('includes recent tools in the fallback catalog', () => {
     mcpApiMocks.getMcpServerCard.mockImplementation(() => new Promise(() => {}));
 
     render(<McpLandingPage />);
 
     expect(screen.getByText('set_autopilot')).toBeTruthy();
+    expect(screen.getByText('get_availability')).toBeTruthy();
   });
 
-  it('renders endpoint, one-click deeplinks, client tabs, and live server card tools', async () => {
+  it('opens on the ChatGPT steps and links to its plugin page', async () => {
+    render(<McpLandingPage />);
+
+    await screen.findByText('https://linearbits.com/api/mcp');
+    expect(screen.getByRole('tab', { name: 'ChatGPT' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(screen.getByRole('tabpanel')).getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.getByRole('link', { name: 'Open ChatGPT Plugins' }).getAttribute('href')).toBe(
+      'https://chatgpt.com/plugins',
+    );
+  });
+
+  it('fills in the name and server URL in the Claude link', async () => {
+    render(<McpLandingPage />);
+
+    await screen.findByText('https://linearbits.com/api/mcp');
+    fireEvent.click(screen.getByRole('tab', { name: 'Claude' }));
+    expect(screen.getByRole('link', { name: 'Add to Claude' }).getAttribute('href')).toBe(
+      'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=LinearBits&connectorUrl=https%3A%2F%2Flinearbits.com%2Fapi%2Fmcp',
+    );
+  });
+
+  it('renders editor deeplinks, client configs, and live server card details', async () => {
     render(<McpLandingPage />);
 
     await screen.findByText('https://linearbits.com/api/mcp');
     expect(screen.getByText('com.linearbits/linearbits')).toBeTruthy();
 
-    const cursorLink = screen.getByRole('link', { name: /Install in Cursor/i });
-    expect(cursorLink.getAttribute('href')).toMatch(
+    fireEvent.click(screen.getByRole('tab', { name: 'Cursor' }));
+    expect(screen.getByRole('link', { name: 'Install in Cursor' }).getAttribute('href')).toMatch(
       /^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?name=linearbits&config=/,
     );
 
-    const vscodeLink = screen.getByRole('link', { name: /^Install in VS Code$/i });
-    expect(vscodeLink.getAttribute('href')).toMatch(/^vscode:mcp\/install\?/);
+    fireEvent.click(screen.getByRole('tab', { name: 'VS Code' }));
+    expect(screen.getByRole('link', { name: 'Install in VS Code' }).getAttribute('href')).toMatch(
+      /^vscode:mcp\/install\?/,
+    );
 
     fireEvent.click(screen.getByRole('tab', { name: 'Gemini CLI' }));
     expect(screen.getAllByText(/httpUrl/).length).toBeGreaterThan(0);

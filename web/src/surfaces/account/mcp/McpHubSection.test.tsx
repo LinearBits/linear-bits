@@ -156,7 +156,7 @@ describe('McpHubSection', () => {
     expect(screen.getByText('Claude Web')).toBeTruthy();
     expect(screen.getByText('CIMD')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cursor' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Cursor' }));
     expect(screen.getByText(/mcpServers/)).toBeTruthy();
 
     fireEvent.change(screen.getByPlaceholderText(/Token name/i), {
@@ -176,6 +176,7 @@ describe('McpHubSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /Create token/i }));
 
     await screen.findByText('lb_pat_secret_once_999');
+    expect(screen.getByText(/Bearer lb_pat_secret_once_999/)).toBeTruthy();
     expect(mcpApiMocks.createMcpPersonalToken).toHaveBeenCalledWith({
       name: 'Cursor laptop',
       scopes: ['learn:read', 'workspace:read'],
