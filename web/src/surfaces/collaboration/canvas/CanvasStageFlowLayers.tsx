@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Background, MiniMap } from '@xyflow/react';
+import { useCanvasPrefs } from '@/store/canvas-layout';
 import { CanvasCollabOverlays, CommentLayer } from '@/surfaces/collaboration/collab';
 import { CanvasFollowBridge } from '@/surfaces/collaboration/collab/sync';
 import { InterviewCanvasIntents } from '@/surfaces/career/interview/practice/InterviewCanvasIntents';
@@ -58,17 +59,18 @@ export const CanvasStageFlowLayers = memo(function CanvasStageFlowLayers({
   onMinimapNodeClick,
 }: CanvasStageFlowLayersProps) {
   const editorChrome = !present && !consoleMode;
+  const prefs = useCanvasPrefs();
   return (
     <>
       {bg !== 'none' && !docked && (
         <Background
           variant={backgroundVariantFor(bg)}
-          gap={20}
+          gap={prefs.gridGap}
           size={1}
           color="color-mix(in srgb, var(--text) 12%, transparent)"
         />
       )}
-      {editorChrome && !docked && (
+      {editorChrome && !docked && prefs.minimap && (
         <MiniMap
           pannable
           zoomable

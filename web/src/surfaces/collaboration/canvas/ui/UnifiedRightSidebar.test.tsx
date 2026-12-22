@@ -60,6 +60,14 @@ vi.mock('@/components/shared/nodeui/panelIcons', () => ({
   nodeIcon: () => null,
 }));
 vi.mock('@/surfaces/collaboration/collab', () => ({ useCanvasCollabOptional: () => null }));
+vi.mock('@/surfaces/collaboration/collab/canvasCollabContext', () => ({
+  useCanvasCollabOptional: () => null,
+  useCanvasPresenceOptional: () => null,
+}));
+vi.mock('./RightSidebarLayersTab', () => ({ RightSidebarLayersTab: () => null }));
+vi.mock('./RightSidebarLiveTab', () => ({ RightSidebarLiveTab: () => null }));
+vi.mock('./RightSidebarShortcutsTab', () => ({ RightSidebarShortcutsTab: () => null }));
+vi.mock('./RightSidebarViewControls', () => ({ RightSidebarViewControls: () => null }));
 
 import { UnifiedRightSidebar } from './UnifiedRightSidebar';
 

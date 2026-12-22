@@ -209,11 +209,11 @@ jobs:
           assert.ok(serviceWorker.includes('url:"assets/favicon-192.png"'));
           const shells = JSON.parse(dist('seo-route-shells.json'));
           assert.equal(shells['/privacy'].html, undefined);
-          assert.equal(shells['/learn/problems'].canonical, 'https://learn.example.test/learn/problems');
-          assert.ok(shells['/learn/problems'].title.endsWith('· Example Learn'));
+          assert.equal(shells['/learn/memory/rooms'].canonical, 'https://learn.example.test/learn/memory/rooms');
+          assert.ok(shells['/learn/memory/rooms'].title.endsWith('· Example Learn'));
           const { applySeoRouteShell } = await import('./web/scripts/productionServer.mjs');
-          const problem = '/learn/problems/two-sum-sorted';
-          assert.ok(applySeoRouteShell(html, problem).includes(`href="https://learn.example.test${problem}"`));
+          const room = '/learn/memory/rooms';
+          assert.ok(applySeoRouteShell(html, room).includes(`href="https://learn.example.test${room}"`));
           NODE
           npm --prefix web run check:bundle-budget
           npm --prefix web run check:pwa-budget

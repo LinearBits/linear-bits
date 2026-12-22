@@ -1,42 +1,40 @@
 /**
- * The board's tool rail: pinned Session Toolkit tools as buttons down the
- * right edge, each opening its tool in a side panel beside the canvas. One
- * toolkit store drives the rail, the panel, the Tools view and the HUD, so a
- * tool shows the same state wherever it is open, and a live toolkit session
- * syncs it to everyone in it.
+ * The board's unified right-edge dock: integrates Session Toolkit tools,
+ * board view/appearance controls, searchable layers, live collab roster,
+ * and shortcuts/health stats directly into the canvas shell.
  *
- * On a shared board the host can pin a tool for everyone and "show" a tool to
- * everyone (their panel opens on it); the host's live session rides in the
- * board's document so everyone on the board lands in it. See `boardToolRail.ts`.
+ * When idle, the dock collapses to a single flush right-edge pill button that
+ * displays live status, running timer readout, or unread activity. Hovering
+ * peeks the dock open without shifting the board; clicking pins it docked.
  */
 import {
   memo,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, ArrowUp, Maximize2, PanelBottomOpen, PanelRightOpen, Plus } from 'lucide-react';
+import { Info, Layers, PanelRightClose, Pin, Plus, Radio, Sliders, Wrench } from 'lucide-react';
 import type * as Y from 'yjs';
 import { Tooltip } from '@linearbits/design/components';
+import {
+  CanvasEdgeDockPanel,
+  CanvasEdgeTriggerPill,
+  useDockResize,
+  useHoverExpandDock,
+} from '@/components/shared/canvasEdgeDock';
 import { useCollabBridgeStore } from '@/store/collab';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
-import {
-  TOOLKIT_COPY,
-  TOOLKIT_ICONS,
-  TOOLKIT_SECTIONS,
-  toolkitTool,
-  type ToolkitToolConfig,
-  type ToolkitToolId,
-} from '../toolkit/toolkitCatalog';
+import { toolkitTool, type ToolkitToolConfig, type ToolkitToolId } from '../toolkit/toolkitCatalog';
 import { resultNotes, toolResults, type ToolResults } from '../toolkit/toolkitResults';
-import { useToolkitStoreOptional, type ToolkitStoreValue } from '../toolkit/toolkitStore';
+import { useToolkitStoreOptional } from '../toolkit/toolkitStore';
+import type { TimerState } from '../toolkit/timer/timerLogic';
 import { readRememberedRoom, useToolkitSession } from '../toolkit/useToolkitSession';
 import { writeToolCardsDrag } from './boardPushEvents';
 import { hiddenBoardTools } from './boardSharePolicy';
@@ -45,31 +43,31 @@ import {
   EMPTY_SHARED_RAIL,
   PANEL_WIDTH,
   advertiserOnBoard,
-  followsBoardHost,
-  canReplaceRailSession,
-  clampPanelWidth,
   closeToolPanels,
-  movePin,
   openToolPanel,
   pinTool,
   publishRailSnapshot,
   railOrder,
-  readSharedRail,
   setPanelWidth,
   sharable,
-  sharedRailMap,
   toggleToolPanel,
   unpinTool,
   useOpenToolPanel,
   useToolRailPrefs,
-  writeRailSession,
   writeSharedPins,
   writeSpotlight,
-  type SharedToolRail,
 } from './boardToolRail';
 import { REVEAL_CARD_COMMENTS_EVENT } from './ideaBoardComments';
 import { dockPanelForTool, requestInterviewPanel, useDockPanels } from './ideaInterviewPanels';
 import { setToolDragImage } from './toolDragImage';
+import {
+  BoardDockInfoTab,
+  BoardDockLayersTab,
+  BoardDockLiveTab,
+  BoardDockViewTab,
+  type IdeaBoardDockExtras,
+} from './IdeaBoardDockTabs';
+import { BoardDockToolsLauncher } from './IdeaBoardDockToolsLauncher';
 import {
   RailButton,
   RailMenu,
@@ -78,11 +76,20 @@ import {
   type MenuState,
 } from './IdeaBoardToolRailParts';
 import { ToolPanel } from './IdeaBoardToolPanel';
+import {
+  buildToolMenuItems,
+  slotOf,
+  useBoardRailSync,
+  useSharedRail,
+  useTimerBadge,
+  useUnreadTools,
+} from './useIdeaBoardToolRailState';
 import './idea-node-tool.css';
 import './idea-board-tool-rail.css';
 
-/** How long a tool the host showed everyone keeps its highlight on the rail. */
-const SPOTLIGHT_MS = 8000;
+const DOCK_PINNED_KEY = 'linear-pad:idea-dock-pinned';
+
+type DockTab = 'tools' | 'view' | 'layers' | 'live' | 'info';
 
 export interface IdeaBoardToolRailProps {
   /** The board's live document (null until ready, or on a solo board). */
@@ -97,95 +104,24 @@ export interface IdeaBoardToolRailProps {
   selfName: string;
   /** Nothing shows now: the board is not on screen, a presentation, a debrief, a candidate. */
   hidden: boolean;
-  /**
-   * This viewer never gets the rail on this board (a candidate, stage mode),
-   * unlike `hidden`, which is also true while the Tools view is up. Pin and
-   * "open beside the board" buttons elsewhere step aside when it is set.
-   */
+  /** This viewer never gets the rail on this board (a candidate, stage mode). */
   unavailable?: boolean | undefined;
   notify: (message: string) => void;
   onOpenFull: (tool: ToolkitToolId) => void;
   /** Put a tool's results on the board as cards (returns how many landed). */
   onDropResults: (tool: ToolkitToolConfig, results: ToolResults) => number;
+  /** Optional stable getter for board state & controls in View/Layers/Live/Info tabs (keeps pan frames zero-render). */
+  getDockExtras?: (() => IdeaBoardDockExtras) | undefined;
 }
 
-const slotOf = (tool: ToolkitToolId) => (tool === 'rubric' ? 'calibration' : tool);
-
-/** The rail sits on the board's stage: its clicks never add a card or open the canvas menu. */
 const stopCanvas = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
-function useSharedRail(doc: Y.Doc | null, shared: boolean): SharedToolRail {
-  const [rail, setRail] = useState<SharedToolRail>(EMPTY_SHARED_RAIL);
-  useEffect(() => {
-    if (!doc || !shared) {
-      setRail(EMPTY_SHARED_RAIL);
-      return;
-    }
-    const map = sharedRailMap(doc);
-    const refresh = () => setRail(readSharedRail(doc));
-    refresh();
-    map.observe(refresh);
-    return () => map.unobserve(refresh);
-  }, [doc, shared]);
-  return rail;
-}
-
-/**
- * Tools whose content changed while their panel was closed, in a live session
- * (someone voted, a card landed). Compared by content: a guest's mirror of the
- * room rebuilds every slot on each frame. Joining or leaving a room starts over.
- */
-function useUnreadTools(store: ToolkitStoreValue | null, open: ToolkitToolId | null) {
-  const seen = useRef<Map<ToolkitToolId, { value: unknown; sig: string }>>(new Map());
-  const roomRef = useRef<string | null>(null);
-  const [unread, setUnread] = useState<ReadonlySet<ToolkitToolId>>(new Set());
-  const states = store?.states;
-  const roomCode = store?.room.live ? store.room.roomCode : null;
-  useEffect(() => {
-    if (!states) return;
-    const reseed = roomRef.current !== roomCode;
-    roomRef.current = roomCode;
-    const changed = new Set<ToolkitToolId>();
-    for (const section of TOOLKIT_SECTIONS)
-      for (const tool of section.tools) {
-        // The timer ticks on its own (its button shows the clock); poker and
-        // the question bank keep no state here.
-        if (tool === 'timer' || tool === 'poker' || tool === 'questions') continue;
-        const value = states[slotOf(tool)];
-        const before = seen.current.get(tool);
-        // The store keeps an unchanged slot's object: only a new one is compared.
-        if (before?.value === value) continue;
-        const sig = JSON.stringify(value ?? null);
-        seen.current.set(tool, { value, sig });
-        if (!reseed && roomCode && open !== tool && before !== undefined && before.sig !== sig)
-          changed.add(tool);
-      }
-    setUnread((prev) => {
-      if (reseed) return prev.size ? new Set() : prev;
-      const merged = new Set([...prev].filter((tool) => tool !== open));
-      for (const tool of changed) merged.add(tool);
-      return merged.size === prev.size && [...merged].every((tool) => prev.has(tool))
-        ? prev
-        : merged;
-    });
-  }, [states, open, roomCode]);
-  return unread;
-}
-
-/** The tool the host showed everyone, while its highlight lasts. */
-function useSpotlitTool(spotlight: SharedToolRail['spotlight']): ToolkitToolId | null {
-  const [tool, setTool] = useState<ToolkitToolId | null>(null);
-  useEffect(() => {
-    const left = spotlight ? spotlight.at + SPOTLIGHT_MS - Date.now() : 0;
-    if (!spotlight || left <= 0) {
-      setTool(null);
-      return;
-    }
-    setTool(spotlight.tool);
-    const timer = window.setTimeout(() => setTool(null), left);
-    return () => window.clearTimeout(timer);
-  }, [spotlight]);
-  return tool;
+function readDockPinned(): boolean {
+  try {
+    return window.localStorage.getItem(DOCK_PINNED_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 const ToolRailBody = memo(function ToolRailBody({
@@ -200,43 +136,58 @@ const ToolRailBody = memo(function ToolRailBody({
   notify,
   onOpenFull,
   onDropResults,
+  getDockExtras,
 }: IdeaBoardToolRailProps) {
   const store = useToolkitStoreOptional();
   const collab = useCanvasCollabOptional();
   const prefs = useToolRailPrefs();
   const open = useOpenToolPanel();
   const rawShared = useSharedRail(doc, shared);
-  // A guest is never offered a tool the host hides from guests (share settings).
   const hiddenKey = facilitator ? '' : [...hiddenBoardTools(collab?.session)].sort().join(',');
   const hiddenTools = useMemo(() => new Set(hiddenKey ? hiddenKey.split(',') : []), [hiddenKey]);
-  const sharedRail = useMemo(() => {
-    if (!hiddenKey) return rawShared;
-    return {
-      ...rawShared,
-      pins: rawShared.pins.filter((tool) => !hiddenTools.has(tool)),
-      spotlight:
-        rawShared.spotlight && hiddenTools.has(rawShared.spotlight.tool)
-          ? null
-          : rawShared.spotlight,
-    };
-  }, [rawShared, hiddenKey, hiddenTools]);
+  const sharedRail = useMemo(
+    () =>
+      !hiddenKey
+        ? rawShared
+        : {
+            ...rawShared,
+            pins: rawShared.pins.filter((tool) => !hiddenTools.has(tool)),
+            spotlight:
+              rawShared.spotlight && hiddenTools.has(rawShared.spotlight.tool)
+                ? null
+                : rawShared.spotlight,
+          },
+    [rawShared, hiddenKey, hiddenTools],
+  );
+
+  const [dockPinned, setDockPinnedState] = useState<boolean>(readDockPinned);
+  const [activeTab, setActiveTab] = useState<DockTab>('tools');
   const [picking, setPicking] = useState<DOMRect | null>(null);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [dragWidth, setDragWidth] = useState<number | null>(null);
-  const railRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const panelId = useId();
   const room = store?.room;
   const unread = useUnreadTools(store, open);
-  // A reload lands back in the room this tab was in — only inside the toolkit's
-  // own room scope (never the board's collab room), and not for a viewer who
-  // never gets the rail.
+  const timerBadge = useTimerBadge(store?.states.timer as TimerState | undefined);
   const [remembered] = useState(readRememberedRoom);
   const session = useToolkitSession({
     fallbackName: selfName,
     rejoin: unavailable || !store ? null : remembered,
   });
 
-  // A guest's own pins and the tool it visits skip the ones the host hides, too.
+  const setDockPinned = useCallback((next: boolean) => {
+    setDockPinnedState(next);
+    try {
+      window.localStorage.setItem(DOCK_PINNED_KEY, next ? '1' : '0');
+    } catch {
+      // Optional storage
+    }
+  }, []);
+
   const personalPins = useMemo(
     () => (hiddenTools.size ? prefs.pins.filter((tool) => !hiddenTools.has(tool)) : prefs.pins),
     [prefs.pins, hiddenTools],
@@ -246,8 +197,6 @@ const ToolRailBody = memo(function ToolRailBody({
     () => railOrder(sharedRail.pins, personalPins, visiting),
     [sharedRail.pins, personalPins, visiting],
   );
-  // Offer a session only while whoever put it up is still on the board, the
-  // same rule the auto-live bridge joins by.
   const players = collab?.players;
   const spectators = collab?.spectators;
   const boardPeers = useMemo(
@@ -261,7 +210,10 @@ const ToolRailBody = memo(function ToolRailBody({
       ? sharedRail.session.code
       : null;
 
-  // Everything outside the surface reads the rail through this snapshot.
+  useEffect(() => {
+    if (open) setActiveTab('tools');
+  }, [open]);
+
   useEffect(() => {
     publishRailSnapshot({
       tools: new Set(railOrder(sharedRail.pins, personalPins, null)),
@@ -278,8 +230,6 @@ const ToolRailBody = memo(function ToolRailBody({
     [],
   );
 
-  // A tool the mode dock took over while it was open here (the interview went
-  // live) leaves the panel for the dock's copy, the one the debrief reads.
   const dockPanels = useDockPanels();
   const openDockPanel = dockPanelForTool(open, dockPanels);
   useEffect(() => {
@@ -287,101 +237,30 @@ const ToolRailBody = memo(function ToolRailBody({
     openToolPanel(null);
     if (!hidden) requestInterviewPanel(openDockPanel, { add: false });
   }, [openDockPanel, hidden]);
-  // The comments panel opens on the same right edge: it takes the place.
+
   useEffect(() => {
-    const onComments = () => closeToolPanels();
+    const onComments = () => {
+      closeToolPanels();
+      setDockPinned(false);
+    };
     window.addEventListener(REVEAL_CARD_COMMENTS_EVENT, onComments);
     return () => window.removeEventListener(REVEAL_CARD_COMMENTS_EVENT, onComments);
-  }, []);
+  }, [setDockPinned]);
 
-  // The host's live toolkit session rides on the board, so everyone on it can
-  // land in it. A host never overwrites another host's code and takes down
-  // only the code it put up — but the board's facilitator replaces a stale
-  // code whose advertiser left the board.
-  const publishedRef = useRef<string | null>(null);
-  const boardSession = sharedRail.session;
-  const rejoining = session.connecting;
-  useEffect(() => {
-    if (!doc || !shared || !canEdit || !room) return;
-    // An entry in this tab's name that this tab never put up is someone else's
-    // (`by` is not signed): take it down, so it cannot keep steering the board.
-    // After a reload the room this tab was live in is still its own.
-    if (
-      boardSession &&
-      boardSession.by === selfId &&
-      boardSession.code !== publishedRef.current &&
-      boardSession.code !== room.roomCode
-    ) {
-      if (publishedRef.current !== null || boardSession.code !== remembered) {
-        writeRailSession(doc, null);
-        return;
-      }
-      publishedRef.current = boardSession.code;
-    }
-    const ours = canReplaceRailSession(boardSession, {
-      selfId,
-      published: publishedRef.current,
-      facilitator,
-      peers: boardPeers,
-    });
-    if (room.live && room.isHost && room.roomCode) {
-      if (!ours) return;
-      if (boardSession?.code !== room.roomCode)
-        writeRailSession(doc, { code: room.roomCode, by: selfId });
-      publishedRef.current = room.roomCode;
-    } else if (
-      !room.live &&
-      boardSession &&
-      boardSession.code === publishedRef.current &&
-      // Not while this tab is on its way back into it (a reload's rejoin).
-      !rejoining &&
-      readRememberedRoom() !== boardSession.code
-    ) {
-      writeRailSession(doc, null);
-      publishedRef.current = null;
-    }
-  }, [
+  const { spotlit, spotlitAt } = useBoardRailSync({
     doc,
     shared,
     canEdit,
-    room,
-    boardSession,
-    selfId,
+    hidden,
     facilitator,
+    selfId,
     boardPeers,
+    sharedRail,
+    room,
     remembered,
-    rejoining,
-  ]);
-
-  // "Show everyone": the host's request opens the tool here once.
-  const mountedAt = useRef(Date.now());
-  // The last request shown, by identity: a host clock running ahead stamps
-  // later times, which must not mute that host's next request.
-  const shownRef = useRef('');
-  // Only the board host's "show everyone" moves this screen (followsBoardHost).
-  const rawSpotlight = sharedRail.spotlight;
-  // "Show everyone" in this tab's name that this tab never sent is someone
-  // else's: the host's tab takes it down (`by` is not signed).
-  const spotlitAt = useRef(0);
-  useEffect(() => {
-    if (!doc || !canEdit || !rawSpotlight || rawSpotlight.by !== selfId) return;
-    if (rawSpotlight.at !== spotlitAt.current) writeSpotlight(doc, null);
-  }, [doc, canEdit, rawSpotlight, selfId]);
-  const spotlight = useMemo(
-    () =>
-      rawSpotlight && followsBoardHost(rawSpotlight.by, selfId, boardPeers) ? rawSpotlight : null,
-    [rawSpotlight, selfId, boardPeers],
-  );
-  const spotlit = useSpotlitTool(spotlight);
-  useEffect(() => {
-    if (hidden || !spotlight || spotlight.by === selfId) return;
-    const key = `${spotlight.by}|${spotlight.tool}|${spotlight.at}`;
-    if (spotlight.at <= mountedAt.current - 60_000 || key === shownRef.current) return;
-    shownRef.current = key;
-    openToolPanel(spotlight.tool);
-    const title = toolkitTool(spotlight.tool)?.title ?? 'a tool';
-    notify(`${spotlight.name || 'The host'} opened ${title} for everyone`);
-  }, [spotlight, selfId, hidden, notify]);
+    rejoining: session.connecting,
+    notify,
+  });
 
   const { start: startSession, nameOk } = session;
   const start = useCallback(() => {
@@ -389,27 +268,64 @@ const ToolRailBody = memo(function ToolRailBody({
     else useCollabBridgeStore.getState().openHub('room');
   }, [nameOk, startSession]);
 
-  const close = useCallback(() => {
+  const openTool = open && !openDockPanel ? toolkitTool(open) : undefined;
+  const hasOpenTool = !hidden && !!openTool && !!store;
+  const effectivePinned = !hidden && (dockPinned || hasOpenTool);
+
+  const width = dragWidth ?? prefs.width;
+  const { resizingRef, resizeHandleProps } = useDockResize({
+    width,
+    min: PANEL_WIDTH.min,
+    max: PANEL_WIDTH.max,
+    onWidthChange: setDragWidth,
+    onWidthCommit: (next) => {
+      setPanelWidth(next);
+      setDragWidth(null);
+    },
+  });
+
+  const closeTool = useCallback(() => {
     const was = open;
     closeToolPanels();
-    // Back to the button that opened it, so the keyboard keeps its place.
-    requestAnimationFrame(() =>
-      railRef.current
-        ?.querySelector<HTMLButtonElement>(was ? `[data-tool="${was}"]` : '.idea-tool-rail__add')
-        ?.focus(),
+    requestAnimationFrame(
+      () =>
+        railRef.current
+          ?.querySelector<HTMLButtonElement>(was ? `[data-tool="${was}"]` : '.idea-tool-rail__add')
+          ?.focus() ?? triggerRef.current?.focus({ preventScroll: true }),
     );
   }, [open]);
 
+  const handleEscapePinned = useCallback(() => {
+    if (open) closeTool();
+    else setDockPinned(false);
+  }, [open, closeTool, setDockPinned]);
+
+  const hoverDock = useHoverExpandDock({
+    pinned: effectivePinned,
+    setPinned: (next) => {
+      setDockPinned(next);
+      if (!next) closeToolPanels();
+    },
+    triggerRef,
+    panelRef,
+    hoverEnabled: !hidden && !picking && !menu,
+    busyRef: resizingRef,
+    onEscapePinned: handleEscapePinned,
+  });
+
   useEffect(() => {
-    if (!open) return;
+    if (!hasOpenTool) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       const target = event.target as Node | null;
-      if (target && panelRef.current?.contains(target)) close();
+      if (target && panelRef.current?.contains(target)) {
+        event.preventDefault();
+        closeTool();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, close]);
+  }, [hasOpenTool, closeTool]);
 
   const toggleShared = (tool: ToolkitToolId) => {
     if (!doc || !facilitator || !canEdit) return;
@@ -430,12 +346,9 @@ const ToolRailBody = memo(function ToolRailBody({
     const at = Date.now();
     spotlitAt.current = at;
     writeSpotlight(doc, { tool, by: selfId, name: selfName, at });
-    // One start for the tab: pinning for everyone also wakes the auto-live
-    // bridge, which then finds this room already on its way.
     if (!room?.live) start();
     notify(`Showing ${toolkitTool(tool)?.title} to everyone on the board`);
   };
-  // The rail's own pin: a host's pin for everyone is changed with its own control.
   const togglePin = (tool: ToolkitToolId) => {
     const title = toolkitTool(tool)?.title;
     if (prefs.pins.includes(tool)) {
@@ -448,17 +361,10 @@ const ToolRailBody = memo(function ToolRailBody({
   };
   const dropResults = (tool: ToolkitToolConfig) => {
     if (!store) return;
-    if (!canEdit) {
-      notify('This board is view only');
-      return;
-    }
+    if (!canEdit) return notify('This board is view only');
     const results = toolResults(tool.id, store.states);
-    if (!results.cards.length) {
-      notify(results.empty ?? 'Nothing to share yet');
-      return;
-    }
-    const added = onDropResults(tool, results);
-    notify(boardPushMessage(added, results.cards.length));
+    if (!results.cards.length) return notify(results.empty ?? 'Nothing to share yet');
+    notify(boardPushMessage(onDropResults(tool, results), results.cards.length));
   };
   const dragResults = (tool: ToolkitToolConfig, data: DataTransfer) => {
     if (!store || !canEdit) return false;
@@ -474,14 +380,12 @@ const ToolRailBody = memo(function ToolRailBody({
   };
 
   const onKeyNav = useCallback((event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     event.preventDefault();
-    const buttons = [
-      ...(railRef.current?.querySelectorAll<HTMLButtonElement>('.idea-tool-rail button') ?? []),
-    ];
+    const buttons = [...(railRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
     const index = buttons.indexOf(event.currentTarget);
     buttons[
-      (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length
+      (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length
     ]?.focus();
   }, []);
   const onRailMenu = useCallback(
@@ -491,190 +395,261 @@ const ToolRailBody = memo(function ToolRailBody({
   const closePicker = useCallback(() => setPicking(null), []);
   const closeMenu = useCallback(() => setMenu(null), []);
 
-  // A resize drag in progress: its window listeners go if the rail unmounts mid-drag.
-  const endResizeRef = useRef<(() => void) | null>(null);
-  useEffect(() => () => endResizeRef.current?.(), []);
-  const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    endResizeRef.current?.();
-    const startX = event.clientX;
-    const startW = prefs.width;
-    let last = startW;
-    let frame = 0;
-    // Pointer events outrun the screen: one width per frame.
-    const onMove = (ev: PointerEvent) => {
-      last = clampPanelWidth(startW + (startX - ev.clientX));
-      if (!frame)
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          setDragWidth(last);
-        });
-    };
-    const detach = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      if (endResizeRef.current === detach) endResizeRef.current = null;
-    };
-    const onUp = () => {
-      detach();
-      setPanelWidth(last);
-      setDragWidth(null);
-    };
-    endResizeRef.current = detach;
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-  };
-
-  const width = dragWidth ?? prefs.width;
-  const openTool = open && !openDockPanel ? toolkitTool(open) : undefined;
-  const panelOpen = !hidden && !!openTool && !!store;
-
-  // The board's own right-hand overlays (the comments panel) make room for the rail.
   useLayoutEffect(() => {
-    const host = railRef.current?.parentElement ?? null;
+    const host =
+      anchorRef.current?.closest<HTMLElement>('.idea-board') ??
+      anchorRef.current?.parentElement ??
+      null;
     if (!host) return;
-    host.style.setProperty('--tool-rail-inset', hidden ? '0px' : '56px');
+    const pinnedInset = hidden || hoverDock.mode !== 'pinned' ? 0 : width;
+    const visualInset = hidden || hoverDock.mode === 'collapsed' ? 0 : width;
+    host.style.setProperty('--tool-rail-inset', `${pinnedInset}px`);
+    host.style.setProperty('--idea-right-inset', `${pinnedInset}px`);
+    host.style.setProperty('--idea-dock-visual-inset', `${visualInset}px`);
     return () => {
       host.style.removeProperty('--tool-rail-inset');
+      host.style.removeProperty('--idea-right-inset');
+      host.style.removeProperty('--idea-dock-visual-inset');
     };
-  }, [hidden]);
+  }, [hidden, hoverDock.mode, width]);
 
   if (!store) return null;
+
   const menuTool = menu ? toolkitTool(menu.tool) : undefined;
-  const menuItems: MenuItem[] = [];
-  if (menu) {
-    const personal = prefs.pins.includes(menu.tool);
-    const forEveryone = sharedRail.pins.includes(menu.tool);
-    const menuDockPanel = dockPanelForTool(menu.tool, dockPanels);
-    menuItems.push(
-      ...(menuDockPanel
-        ? [
-            {
-              id: 'open',
-              label: 'Open in the dock',
-              icon: PanelBottomOpen,
-              run: () => requestInterviewPanel(menuDockPanel, { add: false }),
-            },
-          ]
-        : [
-            {
-              id: 'open',
-              label: open === menu.tool ? 'Close panel' : 'Open panel',
-              icon: PanelRightOpen,
-              run: () => toggleToolPanel(menu.tool),
-            },
-            {
-              id: 'full',
-              label: 'Open full size',
-              icon: Maximize2,
-              run: () => onOpenFull(menu.tool),
-            },
-          ]),
-      personal
-        ? {
-            id: 'pin',
-            label: TOOLKIT_COPY.unpin,
-            icon: TOOLKIT_ICONS.unpin,
-            run: () => togglePin(menu.tool),
-          }
-        : forEveryone
-          ? {
-              id: 'pin',
-              label: TOOLKIT_COPY.pinnedForEveryone,
-              icon: TOOLKIT_ICONS.forEveryone,
-              run: () => undefined,
-              disabled: true,
-            }
-          : {
-              id: 'pin',
-              label: TOOLKIT_COPY.pin,
-              icon: TOOLKIT_ICONS.pin,
-              run: () => togglePin(menu.tool),
-            },
-    );
-    if (personal)
-      menuItems.push(
-        { id: 'up', label: 'Move up', icon: ArrowUp, run: () => movePin(menu.tool, -1) },
-        { id: 'down', label: 'Move down', icon: ArrowDown, run: () => movePin(menu.tool, 1) },
-      );
-    if (shared && facilitator && canEdit && sharable(menu.tool))
-      menuItems.push(
-        {
-          id: 'shared',
-          label: forEveryone ? TOOLKIT_COPY.unpinForEveryone : TOOLKIT_COPY.pinForEveryone,
-          icon: TOOLKIT_ICONS.forEveryone,
-          run: () => toggleShared(menu.tool),
-        },
-        {
-          id: 'show',
-          label: TOOLKIT_COPY.showEveryone,
-          icon: TOOLKIT_ICONS.showEveryone,
-          run: () => showEveryone(menu.tool),
-        },
-      );
-  }
+  const menuItems: MenuItem[] = menu
+    ? buildToolMenuItems({
+        menuToolId: menu.tool,
+        open,
+        personal: prefs.pins.includes(menu.tool),
+        forEveryone: sharedRail.pins.includes(menu.tool),
+        menuDockPanel: dockPanelForTool(menu.tool, dockPanels),
+        canShare: shared && facilitator && canEdit && sharable(menu.tool),
+        onOpenFull,
+        togglePin,
+        toggleShared,
+        showEveryone,
+      })
+    : [];
+
+  const hasDockExtras = Boolean(getDockExtras);
+  const resolvedDockExtras = hoverDock.mode !== 'collapsed' ? getDockExtras?.() : undefined;
+  const dockTabs = hasDockExtras
+    ? ([
+        { id: 'tools' as const, label: 'Tools', icon: Wrench },
+        { id: 'view' as const, label: 'View', icon: Sliders },
+        { id: 'layers' as const, label: 'Layers', icon: Layers },
+        { id: 'live' as const, label: 'Live', icon: Radio },
+        { id: 'info' as const, label: 'Info', icon: Info },
+      ] as const)
+    : ([{ id: 'tools' as const, label: 'Tools', icon: Wrench }] as const);
+
+  const openCommentCount = (collab?.comments ?? []).filter((c) => !c.resolved).length;
+  const isLive = Boolean(room?.live || collab?.isCollaborating);
+  const unreadTotal = unread.size + openCommentCount;
+  const TriggerIcon = openTool?.icon ?? Wrench;
 
   return (
     <>
-      <div
-        ref={railRef}
-        className="idea-tool-rail"
-        hidden={hidden}
-        role="toolbar"
-        aria-orientation="vertical"
-        aria-label="Pinned tools"
-        onContextMenu={stopCanvas}
-        onDoubleClick={stopCanvas}
-      >
-        {hidden ? null : (
-          <>
-            {order.map((id) => {
-              const tool = toolkitTool(id);
-              if (!tool) return null;
-              return (
-                <RailButton
-                  key={id}
-                  tool={tool}
-                  slotState={store.states[slotOf(id)]}
-                  hasStore
-                  open={open === id}
-                  pinned={prefs.pins.includes(id) || sharedRail.pins.includes(id)}
-                  sharedPin={sharedRail.pins.includes(id)}
-                  unread={unread.has(id)}
-                  spotlit={spotlit === id}
-                  peek={!panelOpen}
-                  onToggle={toggleToolPanel}
-                  onMenu={onRailMenu}
-                  onKeyNav={onKeyNav}
-                />
-              );
-            })}
-            <span className="idea-tool-rail__sep" aria-hidden />
-            <Tooltip label="Pin a tool" side="left" disabled={!!picking || panelOpen}>
-              <button
-                type="button"
-                className="idea-tool-rail__add"
-                aria-label="Pin a tool"
-                aria-haspopup="dialog"
-                aria-expanded={!!picking}
-                onClick={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  setPicking((value) => (value ? null : rect));
-                }}
-                onKeyDown={onKeyNav}
-              >
-                <Plus size={16} aria-hidden />
-              </button>
-            </Tooltip>
-          </>
-        )}
-      </div>
-      {/* On the page, not the rail: the rail's transform, blur and scroll would clip them. */}
+      <span ref={anchorRef} className="idea-dock-anchor" aria-hidden />
+      {!hidden && hoverDock.mode !== 'pinned' ? (
+        <CanvasEdgeTriggerPill
+          ref={triggerRef}
+          icon={<TriggerIcon size={16} aria-hidden />}
+          label="Open board tools and controls (hover to preview, click to pin)"
+          badgeText={timerBadge}
+          live={isLive}
+          unread={unread.size > 0}
+          unreadCount={unreadTotal > 0 && !timerBadge ? unreadTotal : undefined}
+          accent={openTool?.accent}
+          spotlit={!!spotlit}
+          expanded={hoverDock.isOpen}
+          peekOffset={hoverDock.peeking ? width : undefined}
+          controlsId={panelId}
+          onClick={hoverDock.onTriggerClick}
+          onPointerEnter={hoverDock.onHoverEnter}
+          onPointerLeave={hoverDock.onHoverLeave}
+        />
+      ) : null}
+
+      {!hidden && hoverDock.mode !== 'collapsed' ? (
+        <CanvasEdgeDockPanel
+          ref={panelRef}
+          id={panelId}
+          mode={hoverDock.mode}
+          width={width}
+          label={openTool ? `${openTool.title} panel` : 'Board dock'}
+          accent={openTool?.accent}
+          className="idea-board-edge-dock"
+          resizeHandleProps={resizeHandleProps}
+          onPointerEnter={hoverDock.onHoverEnter}
+          onPointerLeave={hoverDock.onHoverLeave}
+          onBlur={hoverDock.onPanelFocusOut}
+        >
+          <div
+            className="idea-board-edge-dock__inner"
+            onContextMenu={stopCanvas}
+            onDoubleClick={stopCanvas}
+          >
+            <header className="idea-board-edge-dock__head">
+              <div role="tablist" aria-label="Board dock tabs" className="canvas-edge-dock__tabs">
+                {dockTabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === tab.id}
+                      className="canvas-edge-dock__tab"
+                      onClick={() => setActiveTab(tab.id)}
+                    >
+                      <Icon size={12} aria-hidden />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <Tooltip label={hoverDock.peeking ? 'Pin dock open' : 'Collapse dock'} side="left">
+                <button
+                  type="button"
+                  className="idea-board-edge-dock__pin"
+                  aria-label={hoverDock.peeking ? 'Pin dock open' : 'Collapse dock'}
+                  onClick={
+                    hoverDock.peeking
+                      ? hoverDock.pinFromPeek
+                      : () => {
+                          setDockPinned(false);
+                          closeToolPanels();
+                        }
+                  }
+                >
+                  {hoverDock.peeking ? (
+                    <Pin size={14} aria-hidden />
+                  ) : (
+                    <PanelRightClose size={14} aria-hidden />
+                  )}
+                </button>
+              </Tooltip>
+            </header>
+
+            {activeTab === 'tools' ? (
+              <div className="idea-board-edge-dock__tools">
+                <div
+                  ref={railRef}
+                  className="idea-tool-rail idea-tool-rail--inline"
+                  role="toolbar"
+                  aria-orientation="horizontal"
+                  aria-label="Pinned tools"
+                  onContextMenu={stopCanvas}
+                  onDoubleClick={stopCanvas}
+                >
+                  {order.map((id) => {
+                    const tool = toolkitTool(id);
+                    if (!tool) return null;
+                    return (
+                      <RailButton
+                        key={id}
+                        tool={tool}
+                        slotState={store.states[slotOf(id)]}
+                        hasStore
+                        open={open === id}
+                        pinned={prefs.pins.includes(id) || sharedRail.pins.includes(id)}
+                        sharedPin={sharedRail.pins.includes(id)}
+                        unread={unread.has(id)}
+                        spotlit={spotlit === id}
+                        peek={false}
+                        onToggle={toggleToolPanel}
+                        onMenu={onRailMenu}
+                        onKeyNav={onKeyNav}
+                      />
+                    );
+                  })}
+                  <Tooltip label="Pin a tool" side="bottom" disabled={!!picking}>
+                    <button
+                      type="button"
+                      className="idea-tool-rail__add"
+                      aria-label="Pin a tool"
+                      aria-haspopup="dialog"
+                      aria-expanded={!!picking}
+                      onClick={(event) => {
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        setPicking((value) => (value ? null : rect));
+                      }}
+                      onKeyDown={onKeyNav}
+                    >
+                      <Plus size={15} aria-hidden />
+                    </button>
+                  </Tooltip>
+                </div>
+
+                {hasOpenTool && openTool ? (
+                  <div
+                    className="idea-tool-panel idea-tool-panel--docked"
+                    role="region"
+                    aria-label={`${openTool.title} panel`}
+                    data-tool={openTool.id}
+                    style={{ ['--tool-accent' as string]: openTool.accent } as CSSProperties}
+                  >
+                    <ToolPanel
+                      tool={openTool}
+                      room={store.room}
+                      session={session}
+                      personalPin={prefs.pins.includes(openTool.id)}
+                      sharedPin={sharedRail.pins.includes(openTool.id)}
+                      shared={shared && !!doc && canEdit}
+                      facilitator={facilitator}
+                      advertised={advertised}
+                      onClose={closeTool}
+                      onTogglePin={() => togglePin(openTool.id)}
+                      onToggleShared={() => toggleShared(openTool.id)}
+                      onShowEveryone={() => showEveryone(openTool.id)}
+                      onOpenFull={() => onOpenFull(openTool.id)}
+                      onDropResults={() => dropResults(openTool)}
+                      onDragResults={(data) => dragResults(openTool, data)}
+                      onStart={start}
+                    />
+                  </div>
+                ) : (
+                  <div className="idea-board-edge-dock__scroll ws-scroll">
+                    <BoardDockToolsLauncher
+                      personalPins={personalPins}
+                      sharedPins={sharedRail.pins}
+                      hiddenTools={hiddenTools}
+                      onOpenTool={(tool) => openToolPanel(tool)}
+                      onTogglePin={togglePin}
+                    />
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {activeTab === 'view' && resolvedDockExtras ? (
+              <div className="idea-board-edge-dock__scroll ws-scroll">
+                <BoardDockViewTab extras={resolvedDockExtras} />
+              </div>
+            ) : null}
+
+            {activeTab === 'layers' && resolvedDockExtras ? (
+              <div className="idea-board-edge-dock__scroll ws-scroll">
+                <BoardDockLayersTab extras={resolvedDockExtras} />
+              </div>
+            ) : null}
+
+            {activeTab === 'live' && resolvedDockExtras ? (
+              <div className="idea-board-edge-dock__scroll ws-scroll">
+                <BoardDockLiveTab extras={resolvedDockExtras} />
+              </div>
+            ) : null}
+
+            {activeTab === 'info' && resolvedDockExtras ? (
+              <div className="idea-board-edge-dock__scroll ws-scroll">
+                <BoardDockInfoTab extras={resolvedDockExtras} />
+              </div>
+            ) : null}
+          </div>
+        </CanvasEdgeDockPanel>
+      ) : null}
+
       {picking && !hidden
         ? createPortal(
             <RailPicker
@@ -699,83 +674,29 @@ const ToolRailBody = memo(function ToolRailBody({
             document.body,
           )
         : null}
-      {panelOpen ? (
-        <section
-          ref={panelRef}
-          className="idea-tool-panel nodrag"
-          onContextMenu={stopCanvas}
-          onDoubleClick={stopCanvas}
-          aria-label={openTool ? `${openTool.title} panel` : 'Tool panel'}
-          data-tool={openTool?.id}
-          style={
-            {
-              width,
-              ['--tool-accent' as string]: openTool?.accent ?? 'var(--accent)',
-            } as CSSProperties
-          }
-        >
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize panel"
-            aria-valuemin={PANEL_WIDTH.min}
-            aria-valuemax={PANEL_WIDTH.max}
-            aria-valuenow={width}
-            tabIndex={0}
-            className="idea-tool-panel__resize"
-            onPointerDown={startResize}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowLeft') setPanelWidth(prefs.width + 24);
-              else if (event.key === 'ArrowRight') setPanelWidth(prefs.width - 24);
-            }}
-          />
-          {openTool ? (
-            <ToolPanel
-              tool={openTool}
-              room={store.room}
-              session={session}
-              personalPin={prefs.pins.includes(openTool.id)}
-              sharedPin={sharedRail.pins.includes(openTool.id)}
-              shared={shared && !!doc && canEdit}
-              facilitator={facilitator}
-              advertised={advertised}
-              onClose={close}
-              onTogglePin={() => togglePin(openTool.id)}
-              onToggleShared={() => toggleShared(openTool.id)}
-              onShowEveryone={() => showEveryone(openTool.id)}
-              onOpenFull={() => onOpenFull(openTool.id)}
-              onDropResults={() => dropResults(openTool)}
-              onDragResults={(data) => dragResults(openTool, data)}
-              onStart={start}
-            />
-          ) : null}
-        </section>
-      ) : null}
     </>
   );
 });
 
-/**
- * Memoised for the board's pan and zoom frames. A host that hands it fresh
- * callbacks anyway gets them kept as the latest, so the rail still re-renders
- * only for what it shows.
- */
 export const IdeaBoardToolRail = memo(function IdeaBoardToolRail({
   notify,
   onOpenFull,
   onDropResults,
+  getDockExtras,
   ...props
 }: IdeaBoardToolRailProps) {
-  const latest = useRef({ notify, onOpenFull, onDropResults });
-  latest.current = { notify, onOpenFull, onDropResults };
+  const latest = useRef({ notify, onOpenFull, onDropResults, getDockExtras });
+  latest.current = { notify, onOpenFull, onDropResults, getDockExtras };
+  const hasGetter = Boolean(getDockExtras);
   const callbacks = useMemo(
     () => ({
       notify: (message: string) => latest.current.notify(message),
       onOpenFull: (tool: ToolkitToolId) => latest.current.onOpenFull(tool),
       onDropResults: (tool: ToolkitToolConfig, results: ToolResults) =>
         latest.current.onDropResults(tool, results),
+      ...(hasGetter ? { getDockExtras: () => latest.current.getDockExtras!() } : null),
     }),
-    [],
+    [hasGetter],
   );
   return <ToolRailBody {...props} {...callbacks} />;
 });
