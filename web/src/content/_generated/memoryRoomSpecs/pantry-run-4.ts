@@ -253,25 +253,23 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "id": "prep-arrays-find-intersection-of-two-sorted",
     "setting": "pantry-run",
     "kit": "two-windows",
-    "settingLine": "Cold cellar pantry with two parallel stone shelves of jars, a plain output trestle bench at the right light end, and a deep walkable aisle.",
+    "settingLine": "Sunlit whitewashed linear jam pantry with two parallel sorted glass jar rails ([1,2,2,3,5] and [2,3,3,5,6]), two sliding brass windows, a side output tray [2,3,5], a neutral one-stripe Easy jute rug, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap door on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "two-windows",
-      "performers": [],
-      "action": "Upper [1,2,2,4] and lower [2,2,3] each frame their second 2; the first matched 2 sits on the output bench while the second matched 2 slides into the next slot, completing [2,2].",
-      "face": "Furniture beacon, no performer face; the two unlit wooden frames are untouched, and Tya carries the reaction."
+      "performers": [
+        "tya"
+      ],
+      "action": "Tya slides only smaller top-rail jar 1 past its brass window while lower-rail jar 2 waits locked; far tray holds matched [2,3,5].",
+      "face": "bright crisp focus: brows level, eyes locked on the mismatched 1 vs 2 heads, small closed-mouth smile"
     },
     "support": [],
     "cast": [
       "tya"
     ],
-    "witness": {
-      "human": "tya",
-      "doing": "Tya stands beside the shelves, body twisted toward the second matching pair of 2 jars as its copy slides toward the result.",
-      "face": "shock: round wide eyes, distinct O-shaped mouth, whole body twisted toward the second matching pair; no smile"
-    },
+    "witness": null,
     "nullMarker": null,
-    "data": "Upper sorted row [1,2,2,4]; lower sorted row [2,2,3]. After skipping upper 1, the first tie at upper index 1 and lower index 0 seats one 2. Frames now mark the second tie at upper index 2 and lower index 1 while its second 2 enters the output, yielding [2,2].",
+    "data": "Upper sorted rail [1,2,2,3,5], lower sorted rail [2,3,3,5,6], far output tray [2,3,5]. Strict minimal-text rule: raw numerals 1,2,3,5,6 only.",
     "modifiers": [
       {
         "name": "sorting",
@@ -284,8 +282,8 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "plain trestle bench at the right light end; first output 2 seated, second output 2 visibly mid-placement into the next slot"
       }
     ],
-    "turn": "tie takes, else advance smaller",
-    "oddity": "The second matched 2 appears on the output chute while the original second 2 jars remain framed on both shelves, as if one tie briefly echoes itself.",
+    "turn": "advance smaller, both on tie",
+    "oddity": "Tya discards jar 1 after checking only jar 2, and far tray holds strictly one 2 and one 3 despite duplicate copies in both rails",
     "tone": {
       "register": "steady craft",
       "intensity": "subtle",
@@ -294,17 +292,17 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n+m)",
     "climbKey": "O(n)",
-    "trap": "One ajar human-height boarded doorway near the entry flank: tiny Destiny peeks out; two dim nested pair-testing stands inside cue the O(n*m) every-pair comparison wrong turn.",
+    "trap": "one near-right flank boarded door stands ajar with tiny russet Destiny beside a counting-tag cabinet (wasting O(n) space on sorted inputs)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "the deep cellar pantry with two parallel sorted jar shelves and a green one-stripe rug",
-      "who": "two unlit honey-pine one-jar frames, one per shelf, with shocked Tya beside them",
-      "impossible": "each second 2 stays framed on its shelf while another 2 from that tie slides onto the output bench beside the first 2",
-      "means": "i and j move independently across sorted runs; equal: append one value and advance both; otherwise advance the smaller pointer; [1,2,2,4] intersect [2,2,3] gives [2,2]"
+      "room": "sunlit jam pantry with twin sorted jar rails [1,2,2,3,5] and [2,3,3,5,6]",
+      "who": "Tya slides smaller top-rail jar 1 past its brass window while 2 waits",
+      "impossible": "smaller jar discarded without scanning the other rail; equal copies emitted strictly 1-for-1",
+      "means": "while i<len(a) && j<len(b): tie -> emit, i++, j++; a[i]<b[j] -> i++; else j++; O(m+n) time, O(1) aux space"
     }
   },
   {
@@ -429,25 +427,23 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "id": "prep-arrays-merge-two-sorted-arrays",
     "setting": "pantry-run",
     "kit": "two-windows",
-    "settingLine": "A deep linen cupboard with two parallel numbered towel rails: six cubbies above, three below, and a bright passage beyond the shelves.",
+    "settingLine": "Sunlit whitewashed linear pantry with one seven-cubby cedar comic shelf [3,5,8,0,0,0,0], a lower sorted supply box [1,4,6,9], a quiet upper finished rail [1,3,4,5,6,8,9], a neutral one-stripe Easy jute rug, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap door on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "two-windows",
-      "performers": [],
-      "action": "After 6, 5, and 3 have filled the right end of the upper rail, two backward one-slot frames each face a 2. A copy of the lower 2 flies into upper slot 2, while the lower 2 stays put.",
-      "face": "The furniture beacon has no face; Bruno reacts with a protective frown while Destiny peeks from the flank door. The frames stand untouched."
+      "performers": [
+        "link"
+      ],
+      "action": "Link (chains clipped at his belt, hands free on books) lowers tallest box comic 9 into far-right empty cubby 6 of shelf a while left books 3,5,8 stay undisturbed.",
+      "face": "careful craft calm: brows knit slightly, lips pressed, hands steady over comic 9"
     },
     "support": [],
     "cast": [
-      "bruno"
+      "link"
     ],
-    "witness": {
-      "human": "bruno",
-      "doing": "mid-depth beside the shelves, a stack of towels across his forearms",
-      "face": "protective frown: brows down, mouth pressed tight, stance widened, weight dropped, chest turned to the floating towel"
-    },
+    "witness": null,
     "nullMarker": null,
-    "data": "First sorted array [1,2,3,_,_,_] has three vacant tail slots; second sorted array is [2,5,6]. Filling from the right yields [1,2,2,3,5,6].",
+    "data": "Shelf a [3,5,8,0,0,0,0], supply box b [1,4,6,9], upper finished echo rail [1,3,4,5,6,8,9]. Strict minimal-text rule: raw numerals 0,1,3,4,5,6,8,9 only.",
     "modifiers": [
       {
         "name": "sorting",
@@ -460,8 +456,8 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "the upper rail's third cubby is shown bare at the overwrite instant, between its original 2 and the finished 3,5,6 suffix; the old 3 was already copied one slot right"
       }
     ],
-    "turn": "fill from back, larger first",
-    "oddity": "A blue 2 copies itself from the lower frame into the upper rail's third cubby; the source 2 remains below, and the already-placed 3,5,6 stay fixed to its right.",
+    "turn": "fill backward while j >= 0",
+    "oddity": "tallest book 9 drops straight into the far-right empty cubby while unread smaller books 3,5,8 stay completely safe at left",
     "tone": {
       "register": "warm triumph",
       "intensity": "medium",
@@ -470,17 +466,17 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n+m)",
     "climbKey": "O(n)",
-    "trap": "A third shelf in the ajar flank-door recess jams two front-first towels against an unplaced value: merging from the front destroys source data or consumes extra storage.",
+    "trap": "one near-right flank boarded door stands ajar with tiny russet Destiny beside a cluttered extra merge table copying both rows outward (O(m+n) extra space wrong turn)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "the deep linen cupboard with two numbered rails and a green floor route",
-      "who": "one untouched one-slot frame per rail; Bruno beside the rails with towels across his forearms, frowning at the flying copy",
-      "impossible": "the lower 2 copies itself into the upper third cubby while its source stays below",
-      "means": "start i,j,k at the ends; fill a[k] from the larger tail and step backward. After copying 6,5,3, the tied lower 2 can overwrite the old 3 at a[2], producing [1,2,2,3,5,6]"
+      "room": "sunlit pantry with seven-cubby shelf [3,5,8,0,0,0,0] and supply box [1,4,6,9]",
+      "who": "Link places tallest comic 9 into far-right empty cubby 6",
+      "impossible": "largest book goes in the back first so unread books at left are never overwritten",
+      "means": "i=m-1,j=n-1,k=m+n-1; while j>=0: if i>=0 && a[i]>b[j] place a[i],i-- else place b[j],j--; k--; O(m+n) time, O(1) space"
     }
   },
   {
