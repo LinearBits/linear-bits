@@ -1,5 +1,5 @@
 /* Comments leaves the header cluster and sits in the right page's bottom
-   strip, clear of the page-number tab. */
+   strip. */
 .learning-studio-canvas__flow
   .panel-node--studio[data-panel-kind='overview']
   .nb-problem-skin
@@ -18,6 +18,33 @@
   max-width: calc(100% - 2.6rem);
   margin: 0;
   pointer-events: auto;
+}
+
+/* Catalog pager: a foot row on a stacked page, in the clear strip between the
+   two page numbers on facing pages. */
+.nb-problem-skin .overview-book-spread__after {
+  padding-block: 0.3rem;
+}
+
+@container problem-book (min-width: 761px) {
+  /* Beside the page number, clear of the centered pager. */
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-panel__column--aside
+    > .nb-aside-comments.nb-masthead__title-actions {
+    right: 2.6rem;
+    left: auto;
+  }
+
+  .nb-problem-skin .overview-book-spread__after {
+    position: absolute;
+    z-index: 4;
+    bottom: 0.1rem;
+    left: 50%;
+    padding: 0;
+    transform: translateX(-50%);
+  }
 }
 
 @container problem-book (max-width: 760px) {
@@ -164,29 +191,6 @@
 }
 
 @container problem-book (max-width: 760px) {
-  .nb-problem-skin .overview-book-crumb-bar:has(> .overview-book-crumb-bar__center) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    row-gap: 0.35rem;
-  }
-
-  .nb-problem-skin .overview-book-crumb-bar > .overview-book-crumb {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .nb-problem-skin .overview-book-crumb-bar__center {
-    grid-column: 1;
-    grid-row: 2;
-    justify-content: flex-start;
-  }
-
-  .nb-problem-skin .overview-book-crumb-bar__tools {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: end;
-  }
-
   .nb-problem-skin .nb-masthead__title-row {
     flex-wrap: wrap;
     row-gap: 0.25rem;
@@ -249,25 +253,6 @@
 }
 
 @container problem-book (max-width: 520px) {
-  .nb-problem-skin .overview-book-crumb-bar:has(> .overview-book-crumb-bar__center) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-  }
-
-  .nb-problem-skin .overview-book-crumb-bar__center {
-    grid-column: 1;
-    grid-row: 2;
-    justify-content: center;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-
-  .nb-problem-skin .overview-book-crumb-bar__tools {
-    grid-column: 1;
-    grid-row: 3;
-    justify-self: end;
-  }
-
   .learning-studio-canvas__flow
     .panel-node--studio[data-panel-kind='overview']
     .nb-problem-skin

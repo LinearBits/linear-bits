@@ -15,7 +15,16 @@
   align-items: center;
 }
 
-.overview-book-shell__before:empty {
+.overview-book-spread__after {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.overview-book-shell__before:empty,
+.overview-book-spread__after:empty {
   display: none;
 }
 
@@ -757,6 +766,7 @@
 
 @media print {
   .overview-book-shell__before,
+  .overview-book-spread__after,
   .overview-book-shell__breadcrumb,
   .book-section-shelf,
   .problem-book-appearance-popover,

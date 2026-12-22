@@ -71,9 +71,9 @@ function MastheadTitleAction({ children }: { children: ReactNode }) {
  * with the title. Animation, memory room, and Recall sit on the row under
  * those chips; Comments is pinned to the bottom of the right page. A narrow
  * sheet stacks the chips, then that icon cluster.
- * The catalog pager, Scratch, the Canvas menu, Guide, and appearance live on
- * the desk crumb row. The
- * swap from the default masthead is purely presentational.
+ * Scratch, the Canvas menu, Guide, and appearance live on the desk crumb row,
+ * and the catalog pager at the foot of the book. The swap from the default
+ * masthead is purely presentational.
  */
 export function NotebookProblemMasthead() {
   const { item, plugin, selectedPatternLessonId = null } = useCanvasStatic();

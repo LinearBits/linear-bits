@@ -94,6 +94,20 @@ describe('PracticeSetNavigator', () => {
     expect(document.activeElement).toBe(items[1]);
   });
 
+  it('opens upward from a pager at the foot of the page, resting right above it', () => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(400, window.innerHeight - 40, 60, 30));
+    try {
+      renderNavigator('b');
+      const { style } = screen.getByTestId('practice-set-navigator');
+      expect(style.top).toBe('');
+      expect(style.bottom).toBe('46px');
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it('jumps to the next problem still to do, past done and locked ones', () => {
     locked.add('d');
     recordGalleryPagerSession({
