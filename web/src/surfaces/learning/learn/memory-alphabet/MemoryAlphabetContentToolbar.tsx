@@ -96,6 +96,7 @@ export function MemoryAlphabetContentToolbar({
           type="search"
           aria-label={t.search}
           id="alphabet-search"
+          name="alphabet-search"
           placeholder={t.searchPlaceholder}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
@@ -114,6 +115,8 @@ export function MemoryAlphabetContentToolbar({
         ))}
       </div>
       <select
+        id="alphabet-connection-filter"
+        name="alphabet-connection-filter"
         className="mas-connection-filter"
         aria-label={toolsText.association}
         value={connection}
@@ -130,6 +133,8 @@ export function MemoryAlphabetContentToolbar({
         <label className="mas-picture-size" title={toolsText.size}>
           <span className="mas-clip">{toolsText.size}</span>
           <input
+            id="alphabet-picture-size"
+            name="alphabet-picture-size"
             aria-label={toolsText.size}
             type="range"
             min="64"

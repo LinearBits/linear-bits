@@ -24,20 +24,20 @@
   background:
     radial-gradient(
       76rem 36rem at 8% -14%,
-      color-mix(in srgb, var(--ma-accent, #5ee09a) 18%, transparent),
+      color-mix(in srgb, var(--ma-accent, #5ec29f) 14%, transparent),
       transparent 64%
     ),
     radial-gradient(
       62rem 32rem at 96% -8%,
-      color-mix(in srgb, #6f8cff 14%, transparent),
+      color-mix(in srgb, var(--diorama-brass, #dfb05c) 12%, transparent),
       transparent 60%
     ),
     radial-gradient(
       54rem 30rem at 50% 112%,
-      color-mix(in srgb, var(--ma-accent, #5ee09a) 9%, transparent),
+      color-mix(in srgb, var(--ma-accent, #5ec29f) 8%, transparent),
       transparent 68%
     ),
-    var(--bg, #f6f7f4);
+    var(--bg, #f6f2e9);
   scrollbar-gutter: stable;
 }
 .ma-page--studio::before {
@@ -162,7 +162,7 @@
   background: linear-gradient(
     145deg,
     var(--ma-accent),
-    color-mix(in srgb, var(--ma-accent) 72%, #38bdf8)
+    color-mix(in srgb, var(--ma-accent) 76%, var(--diorama-brass, #dfb05c))
   );
   color: var(--accent-contrast, #10251c);
   box-shadow:
@@ -191,6 +191,11 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'brand meta' 'tabs tabs';
   }
+  .mas-bar.mas-bar--embedded {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
   .mas-brand {
     grid-area: brand;
     border-inline-end: 0;
@@ -203,6 +208,9 @@
   .mas-bar-meta {
     grid-area: meta;
     margin-inline-start: 0;
+  }
+  .mas-bar.mas-bar--embedded .mas-bar-meta {
+    margin-inline-start: auto;
   }
 }
 @container (width < 980px) {

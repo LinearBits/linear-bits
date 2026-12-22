@@ -108,8 +108,10 @@
 }
 .memory-house__header h2 {
   margin: 0 0 6px;
+  font-family: var(--serif, 'Fraunces', Georgia, serif);
+  font-weight: 600;
   font-size: clamp(22px, 2.5vw, 30px);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
   line-height: 1.15;
 }
 .memory-house__header p:not(.memory-house__eyebrow) {

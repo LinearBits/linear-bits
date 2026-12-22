@@ -19,6 +19,7 @@ import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/lea
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
+import { DashboardDioramaBanner } from './DashboardDioramaBanner';
 import { learningProfileWithEdit, normalizeLearningProfile } from './learningInsights';
 import './dashboard-command-center.css';
 
@@ -146,6 +147,13 @@ export function LocalLearningHub() {
       aria-labelledby="learning-dashboard-title"
       data-testid="local-learning-hub"
     >
+      <DashboardDioramaBanner
+        memoryEnabled={memoryEnabled}
+        onOpenMemoryHub={() => nav.navigateToAppUrl('/learn/memory')}
+        onOpenMemoryHouse={() => nav.navigateToAppUrl('/learn/memory/rooms')}
+        onOpenRecall={() => nav.navigateToAppUrl('/learn/memory/recall')}
+        {...(recommendedItem ? { onOpenDaily: () => nav.openProblem(recommendedItem.id) } : {})}
+      />
       <WorkspacePageHeader
         variant="inline"
         id="learning-dashboard-title"

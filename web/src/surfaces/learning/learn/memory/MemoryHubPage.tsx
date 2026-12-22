@@ -321,7 +321,7 @@ export function MemoryHubPage() {
 
   return (
     <div
-      className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-studio text-ink"
+      className="diorama-surface flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-studio text-ink"
       data-testid="memory-hub-page"
       data-pattern-verse={patternVerseEnabled ? 'on' : 'off'}
     >

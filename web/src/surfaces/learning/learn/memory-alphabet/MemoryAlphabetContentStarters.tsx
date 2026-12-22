@@ -69,6 +69,8 @@ export function MemoryAlphabetContentStarters({
       <div className="mas-template-apply">
         <label>
           <input
+            id="alphabet-keep-choices"
+            name="alphabet-keep-choices"
             type="checkbox"
             checked={keepChoices}
             onChange={(event) => onKeepChoicesChange(event.target.checked)}

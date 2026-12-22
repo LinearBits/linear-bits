@@ -11,6 +11,7 @@ import {
   type PalaceWorldSnapshot,
 } from '@/lib/memory/memoryHubHosts';
 import { countLabel } from '@/lib/utils/plural';
+import { MEMORY_DIORAMA_ASSETS, PALACE_WINGS } from '@/lib/memory/memoryDioramaCatalog';
 import { RoomsStudioContent } from '@/surfaces/learning/rooms-studio/RoomsStudioContent';
 
 const LazyCityWorldStage = lazy(() =>
@@ -127,16 +128,30 @@ function WorldsBody({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-studio p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-panel p-4">
-        <div>
-          <h2 className="text-base font-semibold text-ink">2D &amp; 3D Memory Worlds</h2>
-          <p className="text-xs text-ink-2">
+      <div className="diorama-plate relative flex min-h-[9.5rem] flex-wrap items-end justify-between gap-3 overflow-hidden p-5">
+        <img
+          src={MEMORY_DIORAMA_ASSETS.dashboardPalaceFoyer}
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover opacity-35"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[color-mix(in_oklab,var(--bg)_94%,transparent)] via-[color-mix(in_oklab,var(--bg)_82%,transparent)] to-[color-mix(in_oklab,var(--bg)_45%,transparent)]"
+        />
+        <div className="relative z-10">
+          <h2 className="diorama-display text-xl font-semibold text-ink">
+            2D &amp; 3D Memory Worlds
+          </h2>
+          <p className="mt-1 max-w-[56ch] text-xs leading-relaxed text-ink-2">
             Explore walkable 3D districts and 2D memory palaces without leaving your workspace.
           </p>
         </div>
 
         <div
-          className="flex flex-wrap items-center gap-1.5"
+          className="relative z-10 flex flex-wrap items-center gap-1.5"
           role="group"
           aria-label="Filter worlds"
         >
@@ -186,64 +201,88 @@ function WorldsBody({
                 <button
                   type="button"
                   onClick={() => onSelectWorld(world.id, '3d')}
-                  className="group flex h-full w-full flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-4 text-left transition hover:border-accent/60 hover:bg-panel-2"
+                  className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
                 >
-                  <div className="grid gap-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
-                        <Building2 size={13} aria-hidden="true" />
-                        {world.eyebrow}
-                      </span>
-                      <span className="rounded-full border border-edge bg-studio px-2 py-0.5 text-[11px] font-medium text-ink-2">
-                        3D
+                  <span className="block aspect-video w-full overflow-hidden border-b border-[var(--diorama-brass-line,var(--edge))] bg-surface-2">
+                    <img
+                      src={PALACE_WINGS[0]!.image}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </span>
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                    <div className="grid gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
+                          <Building2 size={13} aria-hidden="true" />
+                          {world.eyebrow}
+                        </span>
+                        <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">
+                          3D
+                        </span>
+                      </div>
+                      <h3 className="diorama-display text-base font-semibold text-ink group-hover:underline">
+                        {world.name}
+                      </h3>
+                      <p className="line-clamp-2 text-xs leading-relaxed text-ink-2">
+                        {world.tagline}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-ink-3">
+                      <span>{countLabel(world.roomCount, 'district')}</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                        <Compass size={12} aria-hidden="true" />
+                        Explore 3D City
                       </span>
                     </div>
-                    <h3 className="text-base font-semibold text-ink group-hover:underline">
-                      {world.name}
-                    </h3>
-                    <p className="text-xs leading-relaxed text-ink-2">{world.tagline}</p>
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-ink-3">
-                    <span>{countLabel(world.roomCount, 'district')}</span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                      <Compass size={12} aria-hidden="true" />
-                      Explore 3D City
-                    </span>
                   </div>
                 </button>
               </li>
             ))}
 
-            {studio3DCards.map((world) => (
+            {studio3DCards.map((world, idx) => (
               <li key={world.id}>
                 <button
                   type="button"
                   onClick={() => onSelectWorld(world.id, '3d')}
-                  className="group flex h-full w-full flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-4 text-left transition hover:border-accent/60 hover:bg-panel-2"
+                  className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
                 >
-                  <div className="grid gap-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
-                        <Box size={13} aria-hidden="true" />
-                        {world.eyebrow}
-                      </span>
-                      <span className="rounded-full border border-edge bg-studio px-2 py-0.5 text-[11px] font-medium text-ink-2">
-                        3D
+                  <span className="block aspect-video w-full overflow-hidden border-b border-[var(--diorama-brass-line,var(--edge))] bg-surface-2">
+                    <img
+                      src={PALACE_WINGS[(idx + 1) % PALACE_WINGS.length]!.image}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </span>
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                    <div className="grid gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
+                          <Box size={13} aria-hidden="true" />
+                          {world.eyebrow}
+                        </span>
+                        <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">
+                          3D
+                        </span>
+                      </div>
+                      <h3 className="diorama-display text-base font-semibold text-ink group-hover:underline">
+                        {world.name}
+                      </h3>
+                      <p className="line-clamp-2 text-xs leading-relaxed text-ink-2">
+                        {world.tagline}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-ink-3">
+                      <span>{countLabel(world.roomCount, 'room')}</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                        <Sparkles size={12} aria-hidden="true" />
+                        Open 3D Rooms
                       </span>
                     </div>
-                    <h3 className="text-base font-semibold text-ink group-hover:underline">
-                      {world.name}
-                    </h3>
-                    <p className="line-clamp-2 text-xs leading-relaxed text-ink-2">
-                      {world.tagline}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-ink-3">
-                    <span>{countLabel(world.roomCount, 'room')}</span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                      <Sparkles size={12} aria-hidden="true" />
-                      Open 3D Rooms
-                    </span>
                   </div>
                 </button>
               </li>
@@ -262,7 +301,7 @@ function WorldsBody({
             className="grid grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] gap-3.5"
             aria-label="2D Walkable Palaces"
           >
-            {palaceCards.map((palace) => {
+            {palaceCards.map((palace, idx) => {
               const done = palaceSnapshot.remembered[palace.id] ?? 0;
               const pct = palace.sceneCount > 0 ? Math.round((done / palace.sceneCount) * 100) : 0;
               const isLast = palaceSnapshot.lastPalaceId === palace.id;
@@ -271,39 +310,50 @@ function WorldsBody({
                   <button
                     type="button"
                     onClick={() => onSelectWorld(palace.id, '2d')}
-                    className="group flex h-full w-full flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-4 text-left transition hover:border-accent/60 hover:bg-panel-2"
+                    className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
                   >
-                    <div className="grid gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
-                          <Castle size={13} aria-hidden="true" />
-                          {isLast ? 'Last visited' : palace.eyebrow}
-                        </span>
-                        <span className="rounded-full border border-edge bg-studio px-2 py-0.5 text-[11px] font-medium text-ink-2">
-                          2D
-                        </span>
+                    <span className="block aspect-video w-full overflow-hidden border-b border-[var(--diorama-brass-line,var(--edge))] bg-surface-2">
+                      <img
+                        src={PALACE_WINGS[(idx + 5) % PALACE_WINGS.length]!.image}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    </span>
+                    <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                      <div className="grid gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
+                            <Castle size={13} aria-hidden="true" />
+                            {isLast ? 'Last visited' : palace.eyebrow}
+                          </span>
+                          <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">
+                            2D
+                          </span>
+                        </div>
+                        <h3 className="diorama-display text-base font-semibold text-ink group-hover:underline">
+                          {palace.name}
+                        </h3>
+                        <p className="text-xs font-medium text-ink-2">{palace.tagline}</p>
+                        <p className="line-clamp-2 text-xs text-ink-3">{palace.description}</p>
                       </div>
-                      <h3 className="text-base font-semibold text-ink group-hover:underline">
-                        {palace.name}
-                      </h3>
-                      <p className="text-xs font-medium text-ink-2">{palace.tagline}</p>
-                      <p className="line-clamp-2 text-xs text-ink-3">{palace.description}</p>
-                    </div>
-                    <div className="grid gap-1.5 pt-1">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-studio">
-                        <div
-                          className="h-full rounded-full bg-accent transition-all"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-ink-3">
-                        <span>
-                          {done}/{countLabel(palace.sceneCount, 'scene')} ·{' '}
-                          {countLabel(palace.roomCount, 'room')}
-                        </span>
-                        <span className="font-semibold text-accent">
-                          {done > 0 ? 'Continue' : 'Walk palace'}
-                        </span>
+                      <div className="grid gap-1.5 pt-1">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-studio">
+                          <div
+                            className="h-full rounded-full bg-accent transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-ink-3">
+                          <span>
+                            {done}/{countLabel(palace.sceneCount, 'scene')} ·{' '}
+                            {countLabel(palace.roomCount, 'room')}
+                          </span>
+                          <span className="font-semibold text-accent">
+                            {done > 0 ? 'Continue' : 'Walk palace'}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </button>

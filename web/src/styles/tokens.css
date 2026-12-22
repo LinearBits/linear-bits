@@ -23,10 +23,10 @@
 :root {
   /* color-scheme is owned by index.css (:root light / :root.dark dark) so the
      app toggle — not the OS — drives light-dark() tokens; do not redeclare it here. */
-  /* The mint-saas defaults also apply when no preset has loaded. */
-  --bg: #fcfcfc;
-  --surface: #ffffff;
-  --surface-2: #f3f3f3;
+  /* The archival-diorama defaults also apply when no preset has loaded. */
+  --bg: #f6f2e9;
+  --surface: #fdfbf5;
+  --surface-2: #ebe4d5;
   --surface-75: color-mix(in srgb, var(--surface-2) 50%, var(--surface));
   --surface-100: var(--surface);
   --surface-200: var(--surface-2);
@@ -113,7 +113,7 @@
     0 18px 40px -22px hsl(0 0% 0% / 0.14), 0 6px 16px -8px hsl(0 0% 0% / 0.08),
     0 1px 2px hsl(0 0% 0% / 0.05);
 
-  --border: #e6e6e6;
+  --border: #d5cbb6;
   --border-default: var(--border);
   --border-muted: color-mix(in srgb, var(--border) 68%, transparent);
   --border-stronger: color-mix(in oklab, var(--text) 24%, var(--border));
@@ -125,13 +125,13 @@
   --border-destructive: color-mix(in oklab, var(--bad) 35%, transparent);
   --border-info: color-mix(in oklab, var(--secondary-default) 35%, transparent);
   --selection: color-mix(in srgb, var(--text) 7%, var(--surface));
-  --border-strong: #087550;
-  --text: #171717;
-  --text-2: #525252;
-  --text-3: #656565;
-  --accent: #06734d;
-  --accent-bg: color-mix(in srgb, #06734d 16%, transparent);
-  --accent-contrast: #ffffff;
+  --border-strong: #1f6a56;
+  --text: #241e18;
+  --text-2: #55493c;
+  --text-3: #6b5f50;
+  --accent: #1f6a56;
+  --accent-bg: color-mix(in srgb, #1f6a56 16%, transparent);
+  --accent-contrast: #fdfbf5;
   --focus: var(--ring);
   --glow-gold: rgba(248, 214, 121, 0.12);
 
@@ -304,9 +304,9 @@
 }
 
 :root.dark {
-  --bg: #171717;
-  --surface: #1f1f1f;
-  --surface-2: #262626;
+  --bg: #171411;
+  --surface: #201c17;
+  --surface-2: #2a241d;
   --surface-75: color-mix(in srgb, var(--surface) 45%, var(--bg));
   --surface-100: var(--surface);
   --surface-200: var(--surface-2);
@@ -390,7 +390,7 @@
     0 22px 48px -20px hsl(0 0% 0% / 0.65), 0 8px 20px -10px hsl(0 0% 0% / 0.45),
     0 1px 3px hsl(0 0% 0% / 0.32);
 
-  --border: #2e2e2e;
+  --border: #3d352a;
   --border-default: var(--border);
   --border-muted: color-mix(in srgb, var(--border) 68%, transparent);
   --border-stronger: color-mix(in oklab, var(--text) 20%, var(--border));
@@ -402,13 +402,13 @@
   --border-destructive: color-mix(in oklab, var(--bad) 32%, transparent);
   --border-info: color-mix(in oklab, var(--secondary-default) 32%, transparent);
   --selection: color-mix(in srgb, var(--text) 8%, var(--surface));
-  --border-strong: #3ecf8e;
-  --text: #f2f2f2;
-  --text-2: #b4b4b4;
-  --text-3: #9a9a9a;
-  --accent: #3ecf8e;
-  --accent-bg: color-mix(in srgb, #3ecf8e 16%, transparent);
-  --accent-contrast: #09271a;
+  --border-strong: #5ec29f;
+  --text: #f2ece1;
+  --text-2: #c6baa6;
+  --text-3: #a39580;
+  --accent: #5ec29f;
+  --accent-bg: color-mix(in srgb, #5ec29f 16%, transparent);
+  --accent-contrast: #0f241c;
   --focus: var(--ring);
   --glow-gold: rgba(248, 214, 121, 0.12);
 

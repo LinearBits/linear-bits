@@ -5,7 +5,7 @@ import { DEFAULT_THEME, DEFAULT_THEME_PRESET } from '@/styles/themes/themePreset
 
 const read = (url: URL) => readFileSync(url, 'utf8');
 const tokens = read(new URL('../../styles/tokens.css', import.meta.url));
-const boot = read(new URL('../../styles/themes/mint-saas.css', import.meta.url));
+const boot = read(new URL('../../styles/themes/archival-diorama.css', import.meta.url));
 const html = read(new URL('../../../index.html', import.meta.url));
 const manifest = JSON.parse(read(new URL('../../../public/manifest.webmanifest', import.meta.url)));
 

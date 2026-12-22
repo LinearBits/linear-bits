@@ -24,7 +24,8 @@ import { afterRoutePaint } from '@/lib/runtime/afterRoutePaint';
 import { RouteFallback } from '@/shell/RouteFallback';
 // Landing-critical CSS only. Full theme packs and studio shell load on demand.
 import './index.css';
-import './styles/themes/mint-saas.css';
+import './styles/themes/archival-diorama.css';
+import './styles/archival-diorama.css';
 
 const CookieConsentBanner = React.lazy(() =>
   import('@/shell/consent/CookieConsentBanner').then((module) => ({

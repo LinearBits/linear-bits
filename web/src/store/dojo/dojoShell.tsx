@@ -103,7 +103,6 @@ function applyTheme(pref: DojoThemePref): void {
     typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches;
   const dark = pref === 'dark' || (pref === 'system' && prefersDark);
   root.classList.toggle('dark', dark);
-  root.setAttribute('data-theme', 'mint-saas');
 }
 
 /** Apply (or clear) a custom accent colour by overriding the accent-family vars. */

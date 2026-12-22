@@ -14,6 +14,7 @@
  */
 
 export const BASE_THEME_IDS = [
+  'archival-diorama',
   'mint-saas',
   'sunset-warm',
   'violet-tech',
@@ -45,6 +46,7 @@ export type ThemeCatalogId = BaseThemeId | HybridThemeId;
 
 /** Human label for every preset, in picker order. */
 export const THEME_LABELS: Readonly<Record<ThemeCatalogId, string>> = {
+  'archival-diorama': 'Archival Diorama',
   'mint-saas': 'Mint SaaS',
   'sunset-warm': 'Sunset Warm',
   'violet-tech': 'Violet Tech',
@@ -74,6 +76,7 @@ export const THEME_LABELS: Readonly<Record<ThemeCatalogId, string>> = {
  * renders entirely in boot or locally-resolved families.
  */
 export const THEME_FONT_FAMILIES: Readonly<Record<ThemeCatalogId, readonly string[]>> = {
+  'archival-diorama': ['Inter:wght@400;500;600', 'JetBrains+Mono:wght@400;500;600'],
   'mint-saas': ['Inter:wght@400;500;600', 'Source+Code+Pro:wght@400;500;600'],
   'sunset-warm': ['Montserrat:wght@400;500;600', 'Ubuntu+Mono:wght@400;700'],
   'violet-tech': ['Roboto:wght@400;500;600', 'Fira+Code:wght@400;500;600'],
