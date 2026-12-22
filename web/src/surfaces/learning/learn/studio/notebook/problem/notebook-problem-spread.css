@@ -630,6 +630,7 @@
 }
 
 .nb-problem-skin .problem-tree-leaf {
+  padding-block: 0.1rem;
   border-color: transparent;
   background: none;
   box-shadow: none;
@@ -844,6 +845,11 @@
 .problem-studio-book .problem-panel__column.problem-panel__column--aside {
   position: relative;
   padding-bottom: 1.55rem;
+}
+
+/* The strip above already clears the tab, so the scroller needs no tail. */
+.problem-studio-book .problem-panel__brief-scroll {
+  padding-bottom: 0.15rem;
 }
 
 .problem-studio-book .problem-panel__brief-scroll::after,

@@ -194,16 +194,16 @@ describe('ProblemBookCrumbBar', () => {
     expect(screen.getByRole('dialog', { name: 'Book appearance' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Gray' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('meter', { name: 'Text size' }).getAttribute('aria-valuenow')).toBe(
-      '4',
+      '3',
     );
     expect(
       screen.getByRole('button', { name: 'Increase text size' }).hasAttribute('disabled'),
-    ).toBe(true);
+    ).toBe(false);
     fireEvent.click(screen.getByRole('radio', { name: 'Night' }));
     expect(screen.getByRole('radio', { name: 'Night' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Decrease text size' }));
     expect(screen.getByRole('meter', { name: 'Text size' }).getAttribute('aria-valuenow')).toBe(
-      '3',
+      '2',
     );
   });
 });

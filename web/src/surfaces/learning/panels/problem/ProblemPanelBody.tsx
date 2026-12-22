@@ -41,8 +41,7 @@ import { codeVariantApproachLabel } from '@/surfaces/learning/panels/shared/code
 import { isPrimaryChainVariant } from '@/lib/run/runnerVariantIdentity';
 import { useCodeStudioContentOptional } from '@/surfaces/learning/learn/studio/hooks/useCodeStudio';
 import { enrichProblemBriefWithMemory, useProblemStudioMemory } from './problemStudioMemory';
-import { FeedbackPrompt } from '@linearbits/shared/feedback/FeedbackPrompt';
-import { FeatureGate } from '@/shell/config/FeatureGate';
+import { ProblemFeedback } from './ProblemFeedback';
 import { NotebookAsideComments } from '@/surfaces/learning/learn/studio/notebook/problem/NotebookAsideComments';
 import { isNotebookProblemSkinItem } from '@/lib/content/notebookProblemSkin';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
@@ -630,13 +629,10 @@ function LoadedProblemPanelBody({
                 ) : null}
                 {hasExamples ? <ExamplesBranch branches={branches} depth={0} last /> : null}
               </ProblemTree>
-              {coach}
-              <FeatureGate flags={['feedback']}>
-                <FeedbackPrompt
-                  target={{ type: 'problem', id: item.id, label: item.title }}
-                  prompt="Was this problem clear?"
-                />
-              </FeatureGate>
+              <div className="problem-panel__brief-foot">
+                {coach}
+                <ProblemFeedback item={item} />
+              </div>
             </div>
           </div>
           <div
@@ -700,12 +696,7 @@ function LoadedProblemPanelBody({
           )}
         </ProblemTree>
         {lowestBitGuide}
-        <FeatureGate flags={['feedback']}>
-          <FeedbackPrompt
-            target={{ type: 'problem', id: item.id, label: item.title }}
-            prompt="Was this problem clear?"
-          />
-        </FeatureGate>
+        <ProblemFeedback item={item} />
       </div>
     </div>
   );

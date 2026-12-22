@@ -9,9 +9,9 @@ describe('bookAppearancePrefs', () => {
     resetBookAppearancePrefsForTests();
   });
 
-  it('defaults to gray at the largest type size', () => {
+  it('defaults to gray one step below the largest type size', () => {
     const { result } = renderHook(() => useBookAppearancePrefs());
-    expect(result.current[0]).toEqual({ theme: 'gray', typeSize: 4 });
+    expect(result.current[0]).toEqual({ theme: 'gray', typeSize: 3 });
   });
 
   it('persists theme and clamps type size', () => {

@@ -11,7 +11,7 @@ export type BookTheme = (typeof BOOK_THEMES)[number];
 /** Type scale steps for the overview book body (0 = smallest). */
 export const BOOK_TYPE_MIN = 0;
 export const BOOK_TYPE_MAX = 4;
-const BOOK_TYPE_DEFAULT = 4;
+const BOOK_TYPE_DEFAULT = 3;
 
 export interface BookAppearancePrefs {
   theme: BookTheme;
