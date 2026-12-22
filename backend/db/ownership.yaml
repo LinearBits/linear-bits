@@ -295,3 +295,4 @@ owners:
     - public.revenue_schedule_lines
     - public.seed_metadata
     - public.suite_fk_archive
+    - public.tax_payments
