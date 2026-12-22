@@ -10,10 +10,7 @@ function renderDock(props: { reference: string; referenceLocked?: boolean }) {
   render(
     <RunQuickActionsDock
       puzzleMode={false}
-      languageAutocompleteEnabled={false}
-      ghostEnabled={false}
       referenceOpen={false}
-      showHarness={false}
       onToggleReference={onToggleReference}
       {...props}
     />,

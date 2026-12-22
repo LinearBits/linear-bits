@@ -123,7 +123,6 @@
 .tal-run__run-button:focus-visible,
 .tal-run__suite-button:focus-visible,
 .tal-run__menu-trigger:focus-visible,
-.tal-run__mode-chip:focus-visible,
 .tal-run__timer:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1.5px;
@@ -132,8 +131,7 @@
 .tal-run__ctrl:active:not(:disabled),
 .tal-run__run-button:active:not(:disabled),
 .tal-run__suite-button:active:not(:disabled),
-.tal-run__menu-trigger:active:not(:disabled),
-.tal-run__mode-chip:active:not(:disabled) {
+.tal-run__menu-trigger:active:not(:disabled) {
   transform: scale(0.97);
 }
 
@@ -235,13 +233,6 @@
   color: color-mix(in srgb, var(--accent) 78%, var(--ink));
 }
 
-.tal-run__control--active {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
-  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
-}
-
-.tal-run__language,
 .tal-run__select-wrap {
   display: inline-flex;
   flex-shrink: 0;
@@ -827,32 +818,6 @@
   height: min(23rem, 58vh);
 }
 
-.tal-run__io--sidebar,
-.tal-run__io--sidebar.tal-run__io--compact,
-.tal-run__io--sidebar.tal-run__io--expanded,
-.tal-run__io--sidebar.tal-run__io--collapsed {
-  container-name: run-console;
-  container-type: inline-size;
-  min-width: 0;
-  min-height: 0;
-  height: auto;
-  flex: 1 1 auto;
-  overflow: clip;
-  border-top: 1px solid color-mix(in srgb, var(--edge) 82%, var(--accent) 10%);
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--accent) 6%, transparent),
-      transparent 42%
-    ),
-    color-mix(in srgb, var(--panel2) 18%, var(--panel));
-}
-
-.tal-run__io--sidebar.tal-run__io--collapsed {
-  flex: 0 0 auto;
-  min-height: 0;
-}
-
 .tal-run__io-main {
   display: flex;
   min-width: 0;
@@ -860,94 +825,6 @@
   flex: 1 1 auto;
   flex-direction: column;
   overflow: hidden;
-}
-
-.tal-run__io--sidebar > .tal-run__io-main > div.flex {
-  overflow: hidden;
-}
-
-.tal-run__study-rail {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.2rem;
-}
-
-.tal-run__study-rail .tal-run__focus-toggle {
-  min-width: 1.5rem;
-  justify-content: center;
-  padding-inline: 0.22rem;
-}
-
-.tal-run__study-rail--bar {
-  flex-direction: row;
-  width: auto;
-  align-self: stretch;
-  justify-content: flex-end;
-  padding: 0 0.08rem 0 0.12rem;
-  border: 0;
-  background: transparent;
-}
-
-.tal-run__bar > .tal-run__study-rail--bar {
-  flex-shrink: 0;
-  align-self: center;
-  gap: 0.22rem;
-  padding: 0 0.04rem 0 0.36rem;
-  margin-inline-start: 0.15rem;
-  border-inline-start: 1px solid color-mix(in srgb, var(--edge) 70%, transparent);
-}
-
-/* The study tools are a set, not five loose icons — give them one tray so the
-   bar ends on a shape instead of a scatter. Labels live in their tooltips. */
-.tal-run__bar > .tal-run__study-rail--bar .tal-run__study-cluster {
-  gap: 0.04rem;
-  padding: 0.1rem;
-  border-radius: 0.44rem;
-  background: color-mix(in srgb, var(--panel) 74%, var(--ink) 4%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--edge) 80%, transparent);
-}
-
-.tal-run__study-rail--bar .tal-run__study-cluster {
-  flex-direction: row;
-}
-
-.tal-run__io--sidebar .tal-run__io-head {
-  min-width: 0;
-  min-height: 2.35rem;
-  gap: 0.35rem 0.5rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 0.2rem 0.6rem 0.2rem 0.4rem;
-  background: var(--panel);
-  border-bottom: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
-}
-
-.tal-run__io--sidebar .tal-run__io-toggle {
-  flex: 0 0 auto;
-  padding: 0.18rem 0.36rem;
-  letter-spacing: 0.06em;
-}
-
-.tal-run__io--sidebar .tal-run__io-grid {
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  grid-template-rows: minmax(0, 1fr);
-  overflow: hidden;
-}
-
-.tal-run__io--sidebar .tal-run__io-grid[data-input-open='true'] {
-  grid-template-rows: minmax(0, 1fr);
-}
-
-.tal-run__io--sidebar .tal-run__input {
-  border-right: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
-  border-bottom: 0;
-  background: color-mix(in srgb, var(--panel) 74%, transparent);
-}
-
-.tal-run__io--sidebar .tal-run__output {
-  min-height: 0;
-  background: color-mix(in srgb, var(--panel2) 16%, transparent);
 }
 
 .tal-run__io {
@@ -965,34 +842,6 @@
   gap: 0.4rem;
   border-bottom: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
   background: color-mix(in srgb, var(--panel) 94%, transparent);
-}
-
-.tal-run__io-toggle {
-  display: flex;
-  min-width: 0;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.34rem;
-  border-radius: var(--run-radius);
-  padding: 0.18rem 0.38rem;
-  background: transparent;
-  color: var(--ink2);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-weight: 680;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  transition:
-    background 140ms ease,
-    color 140ms ease;
-}
-
-.tal-run__io-toggle:hover {
-  background: color-mix(in srgb, var(--panel2) 70%, transparent);
-  color: var(--ink);
-}
-
-.tal-run__io-head .tal-run__case-tabs {
-  flex: 1 1 auto;
 }
 
 .tal-run__io-actions {
@@ -1033,18 +882,6 @@
   transform: scale(0.96);
 }
 
-.tal-run__io-actions > button.tal-run__io-action-collapse {
-  color: var(--ink2);
-  border-color: color-mix(in srgb, var(--edge) 72%, transparent);
-  background: color-mix(in srgb, var(--panel2) 36%, transparent);
-}
-
-.tal-run__io-actions > button.tal-run__io-action-collapse:hover {
-  color: var(--ink);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
-  background: color-mix(in srgb, var(--panel2) 80%, transparent);
-}
-
 .tal-run__practice-note {
   display: flex;
   align-items: center;
@@ -1056,134 +893,4 @@
   color: var(--ink3);
   font-size: var(--fs-2xs);
   line-height: 1.4;
-}
-
-.tal-run__case-tabs {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  gap: 0.32rem;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--edge) 80%, transparent) transparent;
-}
-
-.tal-run__case-tabs::-webkit-scrollbar {
-  height: 4px;
-}
-
-.tal-run__case-tabs::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--edge) 80%, transparent);
-  border-radius: 999px;
-}
-
-.tal-run__case-tab {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.32rem;
-  border: 1px solid color-mix(in srgb, var(--edge) 68%, transparent);
-  border-radius: 9999px;
-  padding: 0.12rem 0.48rem 0.12rem 0.2rem;
-  background: color-mix(in srgb, var(--panel2) 38%, transparent);
-  color: var(--ink3);
-  font-size: max(0.75rem, var(--fs-2xs));
-  font-weight: 600;
-  transition:
-    border-color 140ms ease,
-    background 140ms ease,
-    color 140ms ease,
-    box-shadow 140ms ease,
-    transform 80ms ease;
-}
-
-.tal-run__case-tab:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
-  background: color-mix(in srgb, var(--panel2) 75%, transparent);
-  color: var(--ink);
-  transform: translateY(-1px);
-}
-
-.tal-run__case-tab:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.tal-run__case-tab > .tal-run__case-glyph {
-  display: grid;
-  width: 1.08rem;
-  height: 1.08rem;
-  place-items: center;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--panel2) 85%, transparent);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.75rem;
-  transition:
-    background 120ms ease,
-    color 120ms ease;
-}
-
-.tal-run__case-tab--active {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-  color: var(--ink);
-  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 28%, transparent);
-}
-
-.tal-run__case-tab--active > .tal-run__case-glyph {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.tal-run__case-tab[data-status='passed'] {
-  border-color: color-mix(in srgb, var(--good) 40%, var(--edge));
-  background: color-mix(in srgb, var(--good) 6%, transparent);
-}
-
-.tal-run__case-tab[data-status='passed'] > .tal-run__case-glyph {
-  background: color-mix(in srgb, var(--good) 16%, var(--panel2));
-  color: var(--good-text);
-}
-
-.tal-run__case-tab[data-status='failed'] {
-  border-color: color-mix(in srgb, var(--bad) 42%, var(--edge));
-  background: color-mix(in srgb, var(--bad) 6%, transparent);
-}
-
-.tal-run__case-tab[data-status='failed'] > .tal-run__case-glyph {
-  background: color-mix(in srgb, var(--bad) 16%, var(--panel2));
-  color: var(--bad-text);
-}
-
-.tal-run__case-tab--active[data-status='passed'] {
-  border-color: color-mix(in srgb, var(--good) 65%, var(--edge));
-  background: color-mix(in srgb, var(--good) 14%, var(--panel));
-  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--good) 30%, transparent);
-}
-
-.tal-run__case-tab--active[data-status='passed'] > .tal-run__case-glyph {
-  background: var(--good);
-  color: var(--good-contrast);
-}
-
-.tal-run__case-tab--active[data-status='failed'] {
-  border-color: color-mix(in srgb, var(--bad) 65%, var(--edge));
-  background: color-mix(in srgb, var(--bad) 14%, var(--panel));
-  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--bad) 30%, transparent);
-}
-
-.tal-run__case-tab--active[data-status='failed'] > .tal-run__case-glyph {
-  background: var(--bad);
-  color: var(--bad-contrast);
-}
-
-.tal-run__case-tab > small {
-  color: var(--ink3);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.75rem;
-  font-weight: 540;
-}
-
-.tal-run__case-tab--custom {
-  padding-left: 0.48rem;
 }

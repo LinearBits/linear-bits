@@ -1,30 +1,84 @@
-import type { ReactNode } from 'react';
-import { cn } from '@/lib/utils/cn';
+import { CloudIcon, CommandIcon } from 'lucide-react';
+import { ShortcutBadge } from '@linearbits/design/ui/ShortcutTooltip';
+import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
+import { editorIndentForLang } from '@/lib/editor/codeFormat';
 import { StudioStageAdjacentNav } from '../StudioStageFooterNav';
+import { RunDraftVisitNotice } from './RunDraftVisitNotice';
+import type { RunConsoleTone } from './RunIoSection';
+import { useRunCursor, type RunCursorStore } from './runCursorStore';
+
+function CursorPosition({ store }: { store: RunCursorStore }) {
+  const { line, column } = useRunCursor(store);
+  return (
+    <span className="tal-run__statusbar-item tal-run__statusbar-cursor">
+      Ln {line}, Col {column}
+    </span>
+  );
+}
+
+function DraftSaveState() {
+  const { savesToAccount, pending } = usePersonalizationAccess();
+  if (!savesToAccount || pending) return <RunDraftVisitNotice />;
+  return (
+    <span className="tal-run__statusbar-item">
+      <CloudIcon aria-hidden />
+      Autosaves to your account
+    </span>
+  );
+}
 
 /**
- * Command dock under the Run console: the console toggle (and, while the
- * console is folded away, its verdict) on the left, the spine's previous/next
- * stage controls on the right.
- *
- * Lives inside `RunIoSection` so the one strip that never collapses is the one
- * that brings the testcases back. Shortcut hints do not live here: the keys
- * already sit on the Run button and its menu rows.
+ * Status bar along the foot of the Run stage: where the draft is kept, where the
+ * caret is, how the editor is set, and the way to the next stage. The verdict
+ * joins it only in focus mode, when the console that normally shows it is away.
  */
 export function RunStudioFooter({
-  children,
-  leading,
-  className,
+  cursor,
+  lang,
+  vimEnabled,
+  verdict,
+  tone,
+  onOpenCommands,
 }: {
-  children?: ReactNode;
-  leading?: ReactNode;
-  className?: string;
+  /** Null while no code editor is on screen (a puzzle). */
+  cursor: RunCursorStore | null;
+  lang: string;
+  vimEnabled: boolean;
+  verdict: string | null;
+  tone: RunConsoleTone;
+  onOpenCommands: () => void;
 }) {
+  const indent = editorIndentForLang(lang);
   return (
-    <div className={cn('tal-run__io-head nodrag nowheel', className)}>
-      {leading}
-      {children}
-      <StudioStageAdjacentNav className="tal-run__footer-nav" />
-    </div>
+    <footer className="tal-run__statusbar nodrag nowheel" aria-label="Editor status">
+      <div className="tal-run__statusbar-lead">
+        <DraftSaveState />
+        {verdict ? (
+          <span className="tal-run__statusbar-item" data-tone={tone} role="status">
+            <span className="tal-run__statusbar-dot" aria-hidden />
+            {verdict}
+          </span>
+        ) : null}
+      </div>
+      <div className="tal-run__statusbar-trail">
+        {cursor ? (
+          <>
+            <CursorPosition store={cursor} />
+            <span className="tal-run__statusbar-item tal-run__statusbar-extra">
+              {indent.unit === '\t' ? 'Tabs' : 'Spaces'}: {indent.size}
+            </span>
+            {vimEnabled ? (
+              <span className="tal-run__statusbar-item tal-run__statusbar-extra">Vim</span>
+            ) : null}
+          </>
+        ) : null}
+        <button type="button" className="tal-run__statusbar-btn" onClick={onOpenCommands}>
+          <CommandIcon aria-hidden />
+          <span className="tal-run__statusbar-label">Commands</span>
+          <ShortcutBadge keys={['mod', 'shift', 'p']} variant="inline" />
+        </button>
+        <StudioStageAdjacentNav className="tal-run__statusbar-nav" />
+      </div>
+    </footer>
   );
 }

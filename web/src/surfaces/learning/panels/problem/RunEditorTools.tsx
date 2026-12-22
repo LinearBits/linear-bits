@@ -236,7 +236,7 @@ export function RunEditorTools({
 
   return (
     <>
-      <Tooltip label="Editor settings" side="left">
+      <Tooltip label="Editor settings" side="left" disabled={open}>
         <button
           ref={triggerRef}
           type="button"

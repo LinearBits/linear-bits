@@ -1,43 +1,42 @@
 import { memo, useMemo, type ReactNode } from 'react';
 import {
-  Bot,
-  Braces,
-  Bug,
   Check,
   ChevronDown,
+  Columns2,
   Copy,
-  Eye,
+  Eraser,
   FileDown,
-  FlaskConical,
   Info,
   Loader2,
   Maximize2,
   Minimize2,
-  RotateCcw,
-  TerminalSquare,
+  PanelBottom,
+  Plus,
   TriangleAlert,
 } from 'lucide-react';
+import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { nodeText } from '@linearbits/design/ui/typography';
-import { CaseLabPopover } from './CaseLabPopover';
+import { RunCaseList, type RunCaseKind, type RunCaseRowModel } from './RunCaseConsole';
+import { RunInputPane } from './RunInputPane';
+import { inspectorTabs, RunInspectorTabs, type RunConsoleTab } from './RunInspectorTabs';
+import type { RunConsolePlacement } from './runWorkspaceLayout';
 import {
-  RUN_CASE_KIND_LABEL,
-  RunCaseList,
-  type RunCaseKind,
-  type RunCaseRowModel,
-} from './RunCaseConsole';
-import { RunStudioFooter } from './RunStudioFooter';
-import {
-  displayOutput,
   isShapeOnlyCase,
   isWithheldCase,
   CUSTOM_CASE_ID,
   type RunTestCase,
   type SuiteReport,
 } from './runStudioShared';
+import {
+  MAX_SAVED_CASES,
+  savedCaseMatches,
+  savedCaseRowId,
+  type RunSavedCase,
+  type RunSavedCasesApi,
+} from './useRunSavedCases';
 
-/** Which inspector the console's lower half is showing. */
-export type RunConsoleTab = 'result' | 'debug' | 'coach';
+export type { RunConsoleTab } from './RunInspectorTabs';
 
 /** Colour of the always-visible verdict pill in the console head. */
 export type RunConsoleTone = 'idle' | 'busy' | 'ok' | 'bad';
@@ -59,14 +58,17 @@ function caseRows(
   testCases: RunTestCase[],
   passedCaseIds: ReadonlySet<string>,
   suiteReport: SuiteReport | null,
+  /** The case whose own run just failed; a suite answers for itself. */
+  failedCaseId: string | null,
+  saved: { cases: readonly RunSavedCase[]; activeId: string | null; matches: boolean | null },
 ): RunCaseRowModel[] {
   const suiteById = suiteReport
     ? new Map(suiteReport.cases.map((item) => [item.testCase.id, item]))
     : null;
   const rows = testCases.map((testCase): RunCaseRowModel => {
     const suiteCase = suiteById?.get(testCase.id);
-    const passed = passedCaseIds.has(testCase.id) || suiteCase?.passed === true;
-    const failed = suiteCase?.passed === false;
+    const failed = suiteCase?.passed === false || testCase.id === failedCaseId;
+    const passed = !failed && (passedCaseIds.has(testCase.id) || suiteCase?.passed === true);
     return {
       id: testCase.id,
       label: testCase.label,
@@ -81,17 +83,31 @@ function caseRows(
           : null,
     };
   });
-  return [...rows, { id: CUSTOM_CASE_ID, label: 'Custom', kind: 'custom', status: 'idle' }];
+  const savedRows = saved.cases.map((item): RunCaseRowModel => {
+    const matches = item.id === saved.activeId ? saved.matches : null;
+    return {
+      id: savedCaseRowId(item.id),
+      label: item.name || 'Untitled case',
+      kind: 'custom',
+      status: matches === null ? 'idle' : matches ? 'passed' : 'failed',
+    };
+  });
+  return [
+    ...rows,
+    ...savedRows,
+    { id: CUSTOM_CASE_ID, label: 'Custom', kind: 'custom', status: 'idle' },
+  ];
 }
 
+const NO_SAVED: readonly RunSavedCase[] = [];
+
 /**
- * The run console: the instrument under the editor on the Run stage.
+ * The run console: the instrument under (or beside) the editor on the Run stage.
  *
- * One surface. The command row holds the cases and the verdict; the workbench
- * is the JSON the next run will use beside a tabbed inspector (result, debug
- * trace, coach); the dock is the toggle that folds the console away plus the
- * spine's next stage. The verdict pill stays visible from every tab — and on
- * the collapsed dock — so "did it pass?" never depends on which pane is open.
+ * The head holds every case in view and the verdict; below it, the JSON the next
+ * run will use sits next to a tabbed inspector (result, debug trace, coach). The
+ * verdict stays visible from every tab — and on the folded console — so "did it
+ * pass?" never depends on which pane is open.
  */
 export const RunIoSection = memo(function RunIoSection({
   problemId,
@@ -106,7 +122,6 @@ export const RunIoSection = memo(function RunIoSection({
   setTab,
   debugAvailable,
   coachAvailable,
-  narrowBody,
   resultStatus,
   tone,
   testCases,
@@ -129,6 +144,10 @@ export const RunIoSection = memo(function RunIoSection({
   resultsPane,
   debugPane,
   coachPane,
+  savedCases = null,
+  runOutput = null,
+  placement = 'bottom',
+  onPlacementChange,
 }: {
   problemId: string;
   variant?: 'drawer' | 'sidebar';
@@ -148,7 +167,6 @@ export const RunIoSection = memo(function RunIoSection({
    * tab stays hidden so it never opens onto an empty panel.
    */
   coachAvailable: boolean;
-  narrowBody: boolean;
   resultStatus: string;
   tone: RunConsoleTone;
   testCases: RunTestCase[];
@@ -176,72 +194,35 @@ export const RunIoSection = memo(function RunIoSection({
   resultsPane: ReactNode;
   debugPane: ReactNode;
   coachPane: ReactNode;
+  /** The learner's kept cases; null where the host does not offer them. */
+  savedCases?: RunSavedCasesApi | null;
+  /** Clean stdout of the single run on screen, for comparing with a kept case. */
+  runOutput?: string | null;
+  placement?: RunConsolePlacement;
+  /** Omitted where there is no room for the console beside the editor. */
+  onPlacementChange?: ((placement: RunConsolePlacement) => void) | undefined;
 }) {
-  const selectedOutcome =
-    selectedCase?.expected !== undefined
-      ? { label: 'Expected output', value: selectedCase.expected }
-      : selectedCase?.workedOutcome !== undefined
-        ? { label: 'Worked-example outcome', value: selectedCase.workedOutcome }
-        : null;
-
+  const saved = savedCases?.active ?? null;
+  const savedMatches = saved ? savedCaseMatches(saved.expected, runOutput) : null;
+  const keptCases = savedCases?.cases ?? NO_SAVED;
+  const savedId = saved?.id ?? null;
+  const failedCaseId = !suiteReport && tone === 'bad' ? caseId : null;
   const rows = useMemo(
-    () => caseRows(testCases, passedCaseIds, suiteReport),
-    [passedCaseIds, suiteReport, testCases],
+    () =>
+      caseRows(testCases, passedCaseIds, suiteReport, failedCaseId, {
+        cases: keptCases,
+        activeId: savedId,
+        matches: savedMatches,
+      }),
+    [failedCaseId, keptCases, passedCaseIds, savedId, savedMatches, suiteReport, testCases],
   );
-  const selectedKind: RunCaseKind = selectedCase ? runCaseKindOf(selectedCase) : 'custom';
+  const selectedRowId = saved ? savedCaseRowId(saved.id) : caseId;
+  const selectRow = savedCases?.select ?? selectCase;
   const inputPanelId = `run-case-input-${problemId}`;
 
   const ToneIcon = TONE_ICON[tone];
-  const tabs: {
-    id: RunConsoleTab;
-    label: string;
-    ariaLabel: string;
-    icon: ReactNode;
-    hidden?: boolean;
-  }[] = [
-    {
-      id: 'result',
-      label: 'Result',
-      ariaLabel: 'Result',
-      icon: <TerminalSquare className="h-3 w-3" aria-hidden />,
-    },
-    {
-      id: 'debug',
-      label: 'Debug',
-      ariaLabel: 'Debug',
-      icon: <Bug className="h-3 w-3" aria-hidden />,
-      hidden: !debugAvailable,
-    },
-    {
-      id: 'coach',
-      label: 'Coach',
-      ariaLabel: 'Coach',
-      icon: <Bot className="h-3 w-3" aria-hidden />,
-      hidden: !coachAvailable,
-    },
-  ];
-  const visibleTabs = tabs.filter((entry) => !entry.hidden);
-  const activeTab = visibleTabs.some((entry) => entry.id === tab) ? tab : 'result';
-
-  const toggle = (
-    <button
-      type="button"
-      className={cn('tal-run__io-toggle', nodeText['2xs'])}
-      aria-label="Testcases & results"
-      aria-expanded={ioOpen}
-      onClick={() => setIoOpen((open) => !open)}
-    >
-      <ChevronDown
-        className={cn(
-          'h-3.5 w-3.5 shrink-0 transition-transform duration-200',
-          !ioOpen && '-rotate-90',
-        )}
-      />
-      <FlaskConical className="h-3.5 w-3.5 shrink-0" />
-      <span>Testcases</span>
-      <span className="tal-run__dock-count">{testCases.length}</span>
-    </button>
-  );
+  const tabs = inspectorTabs({ debugAvailable, coachAvailable });
+  const activeTab = tabs.some((entry) => entry.id === tab) ? tab : 'result';
 
   const verdict = (
     <span className={cn('tal-run__io-verdict', nodeText['2xs'])} data-tone={tone} role="status">
@@ -252,7 +233,7 @@ export const RunIoSection = memo(function RunIoSection({
         />
       ) : null}
       <strong>{resultStatus}</strong>
-      <em>{selectedCase?.label ?? 'Custom'}</em>
+      <em>{selectedCase?.label ?? (saved ? saved.name || 'Untitled case' : 'Custom')}</em>
     </span>
   );
 
@@ -269,116 +250,97 @@ export const RunIoSection = memo(function RunIoSection({
       data-variant={variant}
       data-open={ioOpen}
     >
-      <RunStudioFooter className={cn(!ioOpen && 'tal-run__io-dock')}>
-        <div className="tal-run__io-dock-lead">
-          {toggle}
-          <RunCaseList
-            mode={ioOpen ? 'tablist' : 'listbox'}
-            ariaLabel={ioOpen ? 'Input testcases' : 'Testcase selector'}
-            cases={rows}
-            selectedId={caseId}
-            onSelect={(id) => {
-              selectCase(id);
-              if (!ioOpen) setIoOpen(() => true);
-            }}
-            controls={ioOpen ? inputPanelId : undefined}
-          />
-          {!ioOpen ? verdict : null}
-        </div>
+      <div className="tal-run__io-head nodrag nowheel">
+        <button
+          type="button"
+          className={cn('tal-run__io-toggle', nodeText['2xs'])}
+          aria-label="Testcases & results"
+          aria-expanded={ioOpen}
+          onClick={() => setIoOpen((open) => !open)}
+        >
+          <ChevronDown className={cn(!ioOpen && '-rotate-90')} aria-hidden />
+          Testcases
+        </button>
         {ioOpen ? (
-          <>
-            <div className="tal-run__console-tabs" role="tablist" aria-label="Run inspector">
-              {visibleTabs.map((entry) => (
+          <div className="tal-run__case-strip">
+            <RunCaseList
+              mode="tablist"
+              dropdown={false}
+              ariaLabel="Input testcases"
+              cases={rows}
+              selectedId={selectedRowId}
+              onSelect={selectRow}
+              controls={inputPanelId}
+            />
+            {savedCases ? (
+              <Tooltip
+                label={
+                  savedCases.full
+                    ? `You can keep ${MAX_SAVED_CASES} testcases per problem`
+                    : 'Keep this input as a testcase'
+                }
+                side="top"
+              >
                 <button
-                  key={entry.id}
                   type="button"
-                  role="tab"
-                  id={`run-console-tab-${entry.id}`}
-                  aria-selected={activeTab === entry.id}
-                  aria-controls={`run-console-panel-${entry.id}`}
-                  tabIndex={activeTab === entry.id ? 0 : -1}
-                  aria-label={entry.ariaLabel}
-                  data-console-tab={entry.id}
-                  className={cn(
-                    'tal-run__console-tab',
-                    activeTab === entry.id && 'tal-run__console-tab--active',
-                  )}
-                  onClick={() => setTab(entry.id)}
-                  onKeyDown={(event) => {
-                    const delta =
-                      event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-                    if (!delta) return;
-                    event.preventDefault();
-                    const index = visibleTabs.findIndex((item) => item.id === activeTab);
-                    const next =
-                      visibleTabs[(index + delta + visibleTabs.length) % visibleTabs.length];
-                    if (next) {
-                      setTab(next.id);
-                      event.currentTarget.parentElement
-                        ?.querySelector<HTMLElement>(`[data-console-tab="${next.id}"]`)
-                        ?.focus();
-                    }
-                  }}
+                  className="tal-run__case-add"
+                  aria-label="Add testcase"
+                  disabled={savedCases.full}
+                  onClick={savedCases.add}
                 >
-                  {entry.icon}
-                  <span>{entry.label}</span>
+                  <Plus aria-hidden />
+                  <span>Add</span>
                 </button>
-              ))}
-            </div>
-            {verdict}
-            {/* No Tooltip wrappers: `.tal-run__io-actions > button` styling and its
-                container-query compaction require the buttons as direct children. */}
-            <div className="tal-run__io-actions">
-              {hasOutput ? (
-                <>
-                  <button type="button" aria-label="Copy run output" onClick={onCopyOutput}>
-                    {outputCopied ? (
-                      <Check className="h-3 w-3 text-good" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                    {!narrowBody && (outputCopied ? 'Copied' : 'Copy')}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Copy a Markdown run report (code + input + result)"
-                    onClick={onCopyMarkdown}
-                  >
-                    {markdownCopied ? (
-                      <Check className="h-3 w-3 text-good" />
-                    ) : (
-                      <FileDown className="h-3 w-3" />
-                    )}
-                    {!narrowBody && (markdownCopied ? 'Copied' : 'Report')}
-                  </button>
-                  <button type="button" aria-label="Clear run output" onClick={onClearOutput}>
-                    <RotateCcw className="h-3 w-3" />
-                    {!narrowBody && 'Clear'}
-                  </button>
-                </>
-              ) : null}
+              </Tooltip>
+            ) : null}
+          </div>
+        ) : (
+          <RunCaseList
+            ariaLabel="Testcase selector"
+            cases={rows}
+            selectedId={selectedRowId}
+            onSelect={(id) => {
+              selectRow(id);
+              setIoOpen(() => true);
+            }}
+          />
+        )}
+        {verdict}
+        {ioOpen ? (
+          <div className="tal-run__io-actions">
+            {onPlacementChange ? (
               <button
                 type="button"
-                aria-label={ioExpanded ? 'Compact testcase panel' : 'Expand testcase panel'}
-                title={ioExpanded ? 'Compact testcase panel' : 'Expand testcase panel'}
-                onClick={() => setIoExpanded((expanded) => !expanded)}
+                aria-label={
+                  placement === 'right'
+                    ? 'Move console below the editor'
+                    : 'Move console beside the editor'
+                }
+                title={placement === 'right' ? 'Dock below' : 'Dock beside'}
+                onClick={() => onPlacementChange(placement === 'right' ? 'bottom' : 'right')}
               >
-                {ioExpanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+                {placement === 'right' ? <PanelBottom aria-hidden /> : <Columns2 aria-hidden />}
               </button>
-              <button
-                type="button"
-                aria-label="Collapse testcase panel"
-                title="Collapse testcase panel"
-                className="tal-run__io-action-collapse"
-                onClick={() => setIoOpen(() => false)}
-              >
-                <ChevronDown className="h-3.5 w-3.5" />
-                {!narrowBody && <span>Collapse</span>}
-              </button>
-            </div>
-          </>
+            ) : null}
+            <button
+              type="button"
+              aria-label={ioExpanded ? 'Compact testcase panel' : 'Expand testcase panel'}
+              title={ioExpanded ? 'Compact testcase panel' : 'Expand testcase panel'}
+              onClick={() => setIoExpanded((expanded) => !expanded)}
+            >
+              {ioExpanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+            </button>
+            <button
+              type="button"
+              aria-label="Collapse testcase panel"
+              title="Collapse testcase panel"
+              onClick={() => setIoOpen(() => false)}
+            >
+              <ChevronDown aria-hidden />
+            </button>
+          </div>
         ) : null}
-      </RunStudioFooter>
+      </div>
 
       {ioOpen ? (
         <div className="tal-run__io-main">
@@ -399,91 +361,62 @@ export const RunIoSection = memo(function RunIoSection({
             </div>
           ) : null}
 
-          <div className="tal-run__io-grid min-h-0 flex-1" data-input-open={inputOpen}>
-            <div
-              id={inputPanelId}
-              role="tabpanel"
-              aria-label={selectedCase ? `${selectedCase.label} input` : 'Your input'}
-              className="tal-run__input flex min-h-0 min-w-0 flex-col"
-              data-kind={selectedKind}
-            >
+          <div className="tal-run__io-grid" data-input-open={inputOpen}>
+            <RunInputPane
+              panelId={inputPanelId}
+              problemId={problemId}
+              kind={selectedCase ? runCaseKindOf(selectedCase) : 'custom'}
+              selectedCase={selectedCase}
+              saved={saved}
+              savedMatches={savedMatches}
+              inputText={selectedInputText}
+              onInputChange={savedCases?.changeInput ?? onCustomChange}
+              onUpdateSaved={savedCases?.update}
+              onRemoveSaved={savedCases?.remove}
+              open={inputOpen}
+              setOpen={setInputOpen}
+              labInput={labInput}
+              onLabPick={savedCases?.pickLab ?? onLabPick}
+            />
+            <div className="tal-run__output">
               <div className="tal-run__pane-head">
-                <button
-                  type="button"
-                  className="tal-run__pane-head-toggle"
-                  aria-label={inputOpen ? 'Collapse the input pane' : 'Expand the input pane'}
-                  aria-expanded={inputOpen}
-                  onClick={() => setInputOpen((open) => !open)}
-                >
-                  <ChevronDown
-                    className={cn(
-                      'h-3 w-3 shrink-0 transition-transform',
-                      !inputOpen && '-rotate-90',
-                    )}
-                    aria-hidden
-                  />
-                  <Braces className="h-3 w-3" aria-hidden />
-                  Input
-                  <small>JSON</small>
-                </button>
-                <div className="tal-run__pane-head-trail">
-                  <em className="tal-run__case-kind" data-kind={selectedKind}>
-                    {RUN_CASE_KIND_LABEL[selectedKind]}
-                  </em>
-                  <span className="tal-run__pane-head-detail">
-                    {selectedCase ? selectedCase.detail : 'Not an official case — never graded'}
-                  </span>
-                  <CaseLabPopover key={problemId} input={labInput} onPick={onLabPick} />
-                  <div className="tal-run__expected-peek">
+                <RunInspectorTabs tabs={tabs} active={activeTab} onSelect={setTab} />
+                {/* No Tooltip wrappers: `.tal-run__io-actions > button` styling
+                    requires the buttons as direct children. */}
+                {hasOutput ? (
+                  <div className="tal-run__io-actions">
                     <button
                       type="button"
-                      className="tal-run__expected-peek-btn"
-                      // The visible label is "Output"; the accessible name said
-                      // "Show expected output" / "No output guidance", so the two
-                      // named different things.
-                      aria-label={
-                        selectedOutcome
-                          ? `Output — show ${selectedOutcome.label.toLowerCase()}`
-                          : 'Output — nothing to show'
-                      }
-                      disabled={!selectedOutcome}
+                      aria-label="Copy run output"
+                      title="Copy output"
+                      onClick={onCopyOutput}
                     >
-                      <Eye className="h-3 w-3" aria-hidden />
-                      Output
+                      {outputCopied ? <Check className="text-good" /> : <Copy />}
                     </button>
-                    {selectedOutcome ? (
-                      <div className="tal-run__expected-peek-panel" role="tooltip">
-                        <span className="tal-run__result-label">{selectedOutcome.label}</span>
-                        <pre className="tal-run__result-value">
-                          {displayOutput(selectedOutcome.value)}
-                        </pre>
-                      </div>
-                    ) : null}
+                    <button
+                      type="button"
+                      aria-label="Copy a Markdown run report (code + input + result)"
+                      title="Copy run report"
+                      onClick={onCopyMarkdown}
+                    >
+                      {markdownCopied ? <Check className="text-good" /> : <FileDown />}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Clear run output"
+                      title="Clear output"
+                      onClick={onClearOutput}
+                    >
+                      <Eraser />
+                    </button>
                   </div>
-                </div>
+                ) : null}
               </div>
-              {inputOpen ? (
-                <textarea
-                  value={selectedInputText}
-                  onChange={(event) => onCustomChange(event.target.value)}
-                  readOnly={selectedCase !== null}
-                  spellCheck={false}
-                  placeholder={'{\n  "nums": [2, 7, 11, 15],\n  "target": 9\n}'}
-                  className={cn(
-                    'ws-scroll min-h-0 flex-1 resize-none bg-transparent px-3 py-2 font-mono text-ink outline-none placeholder:text-ink3/70',
-                    selectedCase && 'cursor-default text-ink2',
-                  )}
-                  style={{ fontSize: 'var(--fs-xs, 12px)' }}
-                  aria-label={selectedCase ? 'Selected testcase input' : 'Custom testcase input'}
-                />
-              ) : null}
-            </div>
-            <div className="tal-run__output flex min-h-0 min-w-0 flex-col">
               <div
                 role="tabpanel"
                 id={`run-console-panel-${activeTab}`}
                 aria-labelledby={`run-console-tab-${activeTab}`}
-                className="tal-run__console-panel flex min-h-0 flex-1 flex-col"
+                className="tal-run__console-panel"
               >
                 {activeTab === 'result' ? resultsPane : null}
                 {activeTab === 'debug' ? debugPane : null}

@@ -38,12 +38,6 @@ vi.mock('@/hooks/usePersonalizationAccess', () => ({
     requireAccount: () => true,
   }),
 }));
-vi.mock('@/surfaces/learning/learn/marks/ProblemSaveButton', () => ({
-  ProblemSaveButton: () => null,
-}));
-vi.mock('@/surfaces/learning/learn/marks/ProblemTagsButton', () => ({
-  ProblemTagsButton: () => null,
-}));
 vi.mock('@/surfaces/learning/learn/submissions/SubmissionHistoryPopover', () => ({
   SubmissionHistoryPopover: () => null,
 }));
@@ -63,9 +57,6 @@ function rail(itemId: string) {
       onClearHistory={() => undefined}
       itemId={itemId}
       onRestoreSubmission={() => undefined}
-      showFocus={false}
-      focusMode={false}
-      onToggleFocusMode={() => undefined}
     />
   );
 }

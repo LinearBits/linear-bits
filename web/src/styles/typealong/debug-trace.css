@@ -5,7 +5,7 @@
   flex-shrink: 0;
   flex-direction: column;
   border-top: 1px solid color-mix(in srgb, var(--accent) 26%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 3%, var(--panel));
+  background: var(--panel);
   outline: none;
 }
 
@@ -33,7 +33,6 @@
   gap: 0.5rem;
   border-bottom: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
   padding: 0.3rem 0.5rem;
-  background: color-mix(in srgb, var(--accent) 6%, var(--panel2));
 }
 
 .tal-run__debug-title {
@@ -536,127 +535,16 @@
    narrow-width behaviour of the Run stage was dead. */
 
 @container run-console (max-width: 40rem) {
-  .tal-run__io-head,
-  .tal-run__io-dock,
-  .tal-run__io-dock-lead {
+  .tal-run__io-head {
     flex-wrap: wrap;
     max-width: 100%;
     row-gap: 0.28rem;
-  }
-
-  .tal-run__io-head .tal-run__case-tabs,
-  .tal-run__io-dock-lead .tal-run__case-tabs {
-    order: 4;
-    flex-basis: 100%;
-  }
-
-  .tal-run__io-verdict,
-  .tal-run__io-dock-lead .tal-run__io-verdict {
-    flex-shrink: 0;
-    white-space: nowrap;
   }
 }
 
 @container run-console (max-width: 31rem) {
   .tal-run__io-head {
     gap: 0.28rem;
-  }
-
-  .tal-run__io--sidebar .tal-run__io-actions > button {
-    min-width: 1.5rem;
-    justify-content: center;
-    padding-inline: 0.24rem;
-    font-size: 0;
-  }
-
-  .tal-run__io-verdict {
-    flex-shrink: 0;
-    padding-inline: 0.45rem;
-  }
-
-  .tal-run__io-verdict > em,
-  .tal-run__io-dock-lead .tal-run__io-verdict > em {
-    display: none;
-  }
-}
-
-@container run-studio (max-width: 920px) {
-  .tal-run__workspace:not([data-layout='stacked']),
-  .tal-run__workspace:not([data-layout='stacked']):has(
-      > .tal-run__io--sidebar.tal-run__io--expanded
-    ),
-  .tal-run--debug .tal-run__workspace:not([data-layout='stacked']) {
-    grid-template-rows: minmax(16rem, 1fr) minmax(16rem, 0.9fr);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .tal-run__workspace:not([data-layout='stacked'])[data-runner-open='false'] {
-    grid-template-rows: minmax(16rem, 1fr) auto;
-  }
-
-  .tal-run__io--sidebar .tal-run__io-grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(8rem, 1fr);
-  }
-
-  .tal-run__io--sidebar .tal-run__io-grid[data-input-open='true'] {
-    grid-template-rows: minmax(7.5rem, 0.9fr) minmax(9rem, 1.1fr);
-  }
-
-  .tal-run__io--sidebar .tal-run__input {
-    border-right: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
-  }
-
-  .tal-run--focus .tal-run__workspace,
-  .tal-run--guide .tal-run__workspace {
-    grid-template-rows: minmax(0, 1fr);
-    overflow: hidden;
-  }
-
-  .tal-run--focus .tal-run__code-column,
-  .tal-run--guide .tal-run__code-column {
-    min-height: 0;
-    border-bottom: 0;
-    box-shadow: none;
-  }
-
-  .tal-run__workspace[data-layout='stacked'] {
-    grid-template-rows: minmax(16rem, 1fr) minmax(12rem, 0.75fr);
-  }
-
-  .tal-run__workspace[data-layout='stacked']:has(> .tal-run__problem-info) {
-    grid-template-rows: minmax(7rem, auto) minmax(16rem, 1fr) minmax(12rem, 0.75fr);
-  }
-
-  .tal-run__workspace[data-layout='stacked']:has(> .tal-run__problem-info[data-collapsed='true']) {
-    grid-template-rows: 2.4rem minmax(16rem, 1fr) minmax(12rem, 0.75fr);
-  }
-
-  .tal-run__workspace[data-layout='stacked'][data-runner-open='false'] {
-    grid-template-rows: minmax(16rem, 1fr) auto;
-  }
-
-  .tal-run__workspace[data-layout='stacked'][data-runner-open='false']:has(
-      > .tal-run__problem-info
-    ) {
-    grid-template-rows: minmax(7rem, auto) minmax(16rem, 1fr) auto;
-  }
-
-  .tal-run__workspace[data-layout='stacked'][data-runner-open='false']:has(
-      > .tal-run__problem-info[data-collapsed='true']
-    ) {
-    grid-template-rows: 2.4rem minmax(16rem, 1fr) auto;
-  }
-
-  .tal-run__workspace[data-layout='stacked'] .tal-run__code-column {
-    min-height: 16rem;
-  }
-
-  .tal-run__workspace[data-layout='stacked'] > .tal-run__io--sidebar.tal-run__io--expanded,
-  .tal-run__workspace[data-layout='stacked'] > .tal-run__debug {
-    min-height: 12rem;
   }
 }
 
@@ -670,17 +558,6 @@
 
   .tal-run__bar-actions {
     min-width: max-content;
-  }
-
-  .tal-run__problem-info-meta {
-    display: none;
-  }
-
-  .tal-run__focus-toggle {
-    min-width: 1.55rem;
-    justify-content: center;
-    padding-inline: 0.3rem;
-    font-size: 0;
   }
 
   .tal-run__run-button kbd,
@@ -716,16 +593,6 @@
   .tal-run__io--expanded {
     height: min(62vh, 24rem);
   }
-
-  .tal-run__io-grid {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(6.5rem, 0.9fr) minmax(6.5rem, 1.1fr);
-  }
-
-  .tal-run__input {
-    border-right: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
-  }
 }
 
 @container run-studio (max-width: 720px) {
@@ -757,17 +624,6 @@
     max-width: 100%;
   }
 
-  .tal-run__problem-info-meta {
-    display: none;
-  }
-
-  .tal-run__focus-toggle {
-    min-width: 1.55rem;
-    justify-content: center;
-    padding-inline: 0.3rem;
-    font-size: 0;
-  }
-
   .tal-run__run-button kbd,
   .tal-run__status:not(.tal-run__timer) {
     display: none;
@@ -775,7 +631,6 @@
 }
 
 @container run-studio (max-width: 560px) {
-  .tal-run__console-tab > span,
   .tal-run__guide-label > span {
     display: none;
   }
@@ -783,252 +638,6 @@
   .tal-run__guidebar {
     overflow-x: auto;
   }
-}
-
-/* ── Run studio visual polish ───────────────────────────────────────────────
-   Scoped to the Run stage so the Understand book keeps its own chip chrome.
-   The problem column is narrow enough that the shared meta container query
-   would hide Time / Space / Diff keys; they stay visible here. */
-
-.tal-run__problem-info-mark {
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--panel-accent, var(--accent)) 32%, var(--panel)),
-    color-mix(in srgb, var(--panel-accent, var(--accent)) 10%, var(--panel))
-  );
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--panel-accent, var(--accent)) 42%, transparent);
-}
-
-.tal-run__problem-info-head {
-  background: color-mix(in srgb, var(--panel) 72%, transparent);
-}
-
-.tal-run__problem-info-meta {
-  gap: 0.28rem;
-  padding: 0.28rem;
-  border-radius: 0.55rem;
-  background: color-mix(in srgb, var(--panel) 62%, var(--ink) 3%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--edge) 72%, transparent);
-}
-
-.tal-run__problem-info-meta .problem-learning-meta__chip-key {
-  display: inline;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.tal-run__problem-info-meta .studio-status-chip,
-.tal-run__problem-info-meta .problem-learning-meta__chip--pattern {
-  border-radius: 0.38rem;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 16%, transparent);
-}
-
-.tal-run__problem-info-meta .problem-learning-meta__chip--difficulty {
-  border-color: color-mix(in srgb, var(--diff-face, var(--edge)) 46%, var(--edge));
-  background: color-mix(in srgb, var(--diff-face, var(--panel2)) 14%, var(--panel));
-}
-
-.tal-run__problem-info-meta .problem-learning-meta__chip--difficulty[data-tone='success'] {
-  --diff-face: var(--good-text);
-  border-color: color-mix(in srgb, var(--good) 48%, var(--edge));
-  background: color-mix(in srgb, var(--good) 14%, var(--panel));
-}
-
-.tal-run__problem-info-meta .problem-learning-meta__chip--difficulty[data-tone='warning'] {
-  --diff-face: var(--warn-text);
-  border-color: color-mix(in srgb, var(--warn) 50%, var(--edge));
-  background: color-mix(in srgb, var(--warn) 14%, var(--panel));
-}
-
-.tal-run__problem-info-meta .problem-learning-meta__chip--difficulty[data-tone='destructive'] {
-  --diff-face: var(--bad-text);
-  border-color: color-mix(in srgb, var(--bad) 50%, var(--edge));
-  background: color-mix(in srgb, var(--bad) 14%, var(--panel));
-}
-
-.tal-run__problem-info-meta .problem-learning-meta__chip--difficulty .studio-status-chip__label {
-  color: color-mix(in srgb, var(--diff-face) 82%, var(--ink));
-}
-
-.tal-run__problem-info-meta .problem-learning-meta__chip--pattern {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--edge));
-  background:
-    linear-gradient(180deg, color-mix(in srgb, white 12%, transparent), transparent 55%),
-    color-mix(in srgb, var(--accent) 14%, var(--panel));
-}
-
-.tal-run__problem-info-meta .problem-learning-meta__chip--pattern:hover,
-.tal-run__problem-info-meta .problem-learning-meta__chip--pattern-open,
-.tal-run__problem-info-meta .problem-learning-meta__chip--pattern-pinned,
-.tal-run__problem-info-meta .problem-learning-meta__chip--pattern-active {
-  border-color: color-mix(in srgb, var(--accent) 62%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 22%, var(--panel));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 18%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
-}
-
-.tal-run__problem-info-meta [data-complexity-kind='time'] .problem-learning-meta__chip--complexity {
-  border-color: color-mix(in srgb, #38bdf8 46%, var(--edge));
-  background: color-mix(in srgb, var(--panel) 88%, #0ea5e9);
-}
-
-.tal-run__problem-info-meta [data-complexity-kind='time'] .studio-status-chip__label {
-  background: color-mix(in srgb, #38bdf8 24%, var(--panel));
-  color: var(--run-time-ink);
-}
-
-.tal-run__problem-info-meta
-  [data-complexity-kind='space']
-  .problem-learning-meta__chip--complexity {
-  border-color: color-mix(in srgb, #a78bfa 46%, var(--edge));
-  background: color-mix(in srgb, var(--panel) 88%, #8b5cf6);
-}
-
-.tal-run__problem-info-meta [data-complexity-kind='space'] .studio-status-chip__label {
-  background: color-mix(in srgb, #a78bfa 24%, var(--panel));
-  color: var(--run-space-ink);
-}
-
-.tal-run__problem-info-meta [data-complexity-kind] .studio-status-chip__value {
-  background: transparent;
-  font-weight: 650;
-}
-
-.tal-run__problem-info-section--ask {
-  gap: 0.32rem;
-  padding: 0.55rem 0.7rem 0.62rem 0.72rem;
-  border-radius: 0.55rem;
-  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
-  box-shadow:
-    inset 3px 0 0 var(--accent),
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, var(--edge));
-}
-
-.tal-run__problem-info-section--ask .tal-run__problem-info-ask-kicker {
-  color: color-mix(in srgb, var(--accent-text) 82%, var(--ink));
-}
-
-.tal-run__problem-info .studio-meta-label {
-  color: color-mix(in srgb, var(--ink2) 65%, var(--ink3));
-}
-
-.tal-run__problem-info-section--equation .tal-run__problem-info-equation {
-  border: 1px solid color-mix(in srgb, #8b5cf6 34%, var(--edge));
-  background: color-mix(in srgb, #8b5cf6 9%, var(--panel));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 10%, transparent);
-}
-
-.tal-run__problem-info-bounds > li {
-  border: 1px solid color-mix(in srgb, #22d3ee 28%, var(--edge));
-  background: color-mix(in srgb, #22d3ee 8%, var(--panel));
-  box-shadow: none;
-}
-
-.tal-run__problem-info-example {
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
-  background: color-mix(in srgb, var(--panel) 88%, var(--ink) 2%);
-  box-shadow: none;
-}
-
-.tal-run__problem-info-example-label {
-  padding: 0.28rem 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--edge) 62%, transparent);
-  background: color-mix(in srgb, var(--panel2) 48%, transparent);
-}
-
-.tal-run__problem-info-example-io {
-  padding: 0.4rem 0.48rem 0.34rem;
-}
-
-.tal-run__problem-info-example-note {
-  margin: 0 0.42rem 0.42rem;
-  padding: 0.28rem 0.42rem;
-  border: 1px solid color-mix(in srgb, var(--edge) 62%, transparent);
-  border-radius: 0.38rem;
-  background: color-mix(in srgb, var(--panel2) 36%, transparent);
-}
-
-:root:not(.dark) .tal-run__problem-info-meta {
-  background: color-mix(in srgb, white 46%, var(--panel));
-}
-
-:root:not(.dark)
-  .tal-run__problem-info-meta
-  .problem-learning-meta__chip--difficulty[data-tone='success'] {
-  --diff-face: #047857;
-  background: color-mix(in srgb, #d1fae5 72%, white);
-  border-color: color-mix(in srgb, #34d399 55%, var(--edge));
-}
-
-:root:not(.dark)
-  .tal-run__problem-info-meta
-  .problem-learning-meta__chip--difficulty[data-tone='warning'] {
-  --diff-face: #92400e;
-  background: color-mix(in srgb, #fef3c7 78%, white);
-  border-color: color-mix(in srgb, #f59e0b 48%, var(--edge));
-}
-
-:root:not(.dark)
-  .tal-run__problem-info-meta
-  .problem-learning-meta__chip--difficulty[data-tone='destructive'] {
-  --diff-face: #be123c;
-  background: color-mix(in srgb, #ffe4e6 76%, white);
-  border-color: color-mix(in srgb, #fb7185 48%, var(--edge));
-}
-
-:root:not(.dark)
-  .tal-run__problem-info-meta
-  .problem-learning-meta__chip--difficulty
-  .studio-status-chip__value {
-  color: var(--diff-face);
-}
-
-:root:not(.dark)
-  .tal-run__problem-info-meta
-  [data-complexity-kind='time']
-  .studio-status-chip__label {
-  background: #e0f2fe;
-  color: var(--run-time-ink);
-}
-
-:root:not(.dark)
-  .tal-run__problem-info-meta
-  [data-complexity-kind='space']
-  .studio-status-chip__label {
-  background: #ede9fe;
-  color: var(--run-space-ink);
-}
-
-:root:not(.dark) .tal-run__problem-info-section--equation .tal-run__problem-info-equation {
-  background: color-mix(in srgb, #ede9fe 78%, white);
-  border-color: color-mix(in srgb, #8b5cf6 32%, var(--edge));
-  color: var(--run-equation-ink);
-}
-
-:root:not(.dark) .tal-run__problem-info-bounds > li {
-  background: color-mix(in srgb, #ecfeff 82%, white);
-  border-color: color-mix(in srgb, #06b6d4 36%, var(--edge));
-  color: var(--run-bounds-ink);
-}
-
-:root:not(.dark) .tal-run__problem-info-example {
-  background: color-mix(in srgb, white 86%, var(--panel));
-}
-
-:root:not(.dark) .tal-run__problem-info-example-row > span {
-  color: var(--run-time-ink);
-  background: #e0f2fe;
-}
-
-:root:not(.dark) .tal-run__problem-info-example-row--out > span {
-  color: var(--run-output-ink);
-  background: #d1fae5;
 }
 
 .tal-run__bar {
@@ -1064,7 +673,6 @@
   background: color-mix(in srgb, var(--accent) 20%, var(--panel));
 }
 
-.tal-run__language,
 .tal-run__select-wrap,
 .tal-run__timer {
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 12%, transparent);
@@ -1079,102 +687,6 @@
 :root:not(.dark) .tal-run__timer[aria-pressed='true'] {
   background: color-mix(in srgb, #fef3c7 80%, var(--panel));
   color: var(--run-warning-ink);
-}
-
-.tal-run__bar > .tal-run__study-rail--bar .tal-run__study-cluster {
-  background: color-mix(in srgb, var(--panel) 80%, var(--ink) 3%);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 14%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--edge) 84%, transparent);
-}
-
-.tal-run__bar > .tal-run__study-rail--bar .tal-run__popover-trigger:hover,
-.tal-run__bar > .tal-run__study-rail--bar .tal-run__popover-trigger:focus-visible {
-  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-  color: var(--ink);
-}
-
-.tal-run__io--sidebar .tal-run__pane-head,
-.tal-run__io--sidebar .tal-run__console-tabs {
-  height: var(--run-band);
-  box-sizing: border-box;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--panel) 94%, var(--panel2)),
-    color-mix(in srgb, var(--panel2) 22%, var(--panel))
-  );
-}
-
-.tal-run__input textarea {
-  background: color-mix(in srgb, var(--ink) 3.5%, var(--panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--edge) 55%, transparent);
-}
-
-.tal-run__input textarea:not(:read-only):focus {
-  background: color-mix(in srgb, var(--accent) 5%, var(--panel));
-  box-shadow: inset 2px 0 0 var(--accent);
-}
-
-.tal-run__case-tab--active {
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 16%, transparent);
-}
-
-.tal-run__case-tab[data-status='passed']:not(.tal-run__case-tab--active) {
-  background: color-mix(in srgb, var(--good) 8%, transparent);
-}
-
-.tal-run__case-tab--active[data-status='passed'] {
-  border-color: color-mix(in srgb, var(--good) 50%, var(--edge));
-  background: color-mix(in srgb, var(--good) 14%, var(--panel));
-  color: var(--good-text);
-}
-
-.tal-run__case-tab[data-status='failed']:not(.tal-run__case-tab--active) {
-  background: color-mix(in srgb, var(--bad) 8%, transparent);
-}
-
-.tal-run__case-tab--active[data-status='failed'] {
-  border-color: color-mix(in srgb, var(--bad) 50%, var(--edge));
-  background: color-mix(in srgb, var(--bad) 12%, var(--panel));
-  color: var(--bad-text);
-}
-
-.tal-run__case-tab--custom:not(.tal-run__case-tab--active) {
-  color: color-mix(in srgb, #a78bfa 68%, var(--ink2));
-}
-
-.tal-run__io-verdict[data-tone='idle']::before {
-  content: '';
-  width: 0.38rem;
-  height: 0.38rem;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink3) 70%, transparent);
-}
-
-.tal-run__console-tab--active[data-console-tab='result'] {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--edge));
-  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
-}
-
-.tal-run__console-tab--active[data-console-tab='debug'] {
-  border-color: color-mix(in srgb, #f59e0b 48%, var(--edge));
-  background: color-mix(in srgb, #f59e0b 14%, var(--panel));
-  color: color-mix(in srgb, #fbbf24 70%, var(--ink));
-}
-
-.tal-run__console-tab--active[data-console-tab='coach'] {
-  border-color: color-mix(in srgb, #a78bfa 48%, var(--edge));
-  background: color-mix(in srgb, #a78bfa 14%, var(--panel));
-  color: color-mix(in srgb, #c4b5fd 72%, var(--ink));
-}
-
-:root:not(.dark) .tal-run__console-tab--active[data-console-tab='debug'] {
-  color: var(--run-warning-ink);
-}
-
-:root:not(.dark) .tal-run__console-tab--active[data-console-tab='coach'] {
-  color: var(--run-space-ink);
 }
 
 .tal-run__result-card,
@@ -1204,22 +716,4 @@
 
 .tal-run__suite-results li[data-result='bad'] {
   box-shadow: inset 2px 0 0 color-mix(in srgb, var(--bad) 70%, transparent);
-}
-
-.tal-run__io-dock .studio-stage-footer-nav__btn--next {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge));
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 26%, var(--panel)),
-    color-mix(in srgb, var(--accent) 12%, var(--panel))
-  );
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
-}
-
-.tal-run__io-dock .studio-stage-footer-nav__btn--next:hover:not(:disabled) {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 36%, var(--panel)),
-    color-mix(in srgb, var(--accent) 18%, var(--panel))
-  );
 }

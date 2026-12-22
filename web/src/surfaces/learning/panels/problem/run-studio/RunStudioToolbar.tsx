@@ -7,9 +7,9 @@ import {
   Keyboard,
   ListChecks,
   Loader2,
-  Minimize2,
   Play,
   Puzzle,
+  ShieldCheck,
   Sparkles,
   Square,
   TerminalSquare,
@@ -19,7 +19,8 @@ import {
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
-import { cn, CTRL_BTN, nodeText, RUN_BTN } from './runStudioStyles';
+import { formatShortcutKeys } from '@linearbits/design/ui/ShortcutTooltip';
+import { cn, nodeText, RUN_BTN } from './runStudioStyles';
 import { RunMenuButton, type RunMenuEntry } from './RunMenuButton';
 import {
   codeVariantDisplayLabel,
@@ -106,7 +107,6 @@ export interface RunStudioToolbarProps {
   setActive: (index: number) => void;
   lang: string;
   narrowBody: boolean;
-  focusMode: boolean;
   /** False when this problem's source cannot be split into puzzle pieces. */
   puzzleSupported: boolean;
   puzzleDrill: RunPuzzleDrill;
@@ -121,21 +121,16 @@ export interface RunStudioToolbarProps {
   onEnterCodeMode: () => void;
   onEnterDebugMode: () => void;
   onEnterGuidedTyping: () => void;
-  onToggleFocusMode: () => void;
-  onResetDraft: () => void;
-  onStartFresh?: (() => void) | undefined;
-  /** Outline, history, submissions, notes, focus — pinned to the right of this bar. */
-  studyTools?: ReactNode;
-  /** The editor's own settings gear, beside the language on this bar. */
-  editorTools?: ReactNode;
+  /** One-press actions on the code (format, reset, focus), beside the launch group. */
+  codeTools?: ReactNode;
 }
 
 /**
- * Run stage chrome for the code column: the launch group (Run · All · a
- * dropdown that owns every other workspace) on the left; language, timer and
- * the editor's settings gear on the right, then the study tools
- * (`RunStudyRail`). Problem identity lives in the first column
- * (`RunProblemInfo`); the verdict lives on the console, not here.
+ * Run stage chrome for the code column. What is being written (method, language,
+ * workspace) reads from the left; what to do with it sits on the right, ending in
+ * the launch group (Run · All · a dropdown that owns every other workspace).
+ * Problem identity lives in the first column (`RunProblemInfo`); the verdict
+ * lives on the console, not here.
  *
  * The launch group is deliberately three segments and no more — Debug, Guided
  * typing and the assemble puzzles live in the dropdown because they are chosen
@@ -177,7 +172,6 @@ export function RunStudioToolbar({
   active,
   setActive,
   lang,
-  focusMode,
   puzzleSupported,
   puzzleDrill,
   setPuzzleDrill,
@@ -191,9 +185,7 @@ export function RunStudioToolbar({
   onEnterCodeMode,
   onEnterDebugMode,
   onEnterGuidedTyping,
-  onToggleFocusMode,
-  studyTools,
-  editorTools,
+  codeTools,
 }: RunStudioToolbarProps) {
   const guideOffered = useFeatureFlag('typealong');
   const coolingDown = cooldownSeconds > 0;
@@ -332,6 +324,73 @@ export function RunStudioToolbar({
   return (
     <header className="tal-run__bar">
       <div className="tal-run__bar-actions" role="toolbar" aria-label="Run controls">
+        <div className="tal-run__bar-lead">
+          {variants.length > 1 ? (
+            <label className="tal-run__select-wrap">
+              <span className="sr-only">Solution method</span>
+              <Braces className="h-3 w-3" aria-hidden />
+              <select
+                value={active}
+                onChange={(event) => setActive(Number(event.target.value))}
+                className={cn('tal-run__select', nodeText['2xs'])}
+                aria-label="Solution method"
+              >
+                {variants.map((variant, index) => (
+                  <option key={codeVariantIdentity(variant, index)} value={index}>
+                    {codeVariantDisplayLabel(variant, index)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <span className={cn('tal-run__language', nodeText['2xs'])}>{lang}</span>
+          )}
+          {proSolutionLanguages?.length ? (
+            <ProSolutionLanguageGate languages={proSolutionLanguages} />
+          ) : null}
+          {modeChip}
+          {verifying ? (
+            <span
+              className={cn('tal-run__status', nodeText['2xs'])}
+              role="status"
+              aria-live="polite"
+            >
+              <Loader2 className="h-3 w-3 animate-spin" />
+              Verifying
+            </span>
+          ) : null}
+          {codeMode && independentMode ? (
+            <Tooltip
+              label="You are writing your own solution — runs can count for completion."
+              side="bottom"
+            >
+              <span
+                className={cn('tal-run__status', nodeText['2xs'], 'tal-run__status--good')}
+                aria-label="Independent attempt active"
+              >
+                <Sparkles className="h-3 w-3" />
+                Recall
+              </span>
+            </Tooltip>
+          ) : null}
+        </div>
+        <div className="tal-run__bar-trail">
+          {!guidedTyping ? (
+            <Tooltip label={timerRunning ? 'Pause timer' : 'Start timer'} side="bottom">
+              <button
+                type="button"
+                className={cn('tal-run__status tal-run__timer', nodeText['2xs'])}
+                aria-label={timerRunning ? 'Pause timer' : 'Start timer'}
+                aria-pressed={timerRunning}
+                onClick={() => setTimerRunning(!timerRunning)}
+              >
+                <Timer className="h-3 w-3" aria-hidden />
+                {timerLabel}
+              </button>
+            </Tooltip>
+          ) : null}
+          {codeTools}
+        </div>
         {codeMode ? (
           <div className="tal-run__launch">
             {/* No Tooltip inside this group: its overflow:hidden (corner clipping) would
@@ -376,7 +435,7 @@ export function RunStudioToolbar({
                   {runNeedsSignIn ? 'Sign in' : 'Pro'}
                 </span>
               ) : coolingDown ? null : (
-                <kbd>⌘↵</kbd>
+                <kbd>{formatShortcutKeys(['mod', 'enter']).join('')}</kbd>
               )}
               {runCostLabel && !coolingDown ? (
                 <span
@@ -443,7 +502,7 @@ export function RunStudioToolbar({
                 <Square className="h-3 w-3 fill-current" />
               ) : (
                 <ProLockGlyph locked={runLocked}>
-                  <ListChecks className="h-3 w-3" />
+                  <ListChecks className="h-3.5 w-3.5" />
                 </ProLockGlyph>
               )}
               {suiteRunning
@@ -470,7 +529,7 @@ export function RunStudioToolbar({
                 onClick={onSubmit}
               >
                 <ProLockGlyph locked={submitLocked}>
-                  <ListChecks className="h-3 w-3" />
+                  <ShieldCheck className="h-3.5 w-3.5" />
                 </ProLockGlyph>
                 Submit
               </button>
@@ -483,7 +542,6 @@ export function RunStudioToolbar({
           </div>
         ) : (
           <div className="tal-run__launch tal-run__launch--mode">
-            {modeChip}
             <RunMenuButton
               label="More run options"
               entries={menuEntries}
@@ -491,95 +549,7 @@ export function RunStudioToolbar({
             />
           </div>
         )}
-
-        <div className="tal-run__bar-status">
-          {verifying ? (
-            <span
-              className={cn('tal-run__status', nodeText['2xs'])}
-              role="status"
-              aria-live="polite"
-            >
-              <Loader2 className="h-3 w-3 animate-spin" />
-              Verifying
-            </span>
-          ) : null}
-          {codeMode && independentMode ? (
-            <Tooltip
-              label="You are writing your own solution — runs can count for completion."
-              side="bottom"
-            >
-              <span
-                className={cn('tal-run__status', nodeText['2xs'], 'tal-run__status--good')}
-                aria-label="Independent attempt active"
-              >
-                <Sparkles className="h-3 w-3" />
-                Recall
-              </span>
-            </Tooltip>
-          ) : null}
-        </div>
-
-        <div className="tal-run__bar-trail">
-          {variants.length > 1 ? (
-            <label className="tal-run__select-wrap">
-              <span className="sr-only">Solution method</span>
-              <Braces className="h-3 w-3" aria-hidden />
-              <select
-                value={active}
-                onChange={(event) => setActive(Number(event.target.value))}
-                className={cn('tal-run__select', nodeText['2xs'])}
-                aria-label="Solution method"
-              >
-                {variants.map((variant, index) => (
-                  <option key={codeVariantIdentity(variant, index)} value={index}>
-                    {codeVariantDisplayLabel(variant, index)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <span className={cn('tal-run__language', nodeText['2xs'])}>{lang}</span>
-          )}
-          {proSolutionLanguages?.length ? (
-            <ProSolutionLanguageGate languages={proSolutionLanguages} />
-          ) : null}
-          {!guidedTyping ? (
-            <Tooltip label={timerRunning ? 'Pause timer' : 'Start timer'} side="bottom">
-              <button
-                type="button"
-                className={cn('tal-run__status tal-run__timer', nodeText['2xs'])}
-                aria-label={timerRunning ? 'Pause timer' : 'Start timer'}
-                aria-pressed={timerRunning}
-                onClick={() => setTimerRunning(!timerRunning)}
-              >
-                <Timer className="h-3 w-3" aria-hidden />
-                {timerLabel}
-              </button>
-            </Tooltip>
-          ) : null}
-          {editorTools}
-          {focusMode ? (
-            <Tooltip label="Exit focus mode (Esc)" side="bottom">
-              <button
-                type="button"
-                className={cn(
-                  CTRL_BTN,
-                  nodeText['2xs'],
-                  'tal-run__focus-toggle',
-                  'tal-run__control--active',
-                )}
-                aria-label="Exit focus mode"
-                aria-pressed={true}
-                onClick={onToggleFocusMode}
-              >
-                <Minimize2 className="h-3 w-3" aria-hidden />
-                Exit
-              </button>
-            </Tooltip>
-          ) : null}
-        </div>
       </div>
-      {studyTools}
     </header>
   );
 }

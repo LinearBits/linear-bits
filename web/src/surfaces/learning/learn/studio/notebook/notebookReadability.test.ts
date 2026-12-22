@@ -89,20 +89,20 @@ describe('notebook readability contract', () => {
     ]) {
       const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       expect(runCss, selector).toMatch(
-        new RegExp(`${escaped}[\\s\\S]*?font-size:\\s*max\\(0\\.75rem,`),
+        new RegExp(`${escaped}[\\s\\S]*?font-size:\\s*(?:max\\(0\\.75rem,|var\\(--run-text\\))`),
       );
     }
+    expect(runCss).toMatch(/--run-text:\s*max\(0\.75rem,/);
 
-    expect(runCss).toMatch(
-      /\.tal-run__case-tab > \.tal-run__case-glyph\s*\{[^}]*font-size:\s*0\.75rem;/,
-    );
     expect(runCss).toMatch(/\.tal-run__case-tab > small\s*\{[\s\S]*?font-size:\s*0\.75rem;/);
     expect(runCss).toMatch(
       /\.tal-run__case-dropdown-trigger\s*\{[\s\S]*?font-size:\s*max\(0\.75rem,/,
     );
-    expect(runCss).toMatch(/\.tal-run__dock-label\s*\{[\s\S]*?font-size:\s*max\(0\.75rem,/);
+    // Its label only shows on the stacked layout, at the size the trigger sets.
+    expect(runCss).toMatch(
+      /\.tal-run__rail \.tal-run__popover-trigger\s*\{[^}]*font-size:\s*var\(--run-text\);/,
+    );
     expect(runCss).toMatch(/\.tal-surface:hover \.tal-copy-code/);
-    expect(runCss).toMatch(/\.tal-run__stage:hover \.tal-run__editor-dock/);
   });
 
   it('reserves the desktop sample-code widget while deferred editor styles settle', () => {

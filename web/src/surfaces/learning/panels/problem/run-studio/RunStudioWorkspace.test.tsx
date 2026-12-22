@@ -14,6 +14,7 @@ vi.mock('./RunIoSection', () => ({
     return null;
   }),
 }));
+vi.mock('./RunStudioFooter', () => ({ RunStudioFooter: () => null }));
 vi.mock('./RunProblemInfo', () => ({ RunProblemInfo: () => null }));
 vi.mock('./RunResultsPane', () => ({ RunResultsPane: () => null }));
 vi.mock('./RunDebugPanel', () => ({ RunDebugPanel: () => null }));
@@ -39,14 +40,37 @@ vi.mock('@/surfaces/learning/learn/ai/useAiCoachAvailable', () => ({
   useAiCoachAvailable: () => true,
 }));
 
+import { createRunCursorStore } from './runCursorStore';
 import { RunStudioWorkspace } from './RunStudioWorkspace';
 
 type Props = ComponentProps<typeof RunStudioWorkspace>;
+
+const workbench = {
+  layout: {
+    problemPct: 27,
+    belowPct: 57,
+    besidePct: 66,
+    placement: 'bottom',
+    consoleOpen: null,
+  },
+  patchLayout: () => {},
+  problemOpen: true,
+  setProblemOpen: () => {},
+  resetLayout: () => {},
+  savedCases: { cases: [], active: null } as unknown as Props['workbench']['savedCases'],
+  cursor: createRunCursorStore(),
+  paletteOpen: false,
+  openPalette: () => {},
+  closePalette: () => {},
+  setConsoleOpen: () => {},
+  onKeyDownCapture: () => false,
+} satisfies Props['workbench'];
 
 const noop = () => {};
 
 function workspaceProps(): Props {
   return {
+    workbench,
     narrowBody: false,
     focusMode: false,
     guidedTyping: false,
@@ -91,7 +115,6 @@ function workspaceProps(): Props {
     selectCase: noop,
     exitDebugMode: noop,
     ioOpen: true,
-    setIoOpen: noop,
     ioExpanded: false,
     setIoExpanded: noop,
     inputOpen: true,

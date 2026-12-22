@@ -323,7 +323,7 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/learning/panels/problem/problemIllustrationModel.ts': 961,
   'surfaces/learning/panels/problem/ProblemLearningMeta.tsx': 814,
   'surfaces/learning/panels/problem/ProblemPanelBody.tsx': 713,
-  'surfaces/learning/panels/problem/run-studio/RunResultsPane.tsx': 680,
+  'surfaces/learning/panels/problem/run-studio/RunResultsPane.tsx': 603,
   'surfaces/learning/panels/problem/run-studio/useRunStudioActions.ts': 621,
   'surfaces/learning/panels/scene/SceneCardNodeBody.tsx': 669,
   'surfaces/learning/rooms-studio/rooms/data-structures-cabin/heap/heap.tsx': 872,

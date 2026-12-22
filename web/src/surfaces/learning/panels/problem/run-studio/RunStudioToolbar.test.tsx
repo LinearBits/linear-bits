@@ -36,7 +36,6 @@ function toolbarProps(overrides: Partial<Props> = {}): Props {
     setActive: vi.fn(),
     lang: 'go',
     narrowBody: false,
-    focusMode: false,
     puzzleSupported: true,
     puzzleDrill: 'blocks',
     setPuzzleDrill: vi.fn(),
@@ -47,8 +46,6 @@ function toolbarProps(overrides: Partial<Props> = {}): Props {
     onEnterCodeMode: vi.fn(),
     onEnterDebugMode: vi.fn(),
     onEnterGuidedTyping: vi.fn(),
-    onToggleFocusMode: vi.fn(),
-    onResetDraft: vi.fn(),
     ...overrides,
   };
 }

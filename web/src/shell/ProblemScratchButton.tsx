@@ -1,4 +1,4 @@
-import { NotebookPen } from 'lucide-react';
+import { NotebookPen, Shapes } from 'lucide-react';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
 import { cn } from '@/lib/utils/cn';
 import { Tooltip } from '@linearbits/design/components';
@@ -85,7 +85,7 @@ export function ProblemScratchButton({
             className,
           )}
         >
-          <NotebookPen aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <Shapes aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           <span className="tal-run__dock-label" aria-hidden="true">
             {label}
           </span>

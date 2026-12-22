@@ -1,9 +1,3 @@
-/* Kind reads in words, not just colour: Example (worked, ungraded), Check
-   (graded against a published expectation), Held out, Your input. */
-.tal-run__case-name {
-  white-space: nowrap;
-}
-
 .tal-run__case-kind {
   border-radius: 9999px;
   padding: 0.04rem 0.35rem;
@@ -17,33 +11,15 @@
   border: 1px solid color-mix(in srgb, var(--edge) 65%, transparent);
 }
 
-.tal-run__case-tab[data-kind='check'] .tal-run__case-kind,
 .tal-run__case-kind[data-kind='check'] {
   background: color-mix(in srgb, var(--accent) 14%, var(--panel));
   color: color-mix(in srgb, var(--accent) 85%, var(--ink));
   border-color: color-mix(in srgb, var(--accent) 30%, var(--edge));
 }
 
-.tal-run__case-tab[data-kind='held-out'] .tal-run__case-kind,
 .tal-run__case-kind[data-kind='held-out'] {
   border: 1px dashed color-mix(in srgb, var(--ink3) 50%, transparent);
   background: transparent;
-}
-
-/* Your input is not an official case: a divider sets it apart from the list. */
-.tal-run__case-tab--custom {
-  margin-inline-start: 0.25rem;
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--edge) 80%, transparent);
-}
-
-.tal-run__case-tab--custom::before {
-  content: '';
-  position: relative;
-  inset-inline-start: -0.42rem;
-  width: 1px;
-  height: 0.9rem;
-  background: color-mix(in srgb, var(--edge) 90%, transparent);
 }
 
 .tal-run__case-dot {
@@ -52,15 +28,6 @@
   border-radius: 999px;
   background: currentColor;
   opacity: 0.6;
-}
-
-.tal-run__case-tab[data-status='ran'] > .tal-run__case-glyph {
-  color: var(--ink2);
-}
-
-.tal-run__case-tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
 }
 
 /* ── Selected case: input · outcome · your output ─────────────────────────── */
@@ -226,12 +193,6 @@
   font-family: var(--font-sans, ui-sans-serif, sans-serif);
 }
 
-.tal-run__pane-head-trail > .tal-run__case-kind {
-  flex-shrink: 0;
-  font-family: var(--font-sans, ui-sans-serif, sans-serif);
-  text-transform: none;
-}
-
 /* ── Suite score ──────────────────────────────────────────────────────────── */
 
 .tal-run__score {
@@ -267,297 +228,6 @@
 .tal-run__score-chip[data-tone='bad'] {
   border-color: color-mix(in srgb, var(--bad) 42%, var(--edge));
   color: color-mix(in srgb, var(--bad) 78%, var(--ink));
-}
-
-.tal-run__io-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-}
-
-.tal-run__input {
-  overflow: visible;
-  border-right: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
-  background: color-mix(in srgb, var(--panel2) 18%, transparent);
-}
-
-.tal-run__output {
-  background: transparent;
-}
-
-.tal-run__pane-head {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  height: var(--run-band);
-  border-bottom: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
-  padding: 0.16rem 0.5rem;
-  color: var(--ink2);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: max(0.75rem, var(--fs-2xs));
-  font-weight: 650;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.tal-run__pane-head .tal-run__popover-trigger {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-
-.tal-run__pane-head-trail {
-  display: inline-flex;
-  min-width: 0;
-  max-width: 68%;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.45rem;
-}
-
-.tal-run__pane-head-detail {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ink3);
-  font-family: var(--font-sans, ui-sans-serif, sans-serif);
-  font-weight: 520;
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  text-transform: none;
-  white-space: nowrap;
-}
-
-.tal-run__expected-peek {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.tal-run__expected-peek-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  border: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
-  border-radius: 0.35rem;
-  padding: 0.08rem 0.38rem;
-  background: color-mix(in srgb, var(--panel) 72%, transparent);
-  color: var(--ink2);
-  font-family: var(--font-sans, ui-sans-serif, sans-serif);
-  font-size: max(0.75rem, var(--fs-2xs));
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  transition:
-    border-color 120ms ease,
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.tal-run__expected-peek-btn:hover:not(:disabled),
-.tal-run__expected-peek-btn:focus-visible {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
-  color: var(--ink);
-  outline: none;
-}
-
-.tal-run__expected-peek-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.tal-run__expected-peek-panel {
-  position: absolute;
-  top: calc(100% + 0.28rem);
-  right: 0;
-  z-index: 30;
-  display: grid;
-  gap: 0.28rem;
-  width: min(18rem, 70vw);
-  border: 1px solid color-mix(in srgb, var(--edge) 82%, transparent);
-  border-radius: 0.45rem;
-  padding: 0.45rem 0.55rem;
-  background: var(--panel);
-  box-shadow: var(--shadow-theme-md, 0 8px 24px color-mix(in srgb, var(--ink) 12%, transparent));
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(-2px);
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease,
-    visibility 120ms ease;
-}
-
-.tal-run__expected-peek:hover:not(:has(.tal-run__expected-peek-btn:disabled))
-  .tal-run__expected-peek-panel,
-.tal-run__expected-peek:focus-within:not(:has(.tal-run__expected-peek-btn:disabled))
-  .tal-run__expected-peek-panel {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0);
-}
-
-/* ── Run console: the second column ───────────────────────────────────────── */
-
-/* Reads from every tab, so "did it pass?" never depends on which one is open. */
-.tal-run__io-verdict {
-  display: inline-flex;
-  min-width: 0;
-  max-width: 15rem;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: 0.32rem;
-  overflow: hidden;
-  padding: 0.12rem 0.55rem;
-  border: 1px solid color-mix(in srgb, var(--edge) 75%, transparent);
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--panel2) 42%, var(--panel));
-  backdrop-filter: blur(8px);
-  color: var(--ink3);
-  font-size: max(0.72rem, var(--fs-2xs));
-  box-shadow: 0 1px 4px -1px color-mix(in srgb, black 15%, transparent);
-}
-
-.tal-run__io-verdict > strong {
-  overflow: hidden;
-  color: var(--ink);
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tal-run__io-verdict > em {
-  overflow: hidden;
-  font-style: normal;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tal-run__io-verdict > em::before {
-  content: '·';
-  padding-inline: 0.28rem;
-}
-
-.tal-run__io-verdict[data-tone='ok'] {
-  border-color: color-mix(in srgb, var(--good) 48%, var(--edge));
-  background: color-mix(in srgb, var(--good) 12%, var(--panel));
-  color: color-mix(in srgb, var(--good) 75%, var(--ink));
-  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--good) 24%, transparent);
-}
-
-.tal-run__io-verdict[data-tone='ok'] > strong {
-  color: color-mix(in srgb, var(--good) 82%, var(--ink));
-}
-
-.tal-run__io-verdict[data-tone='bad'] {
-  border-color: color-mix(in srgb, var(--bad) 48%, var(--edge));
-  background: color-mix(in srgb, var(--bad) 12%, var(--panel));
-  color: color-mix(in srgb, var(--bad) 75%, var(--ink));
-  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--bad) 24%, transparent);
-}
-
-.tal-run__io-verdict[data-tone='bad'] > strong {
-  color: color-mix(in srgb, var(--bad) 84%, var(--ink));
-}
-
-.tal-run__io-verdict[data-tone='busy'] {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
-  color: color-mix(in srgb, var(--accent) 76%, var(--ink));
-  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--accent) 24%, transparent);
-}
-
-/* The input pane collapses to its header so a long result can take the column. */
-.tal-run__pane-head-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.1rem 0.25rem;
-  border-radius: 0.3rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  transition:
-    color 120ms ease,
-    background 120ms ease;
-}
-
-.tal-run__pane-head-toggle:hover {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--panel2) 50%, transparent);
-}
-
-.tal-run__pane-head-toggle > small {
-  margin-inline-start: 0.2rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--edge));
-  border-radius: 0.28rem;
-  padding: 0.04rem 0.32rem;
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.tal-run__io-grid[data-input-open='false'] .tal-run__input {
-  flex: 0 0 auto;
-}
-
-.tal-run__console-tabs {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.25rem;
-  height: var(--run-band);
-  border-bottom: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
-  padding: 0.16rem 0.45rem;
-  background: color-mix(in srgb, var(--panel2) 25%, var(--panel));
-}
-
-.tal-run__console-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.14rem 0.52rem;
-  border: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--panel2) 35%, transparent);
-  color: var(--ink3);
-  font-size: max(0.75rem, var(--fs-2xs));
-  font-weight: 650;
-  cursor: pointer;
-  transition:
-    background 130ms ease,
-    color 130ms ease,
-    border-color 130ms ease,
-    box-shadow 130ms ease,
-    transform 80ms ease;
-}
-
-.tal-run__console-tab:hover {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--panel2) 75%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--edge));
-  transform: translateY(-1px);
-}
-
-.tal-run__console-tab--active {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
-  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--accent) 26%, transparent);
-}
-
-.tal-run__console-panel {
-  min-height: 0;
-  overflow: hidden;
 }
 
 .tal-run__coach-pane {
