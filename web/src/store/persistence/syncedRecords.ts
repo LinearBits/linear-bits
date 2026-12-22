@@ -31,6 +31,7 @@ import {
 import { createServerSync, type ServerSync } from './sync/syncEngine';
 import { pushRowsInChunksOrPending, utf8Bytes } from './sync/requestBudget';
 import { isStarterStamp } from './multiScratch/defaults';
+import { createPendingDeletes } from './syncedRecordsDeletes';
 
 /**
  * Account sync for learner work that is born in the browser and used to stay
@@ -51,9 +52,11 @@ import { isStarterStamp } from './multiScratch/defaults';
  * first load after this shipped.
  */
 import {
+  isTimeMap,
   mergeTimedLists,
   patchSyncedRecordMap,
   recordSingleStorageWrite,
+  sameStamps,
   type SyncedRecordEntry as SyncedRecord,
   type SyncedRecordMap as SyncedRecordSet,
   type SyncedRecordPatch,
@@ -90,16 +93,6 @@ interface SyncedRecordSource {
 
 function stampOf(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(1, Math.round(value)) : 1;
-}
-
-function isTimeMap(value: unknown): value is Record<string, number> {
-  return isRecord(value) && Object.values(value).every((t) => typeof t === 'number');
-}
-
-function sameStamps(a: SyncedRecordSet, b: SyncedRecordSet): boolean {
-  const keys = Object.keys(a);
-  if (keys.length !== Object.keys(b).length) return false;
-  return keys.every((key) => b[key]?.t === a[key]!.t);
 }
 
 function serialized(value: unknown): string | null {
@@ -144,12 +137,7 @@ function createRecordCollectionSync(
    * and the account no longer has: deleted on another device. A merge drops them.
    */
   let deletedElsewhere: ReadonlySet<string> = new Set();
-  /**
-   * Records deleted in this browser that the last pull still held: the page
-   * closed before the delete went out. A merge leaves them out, and the push
-   * that follows deletes them from the account.
-   */
-  let deletedHere: ReadonlySet<string> = new Set();
+  const pendingDeletes = createPendingDeletes(collection, source.remembersDeletes === true);
 
   const baselineKey = (): string | null =>
     learningEventQueueIsAccountScope()
@@ -164,43 +152,11 @@ function createRecordCollectionSync(
     if (at) writeStorageJson(at, baseline);
   };
 
-  /** Record key → time of the version the learner deleted. */
-  const deletedKey = (): string | null =>
-    source.remembersDeletes && learningEventQueueIsAccountScope()
-      ? STORAGE_KEYS.SYNCED_RECORDS_DELETED(collection, learningEventQueueScope())
-      : null;
-  const readDeleted = (): Record<string, number> => {
-    const at = deletedKey();
-    return at ? readStorageJson<Record<string, number>>(at, {}, isTimeMap) : {};
-  };
-  const writeDeleted = (deleted: Record<string, number>): void => {
-    const at = deletedKey();
-    if (!at) return;
-    if (Object.keys(deleted).length === 0) removeStorageValue(at);
-    else writeStorageJson(at, deleted);
-  };
-  const noteLocalDeletes = (before: SyncedRecordSet, after: SyncedRecordSet): void => {
-    if (!deletedKey()) return;
-    const deleted = readDeleted();
-    let changed = false;
-    for (const [recordKey, record] of Object.entries(before)) {
-      if (recordKey in after) continue;
-      deleted[recordKey] = record.t;
-      changed = true;
-    }
-    for (const recordKey of Object.keys(deleted)) {
-      if (!(recordKey in after)) continue;
-      delete deleted[recordKey];
-      changed = true;
-    }
-    if (changed) writeDeleted(deleted);
-  };
-
   const merge = (local: SyncedRecordSet, remote: SyncedRecordSet): SyncedRecordSet => {
     const out: Record<string, SyncedRecord> = {};
     for (const [recordKey, theirs] of Object.entries(remote)) {
       const mine = local[recordKey];
-      if (!mine && deletedHere.has(recordKey)) continue;
+      if (!mine && pendingDeletes.has(recordKey)) continue;
       if (!mine || mine.t === theirs.t) {
         out[recordKey] = theirs;
         continue;
@@ -249,16 +205,7 @@ function createRecordCollectionSync(
       else unpushed = true;
     }
     deletedElsewhere = gone;
-    const stillDeleted: Record<string, number> = {};
-    for (const [recordKey, deletedVersion] of Object.entries(readDeleted())) {
-      const theirs = remote[recordKey];
-      // Gone already, or changed on another device after the version deleted here.
-      if (!theirs || theirs.t > deletedVersion || recordKey in local) continue;
-      stillDeleted[recordKey] = deletedVersion;
-      unpushed = true;
-    }
-    deletedHere = new Set(Object.keys(stillDeleted));
-    writeDeleted(stillDeleted);
+    if (pendingDeletes.noteRemote(local, remote)) unpushed = true;
     if (unpushed && learningEventQueueIsAccountScope()) {
       writeStorageText(`${key}:unpushed`, learningEventQueueScope());
     }
@@ -269,19 +216,12 @@ function createRecordCollectionSync(
 
   const settleChunk = (chunk: readonly PushOp[]): void => {
     const baseline = readBaseline();
-    const deleted = readDeleted();
-    let released = false;
     for (const op of chunk) {
-      if (op.kind === 'put') {
-        baseline[op.row.key] = op.t;
-        continue;
-      }
-      delete baseline[op.row.key];
-      released ||= op.row.key in deleted;
-      delete deleted[op.row.key];
+      if (op.kind === 'put') baseline[op.row.key] = op.t;
+      else delete baseline[op.row.key];
     }
     writeBaseline(baseline);
-    if (released) writeDeleted(deleted);
+    pendingDeletes.settle(chunk.filter((op) => op.kind === 'delete').map((op) => op.row.key));
   };
 
   const engine: ServerSync<SyncedRecordSet> = createServerSync<SyncedRecordSet>({
@@ -356,7 +296,7 @@ function createRecordCollectionSync(
     },
     onReset: () => {
       deletedElsewhere = new Set();
-      deletedHere = new Set();
+      pendingDeletes.reset();
       sourceHydrated = false;
     },
   });
@@ -403,7 +343,7 @@ function createRecordCollectionSync(
           if (sameStamps(full, store.get())) return;
           next = full;
         }
-        noteLocalDeletes(store.get(), next);
+        pendingDeletes.noteLocal(store.get(), next);
         fromSource = true;
         try {
           store.set(next);

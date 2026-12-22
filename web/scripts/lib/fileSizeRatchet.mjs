@@ -168,7 +168,7 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/learning/learn/scenes/volumes/sceneBookTreesShape2.ts': 746,
   'surfaces/learning/learn/scenes/volumes/sceneBookTreesWalks1.ts': 747,
   'surfaces/learning/learn/scenes/volumes/sceneBookTreesWalks2.ts': 644,
-  'surfaces/learning/learn/scratch/import/ImportCodeModal.tsx': 788,
+  'surfaces/learning/learn/scratch/import/ImportCodeModal.tsx': 762,
   'surfaces/learning/learn/scratch/workspace/ScratchCodeWorkspace.tsx': 779,
   'surfaces/learning/learn/scratch/workspace/ScratchNavigator.tsx': 804,
   'surfaces/learning/learn/studio/browser/StudioLibraryFilterRail.tsx': 689,

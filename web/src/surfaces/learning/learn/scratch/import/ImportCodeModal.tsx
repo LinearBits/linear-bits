@@ -20,43 +20,13 @@ import {
   preloadPublishedStatementMetadata,
 } from './detectProblem';
 import { detectTestCases, parseInputToArgs, type DetectedTestCase } from './detectTestCases';
+import { importedExample } from './importedExample';
 import type { ScratchExample } from '@/store/persistence/multiScratchStore';
 import { RunCaseTrio } from '@/surfaces/learning/panels/problem/run-studio/RunCaseConsole';
 import { ensureTypeAlongCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { SAMPLE_IMPORT_SNIPPETS } from './sampleSnippets';
 import { CANONICAL_INTERVIEW_STUBS } from '@/store/persistence/canonicalInterviewStubs';
 import './importCodeStyles.css';
-
-/**
- * One detected case as a console example: JSON arguments keyed by the detected
- * parameter names when they line up, otherwise positional. One argument is
- * passed bare, which is how the shared harness reads a single parameter.
- */
-function importedExample(
-  testCase: DetectedTestCase,
-  paramNames: readonly string[],
-): ScratchExample {
-  const args = testCase.args;
-  const value =
-    paramNames.length === args.length && args.length > 1
-      ? Object.fromEntries(paramNames.map((name, index) => [name, args[index]]))
-      : args.length === 1
-        ? args[0]
-        : args;
-  let input: string;
-  try {
-    input = JSON.stringify(value) ?? 'null';
-  } catch {
-    input = 'null';
-  }
-  const expected = testCase.rawOutput || JSON.stringify(testCase.expected);
-  return {
-    id: testCase.id,
-    label: testCase.name,
-    input,
-    ...(expected ? { expected } : {}),
-  };
-}
 
 export interface ImportCodeModalProps {
   readonly isOpen: boolean;

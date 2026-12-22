@@ -13,6 +13,16 @@ export interface SyncedRecordPatch {
   readonly record: SyncedRecordEntry | null;
 }
 
+export function isTimeMap(value: unknown): value is Record<string, number> {
+  return isRecord(value) && Object.values(value).every((t) => typeof t === 'number');
+}
+
+export function sameStamps(a: SyncedRecordMap, b: SyncedRecordMap): boolean {
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((key) => b[key]?.t === a[key]!.t);
+}
+
 /**
  * Patch a single changed key into the hydrated record map without rescanning storage.
  * Returns null when the patch is a no-op.
