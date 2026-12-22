@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PUBLIC_PROBLEM_PREVIEWS } from '@/content/publicProblemPreviews';
@@ -17,11 +17,17 @@ import { TITLE_SUFFIX } from './site';
 const publicDir = join(__dirname, '..', '..', '..', 'public');
 // index.html is the site root's own shell (the platform); the server serves it
 // verbatim. Learn's landing at /home has a generated shell like every other URL.
-const sitemapPaths = [
+// Standalone static HTML files under public/ (e.g. /capture-extension.html)
+// ship their own full head, canonical, H1 and JSON-LD directly.
+const allSitemapPaths = [
   ...readFileSync(join(publicDir, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g),
 ]
   .map((match) => new URL(match[1]!).pathname)
   .filter((path) => path !== '/');
+const standaloneHtmlPaths = allSitemapPaths.filter(
+  (path) => path.endsWith('.html') && existsSync(join(publicDir, path.slice(1))),
+);
+const sitemapPaths = allSitemapPaths.filter((path) => !standaloneHtmlPaths.includes(path));
 
 type Shell = {
   title: string;
@@ -64,6 +70,15 @@ describe('seo-route-shells.json', () => {
   it('has a shell for every sitemap URL, and no shell outside it', () => {
     expect(sitemapPaths.filter((path) => !shells[path])).toEqual([]);
     expect(Object.keys(shells).filter((path) => !sitemapPaths.includes(path))).toEqual([]);
+    for (const path of standaloneHtmlPaths) {
+      const html = readFileSync(join(publicDir, path.slice(1)), 'utf8');
+      expect(html, `${path} canonical`).toContain(
+        `rel="canonical" href="https://linearbits.com${path}"`,
+      );
+      expect(html, `${path} robots`).toContain('name="robots" content="index,follow"');
+      expect(html.match(/<h1[\s>]/g)?.length, `${path} h1 count`).toBe(1);
+      expect(html, `${path} JSON-LD`).toContain('type="application/ld+json"');
+    }
   });
 
   /**

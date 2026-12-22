@@ -93,8 +93,8 @@ describe('buildLlmsFullTxt', () => {
   it('states the real topic and problem counts in user-facing curriculum terms', () => {
     expect(txt).toContain('## Public curriculum');
     expect(txt).toContain('1 topic and 381 problems.');
-    expect(txt).toContain('Each topic is arranged into focused sections');
-    expect(txt).toContain('every problem has a public page with its');
+    expect(txt).toContain('Each topic is arranged into focused sections on `/learn/map/<course>`');
+    expect(txt).toContain('published Memory Rooms live in `/learn/memory/rooms`');
     expect(txt).not.toContain('free interview problem');
     expect(txt).not.toContain('mixes short readings');
     expect(txt).not.toContain('course covering');

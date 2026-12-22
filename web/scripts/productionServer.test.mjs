@@ -168,7 +168,7 @@ describe('route-specific SEO shell', () => {
     // Head-only entries (a title and noindex for private app routes) are not pages.
     const paths = Object.keys(routes).filter((path) => !routes[path].robots);
     const chapterPaths = paths.filter((path) => path.startsWith('/learn/memory/grammar/'));
-    assert.equal(paths.length, 86);
+    assert.equal(paths.length, 96);
     assert.equal(chapterPaths.length, 15);
     assert.ok(paths.includes('/mcp'));
     assert.ok(paths.includes('/enterprise'));
@@ -176,7 +176,14 @@ describe('route-specific SEO shell', () => {
     assert.ok(paths.includes('/learn/memory'));
     assert.ok(paths.includes('/learn/memory/rooms'));
     assert.ok(paths.includes('/learn/memory/worlds'));
+    assert.ok(paths.includes('/learn/memory/worlds/algorithms-house'));
+    assert.ok(paths.includes('/learn/memory/worlds/big-o-city'));
     assert.ok(paths.includes('/learn/memory/recall'));
+    assert.ok(paths.includes('/learn/memory/code-to-pattern'));
+    assert.ok(paths.includes('/learn/dojo/duel'));
+    assert.ok(paths.includes('/learn/dojo/quiz'));
+    assert.ok(paths.includes('/learn/map/algorithms'));
+    assert.ok(paths.includes('/learn/map/data-structures'));
     assert.ok(paths.includes('/learn/map/pointer-memory-class'));
     assert.ok(paths.every((path) => !path.startsWith('/learn/articles')));
     assert.ok(chapterPaths.includes('/learn/memory/grammar/read-between-the-clues'));
@@ -1621,16 +1628,24 @@ describe('SPA transport status', () => {
     );
     // SEO surface is the shipped indexable set (map courses, Memory System, and core pages).
     // Flag-dark routes such as /learn/tech are intentionally absent.
-    assert.equal(paths.length, 87);
+    assert.equal(paths.length, 98);
     assert.ok(paths.includes('/home'));
     assert.ok(paths.includes('/enterprise'));
     assert.ok(paths.includes('/pro'));
+    assert.ok(paths.includes('/capture-extension.html'));
+    assert.ok(paths.includes('/learn/map/algorithms'));
+    assert.ok(paths.includes('/learn/map/data-structures'));
     assert.ok(paths.includes('/learn/map/pointer-memory-class'));
     for (const hubPath of [
       '/learn/memory',
       '/learn/memory/rooms',
       '/learn/memory/worlds',
+      '/learn/memory/worlds/algorithms-house',
+      '/learn/memory/worlds/big-o-city',
       '/learn/memory/recall',
+      '/learn/memory/code-to-pattern',
+      '/learn/dojo/duel',
+      '/learn/dojo/quiz',
     ]) {
       assert.ok(paths.includes(hubPath), hubPath);
     }

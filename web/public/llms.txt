@@ -22,6 +22,7 @@ Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insi
 - [Self-reported streak badge](https://linearbits.com/streak-badge): Downloadable, self-reported SVG streak badge for a GitHub profile README.
 - [Pro features](https://linearbits.com/pro): Every Pro feature, what Free includes instead, and how to use it.
 - [About](https://linearbits.com/about): Why we built LinearBits and how visual examples, coding practice, and review work together.
+- [LinearBits Creators for Chrome](https://linearbits.com/capture-extension.html): Chrome extension for recording websites with off-camera annotation controls.
 
 ## Learning surfaces
 
@@ -29,6 +30,8 @@ Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insi
 - [Game Dojos](https://linearbits.com/learn/dojo): Hands-on pattern games for recognizing algorithm moves under time pressure. Game Dojos come with Pro, which saves your results to your account.
 - [Course map](https://linearbits.com/learn/map): The Course map: Browse lessons, practice problems and checkpoints without signing in.
 - [Certifications](https://linearbits.com/learn/certifications): Practice DSA tracks free with progress saved in this browser. Pro saves progress to your account and supports shareable awards after verified solves, courses, streaks, and reviews.
+- [Data Structures course](https://linearbits.com/learn/map/data-structures): Arrays, trees, heaps, linked lists, and core structures.
+- [Algorithms course](https://linearbits.com/learn/map/algorithms): Graphs, DP, backtracking, binary search, and techniques.
 - [Arrays course](https://linearbits.com/learn/map/arrays): Searching, two pointers, and array manipulation.
 - [Strings course](https://linearbits.com/learn/map/strings): Character arrays, parsing, and string algorithms.
 - [Hash Maps course](https://linearbits.com/learn/map/hash-maps): Key–value lookups, counting, and frequency maps.
@@ -60,6 +63,14 @@ Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insi
 - [Memory House & Scenes](https://linearbits.com/learn/memory/rooms): Walkable diorama memory rooms, spaced-recall queue, and illustrated Scene Book.
 - [2D Palaces & 3D Worlds](https://linearbits.com/learn/memory/worlds): Filterable 2D and 3D spatial worlds for pattern recall.
 - [Mind Maps & Memory Alphabet](https://linearbits.com/learn/memory/recall): Pattern mind map grid, jigsaw boards, and Memory Alphabet pegs.
+- [Algorithms House](https://linearbits.com/learn/memory/worlds/algorithms-house): 24 rooms, 24 reusable patterns: A three-storey house where every room holds one algorithmic pattern. Walk the route once for recognition, then return and rebuild each cue from memory.
+- [Data Structures Cabin](https://linearbits.com/learn/memory/worlds/data-structures-cabin): 12 rooms, 12 core structures: A timber cabin in the pines where every room holds one core data structure. Half the size of the Algorithms House and quick to walk — use it to fix the shapes that every algorithm is built out of.
+- [Algorithms Quest](https://linearbits.com/learn/memory/worlds/algorithms-quest): 24 rooms, 24 locked doors: The Algorithms House as a game. Walk in, open the door, pick the object up, name the pattern, and take the key to the next room.
+- [Big O City](https://linearbits.com/learn/memory/worlds/big-o-city): 16 districts, our own cast: The Pattern Verse cast at home. Every district of Big O City is one room, and the character who lives there performs the pattern in front of you — H and Ness closing in from both ends of the precinct, Tya halving the library, Dash lapping Buffer on the monorail. The same patterns as the Algorithms House, in a world that is ours.
+- [Graph Manor](https://linearbits.com/learn/memory/worlds/graph-manor): A walk through BFS Shortest Reach: Enter the foyer, walk into the Ripple Gallery, and explore Gigabyte’s hedge maze one BFS wave at a time.
+- [Code to Pattern](https://linearbits.com/learn/memory/code-to-pattern): Paste a code snippet to identify likely algorithm patterns and matching Memory Rooms.
+- [Dojo Duel](https://linearbits.com/learn/dojo/duel): Timed 30-second solo coding-pattern duels against a practice bot across core interview invariants.
+- [Algorithm Recall Quiz](https://linearbits.com/learn/dojo/quiz): Diagnostic coding-pattern recall quiz that pinpoints invariant blind spots and links back to Memory Rooms.
 - [Read the first movement](https://linearbits.com/learn/memory/grammar/keepers-and-first-signs): Chapter 1 · Keepers and first signs: Read breadth, depth, recursion, and memoization from how work moves.
 - [Tell the searches apart](https://linearbits.com/learn/memory/grammar/search-and-order): Chapter 2 · Search and order: Use the number of windows, the discarded space, and the room architecture.
 - [Read cycles and ordered state](https://linearbits.com/learn/memory/grammar/motion-and-state): Chapter 3 · Motion and state: Compare two cycle tests, the two stack pop rules, and ordered data against a heap.

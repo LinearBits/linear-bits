@@ -135,6 +135,20 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/pages/subprocessors" />
   </url>
   <url>
+    <loc>https://linearbits.com/learn/map/data-structures</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/map/data-structures" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/map/data-structures" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/learn/map/algorithms</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/map/algorithms" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/map/algorithms" />
+  </url>
+  <url>
     <loc>https://linearbits.com/learn/map/arrays</loc>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -350,6 +364,62 @@
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/memory/recall" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/recall" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/learn/memory/worlds/algorithms-house</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/memory/worlds/algorithms-house" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/worlds/algorithms-house" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/learn/memory/worlds/data-structures-cabin</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/memory/worlds/data-structures-cabin" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/worlds/data-structures-cabin" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/learn/memory/worlds/algorithms-quest</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/memory/worlds/algorithms-quest" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/worlds/algorithms-quest" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/learn/memory/worlds/big-o-city</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/memory/worlds/big-o-city" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/worlds/big-o-city" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/learn/memory/worlds/graph-manor</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/memory/worlds/graph-manor" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/worlds/graph-manor" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/learn/memory/code-to-pattern</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/memory/code-to-pattern" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/code-to-pattern" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/learn/dojo/duel</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/dojo/duel" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/dojo/duel" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/learn/dojo/quiz</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/dojo/quiz" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/dojo/quiz" />
   </url>
   <url>
     <loc>https://linearbits.com/learn/memory/grammar/keepers-and-first-signs</loc>
@@ -609,5 +679,12 @@
     <priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/memory/recall/design" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/recall/design" />
+  </url>
+  <url>
+    <loc>https://linearbits.com/capture-extension.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/capture-extension.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/capture-extension.html" />
   </url>
 </urlset>
