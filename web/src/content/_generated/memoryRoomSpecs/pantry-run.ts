@@ -576,32 +576,27 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "id": "prep-arrays-move-all-zeros-to-end",
     "setting": "pantry-run",
     "kit": "long-arms",
-    "settingLine": "A deep whitewashed pantry with one five-cubby honey-pine rail across a waist-high table and a bright open passage beyond the receding shelves.",
+    "settingLine": "Sunlit whitewashed linear pantry workshop with one waist-high seven-cubby cedar marble tray, colored glass marbles and dull cork zero plugs, a sliding brass write divider w, a neutral one-stripe Easy jute rug, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap door on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "long-arms",
       "performers": [
-        "tya"
+        "h"
       ],
-      "action": "After copying 1 into the first cubby, Tya's trailing write hand marks cubby two while her read hand marks the original 3 in cubby four; a copy of 3 flies left into the write slot, with 12 still ahead.",
-      "face": "brows raised, lips pressed, head and eyes tracking the copy of 3 from her planted read hand toward her anchored write hand, weight square"
+      "action": "H slides colored glass marble 2 leftward into write slot 3 right behind compacted marbles 3, 5, and 1 ahead of the sliding brass divider; three dull cork 0 plugs cap the tail slots beyond the divider.",
+      "face": "appraising focus: one eye narrowed, slight chin tuck, tilted toward the ordered marble run as he guides marble 2 into slot 3"
     },
     "support": [],
     "cast": [
-      "tya",
-      "dex"
+      "h"
     ],
-    "witness": {
-      "human": "dex",
-      "doing": "beside the table with one ladle, normal arms drawn close as he looks at the flying copy",
-      "face": "sheepish startled reaction: shoulders lifted, eyebrows high, mouth open, eyes fixed on the copied 3"
-    },
+    "witness": null,
     "nullMarker": null,
-    "data": "Five original positions [0,1,0,3,12] are engraved along the same rail. Stable writes copy 1,3,12 to the front in that order, then zero-fill the tail: [1,3,12,0,0].",
+    "data": "One seven-cubby cedar tray with small engraved original numerals [0,3,0,5,1,0,2] along the front lip; live front holds colored marbles [3,5,1,2], sliding brass divider sits after slot 4, tail holds dull cork plugs [0,0,0]. Strict minimal-text painting rule: raw numerals 0,1,2,3,5 only.",
     "modifiers": [],
     "props": [],
-    "turn": "non-zeros rake forward, zeros trail",
-    "oddity": "A glowing copy of jar 3 flies left into the second cubby while its source jar 3 remains in the fourth; the visible zero jar in the third cubby stays still.",
+    "turn": "compact non-zeros, zero-fill tail",
+    "oddity": "all colored marbles (3,5,1,2) pack left in exact original relative order while dull cork plugs (0,0,0) cap the tail of the same tray above unchanged engraved 0,3,0,5,1,0,2",
     "tone": {
       "register": "steady craft",
       "intensity": "subtle",
@@ -610,17 +605,17 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "A cramped duplicate five-bin shelf inside the ajar boarded-door recess tempts building a second array of nonzeros and copying it back instead of writing in place.",
+    "trap": "one near-right flank boarded door stands ajar with tiny russet Destiny (tousled auburn hair, short rough charcoal horns, amber eyes, one small fang, ragged charcoal vest and trousers, thin arrow-tipped tail) peeking from darkness; a cramped duplicate seven-bin shelf sits inside (O(n) extra-space wrong turn)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "the deep whitewashed pantry with one five-cubby rail and a green floor route",
-      "who": "Tya behind the rail with long flat hands on write cubby two and read cubby four; Dex recoils beside her",
-      "impossible": "a copy of the 3 jar flies left while the original 3 and the zero jar remain in their cubbies",
-      "means": "read [0,1,0,3,12] once; copy each nonzero to the next write slot in order, then fill the remaining tail with zeros to get [1,3,12,0,0]"
+      "room": "sunlit whitewashed pantry with one seven-cubby marble tray, brass write divider, and engraved rim 0,3,0,5,1,0,2",
+      "who": "H slides glass marble 2 leftward behind compacted marbles 3,5,1 while three cork 0 plugs cap the tail",
+      "impossible": "colored marbles pack tightly left in original order while dull cork 0 plugs fill the back of the same tray with no spare tray",
+      "means": "Pass 1: w=0; if v!=0 write nums[w]=v, w++. Pass 2: fill nums[w..n-1]=0 to clear stale overwritten values; O(n) time, O(1) space"
     }
   },
   {
@@ -678,28 +673,23 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "id": "prep-arrays-remove-duplicates-in-place",
     "setting": "pantry-run",
     "kit": "long-arms",
-    "settingLine": "Walkable brick cellar pantry with a neutral one-stripe rug near the doorway, one waist-high five-slot jar run in the middle, and a floor passage into a distinct pantry room beyond.",
+    "settingLine": "Sunlit whitewashed linear pantry workshop with one waist-high eight-slot cedar cup shelf, a wooden prefix stop stamped 4, a neutral one-stripe Easy jute rug, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap hatch on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "long-arms",
       "performers": [
-        "link"
+        "ness"
       ],
-      "action": "Link's long straight write arm ends on slot three, where he has copied the 3 from slot five under his long straight read arm. The five live slots read [1,2,3,2,3]; both tail jars remain physically present. His empty hands rest flat on the two relevant lids, with no extra arm or carried prop.",
-      "face": "brows raised, lips pressed, eyes following the read hand at the fifth slot while his feet remain planted"
+      "action": "Ness leans along the eight-cup sorted shelf sliding the first cup 5 leftward into write slot 3 between brass read and write clips while the wooden prefix stop stamped 4 ratchets down behind it; four stale tail cups stay untouched past the stop.",
+      "face": "investigative intent: brows drawn, head craned toward the first-of-group cup boundary as the stop drops"
     },
     "support": [],
     "cast": [
-      "link",
-      "prof-quest"
+      "ness"
     ],
-    "witness": {
-      "human": "prof-quest",
-      "doing": "standing clear of the run at mid-depth with empty hands and goggles on his forehead",
-      "face": "eyes wide and mouth open at the wooden prefix stop moving by itself after the third slot"
-    },
+    "witness": null,
     "nullMarker": null,
-    "data": "Original sorted input [1,1,2,2,3] is engraved in small numerals beneath the five positions. After the final distinct 3 is copied from slot five to slot three, the live array is [1,2,3,2,3]. The wooden stop after slot three marks retained prefix [1,2,3] and return value 3; slots four and five remain visible.",
+    "data": "One eight-slot cedar shelf with engraved sorted original numerals [1,1,2,3,3,3,5,5]; live prefix cups [1,2,3,5] precede wooden stop stamped 4; stale tail cups [3,3,5,5] remain visible behind the stop. Strict minimal-text painting rule: raw numerals 1,2,3,4,5 only.",
     "modifiers": [
       {
         "name": "sorting",
@@ -711,8 +701,8 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       }
     ],
     "props": [],
-    "turn": "write only when value changes",
-    "oddity": "a wooden prefix stop has ratcheted into the divider after slot three on its own, marked only with the numeral 3; it marks how much to return without removing either tail jar",
+    "turn": "new neighbor writes at w",
+    "oddity": "a wooden prefix stop stamped 4 ratchets down on its own after the four distinct cups (1,2,3,5) while four stale tail cups stay untouched on the same shelf",
     "tone": {
       "register": "steady craft",
       "intensity": "medium",
@@ -721,40 +711,40 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "one near-flank boarded door stands ajar with tiny Destiny behind its leaf; inside, a cramped wrong-turn shelf physically shows removed duplicate jars and the remaining jars being shoved left repeatedly",
+    "trap": "one near-right flank boarded hatch stands ajar with tiny russet Destiny (tousled auburn hair, short rough charcoal horns, amber eyes, one small fang, ragged charcoal vest and trousers, thin arrow-tipped tail) reaching into an empty rail (missing len==0 guard) and shifting cups left repeatedly (O(n²) wrong turn)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "brick pantry with a five-slot jar run, a stop after slot three, and two tail jars still there",
-      "who": "Link touches source slot five and destination slot three with his two stretched arms while Quest watches the stop",
-      "impossible": "the wooden prefix stop ratchets itself into place after the third slot without shrinking the run",
-      "means": "scan the sorted array once; copy each new value forward, keep the tail physically present, and return the prefix length 3"
+      "room": "sunlit whitewashed pantry with one eight-slot sorted cup shelf and ratcheted wooden prefix stop stamped 4",
+      "who": "Ness slides only the first 5 cup leftward into slot 3 while matching neighbors stay grouped",
+      "impossible": "wooden stop 4 drops automatically sealing [1,2,3,5] in front while four leftover cups stay untouched behind it",
+      "means": "Guard len==0 -> 0; w=1; for i=1..n-1 if nums[i]!=nums[i-1] write nums[w]=nums[i], w++; return w (never w-1); O(n) time, O(1) space"
     }
   },
   {
     "id": "prep-arrays-reverse-array",
     "setting": "pantry-run",
     "kit": "long-arms",
-    "settingLine": "Enterable warm-wood mudroom with a modest waist-high five-cubby boot run at mid-depth, a neutral one-stripe rug near the doorway, and a floor passage into a distinct indoor mudroom beyond.",
+    "settingLine": "Sunlit whitewashed linear pantry workshop with one waist-high five-slot cedar photo-card rack, a neutral one-stripe Easy jute rug near the doorway, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap door on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "long-arms",
       "performers": [
-        "dex"
+        "tya"
       ],
-      "action": "Dex's exactly two impossibly long straight purple sleeves end in flat empty palms on boot pair 4 in slot two and boot pair 2 in slot four, the final inner pair just swapped. Outer values 5 and 1 are already settled; center 3 has not moved. All five pairs stay in the same five cubbies.",
-      "face": "shoulders lifted, raised brows and a tight sheepish half-smile, eyes on the two inner values under his palms"
+      "action": "Tya leans over the five-slot rack gripping one crossing brass-ring ribbon handle that simultaneously swaps inner card 4 and card 2 between her two inward brass clips; outer cards 5 and 1 rest settled and center card 3 stays untouched.",
+      "face": "bright crisp focus: brows level, eyes locked on the crossing inner cards, small closed-mouth smile leaning onto her toes"
     },
     "support": [],
     "cast": [
-      "dex"
+      "tya"
     ],
     "witness": null,
     "nullMarker": null,
-    "data": "Learn Example 1 starts [1,2,3,4,5], engraved as five small original numerals beneath the five cubbies. The five large live boot numerals now read [5,4,3,2,1] after outer swap 1↔5 and final inner swap 2↔4. The 3 remains in the center; the same array is reversed in place and nothing is returned.",
+    "data": "One five-slot cedar rack with small engraved original numerals [1,2,3,4,5] along the base lip and live photo cards [5,4,3,2,1] above (inner 4 and 2 mid-cross; center 3 fixed). Strict minimal-text painting rule: raw numerals 1,2,3,4,5 only.",
     "modifiers": [
       {
         "name": "reversal",
@@ -762,8 +752,8 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       }
     ],
     "props": [],
-    "turn": "swap the ends, step inward",
-    "oddity": "the five boot pairs have exchanged into exact reverse order above their unchanged original position engravings without any cubby becoming empty or a duplicate appearing; Dex's long palms still pin the final inner pair",
+    "turn": "swap ends while i < j",
+    "oddity": "five cards stand reversed (5,4,3,2,1) directly above unchanged engraved base numerals (1,2,3,4,5) with zero spare rack and center 3 unmoved",
     "tone": {
       "register": "comic chaos",
       "intensity": "medium",
@@ -772,17 +762,17 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "one near-right flank boarded door stands ajar with tiny Destiny behind its leaf; a small separate shelf of unnumbered copied boots inside its recess shows the wrong extra-array approach and wasted space",
+    "trap": "one near-right flank boarded door stands ajar with tiny russet Destiny (tousled auburn hair, short rough charcoal horns, amber eyes, one small fang, ragged charcoal vest and trousers, thin arrow-tipped tail) peeking from darkness; a cramped duplicate five-slot rack sits inside (O(n) extra-space wrong turn)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "walkable mudroom with one five-cubby boot run and an unchanged center 3",
-      "who": "Dex reaches with two stretched arms to the 4 and 2 boots after the final inner swap",
-      "impossible": "the boots stand in exact reverse order above their original position engravings with no second main row",
-      "means": "swap the ends, step both pointers inward, leave the odd center alone, and reverse the same array using constant extra space"
+      "room": "sunlit whitewashed pantry with one five-slot photo-card rack above engraved original numerals 1,2,3,4,5",
+      "who": "Tya pulls a single crossing ribbon handle exchanging inner cards 4 and 2 while outer 5 and 1 are settled",
+      "impossible": "five cards sit reversed directly above their unchanged engraved slots with no spare rack and center 3 unmoved",
+      "means": "simultaneous swap nums[i], nums[j] = nums[j], nums[i]; step i++, j--; stop strictly at i < j to avoid double-swapping; O(n) time, O(1) space"
     }
   },
   {

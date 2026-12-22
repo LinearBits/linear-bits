@@ -330,6 +330,7 @@
   <meta name="description"
     content="Turn invisible invariants into tactile Memory Rooms, watch live animations trace every pointer, and recall working code in seconds." />
   <meta name="author" content="Ahmed Abdelmaaboud" />
+  <meta name="robots" content="index,follow" />
   <link rel="canonical" href="__LINEAR_LEARN_PUBLIC_URL__/" />
 
   <!-- Attributes used when the app is referenced/shared (Open Graph + Twitter) -->
@@ -519,6 +520,10 @@
     .boot-route__actions a+a {
       margin-inline-start: 0.5rem;
     }
+
+    .boot-route__nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:24px;font-size:.875rem}
+    .boot-route__nav a{color:var(--text-2,light-dark(#525252,#b4b4b4));text-decoration:none}
+    .boot-route__nav a:hover{text-decoration:underline}
 
     .boot-route__link {
       display: inline-flex;
@@ -840,6 +845,7 @@
           <a class="boot-route__cta" href="/learn/studio?item=two-sum-sorted">Start learning free <span aria-hidden="true">→</span></a>
           <a class="boot-route__link" href="/#curriculum">Explore curriculum</a>
         </p>
+        <nav class="boot-route__nav" aria-label="Explore LinearBits"><a href="/home">Learn</a><a href="/learn/memory">Memory</a><a href="/learn/memory/rooms">Rooms</a><a href="/learn/memory/worlds">Worlds</a><a href="/learn/memory/recall">Mind maps</a><a href="/learn/map">Courses</a><a href="/learn/dojo">Dojos</a><a href="/learn/certifications">Certifications</a><a href="/pricing">Pricing</a><a href="/enterprise">Enterprise</a><a href="/pro">Pro</a><a href="/mcp">MCP</a><a href="/about">About</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
       </section>
       <!--
           Learn's landing (/home). The eyebrow, heading, and summary below are

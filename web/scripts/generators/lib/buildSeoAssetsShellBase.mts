@@ -118,7 +118,7 @@ function routeLabel(route: SeoRoute): string {
 
 /** The hubs every shell links to, so a crawler landing anywhere can reach the rest. */
 export function siteNavHtml(currentPath: string): string {
-  const links = SEO_ROUTES.filter(
+  const primary = SEO_ROUTES.filter(
     (route) => route.section !== 'optional' && route.path !== currentPath,
   )
     .map(
@@ -126,7 +126,12 @@ export function siteNavHtml(currentPath: string): string {
         `<li><a href="${route.path}">${escapeHtml(NAV_LABELS[route.key] ?? routeLabel(route))}</a></li>`,
     )
     .join('');
-  return `<nav aria-label="LinearBits"><ul>${links}</ul></nav>`;
+  const optional = SEO_ROUTES.filter(
+    (route) => route.section === 'optional' && route.path !== currentPath,
+  )
+    .map((route) => `<li><a href="${route.path}">${escapeHtml(routeLabel(route))}</a></li>`)
+    .join('');
+  return `<nav aria-label="LinearBits"><ul>${primary}</ul></nav>${optional ? `<nav aria-label="Help and policies"><ul>${optional}</ul></nav>` : ''}`;
 }
 
 function blockHtml(block: ShellBlock): string {
@@ -488,7 +493,10 @@ export function aboutShell(origin: string, shells: Record<string, SeoRouteShell>
       {
         heading: 'Company',
         paragraphs: [`${SITE_NAME} is built and operated by Linear Bits LLC.`],
-        items: [{ label: SITE_CONTACT_EMAIL, href: `mailto:${SITE_CONTACT_EMAIL}` }],
+        items: [
+          { label: SITE_CONTACT_EMAIL, href: `mailto:${SITE_CONTACT_EMAIL}` },
+          { label: 'LinearBits Creators for Chrome', href: '/capture-extension.html' },
+        ],
       },
     ],
   });
