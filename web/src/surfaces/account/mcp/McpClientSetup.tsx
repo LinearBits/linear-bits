@@ -1,0 +1,118 @@
+import { useId, useState, type ReactNode } from 'react';
+import { Check, Copy, ExternalLink, Plug } from 'lucide-react';
+import { Button } from '@/components/shared/formControls';
+import { useCopyFeedback } from '@/hooks/useCopyFeedback';
+import { buildClientSetups } from './mcpPermissions';
+
+export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
+  const { copied, copy } = useCopyFeedback(2000);
+  return (
+    <Button
+      variant="ghost"
+      className="border border-border-control bg-control hover:border-border-control-hover"
+      onClick={() => void copy(value)}
+    >
+      {copied ? (
+        <Check className="size-3.5 text-good" aria-hidden />
+      ) : (
+        <Copy className="size-3.5" aria-hidden />
+      )}
+      {copied ? 'Copied' : label}
+    </Button>
+  );
+}
+
+/** The server URL and per-assistant steps, shared by /mcp and the profile hub. */
+export function McpClientSetup({
+  mcpUrl,
+  token,
+  aside,
+}: {
+  mcpUrl: string;
+  token?: string | undefined;
+  aside?: ReactNode;
+}) {
+  const [clientId, setClientId] = useState('chatgpt');
+  const panelId = useId();
+  const setups = buildClientSetups(mcpUrl, token);
+  const active = setups.find((s) => s.id === clientId) ?? setups[0]!;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-medium text-foreground-lighter">Server URL</div>
+          <code className="mt-1 block overflow-x-auto whitespace-nowrap rounded-md border border-border-control bg-field px-3 py-2 font-mono text-xs text-ink">
+            {mcpUrl}
+          </code>
+        </div>
+        <CopyButton value={mcpUrl} label="Copy URL" />
+        {aside}
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Your assistant">
+        {setups.map((s) => (
+          <button
+            key={s.id}
+            id={`${panelId}-${s.id}`}
+            type="button"
+            role="tab"
+            aria-selected={s.id === active.id}
+            aria-controls={panelId}
+            onClick={() => setClientId(s.id)}
+            className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+              s.id === active.id
+                ? 'border-border-default bg-surface-200 text-ink shadow-xs'
+                : 'border-transparent text-foreground-light hover:text-ink'
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      <div
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={`${panelId}-${active.id}`}
+        className="flex flex-col gap-3 rounded-lg border border-border-default bg-surface-75 p-4"
+      >
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink">
+          {active.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        {active.note ? <p className="text-xs text-foreground-light">{active.note}</p> : null}
+        {active.actions ? (
+          <div className="flex flex-wrap gap-2">
+            {active.actions.map((action) => (
+              <a
+                key={action.url}
+                href={action.url}
+                {...(action.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border-brand bg-brand-200/30 px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-brand-200/50"
+              >
+                <Plug className="size-3.5" aria-hidden />
+                {action.label}
+                {action.external ? (
+                  <ExternalLink className="size-3 opacity-70" aria-hidden />
+                ) : null}
+              </a>
+            ))}
+          </div>
+        ) : null}
+        {active.blocks?.map((block) => (
+          <div key={block.label} className="flex flex-col gap-1">
+            <div className="text-xs text-foreground-light">{block.label}</div>
+            <div className="flex items-start gap-2">
+              <pre className="min-w-0 flex-1 overflow-auto rounded-md border border-border-default bg-field p-3 font-mono text-xs leading-relaxed text-ink">
+                {block.code}
+              </pre>
+              <CopyButton value={block.code} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

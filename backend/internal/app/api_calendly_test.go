@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -112,6 +113,16 @@ func TestCalendlyBookingFlow(t *testing.T) {
 	}
 	slot0 := firstSlotStart(t, slotsRes)
 
+	// An assistant with read access sees the same times and the link to share.
+	assistant := workspaceReadAssistant(t, ts.URL, owner)
+	open := assistant("get_availability", `{"from":"`+from+`","to":"`+to+`","timezone":"UTC"}`)
+	if !strings.Contains(open, `"starts":["`+slot0+`"`) || !strings.Contains(open, "/book/"+token+`"`) {
+		t.Fatalf("get_availability: want first start %s and the booking link, got %s", slot0, open)
+	}
+	if strings.Contains(open, "private-room") {
+		t.Fatalf("get_availability exposed the private meeting link: %s", open)
+	}
+
 	// Reserve it.
 	reserve := doJSON(t, ts.URL, http.MethodPost, "/api/calendly/book/"+token+"/reserve", nil,
 		`{"startsAt":"`+slot0+`","name":"Ada Lovelace","email":"ada@example.com","phone":"+15550000000"}`)
@@ -125,6 +136,15 @@ func TestCalendlyBookingFlow(t *testing.T) {
 	}
 	if booking["location"] != "https://meet.google.com/private-room" {
 		t.Fatalf("reserve: private location not revealed after booking: %v", booking["location"])
+	}
+
+	if open := assistant("get_availability", `{"from":"`+from+`","to":"`+to+`","timezone":"UTC"}`); strings.Contains(open, slot0) || !strings.Contains(open, `"starts":["`) {
+		t.Fatalf("get_availability still offers the booked slot %s: %s", slot0, open)
+	}
+
+	// Read access shows the booking but not the link that cancels it.
+	if listed := assistant("list_bookings", `{}`); !strings.Contains(listed, "Ada Lovelace") || strings.Contains(listed, manageToken) {
+		t.Fatalf("list_bookings: want the booking without its manage token, got %s", listed)
 	}
 
 	// Double-book the same slot → 409.
@@ -275,6 +295,42 @@ func insertTestJob(t *testing.T, _ *Service) string {
 
 func itoa(i int) string {
 	return string(rune('0' + i))
+}
+
+// workspaceReadAssistant returns a tool caller holding only a workspace:read
+// token for the owner, as a connected assistant would.
+func workspaceReadAssistant(t *testing.T, base string, owner *http.Client) func(tool, arguments string) string {
+	t.Helper()
+	created := doJSON(t, base, http.MethodPost, "/api/mcp/tokens", owner, `{"name":"Assistant","scopes":["workspace:read"],"expiresInDays":1}`)
+	secret, _ := created.body["plaintext"].(string)
+	if secret == "" {
+		t.Fatalf("create token: %d %v", created.status, created.body)
+	}
+	return func(tool, arguments string) string {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, base+"/api/mcp", strings.NewReader(
+			`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"`+tool+`","arguments":`+arguments+`}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+secret)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var reply struct {
+			Result struct {
+				IsError           bool            `json:"isError"`
+				StructuredContent json.RawMessage `json:"structuredContent"`
+			} `json:"result"`
+		}
+		if err := json.NewDecoder(res.Body).Decode(&reply); err != nil || res.StatusCode != http.StatusOK || reply.Result.IsError || len(reply.Result.StructuredContent) == 0 {
+			t.Fatalf("%s: status %d, error %v, %+v", tool, res.StatusCode, err, reply)
+		}
+		return string(reply.Result.StructuredContent)
+	}
 }
 
 func firstSlotStart(t *testing.T, res jsonResult) string {

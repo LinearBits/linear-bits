@@ -20,7 +20,8 @@ export const DEFAULT_MCP_SCOPE_CATALOG: readonly McpScopeInfo[] = [
   {
     scope: 'workspace:read',
     label: 'Read Workspace',
-    detail: 'Search and inspect study canvases, rooms, interviews, bookings, and support tickets.',
+    detail:
+      'Search and inspect study canvases, rooms, interviews, bookings, open booking times, and support tickets.',
     category: 'Workspace',
     isWrite: false,
   },
@@ -72,14 +73,6 @@ const PASSTHROUGH_OAUTH_SCOPES = new Set([
 export const LINEAR_MCP_REPO_URL = 'https://github.com/LinearBits/linear-mcp';
 const LINEAR_MCP_BUNDLE_URL = `${LINEAR_MCP_REPO_URL}/releases/latest/download/linearbits.mcpb`;
 
-export interface OneClickInstaller {
-  id: string;
-  label: string;
-  url: string;
-  external: boolean;
-  hint: string;
-}
-
 function encodeBase64Utf8(value: string): string {
   if (typeof btoa === 'function') {
     const bytes = new TextEncoder().encode(value);
@@ -101,51 +94,15 @@ function buildVSCodeDeeplink(mcpUrl: string, insiders = false): string {
   return `${scheme}:mcp/install?${encodeURIComponent(payload)}`;
 }
 
-export function buildOneClickInstallers(mcpUrl: string): OneClickInstaller[] {
-  return [
-    {
-      id: 'cursor',
-      label: 'Install in Cursor',
-      url: buildCursorDeeplink(mcpUrl),
-      external: false,
-      hint: 'Opens Cursor and registers LinearBits over OAuth 2.1 Streamable HTTP.',
-    },
-    {
-      id: 'vscode',
-      label: 'Install in VS Code',
-      url: buildVSCodeDeeplink(mcpUrl, false),
-      external: false,
-      hint: 'Opens VS Code and adds LinearBits to your MCP servers list.',
-    },
-    {
-      id: 'vscode-insiders',
-      label: 'VS Code Insiders',
-      url: buildVSCodeDeeplink(mcpUrl, true),
-      external: false,
-      hint: 'Opens VS Code Insiders and adds LinearBits.',
-    },
-    {
-      id: 'claude',
-      label: 'Open Claude',
-      url: 'https://claude.ai/settings/connectors',
-      external: true,
-      hint: 'Add LinearBits under Settings → Connectors with OAuth 2.1.',
-    },
-    {
-      id: 'chatgpt',
-      label: 'Open ChatGPT',
-      url: 'https://chatgpt.com/',
-      external: true,
-      hint: 'In Plugins, add a custom MCP server using OAuth (requires workspace access).',
-    },
-    {
-      id: 'mcpb',
-      label: 'Claude Desktop (.mcpb)',
-      url: LINEAR_MCP_BUNDLE_URL,
-      external: true,
-      hint: 'Download the one-click Claude Desktop extension bundle.',
-    },
-  ];
+// Opens Claude's "Add custom connector" dialog with the name and URL filled in.
+// The member still reviews and confirms it there.
+function buildClaudeConnectorLink(mcpUrl: string): string {
+  const params = new URLSearchParams({
+    modal: 'add-custom-connector',
+    connectorName: 'LinearBits',
+    connectorUrl: mcpUrl,
+  });
+  return `https://claude.ai/customize/connectors?${params.toString()}`;
 }
 
 export function permissionSummary(scopes: readonly string[]): string {
@@ -193,219 +150,214 @@ export function permissionChoices(
   return { choices, unavailable };
 }
 
-export interface ClientSnippet {
-  id: string;
+export interface ClientSetupAction {
   label: string;
-  description: string;
-  kind: 'oauth' | 'pat' | 'cli';
-  snippet: string;
-  filename?: string;
+  url: string;
+  external: boolean;
 }
 
-export function buildClientSnippets(
-  mcpUrl: string,
-  patPlaceholder = 'YOUR_LINEARBITS_PAT',
-): ClientSnippet[] {
-  const hasRealPat = patPlaceholder !== 'YOUR_LINEARBITS_PAT';
+/** Text to copy as it stands, so it never mixes alternatives or comments. */
+export interface ClientSetupBlock {
+  label: string;
+  code: string;
+}
+
+export interface ClientSetup {
+  id: string;
+  label: string;
+  steps: readonly string[];
+  note?: string;
+  actions?: readonly ClientSetupAction[];
+  blocks?: readonly ClientSetupBlock[];
+}
+
+const SIGN_IN_STEP = 'Sign in to LinearBits when your browser opens and choose what it can access.';
+
+export function buildClientSetups(mcpUrl: string, token?: string): ClientSetup[] {
+  const json = (value: unknown) => JSON.stringify(value, null, 2);
+  const headers = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+  const env = token ? { env: { LINEARBITS_MCP_TOKEN: token } } : {};
+  const signIn = token ? 'Your new token is already filled in.' : SIGN_IN_STEP;
   return [
+    {
+      id: 'chatgpt',
+      label: 'ChatGPT',
+      steps: [
+        'Open ChatGPT Plugins on the web, select +, then Add custom MCP server.',
+        'Enter LinearBits as the name and paste the server URL above.',
+        'Set authentication to OAuth, accept the risk warning and select Create as a plugin.',
+        'Install the plugin, sign in to LinearBits and choose what it can access.',
+        'In a chat, type @ and pick LinearBits.',
+      ],
+      note: 'In a managed workspace, an admin may need to allow custom MCP servers first.',
+      actions: [
+        { label: 'Open ChatGPT Plugins', url: 'https://chatgpt.com/plugins', external: true },
+      ],
+    },
+    {
+      id: 'claude',
+      label: 'Claude',
+      steps: [
+        'Select Add to Claude. The name and server URL are already filled in.',
+        'Confirm, then select Connect.',
+        'Sign in to LinearBits and choose what it can access.',
+      ],
+      note: 'On Team and Enterprise plans, an Owner adds it for the organization first.',
+      actions: [{ label: 'Add to Claude', url: buildClaudeConnectorLink(mcpUrl), external: true }],
+    },
     {
       id: 'claude-code',
       label: 'Claude Code',
-      description:
-        'Connect directly via OAuth 2.1 HTTP transport, or install the full LinearBits plugin & skill pack.',
-      kind: 'cli',
-      snippet: `# Streamable HTTP (OAuth 2.1)\nclaude mcp add --transport http linearbits ${mcpUrl}\n\n# Or install the Claude Code plugin + skill\nclaude plugin marketplace add LinearBits/linear-mcp\nclaude plugin install linearbits@linearbits`,
-    },
-    {
-      id: 'universal-cli',
-      label: 'Auto-Install CLI',
-      description:
-        'Auto-detect and configure Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Codex, Gemini CLI, Antigravity, Zed, and Cline in one command.',
-      kind: 'cli',
-      snippet: hasRealPat
-        ? `LINEARBITS_MCP_TOKEN="${patPlaceholder}" npx -y @linearbits/mcp install`
-        : `npx -y @linearbits/mcp install`,
+      steps: ['Run this in your terminal.', 'In Claude Code, run /mcp and sign in to LinearBits.'],
+      blocks: [
+        {
+          label: 'Terminal',
+          code: `claude mcp add --transport http linearbits ${mcpUrl}`,
+        },
+        {
+          label: 'Or install the plugin, which adds the LinearBits skill',
+          code: 'claude plugin marketplace add LinearBits/linear-mcp && claude plugin install linearbits@linearbits',
+        },
+      ],
     },
     {
       id: 'cursor',
       label: 'Cursor',
-      description:
-        'Paste into .cursor/mcp.json (or ~/.cursor/mcp.json). Omit headers to sign in automatically with OAuth 2.1.',
-      kind: hasRealPat ? 'pat' : 'oauth',
-      filename: '.cursor/mcp.json',
-      snippet: JSON.stringify(
+      steps: ['Select Install in Cursor, or paste the config below.', signIn],
+      actions: [{ label: 'Install in Cursor', url: buildCursorDeeplink(mcpUrl), external: false }],
+      blocks: [
         {
-          mcpServers: {
-            linearbits: hasRealPat
-              ? {
-                  url: mcpUrl,
-                  headers: { Authorization: `Bearer ${patPlaceholder}` },
-                }
-              : {
-                  url: mcpUrl,
-                },
-          },
+          label: '.cursor/mcp.json',
+          code: json({ mcpServers: { linearbits: { url: mcpUrl, ...headers } } }),
         },
-        null,
-        2,
-      ),
+      ],
     },
     {
       id: 'vscode',
       label: 'VS Code',
-      description:
-        'Paste into .vscode/mcp.json for GitHub Copilot Chat. VS Code handles OAuth 2.1 automatically.',
-      kind: hasRealPat ? 'pat' : 'oauth',
-      filename: '.vscode/mcp.json',
-      snippet: JSON.stringify(
+      steps: ['Select Install in VS Code, or paste the config below.', signIn],
+      actions: [
+        { label: 'Install in VS Code', url: buildVSCodeDeeplink(mcpUrl), external: false },
         {
-          servers: {
-            linearbits: hasRealPat
-              ? {
-                  type: 'http',
-                  url: mcpUrl,
-                  headers: { Authorization: `Bearer ${patPlaceholder}` },
-                }
-              : {
-                  type: 'http',
-                  url: mcpUrl,
-                },
-          },
+          label: 'Install in VS Code Insiders',
+          url: buildVSCodeDeeplink(mcpUrl, true),
+          external: false,
         },
-        null,
-        2,
-      ),
-    },
-    {
-      id: 'claude-desktop',
-      label: 'Claude / ChatGPT',
-      description:
-        'Add this URL as a custom MCP server in Claude or ChatGPT Plugins using OAuth, or configure the local Claude Desktop bridge.',
-      kind: 'oauth',
-      filename: 'claude_desktop_config.json',
-      snippet: `# Claude custom connector or ChatGPT custom MCP server\n${mcpUrl}\n\n# Or Claude Desktop local stdio bridge (claude_desktop_config.json)\n${JSON.stringify(
+      ],
+      blocks: [
         {
-          mcpServers: {
-            linearbits: {
-              command: 'npx',
-              args: ['-y', '@linearbits/mcp'],
-              ...(hasRealPat ? { env: { LINEARBITS_MCP_TOKEN: patPlaceholder } } : {}),
-            },
-          },
+          label: '.vscode/mcp.json',
+          code: json({ servers: { linearbits: { type: 'http', url: mcpUrl, ...headers } } }),
         },
-        null,
-        2,
-      )}`,
+      ],
     },
     {
       id: 'codex',
       label: 'Codex CLI',
-      description:
-        'Register via CLI (OAuth 2.1) or add a bearer token entry to ~/.codex/config.toml.',
-      kind: 'cli',
-      filename: '~/.codex/config.toml',
-      snippet: `# OAuth 2.1 via CLI\ncodex mcp add linearbits --url ${mcpUrl}\n\n# Or PAT in ~/.codex/config.toml\n[mcp_servers.linearbits]\nurl = "${mcpUrl}"\nbearer_token_env_var = "LINEARBITS_MCP_TOKEN"\n# export LINEARBITS_MCP_TOKEN="${patPlaceholder}"`,
+      steps: ['Run this in your terminal.', SIGN_IN_STEP],
+      blocks: [
+        { label: 'Terminal', code: `codex mcp add linearbits --url ${mcpUrl}` },
+        {
+          label: 'Or use a token from LINEARBITS_MCP_TOKEN in ~/.codex/config.toml',
+          code: `[mcp_servers.linearbits]\nurl = "${mcpUrl}"\nbearer_token_env_var = "LINEARBITS_MCP_TOKEN"`,
+        },
+        ...(token
+          ? [{ label: 'Set the token', code: `export LINEARBITS_MCP_TOKEN="${token}"` }]
+          : []),
+      ],
     },
     {
       id: 'gemini-cli',
       label: 'Gemini CLI',
-      description:
-        'Install the official Gemini CLI extension or add LinearBits to ~/.gemini/settings.json (uses httpUrl).',
-      kind: 'cli',
-      filename: '~/.gemini/settings.json',
-      snippet: `# Install official Gemini CLI extension\ngemini extensions install ${LINEAR_MCP_REPO_URL}\n\n# Or add to ~/.gemini/settings.json\n${JSON.stringify(
+      steps: ['Install the extension, or paste the config below.', signIn],
+      blocks: [
+        { label: 'Terminal', code: `gemini extensions install ${LINEAR_MCP_REPO_URL}` },
         {
-          mcpServers: {
-            linearbits: {
-              httpUrl: mcpUrl,
-              ...(hasRealPat ? { headers: { Authorization: `Bearer ${patPlaceholder}` } } : {}),
-            },
-          },
+          label: '~/.gemini/settings.json',
+          code: json({ mcpServers: { linearbits: { httpUrl: mcpUrl, ...headers } } }),
         },
-        null,
-        2,
-      )}`,
+      ],
     },
     {
       id: 'antigravity',
       label: 'Antigravity',
-      description:
-        'Add LinearBits to ~/.gemini/antigravity/mcp_config.json (or install the Antigravity plugin from linear-mcp).',
-      kind: hasRealPat ? 'pat' : 'oauth',
-      filename: '~/.gemini/antigravity/mcp_config.json',
-      snippet: JSON.stringify(
+      steps: ['Paste this into the config file.', signIn],
+      blocks: [
         {
-          mcpServers: {
-            linearbits: {
-              serverUrl: mcpUrl,
-              ...(hasRealPat ? { headers: { Authorization: `Bearer ${patPlaceholder}` } } : {}),
-            },
-          },
+          label: '~/.gemini/antigravity/mcp_config.json',
+          code: json({ mcpServers: { linearbits: { serverUrl: mcpUrl, ...headers } } }),
         },
-        null,
-        2,
-      ),
+      ],
     },
     {
       id: 'windsurf',
       label: 'Windsurf',
-      description: 'Paste into ~/.codeium/windsurf/mcp_config.json.',
-      kind: hasRealPat ? 'pat' : 'oauth',
-      filename: '~/.codeium/windsurf/mcp_config.json',
-      snippet: JSON.stringify(
+      steps: ['Paste this into the config file.', signIn],
+      blocks: [
         {
-          mcpServers: {
-            linearbits: {
-              serverUrl: mcpUrl,
-              ...(hasRealPat ? { headers: { Authorization: `Bearer ${patPlaceholder}` } } : {}),
-            },
-          },
+          label: '~/.codeium/windsurf/mcp_config.json',
+          code: json({ mcpServers: { linearbits: { serverUrl: mcpUrl, ...headers } } }),
         },
-        null,
-        2,
-      ),
+      ],
     },
     {
       id: 'zed',
       label: 'Zed',
-      description: 'Add LinearBits under context_servers in Zed settings.json.',
-      kind: 'cli',
-      filename: '~/.config/zed/settings.json',
-      snippet: JSON.stringify(
+      steps: ['Paste this into your settings. It needs Node.js 20 or later.', signIn],
+      blocks: [
         {
-          context_servers: {
-            linearbits: {
-              command: {
-                path: 'npx',
-                args: ['-y', '@linearbits/mcp'],
-                ...(hasRealPat ? { env: { LINEARBITS_MCP_TOKEN: patPlaceholder } } : {}),
-              },
+          label: '~/.config/zed/settings.json',
+          code: json({
+            context_servers: {
+              linearbits: { command: { path: 'npx', args: ['-y', '@linearbits/mcp'], ...env } },
             },
-          },
+          }),
         },
-        null,
-        2,
-      ),
+      ],
     },
     {
       id: 'cline',
       label: 'Cline / Roo Code',
-      description: 'Add LinearBits as a Streamable HTTP server in cline_mcp_settings.json.',
-      kind: hasRealPat ? 'pat' : 'oauth',
-      filename: 'cline_mcp_settings.json',
-      snippet: JSON.stringify(
+      steps: ['Paste this into the config file.', signIn],
+      blocks: [
         {
-          mcpServers: {
-            linearbits: {
-              type: 'streamableHttp',
-              url: mcpUrl,
-              ...(hasRealPat ? { headers: { Authorization: `Bearer ${patPlaceholder}` } } : {}),
-            },
-          },
+          label: 'cline_mcp_settings.json',
+          code: json({
+            mcpServers: { linearbits: { type: 'streamableHttp', url: mcpUrl, ...headers } },
+          }),
         },
-        null,
-        2,
-      ),
+      ],
+    },
+    {
+      id: 'claude-desktop',
+      label: 'Claude Desktop (local)',
+      steps: [
+        'Most people should use the Claude tab. Use this only for a local extension or config file.',
+        'Download and open the extension, or paste the config below. The config needs Node.js 20 or later.',
+      ],
+      actions: [{ label: 'Download extension', url: LINEAR_MCP_BUNDLE_URL, external: true }],
+      blocks: [
+        {
+          label: 'claude_desktop_config.json',
+          code: json({
+            mcpServers: { linearbits: { command: 'npx', args: ['-y', '@linearbits/mcp'], ...env } },
+          }),
+        },
+      ],
+    },
+    {
+      id: 'all',
+      label: 'All local apps',
+      steps: [
+        'Run this in your terminal. It finds the AI apps on your computer and sets up each one. It needs Node.js 20 or later.',
+        signIn,
+      ],
+      blocks: [
+        {
+          label: 'Terminal',
+          code: `${token ? `LINEARBITS_MCP_TOKEN="${token}" ` : ''}npx -y @linearbits/mcp install`,
+        },
+      ],
     },
   ];
 }

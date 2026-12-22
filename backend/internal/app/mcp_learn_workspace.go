@@ -501,26 +501,7 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			})
 	}
 
-	if h.calendly != nil && on(featureflags.Interview) {
-		add(workspaceRead, "list_bookings", "List interview bookings",
-			"List your scheduled coaching and interview bookings.",
-			mcp.ReadOnly(),
-			mcp.Input(mcp.Fields{"limit": mcp.Integer(1, 25)}),
-			func(ctx context.Context, args map[string]any) (any, error) {
-				if !mcpSignedInJob(p) {
-					return nil, mcp.UserError("Sign in required.")
-				}
-				rows, err := h.calendly.ListBookings(ctx, p.ID)
-				if err != nil {
-					return nil, err
-				}
-				lim := mcpLimit(args)
-				if len(rows) > lim {
-					rows = rows[:lim]
-				}
-				return map[string]any{"bookings": rows}, nil
-			})
-	}
+	tools = append(tools, h.schedulingTools(ctx, p)...)
 
 	if h.feedback != nil && on(featureflags.Feedback) {
 		add(workspaceRead, "list_tickets", "List feedback and support tickets",

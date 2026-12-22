@@ -77,6 +77,9 @@ type platformMCP struct {
 	calendly interface {
 		ListBookings(context.Context, string) ([]calendly.Booking, error)
 	}
+	openTimes interface {
+		OpenTimes(context.Context, string, calendly.OpenTimesQuery) (*calendly.OpenTimes, error)
+	}
 	feedback interface {
 		ListForProfile(context.Context, string, int) ([]feedback.Item, error)
 	}
