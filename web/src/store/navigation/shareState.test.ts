@@ -53,7 +53,7 @@ describe('shareState', () => {
         mode: 'learn',
         focus: 'problem',
         theme: 'light',
-        themePreset: 'mint-saas',
+        themePreset: 'archival-diorama',
         dir: 'LR',
       };
       const qs = shareStateToSearchString(state);
@@ -128,7 +128,7 @@ describe('shareState', () => {
         focus: 'problem',
         theme: 'dark',
         palette: 'default',
-        themePreset: 'mint-saas',
+        themePreset: 'archival-diorama',
         dir: 'LR',
       });
       expect(qs).toBe('?item=prep-arrays-find-duplicate-and-missing&input=dm1');

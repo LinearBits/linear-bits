@@ -54,8 +54,8 @@ describe('useAppearanceState share-link persistence', () => {
     const saved = normalizeWorkspaceDefaults({ themePreset: 'clay-soft' });
     saveDefaults(saved);
     const { result } = renderHook(() => useAppearanceState(null, saved));
-    await waitFor(() => expect(result.current.themePreset).toBe('mint-saas'));
-    expect(document.documentElement.getAttribute('data-theme')).toBe('mint-saas');
+    await waitFor(() => expect(result.current.themePreset).toBe('archival-diorama'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('archival-diorama');
     expect(readStorageDefaults().themePreset).toBe('clay-soft');
     await act(async () => result.current.setThemePreset('clay-soft'));
     expect(load).toHaveBeenCalledTimes(2);

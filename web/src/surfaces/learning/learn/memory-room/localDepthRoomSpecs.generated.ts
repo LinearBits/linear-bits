@@ -9919,6 +9919,7 @@ export const DEPTH_ROOM_SPEC_INDEX: DepthRoomSpecIndex = {
       'hash-maps-top-k-tweet-window-depth-v4-2026-10-28',
     'plate:histogram-max-rectangle-everyday-v7-rug-2026-10-29':
       'histogram-max-rectangle-implementation-depth-v2-2026-10-26',
+    'plate:imp-60-coin-change-ii-diorama-v1': 'dp-coin-change-ii-depth-v3',
     'plate:imp-find-peak-element-depth-v4-2026-10-29': 'imp-find-peak-element-depth-v3-2026-10-27',
     'plate:imp-find-right-interval-depth-v4-2026-10-29':
       'imp-find-right-interval-depth-v3-2026-10-27',
@@ -9950,6 +9951,7 @@ export const DEPTH_ROOM_SPEC_INDEX: DepthRoomSpecIndex = {
       'intervals-schedule-meetings-depth-v3-2026-10-27',
     'plate:intervals-valid-square-depth-v5-rug-2026-10-29':
       'intervals-valid-square-depth-v3-2026-10-27',
+    'plate:is-bipartite-diorama-v1': 'imp-is-graph-bipartite-depth-v3-2026-10-27',
     'plate:linked-list-cycle-link-v5-rug-2026-10-29': 'linked-list-cycle-depth-v3-2026-10-27',
     'plate:linked-lists-add-two-numbers-depth-v4-rug-2026-10-29':
       'linked-lists-add-two-numbers-depth-v3-2026-10-27',
@@ -10089,6 +10091,28 @@ export const DEPTH_ROOM_SPEC_INDEX: DepthRoomSpecIndex = {
     'plate:path-sum-all-downward-recursion-second-solution-v1':
       'path-sum-all-downward-recursion-second-solution-v1-2026-11-08',
     'plate:path-sum-k-shared-cabinet-v1': 'path-sum-k-shared-cabinet-v1-2026-11-08',
+    'plate:prep-database-customer-order-counts-diorama-v1':
+      'database-customer-order-counts-depth-v3-2026-10-27',
+    'plate:prep-database-customers-above-average-spend-diorama-v1':
+      'database-customers-above-average-spend-depth-v3-2026-10-27',
+    'plate:prep-database-customers-without-orders-diorama-v1':
+      'database-customers-without-orders-depth-v3-2026-10-27',
+    'plate:prep-database-department-top-three-salaries-diorama-v1':
+      'free-department-salaries-depth-v3-2026-10-27',
+    'plate:prep-database-duplicate-active-emails-diorama-v1':
+      'database-duplicate-active-emails-depth-v3-2026-10-27',
+    'plate:prep-database-employee-department-roster-diorama-v1':
+      'database-employee-department-roster-depth-v3-2026-10-27',
+    'plate:prep-database-latest-order-per-customer-diorama-v1':
+      'database-latest-order-per-customer-depth-v3-2026-10-27',
+    'plate:prep-database-managers-with-two-reports-diorama-v1':
+      'database-managers-with-two-reports-depth-v3-2026-10-27',
+    'plate:prep-database-monthly-payment-totals-diorama-v1':
+      'database-monthly-payment-totals-depth-v3-2026-10-27',
+    'plate:prep-database-reporting-hierarchy-depth-diorama-v1':
+      'database-reporting-hierarchy-depth-v3-2026-10-27',
+    'plate:prep-database-second-highest-distinct-salary-diorama-v1':
+      'database-second-highest-distinct-salary-depth-v3-2026-10-27',
     'plate:prep-stacks-queues-basic-calculator-leo-v5-2026-10-29':
       'prep-stacks-queues-basic-calculator-depth-v3-2026-10-27',
     'plate:prep-stacks-queues-buildings-ocean-view-depth-v5-rug-2026-10-29':
@@ -10099,6 +10123,8 @@ export const DEPTH_ROOM_SPEC_INDEX: DepthRoomSpecIndex = {
       'prep-stacks-queues-calculate-postfix-depth-v3-2026-10-27',
     'plate:prep-stacks-queues-decode-string-depth-v4-2026-10-29':
       'prep-stacks-queues-decode-string-depth-v3-2026-10-27',
+    'plate:prep-stacks-queues-implement-stack-with-min-linked-v1':
+      'prep-stacks-queues-stack-with-min-depth-v3-2026-10-27',
     'plate:prep-stacks-queues-infix-to-postfix-buffer-v6-2026-10-29':
       'prep-stacks-queues-infix-to-postfix-depth-v3-2026-10-27',
     'plate:prep-stacks-queues-moving-average-sliding-depth-v5-rug-2026-10-29':
@@ -10248,6 +10274,7 @@ export const DEPTH_ROOM_SPEC_INDEX: DepthRoomSpecIndex = {
       'subarray-sum-prefix-pair-second-solution-v1-2026-11-08',
     'plate:swim-rising-water-everyday-v5-rug-2026-10-29':
       'swim-rising-water-implementation-depth-v2-2026-10-26',
+    'plate:three-sum-v2-diorama-v1': 'three-sum-v2',
     'plate:top-k-frequent-min-heap-second-solution-v1':
       'top-k-frequent-min-heap-second-solution-v1-2026-11-08',
     'plate:top-k-frequent-shared-cabinet-v1': 'top-k-frequent-shared-cabinet-v1-2026-11-08',
@@ -10332,6 +10359,8 @@ export const DEPTH_ROOM_SPEC_INDEX: DepthRoomSpecIndex = {
     'plate:two-sum-brute-force-second-solution-v1':
       'two-sum-brute-force-second-solution-v1-2026-11-08',
     'plate:two-sum-shared-cabinet-refined-v1': 'arrays-two-sum-depth-v4-2026-10-28',
+    'plate:two-sum-sorted-v2-diorama-v1': 'two-sum-sorted-v2',
+    'plate:two-sum-v2-diorama-v1': 'two-sum-v2',
     'plate:union-find-kruskal-bruno-v5-rug-2026-10-29':
       'union-find-kruskal-implementation-depth-v2-2026-10-26',
     'plate:valid-palindrome-iii-everyday-v6-buffer-2026-10-29':

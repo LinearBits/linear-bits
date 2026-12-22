@@ -32,7 +32,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = Object.freeze([
 
 export type Theme = 'dark' | 'light';
 export const DEFAULT_THEME: Theme = 'dark';
-export const DEFAULT_THEME_PRESET: ThemePreset = 'mint-saas';
+export const DEFAULT_THEME_PRESET: ThemePreset = 'archival-diorama';
 const THEME_PRESET_SET = new Set<string>(THEME_PRESETS);
 
 export function normalizeThemePreset(value: unknown): ThemePreset {

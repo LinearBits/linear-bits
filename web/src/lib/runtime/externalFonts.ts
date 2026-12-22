@@ -52,9 +52,17 @@ export function ensureBaseFontsLoaded(targetDocument?: Document): void {
   ensureFontStylesheet('linear-fonts-base', BASE_FONT_STYLESHEET, targetDocument);
 }
 
+/** Warm editorial display serif (Fraunces, self-hosted SIL OFL) for Memory Language & Dashboard. */
+export function ensureEditorialFontsLoaded(targetDocument?: Document): void {
+  ensureFontStylesheet('linear-fonts-fraunces', '/fonts/fraunces.css', targetDocument);
+}
+
 /** Off the critical path: first paint uses the fallback stacks, then swaps. */
 export function scheduleBaseFontsLoaded(targetDocument?: Document): void {
-  const run = () => ensureBaseFontsLoaded(targetDocument);
+  const run = () => {
+    ensureBaseFontsLoaded(targetDocument);
+    ensureEditorialFontsLoaded(targetDocument);
+  };
   const idle = (globalThis as { requestIdleCallback?: typeof requestIdleCallback })
     .requestIdleCallback;
   if (typeof idle === 'function') {

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Brain, Eye, EyeOff, GitFork, Sparkles } from 'lucide-react';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { mindMapDioramaImage } from '@/lib/memory/memoryDioramaCatalog';
 import { countLabel } from '@/lib/utils/plural';
 import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
 import {
@@ -243,33 +244,47 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
           {filteredTabs.map((tab) => {
             const group = mindMapAtlasGroup(tab.groupId);
             const TopicIcon = courseIcon(tab.icon);
+            const plateSrc = mindMapDioramaImage(tab.id);
             return (
               <li key={tab.id}>
                 <button
                   type="button"
                   onClick={() => onSelectMap(tab.id)}
-                  className="group flex h-full w-full flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-4 text-left transition hover:border-accent/60 hover:bg-panel-2"
+                  className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
                 >
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
-                        <TopicIcon size={13} aria-hidden="true" />
-                        {group.label}
-                      </span>
-                      <span className="rounded-full border border-edge bg-studio px-2 py-0.5 text-[11px] font-medium text-ink-2">
-                        {countLabel(tab.branches.length, 'branch', 'branches')}
-                      </span>
+                  {plateSrc ? (
+                    <span className="block aspect-video w-full overflow-hidden border-b border-[var(--diorama-brass-line,var(--edge))] bg-surface-2">
+                      <img
+                        src={plateSrc}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    </span>
+                  ) : null}
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
+                          <TopicIcon size={13} aria-hidden="true" />
+                          {group.label}
+                        </span>
+                        <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">
+                          {countLabel(tab.branches.length, 'branch', 'branches')}
+                        </span>
+                      </div>
+                      <h3 className="diorama-display text-base font-semibold text-ink group-hover:underline">
+                        {tab.title}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-ink-2">{tab.core}</p>
+                      <p className="line-clamp-2 text-xs text-ink-3">{tab.summary}</p>
                     </div>
-                    <h3 className="text-base font-semibold text-ink group-hover:underline">
-                      {tab.title}
-                    </h3>
-                    <p className="text-xs leading-relaxed text-ink-2">{tab.core}</p>
-                    <p className="line-clamp-2 text-xs text-ink-3">{tab.summary}</p>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+                      <Sparkles size={12} aria-hidden="true" />
+                      Open jigsaw board
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
-                    <Sparkles size={12} aria-hidden="true" />
-                    Open jigsaw board
-                  </span>
                 </button>
               </li>
             );

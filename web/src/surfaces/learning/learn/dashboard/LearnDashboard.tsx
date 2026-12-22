@@ -31,7 +31,7 @@ export function LearnDashboard() {
 
   return (
     <div
-      className="learning-dashboard-body flex h-full min-h-0 flex-col overflow-y-auto bg-studio"
+      className="learning-dashboard-body diorama-surface flex h-full min-h-0 flex-col overflow-y-auto bg-studio"
       data-canvas="arcade"
       aria-labelledby="learning-dashboard-title"
     >

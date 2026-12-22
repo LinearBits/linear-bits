@@ -32,6 +32,8 @@ const GLOBAL_STYLESHEETS = {
     'Tailwind v3 preflight defaults kept under v4; imported after preflight by index.css and the Chrome extension sheet.',
   'tailwind-theme.css':
     'Tailwind v4 @theme token mappings imported by index.css and app-utilities.css so semantic color and spacing utilities resolve everywhere.',
+  'archival-diorama.css':
+    'Shared Warm Archival Diorama tokens (--serif, --ease-diorama, --diorama-*) and shadowbox/grain helpers used across My Learning dashboard and the mounted linear-memory-language sibling suite; loaded by main.tsx.',
 };
 
 const LAYER_IMPORT_BASELINE = {};

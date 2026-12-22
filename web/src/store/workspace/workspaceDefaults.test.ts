@@ -79,7 +79,7 @@ describe('workspace appearance defaults', () => {
   it('never assigns an unknown preset during boot', () => {
     localStorage.setItem(DEFAULTS_KEY, JSON.stringify({ themePreset: 'retired' }));
     applyStoredAppearanceBeforePaint();
-    expect(document.documentElement.dataset['theme']).toBe('mint-saas');
+    expect(document.documentElement.dataset['theme']).toBe('archival-diorama');
   });
 
   it('applies stored dark theme before paint', () => {
