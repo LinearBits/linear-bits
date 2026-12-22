@@ -348,7 +348,7 @@ export function buildBuiltInPaletteCommands(
             id: 'nav:jobs-preferences',
             label: 'Jobs preferences',
             hint: 'action' as const,
-            keywords: ['job board settings', 'default sort', 'results view', 'job signals'],
+            keywords: ['job settings', 'job alerts', 'job notifications'],
             flags: ROUTE_FLAG_GATES.jobs.keys,
             run: () => enterJobsPreferences(),
           },

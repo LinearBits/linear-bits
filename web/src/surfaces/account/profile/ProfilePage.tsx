@@ -45,7 +45,6 @@ import { LearnerAssignmentsSection } from '@/surfaces/account/profile/LearnerAss
 import { LearningReminderPreferencesSection } from '@/surfaces/account/profile/LearningReminderPreferencesSection';
 import { EngagementEmailPreferencesSection } from '@/surfaces/account/profile/EngagementEmailPreferencesSection';
 import { JobsNotificationPreferencesSection } from '@/surfaces/account/profile/JobsNotificationPreferencesSection';
-import { JobSearchPreferencesSection } from '@/surfaces/account/profile/JobSearchPreferencesSection';
 import { useJobsAccess } from '@/hooks/useJobsAccess';
 import { ReferralSection } from '@/surfaces/account/profile/ReferralSection';
 import { YourWorkspacesSection } from '@/surfaces/account/profile/YourWorkspacesSection';
@@ -406,7 +405,6 @@ export function ProfilePage() {
       case 'jobs':
         return (
           <div className="space-y-4">
-            <JobSearchPreferencesSection readOnly={impersonating} />
             <a
               href="#notifications"
               className={cn(
@@ -420,6 +418,25 @@ export function ProfilePage() {
                 <span className="pf-card__desc block">
                   Replies, interview requests, stage changes, and new matching roles are set in
                   Notifications.
+                </span>
+              </span>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 text-[var(--ph-ink)] transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </a>
+            <a
+              href={jobsLink('settings')}
+              className={cn(
+                'pf-card pf-card--interactive group flex items-center gap-3',
+                focusRing,
+              )}
+            >
+              <IconChip icon={BriefcaseBusiness} />
+              <span className="min-w-0 flex-1">
+                <span className="pf-card__title block">Jobs settings</span>
+                <span className="pf-card__desc block">
+                  Weekly target, match preferences, pipeline, AI Apply and saved lists.
                 </span>
               </span>
               <ArrowRight
