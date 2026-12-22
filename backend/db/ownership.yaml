@@ -297,6 +297,7 @@ owners:
     - public.card_settlement_lines
     - public.credit_refund_allocations
     - public.fund_transfers
+    - public.opening_balances
     - public.pos_ephemeral_kv
     - public.revenue_schedule_lines
     - public.seed_metadata
@@ -304,4 +305,5 @@ owners:
     - public.stock_value_days
     - public.stock_value_positions
     - public.suite_fk_archive
+    - public.tax_payments
     - public.vendor_items
