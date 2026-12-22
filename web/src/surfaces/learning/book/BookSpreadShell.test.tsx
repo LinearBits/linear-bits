@@ -77,6 +77,20 @@ describe('BookSpreadShell', () => {
     expect(container.querySelector('.custom-pages')).toBeTruthy();
   });
 
+  it('renders foot chrome on the sheet, outside the captured pages', () => {
+    const { container } = render(
+      <BookSpreadShell theme="paper" typeSize={2} after={<nav aria-label="Pager" />}>
+        <span>x</span>
+      </BookSpreadShell>,
+    );
+    const foot = container.querySelector('.overview-book-spread__after');
+    expect(foot?.querySelector('nav')).toBeTruthy();
+    expect(foot?.parentElement).toBe(container.querySelector('.overview-book-spread'));
+    expect(foot?.previousElementSibling).toBe(
+      container.querySelector('.overview-book-spread__pages'),
+    );
+  });
+
   it('renders desk chrome above the spread', () => {
     const { container } = render(
       <BookSpreadShell

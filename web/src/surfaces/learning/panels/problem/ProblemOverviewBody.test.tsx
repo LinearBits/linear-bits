@@ -227,6 +227,10 @@ describe('ProblemOverviewBody', () => {
     expect(crumb?.classList.contains('studio-item-crumb')).toBe(true);
     expect(crumbBar?.closest('.overview-book-spread')).toBeNull();
     expect(crumbBar?.closest('.overview-book-shell__before')).toBeTruthy();
+    // The catalog pager sits at the foot of the book, outside the pages a flip captures.
+    const pager = screen.getByRole('navigation', { name: 'Problem pagination' });
+    expect(pager.parentElement?.className).toBe('overview-book-spread__after');
+    expect(pages?.contains(pager)).toBe(false);
     expect(crumbTools?.contains(guide)).toBe(true);
     expect(crumbTools?.contains(appearance)).toBe(true);
     expect(masthead?.contains(guide)).toBe(false);

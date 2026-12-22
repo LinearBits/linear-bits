@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { Item } from '@/content/types';
 import { BookAppearancePopover } from '@/surfaces/learning/book';
 import { ProblemScratchButton } from '@/shell/ProblemScratchButton';
@@ -9,24 +8,12 @@ import { ProblemCanvasMenu } from './ProblemCanvasMenu';
 
 /**
  * Catalog trail on the desk, with the workspaces (Scratch, the Canvas split
- * menu) and the reading tools (Guide, appearance) pinned to the right, and an
- * optional centered slot (e.g. the catalog pager) between them.
+ * menu) and the reading tools (Guide, appearance) pinned to the right.
  */
-export function ProblemBookCrumbBar({
-  itemId,
-  item,
-  center,
-}: {
-  itemId: string;
-  item?: Item;
-  center?: ReactNode;
-}) {
+export function ProblemBookCrumbBar({ itemId, item }: { itemId: string; item?: Item }) {
   return (
     <div className="overview-book-crumb-bar nodrag nowheel nopan">
       <StudioItemCrumb itemId={itemId} className="overview-book-crumb" />
-      {center != null ? (
-        <div className="overview-book-crumb-bar__center nodrag nowheel nopan">{center}</div>
-      ) : null}
       <div
         className="overview-book-crumb-bar__tools nodrag nowheel nopan"
         {...tourAnchor(TOUR_ANCHORS.problemDesk)}

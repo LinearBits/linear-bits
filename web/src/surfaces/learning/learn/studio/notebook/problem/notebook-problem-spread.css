@@ -129,7 +129,7 @@
     .nb-problem-skin
     .problem-panel__column--aside
     > .aside-widget-deck {
-    position: relative;
+    position: static;
     top: auto;
     left: auto;
     width: 100%;
@@ -839,12 +839,12 @@
   transform: rotate(1.2deg);
 }
 
-/* Corner tabs stay in a clear strip. Sticky pinned them over the last lines
-   once the stage book filled the window. */
+/* Corner tabs and the centered pager stay in a clear strip. Sticky pinned the
+   tabs over the last lines once the stage book filled the window. */
 .problem-studio-book .problem-panel__column.problem-panel__column--brief,
 .problem-studio-book .problem-panel__column.problem-panel__column--aside {
   position: relative;
-  padding-bottom: 1.55rem;
+  padding-bottom: 2.15rem;
 }
 
 /* The strip above already clears the tab, so the scroller needs no tail. */

@@ -944,30 +944,6 @@
   margin-inline-start: auto;
 }
 
-/* Equal side tracks keep the center slot on the bar's true middle; explicit
-   columns hold that even when the catalog trail is empty. */
-.overview-book-crumb-bar:has(> .overview-book-crumb-bar__center) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-}
-
-.overview-book-crumb-bar:has(> .overview-book-crumb-bar__center) > .overview-book-crumb {
-  grid-column: 1;
-}
-
-.overview-book-crumb-bar__center {
-  display: flex;
-  grid-column: 2;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-}
-
-.overview-book-crumb-bar:has(> .overview-book-crumb-bar__center) > .overview-book-crumb-bar__tools {
-  grid-column: 3;
-  justify-self: end;
-}
-
 .overview-book-spread .problem-book-masthead__leaf--aside {
   display: flex;
   align-items: center;
