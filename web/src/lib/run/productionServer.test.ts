@@ -423,7 +423,7 @@ describe('proxyStaticRequest SPA vs asset 404', () => {
       help: 'structural',
       extension: 'structural',
       company: 'unindexed',
-      dojo: 'unindexed',
+      dojo: 'sitemap',
       interviews: 'unindexed',
       games: 'structural',
       pro: 'unindexed',

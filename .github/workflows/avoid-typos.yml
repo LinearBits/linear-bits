@@ -36,6 +36,9 @@ jobs:
             **/_generated/**
             **/*.generated.ts
             web/public/seo-route-shells.json
+            ./web/public/seo-route-shells.json
+            web/public/llms-full.txt
+            ./web/public/llms-full.txt
             ./.git/*
             **/node_modules/*
             **/dist/*
