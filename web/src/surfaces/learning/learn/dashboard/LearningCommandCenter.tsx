@@ -57,7 +57,7 @@ import { DashboardActivityTrend } from './DashboardActivityTrend';
 import { LearnerCard } from './LearnerCard';
 import { DashboardWelcomeCard } from './DashboardWelcomeCard';
 import { isFirstRunLearner } from '@/store/learn/firstRunLearner';
-import { DashboardRunsCard } from './DashboardRunsCard';
+import { DashboardUsageDetails } from './DashboardUsageDetails';
 import { HabitStrip } from './HabitStrip';
 import { DashboardMistakesPanel } from './mistakes/DashboardMistakesPanel';
 const SpacedMistakeJournalSection = lazy(() =>
@@ -86,9 +86,11 @@ import {
   normalizeLearningProfile,
   stateResolverFor,
 } from './learningInsights';
-import { DashboardWalletCard } from './DashboardWalletCard';
-import { ProAllowanceHud } from '@/surfaces/commerce/billing/usage/ProAllowanceHud';
-import { QuotaWarningBanner } from '@/surfaces/commerce/billing/usage/QuotaWarningBanner';
+const QuotaWarningBanner = lazy(() =>
+  import('@/surfaces/commerce/billing/usage/QuotaWarningBanner').then((m) => ({
+    default: m.QuotaWarningBanner,
+  })),
+);
 import './dashboard-command-center.css';
 
 interface LearningCommandCenterProps {
@@ -442,7 +444,9 @@ export function LearningCommandCenter({
         dailyDeclinedByServer={daily.declinedByServer}
       />
 
-      <QuotaWarningBanner />
+      <Suspense fallback={null}>
+        <QuotaWarningBanner />
+      </Suspense>
 
       {/* Prominent Hero: Learner Card with Next Action, Daily Challenge & Streak */}
       <section
@@ -601,20 +605,7 @@ export function LearningCommandCenter({
           />
 
           {/* Account usage tucked away from primary study focus */}
-          {welcomeOpen ? null : (
-            <details className="group rounded-lg border border-edge bg-panel">
-              <summary className="cursor-pointer list-none px-4 py-2.5 text-xs font-medium text-ink2 hover:text-ink [&::-webkit-details-marker]:hidden">
-                Usage &amp; allowance
-              </summary>
-              <div className="flex flex-col gap-3 border-t border-edge p-3.5">
-                <ProAllowanceHud compact />
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-1">
-                  <DashboardRunsCard />
-                  <DashboardWalletCard />
-                </div>
-              </div>
-            </details>
-          )}
+          {welcomeOpen ? null : <DashboardUsageDetails />}
         </div>
       </div>
     </section>

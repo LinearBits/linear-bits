@@ -34,7 +34,6 @@ import {
   readStorageOAuthReturn,
   type StorageOAuthReturn,
 } from '@/surfaces/account/settings/storageOAuthReturn';
-import { SavedAiCoachDataSection } from '@/surfaces/account/settings/SavedAiCoachDataSection';
 import { LearningDataSection } from './LearningDataSection';
 import { ProfileSchedulingSection } from '@/surfaces/career/calendly/ProfileSchedulingSection';
 import { BillingSection } from '@/surfaces/commerce/billing';
@@ -77,6 +76,13 @@ const McpHubSection = lazy(() =>
   import('@/surfaces/account/mcp/McpHubSection').then(({ McpHubSection }) => ({
     default: McpHubSection,
   })),
+);
+const SavedAiCoachDataSection = lazy(() =>
+  import('@/surfaces/account/settings/SavedAiCoachDataSection').then(
+    ({ SavedAiCoachDataSection }) => ({
+      default: SavedAiCoachDataSection,
+    }),
+  ),
 );
 
 export function ProfilePage() {
@@ -388,7 +394,11 @@ export function ProfilePage() {
             <SupportSection />
             {!impersonating ? (
               <div className="grid items-start gap-4 @4xl/profile-stage:grid-cols-3">
-                {originMode === 'learn' ? <SavedAiCoachDataSection /> : null}
+                {originMode === 'learn' ? (
+                  <Suspense fallback={null}>
+                    <SavedAiCoachDataSection />
+                  </Suspense>
+                ) : null}
                 <div
                   className={
                     originMode === 'learn'
