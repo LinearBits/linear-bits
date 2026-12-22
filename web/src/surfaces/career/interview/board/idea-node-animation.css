@@ -85,6 +85,28 @@
   border-radius: var(--idea-node-radius);
   background: color-mix(in srgb, var(--idea-accent) 5%, var(--panel2, var(--panel)));
 }
+/* A design board's banner already carries its stats, and the caption below the
+   stage tells its story: in a card that room goes to the structure itself. */
+.idea-anim__stage .array-canvas.dk-board :is(.ac-steps, .ac-story, .ac-meta) {
+  display: none;
+}
+.idea-anim__stage .array-canvas.dk-board .array-canvas__body {
+  padding: 10px 12px;
+}
+.idea-anim__stage .array-canvas.dk-board :is(.hk-split, .hk-row) {
+  gap: 8px;
+}
+.idea-anim__stage .dk-board .dk-pane {
+  gap: 6px;
+  padding: 8px 10px;
+}
+.idea-anim__stage .dk-board .dk-pane__head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.idea-anim__stage .dk-board .dk-pane__head > .dk-pill {
+  flex: none;
+}
 .idea-anim .anim-replay__caption {
   height: calc(1.4em * 2);
   padding: 0 2px;

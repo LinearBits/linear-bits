@@ -24,6 +24,36 @@
   --hk-mono: var(--mono, var(--font-mono, ui-monospace, SFMono-Regular, monospace));
 }
 
+/* A board taller than its host scrolls from its first row; it never shrinks the
+   stage under the stats row. */
+.array-canvas.hk-board.dk-board .array-canvas__body {
+  justify-content: safe center;
+}
+
+.array-canvas.hk-board.dk-board .ac-stage {
+  flex: 0 0 auto;
+}
+
+/* Design boards stack: the call banner, the structure, then its index and output.
+   The base .hk-split is the tree boards' canvas beside a side shelf. */
+.array-canvas.hk-board.dk-board .hk-split {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.array-canvas.hk-board.dk-board .hk-split > * {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.array-canvas.hk-board.dk-board .hk-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
 /* Atlas / DesignStage embedded mode: fit cleanly inside .danim__body */
 .danim__body {
   display: flex;
