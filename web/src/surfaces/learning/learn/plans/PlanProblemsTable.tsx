@@ -14,7 +14,7 @@ import {
 import { browseBreadcrumbForItem } from '@/content/browse';
 import { useCatalog } from '@/content/catalogLive';
 import type { Item } from '@/content/types';
-import { readStoredMultiWeekParams } from '@/domain/learn/multiWeekSchedule';
+import { readStoredMultiWeekParams } from '@/domain/learn/multiWeekParams';
 import { PlanGroupedSections } from './PlanGroupedSections';
 import { DifficultyChip, Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';

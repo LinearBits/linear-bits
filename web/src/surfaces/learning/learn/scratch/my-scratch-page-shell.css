@@ -10,9 +10,11 @@
  * - Dark mode is free: everything derives from base tokens via color-mix.
  */
 
-/* Quick Scratch renders the same note panels, so it carries the same tokens. */
+/* Quick Scratch renders the same note panels, and Import Code mounts on the
+   body, so both carry the same tokens. */
 .my-scratch-page,
-.quick-scratch-drawer-panel {
+.quick-scratch-drawer-panel,
+.scratch-import-backdrop {
   --scr-ink: var(--text);
   --scr-ink2: var(--text-2);
   --scr-ink3: var(--text-3);

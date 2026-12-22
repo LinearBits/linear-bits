@@ -8,6 +8,7 @@ import {
   type DragEvent,
   type ChangeEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { Sparkles, X, Code2, Play, Upload, Trash2, Search, Plus } from 'lucide-react';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { countLabel } from '@/lib/utils/plural';
@@ -332,7 +333,9 @@ export function ImportCodeModal({
 
   if (!isOpen) return null;
 
-  return (
+  // On the body: inside the page's stacking context the header and the floating
+  // AI-key card painted over the dialog and its Import button.
+  return createPortal(
     <div
       className="scratch-import-backdrop"
       onClick={(e) => {
@@ -782,6 +785,7 @@ export function ImportCodeModal({
           </div>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

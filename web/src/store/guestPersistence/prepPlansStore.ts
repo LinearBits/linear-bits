@@ -11,6 +11,7 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
 import { createLocalId } from './localId';
 import type { LocalPrepPlan } from './types';
 import { isRecord } from '@/lib/utils/isRecord';
+import { readStoredMultiWeekParams } from '@/domain/learn/multiWeekParams';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 
 type PlansData = LocalPrepPlan[];
@@ -71,6 +72,7 @@ function normalizeGenerationParams(value: unknown): LocalPrepPlanGenerationParam
       : {}),
     ...(typeof value.generatedAt === 'string' ? { generatedAt: value.generatedAt } : {}),
     ...(typeof value.policyVersion === 'string' ? { policyVersion: value.policyVersion } : {}),
+    ...readStoredMultiWeekParams(value),
   };
 }
 
