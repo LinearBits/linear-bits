@@ -15,6 +15,9 @@ import { useMaintenanceMode } from '@/platform/config/useSiteConfigFeatures';
 
 const RECOVERED_VISIBLE_MS = 4_000;
 
+/** The shop till says itself that it is offline and what it keeps, in the cashier's terms. */
+const tillSaysItself = () => /^\/erp\/pos\/(?:terminal|pair)\/?$/.test(window.location.pathname);
+
 /**
  * A backend outage used to be invisible: lists rendered empty, sign-in "did
  * nothing", and a learner had no way to tell a broken server from a broken app.
@@ -44,7 +47,7 @@ export function BackendStatusToast() {
   }, [status.health]);
 
   // Announced downtime already has its own banner saying the same thing.
-  if (maintenance) return null;
+  if (maintenance || tillSaysItself()) return null;
 
   if (status.health === 'ok') {
     if (!recovered) return null;
