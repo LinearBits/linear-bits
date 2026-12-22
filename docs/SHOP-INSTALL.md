@@ -11,7 +11,8 @@ internet drops, because everything runs on that computer. For the general produc
 - Docker with Compose, set to start when the computer starts.
 - Chrome or Edge.
 - The shop folder: `docker-compose.yml`, `scripts/self-host`, `scripts/docker`, and the app image
-  saved as a file. See [Make the shop folder](#make-the-shop-folder).
+  saved as a file. Keep it inside your home folder, where Docker can read it. See
+  [Make the shop folder](#make-the-shop-folder).
 - Internet access during the install, for Docker and the PostgreSQL image.
 - The product list as a CSV file: name, SKU, barcode, price, cost, and opening stock.
 - A USB stick or another computer for backups.
@@ -78,11 +79,18 @@ Open `http://localhost:8080/erp/workspaces` on the shop computer.
 
 1. **Point of sale > Device pairing**: make a pairing code for the register.
 2. Open `http://localhost:8080/erp/pos/terminal`, enter the code, and choose **Install as an app**.
-3. Connect the receipt printer in the till's hardware settings and print a test page. Turn on
-   **Print the receipt after every sale** if the shop wants it. The till reconnects to a saved USB
-   printer by itself.
-4. If the printer only works through its system driver, make it the default printer and start Chrome
-   with `--kiosk-printing`. Receipts then print without a dialog.
+3. Connect the receipt printer in **Point of sale > Device pairing** and print a test slip:
+   - **USB printer** for most USB printers. Try **Serial (COM) port** if yours is not in the list.
+   - **Network** for a printer on the shop's network: type its IP address. Give the printer a fixed
+     address in the router, or it may change.
+
+   Press **Kick cash drawer** to check the drawer, which plugs into the printer. Turn on **Print the
+   receipt after every sale** if the shop wants it. The till connects to the saved printer by
+   itself.
+
+4. On Windows, a USB printer with its own driver may not open in the browser. If the printer only
+   works through its system driver, make it the default printer and start Chrome with
+   `--kiosk-printing`. Receipts then print without a dialog.
 5. Scan a product with the barcode scanner. It should land in the cart.
 6. Have each cashier unlock the till once. After that the till opens with their PIN even when the
    shop computer cannot be reached, for 3 days after their last connected sign-in.
@@ -133,6 +141,7 @@ scripts/self-host/self-host.sh verify ~/linearbits/backups/<folder>
 | Problem                                  | What to do                                                                                                                       |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | The page does not load                   | Run `self-host.sh status`, then `self-host.sh up`                                                                                |
+| The network printer does not print       | Check that it is on and its address has not changed. It prints through the app, so it also needs the app to be running           |
 | The till says it is offline              | Keep selling for cash or card. Closing and reopening the till is fine. Waiting sales are sent by themselves when the app answers |
 | A waiting sale was refused               | Open the till's offline list. Send it again, or have another person with the right to void sales approve discarding it           |
 | Someone forgot their password            | Run `self-host.sh reset-password <email>` and open the link it prints                                                            |
@@ -142,6 +151,7 @@ scripts/self-host/self-host.sh verify ~/linearbits/backups/<folder>
 
 ## Update
 
-Back up first. Load the new image file, set `LINEARBITS_IMAGE` in `~/linearbits/.env` to its name,
-and run `up`. To go back, set the old image and restore the backup you just made, because the newer
-version may have changed the database.
+Back up first. Copy the new `docker-compose.yml`, `scripts/self-host`, and `scripts/docker` over the
+ones in the shop folder. Load the new image file, set `LINEARBITS_IMAGE` in `~/linearbits/.env` to
+its name, and run `up`. To go back, set the old image and restore the backup you just made, because
+the newer version may have changed the database.
