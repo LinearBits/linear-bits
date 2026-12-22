@@ -55,6 +55,8 @@ services:
       RLS_BYPASS_DATABASE_URL: ${RLS_BYPASS_DATABASE_URL:-postgres://${RLS_BYPASS_DB_USER:-linear_pad_rls_bypass}:${RLS_BYPASS_DB_PASSWORD:-linear_pad_rls_bypass_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
       # Optional ERP apps a shop owner may turn on; '*' allows all optional modules (set empty or comma list to restrict).
       TENANT_TOGGLEABLE_PLUGINS: ${TENANT_TOGGLEABLE_PLUGINS-*}
+      # This server runs inside the shop, so the till may print to a receipt printer on its network.
+      POS_NETWORK_PRINTER: ${POS_NETWORK_PRINTER:-true}
       PUBLIC_CANONICAL_ORIGIN: ${PUBLIC_CANONICAL_ORIGIN:-http://localhost:${APP_PORT:-8080}}
       APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
       API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:${APP_PORT:-8080}}
