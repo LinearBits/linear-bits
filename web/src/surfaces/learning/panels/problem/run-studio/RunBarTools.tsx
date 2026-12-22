@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Maximize2, Minimize2, RotateCcw, WandSparkles } from 'lucide-react';
+import { Maximize2Icon, Minimize2Icon, RotateCcwIcon, WandSparklesIcon } from 'lucide-react';
 import { ShortcutTooltip } from '@linearbits/design/ui/ShortcutTooltip';
 import { cn } from '@/lib/utils/cn';
 
@@ -48,14 +48,18 @@ export function RunBarTools({
       <BarTool
         label="Format code"
         keys={['mod', 'shift', 'f']}
-        icon={<WandSparkles aria-hidden />}
+        icon={<WandSparklesIcon aria-hidden />}
         onClick={onFormat}
       />
-      <BarTool label="Reset to starter code" icon={<RotateCcw aria-hidden />} onClick={onReset} />
+      <BarTool
+        label="Reset to starter code"
+        icon={<RotateCcwIcon aria-hidden />}
+        onClick={onReset}
+      />
       <BarTool
         label={focusMode ? 'Exit focus mode' : 'Enter focus mode'}
         {...(focusMode ? { keys: ['escape'] } : {})}
-        icon={focusMode ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+        icon={focusMode ? <Minimize2Icon aria-hidden /> : <Maximize2Icon aria-hidden />}
         pressed={focusMode}
         onClick={onToggleFocusMode}
       />

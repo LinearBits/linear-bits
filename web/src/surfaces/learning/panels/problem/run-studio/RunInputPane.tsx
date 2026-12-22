@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Check, ChevronDown, Eye, Trash2, X } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, EyeIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { CaseLabPopover } from './CaseLabPopover';
@@ -32,7 +32,7 @@ function SavedCaseFields({
       />
       {matches === null ? null : (
         <p role="status">
-          {matches ? <Check aria-hidden /> : <X aria-hidden />}
+          {matches ? <CheckIcon aria-hidden /> : <XIcon aria-hidden />}
           {matches ? 'Output matches what you expected' : 'Output differs from what you expected'}
         </p>
       )}
@@ -102,7 +102,7 @@ export function RunInputPane({
           aria-expanded={open}
           onClick={() => setOpen((current) => !current)}
         >
-          <ChevronDown className={cn(!open && '-rotate-90')} aria-hidden />
+          <ChevronDownIcon className={cn(!open && '-rotate-90')} aria-hidden />
           Input
         </button>
         {saved && onUpdateSaved && onRemoveSaved ? (
@@ -123,7 +123,7 @@ export function RunInputPane({
                 aria-label={`Delete ${saved.name || 'this testcase'}`}
                 onClick={() => onRemoveSaved(saved.id)}
               >
-                <Trash2 aria-hidden />
+                <Trash2Icon aria-hidden />
               </button>
             </Tooltip>
           </>
@@ -146,7 +146,7 @@ export function RunInputPane({
                 className="tal-run__expected-peek-btn"
                 aria-label={`Expected — show ${outcome.label.toLowerCase()}`}
               >
-                <Eye aria-hidden />
+                <EyeIcon aria-hidden />
                 Expected
               </button>
               <div className="tal-run__expected-peek-panel" role="tooltip">

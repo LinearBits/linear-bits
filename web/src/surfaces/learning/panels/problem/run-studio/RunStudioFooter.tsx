@@ -1,4 +1,4 @@
-import { Cloud, Command } from 'lucide-react';
+import { CloudIcon, CommandIcon } from 'lucide-react';
 import { ShortcutBadge } from '@linearbits/design/ui/ShortcutTooltip';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { editorIndentForLang } from '@/lib/editor/codeFormat';
@@ -21,7 +21,7 @@ function DraftSaveState() {
   if (!savesToAccount || pending) return <RunDraftVisitNotice />;
   return (
     <span className="tal-run__statusbar-item">
-      <Cloud aria-hidden />
+      <CloudIcon aria-hidden />
       Autosaves to your account
     </span>
   );
@@ -73,7 +73,7 @@ export function RunStudioFooter({
           </>
         ) : null}
         <button type="button" className="tal-run__statusbar-btn" onClick={onOpenCommands}>
-          <Command aria-hidden />
+          <CommandIcon aria-hidden />
           <span className="tal-run__statusbar-label">Commands</span>
           <ShortcutBadge keys={['mod', 'shift', 'p']} variant="inline" />
         </button>

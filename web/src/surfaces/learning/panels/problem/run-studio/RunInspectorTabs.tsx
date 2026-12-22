@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react';
-import { Bot, Bug, TerminalSquare } from 'lucide-react';
+import { BotIcon, BugIcon, TerminalSquareIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 /** Which inspector the console's output half is showing. */
@@ -12,9 +12,9 @@ export interface RunInspectorTab {
 }
 
 const TABS: readonly RunInspectorTab[] = [
-  { id: 'result', label: 'Result', icon: <TerminalSquare aria-hidden /> },
-  { id: 'debug', label: 'Debug', icon: <Bug aria-hidden /> },
-  { id: 'coach', label: 'Coach', icon: <Bot aria-hidden /> },
+  { id: 'result', label: 'Result', icon: <TerminalSquareIcon aria-hidden /> },
+  { id: 'debug', label: 'Debug', icon: <BugIcon aria-hidden /> },
+  { id: 'coach', label: 'Coach', icon: <BotIcon aria-hidden /> },
 ];
 
 export function inspectorTabs(options: {

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Search } from 'lucide-react';
+import { CheckIcon, SearchIcon } from 'lucide-react';
 import { ShortcutBadge } from '@linearbits/design/ui/ShortcutTooltip';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
@@ -88,7 +88,7 @@ export function RunCommandPalette({
         className="tal-run__palette"
       >
         <div className="tal-run__palette-search">
-          <Search aria-hidden />
+          <SearchIcon aria-hidden />
           <input
             type="text"
             role="combobox"
@@ -148,7 +148,7 @@ export function RunCommandPalette({
                     </span>
                     {command.on ? (
                       <span className="tal-run__palette-on">
-                        <Check aria-hidden />
+                        <CheckIcon aria-hidden />
                         On
                       </span>
                     ) : null}

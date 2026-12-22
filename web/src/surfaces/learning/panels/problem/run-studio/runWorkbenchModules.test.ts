@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { PlayIcon } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 import { searchRunCommands, type RunCommand } from './runCommands';
 import { createRunCursorStore } from './runCursorStore';
@@ -103,7 +103,7 @@ describe('saved testcases', () => {
 
 describe('searchRunCommands', () => {
   const command = (id: string, group: RunCommand['group'], label: string, keywords = '') =>
-    ({ id, group, label, keywords, icon: Play, run: () => {} }) satisfies RunCommand;
+    ({ id, group, label, keywords, icon: PlayIcon, run: () => {} }) satisfies RunCommand;
   const commands = [
     command('run', 'Run', 'Run code', 'execute'),
     command('all', 'Run', 'Run all testcases'),
