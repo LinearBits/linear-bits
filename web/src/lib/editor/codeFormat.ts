@@ -6,14 +6,19 @@ import { normalizeEditorLanguage } from './languageAliases';
 import { languageExtension } from './languageExtension';
 import { applySpacingOnly, formatCompleteSource } from './styleFormat';
 
-/** Tab for Go; two spaces for other studio languages. */
-export function indentExtensionsForLang(lang?: string): Extension[] {
+/** Tab for Go, four spaces for Python and Java, two for the rest: what Format writes. */
+export function editorIndentForLang(lang?: string): { unit: string; size: number } {
   // Normalize first — a raw compare missed the `golang` alias and silently indented
   // Go source with two spaces, which gofmt then rejects.
-  if (normalizeEditorLanguage(lang) === 'go') {
-    return [indentUnit.of('\t'), EditorState.tabSize.of(4)];
-  }
-  return [indentUnit.of('  '), EditorState.tabSize.of(2)];
+  const id = normalizeEditorLanguage(lang);
+  if (id === 'go') return { unit: '\t', size: 4 };
+  if (id === 'python' || id === 'java') return { unit: '    ', size: 4 };
+  return { unit: '  ', size: 2 };
+}
+
+export function indentExtensionsForLang(lang?: string): Extension[] {
+  const { unit, size } = editorIndentForLang(lang);
+  return [indentUnit.of(unit), EditorState.tabSize.of(size)];
 }
 
 const READ_ONLY_REF = [EditorState.readOnly.of(true), EditorView.editable.of(false)];

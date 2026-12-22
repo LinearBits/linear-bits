@@ -93,13 +93,22 @@
 .algo-canvas .react-flow__attribution,
 .learning-studio-canvas__flow .react-flow__attribution {
   border-radius: 4px;
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
   color: var(--ink2);
 }
 
-.learning-studio-canvas__flow:has(.tal-run__io-dock, .studio-stage-footer-nav)
+.learning-studio-canvas__flow:has(.tal-run__statusbar, .studio-stage-footer-nav)
   .react-flow__attribution {
   bottom: 2.75rem;
   right: 0.65rem;
+}
+
+/* A folded console is one bar with its verdict at this corner, so sit above it,
+   clear of the tool rail. */
+.learning-studio-canvas__flow:has(.tal-run__workspace[data-layout='rows'][data-console='collapsed'])
+  .react-flow__attribution {
+  bottom: 5rem;
+  right: 3.25rem;
 }
 
 .algo-canvas .react-flow__attribution a,

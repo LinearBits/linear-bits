@@ -1,10 +1,8 @@
 /**
  * @vitest-environment happy-dom
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-vi.mock('../StudioStageFooterNav', () => ({ StudioStageAdjacentNav: () => null }));
 
 import { RunIoSection } from './RunIoSection';
 import { CUSTOM_CASE_ID, type RunTestCase } from './runStudioShared';
@@ -50,7 +48,6 @@ function renderSection(overrides: Partial<Parameters<typeof RunIoSection>[0]> = 
       setTab={() => {}}
       debugAvailable={false}
       coachAvailable={false}
-      narrowBody={false}
       resultStatus="Ready"
       tone="idle"
       testCases={CASES}
@@ -133,14 +130,15 @@ describe('RunIoSection case list', () => {
     const { selectCase } = renderSection({
       ioOpen: false,
       setIoOpen,
-      resultStatus: '2/3 passed',
+      resultStatus: 'Wrong answer',
       tone: 'bad',
     });
     expect(screen.queryByRole('tablist', { name: 'Input testcases' })).toBeNull();
-    expect(screen.getByRole('status').textContent).toContain('2/3 passed');
+    expect(screen.getByRole('status').textContent).toContain('Wrong answer');
 
+    // It passed before; the run on screen did not, and that is what the case shows.
     const trigger = screen.getByRole('button', {
-      name: /Select testcase: Example 1 · Check · Passed · two numbers/,
+      name: /Select testcase: Example 1 · Check · Failed · two numbers/,
     });
     fireEvent.click(trigger);
     const option = screen.getByRole('option', {
@@ -152,23 +150,59 @@ describe('RunIoSection case list', () => {
     expect(setIoOpen).toHaveBeenCalled();
   });
 
-  it('opens the testcase dropdown list and selects a testcase with detail and kind badge', () => {
+  it('keeps every testcase in view while the console is open, with nothing to unfold', () => {
     const { selectCase } = renderSection();
-    const trigger = screen.getByRole('button', {
-      name: /Select testcase: Example 1 · Check · Passed · two numbers/,
-    });
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-
-    fireEvent.click(trigger);
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-
-    const option = screen.getByRole('tab', {
-      name: 'Example 2 · Example · Not run · worked only',
-    });
-    expect(option.textContent).toContain('worked only');
-    fireEvent.click(option);
+    expect(screen.queryByRole('button', { name: /Select testcase/ })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('tab', { name: 'Example 2 · Example · Not run · worked only' }),
+    );
     expect(selectCase).toHaveBeenCalledWith('b');
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('lists the learner’s own testcases before Custom and compares their output', () => {
+    const update = vi.fn();
+    const remove = vi.fn();
+    const saved = { id: 'x', name: 'Duplicates', input: '{}', expected: '[0, 1]' };
+    renderSection({
+      caseId: CUSTOM_CASE_ID,
+      selectedCase: null,
+      selectedInputText: '{}',
+      runOutput: '[0,2]',
+      savedCases: {
+        cases: [saved],
+        active: saved,
+        full: false,
+        select: vi.fn(),
+        add: vi.fn(),
+        update,
+        remove,
+        changeInput: vi.fn(),
+        pickLab: vi.fn(),
+      },
+    });
+    const names = within(screen.getByRole('tablist', { name: 'Input testcases' }))
+      .getAllByRole('tab')
+      .map((tab) => tab.getAttribute('aria-label') ?? '');
+    expect(names.at(-2)).toMatch(/^Duplicates/);
+    expect(names.at(-1)).toMatch(/^Custom/);
+    expect(screen.getByText('Output differs from what you expected')).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Expected output' }), {
+      target: { value: '[0, 2]' },
+    });
+    expect(update).toHaveBeenCalledWith('x', { expected: '[0, 2]' });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Duplicates' }));
+    expect(remove).toHaveBeenCalledWith('x');
+  });
+
+  it('offers the side dock only where the host has room for it', () => {
+    renderSection();
+    expect(screen.queryByRole('button', { name: 'Move console beside the editor' })).toBeNull();
+    cleanup();
+    const onPlacementChange = vi.fn();
+    renderSection({ onPlacementChange });
+    fireEvent.click(screen.getByRole('button', { name: 'Move console beside the editor' }));
+    expect(onPlacementChange).toHaveBeenCalledWith('right');
   });
 
   it('triggers setIoOpen(false) when the header collapse button is clicked', () => {

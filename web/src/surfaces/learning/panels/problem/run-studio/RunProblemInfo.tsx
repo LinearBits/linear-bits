@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { BookOpen, ChevronLeft } from 'lucide-react';
 import type { SampleInput } from '@/core/types';
 import type { Item } from '@/content/types';
@@ -89,7 +89,19 @@ function formatBriefValue(value: unknown): string {
  * a couple of examples — enough to stay oriented while coding. The full Brief
  * stays on Understand. Hidden while a timed mock assessment is live.
  */
-export function RunProblemInfo({ className }: { className?: string }) {
+export function RunProblemInfo({
+  className,
+  open: openProp,
+  onOpenChange,
+  actions,
+}: {
+  className?: string;
+  /** Controlled by the workspace, which lays the other panes out around it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Problem-level controls (tags, save) at the end of the header. */
+  actions?: ReactNode;
+}) {
   const alternativeSelected = !!useSelectedAlternativeVariant();
   const { canMark: canSavePersonalization } = usePersonalizationAccess();
   const audience = mockAssessmentAudienceForAuth(useAuthOptional(), canSavePersonalization);
@@ -147,13 +159,21 @@ export function RunProblemInfo({ className }: { className?: string }) {
     !!plugin.meta?.spaceComplexity ||
     learningPatterns.length > 0 ||
     alternativeSelected;
-  const [open, setOpen] = useState(() =>
+  const [openState, setOpenState] = useState(() =>
     readStorageJson<boolean>(STORAGE_KEYS.RUN_PROBLEM_COLUMN, true, isBoolean),
   );
-  const setOpenPersisted = useCallback((next: boolean) => {
-    setOpen(next);
-    writeStorageJson(STORAGE_KEYS.RUN_PROBLEM_COLUMN, next);
-  }, []);
+  const open = openProp ?? openState;
+  const setOpenPersisted = useCallback(
+    (next: boolean) => {
+      if (onOpenChange) {
+        onOpenChange(next);
+        return;
+      }
+      setOpenState(next);
+      writeStorageJson(STORAGE_KEYS.RUN_PROBLEM_COLUMN, next);
+    },
+    [onOpenChange],
+  );
 
   if (assessmentLive) return null;
 
@@ -215,6 +235,7 @@ export function RunProblemInfo({ className }: { className?: string }) {
           <TitleIcon className="tal-run__problem-info-icon" strokeWidth={2} />
         </span>
         {titleHeading}
+        {actions ? <div className="tal-run__problem-info-actions">{actions}</div> : null}
         <Tooltip label="Hide problem column" side="bottom">
           <button
             type="button"

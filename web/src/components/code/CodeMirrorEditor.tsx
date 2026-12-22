@@ -1,6 +1,18 @@
 import { useEffect, useRef, useMemo } from 'react';
-import { Compartment, EditorState, RangeSetBuilder, type Extension } from '@codemirror/state';
-import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
+import {
+  Compartment,
+  EditorState,
+  RangeSet,
+  RangeSetBuilder,
+  type Extension,
+} from '@codemirror/state';
+import {
+  Decoration,
+  EditorView,
+  GutterMarker,
+  gutterLineClass,
+  type DecorationSet,
+} from '@codemirror/view';
 import {
   copyCodeButton,
   coreEditorExtensions,
@@ -44,6 +56,8 @@ export interface CodeMirrorEditorProps {
   onChange?: (value: string) => void;
   /** 1-based line number → CSS class for diff highlighting. */
   lineDecorations?: Map<number, string>;
+  /** 1-based line number → problem shown after that line's code (compiler errors). */
+  lineMessages?: ReadonlyMap<number, string> | undefined;
   /** Called when the editor view mounts/unmounts (sync-scroll wiring). */
   onView?: (view: EditorView | null) => void;
   /** Fires with 1-based line and column when the selection moves. */
@@ -81,6 +95,36 @@ function buildLineDecorations(
     builder.add(line.from, line.from, Decoration.line({ class: cls }));
   }
   return builder.finish();
+}
+
+class LineMessageGutterMarker extends GutterMarker {
+  override elementClass = 'cm-line-message-gutter';
+}
+const lineMessageGutterMarker = new LineMessageGutterMarker();
+
+/** The message rides on the line as an attribute, so it adds no caret stops or text. */
+function lineMessageExtension(messages: ReadonlyMap<number, string> | undefined): Extension {
+  if (!messages || messages.size === 0) return [];
+  const sorted = [...messages].sort((a, b) => a[0] - b[0]);
+  const linesIn = (state: EditorState) =>
+    sorted.filter(([line]) => Number.isInteger(line) && line >= 1 && line <= state.doc.lines);
+  return [
+    EditorView.decorations.compute(['doc'], (state) =>
+      Decoration.set(
+        linesIn(state).map(([line, message]) =>
+          Decoration.line({
+            class: 'cm-line-message',
+            attributes: { 'data-line-message': message },
+          }).range(state.doc.line(line).from),
+        ),
+      ),
+    ),
+    gutterLineClass.compute(['doc'], (state) =>
+      RangeSet.of(
+        linesIn(state).map(([line]) => lineMessageGutterMarker.range(state.doc.line(line).from)),
+      ),
+    ),
+  ];
 }
 
 /**
@@ -206,6 +250,7 @@ export function CodeMirrorEditor({
   solutionCode,
   onChange,
   lineDecorations,
+  lineMessages,
   onView,
   onSelectionLine,
   className,
@@ -215,6 +260,7 @@ export function CodeMirrorEditor({
   const themeComp = useRef(new Compartment());
   const editComp = useRef(new Compartment());
   const decoComp = useRef(new Compartment());
+  const messageComp = useRef(new Compartment());
   const vimComp = useRef(new Compartment());
   const wrapComp = useRef(new Compartment());
   const gutterComp = useRef(new Compartment());
@@ -230,6 +276,8 @@ export function CodeMirrorEditor({
   onSelectionLineRef.current = onSelectionLine;
   const lineDecoRef = useRef(lineDecorations);
   lineDecoRef.current = lineDecorations;
+  const lineMessagesRef = useRef(lineMessages);
+  lineMessagesRef.current = lineMessages;
   const valueRef = useRef(value);
   valueRef.current = value;
   const darkRef = useRef(dark);
@@ -294,6 +342,7 @@ export function CodeMirrorEditor({
               buildLineDecorations(state, lineDecoRef.current ?? new Map()),
             ),
           ),
+          messageComp.current.of(lineMessageExtension(lineMessagesRef.current)),
           EditorView.updateListener.of((u) => {
             if (u.docChanged && !isProgrammaticDraftSync(u)) {
               onChangeRef.current?.(u.state.doc.toString());
@@ -421,6 +470,13 @@ export function CodeMirrorEditor({
       ),
     });
   }, [decoSignature]);
+
+  const messageSignature = lineMessages ? JSON.stringify([...lineMessages]) : '';
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: messageComp.current.reconfigure(lineMessageExtension(lineMessagesRef.current)),
+    });
+  }, [messageSignature]);
 
   return (
     <div className={cn('code-mirror-editor cm-host nodrag h-full min-h-0', className)} ref={host} />

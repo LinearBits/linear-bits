@@ -500,6 +500,7 @@ function RunStudioInner({
       onLabPick={onLabPick}
       testCases={testCases}
       caseId={caseId}
+      customText={customText}
       selectCase={selectCase}
       selectedCase={selectedCase}
       selectedInputText={selectedInputText}
@@ -507,7 +508,7 @@ function RunStudioInner({
       prepared={prepared}
       markReferenceRevealed={markReferenceRevealed}
       trackedResetToSolution={trackedResetToSolution}
-      startIndependentAttempt={startIndependentAttempt}
+      startIndependentAttempt={() => void startIndependentAttempt()}
       editorPrefs={editorPrefs}
       setEditorPrefs={setEditorPrefs}
       timerRunning={timerRunning}

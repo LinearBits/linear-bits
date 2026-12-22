@@ -301,6 +301,10 @@ export const STORAGE_KEYS = {
   RUN_VIM: k('run-vim'),
   /** Whether the Run stage's first-column problem brief is expanded. */
   RUN_PROBLEM_COLUMN: k('run-problem-column'),
+  /** Run stage split positions, console placement and whether the console is open. */
+  RUN_LAYOUT: k('run-layout'),
+  /** Testcases the learner wrote and kept for one problem. */
+  RUN_CASES: (itemId: string) => k('run-cases', itemId),
   /** Which assemble drill the Run stage's puzzle workspace opens on. */
   RUN_PUZZLE_DRILL: k('run-puzzle-drill'),
   /** Run studio: account-scoped recent outcomes; the old unscoped ring has no provable owner. */

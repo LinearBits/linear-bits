@@ -1,31 +1,28 @@
 import { memo, useCallback, useMemo } from 'react';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { Check, Copy, EyeOff, Loader2, TriangleAlert, X } from 'lucide-react';
+import { formatShortcutKeys } from '@linearbits/design/ui/ShortcutTooltip';
 import type { RunResult } from '@/lib/run';
 import type { SolutionReviewSectionProps } from '@/surfaces/learning/learn/review';
 import type { Item } from '@/content';
 import { exactMismatchSides } from '@/lib/run/runnerOutputMatch';
 import { firstMismatch } from './outputDiff';
 import { OutputMismatchCard } from './OutputMismatchCard';
-import {
-  RUN_CASE_KIND_LABEL,
-  RunCaseTrio,
-  RunConsoleState,
-  RunSuiteScore,
-  type RunConsoleStateKind,
-  type RunTrioOutcome,
-} from './RunCaseConsole';
+import { RUN_CASE_KIND_LABEL, RunCaseTrio, RunConsoleState, RunSuiteScore } from './RunCaseConsole';
 import { suitePerformanceNote } from './suitePerformance';
 import {
   displayOutput,
   isHiddenCase,
+  compactJson,
   isShapeOnlyCase,
+  oneLineIfShort,
   isWithheldCase,
   suiteHasOnlyShapeChecks,
   suiteIsAccepted,
   type RunTestCase,
   type SuiteReport,
 } from './runStudioShared';
+import { singleRunState, trioFor } from './runResultCopy';
 import { cn, CTRL_BTN, nodeText } from './runStudioStyles';
 import { firstDiagnosticLine, remapCompilerLines } from './compilerLines';
 import { useRuntimePercentile } from './useRuntimePercentile';
@@ -33,8 +30,11 @@ import { RunSolutionInsight } from './RunSolutionInsight';
 import { PostSolveBar } from './PostSolveTools';
 import { QuickLogMistakeButton } from '@/components/shared/QuickLogMistakeButton';
 import { createMistakeJournalEntry } from '@/platform/api/learningMistakeApi';
-import { RUN_VERDICT_HINTS, RUN_VERDICT_LABELS, type RunVerdict } from '@/lib/run/runVerdict';
+import { RUN_VERDICT_LABELS, type RunVerdict } from '@/lib/run/runVerdict';
 import type { TrustedVerificationState } from './useRunStudioController';
+
+const RUN_KEYS = formatShortcutKeys(['mod', 'enter']).join(' ');
+const RUN_ALL_KEYS = formatShortcutKeys(['mod', 'shift', 'enter']).join(' ');
 
 /**
  * How this submission's runtime compares with everyone else's.
@@ -104,6 +104,7 @@ export const RunResultsPane = memo(function RunResultsPane({
   actualOutput,
   selectedCase,
   selectedInputText = '',
+  ownExpected = '',
   omitInputCell = false,
   onSelectCase,
   compileLineOffset,
@@ -129,6 +130,8 @@ export const RunResultsPane = memo(function RunResultsPane({
   selectedCase: RunTestCase | null;
   /** The JSON the next run uses for the selected case (or the custom input). */
   selectedInputText?: string;
+  /** What the learner says their own testcase should return, if they said. */
+  ownExpected?: string;
   /** Omit the duplicate Input cell when the Input JSON editor pane is open beside Results. */
   omitInputCell?: boolean;
   /** Choosing a visible suite row selects that case in the console. */
@@ -199,9 +202,12 @@ export const RunResultsPane = memo(function RunResultsPane({
   // what they hold — stdout, stderr, the runner's own message — never again by
   // the verdict, which used to appear twice for a compile error.
   const resultState = result ? singleRunState(verdict, outputMatches) : null;
-  const selectedTrio = useMemo(() => trioFor(selectedCase), [selectedCase]);
+  const selectedTrio = useMemo(
+    () => trioFor(selectedCase, ownExpected),
+    [ownExpected, selectedCase],
+  );
   const caseLabel = selectedCase?.label ?? 'Your input';
-  const trioInput = useMemo(() => compactInput(selectedInputText), [selectedInputText]);
+  const trioInput = useMemo(() => compactJson(selectedInputText), [selectedInputText]);
 
   return (
     <div className="tal-run__result-grid ws-scroll min-h-0 flex-1 overflow-auto p-2">
@@ -276,7 +282,7 @@ export const RunResultsPane = memo(function RunResultsPane({
             graded={!onlyShapeChecks}
           />
           {suiteFailedCount > 0 ? (
-            <div className="my-1.5 flex items-center justify-end">
+            <div className="tal-run__log-row">
               <QuickLogMistakeButton
                 sourceKind="problem"
                 itemId={item.id}
@@ -394,7 +400,9 @@ export const RunResultsPane = memo(function RunResultsPane({
                           </span>
                           <span>
                             Expected
-                            <code>{displayOutput(suiteCase.testCase.expected)}</code>
+                            <code>
+                              {oneLineIfShort(displayOutput(suiteCase.testCase.expected))}
+                            </code>
                           </span>
                         </>
                       )}
@@ -452,7 +460,7 @@ export const RunResultsPane = memo(function RunResultsPane({
             detail={resultState.detail}
           />
           {outputMatches === false || !result.ok || Boolean(result.error) ? (
-            <div className="my-1 flex items-center justify-end">
+            <div className="tal-run__log-row">
               <QuickLogMistakeButton
                 sourceKind="problem"
                 itemId={item.id}
@@ -578,12 +586,12 @@ export const RunResultsPane = memo(function RunResultsPane({
           ) : canonicalCaseCount > 0 ? (
             <RunConsoleState
               kind="ready"
-              title="Run this case with ⌘ Enter, or run the full suite with ⌘⇧ Enter."
+              title={`Run this case with ${RUN_KEYS}, or the full suite with ${RUN_ALL_KEYS}.`}
             />
           ) : (
             <RunConsoleState
               kind="ready"
-              title="Run this example with ⌘ Enter."
+              title={`Run this example with ${RUN_KEYS}.`}
               detail="Automatic checks are unavailable for this problem."
             />
           )}
@@ -592,88 +600,3 @@ export const RunResultsPane = memo(function RunResultsPane({
     </div>
   );
 });
-
-/**
- * The input pane beside this one already shows the JSON laid out; the trio
- * repeats it on one line so the outcome and your output stay in view.
- */
-function compactInput(text: string): string {
-  const trimmed = text.trim();
-  try {
-    return JSON.stringify(JSON.parse(trimmed));
-  } catch {
-    return trimmed;
-  }
-}
-
-/** The state line for one settled single run: the verdict, said once. */
-function singleRunState(
-  verdict: RunVerdict | null,
-  outputMatches: boolean | null,
-): { kind: RunConsoleStateKind; title: string; detail?: string } {
-  if (!verdict) {
-    return {
-      kind: 'ran',
-      title: 'Run completed',
-      detail: 'No automatic check can verify this answer.',
-    };
-  }
-  if (verdict === 'accepted') {
-    // One matching example is "Case passed", never "Accepted": the suite makes
-    // that claim. An ungraded example ran, and nothing more.
-    return outputMatches === true
-      ? { kind: 'passed', title: 'Case passed', detail: RUN_VERDICT_HINTS.accepted }
-      : {
-          kind: 'ran',
-          title: 'Ran — not graded',
-          detail: 'No automatic check covers this input. Compare your output with the outcome.',
-        };
-  }
-  const kind: RunConsoleStateKind =
-    verdict === 'compile-error'
-      ? 'compile-error'
-      : verdict === 'wrong-answer'
-        ? 'wrong-answer'
-        : verdict === 'internal-error'
-          ? 'unavailable'
-          : 'runtime-error';
-  return { kind, title: RUN_VERDICT_LABELS[verdict], detail: RUN_VERDICT_HINTS[verdict] };
-}
-
-/**
- * What the selected case should produce, or why that is not shown. A withheld
- * example carries no `expected` here by construction, and a derived hidden case
- * is never selectable — so the held-out branch only ever explains.
- */
-function trioFor(selectedCase: RunTestCase | null): RunTrioOutcome {
-  if (!selectedCase) {
-    return {
-      kind: 'none',
-      text: 'Your own input is run, never graded — there is no expected value to compare.',
-    };
-  }
-  if (isHiddenCase(selectedCase)) {
-    return {
-      kind: 'held-out',
-      reason:
-        'Run all grades this example against a hidden expected result, so this pane does not repeat it. The problem panel shows its worked outcome.',
-    };
-  }
-  if (isShapeOnlyCase(selectedCase)) {
-    return {
-      kind: 'none',
-      text: 'This case checks output shape only. It cannot verify a correct answer.',
-    };
-  }
-  if (selectedCase.expected !== undefined) {
-    return { kind: 'value', label: 'Expected result', text: displayOutput(selectedCase.expected) };
-  }
-  if (selectedCase.workedOutcome !== undefined) {
-    return {
-      kind: 'value',
-      label: 'Worked-example outcome',
-      text: displayOutput(selectedCase.workedOutcome),
-    };
-  }
-  return { kind: 'none', text: 'No automatic check is available for this example.' };
-}

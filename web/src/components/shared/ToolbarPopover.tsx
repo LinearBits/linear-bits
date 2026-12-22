@@ -196,7 +196,7 @@ export function ToolbarPopover({
 
   return (
     <>
-      <Tooltip label={title ?? label} side={side}>
+      <Tooltip label={title ?? label} side={side} disabled={open}>
         <button
           ref={triggerRef}
           type="button"

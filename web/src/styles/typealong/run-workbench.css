@@ -1,0 +1,1257 @@
+/* ── Run stage workbench ─────────────────────────────────────────────────────
+   One flat grid: problem | code | console, with a one-pixel divider between
+   panes. The panes keep their place in the DOM at every size and dock position,
+   so the editor is never remounted; only the grid template changes. Split
+   positions arrive as unitless percentages in --run-split-*. */
+
+.tal-run {
+  --run-bar-height: 2.75rem;
+  --run-control: 1.875rem;
+  --run-text: max(0.75rem, var(--fs-2xs));
+  --run-line: color-mix(in srgb, var(--edge) 88%, transparent);
+  /* The shared -text tokens are mixed for tinted fills and read as near-black on
+     this plain panel; at this strength the hue shows and AA still holds. */
+  --run-good: color-mix(in oklab, var(--good) 80%, var(--ink));
+  --run-bad: color-mix(in oklab, var(--bad) 80%, var(--ink));
+  --run-warn: color-mix(in oklab, var(--warn) 80%, var(--ink));
+  outline: none;
+}
+
+.tal-run__workspace {
+  display: grid;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-areas:
+    'problem split-problem code'
+    'problem split-problem split-console'
+    'problem split-problem console';
+  grid-template-columns:
+    minmax(15rem, calc(var(--run-split-problem, 27) * 1%))
+    1px
+    minmax(0, 1fr);
+  grid-template-rows:
+    minmax(0, 1fr)
+    1px
+    minmax(10rem, calc((100 - var(--run-split-console, 57)) * 1%));
+}
+
+.tal-run__workspace[data-console='right'] {
+  grid-template-areas: 'problem split-problem code split-console console';
+  grid-template-columns:
+    minmax(15rem, calc(var(--run-split-problem, 27) * 1%))
+    1px
+    minmax(0, 1fr)
+    1px
+    minmax(18rem, calc((100 - var(--run-split-console, 66)) * 1%));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.tal-run__workspace[data-console='collapsed'] {
+  grid-template-rows: minmax(0, 1fr) 0 auto;
+}
+
+.tal-run__workspace[data-console='hidden'] {
+  grid-template-rows: minmax(0, 1fr) 0 0;
+}
+
+.tal-run__workspace[data-console='bottom'][data-console-expanded='true'] {
+  grid-template-rows: minmax(9rem, 22%) 1px minmax(0, 1fr);
+}
+
+.tal-run__workspace[data-console='right'][data-console-expanded='true'] {
+  grid-template-columns:
+    minmax(15rem, calc(var(--run-split-problem, 27) * 1%))
+    1px
+    minmax(0, 1fr)
+    1px
+    minmax(0, 1.4fr);
+}
+
+.tal-run__workspace[data-problem='collapsed'] {
+  grid-template-columns: 2.75rem 0 minmax(0, 1fr);
+}
+
+.tal-run__workspace[data-problem='collapsed'][data-console='right'] {
+  grid-template-columns:
+    2.75rem 0 minmax(0, 1fr) 1px
+    minmax(18rem, calc((100 - var(--run-split-console, 66)) * 1%));
+}
+
+/* The problem is also absent while a timed mock is live, which only it knows. */
+.tal-run__workspace[data-problem='hidden'],
+.tal-run__workspace:not(:has(> .tal-run__problem-info)) {
+  grid-template-columns: 0 0 minmax(0, 1fr);
+}
+
+.tal-run__workspace[data-console='right']:not(:has(> .tal-run__problem-info)) {
+  grid-template-columns:
+    0 0 minmax(0, 1fr) 1px
+    minmax(18rem, calc((100 - var(--run-split-console, 66)) * 1%));
+}
+
+.tal-run__workspace:not(:has(> .tal-run__problem-info)) > .tal-run__split[data-split='problem'] {
+  display: none;
+}
+
+.tal-run__workspace > .tal-run__problem-info {
+  grid-area: problem;
+}
+
+.tal-run__code-column {
+  display: flex;
+  grid-area: code;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.tal-run__workspace > .tal-run__io {
+  grid-area: console;
+}
+
+/* ── Dividers: a hairline to look at, eleven pixels to grab ───────────────── */
+
+.tal-run__split {
+  position: relative;
+  z-index: 3;
+  background: var(--run-line);
+  touch-action: none;
+  transition: background 140ms ease;
+}
+
+.tal-run__split[data-split='problem'] {
+  grid-area: split-problem;
+}
+
+.tal-run__split[data-split='console'] {
+  grid-area: split-console;
+}
+
+.tal-run__split::before {
+  position: absolute;
+  content: '';
+}
+
+.tal-run__split[data-direction='horizontal'] {
+  cursor: col-resize;
+}
+
+.tal-run__split[data-direction='horizontal']::before {
+  inset: 0 -5px;
+}
+
+.tal-run__split[data-direction='vertical'] {
+  cursor: row-resize;
+}
+
+.tal-run__split[data-direction='vertical']::before {
+  inset: -5px 0;
+}
+
+.tal-run__split:hover,
+.tal-run__split:active,
+.tal-run__split:focus-visible {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  outline: none;
+}
+
+/* ── Command bar ──────────────────────────────────────────────────────────── */
+
+.tal-run__code-column .tal-run__bar {
+  position: relative;
+  z-index: 2;
+  min-height: var(--run-bar-height);
+  overflow: visible;
+  border-bottom: 1px solid var(--run-line);
+  padding: 0 0.5rem;
+  background: var(--panel);
+  container: run-bar / inline-size;
+}
+
+.tal-run__code-column .tal-run__bar-actions {
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.5rem;
+  padding-block: 0.375rem;
+}
+
+.tal-run__bar-lead {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.tal-run__code-column .tal-run__bar-trail {
+  width: auto;
+  flex-wrap: nowrap;
+  gap: 0.375rem;
+}
+
+.tal-run__language,
+.tal-run__code-column .tal-run__select-wrap,
+.tal-run__code-column .tal-run__status {
+  min-height: var(--run-control);
+  border: 1px solid var(--run-line);
+  border-radius: var(--radius);
+  padding: 0 0.5rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink2);
+  font-size: var(--run-text);
+  font-weight: 550;
+}
+
+.tal-run__language {
+  display: inline-flex;
+  align-items: center;
+  text-transform: capitalize;
+}
+
+.tal-run__code-column .tal-run__select-wrap {
+  min-width: 5rem;
+  flex: 0 1 auto;
+  font-family: inherit;
+  text-transform: none;
+}
+
+.tal-run__code-column .tal-run__select-wrap:hover,
+.tal-run__code-column .tal-run__timer:hover {
+  border-color: color-mix(in srgb, var(--ink3) 60%, var(--edge));
+  color: var(--ink);
+}
+
+.tal-run__code-column .tal-run__select {
+  width: 100%;
+  min-width: 0;
+  max-width: 15rem;
+  height: var(--run-control);
+  font-size: var(--run-text);
+  font-weight: 550;
+  text-overflow: ellipsis;
+  text-transform: none;
+}
+
+.tal-run__code-column .tal-run__status--good {
+  border-color: transparent;
+  color: var(--run-good);
+}
+
+.tal-run__code-column .tal-run__timer[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  color: var(--accent-text);
+}
+
+.tal-run__mode-chip {
+  display: inline-flex;
+  min-height: var(--run-control);
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--edge));
+  border-radius: var(--radius);
+  padding: 0 0.5rem;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  color: var(--accent-text);
+  font-size: var(--run-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tal-run__mode-chip:hover {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+}
+
+.tal-run__bar-tools {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tal-run__bar-tool,
+.tal-run__icon-btn {
+  display: inline-grid;
+  width: var(--run-control);
+  height: var(--run-control);
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--radius);
+  color: var(--ink2);
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.tal-run__bar-tool svg,
+.tal-run__icon-btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.tal-run__bar-tool:hover,
+.tal-run__icon-btn:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.tal-run__bar-tool--active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  color: var(--accent-text);
+}
+
+.tal-run__code-column .tal-run__launch {
+  height: var(--run-control);
+  margin-inline-start: auto;
+  border-color: var(--accent);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.tal-run__code-column .tal-run__launch--mode {
+  border-color: var(--run-line);
+}
+
+.tal-run__code-column .tal-run__launch > button {
+  min-height: 0;
+  padding: 0 0.625rem;
+  font-size: var(--run-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tal-run__code-column .tal-run__launch > .tal-run__run-button {
+  padding: 0 0.75rem;
+  box-shadow: none;
+}
+
+.tal-run__code-column .tal-run__launch > button + button:not(.tal-run__menu-trigger) {
+  border-left: 1px solid color-mix(in srgb, var(--accent) 34%, var(--edge));
+}
+
+.tal-run__code-column .tal-run__run-button kbd {
+  padding: 0;
+  background: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Beside the icon, not on its corner: these buttons have the width to show both. */
+.tal-run__code-column .tal-run__launch .pro-lock-glyph {
+  --pro-lock-size: 0.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+}
+
+.tal-run__code-column .tal-run__launch .pro-lock-badge {
+  position: static;
+}
+
+.tal-run__code-column .tal-run__pro-chip,
+.tal-run__code-column .tal-run__quota-chip {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tal-run__code-column .tal-run__launch > .tal-run__menu-trigger {
+  min-width: 1.875rem;
+  padding: 0 0.375rem;
+  background: transparent;
+  color: var(--ink2);
+}
+
+.tal-run__code-column .tal-run__launch > .tal-run__menu-trigger:hover:not(:disabled),
+.tal-run__code-column .tal-run__launch > .tal-run__menu-trigger--open {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  color: var(--ink);
+}
+
+@container run-bar (max-width: 46rem) {
+  .tal-run__code-column .tal-run__run-button kbd {
+    display: none;
+  }
+
+  .tal-run__code-column .tal-run__select {
+    max-width: 9rem;
+  }
+}
+
+@container run-bar (max-width: 36rem) {
+  .tal-run__code-column .tal-run__status--good {
+    display: none;
+  }
+
+  .tal-run__code-column .tal-run__select-wrap > svg {
+    display: none;
+  }
+}
+
+@container run-bar (max-width: 32rem) {
+  .tal-run__code-column .tal-run__launch {
+    width: 100%;
+    order: 1;
+  }
+
+  .tal-run__code-column .tal-run__bar-lead {
+    flex: 1 1 0%;
+  }
+
+  .tal-run__code-column .tal-run__select-wrap {
+    min-width: 0;
+    flex: 1 1 0%;
+  }
+
+  /* Still one command away; a running timer always shows. */
+  .tal-run__code-column .tal-run__timer[aria-pressed='false'] {
+    display: none;
+  }
+
+  .tal-run__code-column .tal-run__launch > button:not(.tal-run__menu-trigger) {
+    flex: 1 1 0%;
+    justify-content: center;
+  }
+
+  .tal-run__code-column .tal-run__launch > .tal-run__run-button {
+    flex-grow: 2;
+  }
+}
+
+/* ── Tool rail ────────────────────────────────────────────────────────────── */
+
+.tal-run__rail {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  overflow: hidden auto;
+  border-left: 1px solid var(--run-line);
+  padding: 0.375rem 0.25rem;
+  background: var(--panel);
+  scrollbar-width: none;
+}
+
+.tal-run__rail-group {
+  display: contents;
+}
+
+.tal-run__rail-spacer {
+  flex: 1 1 auto;
+}
+
+.tal-run__rail .tal-run__popover-trigger {
+  position: relative;
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 0;
+  border-radius: var(--radius);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink2);
+  font-size: var(--run-text);
+  font-weight: 550;
+}
+
+.tal-run__rail .tal-run__popover-trigger svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.tal-run__rail .tal-run__popover-trigger:hover:not(:disabled) {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.tal-run__rail .tal-run__popover-trigger--active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  color: var(--accent-text);
+}
+
+.tal-run__rail .tal-run__popover-trigger:disabled {
+  opacity: 0.45;
+}
+
+.tal-run__rail .tal-run__popover-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  min-width: 0.9375rem;
+  height: 0.9375rem;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 0.1875rem;
+  background: var(--panel2);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tal-run__dock-label {
+  display: none;
+}
+
+.tal-run__code-column :is(button, select, input):focus-visible,
+.tal-run__problem-info button:focus-visible,
+.tal-run__statusbar :is(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ── Problem column ───────────────────────────────────────────────────────── */
+
+.tal-run__problem-info {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.tal-run > .tal-run__problem-info {
+  max-height: 40%;
+  border-bottom: 1px solid var(--run-line);
+}
+
+.tal-run__problem-info-head {
+  display: flex;
+  min-height: var(--run-bar-height);
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--run-line);
+  padding: 0 0.375rem 0 0.75rem;
+}
+
+.tal-run__problem-info-mark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--accent-text);
+}
+
+.tal-run__problem-info-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.tal-run__problem-info-title {
+  flex: 1 1 auto;
+  overflow: hidden;
+  font-size: max(0.875rem, var(--fs-sm));
+  line-height: 1.3;
+}
+
+.tal-run__problem-info-title .design-tooltip {
+  display: flex;
+  min-width: 0;
+}
+
+.tal-run__problem-info-title-btn {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.25rem;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.tal-run__problem-info-title-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tal-run__problem-info-title-btn:hover > span {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.tal-run__problem-info-statement-icon {
+  color: var(--ink3);
+}
+
+.tal-run__problem-info-actions {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.tal-run__problem-info-actions button,
+.tal-run__problem-info-collapse {
+  position: relative;
+  display: inline-grid;
+  width: var(--run-control);
+  height: var(--run-control);
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink2);
+}
+
+.tal-run__problem-info-actions button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.tal-run__problem-info-actions button:hover,
+.tal-run__problem-info-collapse:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.tal-run__problem-info-actions button[aria-pressed='true'] {
+  color: var(--accent-text);
+}
+
+.tal-run__problem-info-scroll {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1.25rem;
+  overflow-y: auto;
+  padding: 0.875rem 0.875rem 1.5rem;
+}
+
+.tal-run__problem-info-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tal-run__problem-info-meta .studio-status-chip > span {
+  font-size: 0.75rem;
+}
+
+/* The shared chip row drops its keys in a narrow container; here the column is
+   always narrow and "O(n)" alone does not say whether it is time or space. */
+.tal-run__problem-info-meta .problem-learning-meta__chip-key {
+  display: inline;
+}
+
+.tal-run__problem-info-section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tal-run__problem-info .studio-meta-label {
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: var(--run-text);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tal-run__problem-info-ask {
+  color: var(--ink);
+  font-size: max(0.9375rem, var(--fs-md));
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.tal-run__problem-info-equation {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.625rem;
+  background: var(--panel2);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: max(0.8125rem, var(--fs-xs));
+  line-height: 1.5;
+}
+
+.tal-run__problem-info-bounds {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.tal-run__problem-info-bounds > li {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: max(0.8125rem, var(--fs-xs));
+  line-height: 1.55;
+}
+
+.tal-run__problem-info-examples {
+  display: grid;
+  gap: 1rem;
+}
+
+.tal-run__problem-info-example {
+  display: grid;
+  min-width: 0;
+  gap: 0.375rem;
+}
+
+.tal-run__problem-info-example-label {
+  color: var(--ink2);
+  font-size: var(--run-text);
+}
+
+.tal-run__problem-info-example-io {
+  display: grid;
+  gap: 0.25rem;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.625rem;
+  background: var(--panel2);
+}
+
+.tal-run__problem-info-example-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.5rem;
+  font-size: max(0.8125rem, var(--fs-xs));
+  line-height: 1.5;
+}
+
+.tal-run__problem-info-example-row > span {
+  color: var(--ink2);
+}
+
+.tal-run__problem-info-example-row > code {
+  color: var(--ink);
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.tal-run__problem-info-example-row--out > code {
+  font-weight: 600;
+}
+
+.tal-run__problem-info-example-note {
+  color: var(--ink2);
+  font-size: max(0.8125rem, var(--fs-xs));
+  line-height: 1.5;
+}
+
+.tal-run__problem-info--rail {
+  border-right: 1px solid var(--run-line);
+}
+
+.tal-run__problem-info--rail .design-tooltip {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.tal-run__problem-info-rail-btn {
+  display: flex;
+  width: 100%;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 0;
+  color: var(--ink2);
+}
+
+.tal-run__problem-info-rail-btn:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.tal-run__problem-info-rail-title {
+  overflow: hidden;
+  font-size: max(0.8125rem, var(--fs-xs));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.tal-run__problem-info-rail-chevron {
+  margin-top: auto;
+  rotate: 180deg;
+}
+
+/* ── Status bar ───────────────────────────────────────────────────────────── */
+
+.tal-run__statusbar {
+  display: flex;
+  min-height: 1.875rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--run-line);
+  padding: 0 0.625rem;
+  background: var(--panel);
+  color: var(--ink2);
+  font-size: var(--run-text);
+  white-space: nowrap;
+}
+
+.tal-run__statusbar-lead,
+.tal-run__statusbar-trail {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 1rem;
+}
+
+.tal-run__statusbar-lead {
+  overflow: hidden;
+}
+
+.tal-run__statusbar .tal-run__visit-notice {
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--ink2);
+  font-size: inherit;
+}
+
+.tal-run__statusbar-item,
+.tal-run__statusbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.tal-run__statusbar-item > svg,
+.tal-run__statusbar-btn > svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.tal-run__statusbar-cursor {
+  min-width: 6.5rem;
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.tal-run__statusbar-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background: var(--ink3);
+}
+
+.tal-run__statusbar-item[data-tone='ok'] {
+  color: var(--run-good);
+}
+
+.tal-run__statusbar-item[data-tone='bad'] {
+  color: var(--run-bad);
+}
+
+.tal-run__statusbar-item[data-tone]:not([data-tone='idle']) > .tal-run__statusbar-dot {
+  background: currentColor;
+}
+
+.tal-run__statusbar-btn {
+  height: 1.5rem;
+  border-radius: 0.25rem;
+  padding: 0 0.375rem;
+}
+
+.tal-run__statusbar-btn:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.tal-run__statusbar-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.tal-run__statusbar-nav .studio-stage-footer-nav__btn {
+  min-height: 1.5rem;
+  border: 0;
+  border-radius: 0.25rem;
+  padding: 0 0.375rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink2);
+  font-size: inherit;
+  font-weight: 550;
+}
+
+.tal-run__statusbar-nav .studio-stage-footer-nav__btn:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.tal-run__statusbar-nav .studio-stage-footer-nav__btn--next {
+  color: var(--accent-text);
+}
+
+@container run-studio (max-width: 60rem) {
+  .tal-run__statusbar-extra {
+    display: none;
+  }
+}
+
+/* ── Command palette ──────────────────────────────────────────────────────── */
+
+.tal-run__palette-scrim {
+  position: fixed;
+  z-index: var(--z-modal, 60);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 1rem 1rem;
+  background: color-mix(in srgb, #000 42%, transparent);
+  inset: 0;
+}
+
+.tal-run__palette {
+  display: flex;
+  width: 36rem;
+  max-width: 100%;
+  max-height: min(30rem, 70vh);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  box-shadow: 0 16px 40px color-mix(in srgb, #000 28%, transparent);
+  color: var(--ink);
+  animation: tal-run-palette-in 150ms ease-out;
+}
+
+@keyframes tal-run-palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.tal-run__palette-search {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.625rem;
+  border-bottom: 1px solid var(--edge);
+  padding: 0 0.875rem;
+  color: var(--ink2);
+}
+
+.tal-run__palette-search > svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.tal-run__palette-search > input {
+  min-width: 0;
+  height: 3rem;
+  flex: 1 1 auto;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1rem;
+  outline: none;
+}
+
+.tal-run__palette-search > input::placeholder {
+  color: var(--ink3);
+}
+
+.tal-run__palette-list {
+  overflow-y: auto;
+  padding: 0.375rem;
+  overscroll-behavior: contain;
+  scroll-padding-block: 2rem;
+}
+
+.tal-run__palette-group {
+  padding: 0.625rem 0.5rem 0.25rem;
+  color: var(--ink2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.tal-run__palette-option {
+  display: flex;
+  min-height: 2.125rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: var(--radius);
+  padding: 0 0.5rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.tal-run__palette-option svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--ink2);
+}
+
+.tal-run__palette-option[aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+
+.tal-run__palette-option[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.tal-run__palette-label {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tal-run__palette-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--ink2);
+  font-size: 0.75rem;
+}
+
+.tal-run__palette-on > svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.tal-run__palette-empty {
+  padding: 2rem 1rem;
+  color: var(--ink2);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* ── Errors on their own line in the editor ───────────────────────────────── */
+
+.tal-run__cm .cm-line-message {
+  background: color-mix(in srgb, var(--bad) 9%, transparent);
+}
+
+.tal-run__cm .cm-line-message::after {
+  margin-inline-start: 1.5rem;
+  color: var(--run-bad);
+  content: attr(data-line-message);
+  font-family: var(--sans, system-ui, sans-serif);
+  font-size: max(0.75rem, 0.88em);
+  font-style: normal;
+}
+
+.tal-run__cm .cm-gutterElement.cm-line-message-gutter {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  color: var(--run-bad);
+}
+
+/* ── Stacked: phones, tablets, and a narrow studio panel ──────────────────── */
+
+.tal-run__workspace[data-layout='stacked'] {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.tal-run__workspace[data-layout='stacked'] > * {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--run-line);
+}
+
+.tal-run__workspace[data-layout='stacked'] > .tal-run__problem-info {
+  max-height: min(40vh, 22rem);
+}
+
+/* A definite height, or the editor grows to its whole scrollable length. */
+.tal-run__workspace[data-layout='stacked'] > .tal-run__code-column {
+  min-height: 0;
+  flex: 1 0 clamp(26rem, 64svh, 42rem);
+}
+
+.tal-run__workspace[data-layout='stacked'][data-console='hidden'] > .tal-run__code-column {
+  min-height: 0;
+  flex: 1 1 0%;
+}
+
+.tal-run__workspace[data-layout='stacked'] > .tal-run__problem-info--rail {
+  border-right: 0;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__problem-info-rail-btn {
+  min-height: var(--run-bar-height);
+  flex-direction: row;
+  padding: 0 0.75rem;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__problem-info-rail-title {
+  writing-mode: horizontal-tb;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__problem-info-rail-chevron {
+  margin-top: 0;
+  margin-inline-start: auto;
+  rotate: 270deg;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__problem-info-collapse svg {
+  rotate: 90deg;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__stage {
+  flex-direction: column;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__rail {
+  width: 100%;
+  flex-direction: row;
+  overflow: auto hidden;
+  border-top: 1px solid var(--run-line);
+  border-left: 0;
+  padding: 0.25rem 0.375rem;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__rail .tal-run__popover-trigger {
+  width: auto;
+  padding: 0 0.625rem;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__rail .tal-run__popover-badge {
+  position: static;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__rail .tal-run__dock-label {
+  display: inline;
+}
+
+/* No hover to reveal it with, so it would sit on the first line for good. */
+.tal-run__workspace[data-layout='stacked'] .tal-run__cm .cm-copy-code {
+  display: none;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .tal-run {
+    --run-control: 2.75rem;
+    --run-bar-height: 3.25rem;
+  }
+
+  .tal-run__rail .tal-run__popover-trigger {
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .tal-run__bar-lead > button {
+    min-height: 2.75rem;
+  }
+
+  .tal-run__statusbar {
+    min-height: 2.75rem;
+  }
+
+  .tal-run__statusbar-btn,
+  .tal-run__statusbar-nav .studio-stage-footer-nav__btn {
+    height: 2.75rem;
+  }
+
+  .tal-run__palette-option {
+    min-height: 2.75rem;
+  }
+
+  .tal-run__split::before {
+    inset: -11px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .tal-run__code-column .tal-run__launch {
+    height: calc(var(--run-control) + 2px);
+  }
+
+  .tal-run__code-column .tal-run__launch > .tal-run__menu-trigger {
+    min-width: 2.75rem;
+  }
+
+  .tal-run__statusbar {
+    gap: 0.5rem;
+  }
+
+  .tal-run__statusbar-trail {
+    flex-shrink: 0;
+    gap: 0.25rem;
+  }
+
+  .tal-run__statusbar-cursor,
+  .tal-run__visit-notice > span,
+  .tal-run__statusbar-btn .tal-run__statusbar-label ~ * {
+    display: none;
+  }
+
+  .tal-run__statusbar-btn {
+    min-width: 2.75rem;
+    justify-content: center;
+  }
+
+  .tal-run__statusbar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tal-run__palette-scrim {
+    padding: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tal-run__palette {
+    animation: none;
+  }
+
+  .tal-run__split,
+  .tal-run__bar-tool,
+  .tal-run__icon-btn {
+    transition: none;
+  }
+}
+
+/* The editor fills its pane: no inset card, tint or grid behind the code. */
+.tal-run__stage .code-mirror-editor.tal-run__cm {
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+}
+
+.tal-run__stage .code-mirror-editor .cm-editor {
+  border-radius: 0;
+}
+
+.tal-run__stage .code-mirror-editor .cm-gutters {
+  border-right: 0;
+  background: var(--panel);
+}
+
+.tal-run__stage .code-mirror-editor .cm-activeLine,
+.tal-run__stage .code-mirror-editor .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}

@@ -25,6 +25,7 @@ const RUN_STUDIO_PREFIXES: readonly string[] = [
 ]
   .map(keyspacePrefix)
   .concat(
+    STORAGE_KEYS.RUN_CASES(''),
     STORAGE_KEYS.RUN_HISTORY('', '', '').replace(/:+$/, ':'),
     STORAGE_KEYS.ASSEMBLE_GAME_BEST('rush', '').replace(/:+$/, ':'),
   );

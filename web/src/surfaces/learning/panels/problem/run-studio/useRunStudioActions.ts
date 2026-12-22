@@ -19,6 +19,7 @@ import { buildRunMarkdown } from './runMarkdown';
 import type { ReferencePeekTab } from './ReferencePeek';
 import type { RunConsoleTab } from './RunIoSection';
 import { useRunStudioEditorPrefs } from './useRunStudioEditorPrefs';
+import { readRunConsoleOpen } from './runWorkspaceLayout';
 import type { RunTestCase, SuiteReport } from './runStudioShared';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -121,7 +122,7 @@ export function useRunStudioActions({
   const { copied, copy: copyToClipboard } = useCopyFeedback(COPY_MS);
   const { copied: outputCopied, copy: copyOutputToClipboard } = useCopyFeedback(COPY_MS);
   const { copied: markdownCopied, copy: copyMarkdownToClipboard } = useCopyFeedback(COPY_MS);
-  const [ioOpen, setIoOpen] = useState(false);
+  const [ioOpen, setIoOpen] = useState(readRunConsoleOpen);
   const [ioExpanded, setIoExpanded] = useState(false);
   const [inputOpen, setInputOpen] = useState(true);
   const [consoleTab, setConsoleTab] = useState<RunConsoleTab>('result');
@@ -511,9 +512,7 @@ export function useRunStudioActions({
         setIoOpen(false);
         setShowHarness(false);
         setReferenceOpen(false);
-      } else {
-        setIoOpen(true);
-      }
+      } else setIoOpen(readRunConsoleOpen());
       return next;
     });
   }, []);

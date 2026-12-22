@@ -1013,7 +1013,7 @@ describe('RunStudioBody testcase runner', () => {
     expect(window.location.search).not.toContain('tab=practice');
   });
 
-  it('starts with the testcase panel collapsed into the dock by default', () => {
+  it('starts with the testcase console open on a wide screen and folds it away', () => {
     render(
       <RunStudioBody
         headerProps={{} as never}
@@ -1024,12 +1024,32 @@ describe('RunStudioBody testcase runner', () => {
     );
 
     const toggle = screen.getByRole('button', { name: /testcases & results/i });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('textbox', { name: /selected testcase input/i })).toBeNull();
-
-    fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('textbox', { name: /selected testcase input/i })).toBeTruthy();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('textbox', { name: /selected testcase input/i })).toBeNull();
+  });
+
+  it('starts with the testcase console folded where there is no room for it', () => {
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      render(
+        <RunStudioBody
+          headerProps={{} as never}
+          hideHeader
+          headerDensity="compact"
+          narrowBody={false}
+        />,
+      );
+      expect(
+        screen.getByRole('button', { name: /testcases & results/i }).getAttribute('aria-expanded'),
+      ).toBe('false');
+    } finally {
+      window.innerWidth = width;
+    }
   });
 
   it('labels worked outcomes without presenting them as verified assertions', () => {
@@ -1049,8 +1069,6 @@ describe('RunStudioBody testcase runner', () => {
         narrowBody={false}
       />,
     );
-
-    fireEvent.click(screen.getByRole('button', { name: /testcases & results/i }));
 
     const suiteButton = screen.getByRole('button', { name: 'No automatic checks' });
     expect((suiteButton as HTMLButtonElement).disabled).toBe(true);
@@ -1122,15 +1140,21 @@ describe('RunStudioBody testcase runner', () => {
     expect(workspace?.classList.contains('tal-run__workspace')).toBe(true);
     expect(workspace?.getAttribute('data-layout')).toBe('rows');
     expect(workspace?.children.item(0)).toBe(problem);
-    expect(workspace?.children.item(1)).toBe(solution);
-    expect(workspace?.children.item(2)).toBe(runner);
+    // Each pane is followed by the divider that resizes it.
+    expect(workspace?.children.item(1)).toBe(
+      screen.getByRole('separator', { name: 'Resize problem column' }),
+    );
+    expect(workspace?.children.item(2)).toBe(solution);
+    expect(workspace?.children.item(3)).toBe(
+      screen.getByRole('separator', { name: 'Resize testcase console' }),
+    );
+    expect(workspace?.children.item(4)).toBe(runner);
     expect(within(solution).getByRole('textbox', { name: /code editor/i })).toBeTruthy();
     expect(within(solution).getByRole('button', { name: 'Run code' })).toBeTruthy();
-    // Three children and no tools rail: editor settings are a popover off the bar.
-    expect(workspace?.children).toHaveLength(3);
+    // No fourth pane: editor settings are a popover off the tool rail.
+    expect(workspace?.children).toHaveLength(5);
     expect(within(solution).getByRole('button', { name: 'Editor settings' })).toBeTruthy();
     expect(screen.queryByRole('complementary', { name: /editor/i })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /testcases & results/i }));
     expect(within(runner).getByRole('textbox', { name: /selected testcase input/i })).toBeTruthy();
     expect(within(solution).getByRole('button', { name: 'Code outline' })).toBeTruthy();
     expect(within(solution).queryByRole('button', { name: 'Hide study tools' })).toBeNull();
@@ -1258,7 +1282,6 @@ describe('RunStudioBody testcase runner', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /testcases & results/i }));
     const peek = screen.getByRole('button', { name: /show expected output/i });
     expect(peek).toBeTruthy();
     expect((peek as HTMLButtonElement).disabled).toBe(false);
@@ -1293,8 +1316,6 @@ describe('RunStudioBody testcase runner', () => {
         narrowBody={false}
       />,
     );
-
-    fireEvent.click(screen.getByRole('button', { name: /testcases & results/i }));
 
     const launch = screen.getAllByRole('button', { name: runnerAvailability.disabledReason });
     expect(launch.length).toBeGreaterThanOrEqual(1);
@@ -1377,12 +1398,7 @@ describe('RunStudioBody testcase runner', () => {
       />,
     );
 
-    // Starts collapsed by default
     const toggle = screen.getByRole('button', { name: /testcases & results/i });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-
-    // Click to expand
-    fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('textbox', { name: /selected testcase input/i })).toBeTruthy();
 
@@ -1432,10 +1448,9 @@ describe('RunStudioBody testcase runner', () => {
       />,
     );
 
-    // It starts collapsed by default
-    expect(
-      screen.getByRole('button', { name: /testcases & results/i }).getAttribute('aria-expanded'),
-    ).toBe('false');
+    const toggle = screen.getByRole('button', { name: /testcases & results/i });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
     fireEvent.click(screen.getByRole('button', { name: /^run code$/i }));
 
@@ -1497,8 +1512,6 @@ describe('RunStudioBody testcase runner', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /testcases & results/i }));
-
     // Exit 0 is not a pass: the verdict reads on both the run chip and the IO status.
     expect(screen.getAllByText('Wrong answer').length).toBeGreaterThan(0);
     expect(screen.getByText('Expected result')).toBeTruthy();
@@ -1525,8 +1538,6 @@ describe('RunStudioBody testcase runner', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /testcases & results/i }));
-
     expect(screen.getAllByText('Time limit exceeded').length).toBeGreaterThan(0);
     expect(screen.getByText(/running too long/i)).toBeTruthy();
     expect(screen.queryByText('No output')).toBeNull();
@@ -1552,8 +1563,6 @@ describe('RunStudioBody testcase runner', () => {
         narrowBody={false}
       />,
     );
-
-    fireEvent.click(screen.getByRole('button', { name: /testcases & results/i }));
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Code editor' }), {
       target: {
@@ -2090,7 +2099,6 @@ describe('RunStudioBody testcase runner', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /testcases & results/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Case lab' }));
     fireEvent.click(screen.getByRole('button', { name: 'Empty' }));
 
@@ -2109,7 +2117,6 @@ describe('RunStudioBody testcase runner', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /testcases & results/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Case lab' }));
     expect(screen.getByRole('dialog', { name: 'Case lab' })).toBeTruthy();
 
@@ -2196,8 +2203,6 @@ describe('RunStudioBody testcase runner', () => {
       try {
         renderRun();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Testcases & results' }));
-
         // The pill lives in the console head, outside the tab panel, so switching
         // tabs never costs the learner the answer to "did it pass?".
         const verdict = screen.getByRole('status');
@@ -2221,6 +2226,7 @@ describe('RunStudioBody testcase runner', () => {
     it('keeps study tools when the testcase column is collapsed', () => {
       renderRun();
 
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse testcase panel' }));
       expect(screen.queryByRole('textbox', { name: /selected testcase input/i })).toBeNull();
       expect(screen.getByRole('button', { name: 'Code outline' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Enter focus mode' })).toBeTruthy();
@@ -2233,6 +2239,7 @@ describe('RunStudioBody testcase runner', () => {
     it('keeps the verdict on the console dock while the console is collapsed', () => {
       renderRun();
 
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse testcase panel' }));
       const runner = screen.getByRole('region', { name: /testcase runner/i });
       expect(within(runner).getByRole('status').textContent).toContain('Ready');
       // No shortcut legend: the keys sit on the Run button and its menu rows.
@@ -2242,7 +2249,6 @@ describe('RunStudioBody testcase runner', () => {
     it('collapses the input pane so a long result can use the column', () => {
       renderRun();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Testcases & results' }));
       expect(screen.getByRole('textbox', { name: 'Selected testcase input' })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: /collapse the input pane/i }));
       expect(screen.queryByRole('textbox', { name: 'Selected testcase input' })).toBeNull();
@@ -2263,7 +2269,6 @@ describe('RunStudioBody testcase runner', () => {
       });
       renderRun();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Testcases & results' }));
       // Opening the Debug tab is a second way into the trace — the editor has to
       // follow the step from there too, not only from the Debug workspace.
       fireEvent.click(screen.getByRole('tab', { name: 'Debug' }));
@@ -2386,7 +2391,7 @@ describe('RunStudioBody testcase runner', () => {
     });
   });
 
-  it('pins the vertical IDE action dock on the right edge of the editor with 1-click quick actions', () => {
+  it('keeps study tools and settings on the rail and code actions in the bar', () => {
     render(
       <RunStudioBody
         headerProps={{} as never}
@@ -2396,30 +2401,61 @@ describe('RunStudioBody testcase runner', () => {
       />,
     );
 
-    const dock = screen.getByRole('toolbar', { name: 'Code studio actions' });
-    expect(dock).toBeTruthy();
-    const assistGroup = within(dock).getByRole('group', { name: 'Assist tools' });
-    expect(within(assistGroup).getByRole('button', { name: 'Quick peek solution' })).toBeTruthy();
-    expect(within(assistGroup).getByRole('button', { name: 'Quick inline ghost' })).toBeTruthy();
-    expect(
-      within(assistGroup).getByRole('button', { name: 'Quick code completions' }),
-    ).toBeTruthy();
-    expect(within(assistGroup).getByRole('button', { name: 'Quick peek harness' })).toBeTruthy();
+    const rail = screen.getByRole('toolbar', { name: 'Code studio actions' });
+    expect(within(rail).getByRole('button', { name: 'Quick peek solution' })).toBeTruthy();
+    expect(within(rail).getByRole('group', { name: 'Study tools' })).toBeTruthy();
+    expect(within(rail).getByRole('button', { name: 'Editor settings' })).toBeTruthy();
 
-    const codeGroup = within(dock).getByRole('group', { name: 'Quick code actions' });
-    expect(within(codeGroup).getByRole('button', { name: 'Quick format code' })).toBeTruthy();
-    expect(within(codeGroup).getByRole('button', { name: 'Quick copy code' })).toBeTruthy();
-    expect(within(codeGroup).getByRole('button', { name: 'Reset function skeleton' })).toBeTruthy();
-    expect(within(dock).getByRole('button', { name: 'Editor settings' })).toBeTruthy();
-
-    const harnessBtn = within(dock).getByRole('button', { name: 'Quick peek harness' });
-    expect(harnessBtn.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(harnessBtn);
-    expect(harnessBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('region', { name: 'Generated harness' })).toBeTruthy();
+    const bar = screen.getByRole('toolbar', { name: 'Run controls' });
+    for (const name of ['Format code', 'Reset to starter code', 'Enter focus mode', 'Run code']) {
+      expect(within(bar).getByRole('button', { name }), name).toBeTruthy();
+    }
   });
 
-  it('asks before the dock Reset replaces a long draft', async () => {
+  it('runs a command from the palette, by keyboard alone', async () => {
+    render(
+      <RunStudioBody
+        headerProps={{} as never}
+        hideHeader
+        headerDensity="compact"
+        narrowBody={false}
+      />,
+    );
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Code editor' }), { key: 'F1' });
+    const search = screen.getByRole('combobox', { name: 'Search run commands' });
+    fireEvent.change(search, { target: { value: 'harness' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Generated harness' })).toBeTruthy(),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Run commands' })).toBeNull();
+  });
+
+  it('keeps an input as a testcase of the learner’s own', () => {
+    render(
+      <RunStudioBody
+        headerProps={{} as never}
+        hideHeader
+        headerDensity="compact"
+        narrowBody={false}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add testcase' }));
+    expect(screen.getByRole('tab', { name: /^My case 1/ }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    const input = screen.getByRole('textbox', { name: 'Custom testcase input' });
+    fireEvent.change(input, { target: { value: '{"nums":[1,1],"target":2}' } });
+    fireEvent.click(screen.getByRole('button', { name: /^run code$/i }));
+    expect(runMock).toHaveBeenCalledWith(
+      expect.objectContaining({ stdin: '{"nums":[1,1],"target":2}' }),
+    );
+  });
+
+  it('asks before Reset replaces a long draft', async () => {
     render(
       <RunStudioBody
         headerProps={{} as never}
@@ -2433,8 +2469,7 @@ describe('RunStudioBody testcase runner', () => {
     const confirmSpy = vi.fn(() => false);
     vi.stubGlobal('confirm', confirmSpy);
     try {
-      const dock = screen.getByRole('toolbar', { name: 'Code studio actions' });
-      fireEvent.click(within(dock).getByRole('button', { name: 'Reset function skeleton' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to starter code' }));
       expect(confirmSpy).toHaveBeenCalledWith('Reset code to starter?');
       expect((screen.getByTestId('editor') as HTMLTextAreaElement).value).toBe(longDraft);
     } finally {

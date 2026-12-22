@@ -3,18 +3,14 @@ import type { EditorView } from '@codemirror/view';
 import {
   Suspense,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
-  useState,
   type Dispatch,
   type MutableRefObject,
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { HighlightedCode } from '@/components/code/HighlightedCode';
 import { cn } from '@/lib/utils/cn';
-import { useIsMobile, useMediaQuery } from '@/lib/utils/useMediaQuery';
 import type { RunResult } from '@/lib/run';
 import { EmptyState } from '@/surfaces/collaboration/canvas';
 import {
@@ -24,7 +20,19 @@ import {
 import { ensureTypeAlongCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { preloadableLazy } from '@/shell/preloadableLazy';
-import { RunQuickActionsDock } from './RunQuickActionsDock';
+import { ProblemSaveButton } from '@/surfaces/learning/learn/marks/ProblemSaveButton';
+import { ProblemTagsButton } from '@/surfaces/learning/learn/marks/ProblemTagsButton';
+import { RunHarnessPanel } from './RunHarnessPanel';
+import { RunSplitHandle } from './RunSplitHandle';
+import { RunStudioFooter } from './RunStudioFooter';
+import { diagnosticsForRun } from './runDiagnostics';
+import {
+  RUN_SPLIT_LIMITS,
+  runSplitGeometry,
+  useRunStackedLayout,
+  type RunConsolePlacement,
+} from './runWorkspaceLayout';
+import type { RunWorkbench } from './useRunWorkbench';
 
 // This module is the first to render .tal-* markup (guided typing HUD/canvas below) —
 // warm the stylesheet split out of learn-studio.css as soon as it's actually needed,
@@ -36,15 +44,14 @@ const CodeMirrorEditor = preloadableLazy(() =>
 );
 // Whoever loads this workspace, hover warm-up included, needs its editor next.
 if (import.meta.env.MODE !== 'test') void CodeMirrorEditor.preload();
-import { AiCoachPanel, type AiCoachTestEvidence } from '@/surfaces/learning/learn/ai/AiCoachPanel';
+import type { AiCoachTestEvidence } from '@/surfaces/learning/learn/ai/AiCoachPanel';
 import { useAiCoachAvailable } from '@/surfaces/learning/learn/ai/useAiCoachAvailable';
 import type { SolutionReviewSectionProps } from '@/surfaces/learning/learn/review';
 import type { EditorPrefs } from '@/store/user-prefs';
 import type { Item } from '@/content/types';
 import { ReferencePeek, type ReferencePeekTab } from './ReferencePeek';
 import type { SolutionViewGate } from './useSolutionViewGate';
-import { RunDebugPanel } from './RunDebugPanel';
-import { RunDraftVisitNotice } from './RunDraftVisitNotice';
+import { useRunInspectorPanes } from './useRunInspectorPanes';
 import { RunIoSection, type RunConsoleTab, type RunConsoleTone } from './RunIoSection';
 import { RunProblemInfo } from './RunProblemInfo';
 import { RunPuzzleStage } from './RunPuzzleStage';
@@ -58,6 +65,8 @@ import type { TrustedVerificationState } from './useRunStudioController';
 
 export function RunStudioWorkspace({
   toolbar,
+  rail,
+  workbench,
   narrowBody,
   focusMode,
   guidedTyping,
@@ -99,7 +108,6 @@ export function RunStudioWorkspace({
   debug,
   debugSupported,
   debugLocked = false,
-  referenceLocked = false,
   draftLines,
   testCases,
   completionTracked,
@@ -107,7 +115,6 @@ export function RunStudioWorkspace({
   selectCase,
   exitDebugMode,
   ioOpen,
-  setIoOpen,
   ioExpanded,
   setIoExpanded,
   inputOpen,
@@ -146,21 +153,12 @@ export function RunStudioWorkspace({
   testEvidence,
   solutionReview,
   referenceTime,
-  editorTools,
-  studyTools,
-  onFormat,
-  onSmartIndent,
-  onFoldToggle,
-  onResetSkeleton,
-  onToggleCompletions,
-  onToggleGhost,
-  onToggleReference,
-  onToggleHarness,
-  onCopyCode,
-  copied = false,
 }: {
   /** Launch bar — sits above the editor in the code column. */
   toolbar?: ReactNode;
+  /** Tool rail on the editor's trailing edge. */
+  rail?: ReactNode;
+  workbench: RunWorkbench;
   narrowBody: boolean;
   focusMode: boolean;
   guidedTyping: boolean;
@@ -206,8 +204,6 @@ export function RunStudioWorkspace({
   debugSupported: boolean;
   /** Recording a trace is plan-held (resolved): Record trace wears the Pro lock. */
   debugLocked?: boolean;
-  /** The reference is withheld for this viewer (resolved): its peek wears the lock. */
-  referenceLocked?: boolean;
   draftLines: string[];
   testCases: RunTestCase[];
   /** From the completion latch's graded set — drives the practice-only note. */
@@ -216,7 +212,6 @@ export function RunStudioWorkspace({
   selectCase: (id: string) => void;
   exitDebugMode: () => void;
   ioOpen: boolean;
-  setIoOpen: Dispatch<SetStateAction<boolean>>;
   ioExpanded: boolean;
   setIoExpanded: Dispatch<SetStateAction<boolean>>;
   inputOpen: boolean;
@@ -256,40 +251,35 @@ export function RunStudioWorkspace({
   solutionReview: SolutionReviewSectionProps;
   /** Published time bound for the method being solved (method guide, else the problem's). */
   referenceTime?: string | undefined;
-  editorTools?: ReactNode;
-  studyTools?: ReactNode;
-  onFormat?: () => void;
-  onSmartIndent?: () => void;
-  onFoldToggle?: () => void;
-  onResetSkeleton?: () => void;
-  onToggleCompletions?: () => void;
-  onToggleGhost?: () => void;
-  onToggleReference?: () => void;
-  onToggleHarness?: () => void;
-  onCopyCode?: () => void;
-  copied?: boolean;
 }) {
   const coachAvailable = useAiCoachAvailable();
-  const isMobile = useIsMobile();
-  const isTablet = useMediaQuery('(max-width: 1023px)');
   const workspaceRef = useRef<HTMLDivElement>(null);
-  const [workspaceWidth, setWorkspaceWidth] = useState<number | null>(null);
-  useEffect(() => {
-    const workspace = workspaceRef.current;
-    if (!workspace || typeof ResizeObserver === 'undefined') return;
-    const widthTarget = workspace.parentElement ?? workspace;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWorkspaceWidth(entry.contentRect.width);
-    });
-    observer.observe(widthTarget);
-    return () => observer.disconnect();
-  }, []);
-  const stackedLayout =
-    narrowBody || isMobile || isTablet || (workspaceWidth !== null && workspaceWidth <= 920);
+  const stackedLayout = useRunStackedLayout(workspaceRef, narrowBody);
   const codeMode = !guidedTyping && !debugMode && !puzzleMode;
   // The console is the one surface that survives every workspace: a trace, a
   // puzzle and a plain edit all still answer to the same testcases.
   const consoleVisible = !focusMode && !guidedTyping;
+  const { layout, patchLayout, problemOpen, setProblemOpen, savedCases, cursor } = workbench;
+  const consoleRight = consoleVisible && ioOpen && !stackedLayout && layout.placement === 'right';
+  // Kept to what a drag or a dock change alters; RunSplitHandle moves the live value.
+  const split = useMemo(
+    () => runSplitGeometry(layout, { consoleRight, problemOpen }),
+    [consoleRight, layout, problemOpen],
+  );
+  const placeConsole = useCallback(
+    (placement: RunConsolePlacement) => patchLayout({ placement }),
+    [patchLayout],
+  );
+  const lineMessages = useMemo(
+    () =>
+      diagnosticsForRun({
+        result,
+        suiteReport: suiteRunning ? null : suiteReport,
+        compileLineOffset,
+        draftLineCount: draftLines.length,
+      }),
+    [compileLineOffset, draftLines.length, result, suiteReport, suiteRunning],
+  );
 
   // Stable references for RunIoSection (memoized below) — inline arrow functions here
   // would give it a "changed" prop on every RunStudioWorkspace render regardless of
@@ -306,6 +296,7 @@ export function RunStudioWorkspace({
   // elements on every render (timer ticks included) and the memo never held.
   const parseError = parsedInput.ok ? null : parsedInput.error;
   const entrypoint = prepared.ok ? prepared.program.entrypoint : 'solution';
+  const ownExpected = savedCases.active?.expected ?? '';
   const resultsPane = useMemo(
     () => (
       <RunResultsPane
@@ -324,6 +315,7 @@ export function RunStudioWorkspace({
         actualOutput={actualOutput}
         selectedCase={selectedCase}
         selectedInputText={selectedInputText}
+        ownExpected={ownExpected}
         omitInputCell={inputOpen && consoleTab === 'result'}
         onSelectCase={selectCase}
         compileLineOffset={compileLineOffset}
@@ -345,6 +337,7 @@ export function RunStudioWorkspace({
       lang,
       onJumpToLine,
       outputMatches,
+      ownExpected,
       parseError,
       referenceTime,
       result,
@@ -361,32 +354,18 @@ export function RunStudioWorkspace({
       warning,
     ],
   );
-  // Only the Debug tab ever shows this pane. Handing it over on other tabs let
-  // each keystroke's new draftLines re-render the whole console.
-  const debugPane = useMemo(
-    () =>
-      consoleTab === 'debug' ? (
-        <RunDebugPanel
-          session={debug}
-          draftLines={draftLines}
-          testCases={testCases}
-          caseId={caseId}
-          onSelectCase={selectCase}
-          onExit={exitDebugMode}
-          recordLocked={debugLocked}
-          embedded
-        />
-      ) : null,
-    [caseId, consoleTab, debug, debugLocked, draftLines, exitDebugMode, selectCase, testCases],
-  );
-  const coachPane = useMemo(
-    () => (
-      <div className="tal-run__coach-pane ws-scroll">
-        <AiCoachPanel item={item} context="problem" testEvidence={testEvidence} compact />
-      </div>
-    ),
-    [item, testEvidence],
-  );
+  const { debugPane, coachPane } = useRunInspectorPanes({
+    consoleTab,
+    debug,
+    debugLocked,
+    draftLines,
+    testCases,
+    caseId,
+    selectCase,
+    exitDebugMode,
+    item,
+    testEvidence,
+  });
 
   return (
     <>
@@ -407,38 +386,41 @@ export function RunStudioWorkspace({
         ref={workspaceRef}
         className="tal-run__workspace"
         data-layout={stackedLayout ? 'stacked' : 'rows'}
-        data-runner-open={ioOpen}
+        data-problem={focusMode ? 'hidden' : problemOpen ? 'open' : 'collapsed'}
+        data-console={
+          !consoleVisible ? 'hidden' : !ioOpen ? 'collapsed' : consoleRight ? 'right' : 'bottom'
+        }
+        data-console-expanded={ioExpanded}
+        style={split.style}
         aria-busy={running || suiteRunning}
       >
-        {!focusMode ? <RunProblemInfo /> : null}
+        {!focusMode ? (
+          <RunProblemInfo
+            open={problemOpen}
+            onOpenChange={setProblemOpen}
+            actions={
+              <>
+                <ProblemTagsButton itemId={item.id} />
+                <ProblemSaveButton itemId={item.id} />
+              </>
+            }
+          />
+        ) : null}
+        {!focusMode && !stackedLayout && problemOpen ? (
+          <RunSplitHandle
+            workspaceRef={workspaceRef}
+            split="problem"
+            direction="horizontal"
+            label="Resize problem column"
+            pct={layout.problemPct}
+            limits={RUN_SPLIT_LIMITS.problem}
+            onCommit={(problemPct) => patchLayout({ problemPct })}
+          />
+        ) : null}
 
         <section className="tal-run__code-column" aria-label="Solution workspace">
           {toolbar}
-          {codeMode ? <RunDraftVisitNotice /> : null}
-          {showHarness && codeMode ? (
-            <section
-              className="tal-run__harness shrink-0 border-b border-edge"
-              aria-label="Generated harness"
-            >
-              <div className="tal-run__harness-head">
-                <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Hidden runner · {prepared.ok ? prepared.program.entrypoint : 'Unavailable'}
-                </span>
-                <span>Generated from the selected testcase</span>
-              </div>
-              {prepared.ok ? (
-                <HighlightedCode
-                  code={prepared.program.harness}
-                  lang={lang}
-                  gutter
-                  className="ws-scroll max-h-[190px] overflow-auto p-2 font-mono"
-                />
-              ) : (
-                <p className="p-3 text-xs text-warn">{prepared.error}</p>
-              )}
-            </section>
-          ) : null}
+          {showHarness && codeMode ? <RunHarnessPanel prepared={prepared} lang={lang} /> : null}
 
           <div className="tal-run__stage">
             {puzzleMode ? (
@@ -490,6 +472,8 @@ export function RunStudioWorkspace({
                         solutionGhost={ghostEnabled}
                         solutionCode={reference}
                         {...(lineDecorations ? { lineDecorations } : {})}
+                        lineMessages={lineMessages}
+                        onSelectionLine={cursor.set}
                         onView={(view) => {
                           editorViewRef.current = view;
                         }}
@@ -526,38 +510,29 @@ export function RunStudioWorkspace({
                 )}
               </div>
             )}
-            {!guidedTyping ? (
-              <RunQuickActionsDock
-                puzzleMode={puzzleMode}
-                reference={reference}
-                referenceLocked={referenceLocked}
-                languageAutocompleteEnabled={languageAutocompleteEnabled}
-                ghostEnabled={ghostEnabled}
-                referenceOpen={referenceOpen}
-                showHarness={showHarness}
-                copied={copied}
-                studyTools={studyTools}
-                editorTools={editorTools}
-                onFormat={onFormat}
-                onSmartIndent={onSmartIndent}
-                onFoldToggle={onFoldToggle}
-                onResetSkeleton={onResetSkeleton}
-                onToggleCompletions={onToggleCompletions}
-                onToggleGhost={onToggleGhost}
-                onToggleReference={onToggleReference}
-                onToggleHarness={onToggleHarness}
-                onCopyCode={onCopyCode}
-              />
-            ) : null}
+            {!guidedTyping ? rail : null}
           </div>
         </section>
+
+        {consoleVisible && ioOpen && !stackedLayout && !ioExpanded ? (
+          <RunSplitHandle
+            key={consoleRight ? 'right' : 'bottom'}
+            workspaceRef={workspaceRef}
+            split="console"
+            direction={consoleRight ? 'horizontal' : 'vertical'}
+            label="Resize testcase console"
+            pct={split.consolePct}
+            limits={split.consoleLimits}
+            onCommit={(pct) => patchLayout(consoleRight ? { besidePct: pct } : { belowPct: pct })}
+          />
+        ) : null}
 
         {consoleVisible ? (
           <RunIoSection
             problemId={item.id}
             variant="sidebar"
             ioOpen={ioOpen}
-            setIoOpen={setIoOpen}
+            setIoOpen={workbench.setConsoleOpen}
             ioExpanded={ioExpanded}
             setIoExpanded={setIoExpanded}
             inputOpen={inputOpen}
@@ -565,7 +540,6 @@ export function RunStudioWorkspace({
             tab={consoleTab}
             setTab={setConsoleTab}
             debugAvailable={debugSupported}
-            narrowBody={stackedLayout}
             resultStatus={resultStatus}
             tone={consoleTone}
             testCases={testCases}
@@ -591,9 +565,23 @@ export function RunStudioWorkspace({
             // while the surface is dark rather than opening an empty pane.
             coachAvailable={coachAvailable}
             coachPane={coachPane}
+            savedCases={savedCases}
+            runOutput={result?.ok ? result.stdout : null}
+            placement={layout.placement}
+            onPlacementChange={stackedLayout ? undefined : placeConsole}
           />
         ) : null}
       </div>
+      {!guidedTyping ? (
+        <RunStudioFooter
+          cursor={puzzleMode ? null : cursor}
+          lang={lang}
+          vimEnabled={vimEnabled}
+          verdict={focusMode && (result || suiteReport) ? resultStatus : null}
+          tone={consoleTone}
+          onOpenCommands={workbench.openPalette}
+        />
+      ) : null}
     </>
   );
 }

@@ -447,48 +447,75 @@ auto-run only for languages that never charge the sandbox.
 
 ## Run stage layout
 
-The stage is three strips (`web/src/surfaces/learning/panels/problem/run-studio/`):
+The stage is a workbench of panes split by hairlines
+(`web/src/surfaces/learning/panels/problem/run-studio/`, styles in
+`web/src/styles/typealong/run-workbench.css` and `run-console.css`):
 
-- **Header** (`RunStudioToolbar.tsx`) — lives in the code column. The launch
-  group contains `Run`, `All N`, `Submit` when verified grading is available,
-  and the dropdown (`RunMenuButton.tsx`, portalled `role="menu"`). The four workspaces —
-  **Code**, **Debug**, **Guided typing**, **Assemble puzzle** (with its three
-  drills) — and the draft actions live in the dropdown, because they are chosen
-  once a session. The right of the bar holds the language (or solution-method
-  select), the timer, the editor's settings gear (`RunEditorTools.tsx`: a
-  portalled popover with the wrap / vim / completions / ghost / reference /
-  harness switches plus draft, code and display actions), then the study tools
-  (`RunStudyRail.tsx`: outline, run history, submissions, notes, focus). The
-  bar carries no verdict: that lives on the console. Exit focus stays on this
-  bar because the console is hidden in focus mode.
-- **Workspace** — a two-column grid. Column 1 is the problem brief
-  (`RunProblemInfo`: title, chips, ask, bounds, examples). It is the
-  workspace's first child, collapses to a slim rail, and hides in focus mode
-  and during a live mock assessment. Column 2 is a vertical stack: the code
-  column (toolbar + editor) above the console (`RunIoSection.tsx`: a case list
-  whose rows say their kind — Example, Check, Held out, Your input — and their
-  status in words, JSON input beside Result / Debug / Coach, and a dock holding
-  the Testcases toggle plus the spine's next-stage control). Result
-  (`RunResultsPane.tsx`) leads with the selected case as input · expected or
-  worked outcome · your output, with the diff on a mismatch, then one state line
-  per outcome (running, stopped, compile error, runtime error, wrong answer,
-  checks unavailable; an ungraded run is never green). Predicate-only checks
-  report returned output, without claiming a correct answer or a passed case.
-  A suite reads as a passed / failed / not-run score when its cases can verify
-  answers; a shape-only suite reports returned / failed / not-run instead. Its
-  rows select their cases; a held-out row
-  says it is held out and never prints its input or expected value. Collapsing
-  Testcases keeps that dock, with the verdict beside the toggle, so the console
-  can always be brought back and Recall Dojo never leaves with the workbench.
-  The console must stay immediately after the code column with
-  `aria-label="Testcase runner"` — CSS `:has(> …)` rules and
-  `RunStudioBody.test.tsx` both pin that.
+- **Problem column** (`RunProblemInfo.tsx`): title, chips, ask, bounds and
+  examples, with Tags and Save on its header. It is the workspace's first child,
+  folds to a slim rail (`⌘B`), and hides in focus mode and during a live mock
+  assessment.
+- **Bar** (`RunStudioToolbar.tsx`), at the head of the code column: the language
+  or solution-method select, then the timer and code actions
+  (`RunBarTools.tsx`), then the launch group. The launch group holds `Run`,
+  `All N`, `Submit` when verified grading is available, and the dropdown
+  (`RunMenuButton.tsx`, portalled `role="menu"`). The four workspaces (**Code**,
+  **Debug**, **Guided typing**, **Assemble puzzle** with its three drills) and the
+  draft actions live in the dropdown, because they are chosen once a session. The
+  bar carries no verdict: that lives on the console. Exit focus stays on this bar
+  because the console is hidden in focus mode.
+- **Tool rail** (`RunToolRail.tsx`), down the editor's trailing edge: the reference
+  peek, the study tools (`RunStudyRail.tsx`: outline, insight, run history,
+  submissions, notes, scratchpad) and the editor settings (`RunEditorTools.tsx`).
+- **Console** (`RunIoSection.tsx`), under the editor or beside it. Its head holds
+  the Testcases toggle, one tab per case, Add, the verdict, and the placement,
+  expand and fold controls. Every tab names its kind (Example, Check, Held out,
+  Your input) and its status in words for assistive tech. Below are the JSON input
+  (`RunInputPane.tsx`) and Result / Debug / Coach (`RunInspectorTabs.tsx`).
+  Folding it (`⌘J`) keeps the head, with the verdict beside the toggle, so the
+  console can always be brought back. It must stay immediately after the code
+  column with `aria-label="Testcase runner"`; `RunStudioBody.test.tsx` pins that.
+- **Status bar** (`RunStudioFooter.tsx`): where the draft is kept, caret position,
+  indent, Vim, the command palette and the next-stage control. The verdict joins
+  it in focus mode, when the console is away.
 
-On narrow Studio workspaces, the brief, editor, and console stack in that order;
-the Run toolbar wraps into two rows. The animation variant switcher occupies its
-own Studio strip so it cannot cover book or Run controls. An active plan uses a
-right dock only when the workspace is wide enough; otherwise its button opens a
-sheet and the Studio reserves room for the collapsed button.
+Result (`RunResultsPane.tsx`) leads with the selected case as input · expected or
+worked outcome · your output, with the diff on a mismatch, then one state line per
+outcome (running, stopped, compile error, runtime error, wrong answer, checks
+unavailable; an ungraded run is never green). Predicate-only checks report
+returned output, without claiming a correct answer or a passed case. A suite reads
+as a passed / failed / not-run score when its cases can verify answers; a
+shape-only suite reports returned / failed / not-run instead. Its rows select
+their cases; a held-out row says it is held out and never prints its input or
+expected value.
+
+**Layout.** `runWorkspaceLayout.ts` keeps the divider positions, the console's
+placement and whether it is open, on this device only. `RunSplitHandle.tsx` is a
+focusable `role="separator"`: drag it, or use the arrow keys. The panes stack in
+one scrolling column (problem, editor, console) on phones and tablets, and
+wherever the studio leaves the stage about 920px or less.
+
+**Commands.** `RunCommandCenter.tsx` lists every action on the page and
+`RunCommandPalette.tsx` searches it, opened with `⌘⇧P` or `F1`. A command the
+viewer's plan holds wears the Pro lock and opens the same prompt as its button.
+Give a new Run control an entry there too.
+
+**Your own testcases.** Add keeps the current input as a named case, up to 12 per
+problem (`useRunSavedCases.ts`), with an optional expected output that a run is
+compared against. They live in this browser under `run-cases:{itemId}`, are
+cleared with the other Run records at sign-out, and are never graded: they do not
+join `All N` or `Submit`, and a match is not completion evidence.
+
+**Errors in the editor.** `runDiagnostics.ts` reads compiler and runtime output
+that has already been mapped to editor lines, and `CodeMirrorEditor` prints each
+message at the end of its line (`lineMessages`). A line in the generated harness
+is dropped, never pinned to code the learner did not write. The messages clear on
+the next edit or run.
+
+The animation variant switcher occupies its own Studio strip so it cannot cover
+book or Run controls. An active plan uses a right dock only when the workspace is
+wide enough; otherwise its button opens a sheet and the Studio reserves room for
+the collapsed button.
 
 Persisted Run history is scoped to the account ID; guest and Free runs stay
 transient. Do not adopt old unscoped local history because its owner is unknown.

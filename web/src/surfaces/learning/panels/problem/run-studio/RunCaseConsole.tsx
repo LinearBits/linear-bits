@@ -98,7 +98,7 @@ function computeCaseDropdownStyle(anchor: DOMRect | undefined, itemCount: number
       left: '0.75rem',
       minWidth: '17rem',
       maxHeight: '17.5rem',
-      zIndex: 9999,
+      zIndex: 'var(--z-popover)',
     };
   }
   const margin = 8;
@@ -119,7 +119,7 @@ function computeCaseDropdownStyle(anchor: DOMRect | undefined, itemCount: number
       left: `${Math.round(left)}px`,
       minWidth: `${Math.round(width)}px`,
       maxHeight: `${Math.max(140, Math.min(280, Math.round(spaceAbove)))}px`,
-      zIndex: 9999,
+      zIndex: 'var(--z-popover)',
     };
   }
   return {
@@ -129,7 +129,7 @@ function computeCaseDropdownStyle(anchor: DOMRect | undefined, itemCount: number
     left: `${Math.round(left)}px`,
     minWidth: `${Math.round(width)}px`,
     maxHeight: `${Math.max(140, Math.min(280, Math.round(spaceBelow)))}px`,
-    zIndex: 9999,
+    zIndex: 'var(--z-popover)',
   };
 }
 
@@ -208,6 +208,18 @@ export function RunCaseList({
       window.removeEventListener('keydown', onWindowKeyDown, true);
     };
   }, [isDropdown, open]);
+
+  // A strip wider than the console scrolls; the selected case must not be the one off its edge.
+  useEffect(() => {
+    const list = listRef.current;
+    const tab = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (isDropdown || !list || !tab) return;
+    // Not scrollIntoView: that also scrolls the page, away from the editor on a phone.
+    const view = list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    if (box.left < view.left) list.scrollLeft -= view.left - box.left;
+    else if (box.right > view.right) list.scrollLeft += box.right - view.right;
+  }, [isDropdown, selectedId]);
 
   const moveSelection = (nextIndex: number, focusItem = true) => {
     if (!cases.length) return;

@@ -8,7 +8,6 @@ import { LockedDrillStage } from '@/surfaces/learning/learn/premium/lockedDrillS
 import { StudioStageAdjacentFooter } from '../StudioStageFooterNav';
 import { RunProblemInfo } from './RunProblemInfo';
 import {
-  isShapeOnlyCase,
   largestVisibleInput,
   suiteIsAccepted,
   type RunTestCase,
@@ -20,13 +19,14 @@ import type { ReactNode } from 'react';
 import { DueReviewBar } from './DueReviewBar';
 import { PostSolveProvider } from './PostSolveTools';
 import { RunActivationFollowupBanner, RunStudioAccessBanners } from './RunStudioBanners';
-import { RunStudyRail } from './RunStudyRail';
+import { RunBarTools } from './RunBarTools';
+import { RunCommandCenter } from './RunCommandCenter';
+import { RunToolRail } from './RunToolRail';
 import { RunStudioToolbar } from './RunStudioToolbar';
 import { RunStudioWorkspace } from './RunStudioWorkspace';
 import { SolutionViewConsent } from './ReferencePeek';
 import { gatedReveals, useSolutionViewGate, type SolutionViewGate } from './useSolutionViewGate';
 import { HostedLabContext } from './hostedLab';
-import { RunEditorTools } from '../RunEditorTools';
 import { debugUnsupportedReason } from '@/lib/run/debugTrace';
 import type { RunResult } from '@/lib/run';
 import type { DebugSessionState } from './useDebugSession';
@@ -34,6 +34,7 @@ import type { ParsedInputState, PreparedProgramState } from './RunStudioContext'
 import type { useRunStudioActions } from './useRunStudioActions';
 import type { useRunStudioDerivedState } from './useRunStudioDerivedState';
 import type { useRunStudioAccess } from './useRunStudioAccess';
+import { useRunWorkbench } from './useRunWorkbench';
 import type { PublicActivationFollowup, TrustedVerificationState } from './useRunStudioController';
 
 export function RunStudioStageView({
@@ -65,6 +66,7 @@ export function RunStudioStageView({
   onLabPick,
   testCases,
   caseId,
+  customText,
   selectCase,
   selectedCase,
   selectedInputText,
@@ -133,6 +135,7 @@ export function RunStudioStageView({
   onLabPick: (value: unknown) => void;
   testCases: RunTestCase[];
   caseId: string;
+  customText: string;
   selectCase: (id: string) => void;
   selectedCase: RunTestCase | null;
   selectedInputText: string;
@@ -220,6 +223,21 @@ export function RunStudioStageView({
     diff: referenceDiff,
     ...(lineDecorations ? { decorations: lineDecorations } : {}),
   });
+  const workbench = useRunWorkbench({
+    itemId: item.id,
+    ownerKey: access.historyOwnerId ?? '',
+    canSave: access.canSaveDraft,
+    caseId,
+    inputText: selectedInputText,
+    customText,
+    selectCase,
+    onCustomChange,
+    onLabPick,
+    ioOpen: actions.ioOpen,
+    setIoOpen: actions.setIoOpen,
+    guidedTyping: actions.guidedTyping,
+    focusMode: actions.focusMode,
+  });
   if (!practiceAllowed && !practiceReadable) {
     return (
       <PracticeAccessContext.Provider value={practiceAccess}>
@@ -254,51 +272,26 @@ export function RunStudioStageView({
     );
   }
   const codeMode = !actions.guidedTyping && !actions.debugMode && !actions.puzzleMode;
-  const studyTools = !actions.guidedTyping ? (
-    <RunStudyRail
-      draft={draft}
-      lang={lang}
-      onJump={actions.jumpToLine}
-      history={history}
-      shapeOnlyCases={canonicalCases.length > 0 && canonicalCases.every(isShapeOnlyCase)}
-      onClearHistory={onClearHistory}
-      itemId={item.id}
-      onRestoreSubmission={onCodeChange}
-      showFocus={codeMode && !actions.focusMode}
-      focusMode={actions.focusMode}
-      onToggleFocusMode={actions.onToggleFocusMode}
-    />
-  ) : null;
-  // The editor's gear rides the bar in every workspace that shows the editor —
-  // code and debug, focus mode included. Guided typing and the puzzles replace
-  // the editor, so its settings would have nothing to act on there.
-  const editorTools =
-    !actions.guidedTyping && !actions.puzzleMode ? (
-      <RunEditorTools
-        editorViewRef={actions.editorViewRef}
-        editorPrefs={editorPrefs}
-        setEditorPrefs={setEditorPrefs}
-        vimEnabled={actions.vimEnabled}
-        setVimEnabled={actions.setVim}
-        lang={lang}
-        lineCount={draftLines.length}
-        autocompleteEnabled={actions.languageAutocompleteEnabled}
-        setAutocompleteEnabled={actions.setAutocomplete}
-        ghostEnabled={actions.ghostEnabled}
-        setGhostEnabled={actions.setGhost}
-        referenceOpen={actions.referenceOpen}
-        setReferenceOpen={practiceAllowed ? actions.setReferenceOpen : onLockedPractice}
-        referenceLocked={isProblemRunLocked}
-        alternativeMethodSelected={alternativeMethodSelected}
-        harnessOpen={actions.showHarness}
-        setHarnessOpen={actions.setShowHarness}
-        onReset={trackedResetToSolution}
-        {...(!independentMode ? { onStartFresh: startIndependentAttempt } : {})}
-        onCopy={() => void actions.copyCode()}
-        copied={actions.copied}
-      />
-    ) : null;
-
+  const runBlockedBy = isProblemRunLocked
+    ? promptProProblemLock
+    : meter.runLocked
+      ? promptRunLock
+      : null;
+  const onTriggerRun = runBlockedBy ?? actions.triggerRun;
+  const onTriggerRunAll = runBlockedBy ?? guardedTriggerRunAll;
+  const onEnterDebugMode = !practiceAllowed
+    ? onLockedPractice
+    : meter.debugLocked
+      ? promptDebugLock
+      : actions.enterDebugMode;
+  const onEnterGuidedTyping = practiceAllowed ? actions.onEnterGuidedTyping : onLockedPractice;
+  const onEnterPuzzleMode = practiceAllowed ? actions.enterPuzzleMode : onLockedPractice;
+  const submitOffered = runAttestationEnabled && trustedPairSupported && practiceAllowed;
+  const puzzleSupported =
+    hasReassemble ||
+    (!reference.trim() &&
+      solutionView.needsConsent &&
+      variants.some((v) => v.starterCode !== undefined));
   return (
     // The item-keyed verdict, published so every drill below reads the same
     // answer — including on mounts the gate never wrapped, where the ambient
@@ -315,7 +308,11 @@ export function RunStudioStageView({
             actions.debugMode && 'tal-run--debug',
             actions.puzzleMode && 'tal-run--puzzle',
           )}
-          onKeyDownCapture={actions.onKeyDownCapture}
+          // Clicking an empty part of the stage keeps its shortcuts working.
+          tabIndex={-1}
+          onKeyDownCapture={(event) => {
+            if (!workbench.onKeyDownCapture(event)) actions.onKeyDownCapture(event);
+          }}
         >
           <DueReviewBar
             itemId={item.id}
@@ -387,37 +384,13 @@ export function RunStudioStageView({
                     setActive={setActive}
                     lang={lang}
                     narrowBody={narrowBody}
-                    focusMode={actions.focusMode}
-                    puzzleSupported={
-                      hasReassemble ||
-                      (!reference.trim() &&
-                        solutionView.needsConsent &&
-                        variants.some((v) => v.starterCode !== undefined))
-                    }
+                    puzzleSupported={puzzleSupported}
                     puzzleDrill={actions.puzzleDrill}
                     setPuzzleDrill={actions.setPuzzleDrill}
-                    onEnterPuzzleMode={
-                      practiceAllowed
-                        ? actions.enterPuzzleMode
-                        : isProblemRunLocked
-                          ? promptProProblemLock
-                          : openPracticeNotice
-                    }
-                    onTriggerRun={
-                      isProblemRunLocked
-                        ? promptProProblemLock
-                        : meter.runLocked
-                          ? promptRunLock
-                          : actions.triggerRun
-                    }
-                    onTriggerRunAll={
-                      isProblemRunLocked
-                        ? promptProProblemLock
-                        : meter.runLocked
-                          ? promptRunLock
-                          : guardedTriggerRunAll
-                    }
-                    {...(runAttestationEnabled && trustedPairSupported && practiceAllowed
+                    onEnterPuzzleMode={onEnterPuzzleMode}
+                    onTriggerRun={onTriggerRun}
+                    onTriggerRunAll={onTriggerRunAll}
+                    {...(submitOffered
                       ? {
                           onSubmit: guardedSubmit,
                           submitLocked: !meter.hostedPlanAllowed,
@@ -426,27 +399,43 @@ export function RunStudioStageView({
                       : {})}
                     onCancelSuite={cancelSuite}
                     onEnterCodeMode={actions.onEnterCodeMode}
-                    onEnterDebugMode={
-                      practiceAllowed
-                        ? meter.debugLocked
-                          ? promptDebugLock
-                          : actions.enterDebugMode
-                        : isProblemRunLocked
-                          ? promptProProblemLock
-                          : openPracticeNotice
+                    onEnterDebugMode={onEnterDebugMode}
+                    onEnterGuidedTyping={onEnterGuidedTyping}
+                    codeTools={
+                      codeMode ? (
+                        <RunBarTools
+                          focusMode={actions.focusMode}
+                          onFormat={quickCodeActions.onFormat}
+                          onReset={confirmedDockReset}
+                          onToggleFocusMode={actions.onToggleFocusMode}
+                        />
+                      ) : null
                     }
-                    onEnterGuidedTyping={
-                      practiceAllowed
-                        ? actions.onEnterGuidedTyping
-                        : isProblemRunLocked
-                          ? promptProProblemLock
-                          : openPracticeNotice
-                    }
-                    onToggleFocusMode={actions.onToggleFocusMode}
-                    onResetDraft={trackedResetToSolution}
-                    {...(!independentMode ? { onStartFresh: startIndependentAttempt } : {})}
                   />
                 }
+                rail={
+                  <RunToolRail
+                    itemId={item.id}
+                    draft={draft}
+                    draftLineCount={draftLines.length}
+                    lang={lang}
+                    history={history}
+                    canonicalCases={canonicalCases}
+                    onClearHistory={onClearHistory}
+                    onCodeChange={onCodeChange}
+                    actions={actions}
+                    editorPrefs={editorPrefs}
+                    setEditorPrefs={setEditorPrefs}
+                    reference={reference}
+                    referenceLocked={isProblemRunLocked}
+                    alternativeMethodSelected={alternativeMethodSelected}
+                    onToggleReference={quickCodeActions.onToggleReference}
+                    setReferenceOpen={practiceAllowed ? actions.setReferenceOpen : onLockedPractice}
+                    onReset={trackedResetToSolution}
+                    onStartFresh={independentMode ? undefined : startIndependentAttempt}
+                  />
+                }
+                workbench={workbench}
                 narrowBody={narrowBody}
                 focusMode={actions.focusMode}
                 guidedTyping={reveals.typeAlong}
@@ -499,7 +488,6 @@ export function RunStudioStageView({
                 debug={debugSession}
                 debugSupported={debugSupported}
                 debugLocked={meter.debugLocked || isProblemRunLocked}
-                referenceLocked={isProblemRunLocked}
                 draftLines={draftLines}
                 testCases={testCases}
                 completionTracked={completionTracked}
@@ -507,7 +495,6 @@ export function RunStudioStageView({
                 selectCase={selectCase}
                 exitDebugMode={actions.exitDebugMode}
                 ioOpen={actions.ioOpen}
-                setIoOpen={actions.setIoOpen}
                 ioExpanded={actions.ioExpanded}
                 setIoExpanded={actions.setIoExpanded}
                 inputOpen={actions.inputOpen}
@@ -546,21 +533,54 @@ export function RunStudioStageView({
                 testEvidence={testEvidence}
                 solutionReview={solutionReview}
                 referenceTime={timeLabel}
-                editorTools={editorTools}
-                studyTools={studyTools}
-                onFormat={quickCodeActions.onFormat}
-                onSmartIndent={quickCodeActions.onSmartIndent}
-                onFoldToggle={quickCodeActions.onFoldToggle}
-                onResetSkeleton={confirmedDockReset}
-                onToggleCompletions={quickCodeActions.onToggleCompletions}
-                onToggleGhost={quickCodeActions.onToggleGhost}
-                onToggleReference={quickCodeActions.onToggleReference}
-                onToggleHarness={quickCodeActions.onToggleHarness}
-                onCopyCode={quickCodeActions.onCopyCode}
-                copied={actions.copied}
               />
             </PostSolveProvider>
           </HostedLabContext.Provider>
+
+          {workbench.paletteOpen ? (
+            <RunCommandCenter
+              workbench={workbench}
+              actions={actions}
+              quickCodeActions={quickCodeActions}
+              editorPrefs={editorPrefs}
+              setEditorPrefs={setEditorPrefs}
+              variants={variants}
+              active={active}
+              setActive={setActive}
+              testCases={testCases}
+              runLocked={effectiveRunLocked}
+              debugLocked={meter.debugLocked || isProblemRunLocked}
+              problemLocked={isProblemRunLocked}
+              runBlocked={
+                !(runActionReady || effectiveRunLocked) ||
+                running ||
+                suiteRunning ||
+                cooldownSeconds > 0 ||
+                verificationState.status === 'verifying'
+              }
+              suiteRunning={suiteRunning}
+              checkCount={canonicalCaseCount}
+              hasOutput={Boolean(result || suiteReport)}
+              debugSupported={debugTraceFlag && debugSupported}
+              puzzleSupported={puzzleSupported}
+              timerRunning={timerRunning}
+              setTimerRunning={setTimerRunning}
+              onRun={onTriggerRun}
+              onRunAll={onTriggerRunAll}
+              onSubmit={submitOffered && !meter.hostedRunCapReached ? guardedSubmit : undefined}
+              onCancelSuite={cancelSuite}
+              onEnterDebug={onEnterDebugMode}
+              onEnterGuidedTyping={onEnterGuidedTyping}
+              onEnterPuzzle={onEnterPuzzleMode}
+              onClearOutput={() => {
+                clear();
+                clearSuiteReport();
+                setWarning(null);
+              }}
+              onReset={confirmedDockReset}
+              onStartFresh={independentMode ? undefined : startIndependentAttempt}
+            />
+          ) : null}
         </div>
       </PanelBodyShell>
     </PracticeAccessContext.Provider>

@@ -152,3 +152,19 @@ export function largestVisibleInput(report: SuiteReport | null | undefined): unk
   }
   return best?.input;
 }
+
+/** JSON on one line; anything else unchanged. */
+export function compactJson(text: string): string {
+  const trimmed = text.trim();
+  try {
+    return JSON.stringify(JSON.parse(trimmed));
+  } catch {
+    return trimmed;
+  }
+}
+
+/** `[2,4]` over four lines pushes the output it is compared with out of view. */
+export function oneLineIfShort(text: string): string {
+  const line = compactJson(text);
+  return line.length <= 72 ? line : text;
+}
