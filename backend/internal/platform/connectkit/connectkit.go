@@ -202,7 +202,7 @@ func credentialOf(tok *oauth2.Token) Credential {
 
 // Seal encrypts the credential under scope, which names the row it belongs to.
 func (c Credential) Seal(scope string) ([]byte, error) {
-	raw, err := json.Marshal(c)
+	raw, err := json.Marshal(c) //nolint:gosec // G117: encrypted below, never stored or sent in the clear
 	if err != nil {
 		return nil, err
 	}

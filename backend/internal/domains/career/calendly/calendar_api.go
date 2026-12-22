@@ -337,7 +337,7 @@ func redirectCalendarResult(w http.ResponseWriter, r *http.Request, provider cal
 		target, err := url.Parse(appURL + connectkit.SafeReturnPath(returnTo, defaultCalendarReturn))
 		if err == nil {
 			target.RawQuery = url.Values{"connection": {provider.ID()}, "connectionStatus": {status}}.Encode()
-			http.Redirect(w, r, target.String(), http.StatusSeeOther)
+			http.Redirect(w, r, target.String(), http.StatusSeeOther) //nolint:gosec // G710: APP_URL plus a SafeReturnPath, never another origin
 			return
 		}
 	}

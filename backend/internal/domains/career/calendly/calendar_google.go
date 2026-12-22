@@ -33,7 +33,7 @@ const (
 // Google endpoints are variables so tests can point them at an httptest server.
 var (
 	googleCalendarAuthURL   = "https://accounts.google.com/o/oauth2/v2/auth"
-	googleCalendarTokenURL  = "https://oauth2.googleapis.com/token"
+	googleCalendarTokenURL  = "https://oauth2.googleapis.com/token" //nolint:gosec // G101: a public endpoint, not a credential
 	googleCalendarRevokeURL = "https://oauth2.googleapis.com/revoke"
 	googleCalendarAPIBase   = "https://www.googleapis.com/calendar/v3"
 )
