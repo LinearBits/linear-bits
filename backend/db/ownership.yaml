@@ -292,6 +292,7 @@ owners:
   repo:linear-erp:
     - public.credit_refund_allocations
     - public.http_idempotency_keys
+    - public.job_runs
     - public.pos_ephemeral_kv
     - public.revenue_schedule_lines
     - public.seed_metadata
