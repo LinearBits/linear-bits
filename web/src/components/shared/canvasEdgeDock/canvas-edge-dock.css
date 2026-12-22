@@ -1,0 +1,329 @@
+/* Shared flush right-edge trigger pill + hover-peek / pinned canvas dock.
+   Uses semantic theme tokens so light/dark/custom themes stay consistent. */
+
+:root {
+  --dock-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dock-panel-bg: var(--panel, var(--bg));
+  --dock-border: var(--edge, var(--border));
+}
+
+body.canvas-edge-dock-resizing {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
+
+/* Flush vertically-centered pill handle when the right dock is collapsed */
+.canvas-edge-pill {
+  --dock-accent: var(--accent);
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 47;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 30px;
+  min-height: 58px;
+  padding: 8px 6px 8px 8px;
+  border: 1px solid var(--dock-border);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: var(--dock-panel-bg);
+  color: var(--ink2, var(--text-2));
+  box-shadow:
+    -1px 0 0 rgb(0 0 0 / 0.04),
+    -4px 8px 20px -10px rgb(0 0 0 / 0.22);
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition:
+    right 180ms var(--dock-ease-out),
+    transform 140ms var(--dock-ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    min-width 140ms var(--dock-ease-out);
+}
+
+.canvas-edge-pill[data-peeking='true'] {
+  border-color: color-mix(in srgb, var(--dock-accent) 45%, var(--dock-border));
+  color: var(--dock-accent);
+  background: var(--dock-panel-bg);
+}
+
+/* Invisible hover buffer along the right edge makes sliding to the pill effortless */
+.canvas-edge-pill::before {
+  position: absolute;
+  inset: -18px 0 -18px -12px;
+  content: '';
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .canvas-edge-pill:hover {
+    min-width: 34px;
+    border-color: color-mix(in srgb, var(--dock-accent) 50%, var(--dock-border));
+    background: var(--panel2, var(--surface-2));
+    color: var(--ink, var(--text));
+  }
+}
+
+.canvas-edge-pill:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+.canvas-edge-pill:focus-visible {
+  outline: 2px solid var(--dock-accent);
+  outline-offset: -2px;
+}
+
+.canvas-edge-pill[data-live] {
+  border-color: color-mix(in srgb, var(--good, #16a34a) 45%, var(--dock-border));
+}
+
+.canvas-edge-pill[data-spotlit] {
+  animation: canvas-edge-pill-spot 1.2s var(--dock-ease-out) 3;
+}
+
+@keyframes canvas-edge-pill-spot {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--dock-accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+.canvas-edge-pill__icon {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.canvas-edge-pill__clock {
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: var(--dock-accent);
+  color: var(--accent-contrast, #fff);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.canvas-edge-pill__live {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--good, #16a34a);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--good, #16a34a) 22%, transparent);
+}
+
+.canvas-edge-pill__unread {
+  position: absolute;
+  top: 6px;
+  left: 5px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--dock-panel-bg);
+  border-radius: 999px;
+  background: var(--bad, #e11d48);
+}
+
+.canvas-edge-pill__count {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--dock-accent);
+  color: var(--accent-contrast, #fff);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+
+/* Native edge-docked panel (pinned or hover-peek overlay) */
+.canvas-edge-dock {
+  --dock-accent: var(--accent);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  background: var(--dock-panel-bg);
+  color: var(--ink, var(--text));
+  border-left: 1px solid var(--dock-border);
+  overflow: hidden;
+  transition:
+    transform 180ms var(--dock-ease-out),
+    opacity 140ms var(--dock-ease-out);
+}
+
+.canvas-edge-dock[data-dock-mode='pinned'] {
+  position: relative;
+  z-index: 35;
+  flex-shrink: 0;
+}
+
+.canvas-edge-dock[data-dock-mode='peek'] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 46;
+  max-width: calc(100% - 40px);
+  box-shadow:
+    -1px 0 0 rgb(0 0 0 / 0.04),
+    -12px 0 36px -14px rgb(0 0 0 / 0.32);
+  transform: translateX(0);
+  opacity: 1;
+}
+
+@starting-style {
+  .canvas-edge-dock[data-dock-mode='peek'] {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+/* Hover corridor extension so diagonal pointer movement into peek never drops hover */
+.canvas-edge-dock[data-dock-mode='peek']::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -10px;
+  width: 10px;
+  content: '';
+}
+
+.canvas-edge-dock__resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  z-index: 10;
+  width: 6px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.canvas-edge-dock__resize:hover,
+.canvas-edge-dock__resize:focus-visible {
+  background: linear-gradient(
+    to right,
+    transparent 2px,
+    color-mix(in srgb, var(--dock-accent) 60%, transparent) 2px,
+    color-mix(in srgb, var(--dock-accent) 60%, transparent) 4px,
+    transparent 4px
+  );
+  outline: none;
+}
+
+/* Compact segmented tab bar inside the dock */
+.canvas-edge-dock__tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--dock-border);
+  background: var(--surface-75, var(--panel2, var(--dock-panel-bg)));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.canvas-edge-dock__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.canvas-edge-dock__tab {
+  position: relative;
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink3, var(--text-3));
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.canvas-edge-dock__tab:hover {
+  background: color-mix(in srgb, var(--ink, var(--text)) 6%, transparent);
+  color: var(--ink, var(--text));
+}
+
+.canvas-edge-dock__tab[aria-selected='true'] {
+  background: var(--dock-panel-bg);
+  color: var(--ink, var(--text));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.canvas-edge-dock__tab[aria-selected='true'] svg {
+  color: var(--dock-accent);
+}
+
+.canvas-edge-dock__tab:focus-visible {
+  outline: 2px solid var(--dock-accent);
+  outline-offset: -1px;
+}
+
+.canvas-edge-dock__tabs[data-compact-tabs='true'] {
+  padding: 4px;
+  gap: 1px;
+}
+
+.canvas-edge-dock__tabs[data-compact-tabs='true'] .canvas-edge-dock__tab {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 3px;
+  padding: 0 3px;
+  font-size: 10.5px;
+}
+
+.canvas-edge-dock__tabs[data-compact-tabs='true'] .canvas-edge-dock__tab svg {
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .canvas-edge-pill {
+    min-width: 28px;
+    min-height: 52px;
+    padding: 6px 5px 6px 7px;
+  }
+
+  .canvas-edge-dock[data-dock-mode='peek'] {
+    width: min(92vw, 340px) !important;
+    max-width: 92vw;
+  }
+
+  .canvas-edge-dock__resize {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-edge-pill,
+  .canvas-edge-dock,
+  .canvas-edge-dock__tab {
+    transition: none;
+    animation: none;
+  }
+
+  .canvas-edge-pill[data-spotlit] {
+    animation: none;
+  }
+}

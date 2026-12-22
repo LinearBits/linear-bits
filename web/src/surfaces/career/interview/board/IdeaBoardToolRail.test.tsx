@@ -73,7 +73,13 @@ function mountRail(props: Partial<IdeaBoardToolRailProps> = {}, seed = false) {
   return { ...utils, notify, onDropResults, onOpenFull };
 }
 
-const rail = () => screen.getByRole('toolbar', { name: 'Pinned tools' });
+const rail = () => {
+  const existing = screen.queryByRole('toolbar', { name: 'Pinned tools' });
+  if (existing) return existing;
+  const trigger = screen.queryByRole('button', { name: /Open board tools/ });
+  if (trigger) fireEvent.click(trigger);
+  return screen.getByRole('toolbar', { name: 'Pinned tools' });
+};
 
 afterEach(() => {
   cleanup();
@@ -169,9 +175,7 @@ describe('IdeaBoardToolRail', () => {
     fireEvent.keyDown(close, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Session notes panel' })).toBeNull();
     await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-    expect(document.activeElement).toBe(
-      within(rail()).getByRole('button', { name: 'Session notes' }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Open board tools/ }));
   });
 
   it('puts the tool’s real results on the board', () => {

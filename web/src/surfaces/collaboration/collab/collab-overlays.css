@@ -1,4 +1,82 @@
-/* Real-time Collab Overlays: Radar Pings & Active Follow Banner */
+/* Real-time Collab Overlays: Cursors, Reactions, Radar Pings & Active Follow Banner */
+
+/* Counter-scale overlays inside React Flow's zoomable ViewportPortal so UI chrome
+   stays legible across 0.2x..1.75x zoom levels. */
+.peer-cursor__inner {
+  position: relative;
+  transform: scale(calc(1 / max(var(--rf-zoom, 1), 0.1)));
+  transform-origin: 2px 2px;
+}
+
+.peer-cursor__chat {
+  position: absolute;
+  left: 14px;
+  top: 28px;
+  max-width: 220px;
+  padding: 4px 9px;
+  border-radius: 4px 12px 12px 12px;
+  color: var(--accent-contrast);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.28);
+}
+
+.peer-reaction {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.peer-reaction__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -100%) scale(calc(1 / max(var(--rf-zoom, 1), 0.1)));
+  transform-origin: 50% 100%;
+  animation: peer-reaction-float 2.4s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+.peer-reaction__emoji {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.peer-reaction__name {
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--accent-contrast);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@keyframes peer-reaction-float {
+  0% {
+    opacity: 0;
+    margin-top: 8px;
+  }
+  12% {
+    opacity: 1;
+    margin-top: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    margin-top: -54px;
+  }
+}
+
+.comment-pin__trigger {
+  transform: translate(-50%, -100%) scale(calc(1 / max(var(--rf-zoom, 1), 0.1)));
+  transform-origin: 50% 100%;
+}
 
 .collab-radar-ping {
   position: absolute;
@@ -14,7 +92,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(calc(1 / max(var(--rf-zoom, 1), 0.1)));
   animation: radar-dot-pulse 1.8s ease-in-out infinite;
 }
 
@@ -57,10 +135,10 @@
 @keyframes radar-dot-pulse {
   0%,
   100% {
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate(-50%, -50%) scale(calc(1 / max(var(--rf-zoom, 1), 0.1)));
   }
   50% {
-    transform: translate(-50%, -50%) scale(1.35);
+    transform: translate(-50%, -50%) scale(calc(1.35 / max(var(--rf-zoom, 1), 0.1)));
   }
 }
 
@@ -68,7 +146,8 @@
   position: absolute;
   left: 0;
   top: 14px;
-  transform: translateX(-50%);
+  transform: translateX(-50%) scale(calc(1 / max(var(--rf-zoom, 1), 0.1)));
+  transform-origin: 50% 0;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -81,37 +160,26 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  animation: radar-tag-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  animation: radar-tag-pop 0.2s cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 
 @keyframes radar-tag-pop {
   from {
     opacity: 0;
-    transform: translate(-50%, -6px) scale(0.9);
+    transform: translate(-50%, -6px) scale(calc(0.9 / max(var(--rf-zoom, 1), 0.1)));
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .radar-ping-dot,
-  .radar-ping-ring,
-  .radar-ping-tag {
-    animation: none;
+    transform: translate(-50%, 0) scale(calc(1 / max(var(--rf-zoom, 1), 0.1)));
   }
 }
 
 /* Active Follow HUD Banner */
 .active-follow-banner {
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    0 12px 32px rgba(0, 0, 0, 0.35),
+    0 0 0 1px color-mix(in srgb, var(--edge) 60%, transparent);
 }
 
 /* A teammate's in-progress wire (peer colour via currentColor). */
@@ -120,6 +188,7 @@
   left: 0;
   top: 0;
   overflow: visible;
+  pointer-events: none;
 }
 .peer-wire__path {
   fill: none;
@@ -147,17 +216,24 @@
 .peer-wire__tag {
   border-radius: 4px;
   padding: 1px 6px;
-  color: white;
+  color: var(--accent-contrast);
   font-weight: 500;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  transform: scale(calc(1 / max(var(--rf-zoom, 1), 0.1)));
+  transform-origin: 0 0;
 }
 @keyframes peer-wire-flow {
   to {
     stroke-dashoffset: -12;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .peer-wire__path {
+  .radar-ping-dot,
+  .radar-ping-ring,
+  .radar-ping-tag,
+  .peer-wire__path,
+  .peer-reaction__inner {
     animation: none;
   }
 }

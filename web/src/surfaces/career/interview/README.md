@@ -169,11 +169,17 @@ own board. The host publishes the session envelope (timer, lock, follow, setting
 
 ## The tool rail
 
-Session Toolkit tools are never board cards: they pin as buttons to the board's tool rail on its
-right edge, and a button opens its tool in a resizable side panel (`boardToolRail.ts`,
-`IdeaBoardToolRail.tsx`) on the same toolkit store the Tools view and pinned HUD use, mounted around
-the whole stage. The palette's "Session tools", "Pin to rail" in the Tools view and "open the timer"
-requests (`requestToolPanel`) all land there; the panel's "Open full size" goes to the Tools view.
+Session Toolkit tools are never board cards: they integrate natively into the board's flush
+right-edge dock (`boardToolRail.ts`, `IdeaBoardToolRail.tsx`, `IdeaBoardDockTabs.tsx`) built on the
+shared `CanvasEdgeDock` primitive (`components/shared/canvasEdgeDock/`). When idle, the dock collapses
+to a single vertically-centered edge pill button (showing live dot, running timer clock, or unread
+badge) that peeks open on mouse hover and pins docked on click, publishing `--idea-right-inset` so
+the minimap and collaboration bar stay clear. Inside the dock, `Tools` pairs the horizontal pinned
+tool strip with the active tool panel on the same toolkit store the Tools view and pinned HUD use;
+`View`, `Layers`, `Live`, and `Info` bring zoom/fit/appearance, searchable cards/sections, live
+people/cursor-chat/ping controls, and stats/shortcuts directly into the canvas shell. The palette's
+"Session tools", "Pin to rail" in the Tools view and "open the timer" requests (`requestToolPanel`)
+all land there; the panel's "Open full size" goes to the Tools view.
 Going live, joining and leaving go through one hook (`toolkit/useToolkitSession.ts`) for the Tools
 view, the rail and the auto-live bridge, with one room start per tab; drafts a tool keeps in this
 browser (the scorecard, question-bank stars) are one shared store, so the Tools view and the rail

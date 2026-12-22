@@ -40,8 +40,8 @@ export function CanvasStageChrome({
       {canvasHeader ? (
         <ProblemCanvasHeader lock={lock} onToggleLock={onToggleLock} onTidy={onTidy} />
       ) : null}
-      <div className="flex min-h-0 min-w-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="relative flex min-h-0 min-w-0 flex-1">
             {children}
             {canvasHeader ? null : (
@@ -51,8 +51,12 @@ export function CanvasStageChrome({
             )}
           </div>
         </div>
-        {showRightSidebar && !canvasHeader && <MemoUnifiedRightSidebar />}
-        {canvasHeader && <MemoUnifiedRightSidebar part="panel" />}
+        {showRightSidebar && !canvasHeader && (
+          <MemoUnifiedRightSidebar locked={lock} onToggleLock={onToggleLock} />
+        )}
+        {canvasHeader && (
+          <MemoUnifiedRightSidebar part="panel" locked={lock} onToggleLock={onToggleLock} />
+        )}
       </div>
     </div>
   );

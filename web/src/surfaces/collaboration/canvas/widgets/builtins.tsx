@@ -40,7 +40,7 @@ function ReplayBody() {
 }
 
 /** Resolves false when there is no canvas to capture or the capture failed. */
-async function exportCanvasPng(filename: string): Promise<boolean> {
+export async function exportCanvasPng(filename: string): Promise<boolean> {
   const el = document.querySelector('.react-flow') as HTMLElement | null;
   if (!el) return false;
   const bgColor =

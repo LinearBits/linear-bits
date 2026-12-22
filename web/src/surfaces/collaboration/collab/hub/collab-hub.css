@@ -166,9 +166,8 @@
   gap: 4px;
   padding: 4px 6px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--edge) 90%, transparent);
-  background: color-mix(in srgb, var(--panel) 92%, transparent);
-  backdrop-filter: blur(12px);
+  border: 1px solid var(--edge);
+  background: var(--panel);
   box-shadow: var(--shadow-floating);
   color: var(--ink);
   font-size: 12px;

@@ -418,10 +418,12 @@ export function useCanvasStageAssets({
     let pending = consumePendingCanvasAddition();
     if (!pending && typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search);
-      const urlItem = sp.get('item') || sp.get('addProblem');
+      // On a problem page `item` is the page's own address, not a card to add: the
+      // problem board replaced that card, and the focus zoom flew to empty canvas.
+      const urlItem = (standalone && sp.get('item')) || sp.get('addProblem');
       if (urlItem) {
         pending = { kind: 'problem', id: urlItem };
-        sp.delete('item');
+        if (standalone) sp.delete('item');
         sp.delete('addProblem');
         const nextQuery = sp.toString();
         replaceAppUrl(
@@ -441,7 +443,15 @@ export function useCanvasStageAssets({
     } else if (pending.kind === 'bundle') {
       addUnifiedTopicBundle(pending.id, pending.position ?? undefined);
     }
-  }, [canModifyCanvas, addProblem, addScene, addAnimation, addArticle, addUnifiedTopicBundle]);
+  }, [
+    standalone,
+    canModifyCanvas,
+    addProblem,
+    addScene,
+    addAnimation,
+    addArticle,
+    addUnifiedTopicBundle,
+  ]);
 
   return {
     addAssetModalOpen,

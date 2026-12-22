@@ -1,49 +1,35 @@
-import { subscribeViewportRaf } from '@/lib/performance/animationFrameScheduler';
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-} from 'react';
-import { createPortal } from 'react-dom';
+import { memo, useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
+import { useStoreApi } from '@xyflow/react';
 import {
   BoardViewportPortal,
   useBoardStore,
   type BoardStoreState,
 } from '@/surfaces/collaboration/board';
-import { Check, MessageSquare, Radio, Send, Trash2, X } from 'lucide-react';
-import { Tooltip } from '@linearbits/design/components';
+import { Radio, X } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
-import { RADIUS_CTRL } from '@/components/shared/nodeui';
 import { useCanvasCollab, useCanvasPresence, type PeerPresence } from './CanvasCollabProvider';
 import { usePeerSelectionsOptional } from './canvasCollabContext';
-import type { CanvasComment } from './protocol/collabProtocol';
 import { edgeIdFromSelection } from './protocol/canvasDoc';
 import type { CanvasPing, PeerSelection } from './state/collabTypes';
-import type { Peer } from '@/surfaces/collaboration/realtime';
-import {
-  canWriteComments,
-  commentAuthorName,
-  commentsLockedIn,
-  isCommentAuthor,
-  MAX_COMMENT_CHARS,
-} from './state/useCommentState';
-import { isEditableTarget, isImeComposing } from '@/lib/utils/keyboard';
+import { isEditableTarget } from '@/lib/utils/keyboard';
+import { CollabCommentsLayer, REVEAL_CANVAS_COMMENT_EVENT } from './CollabCommentPins';
 import './collab-overlays.css';
+
+export { REVEAL_CANVAS_COMMENT_EVENT };
 
 /**
  * Smoothly follow a throttled remote point. Presence samples arrive ~22fps; a
  * per-frame lerp toward the latest sample makes cursors/ghosts glide instead of
  * teleport, so real-time feels faster than the wire rate. Writes the DOM
  * transform directly (no per-frame React re-render).
+ *
+ * Accepts primitive coordinates so callers never allocate a fresh object
+ * literal per render and accidentally restart the easing loop.
  */
 function useLerpFollow(
-  target: { x: number; y: number } | undefined,
+  tx: number | undefined,
+  ty: number | undefined,
   ref: React.RefObject<HTMLElement | null>,
   {
     offsetX = 0,
@@ -51,9 +37,13 @@ function useLerpFollow(
     ease = 0.28,
   }: { offsetX?: number; offsetY?: number; ease?: number } = {},
 ) {
-  const targetRef = useRef(target);
-  targetRef.current = target;
-  const renderRef = useRef(target);
+  const hasTarget =
+    tx !== undefined && ty !== undefined && Number.isFinite(tx) && Number.isFinite(ty);
+  const targetRef = useRef<{ x: number; y: number } | undefined>(
+    hasTarget ? { x: tx, y: ty } : undefined,
+  );
+  targetRef.current = hasTarget ? { x: tx, y: ty } : undefined;
+  const renderRef = useRef<{ x: number; y: number } | undefined>(targetRef.current);
   const rafRef = useRef(0);
   const kickRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -87,20 +77,20 @@ function useLerpFollow(
     };
   }, [ref, offsetX, offsetY, ease]);
   useEffect(() => {
-    if (target) kickRef.current();
+    if (hasTarget) kickRef.current();
     // A point that went away (cursor left the board) restarts from its next sample.
     else renderRef.current = undefined;
-  }, [target]);
+  }, [hasTarget, tx, ty]);
   // Where the element is drawn right now. A render that wrote the raw target
   // into `style.transform` jumped the element ahead of the eased position and
   // the next frame pulled it back: every sample flickered.
-  return renderRef.current ?? target;
+  return renderRef.current ?? targetRef.current;
 }
 
-/** SVG cursor glyph + name tag for one peer, eased toward its latest position. */
+/** SVG cursor glyph + name tag + live cursor chat for one peer, eased toward its latest position. */
 const PeerCursor = memo(function PeerCursor({ peer }: { peer: PeerPresence }) {
   const ref = useRef<HTMLDivElement>(null);
-  const drawn = useLerpFollow(peer.cursor, ref, { offsetX: -2, offsetY: -2 });
+  const drawn = useLerpFollow(peer.cursor?.x, peer.cursor?.y, ref, { offsetX: -2, offsetY: -2 });
   if (!peer.cursor || !drawn) return null;
   return (
     <div
@@ -112,27 +102,34 @@ const PeerCursor = memo(function PeerCursor({ peer }: { peer: PeerPresence }) {
         transform: `translate(${drawn.x - 2}px, ${drawn.y - 2}px)`,
       }}
     >
-      <svg width={18} height={18} viewBox="0 0 18 18" fill="none" style={{ display: 'block' }}>
-        <path
-          d="M2 2 L2 15 L6 11 L9 16 L11 15 L8 10 L14 10 Z"
-          fill={peer.color}
-          stroke="var(--bg)"
-          strokeWidth={1}
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span
-        className={cn(
-          'peer-cursor__label absolute left-3 top-3 whitespace-nowrap rounded px-1.5 py-0.5 font-medium text-white shadow-sm',
-          chromeText.tight,
-        )}
-        style={{
-          background: peer.color,
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
-        }}
-      >
-        {peer.name}
-      </span>
+      <div className="peer-cursor__inner">
+        <svg width={18} height={18} viewBox="0 0 18 18" fill="none" style={{ display: 'block' }}>
+          <path
+            d="M2 2 L2 15 L6 11 L9 16 L11 15 L8 10 L14 10 Z"
+            fill={peer.color}
+            stroke="var(--bg)"
+            strokeWidth={1}
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span
+          className={cn(
+            'peer-cursor__label absolute left-3 top-3 whitespace-nowrap rounded px-1.5 py-0.5 font-medium text-white shadow-sm',
+            chromeText.tight,
+          )}
+          style={{
+            background: peer.color,
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
+          }}
+        >
+          {peer.name}
+        </span>
+        {peer.chat?.text ? (
+          <div className="peer-cursor__chat" style={{ background: peer.color }}>
+            {peer.chat.text}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 });
@@ -179,9 +176,12 @@ function useNodeBox(nodeId: string): NodeBox | null {
     (s: BoardStoreState): NodeBox | null => {
       const node = s.nodeLookup.get(nodeId);
       if (!node) return null;
+      const abs = node.internals?.positionAbsolute;
+      const pos = abs ?? (node as { position?: { x: number; y: number } }).position;
+      if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return null;
       return {
-        x: node.internals?.positionAbsolute?.x ?? 0,
-        y: node.internals?.positionAbsolute?.y ?? 0,
+        x: pos.x,
+        y: pos.y,
         width: node.measured?.width ?? node.width,
         height: node.measured?.height ?? node.height,
       };
@@ -237,7 +237,7 @@ const DragGhost = memo(function DragGhost({
   color: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  useLerpFollow({ x, y }, ref, { ease: 0.32 });
+  useLerpFollow(x, y, ref, { ease: 0.32 });
   const size = useNodeSize(nodeId);
   const w = size?.width ?? 160;
   const h = size?.height ?? 100;
@@ -248,6 +248,7 @@ const DragGhost = memo(function DragGhost({
       style={{
         width: w,
         height: h,
+        transform: `translate(${x}px, ${y}px)`,
         border: `2px dashed ${color}`,
         background: `color-mix(in srgb, ${color} 10%, transparent)`,
         zIndex: 25,
@@ -323,210 +324,6 @@ const PeerWiresLayer = memo(function PeerWiresLayer({ peers }: { peers: readonly
   );
 });
 
-/** What every pin shares, read once by {@link CollabCommentsLayer}. */
-interface CommentPinShared {
-  self: Peer | null;
-  roster: readonly Peer[];
-  /**
-   * A watch-only spectator, or a guest on a locked board, reads the thread;
-   * reply, resolve and delete are refused in useCommentState too, so the
-   * controls are not shown at all.
-   */
-  canWrite: boolean;
-  replyComment: (id: string, text: string) => void;
-  resolveComment: (id: string, resolved: boolean) => void;
-  removeComment: (id: string) => void;
-}
-
-/**
- * A comment pin + click-to-open popover. Interactive within a non-interactive
- * layer. Takes what it shares with the other pins as props: each pin reading
- * the collab context re-rendered every pin on the board for any comment,
- * roster or session change.
- */
-const CommentPin = memo(function CommentPin({
-  comment,
-  shared,
-}: {
-  comment: CanvasComment;
-  shared: CommentPinShared;
-}) {
-  const { self, roster, canWrite, replyComment, resolveComment, removeComment } = shared;
-  const [open, setOpen] = useState(false);
-  const [reply, setReply] = useState('');
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const [box, setBox] = useState<{ top: number; left: number } | null>(null);
-  const isAuthor = isCommentAuthor(self, comment.authorId);
-
-  const submitReply = () => {
-    const text = reply.trim();
-    if (!text) return;
-    replyComment(comment.id, text);
-    setReply('');
-  };
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const place = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const width = 256;
-      const height = 240;
-      const pad = 8;
-      let left = rect.right + 8;
-      let top = rect.top;
-      if (left + width > window.innerWidth - pad) left = rect.left - width - 8;
-      if (left < pad) left = pad;
-      if (top + height > window.innerHeight - pad) {
-        top = Math.max(pad, window.innerHeight - pad - height);
-      }
-      if (top < pad) top = pad;
-      setBox((current) =>
-        current && current.top === top && current.left === left ? current : { top, left },
-      );
-    };
-    place();
-    return subscribeViewportRaf(place, true);
-  }, [open, comment.x, comment.y]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
-  return (
-    <div className="comment-pin absolute" style={{ left: comment.x, top: comment.y, zIndex: 50 }}>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className={cn(
-          'pointer-events-auto grid h-6 w-6 -translate-x-1/2 -translate-y-full place-items-center rounded-full rounded-bl-none border border-edge text-white shadow-[var(--shadow-md)] transition-transform hover:scale-110',
-          'comment-pin__trigger',
-          comment.resolved && 'opacity-50',
-        )}
-        style={{ background: comment.resolved ? 'var(--ink3)' : 'var(--accent)' }}
-        aria-label={comment.resolved ? 'Resolved comment' : 'Comment'}
-        aria-expanded={open}
-      >
-        <MessageSquare className="h-3 w-3" />
-      </button>
-
-      {open && box
-        ? createPortal(
-            <div
-              className={cn(
-                'nowheel nodrag pointer-events-auto w-64 overflow-hidden rounded-[var(--radius)] border border-edge bg-panel shadow-[var(--shadow-xl)]',
-                'comment-pin__popover',
-                comment.resolved && 'opacity-80',
-              )}
-              style={{ position: 'fixed', top: box.top, left: box.left, zIndex: 80 }}
-            >
-              <div className="comment-pin__body flex flex-col gap-1.5 p-2.5">
-                <div className="comment-pin__head flex items-baseline justify-between gap-2">
-                  <span className={cn(chromeText.sm, 'font-semibold text-ink')}>
-                    {commentAuthorName(comment.authorId, comment.authorName, roster)}
-                  </span>
-                  {comment.resolved && (
-                    <span className={cn(chromeText.tight, 'text-good')}>Resolved</span>
-                  )}
-                </div>
-                <p className={cn(chromeText.sm, 'break-words text-ink2')}>{comment.text}</p>
-
-                {comment.replies.length > 0 && (
-                  <div className="comment-pin__replies mt-1 flex flex-col gap-1.5 border-t border-edge pt-1.5">
-                    {comment.replies.map((r) => (
-                      <div key={r.id} className="flex flex-col gap-0.5">
-                        <span className={cn(chromeText.tight, 'font-medium text-ink3')}>
-                          {commentAuthorName(r.authorId, r.authorName, roster)}
-                        </span>
-                        <p className={cn(chromeText.sm, 'break-words text-ink2')}>{r.text}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {canWrite ? (
-                <div className="comment-pin__reply flex items-center gap-1 border-t border-edge bg-panel2 p-1.5">
-                  <input
-                    aria-label="Reply"
-                    maxLength={MAX_COMMENT_CHARS}
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !isImeComposing(e)) {
-                        e.preventDefault();
-                        submitReply();
-                      }
-                    }}
-                    placeholder="Reply…"
-                    className={cn(
-                      'min-w-0 flex-1 border border-edge bg-panel px-1.5 py-1 text-ink outline-none placeholder:text-ink3 focus:border-accent',
-                      'comment-pin__input',
-                      chromeText.sm,
-                      RADIUS_CTRL,
-                    )}
-                  />
-                  <Tooltip label="Send reply">
-                    <button
-                      type="button"
-                      onClick={submitReply}
-                      aria-label="Send reply"
-                      className={cn(
-                        'grid h-6 w-6 shrink-0 place-items-center text-ink3 transition-colors hover:text-accent',
-                        'comment-pin__send',
-                        RADIUS_CTRL,
-                      )}
-                    >
-                      <Send className="h-3 w-3" />
-                    </button>
-                  </Tooltip>
-                </div>
-              ) : null}
-
-              {canWrite ? (
-                <div className="comment-pin__footer flex items-center justify-end gap-1 border-t border-edge px-1.5 py-1">
-                  <button
-                    type="button"
-                    onClick={() => resolveComment(comment.id, !comment.resolved)}
-                    className={cn(
-                      'inline-flex items-center gap-1 px-1.5 py-0.5 text-ink3 transition-colors hover:text-good',
-                      chromeText.tight,
-                      RADIUS_CTRL,
-                    )}
-                  >
-                    <Check className="h-3 w-3" />
-                    {comment.resolved ? 'Reopen' : 'Resolve'}
-                  </button>
-                  {isAuthor && (
-                    <button
-                      type="button"
-                      onClick={() => removeComment(comment.id)}
-                      className={cn(
-                        'inline-flex items-center gap-1 px-1.5 py-0.5 text-ink3 transition-colors hover:text-bad',
-                        chromeText.tight,
-                        RADIUS_CTRL,
-                      )}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      Delete
-                    </button>
-                  )}
-                </div>
-              ) : null}
-            </div>,
-            document.body,
-          )
-        : null}
-    </div>
-  );
-});
-
 const PeerCursorsLayer = memo(function PeerCursorsLayer({
   peers,
 }: {
@@ -574,43 +371,6 @@ const PeerDragsLayer = memo(function PeerDragsLayer({ peers }: { peers: readonly
           />
         )),
       )}
-    </>
-  );
-});
-
-const CollabCommentsLayer = memo(function CollabCommentsLayer() {
-  const {
-    comments,
-    self,
-    role,
-    session,
-    players,
-    spectators,
-    replyComment,
-    resolveComment,
-    removeComment,
-  } = useCanvasCollab();
-  // The write callbacks change identity with the comment list (removeComment
-  // reads it); held in a ref so a change to one thread re-renders only its pin.
-  const actionsRef = useRef({ replyComment, resolveComment, removeComment });
-  actionsRef.current = { replyComment, resolveComment, removeComment };
-  const canWrite = canWriteComments(role ?? self?.role, commentsLockedIn(session));
-  const shared = useMemo<CommentPinShared>(
-    () => ({
-      self,
-      roster: [...players, ...spectators],
-      canWrite,
-      replyComment: (id, text) => actionsRef.current.replyComment(id, text),
-      resolveComment: (id, resolved) => actionsRef.current.resolveComment(id, resolved),
-      removeComment: (id) => actionsRef.current.removeComment(id),
-    }),
-    [self, players, spectators, canWrite],
-  );
-  return (
-    <>
-      {comments.map((comment) => (
-        <CommentPin key={`comment-${comment.id}`} comment={comment} shared={shared} />
-      ))}
     </>
   );
 });
@@ -727,30 +487,98 @@ const ActiveFollowBanner = memo(function ActiveFollowBanner({
 });
 
 /**
+ * Syncs the live React Flow zoom scale to `--rf-zoom` directly on the overlay
+ * host DOM node via store subscription — zero React re-renders during pan/zoom.
+ */
+function CanvasZoomVarHost({ children }: { children: React.ReactNode }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const storeApi = useStoreApi();
+  useLayoutEffect(() => {
+    let lastZoom = -1;
+    const sync = () => {
+      const t = storeApi.getState().transform;
+      const z = t && Number.isFinite(t[2]) && t[2] > 0 ? t[2] : 1;
+      if (z === lastZoom) return;
+      lastZoom = z;
+      hostRef.current?.style.setProperty('--rf-zoom', String(z));
+    };
+    sync();
+    return storeApi.subscribe(sync);
+  }, [storeApi]);
+  return (
+    <div ref={hostRef} className="canvas-collab-overlays-host pointer-events-none absolute inset-0">
+      {children}
+    </div>
+  );
+}
+
+const PeerReactionsLayer = memo(function PeerReactionsLayer({
+  reactions,
+}: {
+  reactions: readonly {
+    id: string;
+    emoji: string;
+    name: string;
+    color: string;
+    x: number;
+    y: number;
+  }[];
+}) {
+  return (
+    <>
+      {reactions.map((r) => (
+        <div
+          key={`react-${r.id}`}
+          className="peer-reaction"
+          style={{ left: r.x, top: r.y, zIndex: 60 }}
+          aria-hidden
+        >
+          <div className="peer-reaction__inner">
+            <span className="peer-reaction__emoji">{r.emoji}</span>
+            <span className="peer-reaction__name" style={{ background: r.color }}>
+              {r.name}
+            </span>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+});
+
+/**
  * Real-time presence + comment overlays rendered inside <ReactFlow> via
  * <BoardViewportPortal> so they live in flow-space and track pan/zoom. Renders
  * nothing outside an active collab session.
  */
-export function CanvasCollabOverlays() {
-  const { isCollaborating } = useCanvasCollab();
-  const { peers, pings = [], followId, setFollowId } = useCanvasPresence();
+export function CanvasCollabOverlays({
+  showFollowBanner = true,
+}: {
+  /** Set false when another stage control owns the active-follow status pill. */
+  showFollowBanner?: boolean;
+} = {}) {
+  const { isCollaborating, session } = useCanvasCollab();
+  const { peers, pings = [], reactions = [], followId, setFollowId } = useCanvasPresence();
   // Selections only change on a selection, name or color change; `peers` changes
   // on every cursor flush and re-rendered the whole halo layer with it.
   const peerSelections = usePeerSelectionsOptional() ?? peers;
+  const showCursors = session?.interviewRuntime?.boardShare?.presence !== false;
   const stopFollowing = useCallback(() => setFollowId(null), [setFollowId]);
   if (!isCollaborating) return null;
 
   return (
     <>
       <BoardViewportPortal>
-        <PeerCursorsLayer peers={peers} />
-        <PeerSelectionsLayer peers={peerSelections} />
-        <PeerDragsLayer peers={peers} />
-        <PeerWiresLayer peers={peers} />
-        <CollabPingsLayer pings={pings} />
-        <CollabCommentsLayer />
+        <CanvasZoomVarHost>
+          {showCursors ? <PeerCursorsLayer peers={peers} /> : null}
+          <PeerSelectionsLayer peers={peerSelections} />
+          <PeerDragsLayer peers={peers} />
+          <PeerWiresLayer peers={peers} />
+          <PeerReactionsLayer reactions={reactions} />
+          <CollabPingsLayer pings={pings} />
+          <CollabCommentsLayer />
+        </CanvasZoomVarHost>
       </BoardViewportPortal>
-      {followId && (
+      {showFollowBanner && followId && (
         <ActiveFollowBanner peer={peers.find((p) => p.id === followId)} onStop={stopFollowing} />
       )}
     </>

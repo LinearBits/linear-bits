@@ -207,11 +207,12 @@ export function CanvasPropsBody({ hud, compact }: { hud: CanvasHudProps; compact
           ]}
         />
       </Field>
-      <Field label="Thickness" dense>
+      <Field label="Thickness" dense className={span2}>
         <Segmented<string>
           label="Thickness"
           value={String(edgeOpts.strokeWidth)}
           onChange={(v) => setEdgeOpts((o) => ({ ...o, strokeWidth: Number(v) }))}
+          cols={compact ? 4 : 2}
           options={[
             { v: '1', label: 'Thin' },
             { v: '1.5', label: 'Med' },
@@ -241,7 +242,7 @@ export function CanvasPropsBody({ hud, compact }: { hud: CanvasHudProps; compact
         />
         <Toggle label="Snap to grid" dense checked={snap} onChange={setSnap} />
       </div>
-      <Field label="Background" dense>
+      <Field label="Background" dense className={span2}>
         <Segmented<BgVariant>
           label="Background"
           value={bg}
@@ -255,7 +256,7 @@ export function CanvasPropsBody({ hud, compact }: { hud: CanvasHudProps; compact
           ]}
         />
       </Field>
-      <Field label="Layout" dense>
+      <Field label="Layout" dense className={span2}>
         <Segmented<'TB' | 'LR'>
           label="Layout"
           value={dir}

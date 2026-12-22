@@ -14,7 +14,8 @@ import { BoardShareStatus } from './BoardShareStatus';
 import { IdeaAppEntityPeekHost } from './IdeaAppEntityPeek';
 import { IdeaBoardAudience } from './IdeaBoardAudience';
 import { IdeaBoardCollabOverlay } from './IdeaBoardCollab';
-import { IdeaBoardContextMenu, type IdeaMenuTarget } from './IdeaBoardContextMenu';
+import { type IdeaMenuTarget } from './IdeaBoardContextMenu';
+import { IdeaBoardOverlayContextMenu } from './IdeaBoardOverlayContextMenu';
 import { IdeaBoardLibrary, type IdeaLibraryTab } from './IdeaBoardLibrary';
 import { IdeaBoardNavControls } from './IdeaBoardNavControls';
 import { IdeaBoardOutlinePanel } from './IdeaBoardOutlinePanel';
@@ -27,6 +28,7 @@ import { IdeaBoardRunBar } from './IdeaBoardRunBar';
 import { IdeaBoardSettingsDialog, type BoardSettingsTab } from './IdeaBoardSettingsDialog';
 import { IdeaBoardSlideSorter } from './IdeaBoardSlideSorter';
 import { IdeaBoardTemplateGallery } from './IdeaBoardTemplateGallery';
+import { buildIdeaBoardDockExtras } from './IdeaBoardDockTabs';
 import { IdeaBoardToolRail } from './IdeaBoardToolRail';
 import { IdeaRadialMenu, type IdeaRadialCategory } from './IdeaRadialMenu';
 import { RichNoteDialog } from './RichNoteDialog';
@@ -46,15 +48,12 @@ import {
 import {
   MAX_ZOOM,
   MIN_ZOOM,
-  defaultNoteSize,
   kindLabel,
   noteSize,
   type Selection,
   type Viewport,
 } from './ideaBoardSurfaceModel';
-import { layerActions } from './ideaLayerActions';
-import { recordCatalogUse, type IdeaCatalogItem } from './ideaNodeCatalog';
-import { allNodeActions } from './ideaNodeCommonActions';
+import { type IdeaCatalogItem } from './ideaNodeCatalog';
 import type { IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
 import type { BoardAudience } from './useBoardAudience';
 import type { BoardFullWindow } from './useBoardFullWindow';
@@ -303,6 +302,27 @@ export function IdeaBoardOverlays({
 }) {
   // The page tabs, collab overlay and tool rail stay put while the camera moves.
   const chrome = useStableCallbacks({
+    getDockExtras: () =>
+      buildIdeaBoardDockExtras({
+        board,
+        collab,
+        selectedNoteId: selectedId?.kind === 'note' ? selectedId.id : null,
+        zoom: viewport.zoom,
+        minZoom: MIN_ZOOM,
+        maxZoom: MAX_ZOOM,
+        onZoom: zoomTo,
+        camera,
+        appearance,
+        setAppearance,
+        onRevealCard: (id: string) => {
+          selectNote(id);
+          nodeEnv.reveal(id);
+        },
+        onOpenSettings: openSettings,
+        onFit: fit,
+        centerWorld,
+        onNotify: notify,
+      }),
     notify,
     addPage: () => {
       board.checkpoint();
@@ -485,6 +505,7 @@ export function IdeaBoardOverlays({
         notify={chrome.notify}
         onOpenFull={chrome.openFullTool}
         onDropResults={chrome.dropToolResults}
+        getDockExtras={chrome.getDockExtras}
       />
       <IdeaBoardSettingsDialog
         open={settingsTab !== null}
@@ -630,58 +651,33 @@ export function IdeaBoardOverlays({
         {notice}
       </div>
       {menu && (
-        <IdeaBoardContextMenu
-          x={menu.position.x}
-          y={menu.position.y}
-          target={menu.target}
+        <IdeaBoardOverlayContextMenu
+          menu={menu}
           board={board}
           pendingSource={pendingSource}
-          onClose={() => setMenu(null)}
-          onAddNote={(preset, point) => {
-            const size = defaultNoteSize(preset.kind);
-            addNote(undefined, preset, {
-              x: point.x - Math.min(size.width / 2, 40),
-              y: point.y - 24,
-            });
-          }}
-          onAddCatalog={(item, point) => {
-            recordCatalogUse(item.id);
-            addCatalogItem(item, point);
-          }}
-          onAddAnimation={(point) => addAnimationCard({ x: point.x - 40, y: point.y - 24 })}
-          onAddNoteToSection={(section) => addNote(section)}
-          onOpenLibrary={openLibrary}
-          onConnect={connect}
-          onReveal={revealTarget}
-          onEditLink={selectLink}
-          onOpenSettings={(section) => {
-            if (section) {
-              setSelectedId({ id: section.id, kind: 'section' });
-              openSettings('section');
-            } else openSettings('canvas');
-          }}
-          nodeActions={(note) =>
-            allNodeActions(nodeBodyProps(note), {
-              rename: () => {
-                selectNotes([note.id]);
-                setRenamingId(note.id);
-              },
-              duplicate: duplicateNote,
-            })
-          }
-          sectionActions={(section) =>
-            layerActions(board, { sections: [section.id] }, section.id, notify)
-          }
-          arrange={{
-            autoLayout: (direction) => void autoLayout(direction),
-            spread: spreadOverlaps,
-            selectAll,
-            paste: clipboardRef.current
-              ? (point) => pasteClip(clipboardRef.current!, point)
-              : undefined,
-            removeEmptySections,
-            clear: isProblemCanvas ? undefined : clearBoard,
-          }}
+          isProblemCanvas={isProblemCanvas}
+          clipboardRef={clipboardRef}
+          setMenu={setMenu}
+          setSelectedId={setSelectedId}
+          setRenamingId={setRenamingId}
+          selectNotes={selectNotes}
+          selectLink={selectLink}
+          openLibrary={openLibrary}
+          openSettings={openSettings}
+          connect={connect}
+          revealTarget={revealTarget}
+          addNote={addNote}
+          addCatalogItem={addCatalogItem}
+          addAnimationCard={addAnimationCard}
+          duplicateNote={duplicateNote}
+          pasteClip={pasteClip}
+          nodeBodyProps={nodeBodyProps}
+          autoLayout={autoLayout}
+          spreadOverlaps={spreadOverlaps}
+          selectAll={selectAll}
+          removeEmptySections={removeEmptySections}
+          clearBoard={clearBoard}
+          notify={notify}
         />
       )}
     </>
