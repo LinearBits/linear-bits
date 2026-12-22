@@ -58,15 +58,10 @@ func (h *Handler) computeSlots(ctx context.Context, et *EventType, fromStr, toSt
 	// are still cut by the min-notice bound.
 	fromT = fromT.Add(-14 * time.Hour)
 	toT = toT.Add(12 * time.Hour)
-	rules, overrides, err := h.availabilityFor(ctx, et.OwnerProfileID)
+	slots, truncated, err = h.freeSlotsBetween(ctx, et, fromT, toT, now, excludeBooking)
 	if err != nil {
 		return nil, false, err
 	}
-	booked, err := h.busyBetween(ctx, et.OwnerProfileID, fromT.Add(-24*time.Hour-bufferPad(et)), toT.Add(24*time.Hour+bufferPad(et)), excludeBooking, false)
-	if err != nil {
-		return nil, false, err
-	}
-	slots, truncated = computeFreeSlots(*et, rules, overrides, booked, fromT, toT, now)
 	if excludeBooking != nil {
 		for i, slot := range slots {
 			if slot.StartUTC.Equal(excludeBooking.StartsAt) {
@@ -75,6 +70,21 @@ func (h *Handler) computeSlots(ctx context.Context, et *EventType, fromStr, toSt
 			}
 		}
 	}
+	return slots, truncated, nil
+}
+
+// freeSlotsBetween is the event type's bookable slots within [from, to), after
+// the owner's rules, overrides, bookings and connected Google calendars.
+func (h *Handler) freeSlotsBetween(ctx context.Context, et *EventType, from, to, now time.Time, excludeBooking *Booking) ([]Slot, bool, error) {
+	rules, overrides, err := h.availabilityFor(ctx, et.OwnerProfileID)
+	if err != nil {
+		return nil, false, err
+	}
+	booked, err := h.busyBetween(ctx, et.OwnerProfileID, from.Add(-24*time.Hour-bufferPad(et)), to.Add(24*time.Hour+bufferPad(et)), excludeBooking, false)
+	if err != nil {
+		return nil, false, err
+	}
+	slots, truncated := computeFreeSlots(*et, rules, overrides, booked, from, to, now)
 	return slots, truncated, nil
 }
 

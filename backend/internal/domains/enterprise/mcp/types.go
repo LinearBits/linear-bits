@@ -49,7 +49,7 @@ func ScopeCatalog() []ScopeInfo {
 		{
 			Scope:    ScopeWorkspaceRead,
 			Label:    "Read Workspace",
-			Detail:   "Search and inspect study canvases, rooms, interviews, bookings, and support tickets.",
+			Detail:   "Search and inspect study canvases, rooms, interviews, bookings, open booking times, and support tickets.",
 			Category: "Workspace",
 		},
 		{

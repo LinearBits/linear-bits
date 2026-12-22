@@ -323,6 +323,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		prep:          prep.NewRepository(db),
 		canvas:        canvas.NewRepository(db),
 		calendly:      calendly.NewRepository(db),
+		openTimes:     careerBundle.calendlyHandler,
 		feedback:      feedback.NewRepository(db),
 		credentials:   credential.NewRepository(db),
 		erp:           erpHandler,
