@@ -460,8 +460,9 @@ function WorkspaceRuntimeStage({
   useNarration(narrate, frame?.move.caption);
   useSoundCues(sound, frame);
 
+  // The canvas places its own switcher in its header.
   const variantSwitcher =
-    problemFocused && item?.pluginId && (mode === 'play' || mode === 'visualize') ? (
+    problemFocused && item?.pluginId && mode === 'play' ? (
       <Suspense fallback={null}>
         <VariantSwitcher
           problemId={problemContentIdForItem(item) ?? item.pluginId}
@@ -486,9 +487,9 @@ function WorkspaceRuntimeStage({
   return (
     <AnimationVariantContext.Provider value={animationVariantValue}>
       <div className="shell-workspace__stage relative min-h-0 flex-1 overflow-clip">
-        {problemFocused && item?.pluginId && (mode === 'play' || mode === 'visualize') && (
+        {variantSwitcher ? (
           <div className="pointer-events-none absolute right-3 top-3 z-20">{variantSwitcher}</div>
-        )}
+        ) : null}
         {effectiveItem ? (
           <ModeRouter
             activeTrackId={activeTrackId}

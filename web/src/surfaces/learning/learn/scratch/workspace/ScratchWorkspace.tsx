@@ -465,7 +465,7 @@ export function ScratchWorkspace({
     : planUnresolved
       ? 'Bookmarks and tags sync to your account.'
       : savesToAccount
-        ? 'Bookmarks, tags, problem notes, and My Notes sync to your account; other pads stay on this browser.'
+        ? 'Your pads, notes, bookmarks, and tags sync to your account.'
         : needsSignIn
           ? 'Your notes and pads are saved in this browser. Sign in to sync bookmarks and tags.'
           : 'Bookmarks and tags sync to your account; notes and pads are saved in this browser.';

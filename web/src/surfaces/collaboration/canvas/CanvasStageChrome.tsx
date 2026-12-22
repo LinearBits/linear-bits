@@ -1,5 +1,7 @@
-import { memo, type ReactNode } from 'react';
+import { lazy, memo, Suspense, type ReactNode } from 'react';
 import { HeaderStepSlot, ProblemPagerSlot } from '@/components/shared/surfaceSlots';
+import { problemContentIdForItem } from '@/lib/content/itemAliases';
+import { useAnimationVariant } from '@/shell/animationVariantContext';
 import { useCanvasStatic } from './CanvasContext';
 import { CanvasToolbar, UnifiedRightSidebar } from './ui';
 
@@ -7,6 +9,10 @@ import { CanvasToolbar, UnifiedRightSidebar } from './ui';
 // per frame). The sidebar reads its own contexts/stores, so memo lets those
 // frames stop here instead of reconciling it.
 const MemoUnifiedRightSidebar = memo(UnifiedRightSidebar);
+
+const VariantSwitcher = lazy(() =>
+  import('@/shell/VariantSwitcher').then((m) => ({ default: m.VariantSwitcher })),
+);
 
 interface CanvasStageChromeProps {
   consoleMode: boolean;
@@ -36,7 +42,14 @@ export function CanvasStageChrome({
       ) : null}
       <div className="flex min-h-0 min-w-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="flex min-h-0 min-w-0 flex-1">{children}</div>
+          <div className="relative flex min-h-0 min-w-0 flex-1">
+            {children}
+            {canvasHeader ? null : (
+              <div className="pointer-events-none absolute right-3 top-3 z-20">
+                <CanvasVariantSwitcher surface="floating" />
+              </div>
+            )}
+          </div>
         </div>
         {showRightSidebar && !canvasHeader && <MemoUnifiedRightSidebar />}
         {canvasHeader && <MemoUnifiedRightSidebar part="panel" />}
@@ -68,10 +81,29 @@ function ProblemCanvasHeader({
         />
         <HeaderStepSlot />
       </div>
+      <CanvasVariantSwitcher surface="bar" />
       <div className="ms-auto flex min-w-0 items-center gap-1 max-sm:basis-full max-sm:justify-between">
         <CanvasToolbar lock={lock} onToggleLock={onToggleLock} onTidy={onTidy} placement="header" />
         <UnifiedRightSidebar part="rail" />
       </div>
     </header>
+  );
+}
+
+/** Iterative / Recursive and the like; part of the header, so it never sits over its tools. */
+function CanvasVariantSwitcher({ surface }: { surface: 'bar' | 'floating' }) {
+  const { item } = useCanvasStatic();
+  const variant = useAnimationVariant();
+  if (!variant || !item.pluginId) return null;
+  return (
+    <Suspense fallback={null}>
+      <VariantSwitcher
+        problemId={problemContentIdForItem(item) ?? item.pluginId}
+        itemId={item.id}
+        activeId={variant.activeAnimationId ?? item.pluginId}
+        onSelect={variant.onSelectAnimation}
+        surface={surface}
+      />
+    </Suspense>
   );
 }
