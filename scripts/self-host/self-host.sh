@@ -140,9 +140,19 @@ wait_until_up() {
   die "the app did not answer in time; its last messages are above"
 }
 
+# Docker replaces a file it cannot see with an empty folder. The database would
+# then be made without its accounts, and would never start properly after that.
+require_shared_folder() {
+  [ -f "$root/scripts/docker/postgres-init-roles.sh" ] \
+    || die "the shop folder is incomplete: scripts/docker/postgres-init-roles.sh is missing"
+  compose run --rm --no-deps -T --entrypoint test postgres -f /docker-entrypoint-initdb.d/01-init-roles.sh \
+    || die "Docker cannot read $root: move the shop folder into your home folder, or share it in Docker's file sharing settings"
+}
+
 cmd_up() {
   require_settings
   need curl
+  require_shared_folder
   if [ -n "$(setting LINEARBITS_IMAGE)" ]; then
     compose up -d --no-build
   else
