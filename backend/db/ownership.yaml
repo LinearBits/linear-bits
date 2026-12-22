@@ -290,8 +290,13 @@ owners:
     - public.schema_migrations
   # ERP tables that live in public
   repo:linear-erp:
+    - public.bank_rules
+    - public.bank_sign_offs
+    - public.bank_statement_matches
     - public.batch_stock
+    - public.card_settlement_lines
     - public.credit_refund_allocations
+    - public.fund_transfers
     - public.pos_ephemeral_kv
     - public.revenue_schedule_lines
     - public.seed_metadata
