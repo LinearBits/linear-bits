@@ -13,7 +13,7 @@ vi.mock('@/components/shared/surfaceSlots', () => ({
 }));
 vi.mock('@/shell/VariantSwitcher', () => ({
   VariantSwitcher: ({ onSelect, surface }: { onSelect: (id: string) => void; surface: string }) => (
-    <button type="button" data-surface={surface} onClick={() => onSelect('recursive')}>
+    <button type="button" tabIndex={0} data-surface={surface} onClick={() => onSelect('recursive')}>
       Recursive
     </button>
   ),

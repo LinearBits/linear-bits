@@ -11,7 +11,9 @@ it('mounts the phone drawer on the body, clear of the workspace stacking context
   const onClose = vi.fn();
   const { container } = render(
     <MobileDrawer side="right" label="Analysis" onClose={onClose}>
-      <button type="button">Collapse sidebar</button>
+      <button type="button" tabIndex={0}>
+        Collapse sidebar
+      </button>
     </MobileDrawer>,
   );
   const drawer = screen.getByRole('dialog', { name: 'Analysis' });
