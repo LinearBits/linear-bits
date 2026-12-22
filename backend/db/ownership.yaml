@@ -290,6 +290,7 @@ owners:
     - public.schema_migrations
   # ERP tables that live in public
   repo:linear-erp:
+    - public.audit_logs_archive
     - public.credit_refund_allocations
     - public.http_idempotency_keys
     - public.job_runs

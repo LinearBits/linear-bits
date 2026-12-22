@@ -192,6 +192,9 @@ var unreferencedProfileColumns = map[tableColumn]string{
 		"copy the booker's contact details; only the appointment names the booker.",
 	{"kernel.audit_logs", "before_json"}: "Community moderation rows copy the " +
 		"comment, its author's profileId, address and name included, into the JSON.",
+	{"kernel.audit_logs_archive", "before_json"}: "The same rows once archived.",
+	{"kernel.audit_logs_archive", "actor_profile_id"}: "Has a foreign key, but its " +
+		"migration names no schema, so the sweep of the migrations cannot place it.",
 }
 
 func schemaProfileColumns(t *testing.T) (refs map[tableColumn]bool, ownerish map[tableColumn]bool) {
@@ -664,7 +667,7 @@ func TestEraseProfileDataClearsOperatorBylineAddressesOnTheirOwnRowsOnly(t *test
 	cleared := regexp.MustCompile(`\b([a-z]+(?:_by)?)_email = null\b`)
 	for _, stmt := range flat {
 		for _, match := range cleared.FindAllStringSubmatch(stmt, -1) {
-			if match[1] == "user" && strings.HasPrefix(stmt, "update kernel.audit_logs ") &&
+			if match[1] == "user" && (strings.HasPrefix(stmt, "update kernel.audit_logs ") || strings.HasPrefix(stmt, "update kernel.audit_logs_archive ")) &&
 				strings.Contains(stmt, " where actor_profile_id = $1") {
 				continue
 			}
@@ -691,7 +694,7 @@ func TestEraseProfileDataOverwritesCommentWordsAndTheirModerationCopies(t *testi
 		switch {
 		case strings.HasPrefix(flat, "update public.orbit_comments set profile_id = null"):
 			comment = flat
-		case strings.HasPrefix(flat, "update kernel.audit_logs") && strings.Contains(flat, "resource = 'orbit_comments'"):
+		case strings.HasPrefix(flat, "update kernel.audit_logs ") && strings.Contains(flat, "resource = 'orbit_comments'"):
 			moderation = flat
 		}
 	}
