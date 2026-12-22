@@ -199,6 +199,11 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	}
 	defer func() { _ = erpHandler.Close(context.Background()) }()
 	erpHandler.SetFeatureGate(everyFlag(true))
+	if operations := erpHandler.OperationsPort(); operations == nil {
+		t.Fatal("the mounted ERP does not report stopped work to the alert worker")
+	} else if ops := operations.Operations(ctx); len(ops.Unavailable) != 0 {
+		t.Fatalf("the ERP could not read %v", ops.Unavailable)
+	}
 
 	now := time.Now().UTC()
 	member := func(email, name string) *identitykit.Profile {

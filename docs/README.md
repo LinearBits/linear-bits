@@ -41,6 +41,7 @@ These documents cover a bounded subsystem and do not duplicate the canonical lif
 | [Code runner](code-run.md) | Configure the sandbox and understand how runs and submissions are judged |
 | [Content QA](RUNBOOK-CONTENT-QA.md) | Read the prerequisite and misconception panels |
 | [Database restore](RUNBOOK-DB-RESTORE.md) | Recover the production database and run the restore drill |
+| [ERP incidents](RUNBOOK-ERP-INCIDENTS.md) | Act on an ERP alert: failed events, journals, jobs and audit entries |
 | [Secrets encryption key rotation](SECRETS_ENCRYPTION_KEY_ROTATION.md) | Replace the key that protects stored credentials |
 | [Install the till in one shop](SHOP-INSTALL.md) | Set up the ERP till on one computer |
 | [PostHog operations](POSTHOG-OPERATIONS.md) | Configure analytics, experiments and saved views |

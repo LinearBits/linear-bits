@@ -341,22 +341,29 @@ names: `linear_learn_audit`, `linear_learn_audit_integration`, or
 `linear_learn_audit_test` (`make pad-api-check` uses the last).
 
 The embedded ERP's integration suite runs against a database the shared migration engine built
-(`backend/cmd/migrate` with `-tags erp_embedded` applies the whole `backend/db/migrations` tree and reconciles the suite layout).
+(the ERP's `cmd/migrate` applies the whole `backend/db/migrations` tree and arranges the suite layout).
 Cover both layouts, one after the other, never at once: they share Postgres connections and
-throwaway database names.
+throwaway database names. From `../linear-erp`:
 
 ```bash
-layout=        # empty or unset: every suite in its own schema; none: every ERP table in public
+export ERP_SUITE_SCHEMAS=    # empty: every suite in its own schema; none: every ERP table in public
 createdb erp_integration_test
-GOWORK=off ERP_SUITE_SCHEMAS=$layout DATABASE_URL='postgres://…/erp_integration_test' \
-  PLATFORM_ADMIN_EMAIL=owner@linearbits.com go -C backend run github.com/LinearBits/linear-erp/cmd/migrate
-ERP_SUITE_SCHEMAS=$layout INTEGRATION_DATABASE_URL='postgres://…/erp_integration_test' GOWORK=off \
-  go -C backend test -tags integration -p 1 -count=1 github.com/LinearBits/linear-erp/...
+createdb erp_openapi_integration_test
+export INTEGRATION_DATABASE_URL='postgres://…/erp_integration_test'
+export OPENAPI_CONTRACT_DATABASE_URL='postgres://…/erp_openapi_integration_test'
+make backend-database backend-test-database
 dropdb erp_integration_test
+dropdb erp_openapi_integration_test
 ```
 
-Run it with `layout=` and again with `layout=none`. The test run must use the same `ERP_SUITE_SCHEMAS`
-value as the migration. `make backend-test` compiles the ERP packages with the rest of the backend
+Run it with an empty value and again with `none`. The migration and the tests must use the same
+value, which is why it is exported. `integration-tests.mjs`, a linear-erp script, runs the suite and
+fails when a test skips because it found no database. CI runs both layouts on every linear-erp pull
+request (`check-database`), and here in the `erp-database` job when a pull request changes
+`backend/db/migrations` or the pinned ERP revision. The pinned revision must contain that script, so
+bump the pin in the pull request that needs it.
+
+`make backend-test` compiles the ERP packages with the rest of the backend
 module, so its hermetic skip registry lists each ERP test that waits for this database (or for
 `LOYALTY_`, `POS_`, `PURCHASING_` and `OPENAPI_CONTRACT_DATABASE_URL`, or a live
 `OPENAPI_LIVE_BASE_URL`), plus the few that read standalone ERP frontend and edge fixtures this

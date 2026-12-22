@@ -65,6 +65,11 @@ type Options struct {
 	PadSessionResolver PadSessionResolver
 	ExternalMailSender func(ctx context.Context, to, subject, htmlBody string) error
 	DomainEventHook    func(ctx context.Context, eventType, tenantID, companyID, entityID string)
+	// ReportError and ReportPanic send the runtime's internal errors and
+	// recovered panics to the host's error reporter. The text and tags they get
+	// are already redacted. Nil leaves them in the log only.
+	ReportError func(err error, tags map[string]string)
+	ReportPanic func(value any, tags map[string]string)
 	// AppURL is LinearBits' public app address (APP_URL). ERP is served under
 	// <AppURL>/erp on that one origin, and the links ERP mails out open there
 	// instead of on per-workspace subdomains the unified host does not serve.

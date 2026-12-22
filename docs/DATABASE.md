@@ -383,7 +383,11 @@ down and their words overwritten with `[erased]`; the rows stay so thread counts
 trail add up, and the console cannot restore them. Moderation audit rows (`kernel.audit_logs`,
 resource `orbit_comments`) copy the comment into `before_json` and `after_json.comment`; erasure
 removes the author's `authorEmail`, `authorName` and `body` there and keeps `profileId`, like
-`actor_profile_id`. Migration `20261215050921` applied both to accounts erased earlier. Notes a
+`actor_profile_id`. Migration `20261215050921` applied both to accounts erased earlier.
+`kernel.audit_logs` and its archive `kernel.audit_logs_archive` are append-only for the server's
+roles: the trigger `public.audit_logs_append_only` lets them clear those fields and the actor's
+address, name, IP address and browser, and refuses every other update and every delete. A new
+personal column there needs the erasure rule and the trigger changed together. Notes a
 coach wrote about a learner (`learning_coaching_notes`) are in that learner's export
 (`coaching_notes_about_me`, the coach named by profile id only).
 

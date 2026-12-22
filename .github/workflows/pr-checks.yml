@@ -17,6 +17,7 @@ jobs:
   docs-and-oss-proof:
     outputs:
       docs-only: ${{ steps.scope.outputs.docs-only }}
+      erp-database: ${{ steps.scope.outputs.erp-database }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,6 +33,10 @@ jobs:
           # Missing history, first pushes and merge queues keep the full suite.
           if [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] && git diff --quiet "$BASE" HEAD -- . ':!docs/' ':!README.md'; then
             echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          fi
+          # The ERP's database tests run here when its tables or its pinned revision change.
+          if ! [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] || ! git diff --quiet "$BASE" HEAD -- backend/db/migrations backend/shared/migrate .github/workspace-revisions.json .github/workflows/pr-checks.yml; then
+            echo "erp-database=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -495,3 +500,75 @@ jobs:
           node-version-file: linear-bits/.nvmrc
       - name: Run the backend integration lane
         run: make backend-integration-check
+
+  # The pinned ERP's own database tests against this tree's migrations, once for
+  # each table layout ERP_SUITE_SCHEMAS allows. linear-erp runs the same script
+  # on its pull requests.
+  erp-database:
+    name: erp-database (${{ matrix.layout }}, ${{ matrix.shard }}/3)
+    needs: docs-and-oss-proof
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.erp-database == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        layout: [suite-schemas, public]
+        shard: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+        env:
+          POSTGRES_USER: erp_test
+          POSTGRES_PASSWORD: erp_test
+          POSTGRES_DB: erp_integration_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U erp_test -d erp_integration_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      GOWORK: 'off'
+      ERP_SUITE_SCHEMAS: ${{ matrix.layout == 'public' && 'none' || '' }}
+      INTEGRATION_DATABASE_URL: postgres://erp_test:erp_test@127.0.0.1:5432/erp_integration_test?sslmode=disable
+      OPENAPI_CONTRACT_DATABASE_URL: postgres://erp_test:erp_test@127.0.0.1:5432/erp_openapi_integration_test?sslmode=disable
+    defaults:
+      run:
+        working-directory: linear-erp
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: linear-bits
+          persist-credentials: false
+      - name: Read pinned workspace revisions
+        id: workspace
+        working-directory: linear-bits
+        run:
+          echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-erp
+          ref: ${{ fromJSON(steps.workspace.outputs.revisions)['linear-erp'] }}
+          path: linear-erp
+          ssh-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: linear-erp/backend/go.mod
+          cache-dependency-path: linear-erp/backend/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+      - name: Migrate the test database
+        run: make backend-database
+      # The contract suite migrates its own database.
+      - name: Create the API contract database
+        env:
+          PGPASSWORD: erp_test
+        run: createdb -h 127.0.0.1 -U erp_test erp_openapi_integration_test
+      - name: Database tests (shard ${{ matrix.shard }}/3)
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/integration-tests.mjs --shard="$SHARD/3"

@@ -290,6 +290,7 @@ owners:
     - public.schema_migrations
   # ERP tables that live in public
   repo:linear-erp:
+    - public.audit_logs_archive
     - public.bank_rules
     - public.bank_sign_offs
     - public.bank_statement_matches
@@ -297,6 +298,8 @@ owners:
     - public.card_settlement_lines
     - public.credit_refund_allocations
     - public.fund_transfers
+    - public.http_idempotency_keys
+    - public.job_runs
     - public.opening_balances
     - public.pos_ephemeral_kv
     - public.revenue_schedule_lines

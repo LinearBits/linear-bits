@@ -251,7 +251,18 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	}
 	cleanup = append(cleanup, careerBundle.unwind)
 
+	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events)
+	if err != nil {
+		return nil, err
+	}
+	if erpHandler == nil {
+		// The bridge is served without a runtime too: /api/erp/status reports
+		// mounted=false and runtime routes answer 503 erp_not_mounted.
+		erpHandler = erpbridge.NewHandler(nil, db, identity.authSvc)
+	}
+
 	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
+		erpOperations:   erpHandler.OperationsPort(),
 		db:              db,
 		authSvc:         identity.authSvc,
 		profileRepo:     identity.profileRepo,
@@ -276,15 +287,6 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	})
 	cleanup = append(cleanup, engageBundle.unwind)
 
-	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events)
-	if err != nil {
-		return nil, err
-	}
-	if erpHandler == nil {
-		// The bridge is served without a runtime too: /api/erp/status reports
-		// mounted=false and runtime routes answer 503 erp_not_mounted.
-		erpHandler = erpbridge.NewHandler(nil, db, identity.authSvc)
-	}
 	var erpDetach profile.ERPDetachHook
 	if erpHandler.Mounted() {
 		engageBundle.platformHandler.SetERPSyncHook(erpHandler.SyncPadProfile)

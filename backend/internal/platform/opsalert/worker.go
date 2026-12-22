@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -22,8 +23,9 @@ type Counter interface {
 	Swap() (fiveXX, total int64)
 }
 
-// Worker runs the periodic checks: 5xx rate, probe URLs, Stripe backlog, and
-// (when an AnomalySource is set) the daily metric anomaly scan.
+// Worker runs the periodic checks: 5xx rate, probe URLs, Stripe backlog, what
+// has stopped in the ERP (when it is mounted), and (when an AnomalySource is
+// set) the daily metric anomaly scan.
 type Worker struct {
 	notifier             *Notifier
 	counter              Counter
@@ -46,6 +48,10 @@ type Worker struct {
 	// the window the count really covers.
 	lastSwap time.Time
 
+	// The ERP checks (erp.go).
+	erp              erpcontract.OperationsPort
+	lastERPAuditLost int64
+
 	// The daily anomaly check (anomaly.go); off until SetAnomalySource.
 	anomalies      AnomalySource
 	anomalyLock    scanLocker
@@ -64,6 +70,8 @@ type WorkerOptions struct {
 	Thresholds Thresholds
 	Interval   time.Duration
 	Now        func() time.Time
+	// ERP reports what has stopped in the mounted ERP; nil skips its checks.
+	ERP erpcontract.OperationsPort
 }
 
 const (
@@ -87,6 +95,7 @@ func NewWorker(opts WorkerOptions) *Worker {
 		strikes:    map[string]int{},
 		fired:      map[string]bool{},
 		ledgerRead: map[string]bool{},
+		erp:        opts.ERP,
 	}
 	if opts.Pool != nil {
 		w.backlog = pgWebhookBacklog{pool: opts.Pool}
@@ -121,13 +130,14 @@ func NewWorker(opts WorkerOptions) *Worker {
 
 // NewWorkerFromEnv reads OPS_ALERT_PROBE_URLS (comma-separated) and the
 // threshold overrides.
-func NewWorkerFromEnv(notifier *Notifier, counter Counter, pool *pgxpool.Pool) *Worker {
+func NewWorkerFromEnv(notifier *Notifier, counter Counter, pool *pgxpool.Pool, erp erpcontract.OperationsPort) *Worker {
 	return NewWorker(WorkerOptions{
 		Notifier:   notifier,
 		Counter:    counter,
 		Pool:       pool,
 		ProbeURLs:  config.LoadOpsAlert().ProbeURLs,
 		Thresholds: ThresholdsFromEnv(),
+		ERP:        erp,
 	})
 }
 
@@ -158,6 +168,7 @@ func (w *Worker) Tick(ctx context.Context) {
 	w.checkStripeBacklog(ctx)
 	w.checkErrorReports(ctx)
 	w.checkErrorCollector(ctx)
+	w.checkERP(ctx)
 	w.checkAnomalies(ctx)
 }
 

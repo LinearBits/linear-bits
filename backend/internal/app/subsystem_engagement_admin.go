@@ -25,6 +25,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/shared/aispend"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/padml"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
@@ -66,6 +67,7 @@ type engagementAdminDeps struct {
 	aiGuard         *aispend.Guard
 	opsNotifier     *opsalert.Notifier
 	mailSvc         *mail.Service
+	erpOperations   erpcontract.OperationsPort // nil without a mounted ERP
 	adminOpts       []admin.HandlerOption
 }
 
@@ -143,7 +145,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 	backendErrors := clienterror.NewBackendReporter(clienterror.NewRepository(deps.db))
 	observability.SetErrorSink(backendErrors.Capture)
 
-	opsWorker := opsalert.NewWorkerFromEnv(deps.opsNotifier, observability.DefaultStatusCounter, deps.db.Pool())
+	opsWorker := opsalert.NewWorkerFromEnv(deps.opsNotifier, observability.DefaultStatusCounter, deps.db.Pool(), deps.erpOperations)
 	opsWorker.SetErrorCollectorHealth(backendErrors.Dropped)
 	if scanner := learning.NewMLAnomalyScanner(deps.learningRepo, deps.padClient); scanner != nil {
 		opsWorker.SetAnomalySource(mlAnomalySource{scanner: scanner})

@@ -239,7 +239,8 @@ func (s *Service) StartRetentionSweeper(ctx context.Context) {
 }
 
 // StartOpsAlertWorker pages an operator on a 5xx burst, a probe target that
-// has failed three ticks running, or a Stripe webhook backlog. It stands down
+// has failed three ticks running, a Stripe webhook backlog, or work that has
+// stopped in the ERP. It stands down
 // without a notifier; the notifier itself stays silent outside production
 // unless OPS_ALERTS_ALLOW_NONPRODUCTION is set.
 func (s *Service) StartOpsAlertWorker(ctx context.Context) {
