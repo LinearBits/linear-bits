@@ -222,7 +222,7 @@ func (f *mcpExtendedFake) UpdateCanvas(_ context.Context, _, _ string, doc json.
 	return time.Now(), true, nil
 }
 func (f *mcpExtendedFake) ListBookings(context.Context, string) ([]calendly.Booking, error) {
-	return []calendly.Booking{}, nil
+	return []calendly.Booking{{ID: "bk-1", InviteeName: "Ada Lovelace", Status: "confirmed", ManageToken: "cancel-secret"}}, nil
 }
 func (f *mcpExtendedFake) OpenTimes(_ context.Context, ownerID string, q calendly.OpenTimesQuery) (*calendly.OpenTimes, error) {
 	link := calendly.EventType{ID: "et-1", OwnerProfileID: ownerID, PublicToken: "tok-1", Title: "Intro", DurationMinutes: 30, Location: "https://meet.google.com/private-room"}
@@ -292,6 +292,12 @@ func TestPlatformMCPExtendedCatalogResourcesAndPrompts(t *testing.T) {
 	exec("tools/call", `{"name":"get_availability","arguments":{"eventTypeId":"gone"}}`, `not live`)
 	exec("tools/call", `{"name":"get_availability","arguments":{"eventTypeId":"et-1","timezone":"America/New_York"}}`, `"starts":["2027-01-05T09:00:00-05:00"]`)
 	exec("tools/call", `{"name":"get_availability","arguments":{"eventTypeId":"et-1"}}`, `"url":"https://app.example.test/book/tok-1"`)
+	exec("tools/call", `{"name":"list_bookings","arguments":{}}`, `"inviteeName":"Ada Lovelace"`)
+	recBookings := httptest.NewRecorder()
+	s.ServeHTTP(recBookings, httptest.NewRequest("POST", "/api/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_bookings","arguments":{}}}`)))
+	if body := recBookings.Body.String(); strings.Contains(body, "cancel-secret") || strings.Contains(body, "manageToken") {
+		t.Fatalf("list_bookings exposed the manage token: %s", body)
+	}
 	recOpen := httptest.NewRecorder()
 	s.ServeHTTP(recOpen, httptest.NewRequest("POST", "/api/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_availability","arguments":{"eventTypeId":"et-1"}}}`)))
 	if strings.Contains(recOpen.Body.String(), "private-room") {

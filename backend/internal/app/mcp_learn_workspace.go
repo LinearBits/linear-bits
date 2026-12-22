@@ -519,7 +519,11 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				if len(rows) > lim {
 					rows = rows[:lim]
 				}
-				return map[string]any{"bookings": rows}, nil
+				bookings := make([]mcpBooking, 0, len(rows))
+				for _, b := range rows {
+					bookings = append(bookings, newMCPBooking(b))
+				}
+				return map[string]any{"bookings": bookings}, nil
 			})
 	}
 
@@ -602,6 +606,39 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 	}
 
 	return tools
+}
+
+// mcpBooking lists what an assistant may see of a booking. It leaves out the
+// manage token, which cancels or reschedules the booking without a sign-in.
+type mcpBooking struct {
+	ID                 string    `json:"id"`
+	EventTypeID        string    `json:"eventTypeId"`
+	OwnerProfileID     string    `json:"ownerProfileId"`
+	BookerProfileID    string    `json:"bookerProfileId"`
+	StartsAt           time.Time `json:"startsAt"`
+	EndsAt             time.Time `json:"endsAt"`
+	InviteeName        string    `json:"inviteeName"`
+	InviteeEmail       string    `json:"inviteeEmail"`
+	InviteePhone       string    `json:"inviteePhone"`
+	InviteeNotes       string    `json:"inviteeNotes"`
+	InviteeTimezone    string    `json:"inviteeTimezone"`
+	Status             string    `json:"status"`
+	JobID              string    `json:"jobId"`
+	ApplicationID      string    `json:"applicationId"`
+	InterviewSessionID string    `json:"interviewSessionId"`
+	CreatedAt          time.Time `json:"createdAt"`
+	UpdatedAt          time.Time `json:"updatedAt"`
+}
+
+func newMCPBooking(b calendly.Booking) mcpBooking {
+	return mcpBooking{
+		ID: b.ID, EventTypeID: b.EventTypeID, OwnerProfileID: b.OwnerProfileID, BookerProfileID: b.BookerProfileID,
+		StartsAt: b.StartsAt, EndsAt: b.EndsAt,
+		InviteeName: b.InviteeName, InviteeEmail: b.InviteeEmail, InviteePhone: b.InviteePhone,
+		InviteeNotes: b.InviteeNotes, InviteeTimezone: b.InviteeTimezone,
+		Status: b.Status, JobID: b.JobID, ApplicationID: b.ApplicationID, InterviewSessionID: b.InterviewSessionID,
+		CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt,
+	}
 }
 
 type mcpBookingLink struct {
