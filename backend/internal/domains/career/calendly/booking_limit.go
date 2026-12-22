@@ -132,9 +132,9 @@ func (h *Handler) updateEventType(ctx context.Context, id, ownerID string, patch
 // holds limit active ones (ErrBookingLinkLimit).
 func (r *Repository) CreateEventTypeWithinLimit(ctx context.Context, ownerID string, in EventTypeInput, limit int) (*EventType, error) {
 	var et *EventType
-	err := r.withBookingLinkSlot(ctx, ownerID, "", limit, func(q *postgres.Queries) error {
+	err := r.withBookingLinkSlot(ctx, ownerID, "", limit, func(tx postgres.DBTX) error {
 		var err error
-		et, err = createEventType(ctx, q, ownerID, in)
+		et, err = createEventType(ctx, tx, ownerID, in)
 		return err
 	})
 	return et, err
@@ -147,9 +147,9 @@ func (r *Repository) UpdateEventTypeWithinLimit(ctx context.Context, id, ownerID
 		et    *EventType
 		found bool
 	)
-	err := r.withBookingLinkSlot(ctx, ownerID, id, limit, func(q *postgres.Queries) error {
+	err := r.withBookingLinkSlot(ctx, ownerID, id, limit, func(tx postgres.DBTX) error {
 		var err error
-		et, found, err = updateEventType(ctx, q, id, ownerID, patch)
+		et, found, err = updateEventType(ctx, tx, id, ownerID, patch)
 		return err
 	})
 	return et, found, err
@@ -159,7 +159,7 @@ func (r *Repository) UpdateEventTypeWithinLimit(ctx context.Context, id, ownerID
 // booking-link lock, after checking that one more active link fits limit.
 // activating names an event type that is not counted against itself (and
 // changes nothing the cap cares about if it is already active).
-func (r *Repository) withBookingLinkSlot(ctx context.Context, ownerID, activating string, limit int, write func(q *postgres.Queries) error) error {
+func (r *Repository) withBookingLinkSlot(ctx context.Context, ownerID, activating string, limit int, write func(tx postgres.DBTX) error) error {
 	ownerUUID, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return err
@@ -188,7 +188,7 @@ where owner_profile_id = $1::uuid and status = 'active'`, ownerUUID, activatingU
 	if !alreadyActive && active >= limit {
 		return ErrBookingLinkLimit
 	}
-	if err := write(r.db.Q.WithTx(tx)); err != nil {
+	if err := write(tx); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

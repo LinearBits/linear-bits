@@ -224,7 +224,7 @@ on conflict (dedupe_key) do nothing`, booking.ID, kind, payload, dedupe)
 			}
 		}
 		// Every created/canceled/rescheduled booking re-syncs the owner's
-		// Google calendar, queued only for owners who connected one.
+		// connected calendars, queued only for owners who have one.
 		if _, err := tx.Exec(ctx, `
 insert into crm_ops.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
 select $1::uuid::text, $2, jsonb_build_object('booking', jsonb_build_object('id', $1::uuid::text, 'ownerProfileId', $3::uuid::text)), $4
@@ -485,7 +485,7 @@ func (h *Handler) dispatchBookingEffect(ctx context.Context, effect bookingEffec
 		}
 		return nil
 	case effectCalendarSync:
-		return h.syncBookingToGoogle(ctx, bk.ID, bk.OwnerProfileID)
+		return h.syncBooking(ctx, bk.ID, bk.OwnerProfileID)
 	default:
 		return fmt.Errorf("calendly: unsupported booking effect %q", effect.Kind)
 	}

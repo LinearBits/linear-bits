@@ -78,6 +78,9 @@ func (r *Repository) AdminReplaceRules(ctx context.Context, actor *identitykit.P
 	if err != nil {
 		return nil, err
 	}
+	if err := queueAvailabilitySync(ctx, tx, ownerID); err != nil {
+		return nil, err
+	}
 	beforeJSON, _ := json.Marshal(before)
 	afterJSON, _ := json.Marshal(after)
 	if err := audit.InsertWithMeta(ctx, tx, actor, meta, "update", "scheduling_availability", ownerID, "Replaced weekly availability: "+reason, beforeJSON, afterJSON); err != nil {
@@ -131,6 +134,9 @@ func (r *Repository) AdminUpsertOverride(ctx context.Context, actor *identitykit
 	if err != nil {
 		return nil, err
 	}
+	if err := queueAvailabilitySync(ctx, tx, ownerID); err != nil {
+		return nil, err
+	}
 	beforeJSON, _ := json.Marshal(before)
 	afterJSON, _ := json.Marshal(after)
 	if err := audit.InsertWithMeta(ctx, tx, actor, meta, "update", "scheduling_availability_override", row.ID, "Saved date override: "+reason, beforeJSON, afterJSON); err != nil {
@@ -175,6 +181,9 @@ func (r *Repository) AdminDeleteOverride(ctx context.Context, actor *identitykit
 	}
 	after, err := availabilityWithTx(ctx, tx, ownerID)
 	if err != nil {
+		return nil, err
+	}
+	if err := queueAvailabilitySync(ctx, tx, ownerID); err != nil {
 		return nil, err
 	}
 	beforeJSON, _ := json.Marshal(before)

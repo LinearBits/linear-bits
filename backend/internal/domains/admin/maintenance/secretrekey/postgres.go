@@ -129,13 +129,13 @@ func (s *PostgresStore) selectRecords(ctx context.Context, tx pgx.Tx, target Tar
 			order by profile_id, site_key
 			limit $3
 			for update`, s.jobTable("jobtrace_site_accounts"))
-	case TargetGoogleCalendar:
+	case TargetCalendarConnections:
 		query = fmt.Sprintf(`
-			select profile_id::text, ''::text, credentials_enc
+			select profile_id::text, provider, credentials_enc
 			from %s
-			where ($1::uuid is null or profile_id > $1::uuid)
-			order by profile_id
-			limit $2
+			where ($1::uuid is null or (profile_id, provider) > ($1::uuid, $2::text))
+			order by profile_id, provider
+			limit $3
 			for update`, s.crmOpsTable("calendly_calendar_connections"))
 	default:
 		return nil, fmt.Errorf("unsupported re-encryption target")
@@ -200,12 +200,12 @@ func (s *PostgresStore) updateRecord(ctx context.Context, tx pgx.Tx, target Targ
 			set password_enc = $4
 			where profile_id = $1 and site_key = $2 and password_enc = $3
 		`, s.jobTable("jobtrace_site_accounts")), record.ProfileID, record.Provider, record.Encrypted, reencrypted)
-	case TargetGoogleCalendar:
+	case TargetCalendarConnections:
 		command, err = execCommand(ctx, tx, fmt.Sprintf(`
 			update %s
-			set credentials_enc = $3
-			where profile_id = $1 and credentials_enc = $2
-		`, s.crmOpsTable("calendly_calendar_connections")), record.ProfileID, record.Encrypted, reencrypted)
+			set credentials_enc = $4
+			where profile_id = $1 and provider = $2 and credentials_enc = $3
+		`, s.crmOpsTable("calendly_calendar_connections")), record.ProfileID, record.Provider, record.Encrypted, reencrypted)
 	default:
 		return fmt.Errorf("unsupported re-encryption target")
 	}
@@ -262,7 +262,7 @@ func (s *PostgresStore) crmOpsTable(name string) string {
 
 // keyedByProfileOnly reports targets with one row per profile (no Provider).
 func keyedByProfileOnly(target Target) bool {
-	return target == TargetProfiles || target == TargetAIApplyDefaultPassword || target == TargetGoogleCalendar
+	return target == TargetProfiles || target == TargetAIApplyDefaultPassword
 }
 
 type pgconnCommandTag interface {
