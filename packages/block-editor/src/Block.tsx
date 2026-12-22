@@ -13,6 +13,7 @@ import {
   Copy,
   MessageSquare,
   Terminal,
+  ChevronRight,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -227,10 +228,14 @@ const Block = ({
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-slate-200 dark:bg-slate-700/50 my-1 h-px" />
                   <DropdownMenuSub>
-                    <DropdownMenuSubTrigger className="cursor-pointer flex items-center justify-between">
+                    <DropdownMenuSubTrigger className="cursor-pointer flex items-center justify-between gap-2">
                       <div className="flex items-center">
                         <Layout className="w-3.5 h-3.5 me-2" /> Turn into
                       </div>
+                      <ChevronRight
+                        className="w-3.5 h-3.5 ms-auto opacity-60 shrink-0"
+                        aria-hidden="true"
+                      />
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="w-48 max-h-72 overflow-y-auto p-1 block-editor-root block-editor-context-menu">
                       {blockRegistry

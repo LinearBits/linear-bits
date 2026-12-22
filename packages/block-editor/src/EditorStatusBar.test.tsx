@@ -16,6 +16,18 @@ describe('EditorStatusBar', () => {
     expect(container.textContent).toContain('3 words');
   });
 
+  it('singularizes 1 block, 1 word, and 1 char', () => {
+    const { container } = render(
+      <EditorStatusBar blocks={[{ id: 'p', type: 'paragraph', content: 'x' }]} />,
+    );
+    expect(container.textContent).toContain('1 block');
+    expect(container.textContent).not.toContain('1 blocks');
+    expect(container.textContent).toContain('1 word');
+    expect(container.textContent).not.toContain('1 words');
+    expect(container.textContent).toContain('1 char');
+    expect(container.textContent).not.toContain('1 chars');
+  });
+
   it('shows no reading time for an empty note', () => {
     const { container } = render(
       <EditorStatusBar blocks={[{ id: 'p', type: 'paragraph', content: '' }]} />,

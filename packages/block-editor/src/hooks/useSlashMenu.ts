@@ -112,19 +112,24 @@ export function useSlashMenu(
     }
 
     const MENU_W = 320;
-    const MENU_H = 384;
+    const MENU_H = Math.min(340, Math.max(220, window.innerHeight - 116));
 
     const updatePosition = () => {
       const blockElement = findBlockElement(editorRef.current, slashMenu.blockId);
       if (!blockElement) return;
       const rect = blockElement.getBoundingClientRect();
+      const editorTop = editorRef.current
+        ? Math.max(0, editorRef.current.getBoundingClientRect().top)
+        : 0;
+      const minTop = Math.max(8, editorTop + 4);
+      const maxTop = Math.max(minTop, window.innerHeight - MENU_H - 12);
       const rawTop =
-        rect.bottom + MENU_H + 8 > window.innerHeight && rect.top > MENU_H + 16
+        rect.bottom + MENU_H + 8 > window.innerHeight && rect.top - minTop > MENU_H + 8
           ? rect.top - MENU_H - 8
           : rect.bottom + 8;
       const rawLeft = rect.left;
-      const top = Math.max(8, Math.min(rawTop, Math.max(8, window.innerHeight - MENU_H - 8)));
-      const left = Math.max(8, Math.min(rawLeft, Math.max(8, window.innerWidth - MENU_W - 8)));
+      const top = Math.max(minTop, Math.min(rawTop, maxTop));
+      const left = Math.max(8, Math.min(rawLeft, Math.max(8, window.innerWidth - MENU_W - 12)));
       setSlashMenuPosition((prev) =>
         prev && prev.top === top && prev.left === left ? prev : { top, left },
       );
