@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMultiWeekGenerationParams,
   generateMultiWeekSchedule,
-  readStoredMultiWeekParams,
   weeksUntilDate,
   type MultiWeekScheduleCandidate,
 } from './multiWeekSchedule';
+import { readStoredMultiWeekParams } from './multiWeekParams';
 
 function makeCandidates(): MultiWeekScheduleCandidate[] {
   const categories = [

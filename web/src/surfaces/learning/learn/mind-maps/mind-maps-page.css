@@ -69,9 +69,9 @@
 
 .mind-map-deck__stage {
   position: relative;
-  min-height: 0;
   display: grid;
-  flex: 1;
+  /* Fills the page, and scrolls instead of shrinking under the board's floor. */
+  flex: 1 0 auto;
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: 2px;
@@ -172,7 +172,8 @@
 }
 
 .mind-map-deck__slide .mind-map-puzzle[data-layout='assembled'] {
-  min-height: 0;
+  /* Branch cards are size containers, so their copy adds no height of its own. */
+  min-height: 26rem;
   grid-template-columns:
     minmax(0, 1.14fr)
     clamp(148px, 17%, 196px)
@@ -279,7 +280,6 @@
 
 @media (max-width: 719px) {
   .mind-map-deck__stage {
-    flex: 1 0 auto;
     padding: 3px 3px 0;
   }
 

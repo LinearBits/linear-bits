@@ -1,8 +1,10 @@
 package prep
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -178,6 +180,38 @@ func TestCreatePrepPlanAcceptsGenerated(t *testing.T) {
 	}
 	if store.createParams == nil || !strings.Contains(string(store.createParams), "budgetMinutes") {
 		t.Fatalf("generation params=%s", store.createParams)
+	}
+}
+
+func TestCreatePrepPlanStoresFullMultiWeekSchedule(t *testing.T) {
+	ids := make([]string, maxPrepPlanItems)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("prep-dynamic-programming-problem-%03d", i)
+	}
+	post := func(params any) (*prepTestStore, *httptest.ResponseRecorder) {
+		body, err := json.Marshal(map[string]any{
+			"title": "16-Week Interview Schedule", "itemIds": ids, "origin": "generated", "generationParams": params,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		store := &prepTestStore{}
+		rec := httptest.NewRecorder()
+		newPrepTestMux(store).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/prep-plans", bytes.NewReader(body)))
+		return store, rec
+	}
+
+	store, rec := post(map[string]any{
+		"seed": "multi-week:16w:10h", "budgetMinutes": 9600, "scheduleKind": "multi-week",
+		"weekBuckets": []map[string]any{{"week": 1, "itemIds": ids}},
+	})
+	if rec.Code != http.StatusOK || !strings.Contains(string(store.createParams), ids[len(ids)-1]) {
+		t.Fatalf("full schedule: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	store, rec = post(map[string]any{"note": strings.Repeat("a", maxGenerationParamsBytes)})
+	if rec.Code != http.StatusBadRequest || store.createOwner != "" {
+		t.Fatalf("oversized params: status=%d stored=%v", rec.Code, store.createOwner != "")
 	}
 }
 

@@ -21,7 +21,10 @@ import (
 const maxPrepPlanTitle = 200
 const maxPrepPlanItems = 500
 const maxPrepPlanItemID = 200
-const maxGenerationParamsBytes = 4096
+
+// A multi-week schedule stores its per-week item ids here, so the cap has to
+// hold every id a plan may carry, not only the session generator's settings.
+const maxGenerationParamsBytes = 64 << 10
 const maxPrepRequestBytes = 256 << 10
 
 func requireSignedIn(p *identitykit.Profile) (int, string) {

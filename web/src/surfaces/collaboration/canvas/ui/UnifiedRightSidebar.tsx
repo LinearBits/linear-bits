@@ -334,7 +334,7 @@ export function UnifiedRightSidebar({
       )}
       style={isMobile ? undefined : { width: wide ? SIDEBAR_WIDE_W : SIDEBAR_W }}
     >
-      <header className="right-sidebar-panel__header flex shrink-0 items-center gap-[var(--gap)] border-b border-border-default bg-surface-75 px-[var(--hpad)] py-[var(--gap)]">
+      <header className="right-sidebar-panel__header flex shrink-0 flex-wrap items-center gap-[var(--gap)] border-b border-border-default bg-surface-75 px-[var(--hpad)] py-[var(--gap)]">
         <span
           className={cn(
             'right-sidebar-panel__title min-w-0 flex-1 truncate font-semibold leading-tight text-ink',
@@ -344,7 +344,7 @@ export function UnifiedRightSidebar({
           {TAB_LABELS[rightTab]}
         </span>
         <StepChip />
-        <div className="right-sidebar-panel__modes hidden min-w-0 flex-1 items-center justify-end gap-0.5 sm:flex [&_svg]:size-3">
+        <div className="right-sidebar-panel__modes order-last hidden min-w-0 basis-full items-center gap-0.5 sm:flex [&_svg]:size-3">
           {MODES.map((m) => (
             <button
               key={m.id}
@@ -353,7 +353,7 @@ export function UnifiedRightSidebar({
               onClick={() => switchMode(m.id)}
               className={cn(
                 chromeText.xs,
-                `right-sidebar-panel__mode flex min-h-[var(--row)] items-center justify-center gap-0.5 px-1 py-0 font-medium transition-colors ${RADIUS_CTRL}`,
+                `right-sidebar-panel__mode flex min-h-[var(--row)] flex-1 items-center justify-center gap-0.5 px-1 py-0 font-medium transition-colors ${RADIUS_CTRL}`,
                 mode === m.id
                   ? 'right-sidebar-panel__mode--active bg-accent text-[var(--accent-contrast)] shadow-sm'
                   : 'text-ink2 hover:bg-panel2 hover:text-ink',

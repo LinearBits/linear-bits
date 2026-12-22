@@ -10,8 +10,8 @@ import {
   generateMultiWeekSchedule,
   weeksUntilDate,
   type MultiWeekScheduleCandidate,
-  type ScheduleGroupBy,
 } from '@/domain/learn/multiWeekSchedule';
+import type { ScheduleGroupBy } from '@/domain/learn/multiWeekParams';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { studioChrome } from '@/shell/studioChrome';

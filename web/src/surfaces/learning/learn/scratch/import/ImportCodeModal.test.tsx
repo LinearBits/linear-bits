@@ -91,12 +91,10 @@ function twoSum(nums: number[], target: number): number[] {
   });
 
   it('refuses an oversized file without reading it', async () => {
-    const { container } = render(
-      <ImportCodeModal isOpen={true} onClose={vi.fn()} onImport={vi.fn()} />,
-    );
+    render(<ImportCodeModal isOpen={true} onClose={vi.fn()} onImport={vi.fn()} />);
     const big = new File(['x'.repeat(201 * 1024)], 'server.log', { type: 'text/plain' });
     const text = vi.spyOn(big, 'text');
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
 
     fireEvent.change(input, { target: { files: [big] } });
 
@@ -108,11 +106,9 @@ function twoSum(nums: number[], target: number): number[] {
   });
 
   it('refuses a binary file', async () => {
-    const { container } = render(
-      <ImportCodeModal isOpen={true} onClose={vi.fn()} onImport={vi.fn()} />,
-    );
+    render(<ImportCodeModal isOpen={true} onClose={vi.fn()} onImport={vi.fn()} />);
     const binary = new File(['PK\u0003\u0004\u0000\u0000'], 'solution.py');
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
 
     fireEvent.change(input, { target: { files: [binary] } });
 
@@ -137,12 +133,10 @@ function twoSum(nums: number[], target: number): number[] {
   });
 
   it('reports a file that cannot be read', async () => {
-    const { container } = render(
-      <ImportCodeModal isOpen={true} onClose={vi.fn()} onImport={vi.fn()} />,
-    );
+    render(<ImportCodeModal isOpen={true} onClose={vi.fn()} onImport={vi.fn()} />);
     const broken = new File(['print(1)'], 'broken.py');
     vi.spyOn(broken, 'text').mockRejectedValue(new Error('NotReadableError'));
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     // A file input's value always reads '' in the test DOM; watch the reset itself.
     const setValue = vi.spyOn(input, 'value', 'set');
 

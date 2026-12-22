@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -30,6 +31,8 @@ export const SECTION_MAX = {
  * Phone overlay wrapper: dims the canvas with a tap-to-close backdrop and slides
  * a panel in from the given edge. Used by the left/right sidebars on mobile so
  * they float over the canvas instead of squeezing it out of the flex row.
+ * Mounted on the body: the workspace is its own stacking context, which left the
+ * drawer's header and close button underneath the app header.
  */
 export function MobileDrawer({
   side,
@@ -48,7 +51,7 @@ export function MobileDrawer({
   // Modal drawer: trap Tab inside, focus the first control on open, close on Escape.
   useFocusTrap(true, drawerRef, { onEscape: onClose });
 
-  return (
+  return createPortal(
     <div
       ref={drawerRef}
       className="mobile-drawer fixed inset-0 z-[55] flex"
@@ -73,7 +76,8 @@ export function MobileDrawer({
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -178,15 +182,22 @@ export function SidebarTabBar<T extends string>({
           key={t.id}
           type="button"
           onClick={() => onTab(t.id)}
+          title={t.label}
           className={cn(
-            'sidebar-tab-bar__button flex min-h-[var(--row)] flex-1 items-center justify-center gap-0.5 px-0.5 py-0 transition-colors',
+            'sidebar-tab-bar__button flex min-h-[var(--row)] items-center justify-center gap-0.5 py-0 transition-colors',
             active === t.id
-              ? 'sidebar-tab-bar__button--active border-b-2 border-accent text-accent'
-              : 'text-ink3 hover:text-ink2',
+              ? 'sidebar-tab-bar__button--active flex-[1_0_auto] border-b-2 border-accent px-1.5 text-accent'
+              : 'min-w-0 flex-1 px-0.5 text-ink3 hover:text-ink2',
           )}
         >
           {t.icon}
-          <ChromeLabel className={cn('truncate normal-case', active === t.id && 'text-accent')}>
+          {/* Four labels never fit the narrow bar: only the open tab spells its name out. */}
+          <ChromeLabel
+            className={cn(
+              'normal-case',
+              active === t.id ? 'whitespace-nowrap text-accent' : t.icon ? 'sr-only' : 'truncate',
+            )}
+          >
             {t.label}
           </ChromeLabel>
         </button>

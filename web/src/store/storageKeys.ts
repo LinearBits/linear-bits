@@ -337,6 +337,8 @@ export const STORAGE_KEYS = {
   SYNCED_RECORDS_TIMES: (collection: string) => k('synced-records', collection, 'times'),
   SYNCED_RECORDS_BASELINE: (collection: string, owner: string) =>
     k('synced-records', collection, 'baseline', owner),
+  SYNCED_RECORDS_DELETED: (collection: string, owner: string) =>
+    k('synced-records', collection, 'deleted', owner),
   RUSH_BEST: (itemId: string, variant: string | number) => k('rush-best', itemId, variant),
   ASSEMBLE_GAME_BEST: (gameId: string, scope: string) => k('assemble-best', gameId, scope),
 

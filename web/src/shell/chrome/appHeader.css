@@ -807,24 +807,33 @@
   }
 }
 
+/* Back plus four signed-in controls leave no room for the wordmark, then the mark. */
+@media (max-width: 480px) {
+  .app-header:not([data-workspace]) .app-header__left:has(.app-header__back) .brand-wordmark {
+    display: none;
+  }
+}
+
+@media (max-width: 374px) {
+  .app-header__left:has(.app-header__nav-toggle):has(.app-header__back) .app-header__brand {
+    display: none;
+  }
+}
+
 @media (max-width: 360px) {
-  .app-header[data-workspace] .app-header__inner {
+  .app-header:is([data-workspace], :has(.app-header__back)) .app-header__inner {
     column-gap: 0;
     padding-inline: max(0.125rem, env(safe-area-inset-left))
       max(0.125rem, env(safe-area-inset-right));
   }
 
-  .app-header[data-workspace]
+  .app-header:is([data-workspace], :has(.app-header__back))
     :is(.app-header__left, .app-header__actions, .app-header__utility-cluster) {
     gap: 0;
   }
 
   .app-header[data-workspace] .app-header__search {
     margin-inline-end: 0;
-  }
-
-  .app-header:not([data-workspace]) .app-header__left:has(.app-header__back) .brand-wordmark {
-    display: none;
   }
 }
 

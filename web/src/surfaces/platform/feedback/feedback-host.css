@@ -19,6 +19,11 @@
   bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--plan-tray-dock, 0px));
 }
 
+/* The desktop tray is a 16rem right column ending in Start run: stand beside it. */
+body:has(.plan-tray-desktop) .learn-feedback-host > .lb-fb-launcher[data-placement='bottom-right'] {
+  right: calc(16rem + max(18px, env(safe-area-inset-right)));
+}
+
 body:has(.plan-tray-mobile-backdrop) .learn-feedback-host > .lb-fb-launcher {
   visibility: hidden;
   pointer-events: none;
