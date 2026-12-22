@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ASSEMBLED } from './puzzleLayout';
 
@@ -27,5 +28,23 @@ describe('MindMapPuzzleBoard assembled layout', () => {
     // Every tab is centred: the board measures where that lands and moves the
     // matching core socket to meet it.
     expect(ASSEMBLED.branch.every((joint) => joint.at === 0.5)).toBe(true);
+  });
+
+  it('lets clicks through the transparent bleed so the core never covers a branch button', () => {
+    const css = readFileSync(new URL('./MindMapPuzzleBoard.css', import.meta.url), 'utf8');
+    expect(css).toMatch(
+      /\.mind-map-puzzle\[data-layout='assembled'\] \.mind-map-puzzle__piece \{[^}]*pointer-events: none;/,
+    );
+    expect(css).toMatch(
+      /\.mind-map-puzzle\[data-layout='assembled'\] \.puzzle-piece__content \{[^}]*pointer-events: auto;/,
+    );
+  });
+
+  it('gives the board a height floor, because branch copy adds none of its own', () => {
+    const css = readFileSync(new URL('../mind-maps-page.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.mind-map-deck__stage \{[^}]*flex: 1 0 auto;/);
+    expect(css).toMatch(
+      /\.mind-map-deck__slide \.mind-map-puzzle\[data-layout='assembled'\] \{[^}]*min-height: 26rem;/,
+    );
   });
 });
