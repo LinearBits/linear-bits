@@ -105,6 +105,12 @@
   display: flex;
   /* Cancel the bleed so the grid track *is* the piece content box. */
   margin: calc(var(--bleed) * -1);
+  /* The transparent bleed overlaps the neighbouring piece's controls. */
+  pointer-events: none;
+}
+
+.mind-map-puzzle[data-layout='assembled'] .puzzle-piece__content {
+  pointer-events: auto;
 }
 
 .mind-map-puzzle[data-layout='assembled'] .mind-map-puzzle__piece--core {

@@ -43,7 +43,11 @@ export function useGitHubRepoStars(repo: string, enabled = true): number | null 
   const { data } = useQuery<number | null>(
     {
       queryKey: ['public', 'github-stars', repo] as const,
-      enabled: enabled && typeof fetch === 'function',
+      // Loopback-only audits and offline installs switch every outside call off.
+      enabled:
+        enabled &&
+        typeof fetch === 'function' &&
+        import.meta.env.VITE_DISABLE_EXTERNAL_ANALYTICS !== '1',
       staleTime: CACHE_TTL_MS,
       queryFn: async ({ signal }) => {
         const cached = readSessionStars(repo, Date.now());

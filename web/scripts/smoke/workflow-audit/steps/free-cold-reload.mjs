@@ -243,7 +243,7 @@ async function verifyProBrowserAndColdReload({
     });
     await navigateAndAssert(browser, '/learn', {
       selector: 'main#main-content[data-route="learn"]',
-      anyText: ['Your notes', 'MY LEARNING STUDIO'],
+      anyText: ['Your notes', 'My Learning Studio'],
     });
     const snapshot = {
       notes: await browserJson(browser, '/api/notes'),

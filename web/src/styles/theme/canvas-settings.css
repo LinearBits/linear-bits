@@ -102,6 +102,11 @@
   right: 0.65rem;
 }
 
+/* Clears the editor's tool dock, whose last button it would cover. */
+.learning-studio-canvas__flow:has(.tal-run__editor-dock) .react-flow__attribution {
+  right: 2.75rem;
+}
+
 .algo-canvas .react-flow__attribution a,
 .learning-studio-canvas__flow .react-flow__attribution a {
   color: var(--ink2);

@@ -143,7 +143,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
           <div className="mind-map-deck__stage">
             <div className="mind-map-deck__slide" key={selectedId}>
               <MindMapPuzzleBoard

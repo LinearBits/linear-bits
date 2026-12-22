@@ -17,6 +17,19 @@ export const GUEST_SCRATCH_SCOPE = 'guest';
 export const DEFAULT_NOTE_ID = 'default-scratch-note';
 const STARTER_SANDBOX_ID = 'starter-algorithm-sandbox';
 
+/**
+ * Starter pads carry fixed times older than any edit. Stamped with the clock,
+ * the untouched template in a new browser was newer than the learner's saved
+ * work, and the first sync replaced that work with the template.
+ */
+const STARTER_SANDBOX_STAMP = 1;
+const STARTER_DESIGN_STAMP = 2;
+
+/** True for the stamp of a starter pad nobody has edited. */
+export function isStarterStamp(stamp: number): boolean {
+  return stamp <= STARTER_DESIGN_STAMP;
+}
+
 export function defaultWidthsForCount(count: number): number[] {
   if (count <= 1) return [100];
   if (count === 2) return [50, 50];
@@ -46,8 +59,8 @@ export function createDefaultItems(): ScratchItem[] {
     content: algoTemplate.content,
     tags: [...algoTemplate.tags],
     pinned: false,
-    createdAt: now - 2000,
-    updatedAt: now - 2000,
+    createdAt: STARTER_SANDBOX_STAMP,
+    updatedAt: STARTER_SANDBOX_STAMP,
   };
 
   const sysDesignTemplate = SCRATCH_TEMPLATES.find((t) => t.id === 'system-design')!;
@@ -59,8 +72,8 @@ export function createDefaultItems(): ScratchItem[] {
     content: sysDesignTemplate.content,
     tags: [...sysDesignTemplate.tags],
     pinned: false,
-    createdAt: now - 1000,
-    updatedAt: now - 1000,
+    createdAt: STARTER_DESIGN_STAMP,
+    updatedAt: STARTER_DESIGN_STAMP,
   };
 
   return [defaultNote, algoScratch, whiteboardScratch];

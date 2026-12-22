@@ -1,3 +1,5 @@
+import type { StoredMultiWeekParams } from '@/domain/learn/multiWeekParams';
+
 /** Guest-local prep plan item (mirrors shell prepPlansApi.PrepPlanItem). */
 export interface GuestPrepPlanItem {
   itemId: string;
@@ -37,7 +39,7 @@ export interface GuestPrepPlanApi {
 export type LocalPrepPlanOrigin = 'template' | 'generated';
 
 /** Generator request kept for guest→cloud upload of generated sessions. */
-export interface LocalPrepPlanGenerationParams {
+export interface LocalPrepPlanGenerationParams extends Partial<StoredMultiWeekParams> {
   budgetMinutes: number;
   seed: string;
   focusCategories?: string[];
