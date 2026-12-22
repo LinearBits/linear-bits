@@ -14,10 +14,10 @@
 -- settlement and never enter an adjustment.
 --
 -- Every company with a sales tax posting account gets account 2210 where it
--- has no account of that code, and code 2210 mapped to the new tax_settlement
--- symbol when it is a liability account, as loading the standard chart gives a
--- new company. A company whose 2210 is something else picks its account in
--- Settings, Finance, Default accounts before it files a return.
+-- has no account of that code, mapped to the new tax_settlement symbol. A
+-- company that already had a 2210 made it for something else (the standard
+-- chart had none), so it picks its account in Settings, Finance, Default
+-- accounts before it files a return.
 --
 -- Tables are written unqualified so this resolves in every ERP_SUITE_SCHEMAS
 -- layout; the reconcile after the run moves tax_payments to the finance
@@ -153,6 +153,7 @@ BEGIN
     JOIN posting_accounts p
       ON p.tenant_id = c.tenant_id AND p.company_id = c.company_id AND p.symbol = 'sales_tax_payable'
     WHERE c.account_code = '2210' AND c.deleted_at IS NULL AND c.account_type = 'liability'
+      AND c.account_subtype = 'tax_settlement'
     ON CONFLICT (tenant_id, company_id, symbol) DO NOTHING;
 END
 $erp$;

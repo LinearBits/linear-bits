@@ -17,9 +17,9 @@
 --
 -- Every company with a posting profile (it maps payroll_payable) gets the
 -- standard account 1150 where it has none of that code, mapped to the new
--- posting account when it is an asset. A company whose 1150 is something else
--- picks its account in Settings, Finance, Default accounts before a loan is
--- paid out.
+-- posting account. A company that already had a 1150 made it for something else
+-- (the standard chart had none), so it picks its account in Settings, Finance,
+-- Default accounts before a loan is paid out.
 --
 -- Tables are written unqualified so this resolves in every ERP_SUITE_SCHEMAS
 -- layout (see docs/DATABASE.md).
@@ -180,6 +180,7 @@ BEGIN
     JOIN posting_accounts p
       ON p.tenant_id = c.tenant_id AND p.company_id = c.company_id AND p.symbol = 'payroll_payable'
     WHERE c.account_code = '1150' AND c.deleted_at IS NULL AND c.account_type = 'asset'
+      AND c.account_subtype = 'employee_advances'
     ON CONFLICT (tenant_id, company_id, symbol) DO NOTHING;
 END
 $erp$;
