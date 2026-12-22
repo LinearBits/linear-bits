@@ -69,7 +69,7 @@ ALTER TABLE crm_ops.calendly_calendar_links ENABLE ROW LEVEL SECURITY;
 ALTER TABLE crm_ops.calendly_calendar_links FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant_isolation ON crm_ops.calendly_calendar_links;
 CREATE POLICY tenant_isolation ON crm_ops.calendly_calendar_links
-  USING (((current_setting('app.bypass_rls'::text, true) = 'true'::text) OR (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)));
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 DROP POLICY IF EXISTS pad_platform_session ON crm_ops.calendly_calendar_links;
 CREATE POLICY pad_platform_session ON crm_ops.calendly_calendar_links AS PERMISSIVE FOR ALL
   USING (public.pad_platform_session()) WITH CHECK (public.pad_platform_session());
