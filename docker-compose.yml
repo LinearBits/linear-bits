@@ -53,13 +53,14 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://${APP_DB_USER:-linear_pad_app}:${APP_DB_PASSWORD:-linear_pad_app_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
       OWNER_DATABASE_URL: ${OWNER_DATABASE_URL:-postgres://${POSTGRES_USER:-linear_pad}:${POSTGRES_PASSWORD:-linear_pad_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
       RLS_BYPASS_DATABASE_URL: ${RLS_BYPASS_DATABASE_URL:-postgres://${RLS_BYPASS_DB_USER:-linear_pad_rls_bypass}:${RLS_BYPASS_DB_PASSWORD:-linear_pad_rls_bypass_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
-      # Optional ERP apps a shop owner may turn on; empty allows none.
-      TENANT_TOGGLEABLE_PLUGINS: ${TENANT_TOGGLEABLE_PLUGINS:-}
+      # Optional ERP apps a shop owner may turn on; '*' allows all optional modules (set empty or comma list to restrict).
+      TENANT_TOGGLEABLE_PLUGINS: ${TENANT_TOGGLEABLE_PLUGINS:-*}
       PUBLIC_CANONICAL_ORIGIN: ${PUBLIC_CANONICAL_ORIGIN:-http://localhost:${APP_PORT:-8080}}
       APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
       API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:${APP_PORT:-8080}}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${APP_PORT:-8080},http://127.0.0.1:${APP_PORT:-8080}}
-      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-true}
+      # Default off for direct single-unit exposure; set true only behind a trusted reverse proxy.
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
       MIGRATIONS_APPROVED_THROUGH: ${MIGRATIONS_APPROVED_THROUGH:-}
       FREE_PRACTICE_ALLOW_CUSTOM_POLICY: ${FREE_PRACTICE_ALLOW_CUSTOM_POLICY:-false}
       PLATFORM_ADMIN_DOMAIN: ${PLATFORM_ADMIN_DOMAIN:-linearbits.local}

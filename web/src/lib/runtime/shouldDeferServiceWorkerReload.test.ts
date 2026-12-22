@@ -114,6 +114,16 @@ describe('serviceWorkerUpdateReady', () => {
     expect(serviceWorkerUpdateReady('hidden', doc({ hidden: true }), '/learn/scratch')).toBe(true);
   });
 
+  it('never auto-reloads a live POS terminal', () => {
+    for (const trigger of ['update', 'idle', 'hidden'] as const) {
+      expect(serviceWorkerUpdateReady(trigger, doc(), '/erp/pos/terminal')).toBe(false);
+      expect(serviceWorkerUpdateReady(trigger, doc({ hidden: true }), '/erp/pos/terminal')).toBe(
+        false,
+      );
+      expect(serviceWorkerUpdateReady(trigger, doc(), '/erp/pos/terminal/')).toBe(false);
+    }
+  });
+
   it('never applies under an open checkout or with focus in an embedded frame', () => {
     for (const trigger of ['update', 'idle', 'hidden'] as const) {
       expect(serviceWorkerUpdateReady(trigger, doc({ checkoutOpen: true }), '/pricing')).toBe(
