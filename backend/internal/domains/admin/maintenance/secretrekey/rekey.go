@@ -17,8 +17,8 @@ const (
 	// passwords it signs up with (migration 382, linear_job schema).
 	TargetAIApplyDefaultPassword Target = "jobtrace_ai_apply_settings.site_password_enc"
 	TargetAIApplySiteAccounts    Target = "jobtrace_site_accounts.password_enc"
-	// Scheduling's Google Calendar grant (migration 433).
-	TargetGoogleCalendar Target = "calendly_calendar_connections.credentials_enc"
+	// Scheduling's calendar grants, one per profile and calendar provider.
+	TargetCalendarConnections Target = "calendly_calendar_connections.credentials_enc"
 )
 
 var targets = []Target{
@@ -27,7 +27,7 @@ var targets = []Target{
 	TargetStorage,
 	TargetAIApplyDefaultPassword,
 	TargetAIApplySiteAccounts,
-	TargetGoogleCalendar,
+	TargetCalendarConnections,
 }
 
 // Cursor and Record key every target by (profile id, Provider). Provider is
@@ -149,8 +149,8 @@ func scopeFor(target Target) func(Record) string {
 		return func(record Record) string { return aiApplyDefaultPasswordScope(record.ProfileID) }
 	case TargetAIApplySiteAccounts:
 		return func(record Record) string { return aiApplySiteAccountScope(record.ProfileID, record.Provider) }
-	case TargetGoogleCalendar:
-		return func(record Record) string { return googleCalendarCredentialScope(record.ProfileID) }
+	case TargetCalendarConnections:
+		return func(record Record) string { return calendarCredentialScope(record.ProfileID, record.Provider) }
 	default:
 		return nil
 	}
@@ -176,7 +176,7 @@ func aiApplySiteAccountScope(profileID, siteKey string) string {
 	return "jobs/ai-apply/" + profileID + "/site/" + siteKey
 }
 
-// googleCalendarCredentialScope mirrors calendly.googleCalendarCredentialScope.
-func googleCalendarCredentialScope(profileID string) string {
-	return "calendly/" + profileID + "/google-calendar"
+// calendarCredentialScope mirrors calendly.calendarCredentialScope.
+func calendarCredentialScope(profileID, provider string) string {
+	return "calendly/" + profileID + "/" + provider + "-calendar"
 }

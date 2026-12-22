@@ -1,12 +1,12 @@
 meta {
-  name: POST /api/calendly/google-calendar/connect
+  name: PATCH /api/calendly/connections/{provider}
   type: http
-  seq: 32
+  seq: 29
   tags: contract, all-routes
 }
 
-post {
-  url: {{baseUrl}}/api/calendly/google-calendar/connect
+patch {
+  url: {{baseUrl}}/api/calendly/connections/{{missingProvider}}
   body: json
   auth: none
 }
@@ -14,7 +14,7 @@ post {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.1.2
+  X-Forwarded-For: 198.18.0.249
   Content-Type: application/json
   Cookie: {{learnerCookie}}
 }
@@ -44,7 +44,6 @@ tests {
   test("honors the route authentication and static-path contract", function () {
     const status = res.getStatus();
     expect(status).to.not.equal(401);
-    expect(status).to.not.equal(404);
   });
 
   test("returns the declared error media type", function () {

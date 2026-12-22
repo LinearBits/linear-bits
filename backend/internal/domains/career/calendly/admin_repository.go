@@ -214,6 +214,9 @@ func (r *Repository) AdminCreateEventType(ctx context.Context, actor *identityki
 	if err != nil {
 		return nil, err
 	}
+	if err := queueAvailabilitySync(ctx, tx, ownerID); err != nil {
+		return nil, err
+	}
 	after, _ := json.Marshal(et)
 	if err := audit.InsertWithMeta(ctx, tx, actor, meta, "create", "scheduling_event_type", et.ID, "Created event type: "+reason, nil, after); err != nil {
 		return nil, err
@@ -263,6 +266,9 @@ func (r *Repository) AdminUpdateEventType(ctx context.Context, actor *identityki
 	}
 	after, err := adminEventTypeForID(ctx, tx, id, false)
 	if err != nil {
+		return nil, err
+	}
+	if err := queueEventTypeCalendarSync(ctx, tx, before.OwnerProfileID, after.ID, after.UpdatedAt, patch); err != nil {
 		return nil, err
 	}
 	beforeJSON, _ := json.Marshal(before)

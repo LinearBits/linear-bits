@@ -25,8 +25,8 @@ vi.mock('./AvailabilityEditor', () => ({
   ),
 }));
 vi.mock('./BookingsList', () => ({ BookingsList: () => <div>Bookings panel</div> }));
-vi.mock('./GoogleCalendarCard', () => ({
-  GoogleCalendarCard: () => <div>Calendar configuration</div>,
+vi.mock('./CalendarConnections', () => ({
+  CalendarConnections: () => <div>Calendar configuration</div>,
 }));
 vi.mock('./EventTypesPanel', () => ({ EventTypesPanel: () => <div>Event types panel</div> }));
 vi.mock('./InsightsPanel', () => ({ InsightsPanel: () => <div>Insights panel</div> }));
@@ -80,11 +80,11 @@ describe('CalendlyPage route state', () => {
     expect(document.getElementById('scheduling-panel-availability')?.hidden).toBe(false);
   });
 
-  it('opens Calendars for a Google callback to the former Availability route', () => {
+  it('opens Calendars for a connect result that returns to Availability', () => {
     window.history.replaceState(
       null,
       '',
-      '/learn?googleCalendar=connected#scheduling/availability',
+      '/learn?connection=google&connectionStatus=connected#scheduling/availability',
     );
     render(<CalendlyPage embedded />);
     expect(screen.getByRole('tabpanel', { name: 'Calendars' })).toBeTruthy();

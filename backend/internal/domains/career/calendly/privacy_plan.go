@@ -24,6 +24,7 @@ func PrivacyPlan() privacy.Plan {
 			{Table: "crm_ops.calendly_event_types", Column: "owner_profile_id", Action: privacy.ErasureDelete},
 			{Table: "crm_ops.calendly_calendar_oauth_states", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "crm_ops.calendly_calendar_connections", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "crm_ops.calendly_calendar_links", Column: "profile_id", Action: privacy.ErasureDelete},
 			{
 				// Before the scrub below, which drops the booker link this finds them by.
 				Table: "crm_ops.calendly_booking_outbox", Column: "booking_id", Action: privacy.ErasureDelete,
@@ -47,7 +48,8 @@ func PrivacyPlan() privacy.Plan {
 			"crm_ops.calendly_availability_rules":     "Recurring availability, carried by calendar_event_types.",
 			"crm_ops.calendly_availability_overrides": "One-off availability edits, carried by calendar_event_types.",
 			"crm_ops.calendly_booking_outbox":         "Delivery queue for booking notices; the bookings are exported.",
-			"crm_ops.calendly_calendar_connections":   "Encrypted Google Calendar credential and its sync settings.",
+			"crm_ops.calendly_calendar_connections":   "Encrypted calendar credential and its sync settings.",
+			"crm_ops.calendly_calendar_links":         "Ids of the events copied to a connected calendar, which holds them.",
 			"crm_ops.calendly_calendar_oauth_states":  "Single-use OAuth state.",
 		},
 	}

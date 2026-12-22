@@ -60,7 +60,8 @@ const safeMutationBodies = new Map([
 const dynamicProbePaths = new Map([
   ["GET /api/admin/users/{id}/credits", "/api/admin/users/{{learnerProfileId}}/credits"],
   ["POST /api/admin/users/{id}/credits", "/api/admin/users/{{learnerProfileId}}/credits"],
-  ["GET /api/erp/admin/users/{profileId}/workspaces", "/api/erp/admin/users/{{learnerProfileId}}/workspaces"]
+  ["GET /api/erp/admin/users/{profileId}/workspaces", "/api/erp/admin/users/{{learnerProfileId}}/workspaces"],
+  ["GET /api/calendly/connections/{provider}/callback", "/api/calendly/connections/google/callback"]
 ]);
 
 const erpRuntimeGuards = new Map([
@@ -72,7 +73,7 @@ const erpRuntimeGuards = new Map([
 const directRedirectRoutes = new Set([
   "GET /api/auth/github/callback",
   "GET /api/auth/google/callback",
-  "GET /api/calendly/google-calendar/callback",
+  "GET /api/calendly/connections/{provider}/callback",
   "GET /api/integrations/storage/{provider}/oauth/callback"
 ]);
 

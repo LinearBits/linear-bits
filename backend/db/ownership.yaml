@@ -63,6 +63,7 @@ owners:
     - crm_ops.calendly_booking_outbox
     - crm_ops.calendly_booking_reminders
     - crm_ops.calendly_calendar_connections
+    - crm_ops.calendly_calendar_links
     - crm_ops.calendly_calendar_oauth_states
     - crm_ops.calendly_event_types
   domains/career/interview:

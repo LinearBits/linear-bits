@@ -1,6 +1,6 @@
 /**
  * Scheduling reads: the owner's booking links, weekly hours, bookings,
- * insights and Google Calendar connection, and the invitee's booking and
+ * insights and calendar connections, and the invitee's booking and
  * manage pages, whose token (not the session) is the credential.
  *
  * The calendly client answers a failed read with `null` (or `{ ok: false }`),
@@ -14,10 +14,12 @@ import {
   fetchPublicSlots,
   getAnalytics,
   getAvailability,
-  getGoogleCalendar,
   listBookings,
+  listCalendarConnections,
+  listCalendarOptions,
   listEventTypes,
-  listGoogleCalendars,
+  type CalendarConnection,
+  type CalendarOption,
   type CalendlyAnalytics,
   type CalendlyAvailability,
   type CalendlyBooking,
@@ -25,8 +27,6 @@ import {
   type CalendlyManageView,
   type CalendlyPublicEventType,
   type CalendlySlotPage,
-  type GoogleCalendarConnection,
-  type GoogleCalendarOption,
 } from '../calendlyApi';
 import { accountQuery, type AccountQuery } from '../query/accountQuery';
 
@@ -77,20 +77,20 @@ export const calendlyAnalyticsQuery: AccountQuery<CalendlyAnalytics> = accountQu
   () => required(getAnalytics(), 'your insights'),
 );
 
-export const googleCalendarQuery: AccountQuery<GoogleCalendarConnection> = accountQuery(
-  ['career', 'calendly-google-calendar'],
-  () => required(getGoogleCalendar(), 'your Google Calendar connection'),
+/** Every calendar provider the server knows, connected or not. */
+export const calendarConnectionsQuery: AccountQuery<CalendarConnection[]> = accountQuery(
+  ['career', 'calendly-connections'],
+  () => required(listCalendarConnections(), 'your calendar connections'),
 );
 
-/** The connected Google account's calendars; the error carries the server's reason. */
-export const googleCalendarListQuery: AccountQuery<GoogleCalendarOption[]> = accountQuery(
-  ['career', 'calendly-google-calendars'],
-  async () => {
-    const res = await listGoogleCalendars();
+/** The connected account's calendars; the error carries the server's reason. */
+export function calendarOptionsQuery(provider: string): AccountQuery<CalendarOption[]> {
+  return accountQuery(['career', 'calendly-connection-calendars', provider], async () => {
+    const res = await listCalendarOptions(provider);
     if (!res.ok) throw new CalendlyReadError(res.error || 'Could not load your calendars.');
     return res.data;
-  },
-);
+  });
+}
 
 // ─── Invitee (the token is the credential) ───────────────────────────────────
 

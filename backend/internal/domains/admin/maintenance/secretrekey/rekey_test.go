@@ -81,9 +81,9 @@ func TestRunnerUsesBoundedBatchesAndIsIdempotent(t *testing.T) {
 			{ProfileID: "00000000-0000-0000-0000-000000000001", Provider: "workday:acme", Encrypted: []byte{1}},
 			{ProfileID: "00000000-0000-0000-0000-000000000002", Provider: "greenhouse:globex", Encrypted: []byte{2}},
 		},
-		TargetGoogleCalendar: {
-			{ProfileID: "00000000-0000-0000-0000-000000000001", Encrypted: []byte{1}},
-			{ProfileID: "00000000-0000-0000-0000-000000000002", Encrypted: []byte{2}},
+		TargetCalendarConnections: {
+			{ProfileID: "00000000-0000-0000-0000-000000000001", Provider: "google", Encrypted: []byte{1}},
+			{ProfileID: "00000000-0000-0000-0000-000000000002", Provider: "outlook", Encrypted: []byte{2}},
 		},
 	}}
 	runner, err := NewRunner(store, 1)
@@ -120,7 +120,7 @@ func TestRunnerUsesBoundedBatchesAndIsIdempotent(t *testing.T) {
 		"jobs/ai-apply/00000000-0000-0000-0000-000000000001/site/workday:acme",
 		"jobs/ai-apply/00000000-0000-0000-0000-000000000002/site/greenhouse:globex",
 		"calendly/00000000-0000-0000-0000-000000000001/google-calendar",
-		"calendly/00000000-0000-0000-0000-000000000002/google-calendar",
+		"calendly/00000000-0000-0000-0000-000000000002/outlook-calendar",
 	}
 	if strings.Join(scopes, "\n") != strings.Join(wantScopes, "\n") {
 		t.Fatalf("scopes = %v", scopes)

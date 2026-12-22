@@ -1,12 +1,12 @@
 meta {
-  name: GET /api/calendly/google-calendar/callback
+  name: DELETE /api/calendly/connections/{provider}
   type: http
-  seq: 31
+  seq: 27
   tags: contract, all-routes
 }
 
-get {
-  url: {{baseUrl}}/api/calendly/google-calendar/callback
+delete {
+  url: {{baseUrl}}/api/calendly/connections/{{missingProvider}}
   body: none
   auth: none
 }
@@ -14,14 +14,10 @@ get {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.1.1
+  X-Forwarded-For: 198.18.0.247
   Cookie: {{learnerCookie}}
 }
 
-settings {
-  followRedirects: false
-  maxRedirects: 0
-}
 tests {
   test("responds within the declared local contract", function () {
     const status = res.getStatus();
@@ -43,8 +39,6 @@ tests {
   test("honors the route authentication and static-path contract", function () {
     const status = res.getStatus();
     expect(status).to.not.equal(401);
-    expect(status).to.not.equal(404);
-    expect(status).to.equal(303); expect(res.getHeader('location')).to.exist;
   });
 
   test("returns the declared error media type", function () {
