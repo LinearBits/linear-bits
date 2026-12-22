@@ -394,6 +394,14 @@ function Inner({
   });
 
   const handleUnlock = useCallback(() => setLock(false), [setLock]);
+  const resolveViewportCenter = useCallback(() => {
+    const rect = wrapperRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    return screenToFlowPosition({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
+  }, [screenToFlowPosition]);
   const edgeDefaults = useMemo(
     () => ({ arrow: edgeOpts.arrow, animated: edgeOpts.animated }),
     [edgeOpts.arrow, edgeOpts.animated],
@@ -473,7 +481,13 @@ function Inner({
                 />
               </CanvasStageFlow>
             </CanvasStageBoard>
-            {!present && !consoleMode ? <LiveStageMicroPill /> : null}
+            {!present && !consoleMode ? (
+              <LiveStageMicroPill
+                embedded
+                showFollowState={false}
+                resolveViewportCenter={resolveViewportCenter}
+              />
+            ) : null}
           </CanvasStageChrome>
         </CanvasActionsProvider>
       </CanvasFrameProvider>

@@ -55,7 +55,7 @@ export function ReferencePeek({
 }
 
 function GatedReferencePeek({
-  item,
+  item: _item,
   solutionView,
   ...peek
 }: Parameters<typeof ReferencePeekBody>[0] & {

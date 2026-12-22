@@ -1,14 +1,12 @@
 import { useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
-import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { chromeText, ChromeLabel } from './chromeUi';
-import { CHROME_BTN_MD } from './chromeMetrics';
 
 // Sidebar dimensions are pure design tokens; re-exported for chrome consumers.
-export { SIDEBAR_W, SIDEBAR_RAIL_W, SIDEBAR_WIDE_W } from '@linearbits/design/sidebarMetrics';
+export { SIDEBAR_W, SIDEBAR_WIDE_W } from '@linearbits/design/sidebarMetrics';
 
 export const SECTION_MAX = {
   catalog: 'max-h-[36vh]',
@@ -203,39 +201,5 @@ export function SidebarTabBar<T extends string>({
         </button>
       ))}
     </div>
-  );
-}
-
-export function CollapsedRailButton({
-  title,
-  ariaLabel,
-  onClick,
-  active,
-  children,
-  badge,
-}: {
-  title: string;
-  ariaLabel: string;
-  onClick: () => void;
-  active?: boolean;
-  children: ReactNode;
-  badge?: ReactNode;
-}) {
-  return (
-    <Tooltip label={title} side="left">
-      <button
-        type="button"
-        onClick={onClick}
-        aria-label={ariaLabel}
-        className={cn(
-          'collapsed-rail-button relative grid place-items-center rounded-md text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
-          CHROME_BTN_MD,
-          active && 'collapsed-rail-button--active bg-accentbg text-accent',
-        )}
-      >
-        {children}
-        {badge}
-      </button>
-    </Tooltip>
   );
 }

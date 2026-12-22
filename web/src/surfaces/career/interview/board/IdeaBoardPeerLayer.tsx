@@ -113,6 +113,7 @@ const PeerPointer = memo(function PeerPointer({
 });
 
 const LASER_FADE_MS = 1200;
+const LASER_TICK_MS = 50;
 
 const LaserTrailLayer = memo(function LaserTrailLayer({
   peers,
@@ -121,7 +122,7 @@ const LaserTrailLayer = memo(function LaserTrailLayer({
   peers: readonly PeerPresence[];
   localTrail?: readonly { x: number; y: number; t: number }[] | null | undefined;
 }) {
-  const [, setFrame] = useState(0);
+  const [, setTick] = useState(0);
   const now = Date.now();
   const peerTrails = peers.flatMap((p) => {
     const points = p.laser?.points;
@@ -134,12 +135,13 @@ const LaserTrailLayer = memo(function LaserTrailLayer({
   });
   const localValid = localTrail ? localTrail.filter((pt) => now - pt.t < LASER_FADE_MS) : [];
   const visible = peerTrails.length > 0 || localValid.length > 1;
-  // Fade by the frame while a trail is drawn; the loop stops once none is.
+  // Expire trails on a calm 20fps interval instead of forcing React to
+  // reconcile at 60–120fps on every rAF tick; stops immediately when empty.
   useEffect(() => {
     if (!visible) return;
-    const frame = window.requestAnimationFrame(() => setFrame((n) => n + 1));
-    return () => window.cancelAnimationFrame(frame);
-  });
+    const timer = window.setInterval(() => setTick((n) => n + 1), LASER_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [visible]);
   if (!visible) return null;
 
   return (

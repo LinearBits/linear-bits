@@ -61,7 +61,7 @@ interface ToolRailPrefs {
 
 const isToolId = (value: unknown): value is ToolkitToolId => toolkitTool(value) !== undefined;
 
-export function clampPanelWidth(width: number): number {
+function clampPanelWidth(width: number): number {
   return Math.round(Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, width)));
 }
 

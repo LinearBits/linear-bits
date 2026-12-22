@@ -16,9 +16,14 @@ dropped on empty canvas opens the add menu there and wires the picked panel
 (`useConnectDropToCreate.ts`); "Remove, keep connections" bridges a panel's feeders to what it fed
 (`useRemoveNodeKeepingFlow.ts`).
 
-The `UnifiedRightSidebar` renders four canvas-focused tabs (`analysis`, `canvas`, `selection`, `more`),
-while live room management, overview/onboarding, saved boards & rooms, scheduling, peer follow,
-room chat/@mentions, pinned comment threads, and the Session Toolkit live in the unified
-`CollabHubModal` (`⌘⇧L`) triggered via `CollabInlineCapsule` / `CollabHeaderCapsule` and the spatial
-live-only `LiveStageMicroPill`. Cross-surface route presence rides the `location` presence kind
+The `UnifiedRightSidebar` uses the shared flush right-edge dock (`components/shared/canvasEdgeDock/`):
+collapsed to a single vertically-centered edge pill button that peeks open on mouse hover (140ms dwell,
+260ms close grace, focus-safe) and pins docked on click or `⌘]`, resizable and persisted. It renders six
+canvas-focused tabs (`Tools`, `Canvas`, `Inspect`, `Layers`, `Live`, `Info`), adding zoom/fit/minimap/grid-spacing
+controls (`canvasPrefs.ts`), searchable layers with bulk align/distribute, live peer follow/chat/ping/comments
+feed, and searchable shortcuts + health stats. Live room management, overview/onboarding, saved boards & rooms,
+scheduling, peer follow, room chat/@mentions, pinned comment threads, and the Session Toolkit continue to live
+in the unified `CollabHubModal` (`⌘⇧L`) triggered via `CollabInlineCapsule` / `CollabHeaderCapsule` and the
+spatial live-only `LiveStageMicroPill` (embedded inside the stage, portaled reactions popover, real viewport
+center pings/reactions). Cross-surface route presence rides the `location` presence kind
 (paired in `collabProtocol.ts` and `backend/realtime/hub/viewonly.go`).
