@@ -12,10 +12,15 @@ import {
 } from '@/platform/api/calendlyApi';
 import {
   cancelAccountQuery,
+  invalidateAccountQueries,
   setAccountQueryData,
   useAccountQuery,
 } from '@/platform/api/query/accountQuery';
-import { calendlyAvailabilityQuery, isAwaitingRead } from '@/platform/api/queries/calendlyQueries';
+import {
+  calendarConnectionsQuery,
+  calendlyAvailabilityQuery,
+  isAwaitingRead,
+} from '@/platform/api/queries/calendlyQueries';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import {
   CalBar,
@@ -247,6 +252,8 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
   const endMutation = () => {
     mutationRef.current = false;
     setMutation(null);
+    // The change is on its way to connected calendars; Calendars shows when it lands.
+    void invalidateAccountQueries(calendarConnectionsQuery.key);
   };
 
   const setOverrides = (update: (list: CalendlyOverride[]) => CalendlyOverride[]) =>

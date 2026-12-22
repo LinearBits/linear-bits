@@ -60,12 +60,16 @@ describe('CalendlyRoute', () => {
     expect(navigateToAppUrl).not.toHaveBeenCalled();
   });
 
-  it('preserves a Google Calendar callback when handing standalone Scheduling to Jobs', () => {
+  it('preserves a calendar connect result when handing standalone Scheduling to Jobs', () => {
     access.jobs = true;
-    window.history.replaceState(null, '', '/calendly?googleCalendar=connected#availability');
+    window.history.replaceState(
+      null,
+      '',
+      '/calendly?connection=google&connectionStatus=connected#availability',
+    );
     render(<CalendlyRoute />);
     expect(navigateToAppUrl).toHaveBeenCalledWith(
-      '/jobs/pipeline/scheduler?googleCalendar=connected#calendars',
+      '/jobs/pipeline/scheduler?connection=google&connectionStatus=connected#calendars',
       { replace: true },
     );
   });

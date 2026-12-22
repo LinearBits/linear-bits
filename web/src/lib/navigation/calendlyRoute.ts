@@ -10,7 +10,9 @@ import {
 } from './appRoute';
 
 const CALENDLY_TABS = ['events', 'availability', 'calendars', 'bookings', 'insights'] as const;
-export const GOOGLE_CALENDAR_STATUS_PARAM = 'googleCalendar';
+/** What a calendar connect round trip adds to the return address: which provider, and how it went. */
+export const CONNECTION_PARAM = 'connection';
+export const CONNECTION_STATUS_PARAM = 'connectionStatus';
 
 export type CalendlyTab = (typeof CALENDLY_TABS)[number];
 
@@ -112,14 +114,14 @@ export function parseCalendlyHash(hash: string, pathname?: string): CalendlyHash
   return { tab: 'events' };
 }
 
-/** An OAuth result can still return to the former Availability location. */
+/** A calendar connect result always opens Calendars, whichever tab it started from. */
 export function calendlyTargetFromLocation({
   hash,
   pathname,
   search,
 }: Pick<Location, 'hash' | 'pathname' | 'search'>): CalendlyHashTarget | null {
   const target = parseCalendlyHash(hash, pathname);
-  return target && new URLSearchParams(search).has(GOOGLE_CALENDAR_STATUS_PARAM)
+  return target && new URLSearchParams(search).has(CONNECTION_STATUS_PARAM)
     ? { tab: 'calendars' }
     : target;
 }
