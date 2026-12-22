@@ -24,45 +24,66 @@ import {
  * Enhanced Table Block with headers and dynamic rows/cols
  */
 export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
-  const rawRows = block.props?.rows as string[][] | undefined;
-  const rows: string[][] =
-    Array.isArray(rawRows) &&
-    rawRows.length > 0 &&
-    Array.isArray(rawRows[0]) &&
-    rawRows[0].length > 0
-      ? rawRows
-      : [
-          ['', '', ''],
-          ['', '', ''],
-        ];
+  const defaultRows: string[][] = [
+    ['', '', ''],
+    ['', '', ''],
+  ];
+  const normalizeRows = (raw: unknown): string[][] =>
+    Array.isArray(raw) && raw.length > 0 && Array.isArray(raw[0]) && raw[0].length > 0
+      ? (raw as string[][])
+      : defaultRows;
+
+  // Keep a synchronous ref so rapid clicks within the same render tick compose cleanly.
+  const latestPropsRef = React.useRef<Record<string, unknown>>({ ...(block.props ?? {}) });
+  latestPropsRef.current = { ...(block.props ?? {}) };
+
+  const rows: string[][] = normalizeRows(block.props?.rows);
+
+  const commitProps = (updater: (curr: Record<string, unknown>, currRows: string[][]) => Record<string, unknown>) => {
+    const curr = latestPropsRef.current;
+    const next = updater(curr, normalizeRows(curr.rows));
+    latestPropsRef.current = next;
+    onUpdate({ props: next });
+  };
 
   const updateCell = (rowIndex: number, colIndex: number, value: string) => {
-    const newRows = [...rows];
-    newRows[rowIndex] = [...newRows[rowIndex]];
-    newRows[rowIndex][colIndex] = value;
-    onUpdate({ props: { ...block.props, rows: newRows } });
+    commitProps((curr, currRows) => {
+      const newRows = currRows.map((row, r) =>
+        r === rowIndex ? row.map((cell, c) => (c === colIndex ? value : cell)) : row,
+      );
+      return { ...curr, rows: newRows };
+    });
   };
 
   const addRow = () => {
-    const cols = rows[0].length;
-    onUpdate({ props: { ...block.props, rows: [...rows, Array(cols).fill('')] } });
+    commitProps((curr, currRows) => {
+      const cols = currRows[0].length;
+      return { ...curr, rows: [...currRows, Array(cols).fill('')] };
+    });
   };
 
   const addCol = () => {
-    const newRows = rows.map((row: string[]) => [...row, '']);
-    onUpdate({ props: { ...block.props, rows: newRows } });
+    commitProps((curr, currRows) => ({
+      ...curr,
+      rows: currRows.map((row: string[]) => [...row, '']),
+    }));
   };
 
   const deleteRow = (index: number) => {
-    if (rows.length <= 1) return;
-    const newRows = rows.filter((_: string[], i: number) => i !== index);
-    onUpdate({ props: { ...block.props, rows: newRows } });
+    commitProps((curr, currRows) => {
+      if (currRows.length <= 1) return curr;
+      return { ...curr, rows: currRows.filter((_: string[], i: number) => i !== index) };
+    });
   };
 
   const deleteCol = (index: number) => {
-    if (rows[0].length <= 1) return;
-    const newRows = rows.map((row: string[]) => row.filter((_: string, i: number) => i !== index));
-    onUpdate({ props: { ...block.props, rows: newRows } });
+    commitProps((curr, currRows) => {
+      if (currRows[0].length <= 1) return curr;
+      return {
+        ...curr,
+        rows: currRows.map((row: string[]) => row.filter((_: string, i: number) => i !== index)),
+      };
+    });
   };
 
   return (
@@ -129,7 +150,7 @@ export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <Plus className="w-3 h-3" /> Column
         </button>
         <button
-          onClick={() => onUpdate({ props: { ...block.props, headers: !block.props?.headers } })}
+          onClick={() => commitProps((curr) => ({ ...curr, headers: !curr.headers }))}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 font-medium rounded-md transition-all ms-auto ${
             block.props?.headers
               ? 'bg-blue-500 text-white shadow-sm'

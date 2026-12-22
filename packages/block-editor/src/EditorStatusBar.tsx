@@ -82,9 +82,9 @@ export default function EditorStatusBar({ blocks = [], isDark }: EditorStatusBar
   }, [blocks]);
 
   const items = [
-    { icon: FileText, label: `${stats.blocks} blocks` },
-    { icon: AlignLeft, label: `${stats.words} words` },
-    { icon: Hash, label: `${stats.chars} chars` },
+    { icon: FileText, label: `${stats.blocks} ${stats.blocks === 1 ? 'block' : 'blocks'}` },
+    { icon: AlignLeft, label: `${stats.words} ${stats.words === 1 ? 'word' : 'words'}` },
+    { icon: Hash, label: `${stats.chars} ${stats.chars === 1 ? 'char' : 'chars'}` },
     { icon: Clock, label: `${stats.readTime} min read` },
   ];
 
