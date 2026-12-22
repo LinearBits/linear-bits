@@ -21,6 +21,11 @@ env_file="$home/.env"
 die() { printf 'self-host: %s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
 
+# Runs whatever the command set as its undo, however it ends: an ERR or RETURN
+# trap is skipped when a step fails inside a function, which is every step here.
+undo=''
+trap 'status=$?; if [ -n "$undo" ]; then "$undo" || true; fi; exit "$status"' EXIT
+
 need() {
   for tool in "$@"; do command -v "$tool" >/dev/null 2>&1 || die "$tool is not installed"; done
 }
@@ -65,9 +70,10 @@ cmd_init() {
   [ ! -e "$env_file" ] || die "$env_file already exists; its keys protect your data, so it is never overwritten"
   mkdir -p "$home"
 
-  local work port="${APP_PORT:-8080}"
+  local port="${APP_PORT:-8080}"
   work="$(mktemp -d)"
-  trap 'rm -rf "$work"' RETURN
+  remove_work() { rm -rf "$work"; }
+  undo=remove_work
   b64() { openssl rand -base64 32 | tr -d '\n'; }
   hex() { openssl rand -hex "${1:-32}"; }
   pem() { awk 'NF { printf "%s\\n", $0 }' "$1"; }
@@ -122,10 +128,11 @@ cmd_init() {
   say "The owner's first password is PLATFORM_ADMIN_PASSWORD in that file; change it after signing in."
 }
 
+# /healthz answers while the server behind it is still starting, or failing to.
 answers() {
   local port body
   port="$(setting APP_PORT)"
-  body="$(curl -fsS -m 5 "http://127.0.0.1:$port/healthz" 2>/dev/null)" || return 1
+  body="$(curl -fsS -m 5 "http://127.0.0.1:$port/readyz" 2>/dev/null)" || return 1
   case "$body" in *'"ok":true'*) return 0 ;; *) return 1 ;; esac
 }
 
@@ -179,7 +186,7 @@ db_name() { pg printenv POSTGRES_DB | tr -d '\r'; }
 
 cmd_backup() {
   require_settings
-  local parent="${1:-$home/backups}" stamp target avail_kb
+  local parent="${1:-$home/backups}" stamp avail_kb
   stamp="$(date +%Y%m%d-%H%M%S)"
   target="$parent/$stamp"
   mkdir -p "$parent"
@@ -192,7 +199,8 @@ cmd_backup() {
     esac
   fi
   mkdir "$target.partial"
-  trap 'rm -rf "$target.partial"' RETURN
+  remove_partial() { rm -rf "$target.partial"; }
+  undo=remove_partial
   pg pg_dump -U "$(db_user)" -d "$(db_name)" -Fc >"$target.partial/database.dump"
   pg pg_restore --list <"$target.partial/database.dump" >/dev/null || die "the dump cannot be read back"
   compose run --rm --no-deps -T --entrypoint tar app -C /app/uploads -cf - . >"$target.partial/uploads.tar"
@@ -250,11 +258,12 @@ count_rows() {
 
 cmd_verify() {
   require_settings
-  local backup="${1:-}" scratch
+  local backup="${1:-}"
   [ -n "$backup" ] || die "usage: self-host.sh verify <backup>"
   check_backup "$backup"
   scratch="verify_$(date +%s)_$$"
-  trap 'pg dropdb -U "$(db_user)" --if-exists "'"$scratch"'" >/dev/null 2>&1 || true' RETURN
+  drop_scratch() { pg dropdb -U "$(db_user)" --if-exists "$scratch" >/dev/null 2>&1; }
+  undo=drop_scratch
   restore_into "$backup" "$scratch"
   say "The backup restores. It holds:"
   count_rows "$scratch"
@@ -263,55 +272,68 @@ cmd_verify() {
 cmd_restore() {
   require_settings
   need curl
-  local backup="${1:-}" live next old answer app_user bypass_user swapped=0
+  local backup="${1:-}" answer='' app_user bypass_user role
   [ -n "$backup" ] || die "usage: self-host.sh restore <backup>"
   check_backup "$backup"
+  if [ "${SELF_HOST_YES:-}" != 1 ]; then
+    printf 'Replace the live data with %s? Work since that backup will no longer be shown. Type yes: ' "$backup"
+    read -r answer || true
+    [ "$answer" = yes ] || die "nothing was changed"
+  fi
   live="$(db_name)"
   app_user="$(pg printenv APP_DB_USER | tr -d '\r')"
   bypass_user="$(pg printenv RLS_BYPASS_DB_USER | tr -d '\r')"
   next="${live}_restoring_$(date +%s)_$$"
   old="${live}_before_$(date +%Y%m%d_%H%M%S)"
-  if [ "${SELF_HOST_YES:-}" != 1 ]; then
-    printf 'Replace the live data with %s? Work since that backup will no longer be shown. Type yes: ' "$backup"
-    read -r answer
-    [ "$answer" = yes ] || die "nothing was changed"
-  fi
-  for role_name in "$app_user" "$bypass_user"; do
-    pg psql -v ON_ERROR_STOP=1 -v role="$role_name" -U "$(db_user)" -d postgres -qAt \
-      -c "SELECT 1 FROM pg_roles WHERE rolname = :'role'" | grep -qx 1 \
-      || die "database role $role_name does not exist; initialize this host with matching role names before restoring"
+  for role in "$app_user" "$bypass_user"; do
+    [ "$(pg psql -v ON_ERROR_STOP=1 -v role="$role" -U "$(db_user)" -d postgres -qAt \
+      <<<"SELECT count(*) FROM pg_roles WHERE rolname = :'role'")" = 1 ] \
+      || die "database role $role does not exist; initialize this host with matching role names before restoring"
   done
-  # Restored beside the live database first: a failure leaves the live one as it was.
+  # Everything is restored beside the live data first, so a damaged or partial
+  # backup leaves the shop as it was.
+  swapped=0
+  undo=undo_restore
   restore_into "$backup" "$next"
-  rollback_restore() {
-    if [ "$swapped" = 1 ]; then
-      printf 'self-host: restore failed after swap; rolling %s back to %s\n' "$old" "$live" >&2
-      pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d postgres \
-        -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('$live', '$old') AND pid <> pg_backend_pid()" \
-        -c "DROP DATABASE IF EXISTS \"${live}_failed\"" \
-        -c "ALTER DATABASE \"$live\" RENAME TO \"${live}_failed\"" \
-        -c "ALTER DATABASE \"$old\" RENAME TO \"$live\"" >/dev/null 2>&1 || true
-      compose up -d --no-build app >/dev/null 2>&1 || true
-    else
-      pg dropdb -U "$(db_user)" --if-exists "$next" >/dev/null 2>&1 || true
-    fi
-  }
-  trap rollback_restore ERR
+  in_uploads 'rm -rf .restoring && mkdir .restoring && tar -C .restoring -xf -' <"$backup/uploads.tar"
   compose stop app
+  swapped=1
   pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d postgres \
     -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$live' AND pid <> pg_backend_pid()" \
     -c "ALTER DATABASE \"$live\" RENAME TO \"$old\"" \
     -c "ALTER DATABASE \"$next\" RENAME TO \"$live\"" >/dev/null
-  swapped=1
   pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$live" -q \
     -c "GRANT CONNECT, TEMP ON DATABASE \"$live\" TO \"$app_user\", \"$bypass_user\""
-  # Clear /app/uploads before extracting so files added after the backup do not linger.
-  compose run --rm --no-deps -T --entrypoint sh app -c 'find /app/uploads -mindepth 1 -delete && tar -C /app/uploads -xf -' <"$backup/uploads.tar"
-  swapped=0
-  trap - ERR
+  in_uploads 'find . -mindepth 1 -maxdepth 1 ! -name .restoring -exec rm -rf {} + \
+    && find .restoring -mindepth 1 -maxdepth 1 -exec mv {} . \; && rmdir .restoring' </dev/null
+  undo=''
   compose up -d --no-build app
   wait_until_up
   say "Restored. The data from before is kept in the database $old."
+}
+
+in_uploads() {
+  compose run --rm --no-deps -T --entrypoint sh --workdir /app/uploads app -ec "$1"
+}
+
+undo_restore() {
+  say "The restore failed; putting the shop back as it was." >&2
+  if [ "$swapped" = 1 ] && database_exists "$old"; then
+    pg psql -U "$(db_user)" -d postgres \
+      -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('$live', '$old') AND pid <> pg_backend_pid()" >/dev/null 2>&1
+    if database_exists "$live"; then
+      pg psql -U "$(db_user)" -d postgres -c "ALTER DATABASE \"$live\" RENAME TO \"$next\"" >/dev/null
+    fi
+    pg psql -U "$(db_user)" -d postgres -c "ALTER DATABASE \"$old\" RENAME TO \"$live\"" >/dev/null
+  fi
+  pg dropdb -U "$(db_user)" --if-exists "$next" >/dev/null 2>&1
+  in_uploads 'rm -rf .restoring' </dev/null >/dev/null 2>&1
+  if [ "$swapped" = 1 ]; then compose up -d --no-build app >/dev/null 2>&1; fi
+}
+
+database_exists() {
+  [ "$(pg psql -v name="$1" -U "$(db_user)" -d postgres -qAt \
+    <<<"SELECT count(*) FROM pg_database WHERE datname = :'name'")" = 1 ]
 }
 
 # The same single-use link the app would email; only its hash is stored.
