@@ -15,6 +15,7 @@ import {
   SparklesIcon,
   UsersIcon,
 } from 'lucide-react';
+import { countLabel } from '@/lib/utils/plural';
 import { QUICK_CHAT_REACTIONS } from '@/components/chat/reactions';
 import { useCollabBridgeStore } from '@/store/collab';
 import {
@@ -312,7 +313,8 @@ export function BoardDockLayersTab({ extras }: { extras: IdeaBoardDockExtras }) 
         </div>
         <div className="idea-dock-meta-row">
           <span>
-            {visibleNotes.length} cards · {extras.sections.length} sections
+            {countLabel(visibleNotes.length, 'card')} ·{' '}
+            {countLabel(extras.sections.length, 'section')}
           </span>
           {extras.pageCount > 1 ? (
             <label className="idea-dock-inline-check">
