@@ -260,7 +260,7 @@ describe('NotebookProblemMasthead', () => {
       container.querySelector('.problem-book-masthead__tools .problem-book-masthead__tags'),
     ).toBeNull();
 
-    // The catalog pager lives on the desk crumb row, not the masthead.
+    // The catalog pager lives at the foot of the book, not the masthead.
     expect(screen.queryByLabelText('Problem pagination')).toBeNull();
     expect(container.querySelector('.nb-masthead__binding')).toBeNull();
     expect(container.querySelector('.nb-masthead__folio')).toBeNull();

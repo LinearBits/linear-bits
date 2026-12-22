@@ -194,23 +194,18 @@ function AnimatedOverviewBody({ coach }: { coach?: ReactNode }) {
       surface="problem"
       ariaLabel={`${item.title} study book`}
       pagesClassName="nowheel"
-      before={
-        <ProblemBookCrumbBar
-          itemId={item.id}
-          item={item}
-          {...(notebookSkin
-            ? {
-                center: (
-                  <ProblemPager
-                    className="studio-command__pager--compact nb-masthead__pager"
-                    problemTitle={item.title}
-                  />
-                ),
-              }
-            : {})}
-        />
-      }
-      {...(notebookSkin ? { className: 'nb-problem-skin' } : {})}
+      before={<ProblemBookCrumbBar itemId={item.id} item={item} />}
+      {...(notebookSkin
+        ? {
+            className: 'nb-problem-skin',
+            after: (
+              <ProblemPager
+                className="studio-command__pager--compact nb-masthead__pager"
+                problemTitle={item.title}
+              />
+            ),
+          }
+        : {})}
     >
       {notebookSkin ? <NotebookProblemMasthead /> : <ProblemBookMasthead />}
       <BookSectionShelf

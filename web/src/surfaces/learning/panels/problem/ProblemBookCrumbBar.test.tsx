@@ -122,31 +122,6 @@ describe('ProblemBookCrumbBar', () => {
     expect(screen.getByRole('button', { name: /^Book appearance/ })).toBeTruthy();
   });
 
-  it('places the center slot between the catalog trail and the tools', () => {
-    mocks.segments = [{ kind: 'track', label: 'Data Structures', trackId: 'data-structures' }];
-
-    const { container } = render(
-      <ProblemBookCrumbBar
-        itemId="two-sum"
-        center={<nav aria-label="Problem pagination">2 of 14</nav>}
-      />,
-    );
-
-    const bar = container.querySelector('.overview-book-crumb-bar');
-    const center = container.querySelector('.overview-book-crumb-bar__center');
-    expect(center?.contains(screen.getByRole('navigation', { name: 'Problem pagination' }))).toBe(
-      true,
-    );
-    expect(bar?.children[0]).toBe(container.querySelector('.overview-book-crumb'));
-    expect(bar?.children[1]).toBe(center);
-    expect(bar?.children[2]).toBe(container.querySelector('.overview-book-crumb-bar__tools'));
-  });
-
-  it('omits the center slot when none is given', () => {
-    const { container } = render(<ProblemBookCrumbBar itemId="two-sum" />);
-    expect(container.querySelector('.overview-book-crumb-bar__center')).toBeNull();
-  });
-
   it('keeps Guide and appearance when the catalog trail is empty', () => {
     const { container } = render(<ProblemBookCrumbBar itemId="missing" />);
 

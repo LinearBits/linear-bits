@@ -662,7 +662,7 @@
     color-mix(in srgb, var(--nb-orange) 16%, var(--nb-paper, var(--panel)));
 }
 
-/* Catalog pager: centered on the desk crumb row above the spread. */
+/* Catalog pager: centered at the foot of the book. */
 .learning-studio-canvas__flow
   .panel-node--studio[data-panel-kind='overview']
   .nb-problem-skin

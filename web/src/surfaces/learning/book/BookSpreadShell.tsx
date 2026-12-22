@@ -23,6 +23,8 @@ export type BookSpreadShellProps = {
   pagesRef?: Ref<HTMLDivElement>;
   /** Desk chrome above the spread (catalog trail + reading tools). Hidden when empty. */
   before?: ReactNode;
+  /** Chrome at the foot of the sheet (e.g. the catalog pager), outside the page-flip capture. */
+  after?: ReactNode;
   /** Optional breadcrumbs or chapter title displayed above the book pages. */
   breadcrumb?: ReactNode;
 };
@@ -47,6 +49,7 @@ export function BookSpreadShell({
   pagesClassName,
   pagesRef,
   before,
+  after,
   breadcrumb,
 }: BookSpreadShellProps) {
   const typeScale = (BOOK_TYPE_SCALE[typeSize] ?? 1) * typeScaleMultiplier;
@@ -79,6 +82,7 @@ export function BookSpreadShell({
       <div
         className={cn(
           'overview-book-spread relative flex min-h-0 w-full flex-1 overflow-clip rounded-lg shadow-theme-md transition-shadow',
+          after != null && 'flex-col',
           spreadClassName,
         )}
         data-book-theme={theme}
@@ -96,6 +100,7 @@ export function BookSpreadShell({
           <div className="overview-book-spread__fiber" aria-hidden="true" />
           {children}
         </div>
+        {after != null ? <div className="overview-book-spread__after">{after}</div> : null}
       </div>
     </div>
   );

@@ -32,7 +32,9 @@ import { setPracticeShuffled, setPracticeTodoOnly } from './practicePagerScope';
 const PANEL_WIDTH = 336;
 const GAP = 6;
 
-function placePanel(anchor: HTMLElement): { top: number; left: number; maxHeight: number } {
+type PanelPlace = { top?: number; bottom?: number; left: number; maxHeight: number };
+
+function placePanel(anchor: HTMLElement): PanelPlace {
   const rect = anchor.getBoundingClientRect();
   const width = Math.min(PANEL_WIDTH, window.innerWidth - 16);
   const left = Math.min(
@@ -44,8 +46,8 @@ function placePanel(anchor: HTMLElement): { top: number; left: number; maxHeight
   if (below >= 260 || below >= above) {
     return { top: rect.bottom + GAP, left, maxHeight: Math.max(180, below) };
   }
-  const maxHeight = Math.max(180, above);
-  return { top: Math.max(8, rect.top - GAP - maxHeight), left, maxHeight };
+  // Pinned by its foot, so a short set still opens right above the pager.
+  return { bottom: window.innerHeight - rect.top + GAP, left, maxHeight: Math.max(180, above) };
 }
 
 /**
@@ -118,7 +120,10 @@ export function PracticeSetNavigator({
     const reposition = () =>
       setPlace((prev) => {
         const next = placePanel(anchor);
-        return prev.top === next.top && prev.left === next.left && prev.maxHeight === next.maxHeight
+        return prev.top === next.top &&
+          prev.bottom === next.bottom &&
+          prev.left === next.left &&
+          prev.maxHeight === next.maxHeight
           ? prev
           : next;
       });
@@ -199,6 +204,7 @@ export function PracticeSetNavigator({
       className="practice-set-navigator fixed flex flex-col overflow-hidden rounded-xl border border-edge bg-panel text-ink shadow-theme-lg"
       style={{
         top: place.top,
+        bottom: place.bottom,
         left: place.left,
         width: Math.min(PANEL_WIDTH, window.innerWidth - 16),
         maxHeight: place.maxHeight,
