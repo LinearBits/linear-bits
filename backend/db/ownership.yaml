@@ -304,3 +304,4 @@ owners:
     - public.stock_value_days
     - public.stock_value_positions
     - public.suite_fk_archive
+    - public.vendor_items
