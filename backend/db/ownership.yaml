@@ -297,6 +297,7 @@ owners:
     - public.batch_stock
     - public.card_settlement_lines
     - public.credit_refund_allocations
+    - public.custom_field_definitions
     - public.fund_transfers
     - public.http_idempotency_keys
     - public.job_runs
