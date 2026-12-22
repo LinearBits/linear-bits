@@ -865,7 +865,8 @@ type TimestampShow = 'datetime' | 'date' | 'short' | 'day' | 'time' | 'relative'
  * A date or instant as a `<time>` element: the machine value in `dateTime` and
  * the full date (and time) as its tooltip. `show` picks the visible text:
  * `datetime` (default), `date`, `short` (no year: "Nov 18"), `day` (a date
- * field's calendar day: `2026-11-30T00:00:00Z` stays Nov 30 in every zone),
+ * field's calendar day: `2026-11-30T00:00:00Z` stays Nov 30 in every zone, any
+ * other instant is the company's day),
  * `time`, `relative` ("5 min. ago"; the date and time beyond a week), or `age`
  * ("12 days", no cutoff). Relative times and ages re-render on one shared
  * 30-second clock. `seconds` adds seconds to the time and tooltip; `timeZone`
@@ -977,6 +978,13 @@ export declare function localHourOf(date: Date): {
  * written.
  */
 export declare function localDayOf(value: unknown): string | null;
+/**
+ * The day a date field means, by the server's rule: a written day
+ * (`2026-11-30`, or the API's `2026-11-30T00:00:00Z`) stays that day in every
+ * zone, and any other instant (a bill dated at the company's midnight, a
+ * sale's time) falls on the company's day.
+ */
+export declare function fieldDayOf(value: unknown): string | null;
 /** Axis label: the weekday in a short window, the date in a long one. `''` when not a day. */
 export declare function dayAxisLabel(day: string, windowDays: number): string;
 /** "Tue, Nov 24, 2026" for tooltips and the chart's data table. `''` when not a day. */

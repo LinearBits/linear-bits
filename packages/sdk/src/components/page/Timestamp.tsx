@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { dayLongLabel, dayShortLabel, isIsoDay, isoDayOf } from './days';
+import { dayLongLabel, dayShortLabel, isIsoDay, fieldDayOf } from './days';
 import { formatAge, formatDate, formatDateTime, formatTime, relativeTime } from './format';
 
 const TICK_MS = 30_000;
@@ -32,7 +32,7 @@ const subscribeNever = () => () => undefined;
 
 function machineValue(value: unknown): string | null {
   if (isIsoDay(value)) return value;
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) && isoDayOf(value) === null) {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) && fieldDayOf(value) === null) {
     return null;
   }
   const date =
@@ -80,7 +80,8 @@ function visibleText(
  * A date or instant as a `<time>` element: the machine value in `dateTime` and
  * the full date (and time) as its tooltip. `show` picks the visible text:
  * `datetime` (default), `date`, `short` (no year: "Nov 18"), `day` (a date
- * field's calendar day: `2026-11-30T00:00:00Z` stays Nov 30 in every zone),
+ * field's calendar day: `2026-11-30T00:00:00Z` stays Nov 30 in every zone, any
+ * other instant is the company's day),
  * `time`, `relative` ("5 min. ago"; the date and time beyond a week), or `age`
  * ("12 days", no cutoff). Relative times and ages re-render on one shared
  * 30-second clock. `seconds` adds seconds to the time and tooltip; `timeZone`
@@ -107,7 +108,7 @@ export function Timestamp({
 }) {
   const live = show === 'relative' || show === 'age';
   const clock = useSyncExternalStore(live ? subscribeClock : subscribeNever, readClock, readClock);
-  const shown = show === 'day' ? (isoDayOf(value) ?? value) : value;
+  const shown = show === 'day' ? (fieldDayOf(value) ?? value) : value;
   const machine = machineValue(shown);
   if (machine === null) return null;
   const options = { seconds, timeZone, locale };

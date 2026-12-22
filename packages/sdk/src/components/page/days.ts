@@ -156,6 +156,22 @@ export function localDayOf(value: unknown): string | null {
   return Number.isNaN(time) ? isoDayOf(value) : localIsoDay(new Date(time));
 }
 
+/**
+ * The day a date field means, by the server's rule: a written day
+ * (`2026-11-30`, or the API's `2026-11-30T00:00:00Z`) stays that day in every
+ * zone, and any other instant (a bill dated at the company's midnight, a
+ * sale's time) falls on the company's day.
+ */
+export function fieldDayOf(value: unknown): string | null {
+  const written = isoDayOf(value);
+  if (written === null || typeof value !== 'string' || value.length <= 10) return written;
+  const time = Date.parse(value);
+  if (Number.isNaN(time)) return written;
+  return time % DAY_MS === 0
+    ? new Date(time).toISOString().slice(0, 10)
+    : localIsoDay(new Date(time));
+}
+
 const weekdayFormat = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', weekday: 'short' });
 const weekdayDayFormat = new Intl.DateTimeFormat(undefined, {
   timeZone: 'UTC',
