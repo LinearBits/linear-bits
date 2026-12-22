@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { randomId } from '@linearbits/shared/randomId';
 import { formatRunnableInput, parseRunnableInput } from '@/lib/run';
 import { runnerCaseOutputMatches } from '@/lib/run/runnerOutputMatch';
 import type { RunnerJsonValue } from '@linear-anim/runtime/core/types';
@@ -22,11 +23,15 @@ export interface RunSavedCase {
 
 interface SavedCasesState {
   cases: RunSavedCase[];
-  /** The Custom input, set aside exactly while a saved case borrows its buffer. */
-  scratch: string | null;
+  /**
+   * The Custom input, set aside exactly while a saved case borrows its buffer.
+   * One per solution method, because each method keeps a Custom input of its own.
+   */
+  scratch: Readonly<Record<string, string>>;
 }
 
-const EMPTY: SavedCasesState = { cases: [], scratch: null };
+const EMPTY: SavedCasesState = { cases: [], scratch: {} };
+const MAX_SCRATCHES = 24;
 
 const isText = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= MAX_TEXT_LENGTH;
@@ -49,7 +54,17 @@ export function normalizeSavedCases(value: unknown): SavedCasesState {
       expected: isText(item.expected) ? item.expected : '',
     });
   }
-  return { cases, scratch: isText(raw.scratch) ? raw.scratch : null };
+  const aside = typeof raw.scratch === 'object' && raw.scratch !== null ? raw.scratch : {};
+  const scratch = Object.fromEntries(
+    Object.entries(aside)
+      .filter((entry): entry is [string, string] => isText(entry[1]))
+      .slice(0, MAX_SCRATCHES),
+  );
+  return { cases, scratch };
+}
+
+function withoutKey(record: Readonly<Record<string, string>>, key: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 }
 
 export function savedCaseRowId(id: string): string {
@@ -73,6 +88,14 @@ export function savedCaseMatches(expected: string, output: string | null): boole
   });
 }
 
+/** The buffer holds a saved input reformatted, so compare what the two mean. */
+function sameInput(a: string, b: string): boolean {
+  if (a === b) return true;
+  const left = parseRunnableInput(a);
+  const right = parseRunnableInput(b);
+  return left.ok && right.ok && JSON.stringify(left.value) === JSON.stringify(right.value);
+}
+
 function nextName(cases: readonly RunSavedCase[]): string {
   const taken = new Set(cases.map((item) => item.name));
   let index = 1;
@@ -82,6 +105,7 @@ function nextName(cases: readonly RunSavedCase[]): string {
 
 export function useRunSavedCases({
   itemId,
+  methodKey,
   ownerKey,
   canSave,
   caseId,
@@ -92,6 +116,8 @@ export function useRunSavedCases({
   onLabPick,
 }: {
   itemId: string;
+  /** Which solution method's Custom buffer is on screen. */
+  methodKey: string;
   /** Changes with the signed-in account, so one learner's cases never outlive their session. */
   ownerKey: string;
   canSave: boolean;
@@ -109,17 +135,24 @@ export function useRunSavedCases({
     normalizeSavedCases(readStorageJson<unknown>(STORAGE_KEYS.RUN_CASES(itemId), null));
   const [loadedScope, setLoadedScope] = useState(scope);
   const [state, setState] = useState<SavedCasesState>(load);
-  const [activeState, setActive] = useState<string | null>(null);
+  const [activeState, setActive] = useState<{ methodKey: string; id: string } | null>(null);
   if (loadedScope !== scope) {
     setLoadedScope(scope);
     setState(load());
     setActive(null);
   }
 
-  const active =
-    caseId === CUSTOM_CASE_ID
-      ? (state.cases.find((item) => item.id === activeState) ?? null)
-      : null;
+  const scratch = state.scratch[methodKey] ?? null;
+  const active = useMemo(() => {
+    if (caseId !== CUSTOM_CASE_ID) return null;
+    const chosen =
+      activeState?.methodKey === methodKey
+        ? state.cases.find((item) => item.id === activeState.id)
+        : undefined;
+    if (chosen || scratch === null) return chosen ?? null;
+    // Back on this method with its Custom input still set aside: the buffer is a kept case's.
+    return state.cases.find((item) => sameInput(item.input, customText)) ?? null;
+  }, [activeState, caseId, customText, methodKey, scratch, state.cases]);
   const activeId = active?.id ?? null;
 
   const commit = useCallback(
@@ -133,9 +166,9 @@ export function useRunSavedCases({
   const loadInput = useCallback(
     (text: string) => {
       const parsed = parseRunnableInput(text);
-      // Keeps a finished suite on screen; only text that will not parse has to
-      // go through the edit path, which retires it.
-      if (parsed.ok) {
+      // Keeps a finished suite on screen; only text that will not parse, or a
+      // blank (which parses as null), has to go through the edit path, which retires it.
+      if (parsed.ok && text.trim()) {
         onLabPick(parsed.value);
         return;
       }
@@ -151,38 +184,39 @@ export function useRunSavedCases({
         ? state.cases.find((item) => savedCaseRowId(item.id) === rowId)
         : undefined;
       if (saved) {
-        if (state.scratch === null) commit({ ...state, scratch: customText });
-        setActive(saved.id);
+        if (scratch === null) {
+          commit({ ...state, scratch: { ...state.scratch, [methodKey]: customText } });
+        }
+        setActive({ methodKey, id: saved.id });
         loadInput(saved.input);
         return;
       }
       setActive(null);
-      if (rowId === CUSTOM_CASE_ID && state.scratch !== null) {
-        const scratch = state.scratch;
-        commit({ ...state, scratch: null });
+      if (rowId === CUSTOM_CASE_ID && scratch !== null) {
+        commit({ ...state, scratch: withoutKey(state.scratch, methodKey) });
         loadInput(scratch);
         return;
       }
       selectCase(rowId);
     },
-    [commit, customText, loadInput, selectCase, state],
+    [commit, customText, loadInput, methodKey, scratch, selectCase, state],
   );
 
   const add = useCallback(() => {
     if (state.cases.length >= MAX_SAVED_CASES) return;
     const created: RunSavedCase = {
-      id: crypto.randomUUID(),
+      id: randomId(),
       name: nextName(state.cases),
       input: inputText,
       expected: '',
     };
     commit({
       cases: [...state.cases, created],
-      scratch: state.scratch ?? customText,
+      scratch: { ...state.scratch, [methodKey]: scratch ?? customText },
     });
-    setActive(created.id);
+    setActive({ methodKey, id: created.id });
     loadInput(inputText);
-  }, [commit, customText, inputText, loadInput, state]);
+  }, [commit, customText, inputText, loadInput, methodKey, scratch, state]);
 
   const update = useCallback(
     (id: string, patch: Partial<Omit<RunSavedCase, 'id'>>) => {
@@ -209,27 +243,37 @@ export function useRunSavedCases({
         commit({ ...state, cases });
         return;
       }
-      commit({ cases, scratch: null });
+      commit({ cases, scratch: withoutKey(state.scratch, methodKey) });
       setActive(null);
-      loadInput(state.scratch ?? '');
+      loadInput(scratch ?? '');
     },
-    [activeId, commit, loadInput, state],
+    [activeId, commit, loadInput, methodKey, scratch, state],
   );
+
+  /** The Custom input itself is being written, so what was set aside is superseded. */
+  const claimBuffer = useCallback(() => {
+    setActive(null);
+    if (scratch !== null) {
+      commit({ ...state, scratch: withoutKey(state.scratch, methodKey) });
+    }
+  }, [commit, methodKey, scratch, state]);
 
   const changeInput = useCallback(
     (text: string) => {
       onCustomChange(text);
       if (activeId !== null) update(activeId, { input: text });
+      else claimBuffer();
     },
-    [activeId, onCustomChange, update],
+    [activeId, claimBuffer, onCustomChange, update],
   );
 
   const pickLab = useCallback(
     (value: unknown) => {
       onLabPick(value);
       if (activeId !== null) update(activeId, { input: formatRunnableInput(value) });
+      else claimBuffer();
     },
-    [activeId, onLabPick, update],
+    [activeId, claimBuffer, onLabPick, update],
   );
 
   return useMemo(

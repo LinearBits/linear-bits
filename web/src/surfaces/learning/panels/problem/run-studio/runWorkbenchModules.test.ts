@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { searchRunCommands, type RunCommand } from './runCommands';
 import { createRunCursorStore } from './runCursorStore';
 import { diagnosticsForRun, runDiagnostics } from './runDiagnostics';
+import { singleRunState } from './runResultCopy';
 import { normalizeRunLayout, RUN_SPLIT_LIMITS, runSplitGeometry } from './runWorkspaceLayout';
 import { MAX_SAVED_CASES, normalizeSavedCases, savedCaseMatches } from './useRunSavedCases';
 
@@ -71,6 +72,50 @@ describe('runDiagnostics', () => {
     expect(runDiagnostics('./main.go:88:2: undefined: solve', 10).size).toBe(0);
   });
 
+  it('pins the learner’s own frame, not a deeper library or harness one', () => {
+    const java = [
+      'Exception in thread "main" java.lang.IndexOutOfBoundsException: Index 3 out of bounds',
+      '\tat java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:64)',
+      '\tat java.base/java.util.ArrayList.get(ArrayList.java:427)',
+      '\tat Main.twoSum(Main.java:30)',
+    ].join('\n');
+    expect([...runDiagnostics(java, 500, 20).keys()]).toEqual([10]);
+
+    const python = [
+      'Traceback (most recent call last):',
+      '  File "/box/main.py", line 25, in two_sum',
+      '  File "/box/main.py", line 4, in helper',
+      '  File "/usr/local/lib/python3.12/json/decoder.py", line 30, in decode',
+      'ValueError: bad',
+    ].join('\n');
+    expect([...runDiagnostics(python, 100, 20)]).toEqual([[5, 'ValueError: bad']]);
+
+    const go = [
+      'panic: boom',
+      'goroutine 1 [running]:',
+      'slices.Insert(...)',
+      '\t/usr/local/go/src/slices/slices.go:31 +0x1d',
+      'main.solve()',
+      '\t/tmp/main.go:29 +0x1d',
+    ].join('\n');
+    expect([...runDiagnostics(go, 100, 20).keys()]).toEqual([9]);
+  });
+
+  it('reads a coloured Python traceback', () => {
+    const text =
+      '  File \u001b[35m"/tmp/main.py"\u001b[0m, line \u001b[35m3\u001b[0m\n\u001b[1;35mIndentationError\u001b[0m: \u001b[35mexpected an indented block\u001b[0m';
+    expect([...runDiagnostics(text, 10)]).toEqual([
+      [3, 'IndentationError: expected an indented block'],
+    ]);
+  });
+
+  it('reports lines inside a message in editor terms too', () => {
+    const text = './main.go:27:2: x redeclared, other declaration at main.go:24:2';
+    expect([...runDiagnostics(text, 50, 20)]).toEqual([
+      [7, 'x redeclared, other declaration at main.go:4:2'],
+    ]);
+  });
+
   it('stays quiet after a clean run', () => {
     const result = { ok: true, stderr: './main.go:2:1: note' } as never;
     expect(
@@ -90,7 +135,7 @@ describe('saved testcases', () => {
     const state = normalizeSavedCases({ cases: [null, { id: 1 }, cases[0], ...cases], scratch: 4 });
     expect(state.cases).toHaveLength(MAX_SAVED_CASES);
     expect(new Set(state.cases.map((item) => item.id)).size).toBe(MAX_SAVED_CASES);
-    expect(state.scratch).toBeNull();
+    expect(state.scratch).toEqual({});
   });
 
   it('compares by value, and says nothing without both sides', () => {
@@ -98,6 +143,13 @@ describe('saved testcases', () => {
     expect(savedCaseMatches('[0, 1]', '[1,0]\n')).toBe(false);
     expect(savedCaseMatches('', '[0,1]')).toBeNull();
     expect(savedCaseMatches('[0, 1]', null)).toBeNull();
+  });
+});
+
+describe('singleRunState', () => {
+  it('does not say nothing was checked when the learner said what to expect', () => {
+    expect(singleRunState(null, null).detail).toMatch(/No automatic check/);
+    expect(singleRunState(null, null, '[0, 1]').detail).toMatch(/output you expected/);
   });
 });
 

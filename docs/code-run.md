@@ -504,13 +504,16 @@ Give a new Run control an entry there too.
 problem (`useRunSavedCases.ts`), with an optional expected output that a run is
 compared against. They live in this browser under `run-cases:{itemId}`, are
 cleared with the other Run records at sign-out, and are never graded: they do not
-join `All N` or `Submit`, and a match is not completion evidence.
+join `All N` or `Submit`, and a match is not completion evidence. A kept case
+borrows the Custom input's buffer, which each solution method keeps separately, so
+the Custom text is set aside per method (`scratch`) and handed back afterwards.
 
-**Errors in the editor.** `runDiagnostics.ts` reads compiler and runtime output
-that has already been mapped to editor lines, and `CodeMirrorEditor` prints each
-message at the end of its line (`lineMessages`). A line in the generated harness
-is dropped, never pinned to code the learner did not write. The messages clear on
-the next edit or run.
+**Errors in the editor.** `runDiagnostics.ts` reads the runner's raw output, maps
+it to editor lines, and `CodeMirrorEditor` prints each message at the end of its
+line (`lineMessages`). It covers compiler errors in Go, Java, Python and
+TypeScript, and crashes in Go, Java and Python. A crash inside a library or the
+generated harness is pinned to the learner's own line that led there, or dropped.
+The messages clear on the next edit or run.
 
 The animation variant switcher occupies its own Studio strip so it cannot cover
 book or Run controls. An active plan uses a right dock only when the workspace is

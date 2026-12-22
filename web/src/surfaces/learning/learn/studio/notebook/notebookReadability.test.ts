@@ -98,6 +98,10 @@ describe('notebook readability contract', () => {
     expect(runCss).toMatch(
       /\.tal-run__case-dropdown-trigger\s*\{[\s\S]*?font-size:\s*max\(0\.75rem,/,
     );
+    // Its label only shows on the stacked layout, at the size the trigger sets.
+    expect(runCss).toMatch(
+      /\.tal-run__rail \.tal-run__popover-trigger\s*\{[^}]*font-size:\s*var\(--run-text\);/,
+    );
     expect(runCss).toMatch(/\.tal-surface:hover \.tal-copy-code/);
   });
 

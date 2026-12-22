@@ -317,7 +317,7 @@ export function RunStudioWorkspace({
         selectedInputText={selectedInputText}
         ownExpected={ownExpected}
         omitInputCell={inputOpen && consoleTab === 'result'}
-        onSelectCase={selectCase}
+        onSelectCase={savedCases.select}
         compileLineOffset={compileLineOffset}
         onJumpToLine={onJumpToLine}
         item={item}
@@ -343,7 +343,7 @@ export function RunStudioWorkspace({
       result,
       running,
       runUnavailableReason,
-      selectCase,
+      savedCases.select,
       selectedCase,
       selectedInputText,
       solutionReview,
@@ -361,7 +361,8 @@ export function RunStudioWorkspace({
     draftLines,
     testCases,
     caseId,
-    selectCase,
+    // Not the raw setter: leaving a kept case has to hand its buffer back.
+    selectCase: savedCases.select,
     exitDebugMode,
     item,
     testEvidence,

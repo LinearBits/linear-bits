@@ -64,6 +64,8 @@ export interface RunCommandCenterProps {
   problemLocked: boolean;
   /** Something is executing, cooling down, or this language cannot run here. */
   runBlocked: boolean;
+  /** A run or verification is in flight, which leaving the editor would orphan. */
+  busy: boolean;
   suiteRunning: boolean;
   checkCount: number;
   hasOutput: boolean;
@@ -74,6 +76,7 @@ export interface RunCommandCenterProps {
   onRun: () => void;
   onRunAll: () => void;
   onSubmit?: (() => void) | undefined;
+  submitLocked: boolean;
   onCancelSuite: () => void;
   onEnterDebug: () => void;
   onEnterGuidedTyping: () => void;
@@ -142,6 +145,7 @@ export function RunCommandCenter(props: RunCommandCenterProps) {
             label: 'Submit for verified grading',
             keywords: 'judge grade',
             icon: ShieldCheckIcon,
+            locked: props.submitLocked,
             disabled: props.runBlocked || !inCode,
             run: props.onSubmit,
           } satisfies RunCommand,
@@ -437,6 +441,7 @@ export function RunCommandCenter(props: RunCommandCenterProps) {
             keywords: 'type along practice',
             icon: KeyboardIcon,
             locked: props.problemLocked,
+            disabled: props.busy,
             run: props.onEnterGuidedTyping,
           } satisfies RunCommand,
         ]
@@ -451,6 +456,7 @@ export function RunCommandCenter(props: RunCommandCenterProps) {
             icon: PuzzleIcon,
             locked: props.problemLocked,
             on: actions.puzzleMode,
+            disabled: props.busy || actions.puzzleMode,
             run: props.onEnterPuzzle,
           } satisfies RunCommand,
         ]

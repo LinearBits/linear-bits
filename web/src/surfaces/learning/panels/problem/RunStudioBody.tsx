@@ -501,6 +501,7 @@ function RunStudioInner({
       testCases={testCases}
       caseId={caseId}
       customText={customText}
+      methodKey={methodKey}
       selectCase={selectCase}
       selectedCase={selectedCase}
       selectedInputText={selectedInputText}

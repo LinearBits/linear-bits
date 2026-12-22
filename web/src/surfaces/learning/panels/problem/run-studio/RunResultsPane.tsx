@@ -201,7 +201,7 @@ export const RunResultsPane = memo(function RunResultsPane({
   // The state line names the verdict once, so the cards below are labelled by
   // what they hold — stdout, stderr, the runner's own message — never again by
   // the verdict, which used to appear twice for a compile error.
-  const resultState = result ? singleRunState(verdict, outputMatches) : null;
+  const resultState = result ? singleRunState(verdict, outputMatches, ownExpected) : null;
   const selectedTrio = useMemo(
     () => trioFor(selectedCase, ownExpected),
     [ownExpected, selectedCase],

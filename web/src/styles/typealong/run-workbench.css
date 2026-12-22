@@ -91,6 +91,16 @@
     minmax(18rem, calc((100 - var(--run-split-console, 66)) * 1%));
 }
 
+.tal-run__workspace[data-problem='collapsed'][data-console='right'][data-console-expanded='true'] {
+  grid-template-columns: 2.75rem 0 minmax(0, 1fr) 1px minmax(0, 1.8fr);
+}
+
+.tal-run__workspace[data-console='right'][data-console-expanded='true']:not(
+    :has(> .tal-run__problem-info)
+  ) {
+  grid-template-columns: 0 0 minmax(0, 1fr) 1px minmax(0, 1.8fr);
+}
+
 .tal-run__workspace:not(:has(> .tal-run__problem-info)) > .tal-run__split[data-split='problem'] {
   display: none;
 }

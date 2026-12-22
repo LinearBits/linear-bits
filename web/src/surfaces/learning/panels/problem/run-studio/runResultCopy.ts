@@ -12,12 +12,15 @@ import {
 export function singleRunState(
   verdict: RunVerdict | null,
   outputMatches: boolean | null,
+  ownExpected = '',
 ): { kind: RunConsoleStateKind; title: string; detail?: string } {
   if (!verdict) {
     return {
       kind: 'ran',
       title: 'Run completed',
-      detail: 'No automatic check can verify this answer.',
+      detail: ownExpected.trim()
+        ? 'Compared with the output you expected. Your own testcases are never graded.'
+        : 'No automatic check can verify this answer.',
     };
   }
   if (verdict === 'accepted') {

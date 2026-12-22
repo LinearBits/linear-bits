@@ -882,18 +882,6 @@
   transform: scale(0.96);
 }
 
-.tal-run__io-actions > button.tal-run__io-action-collapse {
-  color: var(--ink2);
-  border-color: color-mix(in srgb, var(--edge) 72%, transparent);
-  background: color-mix(in srgb, var(--panel2) 36%, transparent);
-}
-
-.tal-run__io-actions > button.tal-run__io-action-collapse:hover {
-  color: var(--ink);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
-  background: color-mix(in srgb, var(--panel2) 80%, transparent);
-}
-
 .tal-run__practice-note {
   display: flex;
   align-items: center;

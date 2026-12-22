@@ -67,6 +67,7 @@ export function RunStudioStageView({
   testCases,
   caseId,
   customText,
+  methodKey,
   selectCase,
   selectedCase,
   selectedInputText,
@@ -136,6 +137,8 @@ export function RunStudioStageView({
   testCases: RunTestCase[];
   caseId: string;
   customText: string;
+  /** Identity of the selected solution method; its Custom input is its own. */
+  methodKey: string;
   selectCase: (id: string) => void;
   selectedCase: RunTestCase | null;
   selectedInputText: string;
@@ -225,6 +228,7 @@ export function RunStudioStageView({
   });
   const workbench = useRunWorkbench({
     itemId: item.id,
+    methodKey,
     ownerKey: access.historyOwnerId ?? '',
     canSave: access.canSaveDraft,
     caseId,
@@ -286,6 +290,7 @@ export function RunStudioStageView({
       : actions.enterDebugMode;
   const onEnterGuidedTyping = practiceAllowed ? actions.onEnterGuidedTyping : onLockedPractice;
   const onEnterPuzzleMode = practiceAllowed ? actions.enterPuzzleMode : onLockedPractice;
+  const busy = running || suiteRunning || verificationState.status === 'verifying';
   const submitOffered = runAttestationEnabled && trustedPairSupported && practiceAllowed;
   const puzzleSupported =
     hasReassemble ||
@@ -551,13 +556,8 @@ export function RunStudioStageView({
               runLocked={effectiveRunLocked}
               debugLocked={meter.debugLocked || isProblemRunLocked}
               problemLocked={isProblemRunLocked}
-              runBlocked={
-                !(runActionReady || effectiveRunLocked) ||
-                running ||
-                suiteRunning ||
-                cooldownSeconds > 0 ||
-                verificationState.status === 'verifying'
-              }
+              runBlocked={!(runActionReady || effectiveRunLocked) || busy || cooldownSeconds > 0}
+              busy={busy}
               suiteRunning={suiteRunning}
               checkCount={canonicalCaseCount}
               hasOutput={Boolean(result || suiteReport)}
@@ -568,6 +568,7 @@ export function RunStudioStageView({
               onRun={onTriggerRun}
               onRunAll={onTriggerRunAll}
               onSubmit={submitOffered && !meter.hostedRunCapReached ? guardedSubmit : undefined}
+              submitLocked={!meter.hostedPlanAllowed}
               onCancelSuite={cancelSuite}
               onEnterDebug={onEnterDebugMode}
               onEnterGuidedTyping={onEnterGuidedTyping}
