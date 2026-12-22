@@ -357,7 +357,7 @@ dropdb erp_openapi_integration_test
 ```
 
 Run it with an empty value and again with `none`. The migration and the tests must use the same
-value, which is why it is exported. `scripts/integration-tests.mjs` in linear-erp runs the suite and
+value, which is why it is exported. `integration-tests.mjs`, a linear-erp script, runs the suite and
 fails when a test skips because it found no database. CI runs both layouts on every linear-erp pull
 request (`check-database`), and here in the `erp-database` job when a pull request changes
 `backend/db/migrations` or the pinned ERP revision. The pinned revision must contain that script, so

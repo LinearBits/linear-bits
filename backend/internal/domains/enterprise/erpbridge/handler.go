@@ -179,6 +179,16 @@ func (h *Handler) CheckHealth(ctx context.Context) error {
 	return h.runtime.CheckHealth(ctx)
 }
 
+// OperationsPort is the runtime's report of stopped work, or nil when the
+// runtime has none.
+func (h *Handler) OperationsPort() erp.OperationsPort {
+	if h == nil || h.runtime == nil {
+		return nil
+	}
+	port, _ := h.runtime.(erp.OperationsPort)
+	return port
+}
+
 // Status returns the live ERP runtime status snapshot.
 func (h *Handler) Status(ctx context.Context) erp.RuntimeStatus {
 	if h == nil || h.runtime == nil {

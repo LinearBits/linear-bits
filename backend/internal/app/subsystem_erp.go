@@ -14,6 +14,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/mail"
 )
@@ -134,6 +135,8 @@ func openERPSubsystem(
 		ExternalMailSender: externalMail,
 		DomainEventHook:    eventHook,
 		AppURL:             appURL,
+		ReportError:        observability.CaptureError,
+		ReportPanic:        observability.CapturePanic,
 	})
 	if err != nil {
 		if errors.Is(err, erp.ErrNotCompiled) && !requested {
