@@ -296,4 +296,6 @@ owners:
     - public.revenue_schedule_lines
     - public.seed_metadata
     - public.stock_movement_batches
+    - public.stock_value_days
+    - public.stock_value_positions
     - public.suite_fk_archive
