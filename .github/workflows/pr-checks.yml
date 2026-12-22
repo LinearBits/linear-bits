@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run:
           echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: ./linear-bits/.github/actions/checkout-workspace
+      - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
@@ -132,7 +132,7 @@ jobs:
         shell: bash
         run:
           echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: ./linear-bits/.github/actions/checkout-workspace
+      - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
@@ -207,7 +207,7 @@ jobs:
         shell: bash
         run:
           echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: ./linear-bits/.github/actions/checkout-workspace
+      - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
@@ -273,7 +273,7 @@ jobs:
         shell: bash
         run:
           echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: ./linear-bits/.github/actions/checkout-workspace
+      - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
@@ -337,7 +337,7 @@ jobs:
         shell: bash
         run:
           echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: ./linear-bits/.github/actions/checkout-workspace
+      - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
@@ -403,7 +403,7 @@ jobs:
         shell: bash
         run:
           echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: ./linear-bits/.github/actions/checkout-workspace
+      - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
@@ -476,7 +476,7 @@ jobs:
         shell: bash
         run:
           echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: ./linear-bits/.github/actions/checkout-workspace
+      - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}

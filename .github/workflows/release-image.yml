@@ -22,7 +22,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: release-image-${{ inputs.target || 'app' }}-${{ inputs.ref || github.sha }}
@@ -32,6 +31,9 @@ jobs:
   build-app-image:
     if: inputs.target != 'ml'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 45
     env:
       IMAGE_REPO: ghcr.io/linearbits/linear-bits
@@ -56,7 +58,7 @@ jobs:
           echo "private_sha=$private_sha" >> "$GITHUB_OUTPUT"
 
       - name: Check out pinned public workspace dependencies
-        uses: ./linear-bits/.github/actions/checkout-workspace
+        uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
@@ -128,6 +130,9 @@ jobs:
   build-ml-image:
     if: inputs.target == 'ml' || inputs.target == 'both'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 45
     env:
       IMAGE_REPO: ghcr.io/linearbits/linear-bits
