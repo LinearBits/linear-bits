@@ -240,6 +240,14 @@ describe('MaintenanceBanner', () => {
     expect(screen.queryByText(/went wrong on our side/i)).toBeNull();
   });
 
+  it('leaves an outage at the shop till to the till itself', async () => {
+    window.history.replaceState(null, '', '/erp/pos/terminal');
+    onTestFinished(() => window.history.replaceState(null, '', '/'));
+    render(<MaintenanceBanner />);
+    await goDown();
+    expect(screen.queryByText(/went wrong on our side/i)).toBeNull();
+  });
+
   it('lifts the app toast stack above the outage card while the card is up', async () => {
     const offset = () =>
       document.documentElement.style.getPropertyValue(TOAST_STACK_OFFSET_VAR).trim();
