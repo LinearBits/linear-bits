@@ -33,7 +33,6 @@ import {
   Select,
   TextInput,
   dateInputOffset,
-  formatDateKey,
   hhmmToMinutes,
   minutesToHHMM,
 } from './calendlyUi';
