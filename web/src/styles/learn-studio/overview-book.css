@@ -506,6 +506,21 @@
   padding-bottom: 0.75rem;
 }
 
+/* Coach and feedback share the last line, so the brief and its test cases
+   keep the page height. */
+.problem-panel__brief-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.problem-panel__brief-foot > .lb-fb-prompt {
+  flex: 1 1 20rem;
+  margin: 0;
+  padding-block: 0.1rem;
+}
+
 .overview-book-spread .problem-panel__brief-scroll > .problem-tree {
   width: 100%;
   max-width: none;
@@ -516,6 +531,13 @@
   --pt-row: 28px;
   --pt-indent: 12px;
   gap: 0.1rem;
+}
+
+/* Touch keeps the taller row as its tap target. */
+@media (pointer: fine) {
+  .overview-book-spread .problem-tree {
+    --pt-row: 1.5rem;
+  }
 }
 
 .overview-book-spread .problem-tree-row {
@@ -575,7 +597,7 @@
 }
 
 .overview-book-spread .problem-brief-timeline__body {
-  padding-bottom: 0.24rem;
+  padding-bottom: 0.1rem;
 }
 
 .overview-book-spread .problem-brief-timeline__label {

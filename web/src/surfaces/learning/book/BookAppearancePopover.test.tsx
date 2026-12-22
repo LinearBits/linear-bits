@@ -22,11 +22,11 @@ describe('BookAppearancePopover', () => {
     expect(gray.tabIndex).toBe(0);
     expect(night.tabIndex).toBe(-1);
     expect(screen.getByRole('meter', { name: 'Text size' }).getAttribute('aria-valuenow')).toBe(
-      '4',
+      '3',
     );
     expect(
       screen.getByRole('button', { name: 'Increase text size' }).hasAttribute('disabled'),
-    ).toBe(true);
+    ).toBe(false);
     await waitFor(() => expect(document.activeElement).toBe(gray));
 
     fireEvent.keyDown(gray, { key: 'ArrowRight' });

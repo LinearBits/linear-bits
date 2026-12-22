@@ -7,6 +7,7 @@ import { cn } from '@admin/lib/cn';
 import { fieldLabel, formatCell, singularLabel } from './dataUi';
 import { rowKey, type ResourceMeta, type ResourceRow } from './resourceApi';
 
+/** First guess only: rows are sized in rem, so each one is measured. */
 const ROW_HEIGHT = 33;
 
 /**
@@ -224,6 +225,8 @@ function DataTableView({
             return (
               <tr
                 key={key}
+                ref={rowVirtualizer.measureElement}
+                data-index={i}
                 {...(rowsClickable
                   ? {
                       onClick: () => {

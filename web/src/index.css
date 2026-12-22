@@ -92,6 +92,16 @@ body,
   overflow-wrap: anywhere;
 }
 
+/* The app is laid out in rem, so this one value is its zoom level. Laptop
+   windows are short: at 100% two-column pages (the problem book above all)
+   run past the fold. A percentage keeps the reader's own browser font size
+   in charge. Touch screens and print stay at 100%. */
+@media screen and (min-width: 1024px) and (pointer: fine) {
+  html {
+    font-size: 90%;
+  }
+}
+
 html {
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
@@ -476,8 +486,8 @@ canvas {
   --fs: 0.875rem;
   --fs-sm: 0.8125rem;
   --fs-xs: 0.75rem;
-  --fs-2xs: 0.625rem;
-  --fs-tight: 0.6875rem;
+  --fs-2xs: max(0.625rem, 10px);
+  --fs-tight: max(0.6875rem, 10.5px);
   --fs-title: 0.9375rem;
   --lh: 1.4;
   --lh-tight: 1.25;
@@ -500,8 +510,8 @@ canvas {
   --fs: 0.875rem;
   --fs-sm: 0.8125rem;
   --fs-xs: 0.75rem;
-  --fs-2xs: 0.5625rem;
-  --fs-tight: 0.6875rem;
+  --fs-2xs: max(0.5625rem, 9px);
+  --fs-tight: max(0.6875rem, 10.5px);
   --fs-title: 1rem;
   --lh: 1.35;
   --lh-tight: 1.2;
