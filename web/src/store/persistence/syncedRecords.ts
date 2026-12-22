@@ -30,6 +30,7 @@ import {
 } from './storage';
 import { createServerSync, type ServerSync } from './sync/syncEngine';
 import { pushRowsInChunksOrPending, utf8Bytes } from './sync/requestBudget';
+import { isStarterStamp } from './multiScratch/defaults';
 
 /**
  * Account sync for learner work that is born in the browser and used to stay
@@ -78,6 +79,13 @@ interface SyncedRecordSource {
   watch(onLocal: (patch?: SyncedRecordPatch) => void, onLoaded: () => void): void;
   /** Combine two versions of one record; `newer` has the later time. Default: newer wins. */
   mergeValue?(key: string, newer: unknown, older: unknown): unknown;
+  /** A record every new browser starts with. An account that has records but not this one dropped it. */
+  isSeed?(record: SyncedRecord): boolean;
+  /**
+   * A key that leaves the source on a local change was deleted by the learner,
+   * so the delete is remembered until the account confirms it.
+   */
+  remembersDeletes?: boolean;
 }
 
 function stampOf(value: unknown): number {
@@ -136,6 +144,12 @@ function createRecordCollectionSync(
    * and the account no longer has: deleted on another device. A merge drops them.
    */
   let deletedElsewhere: ReadonlySet<string> = new Set();
+  /**
+   * Records deleted in this browser that the last pull still held: the page
+   * closed before the delete went out. A merge leaves them out, and the push
+   * that follows deletes them from the account.
+   */
+  let deletedHere: ReadonlySet<string> = new Set();
 
   const baselineKey = (): string | null =>
     learningEventQueueIsAccountScope()
@@ -150,10 +164,43 @@ function createRecordCollectionSync(
     if (at) writeStorageJson(at, baseline);
   };
 
+  /** Record key → time of the version the learner deleted. */
+  const deletedKey = (): string | null =>
+    source.remembersDeletes && learningEventQueueIsAccountScope()
+      ? STORAGE_KEYS.SYNCED_RECORDS_DELETED(collection, learningEventQueueScope())
+      : null;
+  const readDeleted = (): Record<string, number> => {
+    const at = deletedKey();
+    return at ? readStorageJson<Record<string, number>>(at, {}, isTimeMap) : {};
+  };
+  const writeDeleted = (deleted: Record<string, number>): void => {
+    const at = deletedKey();
+    if (!at) return;
+    if (Object.keys(deleted).length === 0) removeStorageValue(at);
+    else writeStorageJson(at, deleted);
+  };
+  const noteLocalDeletes = (before: SyncedRecordSet, after: SyncedRecordSet): void => {
+    if (!deletedKey()) return;
+    const deleted = readDeleted();
+    let changed = false;
+    for (const [recordKey, record] of Object.entries(before)) {
+      if (recordKey in after) continue;
+      deleted[recordKey] = record.t;
+      changed = true;
+    }
+    for (const recordKey of Object.keys(deleted)) {
+      if (!(recordKey in after)) continue;
+      delete deleted[recordKey];
+      changed = true;
+    }
+    if (changed) writeDeleted(deleted);
+  };
+
   const merge = (local: SyncedRecordSet, remote: SyncedRecordSet): SyncedRecordSet => {
     const out: Record<string, SyncedRecord> = {};
     for (const [recordKey, theirs] of Object.entries(remote)) {
       const mine = local[recordKey];
+      if (!mine && deletedHere.has(recordKey)) continue;
       if (!mine || mine.t === theirs.t) {
         out[recordKey] = theirs;
         continue;
@@ -189,6 +236,7 @@ function createRecordCollectionSync(
     const before = readBaseline();
     const gone = new Set<string>();
     let unpushed = false;
+    const accountHasRecords = Object.keys(remote).length > 0;
     for (const [recordKey, mine] of Object.entries(local)) {
       const theirs = remote[recordKey];
       if (theirs) {
@@ -196,10 +244,21 @@ function createRecordCollectionSync(
         continue;
       }
       const synced = before[recordKey];
-      if (synced !== undefined && mine.t <= synced) gone.add(recordKey);
+      if (synced !== undefined ? mine.t <= synced : accountHasRecords && source.isSeed?.(mine))
+        gone.add(recordKey);
       else unpushed = true;
     }
     deletedElsewhere = gone;
+    const stillDeleted: Record<string, number> = {};
+    for (const [recordKey, deletedVersion] of Object.entries(readDeleted())) {
+      const theirs = remote[recordKey];
+      // Gone already, or changed on another device after the version deleted here.
+      if (!theirs || theirs.t > deletedVersion || recordKey in local) continue;
+      stillDeleted[recordKey] = deletedVersion;
+      unpushed = true;
+    }
+    deletedHere = new Set(Object.keys(stillDeleted));
+    writeDeleted(stillDeleted);
     if (unpushed && learningEventQueueIsAccountScope()) {
       writeStorageText(`${key}:unpushed`, learningEventQueueScope());
     }
@@ -210,11 +269,19 @@ function createRecordCollectionSync(
 
   const settleChunk = (chunk: readonly PushOp[]): void => {
     const baseline = readBaseline();
+    const deleted = readDeleted();
+    let released = false;
     for (const op of chunk) {
-      if (op.kind === 'put') baseline[op.row.key] = op.t;
-      else delete baseline[op.row.key];
+      if (op.kind === 'put') {
+        baseline[op.row.key] = op.t;
+        continue;
+      }
+      delete baseline[op.row.key];
+      released ||= op.row.key in deleted;
+      delete deleted[op.row.key];
     }
     writeBaseline(baseline);
+    if (released) writeDeleted(deleted);
   };
 
   const engine: ServerSync<SyncedRecordSet> = createServerSync<SyncedRecordSet>({
@@ -289,6 +356,7 @@ function createRecordCollectionSync(
     },
     onReset: () => {
       deletedElsewhere = new Set();
+      deletedHere = new Set();
       sourceHydrated = false;
     },
   });
@@ -335,6 +403,7 @@ function createRecordCollectionSync(
           if (sameStamps(full, store.get())) return;
           next = full;
         }
+        noteLocalDeletes(store.get(), next);
         fromSource = true;
         try {
           store.set(next);
@@ -645,6 +714,8 @@ const scratchPadSource: SyncedRecordSource = {
     applyAccountSyncedScratches(Object.values(records).map((record) => record.v));
   },
   keepOnReset: true,
+  isSeed: (record) => isStarterStamp(record.t),
+  remembersDeletes: true,
   watch(onLocal, onLoaded) {
     subscribeScratchSync((origin) => (origin === 'local' ? onLocal() : onLoaded()));
   },

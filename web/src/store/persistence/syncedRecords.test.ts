@@ -265,4 +265,95 @@ describe('synced records', () => {
     expect(pads.find((s) => s.id === 'scratch-from-laptop')?.title).toBe('From the laptop');
     expect(pads.some((s) => s.id === 'default-scratch-note')).toBe(true);
   });
+
+  describe('scratch pads across browsers', () => {
+    const SANDBOX = 'starter-algorithm-sandbox';
+    const DESIGN = 'starter-system-design';
+    const padRow = (id: string, content: string, at: number) => ({
+      key: id,
+      body: {
+        id,
+        title: id,
+        type: 'code',
+        codeLang: 'python',
+        content,
+        tags: [],
+        pinned: false,
+        createdAt: 1_000,
+        updatedAt: at,
+      },
+      updatedAt: iso(at),
+    });
+    const accountHolds = (...rows: ReturnType<typeof padRow>[]) =>
+      pullMock.mockImplementation(async (collection: string) => ({
+        ok: true,
+        status: 200,
+        data: collection === 'scratch-pads' ? rows : [],
+      }));
+    const openBrowser = async () => {
+      const { scratch, synced } = await load();
+      scratch.setMultiScratchScope(ACCOUNT);
+      expect(await synced.scratchPadsSync.engine.hydrateReplace()).toBe(true);
+      return { scratch, synced };
+    };
+    const padIds = (scratch: Awaited<ReturnType<typeof load>>['scratch']) =>
+      scratch.getMultiScratches().map((pad) => pad.id);
+    /** The tab closes before its debounced push, and the page opens again. */
+    const reload = () => vi.resetModules();
+
+    it('keeps an edited starter pad when a new browser opens the account', async () => {
+      accountHolds(padRow(SANDBOX, 'my work', 5_000), padRow(DESIGN, '{}', 4_000));
+      const { scratch } = await openBrowser();
+
+      expect(scratch.getScratch(SANDBOX)?.content).toBe('my work');
+      expect(pushMock).not.toHaveBeenCalled();
+    });
+
+    it('does not bring a deleted starter pad back in a new browser', async () => {
+      accountHolds(padRow(SANDBOX, 'my work', 5_000));
+      const { scratch } = await openBrowser();
+
+      expect(padIds(scratch)).not.toContain(DESIGN);
+      expect(pushMock).not.toHaveBeenCalled();
+    });
+
+    it('still gives an empty account its starter pads', async () => {
+      const { scratch } = await openBrowser();
+
+      expect(padIds(scratch)).toEqual(expect.arrayContaining([SANDBOX, DESIGN]));
+      const [, records] = pushedTo('scratch-pads').at(-1)!;
+      expect((records as { key: string }[]).map((row) => row.key).sort()).toEqual([
+        SANDBOX,
+        DESIGN,
+      ]);
+    });
+
+    it('finishes a delete the closed tab never sent', async () => {
+      accountHolds(padRow('pad-a', 'a', 5_000), padRow('pad-b', 'b', 6_000));
+      const first = await openBrowser();
+      expect(first.scratch.deleteScratch('pad-a')).toBe(true);
+      expect(pushMock).not.toHaveBeenCalled();
+      reload();
+
+      const second = await openBrowser();
+      expect(padIds(second.scratch)).not.toContain('pad-a');
+      expect(pushedTo('scratch-pads').at(-1)?.[2]).toEqual([
+        { key: 'pad-a', updatedAt: iso(5_000) },
+      ]);
+      expect(
+        localStorage.getItem(STORAGE_KEYS.SYNCED_RECORDS_DELETED('scratch-pads', ACCOUNT)),
+      ).toBeNull();
+    });
+
+    it('keeps a pad another device changed after the version deleted here', async () => {
+      accountHolds(padRow('pad-a', 'a', 5_000), padRow('pad-b', 'b', 6_000));
+      const first = await openBrowser();
+      first.scratch.deleteScratch('pad-a');
+      reload();
+
+      accountHolds(padRow('pad-a', 'edited on the laptop', 9_000), padRow('pad-b', 'b', 6_000));
+      const second = await openBrowser();
+      expect(second.scratch.getScratch('pad-a')?.content).toBe('edited on the laptop');
+    });
+  });
 });

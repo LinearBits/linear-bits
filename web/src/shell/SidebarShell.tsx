@@ -184,10 +184,10 @@ export function SidebarTabBar<T extends string>({
           onClick={() => onTab(t.id)}
           title={t.label}
           className={cn(
-            'sidebar-tab-bar__button flex min-h-[var(--row)] flex-1 items-center justify-center gap-0.5 px-0.5 py-0 transition-colors',
+            'sidebar-tab-bar__button flex min-h-[var(--row)] items-center justify-center gap-0.5 py-0 transition-colors',
             active === t.id
-              ? 'sidebar-tab-bar__button--active border-b-2 border-accent text-accent'
-              : 'text-ink3 hover:text-ink2',
+              ? 'sidebar-tab-bar__button--active flex-[1_0_auto] border-b-2 border-accent px-1.5 text-accent'
+              : 'min-w-0 flex-1 px-0.5 text-ink3 hover:text-ink2',
           )}
         >
           {t.icon}
