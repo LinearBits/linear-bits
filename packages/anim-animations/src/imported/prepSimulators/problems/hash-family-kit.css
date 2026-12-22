@@ -36,11 +36,6 @@
   gap: 12px;
 }
 
-/* Four lanes with a wide answer ("[2, 4]") outgrow a phone-width board. */
-.array-canvas.hk-board .ac-meta {
-  flex-wrap: wrap;
-}
-
 /* ── Array row ─────────────────────────────────────────────────────────── */
 
 .array-canvas.hk-board .hk-track {

@@ -24,6 +24,26 @@
   --hk-mono: var(--mono, var(--font-mono, ui-monospace, SFMono-Regular, monospace));
 }
 
+/* Design boards stack: the call banner, the structure, then its index and output.
+   The base .hk-split is the tree boards' canvas beside a side shelf. */
+.array-canvas.hk-board.dk-board .hk-split {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.array-canvas.hk-board.dk-board .hk-split > * {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.array-canvas.hk-board.dk-board .hk-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
 /* Atlas / DesignStage embedded mode: fit cleanly inside .danim__body */
 .danim__body {
   display: flex;
@@ -184,6 +204,8 @@
 
 .dk-pill {
   display: inline-flex;
+  box-sizing: border-box;
+  max-width: 100%;
   align-items: center;
   gap: 5px;
   padding: 3px 8px;
@@ -377,6 +399,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* The title gives way first; in a narrow pane its tag drops to its own line
+   rather than running past the edge. */
+.dk-heap-title,
+.dk-pane__title {
+  flex: 1 1 10em;
+  min-width: 0;
 }
 
 .dk-heap-title {
@@ -833,8 +864,11 @@
 
 .dk-kv-tile {
   display: inline-flex;
+  box-sizing: border-box;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   padding: 5px 9px;
   border-radius: 8px;
   background: var(--hk-card);
@@ -845,6 +879,15 @@
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 200ms ease,
     background-color 200ms ease;
+}
+
+/* Long keys and values (URLs, paths) break inside their tile. */
+.dk-kv-tile__k,
+.dk-kv-tile__v,
+.dk-token__val,
+.dk-out-chip > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .dk-kv-tile__k {
@@ -889,6 +932,8 @@
 
 .dk-token {
   display: inline-flex;
+  box-sizing: border-box;
+  max-width: 100%;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -949,6 +994,7 @@
 
 .dk-out-bar {
   display: flex;
+  align-content: flex-start;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -977,6 +1023,8 @@
 
 .dk-out-chip {
   display: inline-flex;
+  box-sizing: border-box;
+  max-width: 100%;
   align-items: center;
   gap: 5px;
   padding: 3px 9px;

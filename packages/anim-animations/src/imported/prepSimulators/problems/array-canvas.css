@@ -29,6 +29,20 @@
   box-shadow: none;
 }
 
+/* A step thumbnail cannot scroll, so a short one draws the whole board smaller.
+   Design boards set their own scale (design-family-kit.css). */
+@container algorithm-step (max-height: 460px) {
+  .algorithm-step__self-fit .array-canvas:not(.dk-board) .array-canvas__body {
+    zoom: 0.72;
+  }
+}
+
+@container algorithm-step (max-height: 330px) {
+  .algorithm-step__self-fit .array-canvas:not(.dk-board) .array-canvas__body {
+    zoom: 0.56;
+  }
+}
+
 .array-canvas__body {
   display: flex;
   flex: 1 1 auto;
@@ -441,7 +455,7 @@
 .ac-meta {
   display: flex;
   flex: 0 0 auto;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 6px;
   width: 100%;
   min-width: 0;
