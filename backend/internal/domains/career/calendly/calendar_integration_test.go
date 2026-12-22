@@ -4,6 +4,9 @@ package calendly
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -449,5 +452,110 @@ returning id::text`, et.ID, ownerID, manage).Scan(&bookingID); err != nil {
 	}
 	if links, err := repo.CalendarLinks(ctx, ownerID, "google", calendarLinkAvailability); err != nil || len(links) != 1 {
 		t.Fatalf("links needed for the clean-up are gone: %+v, %v", links, err)
+	}
+}
+
+// The whole path against a real database: connect through the routes, edit
+// availability, take a booking, and disconnect, reading the result in Google.
+func TestCalendarSyncEndToEndAgainstTheSchema(t *testing.T) {
+	databaseURL := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
+	if databaseURL == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := database.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	var ownerID string
+	if err := pool.QueryRow(ctx, `
+insert into public.profiles (display_name, is_anonymous) values ('Calendar end to end', true)
+returning id::text`).Scan(&ownerID); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cleanupCancel()
+		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_booking_outbox where payload->'booking'->>'ownerProfileId' = $1`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.appointments where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
+	})
+	g := newFakeGoogle(t)
+	repo := NewRepository(database.NewDB(pool))
+	h := NewHandler(repo, sessionAuth{}, nil, nil)
+	mux := http.NewServeMux()
+	h.Register(mux)
+	do := func(method, path, body string, want int) string {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("X-Test-Profile", ownerID)
+		mux.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Fatalf("%s %s = %d %s", method, path, rec.Code, rec.Body.String())
+		}
+		return rec.Body.String()
+	}
+	state := startConnect(t, mux, ownerID, "")
+	if loc := callback(mux, ownerID, url.Values{"state": {state}, "code": {"auth-code"}}.Encode()).Header().Get("Location"); !strings.Contains(loc, "connectionStatus=connected") {
+		t.Fatalf("connect = %s", loc)
+	}
+	sync := func() { h.runAvailabilitySyncPass(ctx, repo) }
+
+	do(http.MethodPut, "/api/calendly/availability/rules", `{"rules":[{"dayOfWeek":1,"startMinute":540,"endMinute":1020},{"dayOfWeek":2,"startMinute":540,"endMinute":1020}]}`, http.StatusOK)
+	sync()
+	series := g.events["primary/"+availabilityEventKey(ownerID, "weekly:540-1020")]
+	if rec, _ := series["recurrence"].([]any); len(rec) != 1 || rec[0] != "RRULE:FREQ=WEEKLY;BYDAY=MO,TU" {
+		t.Fatalf("weekly hours in Google = %v", series)
+	}
+	if body := do(http.MethodGet, "/api/calendly/connections", "", http.StatusOK); !strings.Contains(body, `"availabilityPending":false`) {
+		t.Fatalf("connection after the sync = %s", body)
+	}
+
+	et, err := repo.CreateEventType(ctx, ownerID, EventTypeInput{Title: "Intro", DurationMinutes: 30, MaxAdvanceDays: 30, Timezone: "UTC", Kind: "meeting", Color: "#4f46e5"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	manage, _ := database.NewSessionToken()
+	var bookingID string
+	if err := pool.QueryRow(ctx, `
+insert into crm_ops.appointments (booking_origin, status, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token, invitee_name, invitee_email)
+values ('calendly', 'confirmed', $1::uuid, $2::uuid, now() + interval '1 day', now() + interval '1 day 30 minutes', $3, 'Ada', 'ada@example.com')
+returning id::text`, et.ID, ownerID, manage).Scan(&bookingID); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.syncBooking(ctx, bookingID, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	meeting := "primary/" + bookingEventKey(bookingID)
+	if g.events[meeting]["summary"] != "Intro with Ada" {
+		t.Fatalf("meeting in Google = %v", g.events[meeting])
+	}
+	do(http.MethodPatch, "/api/calendly/event-types/"+et.ID, `{"title":"Intro call"}`, http.StatusOK)
+	effects, err := repo.ClaimBookingEffects(ctx, "calendar-e2e", bookingEffectBatch, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range effects {
+		if e.Kind == effectCalendarSync && e.Payload.Booking.ID == bookingID {
+			if err := h.syncBooking(ctx, e.Payload.Booking.ID, e.Payload.Booking.OwnerProfileID); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if g.events[meeting]["summary"] != "Intro call with Ada" {
+		t.Fatalf("meeting after the event type was renamed = %v", g.events[meeting])
+	}
+
+	sync()
+	do(http.MethodDelete, "/api/calendly/connections/google", "", http.StatusOK)
+	if len(g.events) != 1 || g.events[meeting] == nil || len(g.revokes) != 1 {
+		t.Fatalf("after disconnect: events %v revokes %v; want only the meeting and one revoke", g.events, g.revokes)
 	}
 }

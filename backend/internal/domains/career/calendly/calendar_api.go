@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	defaultCalendarReturn = "/learn#scheduling/calendars"
+	defaultCalendarReturn = "/interviews/scheduling#calendars"
 	maxConflictCalendars  = 20
 )
 
