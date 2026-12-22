@@ -148,7 +148,7 @@ export const PROFILE_SECTIONS: readonly {
     label: 'Jobs',
     eyebrow: 'Job search',
     title: 'Jobs preferences',
-    description: 'How the job board opens for you: view, sort, work mode, and posting signals.',
+    description: 'Alerts and settings for your job search.',
     icon: BriefcaseBusiness,
     flags: ['jobs'],
   },
