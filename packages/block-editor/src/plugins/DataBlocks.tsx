@@ -39,7 +39,9 @@ export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
 
   const rows: string[][] = normalizeRows(block.props?.rows);
 
-  const commitProps = (updater: (curr: Record<string, unknown>, currRows: string[][]) => Record<string, unknown>) => {
+  const commitProps = (
+    updater: (curr: Record<string, unknown>, currRows: string[][]) => Record<string, unknown>,
+  ) => {
     const curr = latestPropsRef.current;
     const next = updater(curr, normalizeRows(curr.rows));
     latestPropsRef.current = next;

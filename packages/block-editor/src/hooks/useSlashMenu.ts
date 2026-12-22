@@ -118,7 +118,9 @@ export function useSlashMenu(
       const blockElement = findBlockElement(editorRef.current, slashMenu.blockId);
       if (!blockElement) return;
       const rect = blockElement.getBoundingClientRect();
-      const editorTop = editorRef.current ? Math.max(0, editorRef.current.getBoundingClientRect().top) : 0;
+      const editorTop = editorRef.current
+        ? Math.max(0, editorRef.current.getBoundingClientRect().top)
+        : 0;
       const minTop = Math.max(8, editorTop + 4);
       const maxTop = Math.max(minTop, window.innerHeight - MENU_H - 12);
       const rawTop =

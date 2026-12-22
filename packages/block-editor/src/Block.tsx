@@ -232,7 +232,10 @@ const Block = ({
                       <div className="flex items-center">
                         <Layout className="w-3.5 h-3.5 me-2" /> Turn into
                       </div>
-                      <ChevronRight className="w-3.5 h-3.5 ms-auto opacity-60 shrink-0" aria-hidden="true" />
+                      <ChevronRight
+                        className="w-3.5 h-3.5 ms-auto opacity-60 shrink-0"
+                        aria-hidden="true"
+                      />
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="w-48 max-h-72 overflow-y-auto p-1 block-editor-root block-editor-context-menu">
                       {blockRegistry
