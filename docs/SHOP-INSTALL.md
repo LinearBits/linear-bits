@@ -53,8 +53,8 @@ LINEARBITS_IMAGE=linearbits-shop:1 scripts/self-host/self-host.sh init owner@exa
 scripts/self-host/self-host.sh up
 ```
 
-`init` writes `~/linearbits/.env` with fresh keys and passwords. **Copy that file somewhere safe
-and private.** A backup cannot be fully read without its keys.
+`init` writes `~/linearbits/.env` with fresh keys and passwords. **Copy that file somewhere safe and
+private.** A backup cannot be fully read without its keys.
 
 `up` starts the app and waits until it answers.
 
@@ -65,9 +65,8 @@ Open `http://localhost:8080/erp/workspaces` on the shop computer.
 1. Sign in with the owner's email. The first password is `PLATFORM_ADMIN_PASSWORD` in
    `~/linearbits/.env`. Change it after you sign in.
 2. Create the workspace: shop name and country. The currency, time zone, and sales tax follow the
-   country. Then check the tax twice, because it changes every receipt: the rate is in
-   **Settings > Tax > Tax rates**, and **Prices include tax** is in
-   **Settings > Finance > Fiscal defaults**.
+   country. Then check the tax twice, because it changes every receipt: the rate is in **Settings >
+   Tax > Tax rates**, and **Prices include tax** is in **Settings > Finance > Fiscal defaults**.
 3. **Catalog > Import**: preview the CSV, read every note, then import. Opening stock is posted to
    the books at cost. Importing the file again never changes stock that has already moved.
 4. **Settings > Inventory**: decide whether the till may sell below zero. It may by default, so a
@@ -82,9 +81,11 @@ Open `http://localhost:8080/erp/workspaces` on the shop computer.
 3. Connect the receipt printer in the till's hardware settings and print a test page. Turn on
    **Print the receipt after every sale** if the shop wants it. The till reconnects to a saved USB
    printer by itself.
-4. If the printer only works through its system driver, make it the default printer and start
-   Chrome with `--kiosk-printing`. Receipts then print without a dialog.
+4. If the printer only works through its system driver, make it the default printer and start Chrome
+   with `--kiosk-printing`. Receipts then print without a dialog.
 5. Scan a product with the barcode scanner. It should land in the cart.
+6. Have each cashier unlock the till once. After that the till opens with their PIN even when the
+   shop computer cannot be reached, for 3 days after their last connected sign-in.
 
 Always use the `localhost` address. Browsers allow USB printers only on `localhost` or HTTPS, and
 sign-in is accepted only on the address the app was installed with. Other phones and computers
@@ -114,8 +115,8 @@ back up:
 scripts/self-host/self-host.sh backup
 ```
 
-Copy the new folder from `~/linearbits/backups` to the USB stick. To back up at 23:30 every night
-as well, add this line with `crontab -e`, using the full path to the shop folder:
+Copy the new folder from `~/linearbits/backups` to the USB stick. To back up at 23:30 every night as
+well, add this line with `crontab -e`, using the full path to the shop folder:
 
 ```text
 30 23 * * * PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin /path/to/shop-folder/scripts/self-host/self-host.sh backup >> $HOME/linearbits/backup.log 2>&1
@@ -129,14 +130,15 @@ scripts/self-host/self-host.sh verify ~/linearbits/backups/<folder>
 
 ## If something goes wrong
 
-| Problem | What to do |
-| --- | --- |
-| The page does not load | Run `self-host.sh status`, then `self-host.sh up` |
-| The till says it is offline | Keep selling for cash. Waiting sales are sent when the app answers |
-| Someone forgot their password | Run `self-host.sh reset-password <email>` and open the link it prints |
-| "Someone already has this register open" | That person closes it, or a manager does from **Open tills** |
-| Wrong data that cannot be corrected | Run `self-host.sh restore <folder>`. The replaced data is kept in the database |
-| The computer is lost | On a new one, load the image file, put the saved `.env` in `~/linearbits`, run `up`, then `restore <folder>` |
+| Problem                                  | What to do                                                                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| The page does not load                   | Run `self-host.sh status`, then `self-host.sh up`                                                                                |
+| The till says it is offline              | Keep selling for cash or card. Closing and reopening the till is fine. Waiting sales are sent by themselves when the app answers |
+| A waiting sale was refused               | Open the till's offline list. Send it again, or have another person with the right to void sales approve discarding it           |
+| Someone forgot their password            | Run `self-host.sh reset-password <email>` and open the link it prints                                                            |
+| "Someone already has this register open" | That person closes it, or a manager does from **Open tills**                                                                     |
+| Wrong data that cannot be corrected      | Run `self-host.sh restore <folder>`. The replaced data is kept in the database                                                   |
+| The computer is lost                     | On a new one, load the image file, put the saved `.env` in `~/linearbits`, run `up`, then `restore <folder>`                     |
 
 ## Update
 
