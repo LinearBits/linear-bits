@@ -166,6 +166,7 @@ fi
     "APP_URL=$app_origin" "API_PUBLIC_URL=$api_origin" "ALLOWED_ORIGINS=$app_origin" \
     "PLATFORM_ADMIN_EMAIL=$admin_email" "PLATFORM_ADMIN_DOMAIN=$admin_domain" \
     "PLATFORM_ADMIN_PASSWORD=$(<"$state/admin-password")" \
+    "TENANT_TOGGLEABLE_PLUGINS=${TENANT_TOGGLEABLE_PLUGINS-*}" \
     "ERP_ENABLED=$erp_enabled" "JWT_SECRET=$(<"$state/erp-jwt-secret")" \
     "APP_ENCRYPTION_KEY=$(<"$state/erp-encryption-key")" \
     "REDIS_URL=$redis_url" "REDIS_REQUIRED=$redis_required" \

@@ -1,0 +1,20 @@
+{
+  "// why": [
+    "The root program reaches Linear ERP's shell and kit through `src`, but its",
+    "modules load through `import.meta.glob`, which tsc does not follow, so no",
+    "program checked them. The sibling checkout is optional: without it this",
+    "program holds only the ambient declarations and passes."
+  ],
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/vite-env.d.ts",
+    "node_modules/vite-plugin-pwa/client.d.ts",
+    "../../linear-erp/web/**/*.ts",
+    "../../linear-erp/web/**/*.tsx"
+  ],
+  "exclude": [
+    "../../linear-erp/web/node_modules",
+    "../../linear-erp/web/**/*.test.ts",
+    "../../linear-erp/web/**/*.test.tsx"
+  ]
+}
