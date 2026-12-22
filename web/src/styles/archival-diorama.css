@@ -81,41 +81,13 @@
   object-fit: cover;
 }
 
-/* Fine brass rule divider with optional quiet end ticks. */
-.diorama-rule {
-  height: 1px;
-  border: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--diorama-brass-line) 12%,
-    var(--diorama-brass-line) 88%,
-    transparent
-  );
-}
-
 .diorama-display {
   font-family: var(--serif);
   font-optical-sizing: auto;
   letter-spacing: -0.02em;
 }
 
-.diorama-stamp {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border: 1px solid var(--diorama-brass-line);
-  border-radius: var(--radius-xs, 0.25rem);
-  background: var(--diorama-brass-soft);
-  color: var(--diorama-brass);
-  padding: 0.125rem 0.45rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Tactile press feedback for interactive plates and buttons. */
+/* Tactile press feedback for buttons. */
 .diorama-press {
   transition:
     transform 160ms var(--ease-diorama),
@@ -127,28 +99,12 @@
   transform: scale(0.98);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .diorama-plate-interactive:hover {
-    border-color: var(--diorama-brass);
-  }
-
-  .diorama-plate-interactive:hover img {
-    transform: scale(1.025);
-  }
-
-  .diorama-plate-interactive img {
-    transition: transform 280ms var(--ease-diorama);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .diorama-press,
-  .diorama-plate-interactive img {
+  .diorama-press {
     transition: none;
   }
 
-  .diorama-press:active,
-  .diorama-plate-interactive:hover img {
+  .diorama-press:active {
     transform: none;
   }
 }

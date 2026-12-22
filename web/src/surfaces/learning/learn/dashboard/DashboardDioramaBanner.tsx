@@ -51,6 +51,7 @@ export function DashboardDioramaBanner({
             {memoryEnabled ? (
               <button
                 type="button"
+                tabIndex={0}
                 className="dash-diorama__btn is-primary"
                 onClick={onOpenMemoryHub}
               >
@@ -59,12 +60,22 @@ export function DashboardDioramaBanner({
               </button>
             ) : null}
             {onOpenDaily ? (
-              <button type="button" className="dash-diorama__btn" onClick={onOpenDaily}>
+              <button
+                type="button"
+                tabIndex={0}
+                className="dash-diorama__btn"
+                onClick={onOpenDaily}
+              >
                 <Play size={14} aria-hidden="true" />
                 <span>Continue today’s focus</span>
               </button>
             ) : memoryEnabled ? (
-              <button type="button" className="dash-diorama__btn" onClick={onOpenMemoryHouse}>
+              <button
+                type="button"
+                tabIndex={0}
+                className="dash-diorama__btn"
+                onClick={onOpenMemoryHouse}
+              >
                 <DoorOpen size={14} aria-hidden="true" />
                 <span>Open Memory House</span>
               </button>
@@ -77,6 +88,7 @@ export function DashboardDioramaBanner({
         <div className="dash-diorama__gates">
           <button
             type="button"
+            tabIndex={0}
             className="dash-diorama__gate"
             onClick={onOpenDaily ?? onOpenMemoryHub}
           >
@@ -94,7 +106,7 @@ export function DashboardDioramaBanner({
             </span>
           </button>
 
-          <button type="button" className="dash-diorama__gate" onClick={onOpenRecall}>
+          <button type="button" tabIndex={0} className="dash-diorama__gate" onClick={onOpenRecall}>
             <span className="dash-diorama__gate-thumb" aria-hidden="true">
               <img
                 src={MEMORY_DIORAMA_ASSETS.dashboardRecallVault}
@@ -113,7 +125,12 @@ export function DashboardDioramaBanner({
             </span>
           </button>
 
-          <button type="button" className="dash-diorama__gate" onClick={onOpenMemoryHouse}>
+          <button
+            type="button"
+            tabIndex={0}
+            className="dash-diorama__gate"
+            onClick={onOpenMemoryHouse}
+          >
             <span className="dash-diorama__gate-thumb" aria-hidden="true">
               <img
                 src={MEMORY_DIORAMA_ASSETS.dashboardPalaceFoyer}
