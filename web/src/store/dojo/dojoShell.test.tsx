@@ -217,4 +217,10 @@ describe('dojoShell theme against the workspace', () => {
     expect(ws.state.theme).toBe('light');
     expect(ws.setTheme.mock.calls).toEqual([['light']]);
   });
+
+  it('preserves the active workspace data-theme preset instead of forcing mint-saas', () => {
+    document.documentElement.setAttribute('data-theme', 'archival-diorama');
+    renderHook(() => useDojoShell(), { wrapper });
+    expect(document.documentElement.getAttribute('data-theme')).toBe('archival-diorama');
+  });
 });

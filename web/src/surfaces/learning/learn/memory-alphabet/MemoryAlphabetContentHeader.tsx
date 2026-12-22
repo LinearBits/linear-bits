@@ -117,6 +117,8 @@ export function MemoryAlphabetContentHeader({
         <label className="mas-language">
           <span className="sr-only">{t.language}</span>
           <select
+            id="alphabet-language"
+            name="alphabet-language"
             aria-label={t.language}
             value={language}
             onChange={(event) => onLanguageChange(event.currentTarget.value)}

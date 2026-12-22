@@ -5775,6 +5775,27 @@ export const DEPTH_ROOM_SPEC_INDEX: DepthRoomSpecIndex = {
         },
       },
     },
+    'prep-arrays-two-sum-deep-recall-v1-2026-12-22': {
+      publication: 'test',
+      temporal_mode: 'three-zone-depth',
+      style_mode: 'hybrid-lore',
+      causal_inference: {
+        visual_paradox:
+          "Stored wooden tag 2 leaps straight up off its lattice hook on a taut twine cord and slams against arriving tag 7 behind Prof. Quest's magnifying glass, while hooks 11 and 15 hang stone-still and arriving 7's own empty hook stays snapped shut behind a brass flip-latch.",
+        constraint_question:
+          'Why does ONLY hook 2 answer arriving 7, why is the index tucked inside the pouch under each value tag, and why is 7 physically locked out of its own empty hook until after Quest looks through the lens?',
+        invariant_rule:
+          'At iteration i, the cabinet `seen` maps ONLY previously visited values to their zero-based indices (value -> index). Each arrival v requests one unique complement (target - v) in O(1) expected time BEFORE inserting itself, preventing self-pairing (j != i) and guaranteeing return order [j, i] as indices rather than values.',
+        code_mapping:
+          'seen := map[int]int{} for i, v := range nums { if j, ok := seen[target-v]; ok { return []int{j, i} } seen[v] = i } return nil',
+        counterfactual: {
+          scenario:
+            'What if Quest flipped open the brass latch and hung arriving tag v on its hook BEFORE checking target - v (e.g., nums = [3, 2, 4], target = 6, or nums = [7, ...], target = 14)?',
+          consequence:
+            'The arriving tag would answer itself immediately on its brand-new hook (6 - 3 = 3), snapping its own pouch to itself and wrongly returning [0, 0] — violating the distinct-elements rule.',
+        },
+      },
+    },
     'prep-stacks-queues-basic-calculator-depth-v3-2026-10-27': {
       publication: 'test',
       temporal_mode: 'before-after-echo',
@@ -9259,6 +9280,8 @@ export const DEPTH_ROOM_SPEC_INDEX: DepthRoomSpecIndex = {
       'path-sum-all-downward-recursion-second-solution-v1-2026-11-08',
     'id:path-sum-k-shared-cabinet-v1-2026-11-08': 'path-sum-k-shared-cabinet-v1-2026-11-08',
     'id:prep-arrays-two-sum': 'two-sum-v2',
+    'id:prep-arrays-two-sum-deep-recall-v1-2026-12-22':
+      'prep-arrays-two-sum-deep-recall-v1-2026-12-22',
     'id:prep-arrays-two-sum-human-inference-v2': 'two-sum-human-inference-v2-2026-10-24',
     'id:prep-sorting-3sum': 'three-sum-v2',
     'id:prep-stacks-queues-basic-calculator-depth-v3-2026-10-27':

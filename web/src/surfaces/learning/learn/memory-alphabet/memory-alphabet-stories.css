@@ -92,8 +92,10 @@
 }
 .mas-stories__header h2 {
   margin: 7px 0;
+  font-family: var(--serif, 'Fraunces', Georgia, serif);
+  font-weight: 600;
   font-size: clamp(21px, 2.5vw, 30px);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
   line-height: 1.2;
 }
 .mas-stories__header p,

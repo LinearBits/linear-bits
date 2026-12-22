@@ -87,13 +87,13 @@ export function useAppearanceState(
   const [themePreset, setThemePresetState] = useState<ThemePreset>(() =>
     resolveThemePreset(shared, savedDefaults),
   );
-  // Slices seeded from someone else's share link render but must not persist —
-  // otherwise opening a shared URL permanently overwrites the viewer's saved
-  // appearance. A slice starts persisting once the user sets it themselves.
+  // Track slices seeded from a share link OR never explicitly chosen by the
+  // user. Writing the default `themePreset` on mount froze returning visitors
+  // on whatever default shipped when they first opened the app.
   const preserveSaved = useRef({
     theme: shared?.theme === 'dark' || shared?.theme === 'light',
     palette: shared?.palette === 'cb' || shared?.palette === 'default',
-    themePreset: isThemePreset(shared?.themePreset),
+    themePreset: isThemePreset(shared?.themePreset) || !isThemePreset(savedDefaults.themePreset),
   });
   // Persist directly here too: confirming the seeded value is a same-value
   // setState, so React bails out and the persist effect would never re-run.

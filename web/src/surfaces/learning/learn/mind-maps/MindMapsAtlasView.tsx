@@ -204,6 +204,8 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <input
+            id="mind-map-atlas-search"
+            name="mind-map-atlas-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

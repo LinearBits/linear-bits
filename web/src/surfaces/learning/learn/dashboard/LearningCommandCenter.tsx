@@ -87,7 +87,6 @@ import {
   stateResolverFor,
 } from './learningInsights';
 import { DashboardWalletCard } from './DashboardWalletCard';
-import { DashboardDioramaBanner } from './DashboardDioramaBanner';
 import { ProAllowanceHud } from '@/surfaces/commerce/billing/usage/ProAllowanceHud';
 import { QuotaWarningBanner } from '@/surfaces/commerce/billing/usage/QuotaWarningBanner';
 import './dashboard-command-center.css';
@@ -444,23 +443,6 @@ export function LearningCommandCenter({
       />
 
       <QuotaWarningBanner />
-
-      <DashboardDioramaBanner
-        memoryEnabled={memoryLinkOn}
-        dueCount={dueCount}
-        streak={streak}
-        onOpenMemoryHub={() => openStudioTool('/learn/memory')}
-        onOpenMemoryHouse={() => openStudioTool('/learn/memory/rooms')}
-        onOpenRecall={() => openStudioTool('/learn/memory/recall')}
-        {...(daily.itemId
-          ? {
-              onOpenDaily: () => {
-                armStageCarry('overview');
-                onOpenProblem(daily.itemId!);
-              },
-            }
-          : {})}
-      />
 
       {/* Prominent Hero: Learner Card with Next Action, Daily Challenge & Streak */}
       <section

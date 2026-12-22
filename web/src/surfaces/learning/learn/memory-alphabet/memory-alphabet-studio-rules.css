@@ -32,8 +32,9 @@
   border: 1px solid color-mix(in srgb, var(--ma-accent) 28%, transparent);
 }
 .mas-steps h2 {
-  font-size: 16px;
-  font-weight: 750;
+  font-family: var(--serif, 'Fraunces', Georgia, serif);
+  font-size: 17px;
+  font-weight: 600;
   letter-spacing: -0.015em;
   margin: 12px 0 6px;
   color: var(--ma-ink);

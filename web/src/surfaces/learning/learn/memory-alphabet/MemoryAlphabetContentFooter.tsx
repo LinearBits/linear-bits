@@ -52,6 +52,8 @@ export function MemoryAlphabetContentFooter({
           {t.print}
         </button>
         <input
+          id="alphabet-restore-file"
+          name="alphabet-restore-file"
           type="file"
           accept="application/json,.json"
           ref={fileRef}
