@@ -28,7 +28,7 @@
 .floyd-array-board .floyd-array-board__body,
 .majority-board .majority-board__body,
 .jump-game-board .jump-game-board__body {
-  justify-content: center;
+  justify-content: safe center;
   gap: 14px;
   padding: 16px 18px 18px;
 }
@@ -58,6 +58,13 @@
   flex: 0 1 auto;
   justify-content: center;
   gap: 14px;
+}
+
+/* The stage keeps its own height: a board taller than its host scrolls from its
+   first row, rather than sliding under the stats strip. A top-level bar row is
+   the exception, since it gives way first (below); tree boards scale instead. */
+.array-canvas .ac-stage:where(:not(:has(> .ac-track > .ac-bars))) {
+  flex-shrink: 0;
 }
 
 .majority-board .maj-stage {

@@ -505,19 +505,18 @@
 
 .ts-equation__math {
   display: flex;
+  min-width: 0;
   align-items: center;
-  flex-wrap: nowrap;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   font-size: 11.5px;
   font-weight: 720;
   color: var(--text, var(--ink));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .ts-term {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 3px;
   padding: 1px 6px;
@@ -555,6 +554,7 @@
 
 .ts-equation__cue {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 5px;
   padding: 2px 8px;

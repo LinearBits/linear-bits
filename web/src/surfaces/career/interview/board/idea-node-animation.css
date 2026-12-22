@@ -85,27 +85,75 @@
   border-radius: var(--idea-node-radius);
   background: color-mix(in srgb, var(--idea-accent) 5%, var(--panel2, var(--panel)));
 }
+/* Boards are drawn for a 760px stage: in a card they tighten up to fit, and
+   scroll inside it when a walk still outgrows it. */
+.idea-anim__stage .array-canvas {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.idea-anim__stage .array-canvas .array-canvas__body {
+  gap: 8px;
+  padding: 10px 12px;
+}
+.idea-anim__stage .array-canvas:not(.hk-tree-board) .ac-stage {
+  gap: 4px;
+}
+.idea-anim__stage .array-canvas .ac-cells {
+  gap: 6px;
+}
+.idea-anim__stage .array-canvas .ac-meta strong {
+  font-size: 1.3rem;
+}
+.idea-anim__stage .array-canvas .ac-stage:not(:has(.dp-table)) .ac-lane .ac-cell {
+  height: 58px;
+}
+/* Three rows or more: shorter rows, and cells a ten-slot timeline can share. */
+.idea-anim__stage .array-canvas .ac-stage:has(.ac-lane ~ .ac-lane ~ .ac-lane) .ac-lane .ac-cell {
+  height: 42px;
+  padding-inline: 1px;
+}
+.idea-anim__stage .ac-stage:has(.ac-lane ~ .ac-lane ~ .ac-lane) .ac-lane .ac-cells {
+  gap: 4px;
+}
+.idea-anim__stage .ac-stage:has(.ac-lane ~ .ac-lane ~ .ac-lane) .ac-lane .ac-cell strong {
+  font-size: 13px;
+}
+.idea-anim__stage .array-canvas .ac-lane .ac-bars {
+  height: 60px;
+  min-height: 0;
+}
+.idea-anim__stage .dp-canvas .dp-table {
+  gap: 2px;
+}
+.idea-anim__stage .dp-canvas :is(.dp-cell, .dp-head) {
+  min-height: 16px;
+}
 /* A design board's banner already carries its stats, and the caption below the
    stage tells its story: in a card that room goes to the structure itself. */
 .idea-anim__stage .array-canvas.dk-board :is(.ac-steps, .ac-story, .ac-meta) {
   display: none;
 }
-.idea-anim__stage .array-canvas.dk-board .array-canvas__body {
-  padding: 10px 12px;
-}
 .idea-anim__stage .array-canvas.dk-board :is(.hk-split, .hk-row) {
-  gap: 8px;
-}
-.idea-anim__stage .dk-board .dk-pane {
   gap: 6px;
-  padding: 8px 10px;
 }
-.idea-anim__stage .dk-board .dk-pane__head {
-  flex-wrap: nowrap;
-  align-items: flex-start;
+/* A return stream is a few chips: the pane beside it takes the width. */
+.idea-anim__stage .array-canvas.dk-board .hk-row:has(> .dk-out-bar) {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
-.idea-anim__stage .dk-board .dk-pane__head > .dk-pill {
-  flex: none;
+.idea-anim__stage .dk-board .dk-op-banner {
+  gap: 5px 10px;
+  padding: 6px 10px;
+}
+.idea-anim__stage .dk-board :is(.dk-pane, .dk-heap-pane) {
+  gap: 5px;
+  padding: 6px 10px;
+}
+.idea-anim__stage .dk-board :is(.dk-pane__title, .dk-heap-title) {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+.idea-anim__stage .dk-board :is(.dk-kv-tile, .dk-token) {
+  padding-block: 3px;
 }
 .idea-anim .anim-replay__caption {
   height: calc(1.4em * 2);

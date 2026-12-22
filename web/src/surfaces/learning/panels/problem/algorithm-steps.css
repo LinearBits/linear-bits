@@ -57,6 +57,7 @@
 }
 
 .algorithm-step__self-fit {
+  container: algorithm-step / size;
   position: relative;
   overflow: hidden;
   display: flex;
