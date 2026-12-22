@@ -85,10 +85,12 @@ Open `http://localhost:8080/erp/workspaces` on the shop computer.
      address in the router, or it may change.
 
    Press **Kick cash drawer** to check the drawer, which plugs into the printer. Turn on **Print the
-   receipt after every sale** if the shop wants it. The till connects to the saved printer by itself.
+   receipt after every sale** if the shop wants it. The till connects to the saved printer by
+   itself.
+
 4. On Windows, a USB printer with its own driver may not open in the browser. If the printer only
-   works through its system driver, make it the default printer and start Chrome
-   with `--kiosk-printing`. Receipts then print without a dialog.
+   works through its system driver, make it the default printer and start Chrome with
+   `--kiosk-printing`. Receipts then print without a dialog.
 5. Scan a product with the barcode scanner. It should land in the cart.
 6. Have each cashier unlock the till once. After that the till opens with their PIN even when the
    shop computer cannot be reached, for 3 days after their last connected sign-in.
@@ -151,5 +153,5 @@ scripts/self-host/self-host.sh verify ~/linearbits/backups/<folder>
 
 Back up first. Copy the new `docker-compose.yml`, `scripts/self-host`, and `scripts/docker` over the
 ones in the shop folder. Load the new image file, set `LINEARBITS_IMAGE` in `~/linearbits/.env` to
-its name, and run `up`. To go back, set the old image and restore the backup you just made, because the newer
-version may have changed the database.
+its name, and run `up`. To go back, set the old image and restore the backup you just made, because
+the newer version may have changed the database.
