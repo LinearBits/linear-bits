@@ -1000,6 +1000,12 @@ register(
   ['TestOpenAPIContractInProcess'],
 );
 register(
+  hermetic,
+  'github.com/LinearBits/linear-erp/internal/platform/changenotify',
+  'DATABASE_URL not set; skipping live Postgres LISTEN/NOTIFY round-trip test',
+  ['TestPostgresListenNotifyRoundTrip'],
+);
+register(
   both,
   'github.com/LinearBits/linear-erp/internal/modules/workflow',
   'standalone ERP frontend fixture not present in unified layout: frontend/apps/tenants/src/domains/workflow/support/workflow-logic-editor/data/logic-scenarios.json',
