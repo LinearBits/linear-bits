@@ -90,11 +90,23 @@ describe('useErpPublicPage', () => {
       page: useErpPublicPage('erp'),
       company: useCompanyPage(),
     }));
-    for (const path of ['/erp/book/abcdefghijkl', '/erp/shared', '/erp/my/abcdefghijkl/']) {
+    for (const path of [
+      '/erp/book/abcdefghijkl',
+      '/erp/shared',
+      '/erp/my/abcdefghijkl/',
+      '/erp/order/abcdefghijkl',
+      '/erp/order/status',
+    ]) {
       act(() => pushAppUrl(path));
       expect(result.current).toEqual({ page: true, company: true });
     }
-    for (const path of ['/erp/bookings/online', '/erp/sales/shared', '/erp/mystery', '/book/a']) {
+    for (const path of [
+      '/erp/bookings/online',
+      '/erp/sales/shared',
+      '/erp/mystery',
+      '/erp/orders',
+      '/book/a',
+    ]) {
       act(() => pushAppUrl(path));
       expect(result.current).toEqual({ page: false, company: false });
     }
