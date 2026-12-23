@@ -1,4 +1,4 @@
--- Migration: 20261223850100_erp_erasure_indexes.sql
+-- Migration: 20261223100100_erp_erasure_indexes.sql
 --
 -- erase_workspace_rows deletes customers, products, sales and the history of
 -- changes by the thousand. For every deleted row the database looks for rows
