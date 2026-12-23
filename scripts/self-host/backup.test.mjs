@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -147,6 +148,18 @@ test('it runs when a night was missed, waits when it was not, and tries a failur
   assert.match(done.calls(), /sleep 300/);
 });
 
+test('a clock that went back does not delete the copy just made, nor back up without end', () => {
+  const s = shop();
+  s.copy('nightly-20990101-023000');
+  s.copy('nightly-20990102-023000');
+  executable(join(s.bin, 'sleep'), `echo "sleep $1" >> ${JSON.stringify(s.log)}\nkill -TERM $PPID\n`);
+  s.run([], { BACKUP_TIME: '00:00' });
+  assert.equal((s.calls().match(/^pg_dump /gm) ?? []).length, 1);
+  const names = s.copies();
+  assert.equal(names.length, 2);
+  assert.ok(names.some((name) => !name.startsWith('nightly-2099')), names.join());
+});
+
 test('settings that cannot be right are refused', () => {
   const s = shop();
   assert.equal(s.run(['once'], { BACKUP_KEEP: '0' }).status, 2);
@@ -201,6 +214,19 @@ test('up turns the nightly backup on, in the folder the owner chose', () => {
   assert.equal(off.run('up').status, 0);
   assert.match(off.calls(), /profiles=piston /);
   assert.doesNotMatch(off.calls(), /restart backup/);
+});
+
+test('the empty mount point of a disk that is not plugged in is not taken for the backup folder', () => {
+  const disk = mkdtempSync(join(tmpdir(), 'shop-disk-'));
+  const s = install(`BACKUP_FOLDER=${disk}/shop\n`);
+  assert.equal(s.run('up').status, 0);
+  rmSync(join(disk, 'shop'), { recursive: true });
+  for (const command of ['up', 'backup']) {
+    const result = s.run(command);
+    assert.equal(result.status, 1, command);
+    assert.match(result.stderr, /plug the disk in/i);
+    assert.deepEqual(readdirSync(disk), []);
+  }
 });
 
 test('a backup by hand is read back and recorded too', () => {

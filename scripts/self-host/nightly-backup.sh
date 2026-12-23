@@ -129,7 +129,8 @@ once() {
   say "$label/$name is written and reads back ($size bytes)"
   extra=$(($(copies | wc -l) - keep))
   if [ "$extra" -gt 0 ]; then
-    copies | head -n "$extra" | while read -r name; do
+    # Never the one just made: after the clock went back it sorts before the rest.
+    copies | grep -vxF "$name" | head -n "$extra" | while read -r name; do
       rm -rf "${folder:?}/$name"
       say "deleted $label/$name; the newest $keep are kept"
     done
