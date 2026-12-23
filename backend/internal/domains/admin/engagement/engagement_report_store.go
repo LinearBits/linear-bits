@@ -39,7 +39,7 @@ func (h *Handler) queryEngagementReport(ctx context.Context, w engagementWindow)
 	if err != nil {
 		return out, fmt.Errorf("engagement pattern catalog: %w", err)
 	}
-	if err := h.queryEngagementOverview(ctx, w, testIDs, testSet, &out.Overview); err != nil {
+	if err := h.queryEngagementOverview(ctx, w, testSet, &out.Overview); err != nil {
 		return out, err
 	}
 	if err := h.queryEngagementUserInsights(ctx, w, &out.Overview); err != nil {
@@ -105,7 +105,7 @@ func (h *Handler) queryEngagementReport(ctx context.Context, w engagementWindow)
 	return out, nil
 }
 
-func (h *Handler) queryEngagementOverview(ctx context.Context, w engagementWindow, testIDs []string, testSet map[string]bool, out *engagementOverview) error {
+func (h *Handler) queryEngagementOverview(ctx context.Context, w engagementWindow, testSet map[string]bool, out *engagementOverview) error {
 	signups, err := h.ports.Profiles.SignupStats(ctx, w.From, w.To, w.PreviousFrom)
 	if err != nil {
 		return fmt.Errorf("engagement overview: %w", err)
@@ -208,7 +208,6 @@ where e.created_at >= $1 and e.created_at < $2`, minAt, w.To)
 	if err != nil {
 		return fmt.Errorf("engagement overview profiles: %w", err)
 	}
-	_ = testIDs
 	isCounted := func(pid string) bool {
 		m, ok := meta[pid]
 		return ok && !m.IsAnonymous && !m.IsTest

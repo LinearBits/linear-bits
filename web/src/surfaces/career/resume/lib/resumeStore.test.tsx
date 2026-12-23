@@ -6,6 +6,7 @@ import {
   getResumeStudioState,
   resetResumeStudioStoreForTests,
   saveResumeStudioState,
+  seedInterviewPrepFromResume,
   useResumeStudioState,
 } from './resumeStore';
 
@@ -33,5 +34,17 @@ describe('resumeStore (F040 isolation & SSR safety)', () => {
     }
     const html = renderToString(<SsrProbe />);
     expect(html).toContain('Staff Distributed Systems Engineer');
+  });
+
+  it('does not fabricate a sample resume when seeding interview prep without a resume', () => {
+    const draft = seedInterviewPrepFromResume({
+      resume: null,
+      targetRole: '',
+      targetCompany: '',
+      questions: [],
+      atsScore: null,
+    });
+    expect(draft.candidate).toBe('');
+    expect(draft.questionsOverride).toBeUndefined();
   });
 });

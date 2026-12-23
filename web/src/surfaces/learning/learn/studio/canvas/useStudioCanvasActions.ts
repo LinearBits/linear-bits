@@ -17,7 +17,6 @@ import { SPINE_ORDER, STUDIO_TABS, spineNodeId } from '@/lib/canvas/studioTabs';
 import { releaseStudioSpineApi, setStudioSpineApi } from '@/store/study/studioSpineStore';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerStudioStageNav, unregisterStudioStageNav } from '../studioStageNav';
-import { collapsedIdForStage } from './studioSideSlot';
 import { canonicalStudioStage, writeStudioStageShare } from './studioProblemCanvasModel';
 import { setStudioCanvasToolsApi } from '../chrome/studioCanvasToolsStore';
 import { kindForTab, STAGE_KINDS } from './studioProblemCanvasLayout';
@@ -79,7 +78,7 @@ export function useStudioCanvasActions({
       const stage = canonicalStudioStage(spineNodeId(rawId));
       if (STAGE_KINDS.has(stage) && presentSpineIds.has(stage)) {
         setMaximizedId(null);
-        setCollapsedId(collapsedIdForStage(stage));
+        setCollapsedId(null);
         setSelectedPatternLessonId(null);
         setActiveStage(stage);
         writeStudioStageShare(stage);

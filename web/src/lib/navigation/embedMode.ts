@@ -3,10 +3,6 @@
  * Share URL builders stay in `shell/canvas/embedCanvas.ts`.
  */
 
-export function isEmbedCanvasEnabled(): boolean {
-  return true;
-}
-
 function searchParams(): URLSearchParams | null {
   if (typeof location === 'undefined') return null;
   return new URLSearchParams(location.search);
@@ -24,7 +20,6 @@ function truthyFlag(raw: string | null): boolean {
 
 /** True when the URL requests embed chrome (hide shell chrome). */
 export function isEmbedMode(): boolean {
-  if (!isEmbedCanvasEnabled()) return false;
   const params = searchParams();
   if (!params || !params.has('embed')) return false;
   return truthyFlag(params.get('embed'));
@@ -32,7 +27,6 @@ export function isEmbedMode(): boolean {
 
 /** True when the URL requests a mutation-locked canvas. */
 export function isEmbedReadOnly(): boolean {
-  if (!isEmbedCanvasEnabled()) return false;
   const params = searchParams();
   if (!params) return false;
   if (params.has('ro')) return truthyFlag(params.get('ro'));

@@ -127,8 +127,8 @@ function buildPreview(
   }
   const cue = approvedRoom.cue.trim();
   const cueSentence = /[.!?]$/.test(cue) ? cue : `${cue}.`;
-  // The built-in tour follows the offline Easy-only library. Live custom paywalls are
-  // applied by the catalog and API.
+  // `isProProblemId` defaults built-in tour problems to open; live custom
+  // paywalls are applied by the catalog and API.
   const locked = isProProblemId(item.pluginId ?? item.id);
   return Object.freeze({
     version: PUBLIC_PROBLEM_PREVIEW_VERSION,

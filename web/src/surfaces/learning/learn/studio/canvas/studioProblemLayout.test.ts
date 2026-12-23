@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collapsedIdForStage, problemBriefHostsChrome, showSideSlot } from './studioSideSlot';
+import { problemBriefHostsChrome, showSideSlot } from './studioSideSlot';
 
 describe('showSideSlot', () => {
   it('keeps Understand / Run full-page', () => {
@@ -8,13 +8,6 @@ describe('showSideSlot', () => {
     expect(showSideSlot('reflect')).toBe(false);
     expect(showSideSlot('recall')).toBe(false);
     expect(showSideSlot('assemble')).toBe(false);
-  });
-});
-
-describe('collapsedIdForStage', () => {
-  it('never rails a side column — full-page stages have none', () => {
-    expect(collapsedIdForStage('overview')).toBeNull();
-    expect(collapsedIdForStage('run')).toBeNull();
   });
 });
 

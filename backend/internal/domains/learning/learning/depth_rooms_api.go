@@ -97,8 +97,6 @@ func (h *Handler) handleGetDepthRooms(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, code, msg)
 		return
 	}
-	// Keep requestedID in scope cleanly via canonical lookup above.
-	_ = requestedID
 	entry, ok := book.Items[itemID]
 	if !ok {
 		// Every lesson and problem page asks; most items have no depth room.

@@ -3,7 +3,7 @@
  * URL detection lives in `lib/navigation/embedMode` (store-safe); builders stay here.
  */
 
-export { isEmbedCanvasEnabled, isEmbedReadOnly } from '@/lib/navigation/embedMode';
+export { isEmbedReadOnly } from '@/lib/navigation/embedMode';
 
 /** Append embed flags to an existing share URL (keeps `state=` payload). */
 export function withEmbedParams(

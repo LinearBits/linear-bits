@@ -223,7 +223,7 @@ func buildSeedScriptsFromDisk() []*YouTubeScriptRecord {
 			}
 			v2Tx := fmt.Sprintf("[00:00] Chapter 1: The %s Invariant\n[SCREEN DEMO]\nKEY IDEA: %s\n\n[02:30] Chapter 2: Proof of Safe Elimination\n[VISUAL]\nEvery pointer movement eliminates an entire row or column of the search space because the array is sorted.", pattern, concept)
 			v3Tx := fmt.Sprintf("%s\n\n[04:30] Chapter 3: Unified %s Method & Dry Run\n[SCREEN DEMO]\nKEY IDEA: %s\nWalk the pointers step by step until the invariant converges on the exact target.", v1Tx, pattern, concept)
-			for idxSynth, synth := range []struct {
+			for _, synth := range []struct {
 				label string
 				stage string
 				srcID string
@@ -235,7 +235,6 @@ func buildSeedScriptsFromDisk() []*YouTubeScriptRecord {
 				{"v2 · Method Lesson", "method", ep.ID, v2Tx, chaptersJSON, "Method Invariant lesson"},
 				{"v3 · Merged Master", "merged", ep.ID, v3Tx, chaptersJSON, "Unified Problem + Method Master"},
 			} {
-				_ = idxSynth
 				sWords := countSpokenWords(synth.tx)
 				sSec := estimateSecondsFromWords(sWords)
 				versions = append(versions, YouTubeScriptVersion{

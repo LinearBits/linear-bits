@@ -8,7 +8,7 @@ import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { chromeText } from '../../../../shell/chromeUi';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { getProjectShareUrl, type ProjectState } from '@/store/project-state';
-import { isEmbedCanvasEnabled, withEmbedParams } from '@/lib/canvas/embedCanvas';
+import { withEmbedParams } from '@/lib/canvas/embedCanvas';
 
 /**
  * What joins a page to a live room (as in the board's `shareUrlFor`). A canvas
@@ -69,7 +69,7 @@ export function ShareUrlPopover({
   useFocusTrap(open && pos !== null, panelRef, { onEscape: close, restoreFocusRef: triggerRef });
 
   const url = open && state ? withoutLiveRoom(getProjectShareUrl(state)) : '';
-  const embedUrl = url && isEmbedCanvasEnabled() ? withEmbedParams(url, { readOnly: true }) : null;
+  const embedUrl = url ? withEmbedParams(url, { readOnly: true }) : null;
   // Rounded to whole KB, a small canvas reported "~0KB state URL" — which reads
   // as an empty share link. Keep one decimal below 1KB.
   const bytes = url ? new Blob([url]).size : 0;
