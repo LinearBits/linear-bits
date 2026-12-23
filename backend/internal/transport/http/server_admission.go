@@ -42,7 +42,7 @@ func (p routePolicy) newAdmissionLimiter(maxInflight int, ipResolver clientip.Re
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			pool := slots
-			if p.isUploadRoute(r) || isLessonMediaUploadRoute(r) || strings.HasPrefix(r.URL.Path, "/api/v1/files") {
+			if p.isUploadRoute(r) || isLessonMediaUploadRoute(r) || isERPUploadPath(r.URL.Path) {
 				pool = uploadSlots
 			} else if p.acceptsLargeBody(r) {
 				pool = largeSaveSlots
@@ -138,6 +138,13 @@ func (p routePolicy) uploadReadDeadline(next http.Handler) http.Handler {
 	})
 }
 
+// isERPUploadPath reports an ERP route that takes a file: an upload of its own,
+// one kept with a business record, or a supplier bill to read.
+func isERPUploadPath(path string) bool {
+	return strings.HasPrefix(path, "/api/v1/files") || path == "/api/v1/ai/bill/files" ||
+		(strings.HasPrefix(path, "/api/v1/attachments/") && strings.HasSuffix(path, "/files"))
+}
+
 // acceptsLargeBody reports whether r is an upload: an /api route allowed more
 // than the default body, or a service-token media upload on the outer mux.
 func (p routePolicy) acceptsLargeBody(r *http.Request) bool {
@@ -147,7 +154,7 @@ func (p routePolicy) acceptsLargeBody(r *http.Request) bool {
 		return false
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/v1/") {
-		return strings.HasPrefix(r.URL.Path, "/api/v1/files") ||
+		return isERPUploadPath(r.URL.Path) ||
 			strings.HasSuffix(r.URL.Path, "/import")
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/") {
