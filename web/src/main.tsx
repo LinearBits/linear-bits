@@ -21,6 +21,8 @@ import { learnBootTargetFromPathname, prefetchInterviewRoute } from '@/shell/pre
 import { markLearnRouteBootStart } from '@/lib/performance/learnLoadTiming';
 import { scheduleBaseFontsLoaded } from '@/lib/runtime/externalFonts';
 import { afterRoutePaint } from '@/lib/runtime/afterRoutePaint';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { RouteFallback } from '@/shell/RouteFallback';
 // Landing-critical CSS only. Full theme packs and studio shell load on demand.
 import './index.css';
@@ -257,13 +259,17 @@ rootStore.__linearPadRoot__ = root;
 rootStore.__linearPadBootGen__ = (rootStore.__linearPadBootGen__ ?? 0) + 1;
 const bootGeneration = rootStore.__linearPadBootGen__;
 
+const runtime = createAppRuntime();
+
 const renderApplication = () => {
   if (rootStore.__linearPadBootGen__ !== bootGeneration) return;
   holdPrerenderShell(rootElement);
   root.render(
     <React.StrictMode>
       <BootErrorBoundary key={bootGeneration}>
-        <App />
+        <RuntimeProvider runtime={runtime}>
+          <App />
+        </RuntimeProvider>
       </BootErrorBoundary>
     </React.StrictMode>,
   );
