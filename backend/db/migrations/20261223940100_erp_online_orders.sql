@@ -17,7 +17,8 @@
 -- that of the browser's request, so a repeated one is the same order. sale_id is
 -- the one till sale that took the money: no other sale can. customer_id is the
 -- customer that sale was for, when it named one. The guest's name, phone,
--- address and note are emptied 90 days after the order is finished.
+-- address and note are emptied 90 days after the order is finished, and an order
+-- nobody finished is closed and emptied when nothing happened to it for as long.
 --
 -- Tables are written unqualified so this resolves in every ERP_SUITE_SCHEMAS
 -- layout (see docs/DATABASE.md).
