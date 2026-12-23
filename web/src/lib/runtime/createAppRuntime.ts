@@ -19,8 +19,12 @@ function defaultQueryClient(gcTime = DEFAULT_QUERY_GC_TIME_MS): QueryClient {
         // retry loop here would triple a dead backend's load.
         retry: false,
         refetchOnWindowFocus: false,
+        // Offline reads must run: many answer from this device, and the rest must
+        // fail and say so. The default would leave them loading until reconnect.
+        networkMode: 'always',
+        refetchOnReconnect: true,
       },
-      mutations: { retry: false },
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
 }

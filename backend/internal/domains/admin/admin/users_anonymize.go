@@ -36,6 +36,10 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusConflict, "you cannot anonymize your own account")
 		return
 	}
+	if !h.hasDatabasePool() {
+		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
+		return
+	}
 	// Resolve the target before making the external billing change. The row is
 	// locked and revalidated below after billing cancellation.
 	pre, err := h.lookupAnonymizePrecheck(r.Context(), uid)
@@ -156,6 +160,10 @@ func (h *Handler) handleUserActivity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := database.PgUUIDString(uid)
+	if !h.hasDatabasePool() {
+		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
+		return
+	}
 	out, err := h.queryUserActivityRows(r.Context(), id, actor.IsPlatformOwner())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
