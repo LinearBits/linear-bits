@@ -259,6 +259,12 @@ REVOKE EXECUTE ON FUNCTION public.purge_audit_logs(integer, integer) FROM PUBLIC
 -- Without deleted_at: the soft-delete clean-up of the release before this one
 -- takes every relation with that column for a table, and its nightly run would
 -- fail on the view.
+--
+-- Run as a statement of its own because sqlc, which reads these files, does not
+-- follow the search_path and stops at a view over an unqualified table.
+DO $$
+BEGIN
+    EXECUTE $view$
 CREATE OR REPLACE VIEW public.audit_log_history WITH (security_invoker = true) AS
 SELECT id, company_id, tenant_id, actor_id, action, entity_name, entity_id, metadata, created_at, updated_at,
        created_by_id, created_by, is_sample, severity, error_message, user_email, role_type, resource,
@@ -274,4 +280,7 @@ SELECT id, company_id, tenant_id, actor_id, action, entity_name, entity_id, meta
        user_agent, status, permission_changes, version, impersonator_id, impersonator_role, archived, archived_at,
        archived_by_id, archive_reason, plugin_id, seq_id, source_domain, actor_profile_id, actor_email, actor_role,
        record_id, summary, before_json, after_json
-  FROM audit_logs_archive WHERE deleted_at IS NULL;
+  FROM audit_logs_archive WHERE deleted_at IS NULL
+$view$;
+END
+$$;
