@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRightIcon, BriefcaseIcon, GraduationCapIcon, PlayIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/learnProfile';
 import { learningProfileWithEdit } from '@/surfaces/learning/learn/dashboard/learningInsights';
@@ -20,6 +21,7 @@ function futureIsoDate(daysAhead: number): string {
  * specific `#room` or `?pattern=` forward straight into the room as before.
  */
 export function OnboardingPage() {
+  const runtime = useAppRuntime();
   const { navigateToAppUrl, enterCourseMap, enterPlans } = useWorkspaceNavigation();
   const deviceProfile = useDeviceLearnProfile();
   const [goal, setGoal] = useState<GoalChoice>('interview');
@@ -31,9 +33,9 @@ export function OnboardingPage() {
 
   useEffect(() => {
     if (!hasSpecificTarget) return;
-    requestWelcomeDock();
+    requestWelcomeDock(runtime);
     navigateToAppUrl(FREE_ROOM_HREF, { replace: true });
-  }, [hasSpecificTarget, navigateToAppUrl]);
+  }, [hasSpecificTarget, navigateToAppUrl, runtime]);
 
   if (hasSpecificTarget) return null;
 
@@ -60,7 +62,7 @@ export function OnboardingPage() {
     } else if (destination === 'practice') {
       enterPlans();
     } else {
-      requestWelcomeDock();
+      requestWelcomeDock(runtime);
       navigateToAppUrl(FREE_ROOM_HREF, { replace: true });
     }
   };

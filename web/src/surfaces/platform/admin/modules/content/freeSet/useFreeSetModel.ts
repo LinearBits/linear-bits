@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { pullAdminCatalogShared } from '../contentSelection';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
@@ -33,6 +34,7 @@ const EMPTY_ITEM_IDS: string[] = [];
 const EMPTY_COURSES: ApiContentCourse[] = [];
 
 export function useFreeSetModel(): FreeSetModel {
+  const runtime = useAppRuntime();
   const [active, setActive] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -43,7 +45,7 @@ export function useFreeSetModel(): FreeSetModel {
           async () => {
             const [set, catalog] = await Promise.allSettled([
               fetchFreeSet(),
-              pullAdminCatalogShared({ reuseSettled: true }),
+              pullAdminCatalogShared(runtime, { reuseSettled: true }),
             ]);
             const courses = catalog.status === 'fulfilled' ? catalog.value : null;
             if (set.status === 'fulfilled' && set.value.ok) {

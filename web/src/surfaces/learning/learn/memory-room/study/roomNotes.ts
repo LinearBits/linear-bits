@@ -13,6 +13,8 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import {
@@ -54,23 +56,24 @@ export type MemoryRoomNotesLog = Readonly<Record<string, string>>;
 export type RoomNoteWriteResult =
   'saved' | 'cleared' | 'too-long' | 'full' | 'unavailable' | 'invalid';
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
+const ROOM_NOTES_EVENT = 'linearbits:room-notes-changed';
 
 function emit() {
-  for (const listener of listeners) listener();
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(ROOM_NOTES_EVENT));
 }
 
-function onStorageEvent(event: StorageEvent) {
-  if (event.key === MEMORY_ROOM_NOTES_KEY || event.key === null) emit();
-}
-
-function subscribe(listener: Listener) {
-  if (listeners.size === 0) window.addEventListener('storage', onStorageEvent);
-  listeners.add(listener);
+function subscribe(listener: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  const onEvent = () => listener();
+  const onStorageEvent = (event: StorageEvent) => {
+    if (event.key === MEMORY_ROOM_NOTES_KEY || event.key === null) listener();
+  };
+  window.addEventListener(ROOM_NOTES_EVENT, onEvent);
+  window.addEventListener('storage', onStorageEvent);
   return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener('storage', onStorageEvent);
+    window.removeEventListener(ROOM_NOTES_EVENT, onEvent);
+    window.removeEventListener('storage', onStorageEvent);
   };
 }
 
@@ -141,7 +144,6 @@ function writeLog(json: string): boolean {
     // caller says so rather than reporting a save that did not happen.
     return false;
   }
-  cacheRaw = null;
   emit();
   return true;
 }
@@ -221,53 +223,62 @@ export function applyRoomNotesFromSync(log: Readonly<Record<string, MemoryRoomNo
   } catch {
     // Storage refused the write; the previous copy stays and the next pull retries.
   }
-  // `writeLog` leaves `cacheRaw` at null, which is also what an absent key
-  // reads as — so an emptied store would otherwise keep serving the old bodies.
-  cacheRaw = null;
-  cacheBodies = EMPTY_LOG;
   emit();
 }
 
 const EMPTY_LOG: MemoryRoomNotesLog = {};
 
-/**
- * Identity-stable snapshots: getSnapshot must return the same reference until
- * the store actually changes, or React re-renders forever.
- */
-let cacheRaw: string | null = null;
-let cacheBodies: MemoryRoomNotesLog = EMPTY_LOG;
-function notesCache(): MemoryRoomNotesLog {
+interface RoomNotesCacheState {
+  cacheRaw: string | null | undefined;
+  cacheBodies: MemoryRoomNotesLog;
+}
+
+const ROOM_NOTES_TOKEN = createRuntimeToken<RoomNotesCacheState>('learning/memory-room/roomNotes');
+
+function notesCache(runtime: AppRuntime): MemoryRoomNotesLog {
+  const state = runtime.get(ROOM_NOTES_TOKEN, (rt) => {
+    const cache: RoomNotesCacheState = { cacheRaw: undefined, cacheBodies: EMPTY_LOG };
+    rt.onAccountReset(() => {
+      cache.cacheRaw = undefined;
+      cache.cacheBodies = EMPTY_LOG;
+    });
+    return cache;
+  });
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(MEMORY_ROOM_NOTES_KEY);
   } catch {
     raw = null;
   }
-  if (raw !== cacheRaw) {
-    cacheRaw = raw;
+  if (raw !== state.cacheRaw) {
+    state.cacheRaw = raw;
     if (!raw) {
-      cacheBodies = EMPTY_LOG;
+      state.cacheBodies = EMPTY_LOG;
     } else {
       const bodies: Record<string, string> = {};
       const log = parseLog(raw);
       for (const [itemId, row] of Object.entries(log)) bodies[itemId] = row.body;
-      cacheBodies = bodies;
+      state.cacheBodies = bodies;
     }
   }
-  return cacheBodies;
+  return state.cacheBodies;
 }
 
 export function useRoomNote(itemId: string): string {
+  const runtime = useAppRuntime();
   const { canSave } = usePersonalizationAccess();
-  const read = useCallback(() => notesCache()[canonicalItemId(itemId)] ?? '', [itemId]);
+  const canonical = canonicalItemId(itemId);
+  const read = useCallback(() => notesCache(runtime)[canonical] ?? '', [canonical, runtime]);
   const note = useSyncExternalStore(subscribe, read, () => '');
   return canSave ? note : '';
 }
 
 /** Every room's note as one reactive snapshot, for surfaces that count them. */
 export function useRoomNotesLog(): MemoryRoomNotesLog {
+  const runtime = useAppRuntime();
   const { canSave } = usePersonalizationAccess();
-  const log = useSyncExternalStore(subscribe, notesCache, () => EMPTY_LOG);
+  const read = useCallback(() => notesCache(runtime), [runtime]);
+  const log = useSyncExternalStore(subscribe, read, () => EMPTY_LOG);
   return canSave ? log : EMPTY_LOG;
 }
 
@@ -278,7 +289,5 @@ export function resetMemoryRoomNotesForTests(): void {
   } catch {
     // Nothing to clear.
   }
-  cacheRaw = null;
-  cacheBodies = EMPTY_LOG;
   emit();
 }

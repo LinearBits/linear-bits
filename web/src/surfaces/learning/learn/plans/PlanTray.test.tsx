@@ -1,7 +1,18 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import type { CatalogLockVerdict } from '@/content/catalogLock';
 
 const openProblem = vi.fn();
@@ -109,7 +120,7 @@ describe('PlanTray', () => {
     toggleComplete.mockReset();
     stopRun.mockReset();
     goToItem.mockReset();
-    resetPlanProblemAccessForTests();
+    resetPlanProblemAccessForTests(testRuntime);
   });
 
   afterEach(() => {

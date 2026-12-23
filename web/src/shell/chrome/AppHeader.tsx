@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { getAppBasePath } from '@/lib/navigation/appRoute';
 import { isPlainLeftClick } from '@/lib/navigation/plainLeftClick';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   isExplicitModePathname,
   productModeForPathname,
@@ -117,6 +118,7 @@ export function AppHeader({
   const pathname = useAppPathname();
   const search = useAppSearch();
   const productMode = productModeForPathname(pathname, search);
+  const runtime = useAppRuntime();
   const { theme, setTheme } = useWorkspaceAppearance();
   const auth = useAuth();
   const searchEnabled = useFeatureGate()(['global_search']);
@@ -350,7 +352,7 @@ export function AppHeader({
                 tabIndex={0}
                 type="button"
                 className="app-header__cta inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
-                onClick={() => startFreeRoom(navigateToAppUrl)}
+                onClick={() => startFreeRoom(runtime, navigateToAppUrl)}
               >
                 <SparklesIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{PRIMARY_CTA}</span>
@@ -370,7 +372,7 @@ export function AppHeader({
             theme={theme}
             onToggleTheme={toggleTheme}
             showGuestCta={showGuestCta}
-            onStartRoom={() => startFreeRoom(navigateToAppUrl)}
+            onStartRoom={() => startFreeRoom(runtime, navigateToAppUrl)}
             {...(searchEnabled ? { onOpenSearch: openGlobalSearch } : {})}
           />
         </Suspense>

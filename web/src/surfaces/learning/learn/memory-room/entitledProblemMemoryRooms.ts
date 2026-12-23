@@ -1,6 +1,7 @@
 import { catalogAssetUrl, catalogEntry } from '@linearbits/shared/assets/catalog';
 import { listCatalogByPrefix } from '@linearbits/shared/assets/catalogHelpers';
 import { ROOMLESS_SQL_PRACTICE_ITEM_IDS } from '@/content/allowlists/roomlessSqlPractice';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { MemoryRoomPayload } from '@/lib/memory/roomSpec';
 import { memoryRoomOverride } from '@/lib/memory/memoryRoomOverrides';
 import type { ProblemMemoryRoom } from '@/lib/memory/problemMemoryRoom';
@@ -57,17 +58,28 @@ type PlateIndex = Readonly<{
   bySlug: ReadonlyMap<string, readonly PublicPlate[]>;
 }>;
 
-let plateIndex: PlateIndex | null = null;
+interface PlateIndexState {
+  plateIndex: PlateIndex | null;
+  canonicalPlateCache: Map<string, PublicPlate | null>;
+}
+
+const PLATE_INDEX_TOKEN = createRuntimeToken<PlateIndexState>('learning/problemPlateIndex');
+
+function plateIndexState(runtime: AppRuntime): PlateIndexState {
+  return runtime.get(PLATE_INDEX_TOKEN, () => ({
+    plateIndex: null,
+    canonicalPlateCache: new Map(),
+  }));
+}
 
 /**
  * There are ~405 published plates and every lookup below used to walk all of
  * them — four full `filter` passes before the fuzzy pass re-tokenized all 405
  * slugs. The doors on a walk resolve one after another, so that cost was paid
  * per door. Slug lookup and slug tokens are facts about the manifest, so both
- * are built once here.
+ * are built once per runtime here.
  */
-function publishedProblemPlateIndex(): PlateIndex {
-  if (plateIndex) return plateIndex;
+function buildPublishedProblemPlateIndex(): PlateIndex {
   const catalogPaths = listCatalogByPrefix('memory-scenes/problems/').map(
     ({ logicalPath }) => logicalPath,
   );
@@ -107,20 +119,26 @@ function publishedProblemPlateIndex(): PlateIndex {
     if (bucket) bucket.push(plate);
     else bySlug.set(plate.slug, [plate]);
   }
-  plateIndex = Object.freeze({ plates: Object.freeze(plates), bySlug });
-  return plateIndex;
+  return Object.freeze({ plates: Object.freeze(plates), bySlug });
 }
 
-function publishedProblemPlates(): readonly PublicPlate[] {
-  return publishedProblemPlateIndex().plates;
+function publishedProblemPlateIndex(runtime?: AppRuntime): PlateIndex {
+  if (!runtime) return buildPublishedProblemPlateIndex();
+  const state = plateIndexState(runtime);
+  state.plateIndex ??= buildPublishedProblemPlateIndex();
+  return state.plateIndex;
+}
+
+function publishedProblemPlates(runtime?: AppRuntime): readonly PublicPlate[] {
+  return publishedProblemPlateIndex(runtime).plates;
 }
 
 /**
  * Plates carrying any of these slugs, in catalog order and each at most once —
  * what `plates.filter((plate) => slugs.includes(plate.slug))` produced.
  */
-function platesForSlugs(slugs: readonly string[]): PublicPlate[] {
-  const { bySlug } = publishedProblemPlateIndex();
+function platesForSlugs(slugs: readonly string[], runtime?: AppRuntime): PublicPlate[] {
+  const { bySlug } = publishedProblemPlateIndex(runtime);
   const found: PublicPlate[] = [];
   const seen = new Set<string>();
   for (const slug of slugs) {
@@ -178,25 +196,29 @@ function preferredFolder(
 function computeCanonicalPlate(
   identity: ProblemMemoryRoomIdentity,
   canonicalItemId?: string,
+  runtime?: AppRuntime,
 ): PublicPlate | null {
   const ids = [
     ...new Set([canonicalItemId, identity.itemId, identity.pluginId].filter(Boolean)),
   ] as string[];
-  const exact = platesForSlugs(ids);
+  const exact = platesForSlugs(ids, runtime);
   if (exact.length) return preferredFolder(exact, identity.courseId);
 
   const prepNames = ids
     .map((id) => id.replace(PREP_PREFIX, ''))
     .filter((id, index) => id !== ids[index]);
   if (prepNames.length) {
-    const drill = platesForSlugs(prepNames.map((name) => `${name}-drill`))[0];
+    const drill = platesForSlugs(
+      prepNames.map((name) => `${name}-drill`),
+      runtime,
+    )[0];
     if (drill) return drill;
-    const prepExact = platesForSlugs(prepNames);
+    const prepExact = platesForSlugs(prepNames, runtime);
     if (prepExact.length) return preferredFolder(prepExact, identity.courseId);
   }
 
   const coreNames = ids.map((id) => id.replace(/-core$/, ''));
-  const coreExact = platesForSlugs(coreNames);
+  const coreExact = platesForSlugs(coreNames, runtime);
   if (coreExact.length) return preferredFolder(coreExact, identity.courseId);
 
   const titleTokensList = tokens(identity.label);
@@ -205,7 +227,7 @@ function computeCanonicalPlate(
   const importedNames = ids
     .map((id) => id.replace(/^imp-\d+-/, ''))
     .filter((id, index) => id !== ids[index]);
-  const importedExact = platesForSlugs(importedNames);
+  const importedExact = platesForSlugs(importedNames, runtime);
   if (importedExact.length) {
     if (isSubsetOf(titleTokens, importedExact[0]!.tokens)) {
       return preferredFolder(importedExact, identity.courseId);
@@ -220,7 +242,7 @@ function computeCanonicalPlate(
   // Only the winner is read, so one max pass replaces ranking all 405.
   let best: PublicPlate | null = null;
   let bestScore = -Infinity;
-  for (const plate of publishedProblemPlates()) {
+  for (const plate of publishedProblemPlates(runtime)) {
     let overlap = 0;
     let titleOverlap = 0;
     for (const token of plate.tokens) {
@@ -256,11 +278,11 @@ function computeCanonicalPlate(
  * for a plate, once to build the room from it.
  */
 const MAX_CANONICAL_PLATE_CACHE_ENTRIES = 1024;
-const canonicalPlateCache = new Map<string, PublicPlate | null>();
 
 function resolveCanonicalPlate(
   identity: ProblemMemoryRoomIdentity,
   canonicalItemId?: string,
+  runtime?: AppRuntime,
 ): PublicPlate | null {
   if (
     [canonicalItemId, identity.itemId, identity.pluginId].some(
@@ -269,6 +291,8 @@ function resolveCanonicalPlate(
   ) {
     return null;
   }
+  if (!runtime) return computeCanonicalPlate(identity, canonicalItemId);
+  const { canonicalPlateCache } = plateIndexState(runtime);
   const key = [
     canonicalItemId ?? '',
     identity.itemId,
@@ -282,7 +306,7 @@ function resolveCanonicalPlate(
     canonicalPlateCache.set(key, cached);
     return cached;
   }
-  const resolved = computeCanonicalPlate(identity, canonicalItemId);
+  const resolved = computeCanonicalPlate(identity, canonicalItemId, runtime);
   canonicalPlateCache.set(key, resolved);
   if (canonicalPlateCache.size > MAX_CANONICAL_PLATE_CACHE_ENTRIES) {
     canonicalPlateCache.delete(canonicalPlateCache.keys().next().value!);
@@ -333,11 +357,12 @@ function roomFromPath(
 function resolvePublicRooms(
   identity: ProblemMemoryRoomIdentity,
   payload?: MemoryRoomPayload | null,
+  runtime?: AppRuntime,
 ): ProblemMemoryRoom[] {
   const itemIds = [identity.itemId, identity.pluginId, payload?.itemId];
   const publishedSceneBookRooms = sceneBookMemoryRoomsFor(itemIds, identity.label, 'published');
   if (publishedSceneBookRooms.length) return [...publishedSceneBookRooms];
-  const parent = resolveCanonicalPlate(identity, payload?.itemId);
+  const parent = resolveCanonicalPlate(identity, payload?.itemId, runtime);
   if (!parent) return [];
   const blurb = payload?.summary.turn ?? `Memory room for ${identity.label}.`;
   const folder = parent.logicalPath.replace(/\.webp$/, '/');
@@ -406,14 +431,16 @@ export function applyMemoryRoomOverrides(
 
 export function rawProblemMemoryRoomsFromPublicArt(
   identity: ProblemMemoryRoomIdentity,
+  runtime?: AppRuntime,
 ): readonly ProblemMemoryRoom[] {
-  return Object.freeze(resolvePublicRooms(identity));
+  return Object.freeze(resolvePublicRooms(identity, undefined, runtime));
 }
 
 export function problemMemoryRoomsFromPublicArt(
   identity: ProblemMemoryRoomIdentity,
+  runtime?: AppRuntime,
 ): readonly ProblemMemoryRoom[] {
-  const raw = resolvePublicRooms(identity);
+  const raw = resolvePublicRooms(identity, undefined, runtime);
   if (!raw.length) return raw;
   return Object.freeze(applyMemoryRoomOverrides(identity.itemId, raw));
 }
@@ -421,8 +448,9 @@ export function problemMemoryRoomsFromPublicArt(
 export function problemMemoryRoomsForPayload(
   payload: MemoryRoomPayload,
   identity: ProblemMemoryRoomIdentity,
+  runtime?: AppRuntime,
 ): readonly ProblemMemoryRoom[] {
-  const raw = resolvePublicRooms(identity, payload);
+  const raw = resolvePublicRooms(identity, payload, runtime);
   if (!raw.length) return raw;
   return Object.freeze(applyMemoryRoomOverrides(identity.itemId, raw));
 }
@@ -439,16 +467,22 @@ export function entitledProblemMemoryRoomCanonicalKey(itemId: string, pluginId?:
  * returns nothing. Use {@link hasVisiblePublicProblemMemoryRoom} for doors a
  * visitor may actually land on.
  */
-export function hasPublicProblemMemoryRoom(identity: ProblemMemoryRoomIdentity): boolean {
+export function hasPublicProblemMemoryRoom(
+  identity: ProblemMemoryRoomIdentity,
+  runtime?: AppRuntime,
+): boolean {
   return (
     sceneBookMemoryRoomsFor([identity.itemId, identity.pluginId], identity.label, 'published')
-      .length > 0 || resolveCanonicalPlate(identity) !== null
+      .length > 0 || resolveCanonicalPlate(identity, undefined, runtime) !== null
   );
 }
 
 /** True when at least one public room survives admin publication overrides. */
-export function hasVisiblePublicProblemMemoryRoom(identity: ProblemMemoryRoomIdentity): boolean {
-  return problemMemoryRoomsFromPublicArt(identity).length > 0;
+export function hasVisiblePublicProblemMemoryRoom(
+  identity: ProblemMemoryRoomIdentity,
+  runtime?: AppRuntime,
+): boolean {
+  return problemMemoryRoomsFromPublicArt(identity, runtime).length > 0;
 }
 
 export function resolveEntitledProblemMemoryRoom(
@@ -462,9 +496,11 @@ export function resolveEntitledProblemMemoryRoom(
   );
 }
 
-export function resetPublicProblemPlateIndexForTests(): number {
-  const cachedEntries = canonicalPlateCache.size;
-  plateIndex = null;
-  canonicalPlateCache.clear();
+export function resetPublicProblemPlateIndexForTests(runtime?: AppRuntime): number {
+  if (!runtime) return 0;
+  const state = plateIndexState(runtime);
+  const cachedEntries = state.canonicalPlateCache.size;
+  state.plateIndex = null;
+  state.canonicalPlateCache.clear();
   return cachedEntries;
 }

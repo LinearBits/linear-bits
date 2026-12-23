@@ -13,6 +13,7 @@ import { countLabel } from '@/lib/utils/plural';
 import { publishItem } from '@linearbits/shared/api/contentApi';
 import { type ContentValidationResult } from '@linearbits/shared/api/learningContracts';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
@@ -84,6 +85,7 @@ function topicItemCount(course: ApiContentCourse): number {
 }
 
 export function CourseHealthPanel() {
+  const runtime = useAppRuntime();
   const { toast } = useToast();
   const canEdit = useAdminPermission('content', 'edit');
   const req = useLatestRequest();
@@ -100,7 +102,7 @@ export function CourseHealthPanel() {
     const reqId = req.begin();
     setLoading(true);
     setError(null);
-    const catalog = await pullAdminCatalogShared();
+    const catalog = await pullAdminCatalogShared(runtime);
     if (!req.isLatest(reqId)) return;
     if (!catalog) {
       setError('Course health is unavailable. Retry after the catalog reconnects.');
@@ -109,7 +111,7 @@ export function CourseHealthPanel() {
     }
     setCourses(catalog);
     setLoading(false);
-  }, [req]);
+  }, [req, runtime]);
 
   useEffect(() => {
     void load();
@@ -437,7 +439,7 @@ export function CourseHealthPanel() {
               }
             } finally {
               setPublishProgress(0);
-              refreshAdminCatalog();
+              refreshAdminCatalog(runtime);
             }
             // Thrown, not toasted: the dialog stays open holding the ids that
             // failed instead of closing as if the whole batch went live.

@@ -69,7 +69,7 @@ function useDoodles(
         try {
           const { registry, layout } = await loadDoodleModules(runtime);
           if (!registry.hasScribbleExplainer(itemId)) return { status: 'none', itemId };
-          const explainer = await registry.loadScribbleExplainer(itemId);
+          const explainer = await registry.loadScribbleExplainer(itemId, undefined, runtime);
           return { status: 'ready', itemId, explainer, registry, layout };
         } catch (error) {
           // The API serves doodles only with the solution; a readable lock is still locked.
@@ -106,7 +106,7 @@ function useMethodDoodles(
       retry: false,
       queryFn: async (): Promise<MethodLoad> => {
         try {
-          const explainer = await registry.loadScribbleExplainer(itemId, method);
+          const explainer = await registry.loadScribbleExplainer(itemId, method, runtime);
           return { status: 'ready', explainer };
         } catch (error) {
           return { status: isLocked(error) ? 'locked' : 'error' };

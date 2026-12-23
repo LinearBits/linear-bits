@@ -6,6 +6,7 @@ import { useIsMobile } from '@/lib/utils/useMediaQuery';
 import { LockedCodePreview } from '@/surfaces/learning/learn/premium/lockedCodePreview';
 import { usePracticeAllowed } from '@/surfaces/learning/learn/premium/practiceAccess';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestStudioStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import { ConceptText, conceptFromPlugin } from '@/components/shared/ConceptText';
 import { isTextOnlyCourse } from '@/lib/canvas/conceptCourse';
@@ -50,6 +51,7 @@ export function ProblemOverviewBody({ coach }: { coach?: ReactNode } = {}) {
 
 /** Text-only Overview: concept walkthrough as prose beside the syntax-colored sample code. */
 function ConceptReadOverview() {
+  const runtime = useAppRuntime();
   const { item, plugin } = useCanvasStatic();
   const { code: selectedCode, solutionView } = useCodeStudioContent();
   const practiceAllowed = usePracticeAllowed();
@@ -111,7 +113,7 @@ function ConceptReadOverview() {
                 fill
                 codeShape
                 className="min-h-0 flex-1"
-                onOpenRunPage={() => requestStudioStage('run')}
+                onOpenRunPage={() => requestStudioStage(runtime, 'run')}
               />
             </div>
           ) : practiceAllowed && solutionView?.needsConsent ? (

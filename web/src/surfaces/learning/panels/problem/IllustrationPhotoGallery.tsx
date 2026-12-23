@@ -16,6 +16,7 @@ import {
 } from '@linearbits/shared/permissions';
 import type { Item } from '@/content';
 import { useAuthOptional } from '@/platform/session/authContext';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   clearSceneTopicCache,
   sortSceneSamplesByReactions,
@@ -77,6 +78,7 @@ function SceneIllustrationGallery({
   error: boolean;
   retry: () => void;
 }) {
+  const runtime = useAppRuntime();
   const problemId = entry?.problem.id ?? sceneEntryIdForItem(item) ?? item.id;
   const showFront = hasFrontIllustration(problemId);
   const frontOffset = showFront ? 1 : 0;
@@ -305,13 +307,13 @@ function SceneIllustrationGallery({
       );
       const result = await setPlatformSceneDefault(problemId, activeSceneId, expectedVersion);
       if (!stillHere()) {
-        if (result.ok) clearSceneTopicCache();
+        if (result.ok) clearSceneTopicCache(runtime);
         return;
       }
       if (!result.ok) {
         if (result.status === 409) {
           setSavedPlatformDefault(null);
-          clearSceneTopicCache();
+          clearSceneTopicCache(runtime);
           retry();
           throw new Error('The illustration changed elsewhere. Reload and try again.');
         }
@@ -319,7 +321,7 @@ function SceneIllustrationGallery({
       }
       keepSlideForDefault.current = activeSceneId;
       setSavedPlatformDefault({ problemId, sceneId: activeSceneId });
-      clearSceneTopicCache();
+      clearSceneTopicCache(runtime);
       retry();
       setPlatformDefaultStatus(`${activeTitle} is now the platform default illustration.`);
     } catch (error) {

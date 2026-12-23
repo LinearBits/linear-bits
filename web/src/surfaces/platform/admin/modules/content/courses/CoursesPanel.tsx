@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   AlertTriangleIcon,
   BookOpenIcon,
@@ -78,10 +79,10 @@ interface CoursesData {
 }
 
 /** Sources are required; the catalog and browse taxonomy only enrich them. */
-async function loadCourses(): Promise<CoursesData> {
+async function loadCourses(runtime: AppRuntime): Promise<CoursesData> {
   const [sources, catalog, browse] = await Promise.all([
     fetchAdminCourseSources(),
-    pullAdminCatalogShared({ reuseSettled: true }).catch(() => null),
+    pullAdminCatalogShared(runtime, { reuseSettled: true }).catch(() => null),
     pullContentBrowse().catch(() => null),
   ]);
   return { sources, catalog, browse };
@@ -96,7 +97,8 @@ function formatHours(minutes: number): string {
 
 export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: string) => void } = {}) {
   const runtime = useAppRuntime();
-  const { data, loading, error, load } = useStructureLoad(loadCourses);
+  const loadCoursesForRuntime = useCallback(() => loadCourses(runtime), [runtime]);
+  const { data, loading, error, load } = useStructureLoad(loadCoursesForRuntime);
   const [filter, setFilter] = useState<CourseSourceFilter>('all');
   const [grouping, setGrouping] = useState<CourseGrouping>('track');
   const [query, setQuery] = useState('');
@@ -167,7 +169,7 @@ export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: strin
         refreshing={loading}
         onRefresh={() => {
           // Refresh means now: drop the catalog copy side panels may reuse for a minute.
-          invalidateAdminCatalogPull();
+          invalidateAdminCatalogPull(runtime);
           void load();
         }}
       />

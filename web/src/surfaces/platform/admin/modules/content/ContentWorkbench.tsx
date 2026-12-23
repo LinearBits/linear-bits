@@ -35,6 +35,7 @@ import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
 import { useAdminPermission, useAdminRole } from '@admin/shell/useAdminPermission';
 import { useLatestRequest } from '@admin/lib/latestRequest';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useFreeSetModel } from './freeSet/useFreeSetModel';
 import { invalidateAdminCatalogPull } from './contentSelection';
 import {
@@ -113,6 +114,7 @@ const PlanTemplatesPanel = lazy(() =>
 );
 
 export function ContentWorkbench() {
+  const runtime = useAppRuntime();
   const [searchParams, setSearchParams] = useSearchParams();
   const [statsLabel, setStatsLabel] = useState('Loading catalog…');
   const [memoryTab, setMemoryTab] = useState<MemoryTab>('scenes');
@@ -287,7 +289,7 @@ export function ContentWorkbench() {
               className={btnCls}
               onClick={() => {
                 setStatsLabel('Refreshing catalog…');
-                invalidateAdminCatalogPull();
+                invalidateAdminCatalogPull(runtime);
                 window.dispatchEvent(new Event('linear-pad-admin-catalog-refresh'));
               }}
             >

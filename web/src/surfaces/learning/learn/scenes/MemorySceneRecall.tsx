@@ -17,6 +17,7 @@ import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { accountQuery, fetchAccountQuery } from '@/platform/api/query/accountQuery';
 import { queryClient } from '@/platform/api/query/queryClient';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { readableScenes } from './sceneLock';
 import { resolveSceneBookProblemId } from './sceneBookIndex';
 import { loadSceneBookEntry } from './sceneRecallLoader';
@@ -107,6 +108,7 @@ export function MemorySceneRecallButton({
     return () => document.removeEventListener('keydown', onKey, true);
   }, [peek, peekArmed, dismissPeek]);
 
+  const runtime = useAppRuntime();
   const identity = useAccountIdentity();
   const entryId = resolveSceneBookProblemId(problemId);
   const sceneQuery = useMemo(
@@ -114,18 +116,18 @@ export function MemorySceneRecallButton({
       entryId
         ? accountQuery<SceneBookEntry | null>(
             ['learning', 'scene-book-entry', entryId],
-            () => loadSceneBookEntry(entryId).catch(() => null),
+            () => loadSceneBookEntry(entryId, runtime).catch(() => null),
             { staleTime: 0 },
           )
         : null,
-    [entryId],
+    [entryId, runtime],
   );
   const sceneResult = useQuery<SceneBookEntry | null>(
     {
       queryKey: [identity, 'learning', 'scene-book-entry', entryId ?? ''],
       queryFn:
         entryId && scenesEnabled && (peek || dialogOpen)
-          ? () => loadSceneBookEntry(entryId).catch(() => null)
+          ? () => loadSceneBookEntry(entryId, runtime).catch(() => null)
           : skipToken,
       staleTime: 0,
       gcTime: 0,

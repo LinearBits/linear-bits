@@ -1,6 +1,24 @@
 // @vitest-environment happy-dom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOUR_ANCHORS } from './tourAnchors';
 import { LEARN_FIRST_RUN_TOUR } from './tourScript';
@@ -90,8 +108,10 @@ const LEARN_ANCHORS = [
 ];
 
 beforeEach(() => {
+  testRuntime.dispose();
+  testRuntime = createTestRuntime();
   localStorage.clear();
-  resetLearnTourReplayForTests();
+  resetLearnTourReplayForTests(testRuntime);
   currentRoute = 'learn';
   nav.enterLearn.mockClear();
   nav.enterMemoryRooms.mockClear();

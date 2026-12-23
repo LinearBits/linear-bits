@@ -240,7 +240,7 @@ describe('sample-code sibling pager', () => {
     expect(onSelectSibling).toHaveBeenCalledWith(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Run workspace' }));
-    expect(stageNav.requestStudioStage).toHaveBeenCalledWith('run');
+    expect(stageNav.requestStudioStage).toHaveBeenCalledWith(expect.anything(), 'run');
     expect(screen.getByRole('group', { name: /Solution methods/i })).toBe(pager);
   });
 

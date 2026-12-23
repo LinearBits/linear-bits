@@ -53,6 +53,7 @@ import { CodeStudioProvider } from './CodeStudio';
 import { useCodeStudioContent } from './hooks/useCodeStudio';
 import { normalizePatternLessonId } from '@/content/patternLessons';
 import { getStudioSpineApi } from '@/store/study/studioSpineStore';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { completeStudioStage } from './studioJourney';
 import { SPINE_ORDER, spineNodeId } from '@/lib/canvas/studioTabs';
 
@@ -82,6 +83,7 @@ export function ProblemPage({
   useAppHeader({ title: item.title, variant: 'compact' });
   const { canSave: savePersonalization } = usePersonalizationAccess();
   const [selectedNode, setSelectedNode] = useState<number | null>(null);
+  const runtime = useAppRuntime();
   const [selectedPatternLessonId, setSelectedPatternLessonId] = useState<string | null>(null);
   const inputFrameCounts = useInputFrameCounts(plugin, inputId);
   const openPatternLesson = useCallback((patternId: string | null) => {
@@ -97,7 +99,7 @@ export function ProblemPage({
       },
       advancePractice: (fromId: string) => {
         const from = spineNodeId(fromId);
-        completeStudioStage(item.id, from, savePersonalization);
+        completeStudioStage(item.id, from, savePersonalization, null, runtime);
         const spine = getStudioSpineApi();
         if (!spine) return;
         const order = SPINE_ORDER.map(spineNodeId).filter((id) => spine.presentNodeIds.has(id));
@@ -116,7 +118,7 @@ export function ProblemPage({
       toggleLayoutLock: () => {},
       hidePanel: () => {},
     }),
-    [item.id, openPatternLesson, savePersonalization],
+    [item.id, openPatternLesson, runtime, savePersonalization],
   );
   // Kept mounted across a prefetched problem switch, so a board node picked on
   // one problem would open highlighted on the next (CanvasStage and

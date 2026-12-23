@@ -22,6 +22,7 @@ import { getLearnerAssignments, saveLearnerAssignmentStatus } from '@/platform/a
 import { PLUGIN_META_SUMMARY } from '@/core/pluginMetaSummary';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useAuth } from '@/platform/session/authContext';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestPlanProblemAccess } from '@/surfaces/learning/learn/plans/planProblemAccessRequest';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -79,6 +80,7 @@ export function LearnerAssignmentsSection() {
 }
 
 function LearnerAssignmentsSectionBody() {
+  const runtime = useAppRuntime();
   const { enterProblemInMode } = useWorkspaceNavigation();
   const { userId, isAnonymous, loading: authLoading, identityEpoch } = useAuth();
   const accountId = !authLoading && userId && !isAnonymous ? userId : null;
@@ -230,7 +232,7 @@ function LearnerAssignmentsSectionBody() {
     // Same open test as plans (`!locked && !reason`): a walled item must not
     // mark the assignment begun and route the learner onto the wall.
     if (verdict.locked || verdict.reason) {
-      requestPlanProblemAccess(itemId, verdict.reason ?? 'plan');
+      requestPlanProblemAccess(itemId, verdict.reason ?? 'plan', runtime);
       return;
     }
     if (assignment.status === 'assigned') {

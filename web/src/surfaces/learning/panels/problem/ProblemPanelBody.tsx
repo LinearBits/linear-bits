@@ -7,6 +7,7 @@ import { peekPluginFrames } from '@/lib/canvas';
 import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
 import { isConceptCourse } from '@/lib/canvas/conceptCourse';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestStudioStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import type { ProblemBrief } from '@/content/problemBriefs';
 import { useProblemBrief } from '@/surfaces/learning/sync/useProblemBrief';
@@ -39,6 +40,7 @@ import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { buildExampleBranches, ExamplesBranch, TitleBranch } from './ProblemPanelBranches';
 
 function ReferenceBranch({ code, lang, itemId }: { code: string; lang: string; itemId: string }) {
+  const runtime = useAppRuntime();
   return (
     <ProblemTreeNode
       id="reference"
@@ -56,7 +58,7 @@ function ReferenceBranch({ code, lang, itemId }: { code: string; lang: string; i
             curriculumItemId={itemId}
             className="max-h-[320px]"
             codeShape
-            onOpenRunPage={() => requestStudioStage('run')}
+            onOpenRunPage={() => requestStudioStage(runtime, 'run')}
           />
         </div>
       }

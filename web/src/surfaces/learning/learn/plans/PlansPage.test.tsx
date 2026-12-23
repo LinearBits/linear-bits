@@ -2,10 +2,19 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useEffect, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
+import { useEffect } from 'react';
 import { readGalleryPagerSession } from '@/store/study/galleryPagerSession';
 import { GUEST_DATA_MIGRATED_EVENT } from '@/store/guestPersistence/events';
 
@@ -257,8 +266,6 @@ function AccessProbe() {
   ) : null;
 }
 
-let testRuntime = createTestRuntime();
-
 async function renderSurface() {
   render(
     <RuntimeProvider runtime={testRuntime}>
@@ -308,7 +315,7 @@ describe('PlansSurface', () => {
     navApi.openProblem.mockReset();
     toastApi.push.mockReset();
     itemVerdicts.clear();
-    resetPlanProblemAccessForTests();
+    resetPlanProblemAccessForTests(testRuntime);
   });
 
   // Free Practice and Junior company playbooks stay open even when `plans` is

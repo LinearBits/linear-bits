@@ -2,7 +2,26 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { type Profile } from '@linearbits/shared/api/types';
 import {
@@ -205,6 +224,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  testRuntime.dispose();
+  testRuntime = createTestRuntime();
   vi.clearAllMocks();
 });
 
@@ -636,18 +657,18 @@ describe('FeedbackWorkbench', () => {
     fireEvent.change(resolution, { target: { value: 'Fixed in 1.2' } });
     fireEvent.blur(resolution);
     expect(patchAdminFeedback).not.toHaveBeenCalled();
-    expect(hasAdminUnsavedChanges()).toBe(true);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
 
     fireEvent.click(within(report).getByRole('button', { name: 'Cancel' }));
     expect(resolution.value).toBe('');
-    expect(hasAdminUnsavedChanges()).toBe(false);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
 
     fireEvent.change(resolution, { target: { value: 'Fixed in 1.2' } });
     fireEvent.click(save);
     await waitFor(() =>
       expect(patchAdminFeedback).toHaveBeenCalledWith('fb-1', { resolution: 'Fixed in 1.2' }),
     );
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('names the operator a report is assigned to', async () => {
@@ -1433,6 +1454,8 @@ describe('FeedbackWorkbench', () => {
     expect(within(inbox).queryByText('Capture')).toBeNull();
 
     cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
     vi.mocked(listAdminFeedback).mockResolvedValue({
       rows: [makeRecord({ hasScreenshot: false })],
       total: 1,
@@ -1942,6 +1965,8 @@ describe('FeedbackWorkbench', () => {
       );
 
       cleanup();
+      testRuntime.dispose();
+      testRuntime = createTestRuntime();
       vi.mocked(listAdminFeedback).mockResolvedValue({
         rows: [makeRecord({ isInternal: true })],
         total: 1,

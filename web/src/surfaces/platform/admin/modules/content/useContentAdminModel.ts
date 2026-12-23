@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   type ApiContentCourse,
   type ApiContentItemRevision,
@@ -39,6 +40,7 @@ import { useContentSelectionActions } from './useContentSelection';
 export { TITLE_REQUIRED };
 
 export function useContentAdminModel() {
+  const runtime = useAppRuntime();
   const { toast } = useToast();
   const canCreateContent = useAdminPermission('content', 'create');
   const canEditContent = useAdminPermission('content', 'edit');
@@ -148,7 +150,7 @@ export function useContentAdminModel() {
     setLoading(true);
     setError(null);
     setCatalogError(null);
-    const data = await pullAdminCatalogShared();
+    const data = await pullAdminCatalogShared(runtime);
     if (!catalogReq.isLatest(reqId)) return null;
     if (!data) {
       const message = 'Could not load the catalog. Use Refresh to retry.';
@@ -161,7 +163,7 @@ export function useContentAdminModel() {
     setCourses(data);
     setLoading(false);
     return data;
-  }, [catalogReq]);
+  }, [catalogReq, runtime]);
 
   useEffect(() => {
     void load();
@@ -233,7 +235,7 @@ export function useContentAdminModel() {
   const afterMutate = async (opts?: AfterMutateOpts): Promise<ApiContentCourse[] | null> => {
     setError(null);
     selfRefresh.current = true;
-    refreshAdminCatalog();
+    refreshAdminCatalog(runtime);
     selfRefresh.current = false;
     const prev = selectionRef.current;
     const tree = await load();

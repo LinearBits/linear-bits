@@ -9,6 +9,7 @@
  */
 import { useEffect, useMemo } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { queryClient } from '@/platform/api/query/queryClient';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
@@ -84,6 +85,7 @@ export function useSubmissionHistory(
   localEntries: readonly RunHistoryEntry[],
   { serverEnabled, canSave }: { serverEnabled: boolean; canSave: boolean },
 ) {
+  const runtime = useAppRuntime();
   const identity = useAccountIdentity();
   const auth = useAuthOptional();
   const authKey = `${auth?.userId ?? ''}:${auth?.identityEpoch ?? 0}`;
@@ -102,10 +104,10 @@ export function useSubmissionHistory(
 
   useEffect(() => {
     if (!serverEnabled) return;
-    return subscribeSubmissionHistory(itemId, () => {
+    return subscribeSubmissionHistory(runtime, itemId, () => {
       void refetch();
     });
-  }, [itemId, refetch, serverEnabled]);
+  }, [itemId, refetch, runtime, serverEnabled]);
 
   const records = serverEnabled ? (result.data ?? null) : null;
   const loading = serverEnabled && result.isPending;

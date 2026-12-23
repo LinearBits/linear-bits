@@ -5,15 +5,18 @@
  * Notified from the repository wrappers so every mutation call site is covered.
  */
 
-const listeners = new Set<() => void>();
+const PLANS_CHANGED_EVENT = 'linearbits:plans-changed';
 
 export function notifyPlansChanged(): void {
-  for (const listener of [...listeners]) listener();
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(PLANS_CHANGED_EVENT));
 }
 
 export function subscribePlansChanged(listener: () => void): () => void {
-  listeners.add(listener);
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => listener();
+  window.addEventListener(PLANS_CHANGED_EVENT, handler);
   return () => {
-    listeners.delete(listener);
+    window.removeEventListener(PLANS_CHANGED_EVENT, handler);
   };
 }

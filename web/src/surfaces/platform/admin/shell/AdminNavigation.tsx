@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ArrowLeftIcon,
   ChevronsUpDownIcon,
@@ -261,13 +262,14 @@ export function AdminNavigation({
   onPopoverOpenChange,
   controlTriggerRef,
 }: AdminNavigationProps) {
+  const runtime = useAppRuntime();
   const guardedNavigate = useGuardedNavigate();
   // Only intercepts when there is something to lose: a clean click keeps
   // `NavLink`'s own navigation, and a modified click keeps the browser's.
   const guardLink = (to: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (hasAdminUnsavedChanges()) {
+    if (hasAdminUnsavedChanges(runtime)) {
       // The drawer stays put until something actually navigates: dismissing it
       // first left a cancelled discard with no navigation on screen at all.
       event.preventDefault();

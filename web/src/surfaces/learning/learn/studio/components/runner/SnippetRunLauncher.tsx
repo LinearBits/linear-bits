@@ -28,6 +28,7 @@ import { useLockedAccessPrompt } from '@/surfaces/learning/learn/premium/useLock
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { warmRunStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import { snippetScratchRequest } from './snippetScratch';
 
@@ -68,6 +69,7 @@ export function SnippetRunLauncher({
   onOpenRunPage,
   className,
 }: SnippetRunLauncherProps) {
+  const runtime = useAppRuntime();
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuFocusEdgeRef = useRef<'first' | 'last'>('first');
@@ -270,8 +272,8 @@ export function SnippetRunLauncher({
             isMobile && 'snippet-run-float--compact h-6 px-2',
             className,
           )}
-          onPointerEnter={onOpenRunPage ? warmRunStage : undefined}
-          onFocus={onOpenRunPage ? warmRunStage : undefined}
+          onPointerEnter={onOpenRunPage ? () => warmRunStage(runtime) : undefined}
+          onFocus={onOpenRunPage ? () => warmRunStage(runtime) : undefined}
           onPointerDown={(event) => {
             event.stopPropagation();
           }}

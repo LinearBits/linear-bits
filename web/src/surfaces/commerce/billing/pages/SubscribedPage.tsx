@@ -2,6 +2,7 @@ import { Loader2Icon } from 'lucide-react';
 import { ContentMark } from '@/components/shared/ContentMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { learnErrors } from '@/lib/errors/learnErrors';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { effectivePlanId as planFromProfile, planHeldDuringOutage } from '@/platform';
@@ -31,6 +32,7 @@ function nextConfirmedAction(): 'resume' | 'onboarding' | 'learn' {
 
 export function SubscribedPage() {
   useDocumentTitle(copy.title);
+  const runtime = useAppRuntime();
   const phase = usePlanCheckoutReturn('subscribed');
   const { profile } = useAuth();
   const { effectivePlanId } = useEntitlements();
@@ -111,7 +113,7 @@ export function SubscribedPage() {
                   className="subscribed-page__cta"
                   onClick={() => {
                     if (next === 'resume') {
-                      resumePendingPremiumAction(navigateToAppUrl);
+                      resumePendingPremiumAction(navigateToAppUrl, runtime);
                       return;
                     }
                     if (next === 'onboarding') {

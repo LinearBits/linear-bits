@@ -9,8 +9,27 @@
  * nothing.
  */
 
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { createMemoryStore } from '@/store/createSyncStore';
 import { learnFirstRunTourActive } from '@/store/learn/firstVisitDialogs';
+
+interface TourClaimState {
+  claimedReplay: number;
+  claimedPageTour: number;
+}
+
+const TOUR_CLAIM_TOKEN = createRuntimeToken<TourClaimState>('learning/tourClaimState');
+
+function claimState(runtime: AppRuntime): TourClaimState {
+  return runtime.get(TOUR_CLAIM_TOKEN, (rt) => {
+    const state: TourClaimState = { claimedReplay: 0, claimedPageTour: 0 };
+    rt.onAccountReset(() => {
+      state.claimedReplay = 0;
+      state.claimedPageTour = 0;
+    });
+    return state;
+  });
+}
 
 const replayRequests = createMemoryStore(0);
 
@@ -26,20 +45,18 @@ export function useLearnTourReplayRequests(): number {
   return replayRequests.use();
 }
 
-let claimedReplay = 0;
-
 /**
  * True exactly once per request. The tour's gate unmounts on /admin, so a
  * per-mount "last seen" would replay the same request on every return.
  */
-export function claimLearnTourReplay(requests: number): boolean {
-  if (requests <= claimedReplay) return false;
-  claimedReplay = requests;
+export function claimLearnTourReplay(requests: number, runtime: AppRuntime): boolean {
+  const state = claimState(runtime);
+  if (requests <= state.claimedReplay) return false;
+  state.claimedReplay = requests;
   return true;
 }
 
 const pageTourRequests = createMemoryStore(0);
-let claimedPageTour = 0;
 
 /**
  * Ask for the current screen's page tour (Help → Tour this page). The caller
@@ -54,9 +71,10 @@ export function usePageTourRequests(): number {
 }
 
 /** True exactly once per request, for the same reason as `claimLearnTourReplay`. */
-export function claimPageTourRequest(requests: number): boolean {
-  if (requests <= claimedPageTour) return false;
-  claimedPageTour = requests;
+export function claimPageTourRequest(requests: number, runtime: AppRuntime): boolean {
+  const state = claimState(runtime);
+  if (requests <= state.claimedPageTour) return false;
+  state.claimedPageTour = requests;
   return true;
 }
 
@@ -88,11 +106,14 @@ export function useWelcomeDockActive(): boolean {
 }
 
 /** Test-only: drop the counters so cases do not leak a pending request. */
-export function resetLearnTourReplayForTests(): void {
+export function resetLearnTourReplayForTests(runtime?: AppRuntime): void {
   replayRequests.set(0);
-  claimedReplay = 0;
   pageTourRequests.set(0);
-  claimedPageTour = 0;
+  if (runtime) {
+    const state = claimState(runtime);
+    state.claimedReplay = 0;
+    state.claimedPageTour = 0;
+  }
   learnFirstRunTourActive.set(false);
   welcomeDockActive.set(false);
 }

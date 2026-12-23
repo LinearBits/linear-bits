@@ -2,7 +2,18 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import { cleanup, fireEvent, render as rtlRender, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import {
   ActionBar,
   dirtyAdminPanelKinds,
@@ -38,7 +49,11 @@ function ShortcutHarness({
 }
 
 describe('admin form primitives', () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
+  });
 
   it('exposes required context and handles the global save shortcut', () => {
     const onSave = vi.fn();
@@ -175,14 +190,14 @@ describe('admin form primitives', () => {
   it('tracks dirty owners by panel kind, and module-level owners by neither', () => {
     const onSave = vi.fn();
     const panel = render(<ShortcutHarness dirty panelKind="studio" onSave={onSave} />);
-    expect(hasAdminUnsavedChanges()).toBe(true);
-    expect(dirtyAdminPanelKinds(['studio', 'freeset'])).toEqual(['studio']);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
+    expect(dirtyAdminPanelKinds(testRuntime, ['studio', 'freeset'])).toEqual(['studio']);
     panel.unmount();
 
-    expect(hasAdminUnsavedChanges()).toBe(false);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
     render(<ShortcutHarness dirty onSave={onSave} />);
-    expect(hasAdminUnsavedChanges()).toBe(true);
-    expect(dirtyAdminPanelKinds(['studio', 'freeset'])).toEqual([]);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
+    expect(dirtyAdminPanelKinds(testRuntime, ['studio', 'freeset'])).toEqual([]);
   });
 });
 
@@ -241,7 +256,11 @@ describe('Pager', () => {
 });
 
 describe('LoadingLine and ErrorRetry', () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
+  });
 
   it('announces what is loading, as a div or a paragraph', () => {
     const { rerender } = render(<LoadingLine>Loading reports…</LoadingLine>);

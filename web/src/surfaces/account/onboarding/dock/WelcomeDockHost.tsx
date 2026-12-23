@@ -16,6 +16,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { track, type AnalyticsParams } from '@/lib/analytics/track';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pingActivity } from '@/platform/api/learningActivityApi';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
@@ -63,12 +65,12 @@ interface DockRun {
   readonly state: WelcomeDockState;
 }
 
-function useDockSyncTick(): number {
+function useDockSyncTick(runtime: AppRuntime): number {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const bump = () => setTick((n) => n + 1);
     const stopUrl = subscribeAppUrl(bump);
-    const stopRequests = subscribeWelcomeDockRequest(bump);
+    const stopRequests = subscribeWelcomeDockRequest(runtime, bump);
     const onStorage = (event: StorageEvent) => {
       if (event.key === STORAGE_KEYS.WELCOME_DOCK_STATE || event.key === null) bump();
     };
@@ -80,7 +82,7 @@ function useDockSyncTick(): number {
       window.removeEventListener('popstate', bump);
       window.removeEventListener('storage', onStorage);
     };
-  }, []);
+  }, [runtime]);
   return tick;
 }
 
@@ -97,12 +99,13 @@ function samePosition(a: WelcomeDockState, b: WelcomeDockState): boolean {
 }
 
 export function WelcomeDockHost() {
+  const runtime = useAppRuntime();
   const { route, hubPage, problemFocused, activeItemId, enterBrowse, enterLearn } =
     useWorkspaceNavigation();
   const onFreeRoom =
     tourSurfaceOf({ route, hubPage, problemFocused }) === 'problem' &&
     activeItemId === FREE_ROOM_ITEM_ID;
-  const syncTick = useDockSyncTick();
+  const syncTick = useDockSyncTick(runtime);
   const auth = useAuthOptional();
   const { canMark: canSavePersonalization } = usePersonalizationAccess();
 
@@ -112,12 +115,12 @@ export function WelcomeDockHost() {
 
   useEffect(() => {
     if (!onFreeRoom) return;
-    if (takeWelcomeDockRequest()) {
-      writeWelcomeDockState(FRESH_WELCOME_DOCK);
+    if (takeWelcomeDockRequest(runtime)) {
+      writeWelcomeDockState(runtime, FRESH_WELCOME_DOCK);
       setRun((current) => ({ id: (current?.id ?? 0) + 1, state: FRESH_WELCOME_DOCK }));
       return;
     }
-    const saved = readWelcomeDockState();
+    const saved = readWelcomeDockState(runtime);
     if (saved?.status !== 'open' && runRef.current?.state.status === 'open') handFocusBack();
     setRun((current) => {
       if (saved?.status !== 'open') return null;
@@ -127,7 +130,7 @@ export function WelcomeDockHost() {
         current.state.reported?.join(',') === saved.reported?.join(',');
       return same ? current : { id: current?.id ?? 0, state: saved };
     });
-  }, [onFreeRoom, syncTick]);
+  }, [onFreeRoom, runtime, syncTick]);
 
   const visible = onFreeRoom && run !== null && run.state.status === 'open';
 
@@ -138,24 +141,27 @@ export function WelcomeDockHost() {
     return () => setWelcomeDockActive(false);
   }, [visible]);
 
-  const update = useCallback((patch: Partial<WelcomeDockState>) => {
-    const current = runRef.current;
-    if (!current) return false;
-    const saved = readWelcomeDockState();
-    // A queued click in this tab must not overwrite a close or an advance in another tab.
-    if (saved?.status !== 'open' || !samePosition(current.state, saved)) {
-      const next = saved?.status === 'open' ? { ...current, state: saved } : null;
-      if (!next) handFocusBack();
+  const update = useCallback(
+    (patch: Partial<WelcomeDockState>) => {
+      const current = runRef.current;
+      if (!current) return false;
+      const saved = readWelcomeDockState(runtime);
+      // A queued click in this tab must not overwrite a close or an advance in another tab.
+      if (saved?.status !== 'open' || !samePosition(current.state, saved)) {
+        const next = saved?.status === 'open' ? { ...current, state: saved } : null;
+        if (!next) handFocusBack();
+        runRef.current = next;
+        setRun(next);
+        return false;
+      }
+      const next: DockRun = { ...current, state: { ...saved, ...patch } };
       runRef.current = next;
+      writeWelcomeDockState(runtime, next.state);
       setRun(next);
-      return false;
-    }
-    const next: DockRun = { ...current, state: { ...saved, ...patch } };
-    runRef.current = next;
-    writeWelcomeDockState(next.state);
-    setRun(next);
-    return true;
-  }, []);
+      return true;
+    },
+    [runtime],
+  );
 
   const step = run?.state.step ?? 'welcome';
   const recall = run?.state.recall ?? null;
@@ -177,7 +183,7 @@ export function WelcomeDockHost() {
     const current = runRef.current?.state;
     if (!visible || !current) return;
     const mapped = WELCOME_DOCK_ANALYTICS_STEP[step];
-    const reported = readWelcomeDockState()?.reported ?? current.reported ?? [];
+    const reported = readWelcomeDockState(runtime)?.reported ?? current.reported ?? [];
     if (reported.includes(mapped)) return;
     if (!update({ reported: [...reported, mapped] })) return;
     const params: AnalyticsParams = { step: mapped, surface: 'onboarding' };

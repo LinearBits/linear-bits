@@ -88,6 +88,7 @@ type DialogModule = typeof import('./ScribbleExplainerDialog');
 function methodsHost(
   Dialog: DialogModule['ScribbleExplainerDialog'],
   reference: ScribbleExplainer,
+  runtime: AppRuntime,
 ) {
   return function DoodlesHost({ onClose, onMethodFailed }: HostProps) {
     const [shown, setShown] = useState(reference);
@@ -98,7 +99,7 @@ function methodsHost(
         const key = method ?? '';
         latest.current = key;
         setPending(key);
-        loadScribbleExplainer(reference.itemId, method).then(
+        loadScribbleExplainer(reference.itemId, method, runtime).then(
           (next) => {
             if (latest.current !== key) return;
             setPending(null);
@@ -133,12 +134,14 @@ function failedHost(locked: boolean) {
   };
 }
 
-function dialogFor(cache: ScribbleExplainerButtonCache, itemId: string) {
+function dialogFor(cache: ScribbleExplainerButtonCache, itemId: string, runtime: AppRuntime) {
   let host = cache.hosts.get(itemId);
   if (!host) {
     host = lazy<ComponentType<HostProps>>(() =>
-      Promise.all([loadDialog(cache), loadScribbleExplainer(itemId)]).then(
-        ([m, explainer]) => ({ default: methodsHost(m.ScribbleExplainerDialog, explainer) }),
+      Promise.all([loadDialog(cache), loadScribbleExplainer(itemId, undefined, runtime)]).then(
+        ([m, explainer]) => ({
+          default: methodsHost(m.ScribbleExplainerDialog, explainer, runtime),
+        }),
         (error: unknown) => {
           // React.lazy keeps its first answer for good; drop the host so a
           // reopen — after a sign-in, an upgrade, or the network coming back —
@@ -153,9 +156,9 @@ function dialogFor(cache: ScribbleExplainerButtonCache, itemId: string) {
   return host;
 }
 
-function warm(cache: ScribbleExplainerButtonCache, itemId: string) {
+function warm(cache: ScribbleExplainerButtonCache, itemId: string, runtime: AppRuntime) {
   void loadDialog(cache);
-  void loadScribbleExplainer(itemId);
+  void loadScribbleExplainer(itemId, undefined, runtime);
 }
 
 const GLYPH: CSSProperties = {
@@ -241,7 +244,7 @@ export function ScribbleExplainerButton({
     [promptLockedAccess, signedIn, toast],
   );
   if (!available) return null;
-  const Dialog = dialogFor(cache, item.id);
+  const Dialog = dialogFor(cache, item.id, runtime);
 
   return (
     <>
@@ -270,8 +273,8 @@ export function ScribbleExplainerButton({
           aria-haspopup="dialog"
           aria-expanded={open}
           data-testid="problem-scribble-trigger"
-          onPointerEnter={() => warm(cache, item.id)}
-          onFocus={() => warm(cache, item.id)}
+          onPointerEnter={() => warm(cache, item.id, runtime)}
+          onFocus={() => warm(cache, item.id, runtime)}
           onClick={(event) => {
             event.stopPropagation();
             // The API withholds a locked problem's explainer: ask first rather
@@ -284,7 +287,7 @@ export function ScribbleExplainerButton({
               });
               return;
             }
-            warm(cache, item.id);
+            warm(cache, item.id, runtime);
             openOverlay('scribble', item.id);
           }}
         >

@@ -2,7 +2,26 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@admin/shell/ToastProvider';
 import { hasAdminUnsavedChanges } from '@admin/shell/forms/adminFormUi';
@@ -93,7 +112,11 @@ describe('AccessWorkbench', () => {
     vi.mocked(listAdminUsers).mockResolvedValue({ rows: [], total: 0 });
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
+  });
 
   it('lists the console team with the reach each person actually has', async () => {
     renderAccess();
@@ -259,7 +282,7 @@ describe('AccessWorkbench', () => {
         ),
       ).toEqual([true, false]);
     });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('requires confirmation before removing a teammate from the console', async () => {
@@ -437,7 +460,11 @@ describe('AccessWorkbench — adding a teammate', () => {
     } as never);
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
+  });
 
   it('asks the server for accounts without a console role', async () => {
     renderAccess();

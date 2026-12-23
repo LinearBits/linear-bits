@@ -249,7 +249,7 @@ export function CatalogProvider({
   }>(
     () =>
       seedFromLiveApiCatalog(providerState, accessAudienceKey) ?? {
-        catalog: runtimeFallbackCatalog(),
+        catalog: runtimeFallbackCatalog(runtime),
         source: 'static',
         loading: true,
         error: null,
@@ -281,8 +281,8 @@ export function CatalogProvider({
   useLayoutEffect(() => {
     if (stateRef.current.source === 'api' && getLiveCatalogSource() === 'api') return;
     providerState.liveApiAudienceKey = null;
-    setLiveCatalog(runtimeFallbackCatalog(), 'static');
-  }, [providerState]);
+    setLiveCatalog(runtimeFallbackCatalog(runtime), 'static');
+  }, [providerState, runtime]);
 
   // The sync seed is the thin snapshot without pattern quests. Give the live
   // request time to settle before downloading the full authored fallback: on
@@ -298,7 +298,7 @@ export function CatalogProvider({
       idleHandle = null;
       timeoutHandle = null;
       if (!isCurrent() || stateRef.current.source !== 'static') return;
-      loadEnrichedFallbackCatalog()
+      loadEnrichedFallbackCatalog(runtime)
         .then((enriched) => {
           if (!isCurrent()) return;
           if (stateRef.current.source !== 'static' || stateRef.current.catalog === enriched) return;
@@ -341,7 +341,7 @@ export function CatalogProvider({
       }
       if (timeoutHandle != null) clearTimeout(timeoutHandle);
     };
-  }, []);
+  }, [runtime]);
 
   const runRefresh = useCallback(
     async (options?: { reuseInFlight?: boolean }) => {
@@ -420,7 +420,7 @@ export function CatalogProvider({
   refreshRef.current = refresh;
 
   const settleStaticWhenDown = useCallback(() => {
-    void loadEnrichedFallbackCatalog()
+    void loadEnrichedFallbackCatalog(runtime)
       .then((enriched) => {
         if (stateRef.current.source !== 'static') return;
         setLiveCatalog(enriched, 'static');
@@ -431,7 +431,7 @@ export function CatalogProvider({
       .catch(() => {
         setState((s) => (s.source === 'static' ? { ...s, loading: false } : s));
       });
-  }, []);
+  }, [runtime]);
 
   useEffect(() => {
     // A remount may follow an Admin edit made while this provider was absent.
@@ -520,7 +520,7 @@ export function CatalogProvider({
     // catalog's locked bits — a cached payload must not cross an audience.
     cancelRefresh();
     clearContentBodyCaches();
-    const fallback = currentFallbackCatalog();
+    const fallback = currentFallbackCatalog(runtime);
     const safeState = {
       catalog: fallback,
       source: 'static' as const,
@@ -543,6 +543,7 @@ export function CatalogProvider({
     backendHealth,
     cancelRefresh,
     providerState,
+    runtime,
   ]);
 
   const value = useMemo<CatalogState>(

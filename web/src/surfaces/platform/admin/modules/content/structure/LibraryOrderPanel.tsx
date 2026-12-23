@@ -7,6 +7,7 @@ import {
   SearchIcon,
   XIcon,
 } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { getAdminSiteConfig, putAdminSiteConfig } from '@linearbits/shared/api/adminUsersApi';
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
@@ -65,6 +66,7 @@ const sameList = (left: readonly string[], right: readonly string[]) =>
  * preview shows that whole lead. Saved as `libraryPins` in the site config.
  */
 export function LibraryOrderPanel() {
+  const runtime = useAppRuntime();
   // The admin read needs Site Config view; a Content Studio editor without it
   // still sees the live list, read-only, from the public config.
   const canViewConfig = useAdminPermission('config');
@@ -88,7 +90,7 @@ export function LibraryOrderPanel() {
       async () => {
         const [config, catalog] = await Promise.allSettled([
           canViewConfig ? getAdminSiteConfig() : Promise.resolve(null),
-          pullAdminCatalogShared({ reuseSettled: true }),
+          pullAdminCatalogShared(runtime, { reuseSettled: true }),
         ]);
         const nextProblems =
           catalog.status === 'fulfilled' && catalog.value ? catalogProblems(catalog.value) : [];

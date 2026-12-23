@@ -1,3 +1,4 @@
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2Icon, SparklesIcon, TargetIcon } from 'lucide-react';
 import { Btn, useCanvasActions, useCanvasStatic } from '@/surfaces/collaboration/canvas';
@@ -55,6 +56,7 @@ function ReflectPanelSession({
   /** Send the graded reflection to the account's learning record. */
   recordToAccount: boolean;
 }) {
+  const runtime = useAppRuntime();
   const { item, plugin } = useCanvasStatic();
   const studioContent = useCodeStudioContentOptional();
   const { advancePractice } = useCanvasActions();
@@ -62,8 +64,8 @@ function ReflectPanelSession({
   // storage on every keystroke was pure waste.
   const [journey] = useState(() => {
     // This session remounts when saving turns on; keep what was typed before it.
-    if (savePersonalization) adoptTemporaryReflection(item.id, accountId);
-    return loadStudioJourney(item.id, savePersonalization, accountId);
+    if (savePersonalization) adoptTemporaryReflection(item.id, accountId, runtime);
+    return loadStudioJourney(item.id, savePersonalization, accountId, runtime);
   });
   const saved = journey.reflectionDraft ?? journey.reflection;
   const [takeaway, setTakeaway] = useState(saved?.takeaway ?? '');
@@ -99,7 +101,7 @@ function ReflectPanelSession({
   );
 
   const persistDraft = (next: { takeaway: string; friction: string; confidence: number }) =>
-    saveStudioReflectionDraft(item.id, next, savePersonalization, accountId);
+    saveStudioReflectionDraft(item.id, next, savePersonalization, accountId, runtime);
 
   const persist = () => {
     if (complete) return;
@@ -128,6 +130,7 @@ function ReflectPanelSession({
       },
       savePersonalization,
       accountId,
+      runtime,
     );
     setHasSavedReflection(true);
     setReviewDue(due);

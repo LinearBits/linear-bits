@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { effectivePlanId, planHeldDuringOutage } from '@/platform/api/billingApi';
 import { refreshTokens } from '@/store/billing/tokensStore';
@@ -92,6 +93,7 @@ function carriesGuestUpgrade(dialog: NonNullable<BillingDialogState>, ownerKey: 
 const PREMIUM_RETURN_POLL_LIMIT = 5;
 
 export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const entitlements = useOptionalEntitlements();
   const refreshEntitlementsRef = useRef(entitlements?.refresh);
@@ -254,7 +256,7 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
         // The saved action can spend or run in this same page. A full reload
         // would re-read the wallet on boot; staying here has to do it first.
         void refreshTokens().finally(() => {
-          queuePremiumActionIntent(intent, returnPath);
+          queuePremiumActionIntent(intent, returnPath, runtime);
         });
         return;
       }
@@ -289,6 +291,7 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
     impersonating,
     isStaff,
     premiumReturnAttempt,
+    runtime,
   ]);
   const backToUpgrade = useCallback(() => {
     setDialog((current) =>

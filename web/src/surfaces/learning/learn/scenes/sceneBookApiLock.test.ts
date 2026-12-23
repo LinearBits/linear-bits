@@ -1,3 +1,4 @@
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pullSceneTopic = vi.hoisted(() => vi.fn());
@@ -7,6 +8,7 @@ vi.mock('@/platform/api/contentBodyCache', () => ({
   registerContentAudienceCacheClearer: () => undefined,
 }));
 
+const runtime = createTestRuntime();
 const { clearSceneTopicCache, fetchSceneTopicEntries } = await import('./sceneBookApi');
 
 /** One withheld plate as the service actually serves it: identity only. */
@@ -54,18 +56,18 @@ function serve(entry: Record<string, unknown>) {
 }
 
 beforeEach(() => {
-  clearSceneTopicCache();
+  clearSceneTopicCache(runtime);
   pullSceneTopic.mockReset();
 });
 
 afterEach(() => {
-  clearSceneTopicCache();
+  clearSceneTopicCache(runtime);
 });
 
 describe('scene book api, locked plates', () => {
   it('carries the lock through so renderers can branch on it', async () => {
     serve({ samples: [READABLE_PLATE, LOCKED_PLATE] });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     expect(entry!.samples.map((sample) => sample.locked)).toEqual([undefined, true]);
   });
 
@@ -73,20 +75,20 @@ describe('scene book api, locked plates', () => {
     // Dropping it would leave the reader counting "1 of 1" and deny that the
     // rest of the book exists, which is the one thing the tier prevents.
     serve({ samples: [READABLE_PLATE, LOCKED_PLATE] });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     expect(entry!.samples).toHaveLength(2);
     expect(entry!.samples[1]!.title).toBe('The collapsing rail');
   });
 
   it('keeps a valid platform default identifier from the server', async () => {
     serve({ samples: [READABLE_PLATE, LOCKED_PLATE], platformDefaultSceneId: 'scene-1' });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     expect(entry!.platformDefaultSceneId).toBe('scene-1');
   });
 
   it('gives a withheld plate empty prose, never a partial payload', async () => {
     serve({ samples: [READABLE_PLATE, LOCKED_PLATE] });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     const locked = entry!.samples[1]!;
     expect(locked.story).toBe('');
     expect(locked.trigger).toBe('');
@@ -102,7 +104,7 @@ describe('scene book api, locked plates', () => {
     // Defence in depth: a service that regressed and sent both must not have
     // the client render the payload it marked withheld.
     serve({ samples: [{ ...READABLE_PLATE, id: 'scene-2', locked: true }] });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     expect(entry!.samples[0]!.story).toBe('');
     expect(entry!.samples[0]!.art.kind).toBe('drawn');
   });
@@ -112,7 +114,7 @@ describe('scene book api, locked plates', () => {
       problem: { id: 'two-sum', family: 'arrays', title: 'Two Sum', locked: true },
       samples: [LOCKED_PLATE],
     });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     expect(entry!.problem.locked).toBe(true);
     expect(entry!.problem.title).toBe('Two Sum');
     expect(entry!.problem.steps).toEqual([]);
@@ -121,7 +123,7 @@ describe('scene book api, locked plates', () => {
 
   it('leaves an unlocked spread unmarked', async () => {
     serve({ samples: [READABLE_PLATE] });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     expect(entry!.problem.locked).toBeUndefined();
     expect(entry!.samples[0]!.locked).toBeUndefined();
     expect(entry!.samples[0]!.story).toBe(READABLE_PLATE.story);
@@ -130,7 +132,7 @@ describe('scene book api, locked plates', () => {
   it('still drops a plate with no id, locked or not', async () => {
     // An id-less plate is unpickable and collides on its React key.
     serve({ samples: [READABLE_PLATE, { title: 'Nameless', locked: true }] });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     expect(entry!.samples).toHaveLength(1);
   });
 });
@@ -138,15 +140,15 @@ describe('scene book api, locked plates', () => {
 it('keeps only four recently opened scene topics', async () => {
   serve({ samples: [READABLE_PLATE] });
   const topics = ['arrays', 'dp', 'graphs', 'strings', 'hash-maps'] as const;
-  for (const topic of topics.slice(0, 4)) await fetchSceneTopicEntries(topic);
+  for (const topic of topics.slice(0, 4)) await fetchSceneTopicEntries(topic, runtime);
   expect(pullSceneTopic).toHaveBeenCalledTimes(4);
 
-  await fetchSceneTopicEntries('arrays');
+  await fetchSceneTopicEntries('arrays', runtime);
   expect(pullSceneTopic).toHaveBeenCalledTimes(4);
-  await fetchSceneTopicEntries('hash-maps');
-  await fetchSceneTopicEntries('dp');
+  await fetchSceneTopicEntries('hash-maps', runtime);
+  await fetchSceneTopicEntries('dp', runtime);
   expect(pullSceneTopic).toHaveBeenCalledTimes(6);
-  await fetchSceneTopicEntries('arrays');
+  await fetchSceneTopicEntries('arrays', runtime);
   expect(pullSceneTopic).toHaveBeenCalledTimes(6);
 });
 
@@ -155,7 +157,7 @@ describe('scene book api, drawn art specs', () => {
 
   it('replaces an archetype this bundle cannot draw with the placeholder', async () => {
     serve({ samples: [drawnPlate({ archetype: 'hologram', caption: 'x', values: [1] })] });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     expect(entry!.samples[0]!.art).toEqual({
       kind: 'drawn',
       spec: { archetype: 'rail', caption: '', values: [] },
@@ -175,7 +177,7 @@ describe('scene book api, drawn art specs', () => {
         }),
       ],
     });
-    const [entry] = await fetchSceneTopicEntries('arrays');
+    const [entry] = await fetchSceneTopicEntries('arrays', runtime);
     expect(entry!.samples[0]!.art).toEqual({
       kind: 'drawn',
       spec: {

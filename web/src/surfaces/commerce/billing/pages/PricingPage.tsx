@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
@@ -159,6 +160,7 @@ export function PricingPage() {
     onBack: goHome,
     backLabel: 'Back to home',
   });
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const billingMe = useOptionalEntitlements()?.me;
   const signedIn = !!auth?.profile && !auth.isAnonymous;
@@ -177,7 +179,7 @@ export function PricingPage() {
   const [cycle, setCycle] = useState<BillingCycle | null>(cycleFromUrl);
   // "Compare Free and Pro" links land on the open matrix. Read once, so a
   // later close sticks.
-  const [compareOnArrival] = useState(pricingCompareRequested);
+  const [compareOnArrival] = useState(() => pricingCompareRequested(runtime));
   const [compareOpen, setCompareOpen] = useState(compareOnArrival);
   const plansRef = useRef<HTMLElement>(null);
   const compareHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -193,12 +195,12 @@ export function PricingPage() {
 
   useEffect(() => {
     if (!compareOnArrival) return;
-    consumePricingCompareRequest();
+    consumePricingCompareRequest(runtime);
     const frame = requestAnimationFrame(() =>
       document.getElementById(PRICING_COMPARE_ANCHOR)?.scrollIntoView({ block: 'start' }),
     );
     return () => cancelAnimationFrame(frame);
-  }, [compareOnArrival]);
+  }, [compareOnArrival, runtime]);
   const showYearOffer = yearOfferFromUrl();
   const promoParked = useParkedPromoCode();
   const activeCycle =

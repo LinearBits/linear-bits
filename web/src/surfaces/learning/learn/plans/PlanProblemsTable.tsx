@@ -28,6 +28,7 @@ import { usePlan } from './PlanContext';
 import { PlanProblemPracticeRail } from './PlanProblemPracticeRail';
 import { PlanProblemsFiltersBar } from './PlanProblemsFiltersBar';
 import { planItemFallbackTitle } from './planItemLabel';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestPlanProblemAccess } from './planProblemAccessRequest';
 import {
   EMPTY_PLAN_PROBLEM_FILTERS,
@@ -45,6 +46,7 @@ import { refreshPracticePagerScope } from './practicePagerScope';
 type TableRow = PlanProblemRow & { item: Item | undefined };
 
 export function PlanProblemsTable() {
+  const runtime = useAppRuntime();
   const { activePlan, itemIds, completed, toggleComplete } = usePlan();
   const { openProblem, activeItemId } = useWorkspaceNavigation();
   const { catalog } = useCatalog();
@@ -378,7 +380,7 @@ export function PlanProblemsTable() {
                         onClick={() => {
                           recordScope();
                           if (lock.locked) {
-                            requestPlanProblemAccess(id, verdict.reason ?? 'plan');
+                            requestPlanProblemAccess(id, verdict.reason ?? 'plan', runtime);
                             return;
                           }
                           openProblem(id);

@@ -1,7 +1,9 @@
 /**
  * @vitest-environment happy-dom
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { pullAdminContentCatalog } from '@linearbits/shared/api/contentApi';
 import { type ApiContentCourse, type ApiContentSolution } from '@linearbits/shared/api/types';
 import {
@@ -41,8 +43,15 @@ vi.mock('@linearbits/shared/catalogSync', async () => ({
 }));
 
 describe('pullAdminCatalogShared', () => {
+  let runtime: AppRuntime;
+
+  beforeEach(() => {
+    runtime = createTestRuntime();
+  });
+
   afterEach(() => {
-    invalidateAdminCatalogPull();
+    invalidateAdminCatalogPull(runtime);
+    runtime.dispose();
     vi.clearAllMocks();
   });
 
@@ -55,8 +64,8 @@ describe('pullAdminCatalogShared', () => {
         }),
     );
 
-    const first = pullAdminCatalogShared();
-    const second = pullAdminCatalogShared();
+    const first = pullAdminCatalogShared(runtime);
+    const second = pullAdminCatalogShared(runtime);
     expect(pullAdminContentCatalog).toHaveBeenCalledTimes(1);
 
     const catalog: ApiContentCourse[] = [];
@@ -64,20 +73,20 @@ describe('pullAdminCatalogShared', () => {
     expect(await first).toBe(catalog);
     expect(await second).toBe(catalog);
 
-    void pullAdminCatalogShared();
+    void pullAdminCatalogShared(runtime);
     expect(pullAdminContentCatalog).toHaveBeenCalledTimes(2);
   });
 
   it('never hands a pull that began before a write to a reload after it', () => {
     vi.mocked(pullAdminContentCatalog).mockImplementation(() => new Promise(() => undefined));
 
-    void pullAdminCatalogShared();
-    refreshAdminCatalog();
-    void pullAdminCatalogShared();
+    void pullAdminCatalogShared(runtime);
+    refreshAdminCatalog(runtime);
+    void pullAdminCatalogShared(runtime);
     expect(pullAdminContentCatalog).toHaveBeenCalledTimes(2);
 
-    invalidateAdminCatalogPull();
-    void pullAdminCatalogShared();
+    invalidateAdminCatalogPull(runtime);
+    void pullAdminCatalogShared(runtime);
     expect(pullAdminContentCatalog).toHaveBeenCalledTimes(3);
   });
 
@@ -85,19 +94,19 @@ describe('pullAdminCatalogShared', () => {
     const catalog: ApiContentCourse[] = [];
     vi.mocked(pullAdminContentCatalog).mockResolvedValue(catalog);
 
-    expect(await pullAdminCatalogShared()).toBe(catalog);
-    expect(await pullAdminCatalogShared({ reuseSettled: true })).toBe(catalog);
+    expect(await pullAdminCatalogShared(runtime)).toBe(catalog);
+    expect(await pullAdminCatalogShared(runtime, { reuseSettled: true })).toBe(catalog);
     expect(pullAdminContentCatalog).toHaveBeenCalledTimes(1);
 
-    refreshAdminCatalog();
-    await pullAdminCatalogShared({ reuseSettled: true });
+    refreshAdminCatalog(runtime);
+    await pullAdminCatalogShared(runtime, { reuseSettled: true });
     expect(pullAdminContentCatalog).toHaveBeenCalledTimes(2);
   });
 
   it('drops the settled catalog when another tab announces a catalog write', async () => {
     vi.mocked(pullAdminContentCatalog).mockResolvedValue([]);
-    await pullAdminCatalogShared();
-    await pullAdminCatalogShared({ reuseSettled: true });
+    await pullAdminCatalogShared(runtime);
+    await pullAdminCatalogShared(runtime, { reuseSettled: true });
     expect(pullAdminContentCatalog).toHaveBeenCalledTimes(1);
 
     const otherTab = new BroadcastChannel(CATALOG_BROADCAST_CHANNEL);
@@ -106,7 +115,7 @@ describe('pullAdminCatalogShared', () => {
     otherTab.close();
 
     await vi.waitFor(async () => {
-      await pullAdminCatalogShared({ reuseSettled: true });
+      await pullAdminCatalogShared(runtime, { reuseSettled: true });
       expect(pullAdminContentCatalog).toHaveBeenCalledTimes(2);
     });
   });
@@ -115,12 +124,12 @@ describe('pullAdminCatalogShared', () => {
     vi.useFakeTimers();
     try {
       vi.mocked(pullAdminContentCatalog).mockResolvedValue([]).mockResolvedValueOnce(null);
-      await pullAdminCatalogShared();
-      await pullAdminCatalogShared({ reuseSettled: true });
+      await pullAdminCatalogShared(runtime);
+      await pullAdminCatalogShared(runtime, { reuseSettled: true });
       expect(pullAdminContentCatalog).toHaveBeenCalledTimes(2);
 
       vi.advanceTimersByTime(60_001);
-      await pullAdminCatalogShared({ reuseSettled: true });
+      await pullAdminCatalogShared(runtime, { reuseSettled: true });
       expect(pullAdminContentCatalog).toHaveBeenCalledTimes(3);
     } finally {
       vi.useRealTimers();
@@ -135,13 +144,13 @@ describe('pullAdminCatalogShared', () => {
           release = resolve;
         }),
     );
-    const stale = pullAdminCatalogShared();
-    invalidateAdminCatalogPull();
+    const stale = pullAdminCatalogShared(runtime);
+    invalidateAdminCatalogPull(runtime);
     release([]);
     await stale;
 
     vi.mocked(pullAdminContentCatalog).mockResolvedValue([]);
-    await pullAdminCatalogShared({ reuseSettled: true });
+    await pullAdminCatalogShared(runtime, { reuseSettled: true });
     expect(pullAdminContentCatalog).toHaveBeenCalledTimes(2);
   });
 });

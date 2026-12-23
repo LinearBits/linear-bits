@@ -11,6 +11,7 @@ import type { Item } from '@/content';
 import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
 import { LockedCodePreview } from '@/surfaces/learning/learn/premium/lockedCodePreview';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestStudioStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import { IllustrationPhotoGallery } from '../IllustrationPhotoGallery';
 import { LowestSetBitIoCanvas } from '../LowestSetBitIoCanvas';
@@ -167,6 +168,7 @@ function SampleCodeBody({
   fill?: boolean;
   languageSelect?: boolean;
 }) {
+  const runtime = useAppRuntime();
   const pagerDock =
     siblings && siblings.length > 1 && onSelectSibling ? (
       <SampleCodeSiblingPager
@@ -194,7 +196,7 @@ function SampleCodeBody({
         codeShape
         className="problem-aside-sample-code__snippet"
         dock={pagerDock}
-        onOpenRunPage={() => requestStudioStage('run')}
+        onOpenRunPage={() => requestStudioStage(runtime, 'run')}
       />
     </div>
   );

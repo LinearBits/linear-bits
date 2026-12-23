@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 
 import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { ENTITLEMENT_GRACE_MS, ENTITLEMENT_MAX_AGE_MS } from '@/platform/api/entitlementFreshness';
 import {
   publishSessionUnauthorized,
@@ -57,7 +61,13 @@ function signedIn() {
   auth.ctx = { userId: 'u1', identityEpoch: 1, refreshProfile };
 }
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(new Date('2026-01-01T09:00:00Z'));
   shared.ctx = null;
@@ -71,14 +81,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  resetSessionIntegrityForTests();
+  resetSessionIntegrityForTests(runtime);
+  runtime.dispose();
   resetSessionSignalForTests();
   vi.useRealTimers();
 });
 
 describe('useSessionIntegrity', () => {
   it('reports unknown-but-trusted with no entitlements provider (no-backend build)', () => {
-    const { result } = renderHook(() => useSessionIntegrity());
+    const { result } = renderHook(() => useSessionIntegrity(), { wrapper });
 
     expect(result.current.freshness).toBe('unknown');
     expect(result.current.trusted).toBe(true);
@@ -88,7 +99,7 @@ describe('useSessionIntegrity', () => {
   it('marks the snapshot fresh once /api/billing/me lands', () => {
     signedIn();
 
-    const { result } = renderHook(() => useSessionIntegrity());
+    const { result } = renderHook(() => useSessionIntegrity(), { wrapper });
 
     expect(result.current.freshness).toBe('fresh');
     expect(result.current.trusted).toBe(true);
@@ -96,7 +107,7 @@ describe('useSessionIntegrity', () => {
 
   it('ages the snapshot to stale but keeps serving it', () => {
     signedIn();
-    const { result, rerender } = renderHook(() => useSessionIntegrity());
+    const { result, rerender } = renderHook(() => useSessionIntegrity(), { wrapper });
 
     act(() => {
       vi.setSystemTime(Date.now() + ENTITLEMENT_MAX_AGE_MS + 1);
@@ -109,7 +120,7 @@ describe('useSessionIntegrity', () => {
 
   it('fails closed once the snapshot outlives the grace window', () => {
     signedIn();
-    const { result, rerender } = renderHook(() => useSessionIntegrity());
+    const { result, rerender } = renderHook(() => useSessionIntegrity(), { wrapper });
 
     act(() => {
       vi.setSystemTime(Date.now() + ENTITLEMENT_GRACE_MS + 1);
@@ -122,7 +133,7 @@ describe('useSessionIntegrity', () => {
 
   it('revalidates when the tab is brought back after a long idle', async () => {
     signedIn();
-    renderHook(() => useSessionIntegrity());
+    renderHook(() => useSessionIntegrity(), { wrapper });
 
     act(() => {
       vi.setSystemTime(Date.now() + ENTITLEMENT_MAX_AGE_MS + 1);
@@ -136,7 +147,7 @@ describe('useSessionIntegrity', () => {
 
   it('does not revalidate a fresh snapshot on every tab flip', async () => {
     signedIn();
-    renderHook(() => useSessionIntegrity());
+    renderHook(() => useSessionIntegrity(), { wrapper });
 
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));
@@ -150,14 +161,14 @@ describe('useSessionIntegrity', () => {
 
   it('does not restart the snapshot clock every time another gate mounts', () => {
     signedIn();
-    const first = renderHook(() => useSessionIntegrity());
+    const first = renderHook(() => useSessionIntegrity(), { wrapper });
 
     act(() => {
       vi.setSystemTime(Date.now() + ENTITLEMENT_MAX_AGE_MS + 1);
     });
     // Navigating to another page mounts more gates against the SAME /api/billing/me
     // payload. If each one re-stamped `checkedAt`, nothing would ever age out.
-    renderHook(() => useSessionIntegrity());
+    renderHook(() => useSessionIntegrity(), { wrapper });
     first.rerender();
 
     expect(first.result.current.freshness).toBe('stale');
@@ -165,7 +176,7 @@ describe('useSessionIntegrity', () => {
 
   it('forgets the account on a deliberate sign-out instead of crying expiry', async () => {
     signedIn();
-    const { result, rerender } = renderHook(() => useSessionIntegrity());
+    const { result, rerender } = renderHook(() => useSessionIntegrity(), { wrapper });
 
     act(() => {
       // Signing out swaps the account key, so the provider drops `me` entirely.
@@ -185,9 +196,9 @@ describe('useSessionIntegrity', () => {
 
   it('makes exactly one request when many mounted gates share a trigger', async () => {
     signedIn();
-    renderHook(() => useSessionIntegrity());
-    renderHook(() => useSessionIntegrity());
-    renderHook(() => useSessionIntegrity());
+    renderHook(() => useSessionIntegrity(), { wrapper });
+    renderHook(() => useSessionIntegrity(), { wrapper });
+    renderHook(() => useSessionIntegrity(), { wrapper });
 
     act(() => {
       vi.setSystemTime(Date.now() + ENTITLEMENT_MAX_AGE_MS + 1);
@@ -200,8 +211,8 @@ describe('useSessionIntegrity', () => {
 
   it('keeps refreshing entitlements after one of several gates unmounts', async () => {
     signedIn();
-    const first = renderHook(() => useSessionIntegrity());
-    renderHook(() => useSessionIntegrity());
+    const first = renderHook(() => useSessionIntegrity(), { wrapper });
+    renderHook(() => useSessionIntegrity(), { wrapper });
     first.unmount();
 
     act(() => {
@@ -215,7 +226,7 @@ describe('useSessionIntegrity', () => {
 
   it('does not refresh the old account after the session moves to another account', async () => {
     signedIn();
-    const { result, rerender } = renderHook(() => useSessionIntegrity());
+    const { result, rerender } = renderHook(() => useSessionIntegrity(), { wrapper });
     platformFetchResult.mockResolvedValue({ ok: true, status: 200, data: { id: 'u2' } });
 
     act(() => publishSessionUnauthorized('/api/learning/progress'));
@@ -244,7 +255,7 @@ describe('useSessionIntegrity', () => {
 
   it('locks a mismatched billing response even before auth profile refresh completes', () => {
     signedIn();
-    const { result, rerender } = renderHook(() => useSessionIntegrity());
+    const { result, rerender } = renderHook(() => useSessionIntegrity(), { wrapper });
 
     shared.ctx = { me: null, refresh, accountMismatch: true };
     rerender();
@@ -256,7 +267,7 @@ describe('useSessionIntegrity', () => {
   it('retries a cold billing failure only after validating the signed-in account', async () => {
     auth.ctx = { userId: 'u1', identityEpoch: 1, refreshProfile };
     shared.ctx = { me: null, refresh };
-    const { result } = renderHook(() => useSessionIntegrity());
+    const { result } = renderHook(() => useSessionIntegrity(), { wrapper });
     platformFetchResult.mockResolvedValue({ ok: true, status: 200, data: { id: 'u1' } });
 
     act(() => result.current.revalidate());
@@ -266,7 +277,7 @@ describe('useSessionIntegrity', () => {
 
   it('can recover if the original account becomes current again', async () => {
     signedIn();
-    const { result, rerender } = renderHook(() => useSessionIntegrity());
+    const { result, rerender } = renderHook(() => useSessionIntegrity(), { wrapper });
     platformFetchResult.mockResolvedValue({ ok: true, status: 200, data: { id: 'u2' } });
     act(() => publishSessionUnauthorized('/api/learning/progress'));
     await waitFor(() => expect(result.current.accountChanged).toBe(true));
@@ -288,7 +299,7 @@ describe('useSessionIntegrity', () => {
         finishMe = resolve;
       }),
     );
-    const { result, rerender } = renderHook(() => useSessionIntegrity());
+    const { result, rerender } = renderHook(() => useSessionIntegrity(), { wrapper });
     act(() => publishSessionUnauthorized('/api/learning/progress'));
     await waitFor(() => expect(platformFetchResult).toHaveBeenCalledTimes(1));
 
@@ -307,7 +318,7 @@ describe('useSessionIntegrity', () => {
 
   it('locks down and tells other tabs when a 401 turns out to be a real expiry', async () => {
     signedIn();
-    const { result } = renderHook(() => useSessionIntegrity());
+    const { result } = renderHook(() => useSessionIntegrity(), { wrapper });
     platformFetchResult.mockResolvedValue({
       ok: true,
       status: 200,
@@ -327,7 +338,7 @@ describe('useSessionIntegrity', () => {
 
   it('locks entitlements when /me reports account suspension', async () => {
     signedIn();
-    const { result } = renderHook(() => useSessionIntegrity());
+    const { result } = renderHook(() => useSessionIntegrity(), { wrapper });
     platformFetchResult.mockResolvedValue({ ok: false, status: 403, error: 'account suspended' });
 
     act(() => {
@@ -347,7 +358,7 @@ describe('useSessionIntegrity', () => {
     'keeps the snapshot without refreshing billing when auth recheck returns %i',
     async (status, error) => {
       signedIn();
-      const { result } = renderHook(() => useSessionIntegrity());
+      const { result } = renderHook(() => useSessionIntegrity(), { wrapper });
       platformFetchResult.mockResolvedValue({ ok: false, status, error });
 
       act(() => {
@@ -365,7 +376,7 @@ describe('useSessionIntegrity', () => {
   );
 
   it('ignores 401s in a browser that never signed in', async () => {
-    renderHook(() => useSessionIntegrity());
+    renderHook(() => useSessionIntegrity(), { wrapper });
 
     act(() => {
       publishSessionUnauthorized('/api/learn/progress');
@@ -377,7 +388,7 @@ describe('useSessionIntegrity', () => {
 
   it('revalidates on its own past ENTITLEMENT_MAX_AGE_MS on a focused idle tab, with no rerender or event', async () => {
     signedIn();
-    renderHook(() => useSessionIntegrity());
+    renderHook(() => useSessionIntegrity(), { wrapper });
     platformFetchResult.mockClear();
 
     // No visibilitychange, no online event, no rerender — just wall-clock time
@@ -391,12 +402,12 @@ describe('useSessionIntegrity', () => {
 
   it('revalidates soon when a backwards clock jump leaves the snapshot stamped in the future', async () => {
     signedIn();
-    renderHook(() => useSessionIntegrity());
+    renderHook(() => useSessionIntegrity(), { wrapper });
     platformFetchResult.mockClear();
 
     // The snapshot was stamped six hours "ahead" of the clock it is now read
     // against. Scheduling from that stamp waited out the jump.
-    act(() => markEntitlementsChecked(Date.now() + 6 * 60 * 60_000));
+    act(() => markEntitlementsChecked(runtime, Date.now() + 6 * 60 * 60_000));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2_000);
     });
@@ -406,7 +417,7 @@ describe('useSessionIntegrity', () => {
 
   it('does not schedule a stale-timer revalidation while the snapshot is still fresh', async () => {
     signedIn();
-    renderHook(() => useSessionIntegrity());
+    renderHook(() => useSessionIntegrity(), { wrapper });
     platformFetchResult.mockClear();
 
     await act(async () => {
@@ -418,7 +429,7 @@ describe('useSessionIntegrity', () => {
 
   it('runs a queued 401 once the in-flight check resolves, instead of dropping it', async () => {
     signedIn();
-    const { result } = renderHook(() => useSessionIntegrity());
+    const { result } = renderHook(() => useSessionIntegrity(), { wrapper });
 
     let resolveFirst: (value: { ok: true; status: number; data: { id: string } }) => void;
     platformFetchResult.mockReturnValueOnce(
@@ -455,7 +466,7 @@ describe('useSessionIntegrity', () => {
 
   it('clears the expired verdict when entitlements are fetched again', async () => {
     signedIn();
-    const { result, rerender } = renderHook(() => useSessionIntegrity());
+    const { result, rerender } = renderHook(() => useSessionIntegrity(), { wrapper });
     platformFetchResult.mockResolvedValue({ ok: false, status: 401, error: 'unauthorized' });
 
     act(() => {
@@ -466,7 +477,7 @@ describe('useSessionIntegrity', () => {
     act(() => {
       // Signing back in produces a new /api/billing/me payload.
       shared.ctx = { me: { plan_id: 'pro' }, refresh };
-      markEntitlementsChecked();
+      markEntitlementsChecked(runtime);
     });
     rerender();
 

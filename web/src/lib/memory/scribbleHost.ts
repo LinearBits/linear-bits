@@ -1,4 +1,5 @@
 import type { ComponentType, Context, ReactNode } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 export type ScribbleTone =
   'pink' | 'blue' | 'orange' | 'green' | 'purple' | 'teal' | 'yellow' | 'red';
@@ -32,7 +33,11 @@ export interface ScribbleExplainer {
 
 export interface ScribbleExplainersModule {
   hasScribbleExplainer: (itemId: string) => boolean;
-  loadScribbleExplainer: (itemId: string, method?: string) => Promise<ScribbleExplainer>;
+  loadScribbleExplainer: (
+    itemId: string,
+    method?: string,
+    runtime?: AppRuntime,
+  ) => Promise<ScribbleExplainer>;
 }
 
 interface ScribbleStepLayoutProps {

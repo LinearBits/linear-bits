@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 import { StrictMode } from 'react';
+import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authDialogRequest, resetAuthDialogForTests } from '@/platform/session/authDialogStore';
 import { hasSeenPageTour } from '@/surfaces/learning/learn/tour/tourState';
@@ -126,7 +130,17 @@ function DockActiveProbe() {
   return <span data-testid="dock-active">{String(useWelcomeDockActive())}</span>;
 }
 
+let runtime: AppRuntime;
+function renderDock(ui: ReactNode) {
+  return render(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+    ),
+  });
+}
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   localStorage.clear();
   sessionStorage.clear();
   resetAuthDialogForTests();
@@ -147,6 +161,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  runtime.dispose();
   document.body.replaceChildren();
 });
 
@@ -154,8 +169,8 @@ afterEach(() => {
 
 describe('WelcomeDockHost: when it shows', () => {
   it('opens on Two Sum for a request, as a non-modal dialog that takes the request', () => {
-    requestWelcomeDock();
-    render(
+    requestWelcomeDock(runtime);
+    renderDock(
       <>
         <WelcomeDockHost />
         <DockActiveProbe />
@@ -166,8 +181,8 @@ describe('WelcomeDockHost: when it shows', () => {
     expect(title()).toBe('Your free room: Two Sum');
     expect(screen.getByRole('button', { name: 'Close the tour' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'I’ll explore' })).toBeTruthy();
-    expect(hasWelcomeDockRequest()).toBe(false);
-    expect(readWelcomeDockState()).toEqual({
+    expect(hasWelcomeDockRequest(runtime)).toBe(false);
+    expect(readWelcomeDockState(runtime)).toEqual({
       step: 'welcome',
       status: 'open',
       recall: null,
@@ -180,26 +195,26 @@ describe('WelcomeDockHost: when it shows', () => {
   });
 
   it('stays away on another problem, and leaves the request for Two Sum', () => {
-    requestWelcomeDock();
+    requestWelcomeDock(runtime);
     currentNav = { ...currentNav, activeItemId: 'prep-arrays-contains-duplicate' };
-    render(<WelcomeDockHost />);
+    renderDock(<WelcomeDockHost />);
     expect(dock()).toBeNull();
-    expect(hasWelcomeDockRequest()).toBe(true);
+    expect(hasWelcomeDockRequest(runtime)).toBe(true);
 
     setNav({ activeItemId: FREE_ROOM_ITEM_ID });
     expect(title()).toBe('Your free room: Two Sum');
-    expect(hasWelcomeDockRequest()).toBe(false);
+    expect(hasWelcomeDockRequest(runtime)).toBe(false);
   });
 
   it('stays away on Two Sum without a request or a run in progress', () => {
-    render(<WelcomeDockHost />);
+    renderDock(<WelcomeDockHost />);
     expect(dock()).toBeNull();
-    expect(welcomeDockWanted(FREE_ROOM_ITEM_ID)).toBe(false);
+    expect(welcomeDockWanted(runtime, FREE_ROOM_ITEM_ID)).toBe(false);
   });
 
   it('hides off the problem page, keeps the run, and comes back where it was', () => {
-    requestWelcomeDock();
-    render(
+    requestWelcomeDock(runtime);
+    renderDock(
       <>
         <WelcomeDockHost />
         <DockActiveProbe />
@@ -210,23 +225,23 @@ describe('WelcomeDockHost: when it shows', () => {
     setNav({ hubPage: 'gallery', problemFocused: false });
     expect(dock()).toBeNull();
     expect(screen.getByTestId('dock-active').textContent).toBe('false');
-    expect(readWelcomeDockState()?.step).toBe('watch');
+    expect(readWelcomeDockState(runtime)?.step).toBe('watch');
 
     setNav({ hubPage: 'problem', problemFocused: true });
     expect(title()).toBe('Press Animate to watch it move');
   });
 
   it('carries on after a reload when a run was left mid-way', () => {
-    writeWelcomeDockState({ step: 'remember', status: 'open', recall: null });
-    expect(welcomeDockWanted(FREE_ROOM_ITEM_ID)).toBe(true);
-    render(<WelcomeDockHost />);
+    writeWelcomeDockState(runtime, { step: 'remember', status: 'open', recall: null });
+    expect(welcomeDockWanted(runtime, FREE_ROOM_ITEM_ID)).toBe(true);
+    renderDock(<WelcomeDockHost />);
     expect(title()).toBe('Keep it as a picture');
     expect(screen.getByRole('img', { name: /Scene Book picture for Two Sum/ })).toBeTruthy();
   });
 
   it('does not report a funnel screen again after a reload or a step Back', () => {
-    requestWelcomeDock();
-    const first = render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    const first = renderDock(<WelcomeDockHost />);
     click('Show me around');
     advanceTo('When is your interview?');
     click('Back');
@@ -235,7 +250,7 @@ describe('WelcomeDockHost: when it shows', () => {
 
     // A reload mounts a fresh host on the saved run.
     first.unmount();
-    render(<WelcomeDockHost />);
+    renderDock(<WelcomeDockHost />);
     expect(title()).toBe('When is your interview?');
     expect(stepViews()).toEqual(['room', 'when']);
     advanceTo('Keep what you just did');
@@ -243,14 +258,14 @@ describe('WelcomeDockHost: when it shows', () => {
   });
 
   it('takes a request once under StrictMode', () => {
-    requestWelcomeDock();
-    render(
+    requestWelcomeDock(runtime);
+    renderDock(
       <StrictMode>
         <WelcomeDockHost />
       </StrictMode>,
     );
     expect(title()).toBe('Your free room: Two Sum');
-    expect(hasWelcomeDockRequest()).toBe(false);
+    expect(hasWelcomeDockRequest(runtime)).toBe(false);
   });
 });
 
@@ -258,8 +273,8 @@ describe('WelcomeDockHost: when it shows', () => {
 
 describe('WelcomeDockHost: the steps', () => {
   it('walks Next and Back through every step, with dots and a count', () => {
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     expect(document.querySelectorAll('.wdock__dot')).toHaveLength(7);
     expect(screen.getByText('1 / 7')).toBeTruthy();
 
@@ -277,7 +292,7 @@ describe('WelcomeDockHost: the steps', () => {
     advanceTo('When is your interview?');
     advanceTo('Keep what you just did');
     expect(screen.getByText('7 / 7')).toBeTruthy();
-    expect(readWelcomeDockState()?.step).toBe('finish');
+    expect(readWelcomeDockState(runtime)?.step).toBe('finish');
     // One view per funnel screen, not per dock step.
     expect(stepViews()).toEqual(['room', 'when', 'done']);
   });
@@ -288,8 +303,8 @@ describe('WelcomeDockHost: the steps', () => {
     brief.getBoundingClientRect = () =>
       ({ left: 40, top: 80, width: 400, height: 300, right: 440, bottom: 380 }) as DOMRect;
     document.body.append(brief);
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     expect(document.querySelector('.wdock-ring')).toBeNull();
 
     click('Show me around');
@@ -304,8 +319,8 @@ describe('WelcomeDockHost: the steps', () => {
   });
 
   it('checks the recall answer with the reason, once', () => {
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     advanceTo('Notes away: one question');
 
     click('The running sum so far');
@@ -320,15 +335,15 @@ describe('WelcomeDockHost: the steps', () => {
       outcome: 'wrong',
       surface: 'onboarding',
     });
-    expect(readWelcomeDockState()?.recall).toBe(2);
+    expect(readWelcomeDockState(runtime)?.recall).toBe(2);
     expect(pingActivity).not.toHaveBeenCalled();
   });
 
   it('confirms a right answer and pings activation for a signed-in learner', () => {
     authState.isAnonymous = false;
     authState.profile = { id: 'u1' };
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     advanceTo('Notes away: one question');
     click('Its index');
     expect(screen.getByRole('status').textContent).toMatch(/^Right\./);
@@ -341,8 +356,8 @@ describe('WelcomeDockHost: the steps', () => {
   });
 
   it('saves the interview date as a daily budget, and lets it be skipped', () => {
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     advanceTo('When is your interview?');
     expect(screen.getByRole('button', { name: 'Skip' })).toBeTruthy();
 
@@ -362,22 +377,22 @@ describe('WelcomeDockHost: the steps', () => {
 
 describe('WelcomeDockHost: closing and finishing', () => {
   it('"I’ll explore" closes it for good and reports a skip', () => {
-    requestWelcomeDock();
-    const view = render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    const view = renderDock(<WelcomeDockHost />);
     click('I’ll explore');
     expect(dock()).toBeNull();
-    expect(readWelcomeDockState()?.status).toBe('closed');
+    expect(readWelcomeDockState(runtime)?.status).toBe('closed');
     expect(track).toHaveBeenCalledWith('onboarding_skip', { step: 'room', surface: 'onboarding' });
 
     view.unmount();
-    render(<WelcomeDockHost />);
+    renderDock(<WelcomeDockHost />);
     expect(dock()).toBeNull();
-    expect(welcomeDockWanted(FREE_ROOM_ITEM_ID)).toBe(false);
+    expect(welcomeDockWanted(runtime, FREE_ROOM_ITEM_ID)).toBe(false);
   });
 
   it('closes from the X mid-way and does not come back on return', () => {
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     advanceTo('When is your interview?');
     click('Close the tour');
     expect(dock()).toBeNull();
@@ -389,26 +404,26 @@ describe('WelcomeDockHost: closing and finishing', () => {
   });
 
   it('closes on Escape from inside the dock', () => {
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     fireEvent.keyDown(screen.getByRole('button', { name: 'Show me around' }), { key: 'Escape' });
     expect(dock()).toBeNull();
-    expect(readWelcomeDockState()?.status).toBe('closed');
+    expect(readWelcomeDockState(runtime)?.status).toBe('closed');
   });
 
   it('starts over at step one on a new request, even after a close', () => {
-    writeWelcomeDockState({ step: 'pace', status: 'closed', recall: 1 });
-    render(<WelcomeDockHost />);
+    writeWelcomeDockState(runtime, { step: 'pace', status: 'closed', recall: 1 });
+    renderDock(<WelcomeDockHost />);
     expect(dock()).toBeNull();
 
     // A "Try free room" CTA while Two Sum is already open only writes the URL.
-    requestWelcomeDock();
+    requestWelcomeDock(runtime);
     act(() => {
       history.pushState(null, '', `/learn/studio?item=${FREE_ROOM_ITEM_ID}`);
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     expect(title()).toBe('Your free room: Two Sum');
-    expect(readWelcomeDockState()).toEqual({
+    expect(readWelcomeDockState(runtime)).toEqual({
       step: 'welcome',
       status: 'open',
       recall: null,
@@ -418,44 +433,44 @@ describe('WelcomeDockHost: closing and finishing', () => {
 
   it('opens on a new request even when the Two Sum URL is already identical', () => {
     history.replaceState(null, '', FREE_ROOM_HREF);
-    writeWelcomeDockState({ step: 'pace', status: 'closed', recall: 1 });
-    render(<WelcomeDockHost />);
+    writeWelcomeDockState(runtime, { step: 'pace', status: 'closed', recall: 1 });
+    renderDock(<WelcomeDockHost />);
     expect(dock()).toBeNull();
 
-    act(() => startFreeRoom(pushAppUrl));
+    act(() => startFreeRoom(runtime, pushAppUrl));
 
     expect(title()).toBe('Your free room: Two Sum');
-    expect(hasWelcomeDockRequest()).toBe(false);
+    expect(hasWelcomeDockRequest(runtime)).toBe(false);
   });
 
   it('can open, advance and close during a visit without local storage', () => {
     vi.stubGlobal('localStorage', undefined);
     try {
-      requestWelcomeDock();
-      render(
+      requestWelcomeDock(runtime);
+      renderDock(
         <StrictMode>
           <WelcomeDockHost />
         </StrictMode>,
       );
       expect(title()).toBe('Your free room: Two Sum');
       click('Show me around');
-      expect(readWelcomeDockState()?.step).toBe('read');
+      expect(readWelcomeDockState(runtime)?.step).toBe('read');
       fireEvent.keyDown(screen.getByRole('heading', { level: 2 }), { key: 'Escape' });
       expect(dock()).toBeNull();
-      expect(readWelcomeDockState()?.status).toBe('closed');
+      expect(readWelcomeDockState(runtime)?.status).toBe('closed');
     } finally {
       vi.unstubAllGlobals();
-      writeWelcomeDockState({ step: 'welcome', status: 'closed', recall: null });
+      writeWelcomeDockState(runtime, { step: 'welcome', status: 'closed', recall: null });
     }
   });
 
   it('closes an open dock when another tab closes the same walkthrough', () => {
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     expect(dock()).toBeTruthy();
 
     act(() => {
-      writeWelcomeDockState({ step: 'welcome', status: 'closed', recall: null });
+      writeWelcomeDockState(runtime, { step: 'welcome', status: 'closed', recall: null });
       window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEYS.WELCOME_DOCK_STATE }));
     });
 
@@ -463,14 +478,14 @@ describe('WelcomeDockHost: closing and finishing', () => {
   });
 
   it('does not overwrite a closed walkthrough with a click waiting in another tab', () => {
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
-    writeWelcomeDockState({ step: 'welcome', status: 'closed', recall: null });
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
+    writeWelcomeDockState(runtime, { step: 'welcome', status: 'closed', recall: null });
 
     click('Show me around');
 
     expect(dock()).toBeNull();
-    expect(readWelcomeDockState()?.status).toBe('closed');
+    expect(readWelcomeDockState(runtime)?.status).toBe('closed');
   });
 
   it('displays the current profile’s pace instead of the previous profile’s selection', () => {
@@ -478,8 +493,8 @@ describe('WelcomeDockHost: closing and finishing', () => {
     authState.isAnonymous = false;
     authState.profile = { id: 'first-learner' };
     profileStore.value = { profile: { prepWindow: 'month', dailyMinutes: 35 }, weeklyGoal: 5 };
-    requestWelcomeDock();
-    const surface = render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    const surface = renderDock(<WelcomeDockHost />);
     advanceTo('When is your interview?');
     expect(screen.getByRole('radio', { name: 'About a month' }).getAttribute('aria-checked')).toBe(
       'true',
@@ -494,8 +509,8 @@ describe('WelcomeDockHost: closing and finishing', () => {
   });
 
   it('finishes for a guest with sign-in and the library, and dismisses the welcome card', () => {
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     advanceTo('Keep what you just did');
     expect(localStorage.getItem(STORAGE_KEYS.LEARN_WELCOME_DISMISSED)).toBe('1');
 
@@ -506,13 +521,13 @@ describe('WelcomeDockHost: closing and finishing', () => {
     click('Browse the library');
     expect(actions.enterBrowse).toHaveBeenCalledTimes(1);
     expect(dock()).toBeNull();
-    expect(readWelcomeDockState()?.status).toBe('finished');
+    expect(readWelcomeDockState(runtime)?.status).toBe('finished');
     expect(track).not.toHaveBeenCalledWith('onboarding_skip', expect.anything());
   });
 
   it('persists the original completion when the learner gains saving access on Finish', () => {
-    requestWelcomeDock();
-    const surface = render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    const surface = renderDock(<WelcomeDockHost />);
     advanceTo('Keep what you just did');
     const guestState = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.LEARN_ONBOARDING) ?? '{}');
     expect(guestState.completedAt).toBeGreaterThan(0);
@@ -532,30 +547,30 @@ describe('WelcomeDockHost: closing and finishing', () => {
   it('finishes a signed-in learner into My Learning', () => {
     authState.isAnonymous = false;
     authState.profile = { id: 'u1' };
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     advanceTo('You’re set');
     expect(screen.queryByRole('button', { name: 'Sign in free' })).toBeNull();
     click('Go to My Learning');
     expect(actions.enterLearn).toHaveBeenCalledTimes(1);
-    expect(readWelcomeDockState()?.status).toBe('finished');
+    expect(readWelcomeDockState(runtime)?.status).toBe('finished');
   });
 
   it('offers no sign-in while accounts are unreachable', () => {
     authState.configured = false;
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     advanceTo('That’s the tour');
     expect(screen.queryByRole('button', { name: 'Sign in free' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Browse the library' })).toBeTruthy();
   });
 
   it('treats the X on the last step as finishing, not skipping', () => {
-    requestWelcomeDock();
-    render(<WelcomeDockHost />);
+    requestWelcomeDock(runtime);
+    renderDock(<WelcomeDockHost />);
     advanceTo('Keep what you just did');
     click('Close the tour');
-    expect(readWelcomeDockState()?.status).toBe('finished');
+    expect(readWelcomeDockState(runtime)?.status).toBe('finished');
     expect(track).not.toHaveBeenCalledWith('onboarding_skip', expect.anything());
   });
 });

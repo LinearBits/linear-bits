@@ -7,6 +7,7 @@ import { problemSourceLookupId } from '@/lib/run/problemSourceAvailability';
 import { nodeIconGlyph } from '@linearbits/design/ui/typography';
 import { useCanvasStatic } from '@/surfaces/collaboration/canvas/CanvasContext';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestStudioStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import { COPY_FEEDBACK_MS } from '@/lib/utils/copyFeedback';
 import { problemContentIdForItem } from '@/content/catalog';
@@ -21,6 +22,7 @@ import { useSolutionViewGate } from '../problem/run-studio/useSolutionViewGate';
 import { invalidateRunRecallAttempt } from '@/store/study/runRecallAttempt';
 import { useTransientValue } from '@/hooks/useTransientValue';
 export function CopyPanelBody() {
+  const runtime = useAppRuntime();
   const { item, plugin } = useCanvasStatic();
   const runnerProblemId = problemSourceLookupId(item);
   const solutionView = useSolutionViewGate(null);
@@ -142,7 +144,7 @@ export function CopyPanelBody() {
           fill
           codeShape
           className="source-panel-code min-h-0 flex-1"
-          onOpenRunPage={() => requestStudioStage('run')}
+          onOpenRunPage={() => requestStudioStage(runtime, 'run')}
         />
       </div>
     </div>

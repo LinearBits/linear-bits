@@ -200,16 +200,11 @@ function calledOnLine(bare: string, spelled: string): boolean {
  * Backticked fragments count for legacy prose cues. Authored Go cues are code
  * throughout, so their full snippet counts. Other prose still yields no tokens.
  */
-const cueTokensCache = new Map<string, readonly string[]>();
-
 export function cueTokens(
   code: string | undefined | null,
   codeLanguage?: string,
 ): readonly string[] {
   if (!code) return [];
-  const cacheKey = `${codeLanguage ?? ''}\0${code}`;
-  const cached = cueTokensCache.get(cacheKey);
-  if (cached) return cached;
   const fragments = [...code.matchAll(BACKTICK)].map((match) => match[1] ?? '');
   if (!fragments.length && codeLanguage === 'go') fragments.push(code);
   const tokens = new Set<string>();
@@ -231,9 +226,7 @@ export function cueTokens(
       }
     }
   }
-  const result = [...tokens];
-  cueTokensCache.set(cacheKey, result);
-  return result;
+  return [...tokens];
 }
 
 /** Folded spellings that count as a hit for one cue token. */

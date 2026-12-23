@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceChrome, useWorkspaceNavigation } from '@/store/workspace';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import {
@@ -164,6 +165,7 @@ export function LearnTourGate({ ready }: { ready: boolean }) {
  * a "Try free room" request is pending, or a run was left mid-way.
  */
 export function WelcomeDockGate() {
+  const runtime = useAppRuntime();
   const { route, hubPage, problemFocused, activeItemId } = useWorkspaceNavigation();
   const onProblem = tourSurfaceOf({ route, hubPage, problemFocused }) === 'problem';
   const [mounted, setMounted] = useState(false);
@@ -172,17 +174,17 @@ export function WelcomeDockGate() {
     if (mounted) return;
     const bump = () => setDockTick((n) => n + 1);
     const stopUrl = subscribeAppUrl(bump);
-    const stopRequests = subscribeWelcomeDockRequest(bump);
+    const stopRequests = subscribeWelcomeDockRequest(runtime, bump);
     window.addEventListener('popstate', bump);
     return () => {
       stopUrl();
       stopRequests();
       window.removeEventListener('popstate', bump);
     };
-  }, [mounted]);
+  }, [mounted, runtime]);
   useEffect(() => {
-    if (!mounted && onProblem && welcomeDockWanted(activeItemId)) setMounted(true);
-  }, [mounted, onProblem, activeItemId, dockTick]);
+    if (!mounted && onProblem && welcomeDockWanted(runtime, activeItemId)) setMounted(true);
+  }, [mounted, onProblem, activeItemId, dockTick, runtime]);
   if (!mounted) return null;
   return (
     <ErrorBoundary label="welcome-dock" fallback={null}>

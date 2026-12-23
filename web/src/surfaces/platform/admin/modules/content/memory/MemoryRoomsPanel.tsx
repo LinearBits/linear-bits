@@ -7,6 +7,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pullAdminCatalogShared } from '../contentSelection';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { applyMutationResult, mutationErrorMessage } from '@admin/lib/mutationResult';
@@ -76,6 +77,7 @@ function useRoomSensors() {
 }
 
 export function MemoryRoomsPanel() {
+  const runtime = useAppRuntime();
   const { toast } = useToast();
   const canEdit = useAdminPermission('content', 'edit');
   const canDelete = useAdminPermission('content', 'delete');
@@ -128,7 +130,7 @@ export function MemoryRoomsPanel() {
     try {
       const [overrideRows, courses] = await Promise.all([
         fetchAdminMemoryRoomOverrides(),
-        pullAdminCatalogShared({ reuseSettled: true }),
+        pullAdminCatalogShared(runtime, { reuseSettled: true }),
       ]);
       if (!request.isLatest(id)) return;
       if (!courses) throw new Error('Content catalog is unavailable');
@@ -153,7 +155,7 @@ export function MemoryRoomsPanel() {
         setRefreshing(false);
       }
     }
-  }, [request]);
+  }, [request, runtime]);
 
   useEffect(() => {
     void load();

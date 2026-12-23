@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { DownloadIcon, Loader2Icon, UploadIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { importContentRows } from '@linearbits/shared/api/contentApi';
 import { btnCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { consoleChrome } from '@admin/shell/console';
@@ -16,6 +17,7 @@ const isDefiniteRejection = (status: number) =>
   status >= 400 && status < 500 && status !== 408 && status !== 425 && status !== 429;
 
 export function ContentBulkImportPanel() {
+  const runtime = useAppRuntime();
   const fileRequest = useRef(0);
   const [filename, setFilename] = useState('');
   const [rows, setRows] = useState<ContentImportRow[]>([]);
@@ -80,7 +82,7 @@ export function ContentBulkImportPanel() {
       setRows([]);
       setFilename('');
       setNotice(`${result.data.created} new content rows created as drafts.`);
-      refreshAdminCatalog();
+      refreshAdminCatalog(runtime);
     } catch (cause) {
       setRows([]);
       setNeedsNewFile(true);

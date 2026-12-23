@@ -24,6 +24,7 @@ import { chromeText } from '@/shell/chromeUi';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { usePlan } from './PlanContext';
 import { planItemFallbackTitle } from './planItemLabel';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestPlanProblemAccess } from './planProblemAccessRequest';
 import { nextIncompleteIndex, nextReachableIndex } from './planRunAdvance';
 import { usePlanReachable } from './usePlanReachable';
@@ -62,6 +63,7 @@ const ItemRow = memo(function ItemRow({
   onToggleItem: (itemId: string) => void;
   onOpenItem: (itemId: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const onToggle = useCallback(() => onToggleItem(itemId), [onToggleItem, itemId]);
   const onOpen = useCallback(() => onOpenItem(itemId), [onOpenItem, itemId]);
   const label = item?.title ?? planItemFallbackTitle(itemId);
@@ -136,7 +138,7 @@ const ItemRow = memo(function ItemRow({
         type="button"
         onClick={() => {
           if (lock?.locked) {
-            requestPlanProblemAccess(itemId, verdict.reason ?? 'plan');
+            requestPlanProblemAccess(itemId, verdict.reason ?? 'plan', runtime);
             return;
           }
           onOpen();

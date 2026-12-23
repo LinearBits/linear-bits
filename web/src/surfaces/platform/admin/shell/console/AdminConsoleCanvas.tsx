@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { AdminConsoleBar } from './AdminConsoleBar';
 import { AdminPanelNode } from './AdminPanelNode';
 import {
@@ -179,6 +180,7 @@ function AdminConsoleCanvasInner({
   panelNavigation,
   compactPanelOrder,
 }: AdminConsoleCanvasProps) {
+  const runtime = useAppRuntime();
   const { hostRef, compact } = useConsoleContainer();
   const views = useMemo(
     () => distinctAdminViews(presets, defaultPresetId, channels),
@@ -259,14 +261,14 @@ function AdminConsoleCanvasInner({
       const before = columnOf(columns);
       const after = columnOf(resolveAdminPanelColumns(channels, target));
       const remounted = visibleKinds.filter((kind) => before.get(kind) !== after.get(kind));
-      const dirty = dirtyAdminPanelKinds(remounted);
+      const dirty = dirtyAdminPanelKinds(runtime, remounted);
       if (dirty.length) {
         setPending({ viewId: id, dirty });
         return;
       }
       setViewId(id);
     },
-    [channels, columns, setViewId, view?.id, views, visibleKinds],
+    [channels, columns, runtime, setViewId, view?.id, views, visibleKinds],
   );
   const panelContext = useMemo(() => ({ renderPanel }), [renderPanel]);
 

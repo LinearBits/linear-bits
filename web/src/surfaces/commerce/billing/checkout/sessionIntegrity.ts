@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ENTITLEMENT_MAX_AGE_MS,
   ENTITLEMENT_REVALIDATE_MIN_INTERVAL_MS,
@@ -23,11 +25,11 @@ import { refreshTokens } from '@/store/billing/tokensStore';
  * over lunch keeps writing into a dead API, and a subscription cancelled or
  * refunded server-side keeps every Pro surface unlocked until a full reload.
  *
- * This module is the missing trigger. It lives at module scope rather than in a
- * provider because the app's composition root is owned elsewhere — every gate
- * that calls {@link useSessionIntegrity} shares one set of listeners, one
- * in-flight check and one verdict, so a screen with a dozen gates still makes
- * one request per trigger.
+ * This module is the missing trigger. State lives on `AppRuntime` rather than
+ * at module scope so every gate sharing a runtime shares one set of listeners,
+ * one in-flight check and one verdict — a screen with a dozen gates still makes
+ * one request per trigger, while isolated runtimes and tests stay completely
+ * independent.
  *
  * It deliberately does NOT own identity: `AuthProvider` is still the authority
  * on who is signed in. What lives here is the entitlement snapshot's age and a
@@ -42,55 +44,88 @@ interface IntegrityState {
   revalidating: boolean;
 }
 
-let state: IntegrityState = {
-  checkedAt: null,
-  sessionExpired: false,
-  accountChanged: false,
-  revalidating: false,
-};
-let lastAttemptAt: number | null = null;
 type IntegrityRegistration = {
   refresh: () => Promise<boolean | void>;
   userId: string | null;
   identityEpoch: number | null;
   refreshProfile: (() => Promise<void>) | null;
 };
-let currentRegistration: IntegrityRegistration | null = null;
-const refreshRegistrations = new Set<IntegrityRegistration>();
-let mismatchFromUserId: string | null = null;
-/** Triggers are pointless (and misleading) for a browser that never signed in. */
-let hasAccount = false;
-/**
- * The `me` payload `checkedAt` was last stamped from. Gates mount and unmount on
- * every navigation, so stamping per subscriber would reset the snapshot's age
- * every time the learner opened a page and it would never age out at all. The
- * provider builds a new object per `/api/billing/me`, so identity is the fetch.
- */
-let markedMe: unknown = null;
 
-const listeners = new Set<() => void>();
-let detachTriggers: (() => void) | null = null;
-/** A session refusal that arrived mid-flight runs once the in-flight
- * check finishes, see {@link revalidateSession}. */
-let queuedUnauthorized = false;
-let staleTimer: ReturnType<typeof setTimeout> | null = null;
+interface SessionIntegrityStore {
+  state: IntegrityState;
+  lastAttemptAt: number | null;
+  currentRegistration: IntegrityRegistration | null;
+  refreshRegistrations: Set<IntegrityRegistration>;
+  mismatchFromUserId: string | null;
+  /** Triggers are pointless (and misleading) for a browser that never signed in. */
+  hasAccount: boolean;
+  /**
+   * The `me` payload `checkedAt` was last stamped from. Gates mount and unmount on
+   * every navigation, so stamping per subscriber would reset the snapshot's age
+   * every time the learner opened a page and it would never age out at all. The
+   * provider builds a new object per `/api/billing/me`, so identity is the fetch.
+   */
+  markedMe: unknown;
+  listeners: Set<() => void>;
+  detachTriggers: (() => void) | null;
+  /** A session refusal that arrived mid-flight runs once the in-flight
+   * check finishes, see {@link revalidateSession}. */
+  queuedUnauthorized: boolean;
+  staleTimer: ReturnType<typeof setTimeout> | null;
+}
+
+const FRESH_STATE: IntegrityState = Object.freeze({
+  checkedAt: null,
+  sessionExpired: false,
+  accountChanged: false,
+  revalidating: false,
+});
+
 /** Floor so a retry that bails out immediately (offline, still in flight)
  * cannot reschedule itself into a zero-delay loop. */
 const STALE_RETRY_FLOOR_MS = 1_000;
 
-function emit(next: Partial<IntegrityState>): void {
-  const merged = { ...state, ...next };
+const SESSION_INTEGRITY_TOKEN = createRuntimeToken<SessionIntegrityStore>(
+  'commerce/sessionIntegrity',
+);
+
+function integrityStore(runtime: AppRuntime): SessionIntegrityStore {
+  return runtime.get(SESSION_INTEGRITY_TOKEN, (rt) => {
+    const store: SessionIntegrityStore = {
+      state: { ...FRESH_STATE },
+      lastAttemptAt: null,
+      currentRegistration: null,
+      refreshRegistrations: new Set(),
+      mismatchFromUserId: null,
+      hasAccount: false,
+      markedMe: null,
+      listeners: new Set(),
+      detachTriggers: null,
+      queuedUnauthorized: false,
+      staleTimer: null,
+    };
+    rt.onAccountReset(() => {
+      store.mismatchFromUserId = null;
+      store.queuedUnauthorized = false;
+      forgetAccount(store);
+    });
+    return store;
+  });
+}
+
+function emit(store: SessionIntegrityStore, next: Partial<IntegrityState>): void {
+  const merged = { ...store.state, ...next };
   if (
-    merged.checkedAt === state.checkedAt &&
-    merged.sessionExpired === state.sessionExpired &&
-    merged.accountChanged === state.accountChanged &&
-    merged.revalidating === state.revalidating
+    merged.checkedAt === store.state.checkedAt &&
+    merged.sessionExpired === store.state.sessionExpired &&
+    merged.accountChanged === store.state.accountChanged &&
+    merged.revalidating === store.state.revalidating
   ) {
     return;
   }
-  state = merged;
-  for (const listener of listeners) listener();
-  scheduleStaleTimer();
+  store.state = merged;
+  for (const listener of store.listeners) listener();
+  scheduleStaleTimer(store);
 }
 
 /**
@@ -103,35 +138,38 @@ function emit(next: Partial<IntegrityState>): void {
  * the snapshot's own age instead of waiting for a browser event or an
  * unrelated re-render to notice.
  */
-function scheduleStaleTimer(): void {
-  if (staleTimer) {
-    clearTimeout(staleTimer);
-    staleTimer = null;
+function scheduleStaleTimer(store: SessionIntegrityStore): void {
+  if (store.staleTimer) {
+    clearTimeout(store.staleTimer);
+    store.staleTimer = null;
   }
-  if (!detachTriggers || state.checkedAt === null || state.sessionExpired) return;
+  if (!store.detachTriggers || store.state.checkedAt === null || store.state.sessionExpired) {
+    return;
+  }
   const now = Date.now();
   // A clock that jumped backwards leaves `checkedAt` (and the last attempt) in
   // the future. Scheduling from them waited out the whole jump — hours with no
   // revalidation — while entitlementFreshness already reads such a snapshot as
   // stale. Clamped to now, the timer fires at the retry floor and the check
   // re-stamps the snapshot on the current clock.
-  const dueAt = state.checkedAt > now ? now : state.checkedAt + ENTITLEMENT_MAX_AGE_MS;
-  const attemptedAt = lastAttemptAt === null ? null : Math.min(lastAttemptAt, now);
+  const dueAt = store.state.checkedAt > now ? now : store.state.checkedAt + ENTITLEMENT_MAX_AGE_MS;
+  const attemptedAt = store.lastAttemptAt === null ? null : Math.min(store.lastAttemptAt, now);
   const retryFloor =
     attemptedAt === null ? dueAt : attemptedAt + ENTITLEMENT_REVALIDATE_MIN_INTERVAL_MS;
   let delay = Math.max(dueAt, retryFloor) - now;
   if (delay <= 0) delay = STALE_RETRY_FLOOR_MS;
-  staleTimer = setTimeout(() => {
-    staleTimer = null;
-    void revalidateSession('idle').finally(scheduleStaleTimer);
+  store.staleTimer = setTimeout(() => {
+    store.staleTimer = null;
+    void revalidateSession(store, 'idle').finally(() => scheduleStaleTimer(store));
   }, delay);
 }
 
 /** Records that entitlements were just fetched successfully. */
-export function markEntitlementsChecked(now = Date.now()): void {
-  hasAccount = true;
-  mismatchFromUserId = null;
-  emit({ checkedAt: now, sessionExpired: false, accountChanged: false });
+export function markEntitlementsChecked(runtime: AppRuntime, now = Date.now()): void {
+  const store = integrityStore(runtime);
+  store.hasAccount = true;
+  store.mismatchFromUserId = null;
+  emit(store, { checkedAt: now, sessionExpired: false, accountChanged: false });
 }
 
 /**
@@ -143,11 +181,11 @@ export function markEntitlementsChecked(now = Date.now()): void {
  * their session "expired", and the triggers would keep re-checking an account
  * nobody is using.
  */
-function forgetAccount(): void {
-  hasAccount = false;
-  markedMe = null;
-  lastAttemptAt = null;
-  emit({ checkedAt: null, sessionExpired: false });
+function forgetAccount(store: SessionIntegrityStore): void {
+  store.hasAccount = false;
+  store.markedMe = null;
+  store.lastAttemptAt = null;
+  emit(store, { checkedAt: null, sessionExpired: false });
 }
 
 type RevalidationTrigger =
@@ -165,17 +203,17 @@ type RevalidationTrigger =
  * that refusal is new evidence the finished check did not have, so it must not be
  * re-subjected to the min-interval guard `lastAttemptAt` was just stamped for.
  */
-async function runRevalidation(): Promise<void> {
-  const registration = currentRegistration;
+async function runRevalidation(store: SessionIntegrityStore): Promise<void> {
+  const registration = store.currentRegistration;
   if (!registration) return;
-  lastAttemptAt = Date.now();
-  emit({ revalidating: true });
+  store.lastAttemptAt = Date.now();
+  emit(store, { revalidating: true });
   try {
     const me = await platformFetchResult<{ id?: string; is_anonymous?: boolean }>('/api/auth/me');
     if (
-      currentRegistration?.refresh !== registration.refresh ||
-      currentRegistration.userId !== registration.userId ||
-      currentRegistration.identityEpoch !== registration.identityEpoch
+      store.currentRegistration?.refresh !== registration.refresh ||
+      store.currentRegistration.userId !== registration.userId ||
+      store.currentRegistration.identityEpoch !== registration.identityEpoch
     )
       return;
     if (me.ok) {
@@ -183,24 +221,24 @@ async function runRevalidation(): Promise<void> {
       if (!signedIn) {
         // Every other tab is rendering the same dead session; they re-verify
         // for themselves rather than trusting anything this one claims.
-        emit({ sessionExpired: true, accountChanged: false });
+        emit(store, { sessionExpired: true, accountChanged: false });
         publishAuthChanged();
         return;
       }
       if (registration.userId && me.data?.id !== registration.userId) {
-        mismatchFromUserId = registration.userId;
-        emit({ checkedAt: null, sessionExpired: false, accountChanged: true });
+        store.mismatchFromUserId = registration.userId;
+        emit(store, { checkedAt: null, sessionExpired: false, accountChanged: true });
         publishAuthChanged();
         await registration.refreshProfile?.();
         return;
       }
-      if (state.accountChanged) {
-        mismatchFromUserId = null;
-        emit({ accountChanged: false });
+      if (store.state.accountChanged) {
+        store.mismatchFromUserId = null;
+        emit(store, { accountChanged: false });
       }
-      emit({ sessionExpired: false });
+      emit(store, { sessionExpired: false });
     } else if (me.status === 401 || (me.status === 403 && me.error === 'account suspended')) {
-      emit({ sessionExpired: true, accountChanged: false });
+      emit(store, { sessionExpired: true, accountChanged: false });
       publishAuthChanged();
       return;
     }
@@ -214,10 +252,10 @@ async function runRevalidation(): Promise<void> {
     // never changes the plan key that would reload it.
     await Promise.all([registration.refresh(), refreshTokens()]);
   } finally {
-    emit({ revalidating: false });
-    if (queuedUnauthorized) {
-      queuedUnauthorized = false;
-      void runRevalidation();
+    emit(store, { revalidating: false });
+    if (store.queuedUnauthorized) {
+      store.queuedUnauthorized = false;
+      void runRevalidation(store);
     }
   }
 }
@@ -231,24 +269,27 @@ async function runRevalidation(): Promise<void> {
  * A transport failure or a 5xx leaves the previous verdict standing: an offline
  * learner must not be logged out by their own train tunnel.
  */
-async function revalidateSession(trigger: RevalidationTrigger = 'idle'): Promise<void> {
+async function revalidateSession(
+  store: SessionIntegrityStore,
+  trigger: RevalidationTrigger = 'idle',
+): Promise<void> {
   // A first billing fetch can fail before there is a snapshot to age. Manual
   // retry still needs to verify the signed-in identity before refetching it.
-  if (!hasAccount && !(trigger === 'manual' && currentRegistration?.userId)) return;
-  if (state.revalidating) {
+  if (!store.hasAccount && !(trigger === 'manual' && store.currentRegistration?.userId)) return;
+  if (store.state.revalidating) {
     // The in-flight check already has a `/api/auth/me` request out — a
     // redundant fetch would race it. But an `unauthorized` trigger is new
     // evidence the in-flight check did not have, so run once more right after
     // it resolves instead of letting it vanish, same as if it had arrived a
     // moment later.
-    if (trigger === 'unauthorized') queuedUnauthorized = true;
+    if (trigger === 'unauthorized') store.queuedUnauthorized = true;
     return;
   }
   const now = Date.now();
   const freshness = entitlementFreshness({
-    checkedAt: state.checkedAt,
+    checkedAt: store.state.checkedAt,
     now,
-    sessionExpired: state.sessionExpired,
+    sessionExpired: store.state.sessionExpired,
   });
   // A refusal is evidence the snapshot may be wrong regardless of its age, so
   // skip the age check but keep the min-interval guard against repeated requests.
@@ -258,52 +299,50 @@ async function revalidateSession(trigger: RevalidationTrigger = 'idle'): Promise
     trigger !== 'manual' &&
     !shouldRevalidate({
       freshness: effectiveFreshness,
-      lastAttemptAt,
+      lastAttemptAt: store.lastAttemptAt,
       now,
-      inflight: state.revalidating,
+      inflight: store.state.revalidating,
     })
   ) {
     return;
   }
-  await runRevalidation();
+  await runRevalidation(store);
 }
 
-function installTriggers(): void {
-  if (detachTriggers || typeof window === 'undefined') return;
+function installTriggers(store: SessionIntegrityStore): void {
+  if (store.detachTriggers || typeof window === 'undefined') return;
   const onVisibility = (): void => {
-    if (document.visibilityState === 'visible') void revalidateSession();
+    if (document.visibilityState === 'visible') void revalidateSession(store);
   };
-  const onOnline = (): void => void revalidateSession();
+  const onOnline = (): void => void revalidateSession(store);
   const offUnauthorized = subscribeSessionUnauthorized(
-    () => void revalidateSession('unauthorized'),
+    () => void revalidateSession(store, 'unauthorized'),
   );
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('online', onOnline);
-  detachTriggers = () => {
+  store.detachTriggers = () => {
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('online', onOnline);
     offUnauthorized();
-    detachTriggers = null;
-    if (staleTimer) {
-      clearTimeout(staleTimer);
-      staleTimer = null;
+    store.detachTriggers = null;
+    if (store.staleTimer) {
+      clearTimeout(store.staleTimer);
+      store.staleTimer = null;
     }
   };
   // A snapshot may already exist (another gate mounted earlier, or this is a
   // re-mount) — start the clock now rather than waiting for the next `emit`.
-  scheduleStaleTimer();
+  scheduleStaleTimer(store);
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  installTriggers();
+function subscribe(store: SessionIntegrityStore, listener: () => void): () => void {
+  store.listeners.add(listener);
+  installTriggers(store);
   return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) detachTriggers?.();
+    store.listeners.delete(listener);
+    if (store.listeners.size === 0) store.detachTriggers?.();
   };
 }
-
-const getSnapshot = (): IntegrityState => state;
 
 export interface SessionIntegrity {
   freshness: EntitlementFreshness;
@@ -323,12 +362,16 @@ export interface SessionIntegrity {
 }
 
 /**
- * Subscribes a gate to the shared verdict and keeps the module wired to the
+ * Subscribes a gate to the shared verdict and keeps the runtime wired to the
  * live entitlements provider. Safe without a provider (returns `unknown`
  * freshness and trusts the snapshot, matching the no-backend build).
  */
 export function useSessionIntegrity(): SessionIntegrity {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const runtime = useAppRuntime();
+  const store = integrityStore(runtime);
+  const sub = useCallback((listener: () => void) => subscribe(store, listener), [store]);
+  const getSnapshot = useCallback(() => store.state, [store]);
+  const snapshot = useSyncExternalStore(sub, getSnapshot, getSnapshot);
   const shared = useOptionalEntitlements();
   const auth = useAuthOptional();
   const sharedMe = shared?.me ?? null;
@@ -341,21 +384,25 @@ export function useSessionIntegrity(): SessionIntegrity {
   useEffect(() => {
     if (!sharedRefresh) return;
     const registration = { refresh: sharedRefresh, userId, identityEpoch, refreshProfile };
-    refreshRegistrations.add(registration);
-    currentRegistration = registration;
+    store.refreshRegistrations.add(registration);
+    store.currentRegistration = registration;
     return () => {
-      refreshRegistrations.delete(registration);
-      currentRegistration = null;
-      for (const remaining of refreshRegistrations) currentRegistration = remaining;
+      store.refreshRegistrations.delete(registration);
+      store.currentRegistration = null;
+      for (const remaining of store.refreshRegistrations) store.currentRegistration = remaining;
     };
-  }, [sharedRefresh, userId, identityEpoch, refreshProfile]);
+  }, [store, sharedRefresh, userId, identityEpoch, refreshProfile]);
 
   useEffect(() => {
-    if (snapshot.accountChanged && mismatchFromUserId && userId !== mismatchFromUserId) {
-      mismatchFromUserId = null;
-      emit({ accountChanged: false });
+    if (
+      snapshot.accountChanged &&
+      store.mismatchFromUserId &&
+      userId !== store.mismatchFromUserId
+    ) {
+      store.mismatchFromUserId = null;
+      emit(store, { accountChanged: false });
     }
-  }, [snapshot.accountChanged, userId]);
+  }, [store, snapshot.accountChanged, userId]);
 
   useEffect(() => {
     // `me` is only ever populated by a successful /api/billing/me, and the
@@ -367,14 +414,14 @@ export function useSessionIntegrity(): SessionIntegrity {
       // the provider alone, so a null `me` from a LIVE provider means a
       // deliberate sign-out. A hook rendered with no provider at all knows
       // nothing and must not wipe what the rest of the tree established.
-      if (hasProvider && !state.sessionExpired) forgetAccount();
+      if (hasProvider && !store.state.sessionExpired) forgetAccount(store);
       return;
     }
-    if (state.accountChanged) return;
-    if (sharedMe === markedMe) return;
-    markedMe = sharedMe;
-    markEntitlementsChecked();
-  }, [sharedMe, hasProvider]);
+    if (store.state.accountChanged) return;
+    if (sharedMe === store.markedMe) return;
+    store.markedMe = sharedMe;
+    markEntitlementsChecked(runtime);
+  }, [runtime, store, sharedMe, hasProvider]);
 
   const freshness = entitlementFreshness({
     checkedAt: snapshot.checkedAt,
@@ -382,7 +429,7 @@ export function useSessionIntegrity(): SessionIntegrity {
     sessionExpired: snapshot.sessionExpired,
   });
 
-  const revalidate = useCallback(() => void revalidateSession('manual'), []);
+  const revalidate = useCallback(() => void revalidateSession(store, 'manual'), [store]);
   const accountChanged = snapshot.accountChanged || shared?.accountMismatch === true;
 
   return {
@@ -399,20 +446,21 @@ export function useSessionIntegrity(): SessionIntegrity {
   };
 }
 
-/** Test helper — clears module state, triggers and the registered refresher. */
-export function resetSessionIntegrityForTests(): void {
-  state = { checkedAt: null, sessionExpired: false, accountChanged: false, revalidating: false };
-  lastAttemptAt = null;
-  currentRegistration = null;
-  refreshRegistrations.clear();
-  mismatchFromUserId = null;
-  hasAccount = false;
-  markedMe = null;
-  queuedUnauthorized = false;
-  detachTriggers?.();
-  listeners.clear();
-  if (staleTimer) {
-    clearTimeout(staleTimer);
-    staleTimer = null;
+/** Test helper — clears runtime integrity state, triggers and the registered refresher. */
+export function resetSessionIntegrityForTests(runtime: AppRuntime): void {
+  const store = integrityStore(runtime);
+  store.state = { ...FRESH_STATE };
+  store.lastAttemptAt = null;
+  store.currentRegistration = null;
+  store.refreshRegistrations.clear();
+  store.mismatchFromUserId = null;
+  store.hasAccount = false;
+  store.markedMe = null;
+  store.queuedUnauthorized = false;
+  store.detachTriggers?.();
+  store.listeners.clear();
+  if (store.staleTimer) {
+    clearTimeout(store.staleTimer);
+    store.staleTimer = null;
   }
 }

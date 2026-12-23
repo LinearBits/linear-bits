@@ -30,7 +30,7 @@ vi.mock('@/platform/api/mlApi', () => ({ fetchMlTool: ml.fetchMlTool }));
 
 vi.mock('./submissionsClient', () => ({
   submissionsApi: api,
-  subscribeSubmissionHistory(itemId: string, listener: () => void) {
+  subscribeSubmissionHistory(_runtime: unknown, itemId: string, listener: () => void) {
     const listeners = submissionListeners.get(itemId) ?? new Set<() => void>();
     submissionListeners.set(itemId, listeners);
     listeners.add(listener);

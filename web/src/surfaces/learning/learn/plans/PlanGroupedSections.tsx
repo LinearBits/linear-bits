@@ -9,6 +9,7 @@ import {
   ContentLockChip,
   type LockHold,
 } from '@/surfaces/commerce/billing/cards/ContentLockChip';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestPlanProblemAccess } from './planProblemAccessRequest';
 import type { PlanProblemRow } from './planProblemFilters';
 import { refreshPracticePagerScope } from './practicePagerScope';
@@ -52,6 +53,7 @@ export function PlanGroupedSections({
   onRecordScope: () => void;
   renderPracticeRail: (row: GroupedTableRow) => ReactNode;
 }) {
+  const runtime = useAppRuntime();
   return (
     <div data-testid="plan-grouped-sections" className="space-y-2.5">
       {sections.map((section) => {
@@ -162,7 +164,7 @@ export function PlanGroupedSections({
                         type="button"
                         onClick={() => {
                           if (lock.locked || !item) {
-                            requestPlanProblemAccess(id, verdict.reason ?? 'plan');
+                            requestPlanProblemAccess(id, verdict.reason ?? 'plan', runtime);
                             return;
                           }
                           onRecordScope();

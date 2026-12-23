@@ -7,6 +7,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { Loader2Icon, PlusIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
 import { applyMutationResult } from '@admin/lib/mutationResult';
@@ -58,6 +59,7 @@ function keepEnterFromSubmitting(event: KeyboardEvent<HTMLElement>) {
 const EMPTY_COURSES: ApiContentCourse[] = [];
 
 export function ContentCreatePanel() {
+  const runtime = useAppRuntime();
   const { toast } = useToast();
   const canCreateContent = useAdminPermission('content', 'create');
   const [mode, setMode] = useState<'course' | 'topic' | 'item'>('course');
@@ -92,7 +94,7 @@ export function ContentCreatePanel() {
       async () => {
         // pullAdminContentCatalog resolves null on any failure (network, 401, 500) — data ?? []
         // used to fold that silently into "no courses exist yet".
-        const data = await pullAdminCatalogShared();
+        const data = await pullAdminCatalogShared(runtime);
         if (data == null) throw new Error("Couldn't load courses.");
         return data;
       },
@@ -120,7 +122,7 @@ export function ContentCreatePanel() {
   const needsCatalog = mode !== 'course';
 
   const announceCreated = (label: string) => {
-    refreshAdminCatalog();
+    refreshAdminCatalog(runtime);
     setNote(`${label} created.`);
     setNoteIsError(false);
     setId('');
@@ -231,7 +233,7 @@ export function ContentCreatePanel() {
             onClick={() => {
               // A retry is a read, not a write: `refreshAdminCatalog` would also
               // tell every open learner tab the catalog changed.
-              invalidateAdminCatalogPull();
+              invalidateAdminCatalogPull(runtime);
               window.dispatchEvent(new Event('linear-pad-admin-catalog-refresh'));
             }}
           >

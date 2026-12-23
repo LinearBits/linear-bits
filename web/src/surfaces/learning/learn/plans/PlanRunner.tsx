@@ -36,6 +36,7 @@ import { overlayOpen } from '@/hooks/useLibraryKeyboard';
 import { usePlan } from './PlanContext';
 import { FREE_PRACTICE_TEMPLATE_ID } from './data/freePracticeProjection';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanLock';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestPlanProblemAccess, usePlanProblemAccessRequest } from './planProblemAccessRequest';
 import { PlanRunComplete } from './PlanRunComplete';
 import { nextIncompleteIndex, nextReachableIndex } from './planRunAdvance';
@@ -44,6 +45,7 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { isUnknownCatalogItem } from '@/store/navigation/shareState';
 
 export function PlanRunner() {
+  const runtime = useAppRuntime();
   const {
     activePlan,
     itemIds,
@@ -195,7 +197,7 @@ export function PlanRunner() {
       const key = `${currentId}:${lockVerdict?.reason ?? 'plan'}`;
       if (requestedLockKey.current === key) return;
       requestedLockKey.current = key;
-      requestPlanProblemAccess(currentId, lockVerdict?.reason ?? 'plan');
+      requestPlanProblemAccess(currentId, lockVerdict?.reason ?? 'plan', runtime);
       return;
     }
     requestedLockKey.current = null;
@@ -214,6 +216,7 @@ export function PlanRunner() {
     openProblem,
     problemFocused,
     route,
+    runtime,
     stopRun,
     isProPlanRunLocked,
   ]);
@@ -495,7 +498,7 @@ export function PlanRunner() {
                 onClick={() => {
                   if (!currentId) return;
                   requestedLockKey.current = null;
-                  requestPlanProblemAccess(currentId, lockVerdict?.reason ?? 'plan');
+                  requestPlanProblemAccess(currentId, lockVerdict?.reason ?? 'plan', runtime);
                 }}
               >
                 <LockIcon className="h-3 w-3" aria-hidden />

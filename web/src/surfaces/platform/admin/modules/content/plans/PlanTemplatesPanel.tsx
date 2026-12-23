@@ -8,6 +8,7 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pullAdminCatalogShared } from '../contentSelection';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
 import { downloadCsv } from '@admin/lib/csv';
@@ -57,6 +58,7 @@ import { PlanTemplatesSidebar } from './PlanTemplatesSidebar';
 import { PlanTemplateFieldsGrid } from './PlanTemplateFieldsGrid';
 
 export function PlanTemplatesPanel() {
+  const runtime = useAppRuntime();
   const { toast } = useToast();
   const canEdit = useAdminPermission('content', 'edit');
   const request = useLatestRequest();
@@ -96,7 +98,7 @@ export function PlanTemplatesPanel() {
       try {
         const [rows, nextCatalog] = await Promise.all([
           fetchAdminPlanTemplates(),
-          pullAdminCatalogShared({ reuseSettled: true }),
+          pullAdminCatalogShared(runtime, { reuseSettled: true }),
         ]);
         // The list opens on "Draft + published", so an archived first row would be
         // selected while no row in the list shows as selected.
@@ -123,7 +125,7 @@ export function PlanTemplatesPanel() {
         if (request.isLatest(requestID)) setLoading(false);
       }
     },
-    [applyTemplate, commitDraft, request],
+    [applyTemplate, commitDraft, request, runtime],
   );
 
   useEffect(() => {

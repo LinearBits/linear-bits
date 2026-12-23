@@ -1,7 +1,18 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import { act, cleanup, fireEvent, render as rtlRender, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { setLiveCatalog, resetLiveCatalogForTests } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
 import { PlanRunner } from './PlanRunner';
@@ -205,7 +216,7 @@ describe('PlanRunner', () => {
     catalogResponse.refresh.mockClear();
     openProblem.mockReset();
     enterPlans.mockReset();
-    resetPlanProblemAccessForTests();
+    resetPlanProblemAccessForTests(testRuntime);
     Object.values(planActions).forEach((action) => action.mockReset());
   });
 
@@ -690,7 +701,7 @@ describe('PlanRunner', () => {
     fireEvent.keyDown(window, { key: 'n' });
     expect(planActions.nextItem).toHaveBeenCalledTimes(1);
 
-    act(() => dismissPlanProblemAccess());
+    act(() => dismissPlanProblemAccess(testRuntime));
     fireEvent.keyDown(window, { key: 'n' });
     expect(planActions.nextItem).toHaveBeenCalledTimes(2);
   });
@@ -703,7 +714,7 @@ describe('PlanRunner', () => {
         <AccessProbe />
       </>,
     );
-    act(() => dismissPlanProblemAccess());
+    act(() => dismissPlanProblemAccess(testRuntime));
     expect(screen.queryByTestId('access-request')).toBeNull();
 
     fireEvent.click(screen.getByTestId('plan-runner-locked'));

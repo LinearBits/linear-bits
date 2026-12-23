@@ -21,6 +21,7 @@ import {
   seedStudioStage,
   writeStudioStageShare,
 } from '@/surfaces/learning/learn/studio/canvas/studioProblemCanvasModel';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   registerStudioStageNav,
   unregisterStudioStageNav,
@@ -182,6 +183,7 @@ function ProblemHubStage({
   problemReady: boolean;
   backToBrowse: () => void;
 }) {
+  const runtime = useAppRuntime();
   const [leaveOverview, setLeaveOverview] = useState(() => seedStudioStage() !== 'overview');
   const [requestedStage, setRequestedStage] = useState<string | null>(null);
   const [canvasLayoutItemId, setCanvasLayoutItemId] = useState<string | null>(null);
@@ -226,12 +228,12 @@ function ProblemHubStage({
       completedNodeIds: new Set<string>(),
       onSelect: openStage,
     });
-    registerStudioStageNav(openStage, prefetchRunStage);
+    registerStudioStageNav(runtime, openStage, prefetchRunStage);
     return () => {
       releaseStudioSpineApi(openStage);
-      unregisterStudioStageNav(openStage);
+      unregisterStudioStageNav(runtime, openStage);
     };
-  }, [item.id, item.pluginId, leaveOverview]);
+  }, [item.id, item.pluginId, leaveOverview, runtime]);
 
   const showCanvas = Boolean(leaveOverview && problemReady && plugin && frame && !runtimeError);
   // Keep the book mounted while Run is up so coming back does not rebuild it.

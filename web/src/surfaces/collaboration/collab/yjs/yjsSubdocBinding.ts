@@ -197,14 +197,26 @@ export function seedSubdocPanel(doc: Y.Doc, snap: SubDocSnapshot): void {
  * after a write the stored value is the writer's live element, and after a read
  * the reader's scene holds the stored value. Comparing the stored value with the
  * incoming one then always matched, so moves and resizes never reached peers.
+ *
+ * Stored directly on each `elements` `Y.Map` under a non-enumerable symbol so
+ * it shares the map's lifetime with no module-level collection.
  */
-const shippedStamps = new WeakMap<Y.Map<WhiteboardElement>, WeakMap<object, string>>();
+const SHIPPED_STAMPS_KEY = Symbol('yjs.shippedStamps');
+
+type WithShippedStamps = Y.Map<WhiteboardElement> & {
+  [SHIPPED_STAMPS_KEY]?: WeakMap<object, string>;
+};
 
 function stampsOf(elements: Y.Map<WhiteboardElement>): WeakMap<object, string> {
-  let stamps = shippedStamps.get(elements);
+  const holder = elements as WithShippedStamps;
+  let stamps = holder[SHIPPED_STAMPS_KEY];
   if (!stamps) {
     stamps = new WeakMap();
-    shippedStamps.set(elements, stamps);
+    Object.defineProperty(holder, SHIPPED_STAMPS_KEY, {
+      value: stamps,
+      configurable: true,
+      enumerable: false,
+    });
   }
   return stamps;
 }

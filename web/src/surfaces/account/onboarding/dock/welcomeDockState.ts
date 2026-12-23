@@ -9,7 +9,7 @@
  * (a "Try free room" CTA, `/start`) or a run left mid-way, so a reload carries
  * on. Closing or finishing it is permanent until the next request.
  */
-import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { readStorageJson, readStorageText, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { FREE_ROOM_ITEM_ID, hasWelcomeDockRequest } from '../freeRoom';
@@ -53,10 +53,24 @@ export const FRESH_WELCOME_DOCK: WelcomeDockState = {
 };
 
 const STATUSES: readonly WelcomeDockStatus[] = ['open', 'closed', 'finished'];
-let visitState: WelcomeDockState | null = null;
-onAccountStateCleared(() => {
-  visitState = null;
-});
+
+interface WelcomeDockRuntimeState {
+  visitState: WelcomeDockState | null;
+}
+
+const WELCOME_DOCK_STATE_TOKEN = createRuntimeToken<WelcomeDockRuntimeState>(
+  'account/welcomeDockState',
+);
+
+function dockRuntimeState(runtime: AppRuntime): WelcomeDockRuntimeState {
+  return runtime.get(WELCOME_DOCK_STATE_TOKEN, (rt) => {
+    const state: WelcomeDockRuntimeState = { visitState: null };
+    rt.onAccountReset(() => {
+      state.visitState = null;
+    });
+    return state;
+  });
+}
 
 function isStep(value: unknown): value is WelcomeDockStep {
   return typeof value === 'string' && (WELCOME_DOCK_STEPS as readonly string[]).includes(value);
@@ -81,21 +95,21 @@ function normalizeWelcomeDockState(value: unknown): WelcomeDockState | null {
   };
 }
 
-export function readWelcomeDockState(): WelcomeDockState | null {
+export function readWelcomeDockState(runtime: AppRuntime): WelcomeDockState | null {
   return (
-    visitState ??
+    dockRuntimeState(runtime).visitState ??
     normalizeWelcomeDockState(readStorageJson<unknown>(STORAGE_KEYS.WELCOME_DOCK_STATE, null))
   );
 }
 
-export function writeWelcomeDockState(state: WelcomeDockState): void {
+export function writeWelcomeDockState(runtime: AppRuntime, state: WelcomeDockState): void {
   writeStorageJson(STORAGE_KEYS.WELCOME_DOCK_STATE, state);
-  visitState =
+  dockRuntimeState(runtime).visitState =
     readStorageText(STORAGE_KEYS.WELCOME_DOCK_STATE) === JSON.stringify(state) ? null : state;
 }
 
 /** The dock wants this problem: it is the free room, and a CTA asked or a run is mid-way. */
-export function welcomeDockWanted(itemId: string): boolean {
+export function welcomeDockWanted(runtime: AppRuntime, itemId: string): boolean {
   if (itemId !== FREE_ROOM_ITEM_ID) return false;
-  return hasWelcomeDockRequest() || readWelcomeDockState()?.status === 'open';
+  return hasWelcomeDockRequest(runtime) || readWelcomeDockState(runtime)?.status === 'open';
 }

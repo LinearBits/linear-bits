@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { SwordsIcon, TrophyIcon, RotateCcwIcon, FlameIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CtaLink } from '@/surfaces/marketing/home/landingLinks';
 import { FREE_ROOM_HREF, requestWelcomeDock } from '@/surfaces/account/onboarding/freeRoom';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace/useWorkspace';
@@ -98,6 +99,7 @@ function isPageHidden(): boolean {
 }
 
 export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolean } = {}) {
+  const runtime = useAppRuntime();
   const [roundIndex, setRoundIndex] = useState(0);
   const [playerScore, setPlayerScore] = useState(0);
   const [opponentScore, setOpponentScore] = useState(0);
@@ -349,7 +351,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
                   {...(navigation
                     ? {
                         onClick: () => {
-                          requestWelcomeDock();
+                          requestWelcomeDock(runtime);
                           navigation.navigateToAppUrl(DUEL_ROOM_CTA_HREF);
                         },
                       }

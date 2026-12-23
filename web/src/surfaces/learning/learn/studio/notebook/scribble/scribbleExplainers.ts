@@ -1,7 +1,7 @@
 import { SCRIBBLE_SPEC_IDS } from '@/content/_generated/scribbleSpecIds';
 import { getPackProblemLinks } from '@/core/packProblemLinks';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { pullProblemDoodlesResult } from '@/platform/api/contentApi';
-import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
 import type { ScribbleExplainer } from './ScribbleStepLayout';
 import type { ScribbleSpec } from './spec/scribbleSpec';
 
@@ -49,10 +49,28 @@ async function fetchSpec(itemId: string, method: string | undefined): Promise<Sc
   return spec;
 }
 
-const pending = new Map<string, Promise<ScribbleExplainer>>();
-// A spec is painted for the viewer who asked; after a sign-out, an account
-// switch or a lost plan the next viewer must ask the API, not reuse it.
-registerContentAudienceCacheClearer(() => pending.clear());
+const SCRIBBLE_PENDING_TOKEN = createRuntimeToken<Map<string, Promise<ScribbleExplainer>>>(
+  'learning/scribbleExplainers/pending',
+);
+
+function pendingLoadsOf(runtime: AppRuntime): Map<string, Promise<ScribbleExplainer>> {
+  return runtime.get(SCRIBBLE_PENDING_TOKEN, (rt) => {
+    const pending = new Map<string, Promise<ScribbleExplainer>>();
+    // A spec is painted for the viewer who asked; after a sign-out, an account
+    // switch or a lost plan the next viewer must ask the API, not reuse it.
+    rt.onAccountReset(() => pending.clear());
+    return pending;
+  });
+}
+
+function fetchExplainer(itemId: string, method?: string): Promise<ScribbleExplainer> {
+  if (!hasScribbleExplainer(itemId)) {
+    return Promise.reject(new Error(`no scribble explainer for ${itemId}`));
+  }
+  return Promise.all([import('./spec/buildSpecExplainer'), fetchSpec(itemId, method)]).then(
+    ([builder, spec]) => builder.buildSpecExplainer(spec),
+  );
+}
 
 /**
  * One shared load per explainer (overlapping import()s race in Vitest): the
@@ -60,16 +78,17 @@ registerContentAudienceCacheClearer(() => pending.clear());
  * solutions'. A failed or locked load is forgotten, so the next open — after
  * a sign-in or an upgrade — asks again.
  */
-export function loadScribbleExplainer(itemId: string, method?: string): Promise<ScribbleExplainer> {
+export function loadScribbleExplainer(
+  itemId: string,
+  method?: string,
+  runtime?: AppRuntime,
+): Promise<ScribbleExplainer> {
+  if (!runtime) return fetchExplainer(itemId, method);
+  const pending = pendingLoadsOf(runtime);
   const key = method ? `${itemId}/${method}` : itemId;
   let chunk = pending.get(key);
   if (!chunk) {
-    if (!hasScribbleExplainer(itemId)) {
-      return Promise.reject(new Error(`no scribble explainer for ${itemId}`));
-    }
-    const next = Promise.all([import('./spec/buildSpecExplainer'), fetchSpec(itemId, method)]).then(
-      ([builder, spec]) => builder.buildSpecExplainer(spec),
-    );
+    const next = fetchExplainer(itemId, method);
     chunk = next;
     pending.set(key, chunk);
     next.catch(() => {

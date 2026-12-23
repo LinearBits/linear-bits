@@ -1,5 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import type { CatalogLockReason } from '@/content/catalogLock';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export interface PlanProblemAccessRequest {
   itemId: string;
@@ -13,41 +15,65 @@ export interface PlanProblemAccessRequest {
   reason: CatalogLockReason;
 }
 
-let current: PlanProblemAccessRequest | null = null;
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of [...listeners]) listener();
+interface PlanProblemAccessStore {
+  current: PlanProblemAccessRequest | null;
+  listeners: Set<() => void>;
 }
 
-export function requestPlanProblemAccess(itemId: string, reason: CatalogLockReason): void {
+const PLAN_PROBLEM_ACCESS_TOKEN = createRuntimeToken<PlanProblemAccessStore>(
+  'learning/planProblemAccessRequest',
+);
+
+function accessStore(runtime: AppRuntime): PlanProblemAccessStore {
+  return runtime.get(PLAN_PROBLEM_ACCESS_TOKEN, (rt) => {
+    const store: PlanProblemAccessStore = { current: null, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.current = null;
+      emit(store);
+    });
+    return store;
+  });
+}
+
+function emit(store: PlanProblemAccessStore): void {
+  for (const listener of [...store.listeners]) listener();
+}
+
+export function requestPlanProblemAccess(
+  itemId: string,
+  reason: CatalogLockReason,
+  runtime: AppRuntime,
+): void {
   const clean = itemId.trim();
   if (!clean) return;
-  if (current?.itemId === clean && current.reason === reason) return;
-  current = { itemId: clean, reason };
-  emit();
+  const store = accessStore(runtime);
+  if (store.current?.itemId === clean && store.current.reason === reason) return;
+  store.current = { itemId: clean, reason };
+  emit(store);
 }
 
-export function dismissPlanProblemAccess(): void {
-  if (current === null) return;
-  current = null;
-  emit();
+export function dismissPlanProblemAccess(runtime: AppRuntime): void {
+  const store = accessStore(runtime);
+  if (store.current === null) return;
+  store.current = null;
+  emit(store);
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-function snapshot(): PlanProblemAccessRequest | null {
-  return current;
+function subscribe(store: PlanProblemAccessStore, listener: () => void): () => void {
+  store.listeners.add(listener);
+  return () => store.listeners.delete(listener);
 }
 
 export function usePlanProblemAccessRequest(): PlanProblemAccessRequest | null {
-  return useSyncExternalStore(subscribe, snapshot, snapshot);
+  const runtime = useAppRuntime();
+  const store = accessStore(runtime);
+  const sub = useCallback((listener: () => void) => subscribe(store, listener), [store]);
+  const getSnapshot = useCallback(() => store.current, [store]);
+  return useSyncExternalStore(sub, getSnapshot, getSnapshot);
 }
 
-export function resetPlanProblemAccessForTests(): void {
-  current = null;
-  listeners.clear();
+export function resetPlanProblemAccessForTests(runtime: AppRuntime): void {
+  const store = accessStore(runtime);
+  store.current = null;
+  store.listeners.clear();
 }

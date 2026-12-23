@@ -10,6 +10,7 @@ import {
   CopyIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestStudioStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import {
   allPatternLessons,
@@ -136,6 +137,7 @@ export function PatternLessonPanelBody({
   /** Inline: condensed lesson in the Pattern chip popover. Full: design board / panel. */
   variant?: 'full' | 'inline';
 } = {}) {
+  const runtime = useAppRuntime();
   // Optional: panel router mounts this without a patternId prop and relies on canvas selection.
   const selectedFromCanvas = useContext(CanvasStaticContext)?.selectedPatternLessonId ?? null;
   // Optional too: canvas hosts mount this outside <WorkspaceProvider>.
@@ -274,7 +276,7 @@ export function PatternLessonPanelBody({
                   lang={implementation.lang}
                   itemId={`pattern-${lesson.id}`}
                   curriculumItemId={lesson.id}
-                  {...(!inline ? { onOpenRunPage: () => requestStudioStage('run') } : {})}
+                  {...(!inline ? { onOpenRunPage: () => requestStudioStage(runtime, 'run') } : {})}
                 />
               </Suspense>
             </div>

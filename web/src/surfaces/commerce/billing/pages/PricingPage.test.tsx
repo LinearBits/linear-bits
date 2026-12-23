@@ -4,6 +4,9 @@
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { BillingCatalog, BillingMe } from '@linearbits/shared/billing/types';
 import { PricingPage } from './PricingPage';
 import { registerSurfaceSlots } from '@/components/shared/surfaceSlotRegistry';
@@ -121,8 +124,14 @@ vi.mock('@/platform/config/useSiteConfigFeatures', async (importOriginal) => {
 });
 const mockAuth = vi.mocked(useAuthOptional);
 
+let runtime: AppRuntime;
+
 function view(ui: ReactElement = <PricingPage />) {
-  return render(<EmbeddedCheckoutProvider>{ui}</EmbeddedCheckoutProvider>);
+  return render(
+    <RuntimeProvider runtime={runtime}>
+      <EmbeddedCheckoutProvider>{ui}</EmbeddedCheckoutProvider>
+    </RuntimeProvider>,
+  );
 }
 
 /** What the seeded catalog grants each plan (billing.grant_rules). */
@@ -338,6 +347,7 @@ function walletCatalog(): BillingCatalog {
 
 describe('PricingPage', () => {
   beforeEach(() => {
+    runtime = createTestRuntime();
     promoParked.value = false;
     window.sessionStorage.clear();
     offFlags.clear();
@@ -931,7 +941,7 @@ describe('PricingPage', () => {
     cleanup();
 
     // In-app navigation drops the hash, so the landing link leaves a request.
-    requestPricingCompare();
+    requestPricingCompare(runtime);
     view();
     expect(details().open).toBe(true);
     cleanup();

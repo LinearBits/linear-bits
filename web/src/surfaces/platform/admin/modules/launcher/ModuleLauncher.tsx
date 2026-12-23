@@ -31,6 +31,7 @@ import {
   visibleAdminModules,
 } from '@admin/shell/adminRegistry';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { hasAdminUnsavedChanges, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { isTypingTarget, moduleShortcutKey } from '@admin/shell/moduleShortcuts';
 import { GuardedLink, useGuardedNavigate } from '@admin/shell/navigationGuard';
@@ -71,6 +72,7 @@ type LauncherSection = { id: string; label: string | null; modules: readonly Adm
  * top of the sidebar.
  */
 export function ModuleLauncher() {
+  const runtime = useAppRuntime();
   const { profile } = useAuth();
   const navigate = useGuardedNavigate();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -158,11 +160,11 @@ export function ModuleLauncher() {
     (to: string) => (event: ReactMouseEvent<HTMLAnchorElement>) => {
       if (event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!hasAdminUnsavedChanges()) return;
+      if (!hasAdminUnsavedChanges(runtime)) return;
       event.preventDefault();
       navigate(to);
     },
-    [navigate],
+    [navigate, runtime],
   );
 
   useEffect(() => {

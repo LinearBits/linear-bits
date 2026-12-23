@@ -47,8 +47,8 @@ type PlanDetailState = { id: string; audience: string; status: 'loading' | 'read
 
 /** Practice hub: Free Practice Plan and Junior loops open; sets/custom/saved plans gated on `plans`. */
 export function PlansSurface() {
-  useDocumentTitle(pageTitle('Practice'));
   const runtime = useAppRuntime();
+  useDocumentTitle(pageTitle('Practice'));
   const auth = useAuthOptional();
   const billing = useOptionalEntitlements();
   const accountId = auth?.isAnonymous ? null : (auth?.userId ?? null);
@@ -186,6 +186,7 @@ export function PlansSurface() {
             requestPlanProblemAccess(
               first.itemId,
               catalog.getItem(first.itemId) ? (verdict.reason ?? 'plan') : 'plan',
+              runtime,
             );
           }
           return;
@@ -216,6 +217,7 @@ export function PlansSurface() {
       enterWorkspace,
       plansLocked,
       promptPlansUpgrade,
+      runtime,
     ],
   );
 
@@ -396,7 +398,7 @@ export function PlansSurface() {
           itemIds: resolvableTemplateItemIds(template.itemIds, catalog),
         });
         if (!item || verdict.locked || verdict.reason) {
-          requestPlanProblemAccess(itemId, verdict.reason ?? 'plan');
+          requestPlanProblemAccess(itemId, verdict.reason ?? 'plan', runtime);
           return;
         }
         openProblem(item.id, { stage: 'overview' });
@@ -416,6 +418,7 @@ export function PlansSurface() {
       handleArchive,
       plansLocked,
       promptPlansUpgrade,
+      runtime,
     ],
   );
 

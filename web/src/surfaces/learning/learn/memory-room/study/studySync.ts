@@ -69,38 +69,99 @@ function snapshot(): StudySyncState {
 }
 
 /**
- * What the account is known to hold, as `row key → write signature`. The
- * engine hands `push` the whole store on every edit; without this, grading one
- * recall prompt would re-send every attempt and score the learner has ever
- * made. Seeded from each pull and extended by each acknowledged push. Memory
- * only: a reload simply starts from the next pull.
+ * What the account is known to hold (`row key → write signature`), plus the
+ * monotonic counters guarding in-flight pushes/pulls and the UI saved flag.
+ *
+ * Kept in `sessionStorage` (tab-scoped, wiped on reset/sign-out) rather than
+ * module scope so no state outlives the account session or leaks across
+ * runtimes or module reloads.
  */
-const acknowledged = new Map<string, string>();
-/** Bumped on reset, so a request that outlives its account cannot mark rows. */
-let generation = 0;
+const STUDY_SYNC_META_KEY = `${KEY}:meta`;
+const STUDY_SAVED_EVENT = 'linearbits:study-saved-to-account';
+const LOCAL_WRITE_SENTINEL: StudySyncState = Object.freeze({
+  notes: {},
+  recall: {},
+  drills: {},
+  deleted: EMPTY_STATE.deleted,
+});
 
-function acknowledge(rows: readonly PendingRow[]): void {
-  for (const row of rows) acknowledged.set(row.key, row.signature);
+interface StudySyncMeta {
+  scope: string;
+  generation: number;
+  localWrites: number;
+  savedToAccount: boolean;
+  acknowledged: Record<string, string>;
 }
 
-/** Bumped by every learner write, so an ack for older state cannot claim the newer one. */
-let localWrites = 0;
-let savedToAccount = false;
-const savedListeners = new Set<() => void>();
+function emptyMeta(): StudySyncMeta {
+  return {
+    scope: learningEventQueueScope(),
+    generation: 0,
+    localWrites: 0,
+    savedToAccount: false,
+    acknowledged: {},
+  };
+}
+
+function readMeta(): StudySyncMeta {
+  try {
+    if (typeof sessionStorage === 'undefined') return emptyMeta();
+    const raw = sessionStorage.getItem(STUDY_SYNC_META_KEY);
+    if (!raw) return emptyMeta();
+    const parsed = JSON.parse(raw) as Partial<StudySyncMeta> | null;
+    const scope = learningEventQueueScope();
+    if (!parsed || typeof parsed !== 'object' || parsed.scope !== scope) return emptyMeta();
+    return {
+      scope,
+      generation: typeof parsed.generation === 'number' ? parsed.generation : 0,
+      localWrites: typeof parsed.localWrites === 'number' ? parsed.localWrites : 0,
+      savedToAccount: parsed.savedToAccount === true,
+      acknowledged:
+        parsed.acknowledged && typeof parsed.acknowledged === 'object'
+          ? (parsed.acknowledged as Record<string, string>)
+          : {},
+    };
+  } catch {
+    return emptyMeta();
+  }
+}
+
+function writeMeta(meta: StudySyncMeta): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(STUDY_SYNC_META_KEY, JSON.stringify(meta));
+    }
+  } catch {
+    // Private mode or full sessionStorage: server merges are idempotent.
+  }
+}
+
+function notifySavedListeners(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(STUDY_SAVED_EVENT));
+}
 
 function setSavedToAccount(next: boolean): void {
-  if (savedToAccount === next) return;
-  savedToAccount = next;
-  for (const listener of savedListeners) listener();
+  const meta = readMeta();
+  if (meta.savedToAccount === next) return;
+  writeMeta({ ...meta, savedToAccount: next });
+  notifySavedListeners();
+}
+
+function acknowledge(meta: StudySyncMeta, rows: readonly PendingRow[]): StudySyncMeta {
+  const acknowledged = { ...meta.acknowledged };
+  for (const row of rows) acknowledged[row.key] = row.signature;
+  return { ...meta, acknowledged };
 }
 
 async function pushStudyState(
   state: StudySyncState,
   opts?: { keepalive?: boolean },
 ): Promise<SyncResult> {
-  const startedAt = { generation, localWrites };
+  const initial = readMeta();
+  const startedAt = { generation: initial.generation, localWrites: initial.localWrites };
   const pending = studyStateToRows(state)
-    .filter((row) => acknowledged.get(row.key) !== row.signature)
+    .filter((row) => initial.acknowledged[row.key] !== row.signature)
     // Newest first: the request budget drops from the tail.
     .sort((a, b) => b.stamp - a.stamp);
   const chunks = chunkRows(pending);
@@ -108,15 +169,16 @@ async function pushStudyState(
   for (const chunk of chunks.slice(0, MAX_PUSH_REQUESTS)) {
     result = await pushMemoryRoomStudy(requestBody(chunk), opts);
     if (!result.ok) return result;
-    if (generation !== startedAt.generation) return result;
-    acknowledge(chunk);
+    const latest = readMeta();
+    if (latest.generation !== startedAt.generation) return result;
+    writeMeta(acknowledge(latest, chunk));
   }
   if (chunks.length > MAX_PUSH_REQUESTS) {
     // The tail is still only on this device; keep the unpushed marker armed so
     // the next load merges it instead of replacing it away.
     return { ok: false, retryable: true, status: result.status, code: 'rows_capped_pending' };
   }
-  if (localWrites === startedAt.localWrites) setSavedToAccount(true);
+  if (readMeta().localWrites === startedAt.localWrites) setSavedToAccount(true);
   return result;
 }
 
@@ -138,20 +200,22 @@ function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** True while a learner write is being reported to the engine (already on disk). */
-let reportingLocalWrite = false;
-
 const studySync = createServerSync<StudySyncState>({
   key: KEY,
   empty: EMPTY_STATE,
   pull: async () => {
-    const startedAt = generation;
+    const startedAt = readMeta().generation;
     const pulled = await pullMemoryRoomStudy();
     if (!pulled.ok || !pulled.data) return null;
     const remote = studyStateFromRows(pulled.data);
-    if (generation !== startedAt) return remote;
-    acknowledged.clear();
-    acknowledge(studyStateToRows(remote, Number.POSITIVE_INFINITY));
+    const current = readMeta();
+    if (current.generation !== startedAt) return remote;
+    writeMeta(
+      acknowledge(
+        { ...current, acknowledged: {} },
+        studyStateToRows(remote, Number.POSITIVE_INFINITY),
+      ),
+    );
     claimUnreconciledLocalWork();
     return remote;
   },
@@ -161,7 +225,7 @@ const studySync = createServerSync<StudySyncState>({
   // applies (a pull, a merge, a reset) is written back through them — and only
   // the sections that actually differ, so an unchanged room does not re-render.
   persist: (value) => {
-    if (reportingLocalWrite) return;
+    if (value === LOCAL_WRITE_SENTINEL) return;
     const held = snapshot();
     if (!sameJson(held.notes, value.notes)) applyRoomNotesFromSync(value.notes);
     if (!sameJson(held.recall, value.recall)) applyRecallLogFromSync(value.recall);
@@ -169,12 +233,16 @@ const studySync = createServerSync<StudySyncState>({
     adoptStudyTombstones(value.deleted);
   },
   onReset: () => {
-    generation += 1;
-    acknowledged.clear();
+    const prev = readMeta();
+    writeMeta({
+      ...emptyMeta(),
+      generation: prev.generation + 1,
+      savedToAccount: false,
+    });
     // Gone entirely, not merely emptied: the next session on this browser has
     // not been reconciled with anyone's account yet.
     clearStudySyncLedger();
-    setSavedToAccount(false);
+    notifySavedListeners();
   },
   debounceMs: 800,
 });
@@ -190,22 +258,21 @@ studySync.attach({
 } as SyncStore<StudySyncState>);
 
 onStudyLocalWrite(() => {
-  localWrites += 1;
-  setSavedToAccount(false);
-  reportingLocalWrite = true;
-  try {
-    // The engine only forwards this value to `persist`, which skips it here:
-    // the store already wrote the change, and the push re-reads the copy.
-    studySync.save(EMPTY_STATE);
-  } finally {
-    reportingLocalWrite = false;
-  }
+  const meta = readMeta();
+  const changed = meta.savedToAccount;
+  writeMeta({ ...meta, localWrites: meta.localWrites + 1, savedToAccount: false });
+  if (changed) notifySavedListeners();
+  // The engine only forwards this sentinel to `persist`, which skips it here:
+  // the store already wrote the change, and the push re-reads the copy.
+  studySync.save(LOCAL_WRITE_SENTINEL);
 });
 
 function subscribeSaved(listener: () => void): () => void {
-  savedListeners.add(listener);
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => listener();
+  window.addEventListener(STUDY_SAVED_EVENT, handler);
   return () => {
-    savedListeners.delete(listener);
+    window.removeEventListener(STUDY_SAVED_EVENT, handler);
   };
 }
 
@@ -217,7 +284,7 @@ function subscribeSaved(listener: () => void): () => void {
 export function useStudySavedToAccount(): boolean {
   return useSyncExternalStore(
     subscribeSaved,
-    () => savedToAccount,
+    () => readMeta().savedToAccount,
     () => false,
   );
 }

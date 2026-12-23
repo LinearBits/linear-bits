@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useToast } from '@linearbits/shared/ui/toast';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuth } from '@/platform/session/authContext';
 import {
   PERSONALIZATION,
@@ -60,12 +62,42 @@ import {
   setAsideOtherAccountLearningState,
 } from './learningSyncCleanup';
 
-/** Live `useLearningSync` mounts — see the teardown effect at the end of the hook. */
-let activeConsumers = 0;
+interface LearningSyncState {
+  /** Live `useLearningSync` mounts — see the teardown effect at the end of the hook. */
+  activeConsumers: number;
+  marksMigrateByUser: Map<string, boolean>;
+  /**
+   * `full` once this browser has signed into Pro personalization. A later lapse
+   * stays `full` so sign-out still wipes notes and progress hydrated from that
+   * account. `marks` is a Free or Starter session that never had it. `done` means
+   * this sign-out already ran, so the hook and the auth gate do not wipe twice.
+   */
+  accountCleanupScope: 'full' | 'marks' | 'done' | null;
+}
+
+const LEARNING_SYNC_TOKEN = createRuntimeToken<LearningSyncState>('learning/useLearningSync');
+
+function learningSyncState(runtime: AppRuntime): LearningSyncState {
+  return runtime.get(LEARNING_SYNC_TOKEN, (rt) => {
+    const state: LearningSyncState = {
+      activeConsumers: 0,
+      marksMigrateByUser: new Map(),
+      accountCleanupScope: null,
+    };
+    const cleanup = (accountId?: string | null, deferred = false) =>
+      cleanupSignedOutAccount(state, accountId, deferred);
+    // Sign-out can happen on a route that never mounts this hook (the header's
+    // user menu is everywhere) — AuthProvider reaches the cleanup through the gate.
+    registerAccountCleanup(cleanup, flushAccountLocalState);
+    rt.onAccountReset(() => {
+      state.marksMigrateByUser.clear();
+      state.accountCleanupScope = null;
+    });
+    return state;
+  });
+}
 
 export { flushAccountLocalState, resetAccountLocalState };
-
-const marksMigrateByUser = new Map<string, boolean>();
 
 /**
  * Sign-out of an account that only synced bookmarks and tags. Push those two
@@ -84,40 +116,32 @@ function resetMarksLocalState(deferred = false, accountId?: string | null): void
   resetAccountLocalState(accountId);
 }
 
-/**
- * `full` once this browser has signed into Pro personalization. A later lapse
- * stays `full` so sign-out still wipes notes and progress hydrated from that
- * account. `marks` is a Free or Starter session that never had it. `done` means
- * this sign-out already ran, so the hook and the auth gate do not wipe twice.
- * Null (module just loaded) wipes everything for a deferred sign-out, unless a
- * Free session tagged the local learning data, which a Free sign-out sets
- * aside under its account.
- */
-let accountCleanupScope: 'full' | 'marks' | 'done' | null = null;
-
-function cleanupSignedOutAccount(accountId?: string | null, deferred = false): void {
-  if (accountCleanupScope === 'done') return;
+function cleanupSignedOutAccount(
+  state: LearningSyncState,
+  accountId?: string | null,
+  deferred = false,
+): void {
+  if (state.accountCleanupScope === 'done') return;
   const owner = localLearningOwner();
   const marksOnly =
-    accountCleanupScope === 'marks' || (accountCleanupScope === null && owner !== null);
-  accountCleanupScope = 'done';
-  marksMigrateByUser.clear();
+    state.accountCleanupScope === 'marks' || (state.accountCleanupScope === null && owner !== null);
+  state.accountCleanupScope = 'done';
+  state.marksMigrateByUser.clear();
   setLocalLearningWriter(null);
   if (marksOnly) resetMarksLocalState(deferred, owner ?? accountId);
   else resetSyncedLocalState(deferred ? null : accountId);
 }
 
 /** Tests share this module. A signed-in case must not leak its scope into the next one. */
-export function resetLearningSyncSessionForTests(): void {
-  accountCleanupScope = null;
-  marksMigrateByUser.clear();
+export function resetLearningSyncSessionForTests(runtime?: AppRuntime): void {
+  if (runtime) {
+    const state = learningSyncState(runtime);
+    state.accountCleanupScope = null;
+    state.marksMigrateByUser.clear();
+  }
   setMultiScratchScope(null);
   setLocalLearningWriter(null);
 }
-
-// Sign-out can happen on a route that never mounts this hook (the header's
-// user menu is everywhere) — AuthProvider reaches the cleanup through the gate.
-registerAccountCleanup(cleanupSignedOutAccount, flushAccountLocalState);
 
 export { hydrateSyncEngines };
 
@@ -134,6 +158,8 @@ export { hydrateSyncEngines };
  * Must be called inside <AuthProvider>.
  */
 export function useLearningSync(opts?: { enabled?: boolean }): void {
+  const runtime = useAppRuntime();
+  const syncState = learningSyncState(runtime);
   const enabled = opts?.enabled !== false;
   const { push } = useToast();
   const { userId, isAnonymous, loading, configured: authConfigured, impersonating } = useAuth();
@@ -188,11 +214,14 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     // cleanup was deferred to us. Run it before any migration bookkeeping so
     // the leftover state can neither read as a guest's work nor be batch-
     // uploaded into whichever account signs in next.
-    if (consumePendingAccountCleanup()) cleanupSignedOutAccount(null, true);
+    if (consumePendingAccountCleanup()) cleanupSignedOutAccount(syncState, null, true);
 
     const accountPresent = !!userId && !isAnonymous;
     // A sign-out this run is about to clean up sets its own data aside below.
-    if (accountPresent || (accountCleanupScope !== 'full' && accountCleanupScope !== 'marks')) {
+    if (
+      accountPresent ||
+      (syncState.accountCleanupScope !== 'full' && syncState.accountCleanupScope !== 'marks')
+    ) {
       setAsideOtherAccountLearningState(accountPresent ? userId : null);
     }
     setMultiScratchScope(accountPresent ? userId : null);
@@ -214,9 +243,9 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     if (signedIn) {
       const pending = consumePendingGuestMigration();
       if (prevAnonRef.current === null) prevAnonRef.current = pending && !foreignLocal;
-    } else if (accountPresent && userId && !marksMigrateByUser.has(userId)) {
+    } else if (accountPresent && userId && !syncState.marksMigrateByUser.has(userId)) {
       const pending = consumePendingGuestMigration();
-      marksMigrateByUser.set(userId, (sawGuestRef.current || pending) && !foreignLocal);
+      syncState.marksMigrateByUser.set(userId, (sawGuestRef.current || pending) && !foreignLocal);
       sawGuestRef.current = false;
     }
 
@@ -247,17 +276,21 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       prevUserIdRef.current = userId;
     }
 
-    if (signedIn) accountCleanupScope = 'full';
+    if (signedIn) syncState.accountCleanupScope = 'full';
     if (accountPresent && !signedIn) {
-      if (accountCleanupScope !== 'full' || keepOnDevice) accountCleanupScope = 'marks';
+      if (syncState.accountCleanupScope !== 'full' || keepOnDevice) {
+        syncState.accountCleanupScope = 'marks';
+      }
       if (keepOnDevice && userId && localLearningOwner() === null) setLocalLearningOwner(userId);
       if (prevAnonRef.current !== false) prevAnonRef.current = true;
     }
     // Local-only learning writes of a Free session are tagged with its account.
-    setLocalLearningWriter(accountCleanupScope === 'marks' && accountPresent ? userId : null);
+    setLocalLearningWriter(
+      syncState.accountCleanupScope === 'marks' && accountPresent ? userId : null,
+    );
     if (!accountPresent) {
-      if (accountCleanupScope === 'full' || accountCleanupScope === 'marks') {
-        cleanupSignedOutAccount(priorResolvedUser);
+      if (syncState.accountCleanupScope === 'full' || syncState.accountCleanupScope === 'marks') {
+        cleanupSignedOutAccount(syncState, priorResolvedUser);
       }
       setSyncActive(false);
       setMarksSyncActive(false);
@@ -276,7 +309,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
 
     if (!signedIn && userId) {
       setSyncActive(false);
-      const migrateMarks = marksMigrateByUser.get(userId) === true;
+      const migrateMarks = syncState.marksMigrateByUser.get(userId) === true;
       if (marksHydratedForRef.current === userId) {
         if (deferScopeSwitchToUser) setLearningEventQueueScope(deferScopeSwitchToUser);
         setMarksSyncActive(true);
@@ -293,7 +326,9 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
         resetAccountLocalState();
         setLearningEventQueueScope(userId);
         setMultiScratchScope(userId);
-        setLocalLearningWriter(accountCleanupScope === 'marks' && accountPresent ? userId : null);
+        setLocalLearningWriter(
+          syncState.accountCleanupScope === 'marks' && accountPresent ? userId : null,
+        );
       } else if (deferScopeSwitchToUser) {
         setLearningEventQueueScope(deferScopeSwitchToUser);
       }
@@ -504,19 +539,20 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     personalizationResolved,
     resetHydrateRetryAttempts,
     scheduleHydrateRetry,
+    syncState,
   ]);
 
   useEffect(() => {
     if (!enabled) return;
-    activeConsumers += 1;
+    syncState.activeConsumers += 1;
     return () => {
-      activeConsumers -= 1;
-      if (activeConsumers > 0) return;
+      syncState.activeConsumers -= 1;
+      if (syncState.activeConsumers > 0) return;
       for (const engine of allSyncs()) engine.flush();
       setSyncActive(false);
       setMarksSyncActive(false);
     };
-  }, [enabled]);
+  }, [enabled, syncState]);
 
   useOnPageHidden(() => {
     for (const engine of allSyncs()) engine.flush();

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { publicAppUrl } from '@linearbits/shared/api/config';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ArrowRightIcon,
   AwardIcon,
@@ -72,6 +73,7 @@ export function AboutMaker({
   /** Pricing — Free vs Pro. Not the prep-plan hub. */
   onOpenPricing: () => void;
 }) {
+  const runtime = useAppRuntime();
   const operator = siteOperator(publicAppUrl(), import.meta.env.VITE_PUBLIC_OPERATOR);
   const productName = operator.productName ?? SITE_NAME;
   useEffect(() => {
@@ -137,7 +139,7 @@ export function AboutMaker({
                     tabIndex={0}
                     type="button"
                     onClick={() => {
-                      requestPricingCompare();
+                      requestPricingCompare(runtime);
                       onOpenPricing();
                     }}
                     className="inline-flex items-center rounded-md border border-border-default bg-surface-75 px-4 py-2.5 text-sm font-medium text-foreground transition hover:border-border-control-hover hover:bg-surface-200"

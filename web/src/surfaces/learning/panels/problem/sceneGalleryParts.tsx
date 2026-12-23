@@ -1,3 +1,5 @@
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { lazy, Suspense, useCallback, useEffect, useState, type RefObject } from 'react';
@@ -133,10 +135,13 @@ export function sceneEntryIdForItem(item: Item): string | undefined {
   return resolveSceneBookProblemId(item.id) ?? resolveSceneBookProblemId(item.pluginId);
 }
 
-function sceneBookEntryQuery(entryId: string): AccountQuery<SceneBookEntry | null> {
+function sceneBookEntryQuery(
+  entryId: string,
+  runtime: AppRuntime,
+): AccountQuery<SceneBookEntry | null> {
   return accountQuery(['learning', 'scene-book-entry', entryId], () =>
     import('@/surfaces/learning/learn/scenes/sceneRecallLoader').then(({ loadSceneBookEntry }) =>
-      loadSceneBookEntry(entryId),
+      loadSceneBookEntry(entryId, runtime),
     ),
   );
 }
@@ -147,10 +152,11 @@ export function useProblemSceneEntry(item: Item): {
   error: boolean;
   retry: () => void;
 } {
+  const runtime = useAppRuntime();
   const scenesEnabled = useFeatureFlag('scenes');
   const authReady = useAuthOptional()?.loading !== true;
   const entryId = sceneEntryIdForItem(item);
-  const query = scenesEnabled && entryId ? sceneBookEntryQuery(entryId) : null;
+  const query = scenesEnabled && entryId ? sceneBookEntryQuery(entryId, runtime) : null;
   const read = useAccountQuery(query, { enabled: authReady });
   const retrying = read.isError && read.isFetching;
   return {

@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import { ContentMark } from '@/components/shared/ContentMark';
 import { ArrowRightIcon, BrainIcon, TriangleAlertIcon } from 'lucide-react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { loadSceneBookEntry } from '@/surfaces/learning/learn/scenes/sceneRecallLoader';
 import { openingScene, readableScenes } from '@/surfaces/learning/learn/scenes/sceneLock';
 import type { SceneBookEntry, SceneSample } from '@/surfaces/learning/learn/scenes/sceneBookTypes';
@@ -63,6 +64,7 @@ export function MemorizeCardView({
   onContinue: () => void;
   onOpenStudio?: () => void;
 }) {
+  const runtime = useAppRuntime();
   const { item } = block;
   const tint = tintFor(item);
   const sceneEntryId = card.sceneEntryId;
@@ -71,11 +73,11 @@ export function MemorizeCardView({
       sceneEntryId
         ? accountQuery<SceneBookEntry | null>(
             ['learning', 'scene-book-entry', sceneEntryId],
-            () => loadSceneBookEntry(sceneEntryId).catch(() => null),
+            () => loadSceneBookEntry(sceneEntryId, runtime).catch(() => null),
             { staleTime: 0 },
           )
         : null,
-    [sceneEntryId],
+    [runtime, sceneEntryId],
   );
   const sceneResult = useAccountQuery(sceneQuery);
   const entry = sceneEntryId ? (sceneResult.data ?? undefined) : undefined;
