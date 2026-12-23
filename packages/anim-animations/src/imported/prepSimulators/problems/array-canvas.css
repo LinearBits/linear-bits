@@ -44,6 +44,7 @@
 }
 
 .array-canvas__body {
+  zoom: var(--board-fit, 1);
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -279,11 +280,21 @@
   background: none;
 }
 
+/* A sided pill hugs its label and ends at the cell's centre, so a pair that
+   meets on one cell sits edge to edge instead of one covering the other. */
+.ac-runner.is-left,
+.ac-runner.is-right {
+  width: max-content;
+  min-width: 24px;
+}
 .ac-runner.is-left {
-  translate: calc(-50% - 12px) 0;
+  translate: -100% 0;
 }
 .ac-runner.is-right {
-  translate: calc(-50% + 12px) 0;
+  translate: 0 0;
+}
+:is(.ac-runner.is-left, .ac-runner.is-right) .ac-runner__pill {
+  padding-inline: 5px;
 }
 .ac-runner.is-still {
   transition: none;

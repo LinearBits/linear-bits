@@ -160,7 +160,7 @@ function View({ frame, previousFrame }: PluginViewProps<SeenSetState>) {
             );
           })}
         </Cells>
-        <Hopper at={s.done ? null : s.i} label="i" />
+        <Hopper at={s.done ? null : s.i} label="i" side="right" />
         <Hopper at={writeAt} label="write" tone="good" side="left" />
       </Track>
       <div className="ac-chips" aria-label="seen set">

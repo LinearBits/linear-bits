@@ -6,7 +6,8 @@ import type { CoursePractice, PracticeExample, PracticeFrame } from './course-pr
 function PracticeBoard({ frame }: PluginViewProps<PracticeFrame>) {
   return createElement(
     'div',
-    { style: { display: 'grid', gap: 12, padding: 16 } },
+    // The replay's fit box sizes the stage to `.board-area`; without it only the first row is measured.
+    { className: 'board-area', style: { display: 'grid', gap: 12, padding: 16 } },
     ...frame.state.rows.map(([label, values]) =>
       createElement(
         'div',

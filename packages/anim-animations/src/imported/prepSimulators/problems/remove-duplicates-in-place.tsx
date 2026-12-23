@@ -173,7 +173,7 @@ function View({ frame, previousFrame }: PluginViewProps<RemoveDupState>) {
             );
           })}
         </Cells>
-        <Hopper at={s.i} label="i" />
+        <Hopper at={s.i} label="i" side="right" />
         <Hopper
           at={s.done ? null : s.w < s.nums.length ? s.w : null}
           label="w"

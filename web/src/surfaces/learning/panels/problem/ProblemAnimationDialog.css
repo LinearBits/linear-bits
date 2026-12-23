@@ -603,6 +603,11 @@
   flex-shrink: 0;
 }
 
+/* A design board's story is the caption already printed under the stage. */
+.anim-replay__board .array-canvas.dk-board .ac-story {
+  display: none;
+}
+
 /* An array row's pointer labels ("\u25bc from words[0]") are wider than the cell
    they sit under, so the first and last ones hang past the row. The fit box
    measures the row, not the labels, and clipped them. Reserve a label's worth
@@ -1119,6 +1124,17 @@
   /* A design scene brings its own play bar inside the board slot. */
   .anim-replay__board:has(.design-anim-bare) {
     grid-template-rows: 15rem;
+  }
+
+  /* The step labels are cut to a letter or two at this width and the caption
+     under the board tells the story: that height goes to the rows. */
+  .anim-replay__board .array-canvas :is(.ac-steps, .ac-story) {
+    display: none;
+  }
+
+  /* A design board's banner already carries its stats. */
+  .anim-replay__board .array-canvas.dk-board .ac-meta {
+    display: none;
   }
 
   .anim-replay__code {

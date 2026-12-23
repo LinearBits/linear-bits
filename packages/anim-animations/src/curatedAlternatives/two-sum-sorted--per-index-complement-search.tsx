@@ -133,6 +133,8 @@ function View({ frame }: PluginViewProps<SearchState>) {
       : s.left === null
         ? `target ${s.target}`
         : `${s.values[s.left]} needs ${s.complement}`;
+  // A search that runs off the end stops at low = n, which has no cell to point at.
+  const lowCell = s.low !== null && s.low < s.values.length ? s.low : null;
   const range = s.low !== null && s.high !== null && s.low < s.high ? `[${s.low}, ${s.high})` : '∅';
   return (
     <ArrayCanvas
@@ -177,7 +179,7 @@ function View({ frame }: PluginViewProps<SearchState>) {
         </Cells>
         <Hopper at={s.left} label="left" side="left" />
         <Hopper
-          at={s.phase === 'probe' ? s.middle : s.phase === 'check' || s.found ? s.low : null}
+          at={s.phase === 'probe' ? s.middle : s.phase === 'check' || s.found ? lowCell : null}
           label={s.phase === 'probe' ? 'mid' : 'low'}
           tone={s.found ? 'good' : 'bad'}
           side="right"

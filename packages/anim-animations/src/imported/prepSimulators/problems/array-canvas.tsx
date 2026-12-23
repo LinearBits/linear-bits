@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useSiblingCenter } from './array-anchors';
+import { useBoardFit } from './board-fit';
 import './array-canvas.css';
 
 const ArrayCanvasChromeContext = createContext(true);
@@ -46,8 +47,10 @@ export function ArrayCanvas({
   className?: string;
 }) {
   const showChrome = useContext(ArrayCanvasChromeContext);
+  const boardRef = useBoardFit<HTMLDivElement>();
   return (
     <div
+      ref={boardRef}
       className={`array-canvas board-area${className ? ` ${className}` : ''}`}
       data-react-canvas="true"
     >

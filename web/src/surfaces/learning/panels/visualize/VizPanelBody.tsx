@@ -117,9 +117,11 @@ export function VizPanelBody({
     View,
   ]);
 
+  // A self-sizing board holds its zoom across a run, so a new run gets a new board.
   const viewInner = (
     <ErrorBoundary resetKey={`${plugin.meta.id}:${inputId}`} label={plugin.meta.id}>
       <View
+        key={selfSizing ? runNumber : undefined}
         frame={frame}
         previousFrame={previousFrame}
         onSelectNode={setSelectedNode}

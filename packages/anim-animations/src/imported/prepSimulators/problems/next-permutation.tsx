@@ -230,7 +230,7 @@ function View({ frame, previousFrame }: PluginViewProps<NextPermState>) {
             );
           })}
         </Cells>
-        <Hopper at={scanAt} label={s.phase === 'reverse' ? 'l' : 'scan'} />
+        <Hopper at={scanAt} label={s.phase === 'reverse' ? 'l' : 'scan'} side="left" />
         <Hopper
           at={s.phase === 'reverse' ? s.hi : s.j}
           label={s.phase === 'reverse' ? 'r' : 'j'}

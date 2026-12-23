@@ -151,7 +151,7 @@ function View({ frame }: PluginViewProps<LVPState>) {
             return <Cell key={index} i={index} value={letter} tone={tone} indexOutside />;
           })}
         </Cells>
-        <Hopper at={st.i} label="i" />
+        <Hopper at={st.i} label="i" side="right" />
         <Hopper at={boundary >= 0 ? boundary : null} label="bound" tone="bad" side="left" />
       </Track>
     </DpCanvas>
