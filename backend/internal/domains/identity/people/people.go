@@ -153,25 +153,39 @@ type impersonation interface {
 
 // Handler serves the People routes.
 type Handler struct {
-	db    *database.DB
+	store Store
 	auth  identitykit.Authenticator
 	learn LearnSource
 	jobs  JobsSource
 	erp   ERPSource
 }
 
-// NewHandler builds the People handler. The sources are wired with SetSources;
-// a missing one reports its product as off.
-func NewHandler(db *database.DB, auth identitykit.Authenticator) *Handler {
-	return &Handler{db: db, auth: auth}
+// HandlerOption configures optional Handler dependencies at construction time.
+type HandlerOption func(*Handler)
+
+// WithSources wires the products People reports on.
+func WithSources(learn LearnSource, jobs JobsSource, erp ERPSource) HandlerOption {
+	return func(h *Handler) {
+		h.learn, h.jobs, h.erp = learn, jobs, erp
+	}
 }
 
-// SetSources wires the products People reports on.
-func (h *Handler) SetSources(learn LearnSource, jobs JobsSource, erp ERPSource) {
-	if h == nil {
-		return
+// WithStore overrides the backing directory store (for unit tests).
+func WithStore(store Store) HandlerOption {
+	return func(h *Handler) {
+		h.store = store
 	}
-	h.learn, h.jobs, h.erp = learn, jobs, erp
+}
+
+// NewHandler builds the People handler. Missing sources report their product as off.
+func NewHandler(db *database.DB, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{store: newPgStore(db), auth: auth}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
 
 // Register mounts the member route and the staff directory.

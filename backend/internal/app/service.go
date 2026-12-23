@@ -129,6 +129,7 @@ type Service struct {
 	skippedModules  []skippedModule
 	events          *domainevents.Bus
 	extStorage      *extstorage.Handler
+	roomHub         *lateRoomHub
 }
 
 // WorkerDrainTimeout bounds how long Close waits for background workers to
@@ -214,11 +215,13 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		slog.Info("app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
 	}
 	lateJobs := &lateBillingJobs{}
-	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, flagService, padClient, lateJobs)
+	lateProfile := &lateProfileHooks{}
+	lateAuth := &lateAuthHooks{}
+	lateHub := &lateRoomHub{}
+	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, legacyJobsPrivacy, flagService, padClient, lateJobs, lateProfile, lateAuth)
 	if err != nil {
 		return nil, err
 	}
-	identity.profileRepo.SetLegacyJobsPrivacy(legacyJobsPrivacy)
 	cleanup = append(cleanup, identity.unwind)
 
 	limitsReader := runtimeconfig.NewReader(identity.authSvc.SiteLayout)
@@ -253,8 +256,10 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		identity.hostedDraftSpendGuard,
 		learnBundle.techskillsHandler,
 		identity.billingHandler,
-		identity.profileHandler,
+		lateProfile,
+		lateHub,
 		callbacks,
+		events,
 		flagService,
 		limitsReader,
 	)
@@ -272,6 +277,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
 		db:              db,
 		authSvc:         identity.authSvc,
+		lateAuth:        lateAuth,
 		profileRepo:     identity.profileRepo,
 		billingRepo:     identity.billingRepo,
 		billingHandler:  identity.billingHandler,
@@ -306,20 +312,19 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	var erpDetach profile.ERPDetachHook
 	if erpHandler.Mounted() {
 		engageBundle.platformHandler.SetERPSyncHook(erpHandler.SyncPadProfile)
-		identity.profileHandler.SetERPSyncHook(erpHandler.SyncPadProfile)
-		identity.profileHandler.SetERPClosureHooks(erpHandler.WorkspacesLeftWithoutAdmin, erpHandler.DetachPadProfile)
-		identity.profileHandler.SetERPExportHook(erpHandler.ExportWorkspacesForProfile)
+		lateProfile.erpSync = erpHandler.SyncPadProfile
+		lateProfile.erpAdminCheck = erpHandler.WorkspacesLeftWithoutAdmin
+		lateProfile.erpDetach = erpHandler.DetachPadProfile
+		lateProfile.erpExport = erpHandler.ExportWorkspacesForProfile
 		erpDetach = erpHandler.DetachPadProfile
 	}
 	engageBundle.platformHandler.SetAccountErasure(profile.NewOperatorErasure(identity.profileRepo, erpDetach))
 	flagService.SetCapability(featureflags.Erp, erpHandler.Mounted())
 	flagService.SetCapability(featureflags.Jobs, careerBundle.jobsHub.Mounted())
-	peopleHandler := people.NewHandler(db, identity.authSvc)
 	notificationsHandler := notifications.NewHandler(notifications.NewRepository(db), identity.authSvc)
 	notificationsHandler.Subscribe(events)
 	learnBundle.credentialHandler.SetEventBus(events)
-	careerBundle.calendlyHandler.SetEventBus(events)
-	searchHandler := wireCrossModule(peopleHandler, search.NewRepository(db), identity.authSvc, flagService, learnBundle.learningRepo, credential.NewRepository(db),
+	peopleHandler, searchHandler := wireCrossModule(db, identity.authSvc, search.NewRepository(db), identity.authSvc, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
 	var mcpContent interface {
 		ContentCatalog(context.Context) ([]content.ContentCourse, error)
@@ -426,6 +431,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		events:          events,
 		catalogWG:       identity.catalogWG,
 		extStorage:      extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
+		roomHub:         lateHub,
 		telemetryUnwind: engageBundle.unwind,
 		healthInFlight:  map[int]bool{},
 	}

@@ -51,8 +51,8 @@ returning id::text`).Scan(&owner); err != nil {
 		},
 	}
 	host := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner, PlanID: "free", SubscriptionStatus: "none"}})
-	host.SetRoomEjector(store)
-	host.SetEntitlementEngine(entitlement.NewEngine(database.NewDB(pool)))
+	WithRoomEjector(store)(host)
+	WithEntitlementEngine(entitlement.NewEngine(database.NewDB(pool)(host)))
 
 	act := func(guest, action string) int {
 		rec := httptest.NewRecorder()

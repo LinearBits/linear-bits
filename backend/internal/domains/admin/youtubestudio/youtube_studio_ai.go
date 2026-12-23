@@ -331,7 +331,7 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 		legacyKey := strings.TrimSpace(pref.AIAPIKey)
 		if aiProfiles := h.studioProfileAIStore(); aiProfiles != nil && profileID != "" {
 			store := func(key string, enabled bool) {
-				if err := aiProfiles.SetAIProviderForProfile(r.Context(), profileID, "openai", key, model, enabled); err != nil {
+				if err := aiProfiles.SaveAIProviderForProfile(r.Context(), profileID, "openai", key, model, enabled); err != nil {
 					slog.Warn("admin: youtube studio AI key not stored encrypted", "error", err)
 					return
 				}

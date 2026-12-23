@@ -302,12 +302,11 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 	}
 	hub := newJobsBridge(jobsRT)
 	hub.SetFeatureGate(allFlagsOn{})
-	peopleHandler := people.NewHandler(db, auth)
 	notifHandler := notifications.NewHandler(notifications.NewRepository(db), auth)
 	adminHandler := admin.NewHandler(db, profile.NewRepository(db, nil), nil, nil, auth)
 	notifHandler.Subscribe(events)
 	erpHandler.SubscribeLearnProgress(events)
-	searchHandler := wireCrossModule(peopleHandler, search.NewRepository(db), auth, allFlagsOn{}, learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
+	peopleHandler, searchHandler := wireCrossModule(db, auth, search.NewRepository(db), auth, allFlagsOn{}, learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
 
 	mux := http.NewServeMux()
 	searchHandler.Register(mux)

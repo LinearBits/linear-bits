@@ -204,7 +204,7 @@ func (h *Handler) handleProfileSettings(w http.ResponseWriter, r *http.Request) 
 				return
 			}
 			if out, err = merge(existingRaw); err == nil {
-				err = h.repo.SetProfileSettings(ctx, p.ID, out)
+				err = h.repo.SaveProfileSettings(ctx, p.ID, out)
 			}
 		}
 		if errors.Is(err, errSettingsTooLarge) {

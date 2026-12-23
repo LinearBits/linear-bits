@@ -210,7 +210,7 @@ func (r *Repository) GetParticipant(
 	return &p, nil
 }
 
-func (r *Repository) SetParticipantAdmission(
+func (r *Repository) UpdateParticipantAdmission(
 	ctx context.Context, sessionID, profileID, status string,
 ) (*InterviewParticipant, bool, error) {
 	sid, ok := database.ResourceUUID(sessionID)

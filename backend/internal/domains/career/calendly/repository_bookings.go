@@ -489,8 +489,8 @@ where booking_id = any($1::text[])`, ids)
 	return out, rows.Err()
 }
 
-// SetBookingStatus applies an owner-driven lifecycle transition (completed / no_show).
-func (r *Repository) SetBookingStatus(ctx context.Context, id, ownerID, status string) (bool, error) {
+// UpdateBookingStatus applies an owner-driven lifecycle transition (completed / no_show).
+func (r *Repository) UpdateBookingStatus(ctx context.Context, id, ownerID, status string) (bool, error) {
 	bid, ok := database.ResourceUUID(id)
 	if !ok {
 		return false, nil

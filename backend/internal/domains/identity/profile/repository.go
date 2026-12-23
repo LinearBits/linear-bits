@@ -39,10 +39,19 @@ type Repository struct {
 	legacyJobsPrivacy *LegacyJobsPrivacy
 }
 
+// RepositoryOption configures optional Repository dependencies at construction time.
+type RepositoryOption func(*Repository)
+
 // NewRepository reads and writes accounts through db. plan is the
 // account-data plan erasure and the export run; without one, both refuse.
-func NewRepository(db *database.DB, plan *privacy.Registry) *Repository {
-	return &Repository{db: db, plan: plan}
+func NewRepository(db *database.DB, plan *privacy.Registry, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db, plan: plan}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
 }
 
 var errSecretsEncryptionUnavailable = &secretsEncryptionError{}
@@ -502,7 +511,7 @@ func (r *Repository) RotateSessionToken(ctx context.Context, profileID string) (
 	return token, &p, nil
 }
 
-func (r *Repository) SetAdmin(ctx context.Context, email string) (bool, error) {
+func (r *Repository) PromoteAdmin(ctx context.Context, email string) (bool, error) {
 	email = strings.TrimSpace(strings.ToLower(email))
 	if email == "" || email != identitykit.ConfiguredPlatformAdminEmail() {
 		return false, nil
@@ -515,9 +524,6 @@ func (r *Repository) SetAdmin(ctx context.Context, email string) (bool, error) {
 }
 
 func (r *Repository) MarkTestByEmail(ctx context.Context, email string) (bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, errors.New("database unavailable")
-	}
 	email = strings.TrimSpace(strings.ToLower(email))
 	if email == "" {
 		return false, nil
@@ -535,9 +541,6 @@ func (r *Repository) MarkTestByEmail(ctx context.Context, email string) (bool, e
 // MarkEmailVerifiedByEmail records the address as confirmed for operator-owned
 // bootstrap accounts (platform admin and reserved non-production QA users).
 func (r *Repository) MarkEmailVerifiedByEmail(ctx context.Context, email string) error {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return errors.New("database unavailable")
-	}
 	_, err := r.db.Pool().Exec(ctx, `
 		update public.profiles
 		set email_verified_at = coalesce(email_verified_at, now()), updated_at = now()

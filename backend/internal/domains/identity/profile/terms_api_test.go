@@ -30,10 +30,11 @@ func (f *fakeTermsRecorder) RecordTermsAcceptance(_ context.Context, profileID, 
 
 func postTerms(t *testing.T, auth identitykit.Authenticator, recorder TermsRecorder, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	h := NewHandler(nil, auth)
+	var opts []HandlerOption
 	if recorder != nil {
-		h.SetTermsRecorder(recorder)
+		opts = append(opts, WithTermsRecorder(recorder))
 	}
+	h := NewHandler(nil, auth, opts...)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	w := httptest.NewRecorder()

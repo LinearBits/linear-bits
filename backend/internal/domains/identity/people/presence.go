@@ -22,14 +22,10 @@ type presenceOptions struct {
 // presence builds one account's presence. A product that fails to answer is
 // logged and reported as off rather than failing the whole view.
 func (h *Handler) presence(ctx context.Context, profileID, verifiedEmail string, opts presenceOptions) Presence {
-	out := Presence{ProfileID: profileID, ERP: ERPPresence{Workspaces: []ERPWorkspace{}}}
-	if h.db != nil && h.db.Pool() != nil {
-		var personalTenantID *string
-		if err := h.db.Pool().QueryRow(ctx,
-			`select personal_tenant_id::text from public.profiles where id = $1::uuid`, profileID,
-		).Scan(&personalTenantID); err == nil && personalTenantID != nil {
-			out.PersonalTenantID = *personalTenantID
-		}
+	out := Presence{
+		ProfileID:        profileID,
+		PersonalTenantID: h.store.PersonalTenantID(ctx, profileID),
+		ERP:              ERPPresence{Workspaces: []ERPWorkspace{}},
 	}
 	if h.learn != nil {
 		learn, ok, err := h.learn.LearnPresence(ctx, profileID)

@@ -304,10 +304,10 @@ func canvasArchivedAt(t pgtype.Timestamptz) *string {
 	return &s
 }
 
-// SetCanvasArchived files an owner's canvas away or brings it back. It reports
+// UpdateCanvasArchived files an owner's canvas away or brings it back. It reports
 // false when the canvas does not exist or belongs to someone else. Archiving
 // keeps the first archived time and never touches updated_at.
-func (r *Repository) SetCanvasArchived(ctx context.Context, id, ownerID string, archived bool) (*time.Time, bool, error) {
+func (r *Repository) UpdateCanvasArchived(ctx context.Context, id, ownerID string, archived bool) (*time.Time, bool, error) {
 	canvasID, ok := database.ResourceUUID(id)
 	if !ok {
 		return nil, false, nil

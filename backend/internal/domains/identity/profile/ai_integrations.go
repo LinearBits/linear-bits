@@ -196,7 +196,7 @@ type AIProviderSaveInput struct {
 	Activate bool
 }
 
-func (r *Repository) SetAIProviderForProfile(ctx context.Context, profileID, provider, apiKey, model string, activate bool) error {
+func (r *Repository) SaveAIProviderForProfile(ctx context.Context, profileID, provider, apiKey, model string, activate bool) error {
 	return r.SaveAIProviderConfigForProfile(ctx, profileID, AIProviderSaveInput{
 		Provider: provider,
 		APIKey:   apiKey,
@@ -299,7 +299,7 @@ func (r *Repository) SaveAIProviderConfigForProfile(ctx context.Context, profile
 	return nil
 }
 
-func (r *Repository) SetActiveAIProviderForProfile(ctx context.Context, profileID, provider string) error {
+func (r *Repository) SaveActiveAIProviderForProfile(ctx context.Context, profileID, provider string) error {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err

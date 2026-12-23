@@ -36,9 +36,11 @@ func (h *Handler) interviewBoardLimit(ctx context.Context, ownerID string) (*int
 	return &allowance.Limit, nil
 }
 
-// SetEntitlementEngine wires the booking_links usage limit (migration 300).
+// WithEntitlementEngine wires the booking_links usage limit (migration 300).
 // Without an engine scheduling is unlimited, as it was before the meter.
-func (h *Handler) SetEntitlementEngine(e BookingAllowances) { h.engine = e }
+func WithEntitlementEngine(e BookingAllowances) HandlerOption {
+	return func(h *Handler) { h.engine = e }
+}
 
 // BookingAllowances is the slice of the commerce entitlement engine this handler meters
 // against; internal/app passes the engine.

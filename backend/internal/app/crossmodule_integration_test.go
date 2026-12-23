@@ -257,8 +257,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	}
 	hub := newJobsBridge(jobsRT)
 	hub.SetFeatureGate(everyFlag(true))
-	peopleHandler := people.NewHandler(db, auth)
-	searchHandler := wireCrossModule(peopleHandler, search.NewRepository(db), auth, everyFlag(true), learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
+	peopleHandler, searchHandler := wireCrossModule(db, auth, search.NewRepository(db), auth, everyFlag(true), learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
 	mux := http.NewServeMux()
 	hub.Register(mux)
 	peopleHandler.Register(mux)

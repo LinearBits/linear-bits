@@ -58,9 +58,9 @@ func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
 	return r
 }
 
-// SetBoardProvisioner wires atomic booking-board provisioning from app composition.
-func (r *Repository) SetBoardProvisioner(fn BoardProvisioner) {
-	if r != nil {
+// WithBoardProvisioner wires atomic booking-board provisioning from app composition.
+func WithBoardProvisioner(fn BoardProvisioner) RepositoryOption {
+	return func(r *Repository) {
 		r.boardProvisioner = fn
 	}
 }

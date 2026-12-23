@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -49,12 +50,15 @@ func openIdentityAndBilling(
 	mailSvc *mail.Service,
 	events *domainevents.Bus,
 	privacyPlan *privacy.Registry,
+	legacyJobsPrivacy *profile.LegacyJobsPrivacy,
 	flags featureflags.Gate,
 	padClient *padml.Client,
 	lateJobs *lateBillingJobs,
+	lateProfile *lateProfileHooks,
+	lateAuth *lateAuthHooks,
 ) (*identityBillingBundle, error) {
 	databaseURL := strings.TrimSpace(cfg.DatabaseURL)
-	profileRepo := profile.NewRepository(db, privacyPlan)
+	profileRepo := profile.NewRepository(db, privacyPlan, profile.WithLegacyJobsPrivacy(legacyJobsPrivacy))
 	// Built below, once billing exists: nobody signs in before wiring is done.
 	var companyPlans *billing.CompanyPlans
 	authSvc, err := auth.NewHandler(
@@ -67,6 +71,17 @@ func openIdentityAndBilling(
 			}
 			return companyPlans.ClaimSeat(ctx, profileID, verifiedEmail)
 		}),
+		auth.WithEventBus(events),
+		auth.WithFeatureGate(flags),
+		auth.WithTermsRecorder(func(ctx context.Context, profileID, surface string) error {
+			_, err := profileRepo.RecordTermsAcceptance(ctx, profileID, surface)
+			return err
+		}),
+		auth.WithOnboardingDrip(func(ctx context.Context, profileID string) {
+			if lateAuth != nil && lateAuth.onboardingDrip != nil {
+				lateAuth.onboardingDrip(ctx, profileID)
+			}
+		}),
 	)
 	if err != nil {
 		if authSvc != nil {
@@ -74,7 +89,6 @@ func openIdentityAndBilling(
 		}
 		return nil, fmt.Errorf("session manager: %w", err)
 	}
-	authSvc.SetEventBus(events)
 	if databaseURL != "" && !authSvc.SessionsEnabled() {
 		authSvc.Close()
 		return nil, fmt.Errorf("DATABASE_URL is set but session storage is unavailable")
@@ -114,10 +128,6 @@ func openIdentityAndBilling(
 	}
 
 	mailSvc.SetSendLedger(admin.MailSendLedger(db))
-	authSvc.SetTermsRecorder(func(ctx context.Context, profileID, surface string) error {
-		_, err := profileRepo.RecordTermsAcceptance(ctx, profileID, surface)
-		return err
-	})
 	var catalogWG sync.WaitGroup
 	billing.StartCatalogRefreshWG(backgroundCtx, db, &catalogWG)
 
@@ -133,12 +143,40 @@ func openIdentityAndBilling(
 		feedback.WithMLPredictor(padClient),
 	)
 
-	profileHandler := profile.NewHandler(profileRepo, authSvc)
-	profileHandler.SetAIWriteAccess(func(ctx context.Context, p *identitykit.Profile, coach, jobs bool) (int, string) {
-		return requireProfileAIWriteEntitlement(ctx, entEngine, p, coach, jobs)
-	})
-	profileHandler.SetBillingCanceller(billingHandler)
-	profileHandler.SetTermsRecorder(profileRepo)
+	profileHandler := profile.NewHandler(profileRepo, authSvc,
+		profile.WithFeatureGate(flags),
+		profile.WithAIWriteAccess(func(ctx context.Context, p *identitykit.Profile, coach, jobs bool) (int, string) {
+			return requireProfileAIWriteEntitlement(ctx, entEngine, p, coach, jobs)
+		}),
+		profile.WithBillingCanceller(billingHandler),
+		profile.WithTermsRecorder(profileRepo),
+		profile.WithAccountCloser(lateProfile),
+		profile.WithERPSyncHook(func(ctx context.Context, profileID, email, displayName string) {
+			if lateProfile != nil && lateProfile.erpSync != nil {
+				lateProfile.erpSync(ctx, profileID, email, displayName)
+			}
+		}),
+		profile.WithERPClosureHooks(
+			func(ctx context.Context, profileID, verifiedEmail string) ([]string, error) {
+				if lateProfile == nil || lateProfile.erpAdminCheck == nil {
+					return nil, nil
+				}
+				return lateProfile.erpAdminCheck(ctx, profileID, verifiedEmail)
+			},
+			func(ctx context.Context, profileID, verifiedEmail string) error {
+				if lateProfile == nil || lateProfile.erpDetach == nil {
+					return nil
+				}
+				return lateProfile.erpDetach(ctx, profileID, verifiedEmail)
+			},
+		),
+		profile.WithERPExportHook(func(ctx context.Context, profileID, verifiedEmail string) ([]map[string]any, error) {
+			if lateProfile == nil || lateProfile.erpExport == nil {
+				return nil, nil
+			}
+			return lateProfile.erpExport(ctx, profileID, verifiedEmail)
+		}),
+	)
 
 	return &identityBillingBundle{
 		profileRepo:           profileRepo,
@@ -159,6 +197,50 @@ func openIdentityAndBilling(
 			entEngine.Wait()
 		},
 	}, nil
+}
+
+// lateAuthHooks forwards onboarding drip wiring constructed after authSvc,
+// before Service.Open begins serving requests.
+type lateAuthHooks struct {
+	onboardingDrip func(context.Context, string)
+}
+
+// lateProfileHooks forwards closure and ERP hooks constructed after
+// openIdentityAndBilling returns, before Service.Open begins serving requests.
+type lateProfileHooks struct {
+	closer        profile.AccountCloser
+	erpSync       func(ctx context.Context, profileID, email, displayName string)
+	erpAdminCheck profile.ERPAdminCheck
+	erpDetach     profile.ERPDetachHook
+	erpExport     profile.ERPExportHook
+}
+
+func (l *lateProfileHooks) AnonymizeProfile(ctx context.Context, profileID string) (bool, error) {
+	if l == nil || l.closer == nil {
+		return false, errors.New("account closure unavailable")
+	}
+	return l.closer.AnonymizeProfile(ctx, profileID)
+}
+
+func (l *lateProfileHooks) EraseJobsAccount(ctx context.Context, profileID, verifiedEmail string) error {
+	if l == nil || l.closer == nil {
+		return errors.New("account closure unavailable")
+	}
+	return l.closer.EraseJobsAccount(ctx, profileID, verifiedEmail)
+}
+
+func (l *lateProfileHooks) ExportProfileData(ctx context.Context, profileID string) (map[string]any, error) {
+	if l == nil || l.closer == nil {
+		return nil, errors.New("account export unavailable")
+	}
+	return l.closer.ExportProfileData(ctx, profileID)
+}
+
+func (l *lateProfileHooks) RecordClosureAudit(ctx context.Context, profileID, summary string) error {
+	if l == nil || l.closer == nil {
+		return errors.New("account closure unavailable")
+	}
+	return l.closer.RecordClosureAudit(ctx, profileID, summary)
 }
 
 // lateBillingJobs forwards Jobs-derived billing hooks wired after

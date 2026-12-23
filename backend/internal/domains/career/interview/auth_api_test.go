@@ -132,7 +132,7 @@ func TestCreateInterviewSessionBoardAllowance(t *testing.T) {
 			h := NewHandler(store, pageAuth{profile: &identitykit.Profile{
 				ID: "owner-1", PlanID: tc.planID, SubscriptionStatus: tc.subStatus,
 			}})
-			h.SetEntitlementEngine(engine)
+			WithEntitlementEngine(engine)(h)
 			rec := httptest.NewRecorder()
 			h.handleCreateInterview(rec, httptest.NewRequest(http.MethodPost, "/api/interviews", strings.NewReader(`{"title":"New Board"}`)))
 			if rec.Code != tc.wantStatus {
@@ -194,7 +194,7 @@ func (s *authAPIStore) UpsertJoinRequest(context.Context, string, string, string
 func (s *authAPIStore) GetParticipant(context.Context, string, string) (*InterviewParticipant, error) {
 	return nil, nil
 }
-func (s *authAPIStore) SetParticipantAdmission(context.Context, string, string, string) (*InterviewParticipant, bool, error) {
+func (s *authAPIStore) UpdateParticipantAdmission(context.Context, string, string, string) (*InterviewParticipant, bool, error) {
 	return nil, false, nil
 }
 
@@ -380,7 +380,7 @@ func TestReopenInterviewChargesTheBoardAllowance(t *testing.T) {
 			h := NewHandler(store, pageAuth{profile: &identitykit.Profile{
 				ID: owner, PlanID: "free", PersonalRoomCode: personal,
 			}})
-			h.SetEntitlementEngine(engine)
+			WithEntitlementEngine(engine)(h)
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, "/api/interviews/session-1/reopen", nil)
 			req.SetPathValue("id", "session-1")
@@ -613,7 +613,7 @@ func TestCreateInterviewRechecksTheBoardCapInTheWrite(t *testing.T) {
 	})
 	store := &lockedSlotStore{authAPIStore: &authAPIStore{}}
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: "owner-1", PlanID: "free"}})
-	h.SetEntitlementEngine(engine)
+	WithEntitlementEngine(engine)(h)
 	rec := httptest.NewRecorder()
 	h.handleCreateInterview(rec, httptest.NewRequest(http.MethodPost, "/api/interviews", strings.NewReader(`{"title":"Race"}`)))
 	var body struct {
@@ -652,7 +652,7 @@ func TestBindingAnExistingLiveBoardDoesNotConsumeAnotherSlot(t *testing.T) {
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{
 		ID: owner, PlanID: "free", PersonalRoomCode: personal,
 	}})
-	h.SetEntitlementEngine(engine)
+	WithEntitlementEngine(engine)(h)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPatch, "/api/interviews/sess-personal", strings.NewReader(`{"roomCode":""}`))

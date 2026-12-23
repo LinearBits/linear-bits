@@ -31,7 +31,7 @@ type storageIntegrationStore interface {
 	GetStorageIntegration(ctx context.Context, profileID, provider string) (storedStorageIntegration, bool, error)
 	ReplaceStorageOAuthIntegration(ctx context.Context, profileID string, integration storedStorageIntegration, activate bool) (oauthCredentialPayload, bool, error)
 	RefreshStorageOAuthCredential(ctx context.Context, profileID, provider string, force bool) (storedStorageIntegration, oauthCredentialPayload, error)
-	SetActiveStorageIntegration(ctx context.Context, profileID, provider string) error
+	SaveActiveStorageIntegration(ctx context.Context, profileID, provider string) error
 	SaveStorageOAuthState(ctx context.Context, stateHash []byte, state storageOAuthState) error
 	ConsumeStorageOAuthState(ctx context.Context, stateHash []byte, provider string) (storageOAuthState, bool, error)
 }
@@ -369,7 +369,7 @@ func (h *Handler) handleStorageRuntime(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "unsupported storage provider")
 		return
 	}
-	if err := store.SetActiveStorageIntegration(r.Context(), p.ID, body.Provider); err != nil {
+	if err := store.SaveActiveStorageIntegration(r.Context(), p.ID, body.Provider); err != nil {
 		if errors.Is(err, errStorageIntegrationNotConfigured) {
 			httputil.WriteErr(w, http.StatusUnprocessableEntity, "storage provider is not configured")
 			return

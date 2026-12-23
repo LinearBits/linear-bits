@@ -56,10 +56,10 @@ func (r *Repository) GetProfileSettings(ctx context.Context, profileID string) (
 	return json.RawMessage(raw), nil
 }
 
-// SetProfileSettings replaces the settings blob for a profile.
+// SaveProfileSettings replaces the settings blob for a profile.
 // settings must be a valid JSON object.
 
-func (r *Repository) SetProfileSettings(ctx context.Context, profileID string, settings json.RawMessage) error {
+func (r *Repository) SaveProfileSettings(ctx context.Context, profileID string, settings json.RawMessage) error {
 	if len(settings) == 0 {
 		settings = json.RawMessage("{}")
 	}

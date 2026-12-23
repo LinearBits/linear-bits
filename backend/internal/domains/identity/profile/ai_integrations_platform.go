@@ -41,7 +41,7 @@ func (r *Repository) GetAIFeatureRoutesForProfile(ctx context.Context, profileID
 	return routes, nil
 }
 
-func (r *Repository) SetAIFeatureRoutesForProfile(ctx context.Context, profileID string, routes map[string]aikit.AIFeatureRoute) error {
+func (r *Repository) SaveAIFeatureRoutesForProfile(ctx context.Context, profileID string, routes map[string]aikit.AIFeatureRoute) error {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err

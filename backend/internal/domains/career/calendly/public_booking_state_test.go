@@ -16,8 +16,7 @@ const privateRoom = "https://zoom.us/j/123456789?pwd=secret"
 
 func manageMux(t *testing.T, store Store, profiles ProfileLookup) *http.ServeMux {
 	t.Helper()
-	h := NewHandler(store, nil, profiles, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: true})
+	h := NewHandler(store, nil, profiles, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Interview: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux

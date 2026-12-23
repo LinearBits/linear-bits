@@ -32,7 +32,7 @@ func (s *storageTestRouteStore) RefreshStorageOAuthCredential(context.Context, s
 	return storedStorageIntegration{}, oauthCredentialPayload{}, s.refreshErr
 }
 
-func (s *storageTestRouteStore) SetActiveStorageIntegration(context.Context, string, string) error {
+func (s *storageTestRouteStore) SaveActiveStorageIntegration(context.Context, string, string) error {
 	return nil
 }
 

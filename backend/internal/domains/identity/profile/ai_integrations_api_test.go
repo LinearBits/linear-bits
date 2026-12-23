@@ -43,7 +43,7 @@ func (s *integrationStore) GetAIFeatureRoutesForProfile(context.Context, string)
 	return s.routes, nil
 }
 
-func (s *integrationStore) SetAIFeatureRoutesForProfile(ctx context.Context, profileID string, routes map[string]aikit.AIFeatureRoute) error {
+func (s *integrationStore) SaveAIFeatureRoutesForProfile(ctx context.Context, profileID string, routes map[string]aikit.AIFeatureRoute) error {
 	if s.routes == nil {
 		s.routes = make(map[string]aikit.AIFeatureRoute)
 	}
@@ -73,7 +73,7 @@ func (s *integrationStore) ProfileByID(context.Context, string) (*identitykit.Pr
 func (s *integrationStore) GetProfileSettings(context.Context, string) (json.RawMessage, error) {
 	return json.RawMessage(`{}`), nil
 }
-func (s *integrationStore) SetProfileSettings(context.Context, string, json.RawMessage) error {
+func (s *integrationStore) SaveProfileSettings(context.Context, string, json.RawMessage) error {
 	return nil
 }
 func (s *integrationStore) OpenAIKeyStatus(context.Context, string) (OpenAIKeyIntegrationStatus, error) {
@@ -86,7 +86,7 @@ func (s *integrationStore) GetAIProviderForProfile(_ context.Context, _ string, 
 	credential, ok := s.credentials[provider]
 	return credential, ok, nil
 }
-func (s *integrationStore) SetAIProviderForProfile(_ context.Context, _ string, provider, key, model string, activate bool) error {
+func (s *integrationStore) SaveAIProviderForProfile(_ context.Context, _ string, provider, key, model string, activate bool) error {
 	s.setProvider, s.setKey, s.setModel, s.setActivate = provider, key, model, activate
 	s.credentials[provider] = aikit.AIProviderCredential{Provider: provider, APIKey: key, Model: model}
 	if activate {
@@ -126,7 +126,7 @@ func (s *integrationStore) UpdateAIProviderModelForProfile(_ context.Context, _ 
 	}
 	return nil
 }
-func (s *integrationStore) SetActiveAIProviderForProfile(_ context.Context, _ string, provider string) error {
+func (s *integrationStore) SaveActiveAIProviderForProfile(_ context.Context, _ string, provider string) error {
 	s.activeProvider = provider
 	for i := range s.statuses {
 		s.statuses[i].Active = s.statuses[i].Provider == provider
@@ -457,7 +457,7 @@ type runtimeErrStore struct {
 	err error
 }
 
-func (s runtimeErrStore) SetActiveAIProviderForProfile(context.Context, string, string) error {
+func (s runtimeErrStore) SaveActiveAIProviderForProfile(context.Context, string, string) error {
 	return s.err
 }
 
@@ -497,23 +497,23 @@ func TestIntegrationBodyOverCapAnswers413(t *testing.T) {
 	}
 }
 
-func TestSetActiveAIProviderForProfileLocksProfileRow(t *testing.T) {
+func TestSaveActiveAIProviderForProfileLocksProfileRow(t *testing.T) {
 	raw, err := os.ReadFile("ai_integrations.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	src := string(raw)
-	start := strings.Index(src, "func (r *Repository) SetActiveAIProviderForProfile")
+	start := strings.Index(src, "func (r *Repository) SaveActiveAIProviderForProfile")
 	if start < 0 {
-		t.Fatal("SetActiveAIProviderForProfile not found")
+		t.Fatal("SaveActiveAIProviderForProfile not found")
 	}
 	end := strings.Index(src[start:], "func (r *Repository) UpdateAIProviderModelForProfile")
 	if end < 0 {
-		t.Fatal("SetActiveAIProviderForProfile terminator not found")
+		t.Fatal("SaveActiveAIProviderForProfile terminator not found")
 	}
 	fn := src[start : start+end]
 	if !strings.Contains(fn, "lockProfileForAIIntegration(ctx, tx, uid)") {
-		t.Fatal("SetActiveAIProviderForProfile must serialize per-profile updates via lockProfileForAIIntegration")
+		t.Fatal("SaveActiveAIProviderForProfile must serialize per-profile updates via lockProfileForAIIntegration")
 	}
 }
 

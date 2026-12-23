@@ -27,7 +27,7 @@ type Store interface {
 	// still that version; otherwise it returns a *StaleCanvasError.
 	UpdateCanvas(ctx context.Context, id, ownerProfileID string, doc json.RawMessage, title *string, roomCode *string, expectedUpdatedAt *time.Time) (time.Time, bool, error)
 	DeleteCanvas(ctx context.Context, id, ownerProfileID string) (bool, error)
-	SetCanvasArchived(ctx context.Context, id, ownerProfileID string, archived bool) (*time.Time, bool, error)
+	UpdateCanvasArchived(ctx context.Context, id, ownerProfileID string, archived bool) (*time.Time, bool, error)
 }
 
 // MaxCanvasesPerProfile caps how many saved canvases one account holds (each
@@ -414,7 +414,7 @@ func (h *Handler) setCanvasArchived(w http.ResponseWriter, r *http.Request, arch
 		httputil.WriteErr(w, http.StatusUnauthorized, "sign in required")
 		return
 	}
-	at, ok, err := h.repo.SetCanvasArchived(r.Context(), id, p.ID, archived)
+	at, ok, err := h.repo.UpdateCanvasArchived(r.Context(), id, p.ID, archived)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "archive failed")
 		return

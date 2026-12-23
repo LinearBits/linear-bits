@@ -340,7 +340,7 @@ func consoleHandlers(auth *accessTestAuth, flags featureflags.Gate) (*http.Serve
 	svc.youtubeStudio = youtubestudio.NewHandler(nil, nil, auth)
 	svc.feedback = feedback.NewHandler(nil, auth, nil, feedback.WithFeatureGate(flags))
 	svc.learning = learning.NewHandler(nil, auth)
-	svc.calendly = calendly.NewHandler(nil, auth, nil, nil)
+	svc.calendly = calendly.NewHandler(nil, auth, nil, nil, calendly.WithFeatureGate(flags))
 	svc.credential = credential.NewHandler(nil, auth)
 	svc.techskills = techskills.NewHandler(nil, auth)
 	svc.people = people.NewHandler(nil, auth)

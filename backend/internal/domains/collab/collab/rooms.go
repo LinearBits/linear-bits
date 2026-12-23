@@ -38,10 +38,10 @@ type RoomStore interface {
 	// Ban records that the owner removed profileID from code's room. The owner
 	// cannot be banned, and a code without a record keeps none.
 	Ban(ctx context.Context, code, profileID string) error
-	// SetLocked records the lock code's owner published.
-	SetLocked(ctx context.Context, code, owner string, locked bool) error
-	// SetClosed closes or reopens code's room; found is false unless owner owns it.
-	SetClosed(ctx context.Context, code, owner string, closed bool) (found bool, err error)
+	// UpdateLocked records the lock code's owner published.
+	UpdateLocked(ctx context.Context, code, owner string, locked bool) error
+	// UpdateClosed closes or reopens code's room; found is false unless owner owns it.
+	UpdateClosed(ctx context.Context, code, owner string, closed bool) (found bool, err error)
 }
 
 // ErrRemoved means the room's owner removed this member. It is a 403 the
@@ -60,11 +60,15 @@ type RoomCloser interface {
 	EjectOthers(code, keep string) int
 }
 
-// SetRoomStore wires the room records. Optional; see RoomStore.
-func (h *Handler) SetRoomStore(store RoomStore) { h.store = store }
+// WithRoomStore wires the room records. Optional; see RoomStore.
+func WithRoomStore(store RoomStore) HandlerOption {
+	return func(h *Handler) { h.store = store }
+}
 
-// SetRoomCloser wires the hub so closing a board empties its live room.
-func (h *Handler) SetRoomCloser(closer RoomCloser) { h.closer = closer }
+// WithRoomCloser wires the hub so closing a board empties its live room.
+func WithRoomCloser(closer RoomCloser) HandlerOption {
+	return func(h *Handler) { h.closer = closer }
+}
 
 // roomRecord returns the freeform document's room record, refusing a member the
 // owner removed and anyone but the owner while the room is closed. A closed
@@ -187,7 +191,7 @@ func (h *Handler) RoomPolicyChanged(code, host string, locked bool) {
 		for {
 			change := h.lockWrites.take(code)
 			ctx, cancel := context.WithTimeout(context.Background(), roomEventTimeout)
-			if err := h.store.SetLocked(ctx, code, change.host, change.locked); err != nil {
+			if err := h.store.UpdateLocked(ctx, code, change.host, change.locked); err != nil {
 				slog.Warn("collab: recording a board lock failed", "error", err)
 			}
 			cancel()
@@ -285,14 +289,14 @@ func (h *Handler) handleCloseRoom(closed bool) http.HandlerFunc {
 			err   error
 		)
 		if validDocumentName(raw) {
-			found, err = h.store.SetClosed(r.Context(), raw, p.ID, closed)
+			found, err = h.store.UpdateClosed(r.Context(), raw, p.ID, closed)
 			if err != nil {
 				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 				return
 			}
 		}
 		if !found && validDocumentName(canon) && canon != raw {
-			found, err = h.store.SetClosed(r.Context(), canon, p.ID, closed)
+			found, err = h.store.UpdateClosed(r.Context(), canon, p.ID, closed)
 			if err != nil {
 				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 				return
@@ -320,10 +324,12 @@ func (h *Handler) handleCloseRoom(closed bool) http.HandlerFunc {
 // relayRevokeTimeout bounds the call; the relay's own sweep is the fallback.
 const relayRevokeTimeout = 3 * time.Second
 
-// SetRelayRevokeURL tells the handler where the embedded relay's revoke
+// WithRelayRevokeURL tells the handler where the embedded relay's revoke
 // endpoint is (it moves when the child restarts). HOCUSPOCUS_REVOKE_URL, for a
 // standalone relay, takes precedence.
-func (h *Handler) SetRelayRevokeURL(url func() string) { h.revokeURL = url }
+func WithRelayRevokeURL(url func() string) HandlerOption {
+	return func(h *Handler) { h.revokeURL = url }
+}
 
 func (h *Handler) relayRevokeURL() string {
 	if url := config.LoadCollab().RevokeURL; url != "" {
@@ -387,9 +393,6 @@ func (h *Handler) httpClient() *http.Client {
 type PgRoomStore struct{ db *database.DB }
 
 func NewRoomStore(db *database.DB) *PgRoomStore {
-	if db == nil {
-		return nil
-	}
 	return &PgRoomStore{db: db}
 }
 
@@ -475,14 +478,14 @@ on conflict do nothing`, code, profileID)
 	return err
 }
 
-func (s *PgRoomStore) SetLocked(ctx context.Context, code, owner string, locked bool) error {
+func (s *PgRoomStore) UpdateLocked(ctx context.Context, code, owner string, locked bool) error {
 	_, err := s.db.Pool().Exec(ctx, `
 update crm_ops.collab_boards set locked = $3, updated_at = now()
 where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id = $2::uuid and locked <> $3`, code, owner, locked)
 	return err
 }
 
-func (s *PgRoomStore) SetClosed(ctx context.Context, code, owner string, closed bool) (bool, error) {
+func (s *PgRoomStore) UpdateClosed(ctx context.Context, code, owner string, closed bool) (bool, error) {
 	tag, err := s.db.Pool().Exec(ctx, `
 update crm_ops.collab_boards set closed = $3, updated_at = now()
 where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id = $2::uuid`, code, owner, closed)

@@ -18,7 +18,7 @@ import (
 type StudioAIProfileStore interface {
 	GetAIProviderForProfile(ctx context.Context, profileID, provider string) (aikit.AIProviderCredential, bool, error)
 	GetActiveAIProviderForProfile(ctx context.Context, profileID string) (aikit.AIProviderCredential, bool, error)
-	SetAIProviderForProfile(ctx context.Context, profileID, provider, rawKey, model string, makeActive bool) error
+	SaveAIProviderForProfile(ctx context.Context, profileID, provider, rawKey, model string, makeActive bool) error
 	DeleteAIProviderForProfile(ctx context.Context, profileID, provider string) error
 }
 

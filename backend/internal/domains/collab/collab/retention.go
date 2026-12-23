@@ -2,7 +2,6 @@ package collab
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -105,9 +104,6 @@ func (s *YjsStore) DeleteDocumentsIdleSince(
 	cutoff time.Time,
 	limit int,
 ) (int64, error) {
-	if s == nil || s.db == nil {
-		return 0, errors.New("collab document storage unavailable")
-	}
 	protected := []string{}
 	if s.protectedDocs != nil {
 		var err error
@@ -171,9 +167,6 @@ type YjsSweeper struct {
 }
 
 func NewYjsSweeper(db *database.DB) *YjsSweeper {
-	if db == nil {
-		return nil
-	}
 	return &YjsSweeper{store: NewYjsStore(db), cfg: YjsRetentionConfigFromEnv()}
 }
 

@@ -112,8 +112,8 @@ func closureHandler(t *testing.T, p *identitykit.Profile) (*Handler, *closerSpy,
 	h := NewHandler(nil, signedInJustNow(p))
 	closer := &closerSpy{}
 	canceller := &cancellerSpy{}
-	h.SetAccountCloser(closer)
-	h.SetBillingCanceller(canceller)
+	WithAccountCloser(closer)(h)
+	WithBillingCanceller(canceller)(h)
 	mux := http.NewServeMux()
 	h.registerAccountClosureRoutes(mux)
 	return h, closer, canceller, mux
@@ -245,7 +245,7 @@ func TestClosureStopsWhenArchivedJobsEraseFails(t *testing.T) {
 func TestClosureRequiresBillingCanceller(t *testing.T) {
 	h := NewHandler(nil, signedInJustNow(learner()))
 	closer := &closerSpy{}
-	h.SetAccountCloser(closer)
+	WithAccountCloser(closer)(h)
 	mux := http.NewServeMux()
 	h.registerAccountClosureRoutes(mux)
 
@@ -306,8 +306,8 @@ func revocationHandler(t *testing.T, auth *revocationAuth) (*closerSpy, *http.Se
 	t.Helper()
 	h := NewHandler(nil, auth)
 	closer := &closerSpy{}
-	h.SetAccountCloser(closer)
-	h.SetBillingCanceller(&cancellerSpy{})
+	WithAccountCloser(closer)(h)
+	WithBillingCanceller(&cancellerSpy{})(h)
 	mux := http.NewServeMux()
 	h.registerAccountClosureRoutes(mux)
 	return closer, mux
@@ -459,8 +459,8 @@ func emaillessClosureHandler(t *testing.T, auth identitykit.Authenticator) (*clo
 	h := NewHandler(nil, auth)
 	closer := &closerSpy{}
 	canceller := &cancellerSpy{}
-	h.SetAccountCloser(closer)
-	h.SetBillingCanceller(canceller)
+	WithAccountCloser(closer)(h)
+	WithBillingCanceller(canceller)(h)
 	mux := http.NewServeMux()
 	h.registerAccountClosureRoutes(mux)
 	return closer, canceller, mux
@@ -682,8 +682,8 @@ func TestClosureRevokesStorageGrantsBeforeErasure(t *testing.T) {
 			closer:   closer,
 		}
 		h := NewHandler(store, signedInJustNow(learner()))
-		h.SetAccountCloser(closer)
-		h.SetBillingCanceller(&cancellerSpy{})
+		WithAccountCloser(closer)(h)
+		WithBillingCanceller(&cancellerSpy{})(h)
 		mux := http.NewServeMux()
 		h.registerAccountClosureRoutes(mux)
 
@@ -733,8 +733,8 @@ func TestClosureChecksErasureReadyBeforeCancellingBilling(t *testing.T) {
 	closer := &readinessAwareCloser{closerSpy: base, readyErr: errors.New("missing RLS_BYPASS_DATABASE_URL")}
 	canceller := &cancellerSpy{}
 	h := NewHandler(nil, signedInJustNow(learner()))
-	h.SetAccountCloser(closer)
-	h.SetBillingCanceller(canceller)
+	WithAccountCloser(closer)(h)
+	WithBillingCanceller(canceller)(h)
 	mux := http.NewServeMux()
 	h.registerAccountClosureRoutes(mux)
 

@@ -220,7 +220,7 @@ type archiveStore struct {
 	archived map[string]bool
 }
 
-func (s *archiveStore) SetCanvasArchived(_ context.Context, id, owner string, archived bool) (*time.Time, bool, error) {
+func (s *archiveStore) UpdateCanvasArchived(_ context.Context, id, owner string, archived bool) (*time.Time, bool, error) {
 	s.calls = append(s.calls, archived)
 	s.owner = owner
 	if _, ok := s.archived[id]; !ok {

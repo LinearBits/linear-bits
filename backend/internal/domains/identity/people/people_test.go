@@ -73,13 +73,24 @@ func serve(h *Handler, method, path string) *httptest.ResponseRecorder {
 	return rec
 }
 
+type noopStore struct{}
+
+func (noopStore) ListProfiles(context.Context, string, *directoryCursor, int) ([]directoryProfile, bool, error) {
+	return nil, false, nil
+}
+func (noopStore) ProfileByID(context.Context, string) (directoryProfile, bool, error) {
+	return directoryProfile{}, false, nil
+}
+func (noopStore) PersonalTenantID(context.Context, string) string { return "" }
+func (noopStore) RecordAudit(context.Context, *identitykit.Profile, *http.Request, string, string, string) {
+}
+
 func TestMeReportsEachProductAndKeepsERPToVerifiedSessions(t *testing.T) {
 	verified := time.Now()
 	member := &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111", Email: "nour@example.com", EmailVerifiedAt: &verified}
 
 	erp := &stubERP{available: true}
-	h := NewHandler(nil, stubAuth{p: member})
-	h.SetSources(stubLearn{on: true}, stubJobs{}, erp)
+	h := NewHandler(nil, stubAuth{p: member}, WithStore(noopStore{}), WithSources(stubLearn{on: true}, stubJobs{}, erp))
 	rec := serve(h, http.MethodGet, "/api/people/me")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d %s", rec.Code, rec.Body)
@@ -99,8 +110,7 @@ func TestMeReportsEachProductAndKeepsERPToVerifiedSessions(t *testing.T) {
 		unverified := *member
 		unverified.EmailVerifiedAt = nil
 		erp := &stubERP{available: true}
-		h := NewHandler(nil, stubAuth{p: &unverified})
-		h.SetSources(stubLearn{on: false}, nil, erp)
+		h := NewHandler(nil, stubAuth{p: &unverified}, WithStore(noopStore{}), WithSources(stubLearn{on: false}, nil, erp))
 		var got Presence
 		_ = json.Unmarshal(serve(h, http.MethodGet, "/api/people/me").Body.Bytes(), &got)
 		if got.Learn != nil || got.Jobs != nil || !got.ERP.Available || got.ERP.EmailVerified ||
@@ -111,8 +121,7 @@ func TestMeReportsEachProductAndKeepsERPToVerifiedSessions(t *testing.T) {
 
 	t.Run("an impersonated session sees no ERP workspace", func(t *testing.T) {
 		erp := &stubERP{available: true}
-		h := NewHandler(nil, stubAuth{p: member, impersonating: true})
-		h.SetSources(nil, nil, erp)
+		h := NewHandler(nil, stubAuth{p: member, impersonating: true}, WithStore(noopStore{}), WithSources(nil, nil, erp))
 		var got Presence
 		_ = json.Unmarshal(serve(h, http.MethodGet, "/api/people/me").Body.Bytes(), &got)
 		if got.ERP.Available || len(erp.emails) != 0 {

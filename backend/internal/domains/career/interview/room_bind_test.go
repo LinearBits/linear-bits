@@ -65,7 +65,7 @@ func patchRoomCode(h *Handler, code string) *httptest.ResponseRecorder {
 func TestUpdateInterviewRefusesALiveRoomHostedByAnother(t *testing.T) {
 	store := &authAPIStore{}
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: "owner"}})
-	h.SetRoomEjector(fakeRoomHub{
+	WithRoomEjector(fakeRoomHub{
 		hosts: map[string]string{
 			"THEIRROOM123": "someone-else",
 			"MYROOM123456": "owner",
@@ -74,7 +74,7 @@ func TestUpdateInterviewRefusesALiveRoomHostedByAnother(t *testing.T) {
 		// Issued to the caller, but someone else already holds the live host
 		// seat: the live room wins.
 		issued: map[string]string{"ISSUEDTOME12": "owner"},
-	})
+	})(h)
 
 	for _, code := range []string{"THEIRROOM123", "ISSUEDTOME12"} {
 		if rec := patchRoomCode(h, code); rec.Code != http.StatusConflict {
@@ -94,10 +94,10 @@ func TestUpdateInterviewRefusesALiveRoomHostedByAnother(t *testing.T) {
 func TestUpdateInterviewBindsOnlyCodesIssuedToTheCaller(t *testing.T) {
 	store := &boundRoomStore{}
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: "owner"}})
-	h.SetRoomEjector(fakeRoomHub{issued: map[string]string{
+	WithRoomEjector(fakeRoomHub{issued: map[string]string{
 		"MINTEDFORME1": "owner",
 		"MINTEDFORYOU": "someone-else",
-	}})
+	}})(h)
 
 	if rec := patchRoomCode(h, "MINTEDFORME1"); rec.Code != http.StatusOK {
 		t.Fatalf("issued code: status=%d want 200 body=%s", rec.Code, rec.Body.String())
@@ -125,7 +125,7 @@ func TestUpdateInterviewReSavesItsOwnStoredCode(t *testing.T) {
 		ID: "session-1", OwnerProfileID: &owner, RoomCode: &room,
 	}}
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner}})
-	h.SetRoomEjector(fakeRoomHub{})
+	WithRoomEjector(fakeRoomHub{})(h)
 	if rec := patchRoomCode(h, room); rec.Code != http.StatusOK {
 		t.Fatalf("stored code: status=%d want 200 body=%s", rec.Code, rec.Body.String())
 	}
@@ -134,7 +134,7 @@ func TestUpdateInterviewReSavesItsOwnStoredCode(t *testing.T) {
 	}
 
 	intruder := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: "intruder"}})
-	intruder.SetRoomEjector(fakeRoomHub{})
+	WithRoomEjector(fakeRoomHub{})(intruder)
 	if rec := patchRoomCode(intruder, room); rec.Code != http.StatusConflict {
 		t.Fatalf("non-owner re-saving the stored code: status=%d want 409", rec.Code)
 	}
@@ -145,13 +145,13 @@ func TestUpdateInterviewReSavesItsOwnStoredCode(t *testing.T) {
 func TestUpdateInterviewRoomCodeFallbacks(t *testing.T) {
 	store := &authAPIStore{}
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: "owner"}})
-	h.SetRoomEjector(fakeRoomHub{})
+	WithRoomEjector(fakeRoomHub{})(h)
 	if rec := patchRoomCode(h, ""); rec.Code != http.StatusOK {
 		t.Fatalf("clear: status=%d want 200 body=%s", rec.Code, rec.Body.String())
 	}
 
 	legacy := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: "owner"}})
-	legacy.SetRoomEjector(hostOnlyHub{hosts: map[string]string{"THEIRROOM123": "someone-else"}})
+	WithRoomEjector(hostOnlyHub{hosts: map[string]string{"THEIRROOM123": "someone-else"}})(legacy)
 	if rec := patchRoomCode(legacy, "FRESHROOM123"); rec.Code != http.StatusOK {
 		t.Fatalf("host-only hub, cold code: status=%d want 200", rec.Code)
 	}

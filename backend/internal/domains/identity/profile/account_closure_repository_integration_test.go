@@ -191,7 +191,7 @@ from generate_series(1, 201) n`, exportJobsProfileID); err != nil {
 		t.Fatal(err)
 	}
 	archive.Close()
-	repo.SetLegacyJobsPrivacy(&LegacyJobsPrivacy{pool: archive})
+	WithLegacyJobsPrivacy(&LegacyJobsPrivacy{pool: archive})(repo)
 
 	data, err := repo.ExportProfileData(ctx, exportJobsProfileID)
 	if err == nil {
@@ -201,7 +201,7 @@ from generate_series(1, 201) n`, exportJobsProfileID); err != nil {
 		t.Fatalf("export error = %v, want it to say the Jobs section is unavailable", err)
 	}
 
-	repo.SetLegacyJobsPrivacy(nil)
+	WithLegacyJobsPrivacy(nil)(repo)
 	data, err = repo.ExportProfileData(ctx, exportJobsProfileID)
 	if err != nil || data["account"] == nil {
 		t.Fatalf("export without a Jobs service: %v, keys %v", err, exportKeys(data))

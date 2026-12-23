@@ -75,17 +75,21 @@ func NewHandler(auth identitykit.Authenticator, interviews InterviewDocs, opts .
 	return h
 }
 
-// SetFeatureGate wires the release gate. A collab token for an interview
+// WithFeatureGate wires the release gate. A collab token for an interview
 // document is the realtime write capability on that board — the one thing the
 // `interview` kill switch most needs to be able to stop ISSUING. Stopping an
 // already-issued one is a different question, answered by the drain table on
 // Register.
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
+}
 
-// SetRoomAccess wires the realtime hub so a spectator, or a non-host on a
+// WithRoomAccess wires the realtime hub so a spectator, or a non-host on a
 // board the host has locked, gets a read-only relay connection (see
 // roomAccess). Optional: without it every authorized caller may write.
-func (h *Handler) SetRoomAccess(rooms RoomAccessLookup) { h.rooms = rooms }
+func WithRoomAccess(rooms RoomAccessLookup) HandlerOption {
+	return func(h *Handler) { h.rooms = rooms }
+}
 
 // interviewCollabEnabled reports whether interview documents may be served.
 // Freeform room codes are not covered: those belong to rooms/games, not to the

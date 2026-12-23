@@ -51,6 +51,7 @@ type engagementAdminBundle struct {
 type engagementAdminDeps struct {
 	db              *database.DB
 	authSvc         *auth.Handler
+	lateAuth        *lateAuthHooks
 	profileRepo     *profile.Repository
 	billingRepo     *billing.Repository
 	billingHandler  *billing.Handler
@@ -123,7 +124,9 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		notificationEmailWorker = notificationemail.NewWorker(notifyPool, deps.mailSvc, reminders.Preferences{})
 		onboardingDripWorker = learndrip.NewWorker(deps.db.Pool(), dripMailAdapter{svc: deps.mailSvc})
 		if onboardingDripWorker != nil {
-			deps.authSvc.SetOnboardingDrip(onboardingDripWorker.Start)
+			if deps.lateAuth != nil {
+				deps.lateAuth.onboardingDrip = onboardingDripWorker.Start
+			}
 			dripUnsubscribeHandler = reminders.NewDripUnsubscribeHandler(onboardingDripWorker)
 		}
 		reviewDigestWorker = reminders.NewReviewDigestWorker(deps.db.Pool(), deps.mailSvc.AppBaseURL())

@@ -313,10 +313,10 @@ func (r *Repository) CountArchivedInterviewSessions(ctx context.Context, ownerID
 	return int(n), err
 }
 
-// SetInterviewSessionArchived files the owner's board away (archived) or brings
+// UpdateInterviewSessionArchived files the owner's board away (archived) or brings
 // it back. It touches only archived_at: status, the room and the board quota
 // stay as they were. found is false for a missing or foreign session.
-func (r *Repository) SetInterviewSessionArchived(
+func (r *Repository) UpdateInterviewSessionArchived(
 	ctx context.Context, id, ownerID string, archived bool,
 ) (*time.Time, bool, error) {
 	uid, ok := database.ResourceUUID(id)

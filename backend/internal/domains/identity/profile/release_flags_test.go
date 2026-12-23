@@ -23,7 +23,7 @@ func TestAICoachFlagOffRefusesKeyWrites(t *testing.T) {
 	store := &integrationStore{credentials: map[string]aikit.AIProviderCredential{}}
 	handler := newIntegrationHandler(store)
 	// Jobs members may manage keys too; close Jobs so only the coach flag decides.
-	handler.SetFeatureGate(featureflags.StaticGate{featureflags.AICoach: false, featureflags.JobsCustomers: false})
+	WithFeatureGate(featureflags.StaticGate{featureflags.AICoach: false, featureflags.JobsCustomers: false})(handler)
 	for _, route := range aiCoachClosedRoutes {
 		t.Run(route.method+" "+route.path, func(t *testing.T) {
 			rec := serveIntegrationRequest(t, handler, route.method, route.path, route.body)
@@ -56,7 +56,7 @@ func TestAICoachCustomerRolloutGuardsKeyWrites(t *testing.T) {
 			store := &integrationStore{credentials: map[string]aikit.AIProviderCredential{}}
 			handler := newIntegrationHandler(store)
 			handler.auth = integrationAuth{role: role}
-			handler.SetFeatureGate(featureflags.StaticGate{featureflags.AICoach: true, featureflags.AICoachCustomers: false, featureflags.JobsCustomers: false})
+			WithFeatureGate(featureflags.StaticGate{featureflags.AICoach: true, featureflags.AICoachCustomers: false, featureflags.JobsCustomers: false})(handler)
 			for _, route := range aiCoachClosedRoutes {
 				rec := serveIntegrationRequest(t, handler, route.method, route.path, route.body)
 				if role == identitykit.RoleAdmin || role == identitykit.RoleOwner {

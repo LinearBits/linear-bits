@@ -2,7 +2,6 @@ package interview
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -72,9 +71,6 @@ type Sweeper struct {
 }
 
 func NewSweeper(db *database.DB) *Sweeper {
-	if db == nil {
-		return nil
-	}
 	return &Sweeper{store: NewRepository(db), cfg: IdleConfigFromEnv()}
 }
 
@@ -219,9 +215,6 @@ func (r *Repository) closeIfIdle(ctx context.Context, session *InterviewSession)
 }
 
 func (r *Repository) endIdleSession(ctx context.Context, id string, cutoff time.Time) (*InterviewSession, error) {
-	if r == nil || r.db == nil {
-		return nil, errors.New("interview storage unavailable")
-	}
 	uid, ok := database.ResourceUUID(id)
 	if !ok {
 		return nil, nil
@@ -249,9 +242,6 @@ func (r *Repository) EndSessionsIdleSince(
 	cutoff time.Time,
 	limit int,
 ) (int64, error) {
-	if r == nil || r.db == nil {
-		return 0, errors.New("interview storage unavailable")
-	}
 	activeDocs, err := r.loadActiveYjsDocs(ctx, cutoff)
 	if err != nil {
 		return 0, err

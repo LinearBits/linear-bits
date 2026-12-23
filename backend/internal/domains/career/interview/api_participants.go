@@ -18,7 +18,7 @@ func (h *Handler) setAdmission(ctx context.Context, sessionID, profileID, status
 	if capped, ok := h.repo.(boardSlotStore); ok && status == AdmissionApproved && limit >= 0 {
 		return capped.ApproveParticipantWithinLimit(ctx, sessionID, profileID, limit)
 	}
-	return h.repo.SetParticipantAdmission(ctx, sessionID, profileID, status)
+	return h.repo.UpdateParticipantAdmission(ctx, sessionID, profileID, status)
 }
 
 // allowAnotherGuest answers whether the host's board_guests allowance

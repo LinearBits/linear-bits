@@ -71,9 +71,6 @@ func (r *Repository) RecordTermsAcceptance(ctx context.Context, profileID, surfa
 	if !termsSurfaces[surface] {
 		return TermsAcceptance{}, ErrInvalidTermsSurface
 	}
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return TermsAcceptance{}, errors.New("profile: terms store unavailable")
-	}
 	out := TermsAcceptance{Surface: surface}
 	if err := r.db.Pool().QueryRow(ctx, recordTermsAcceptanceQuery, profileID, surface).Scan(&out.Version, &out.AcceptedAt); err != nil {
 		return TermsAcceptance{}, fmt.Errorf("record terms acceptance for %s: %w", profileID, err)
@@ -84,9 +81,6 @@ func (r *Repository) RecordTermsAcceptance(ctx context.Context, profileID, surfa
 
 // CurrentTermsVersion reads the published terms version ("1" when unset).
 func (r *Repository) CurrentTermsVersion(ctx context.Context) (string, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return "", errors.New("profile: terms store unavailable")
-	}
 	var version string
 	err := r.db.Pool().QueryRow(ctx, `select `+currentTermsVersionSQL).Scan(&version)
 	return version, err

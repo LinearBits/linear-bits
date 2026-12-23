@@ -184,7 +184,7 @@ func (r *Repository) GetStorageIntegration(ctx context.Context, profileID, provi
 	return integration, true, nil
 }
 
-func (r *Repository) SetStorageIntegration(ctx context.Context, profileID string, integration storedStorageIntegration, activate bool) error {
+func (r *Repository) SaveStorageIntegration(ctx context.Context, profileID string, integration storedStorageIntegration, activate bool) error {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
@@ -250,7 +250,7 @@ func (r *Repository) SetStorageIntegration(ctx context.Context, profileID string
 	return nil
 }
 
-func (r *Repository) SetActiveStorageIntegration(ctx context.Context, profileID, provider string) error {
+func (r *Repository) SaveActiveStorageIntegration(ctx context.Context, profileID, provider string) error {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err

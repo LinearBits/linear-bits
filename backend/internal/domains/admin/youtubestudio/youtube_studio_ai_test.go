@@ -184,7 +184,7 @@ func (f *fakeStudioAIProfiles) GetActiveAIProviderForProfile(_ context.Context, 
 	return f.cred, true, nil
 }
 
-func (f *fakeStudioAIProfiles) SetAIProviderForProfile(_ context.Context, _, provider, rawKey, model string, _ bool) error {
+func (f *fakeStudioAIProfiles) SaveAIProviderForProfile(_ context.Context, _, provider, rawKey, model string, _ bool) error {
 	if strings.TrimSpace(rawKey) == "" {
 		return errors.New("invalid api key")
 	}

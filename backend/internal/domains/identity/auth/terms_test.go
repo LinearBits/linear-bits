@@ -61,10 +61,10 @@ func TestSignupRequiresTermsAcceptance(t *testing.T) {
 func TestSignupRecordsTermsAcceptanceBeforeTheSession(t *testing.T) {
 	h, _, srv := signupHandlerForTerms(t)
 	var recorded []string
-	h.SetTermsRecorder(func(_ context.Context, profileID, surface string) error {
+	WithTermsRecorder(func(_ context.Context, profileID, surface string) error {
 		recorded = append(recorded, profileID+"|"+surface)
 		return nil
-	})
+	})(h)
 	w := postSignup(t, srv, map[string]any{
 		"email": "new@example.com", "password": "long-enough-password", "display_name": "N", "accept_terms": true,
 	})

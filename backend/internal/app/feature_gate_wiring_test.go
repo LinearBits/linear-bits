@@ -9,11 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
-	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
-	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/certifications"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
@@ -37,18 +32,13 @@ func (*wiringGate) FeatureEnabled(context.Context, featureflags.Key) bool { retu
 // simulated: putting a fresh handler back after wiring is exactly the state a
 // handler that featureGatedHandlers misses leaves that field in.
 var freshHandlers = map[string]func(*Service){
-	"auth":            func(s *Service) { s.auth = &auth.Handler{} },
-	"calendly":        func(s *Service) { s.calendly = &calendly.Handler{} },
 	"certifications":  func(s *Service) { s.certifications = &certifications.Handler{} },
-	"collab":          func(s *Service) { s.collab = &collab.Handler{} },
 	"credential":      func(s *Service) { s.credential = &credential.Handler{} },
-	"interview":       func(s *Service) { s.interview = &interview.Handler{} },
 	"jobs":            func(s *Service) { s.jobs = &jobsBridge{} },
 	"learning":        func(s *Service) { s.learning = &learning.Handler{} },
 	"orbit":           func(s *Service) { s.orbit = &orbit.Handler{} },
 	"prep":            func(s *Service) { s.prep = &prep.Handler{} },
 	"problemCanvases": func(s *Service) { s.problemCanvases = &problemcanvas.Handler{} },
-	"profiles":        func(s *Service) { s.profiles = &profile.Handler{} },
 	"techskills":      func(s *Service) { s.techskills = &techskills.Handler{} },
 	"reminders":       func(s *Service) { s.reminders = &reminders.ReminderHandler{} },
 	"reviewDigest":    func(s *Service) { s.reviewDigest = &reminders.ReviewDigestWorker{} },

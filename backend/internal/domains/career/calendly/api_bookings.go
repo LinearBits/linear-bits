@@ -356,7 +356,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 		if body.Action == "noShow" {
 			status = "no_show"
 		}
-		ok, err := h.repo.SetBookingStatus(ctx, id, p.ID, status)
+		ok, err := h.repo.UpdateBookingStatus(ctx, id, p.ID, status)
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 			return

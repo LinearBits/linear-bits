@@ -23,7 +23,7 @@ func (s *settingsMergeStore) GetProfileSettings(context.Context, string) (json.R
 	return s.settings, nil
 }
 
-func (s *settingsMergeStore) SetProfileSettings(_ context.Context, _ string, settings json.RawMessage) error {
+func (s *settingsMergeStore) SaveProfileSettings(_ context.Context, _ string, settings json.RawMessage) error {
 	s.settings = append(json.RawMessage(nil), settings...)
 	return nil
 }
@@ -161,7 +161,7 @@ func (s *lockedSettingsStore) MergeProfileSettings(ctx context.Context, id strin
 	if err != nil {
 		return nil, err
 	}
-	return out, s.SetProfileSettings(ctx, id, out)
+	return out, s.SaveProfileSettings(ctx, id, out)
 }
 
 // Two tabs saving different keys at once must both land. Through the

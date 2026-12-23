@@ -385,7 +385,7 @@ func (h *Handler) setInterviewArchived(w http.ResponseWriter, r *http.Request, a
 		return
 	}
 	id := r.PathValue("id")
-	archivedAt, found, err := h.repo.SetInterviewSessionArchived(ctx, id, p.ID, archived)
+	archivedAt, found, err := h.repo.UpdateInterviewSessionArchived(ctx, id, p.ID, archived)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 		return
