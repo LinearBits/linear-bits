@@ -94,9 +94,15 @@ func openERPSubsystem(
 		padResolver = erpbridge.NewPadSessionResolver(authSvc)
 	}
 
-	var externalMail func(ctx context.Context, to, subject, htmlBody string) error
+	var (
+		externalMail    func(ctx context.Context, to, subject, htmlBody string) error
+		externalMessage func(ctx context.Context, message erp.MailMessage) (string, error)
+	)
 	if mailSvc != nil && mailSvc.Available() {
 		externalMail = mailSvc.SendRaw
+		if mailSvc.SupportsExplicitFrom() {
+			externalMessage = erpMailMessageSender(mailSvc)
+		}
 	}
 
 	var eventHook func(ctx context.Context, eventType, tenantID, companyID, entityID string)
@@ -123,20 +129,21 @@ func openERPSubsystem(
 	// release step) laid out the suite schemas and granted the runtime roles
 	// right after migrating.
 	rt, err := erp.Open(ctx, erp.Options{
-		AppEnv:             appEnv,
-		HTTPPort:           cfg.Port,
-		DatabaseURL:        dsn,
-		OwnerDatabaseURL:   cfg.ERPOwnerDatabaseURL,
-		Migrations:         database.MigrationFiles(),
-		AllowedOrigins:     cfg.AllowedOrigins,
-		APIDocsEnabled:     cfg.ERPAPIDocsEnabled,
-		SharedDBPool:       db.Pool(),
-		PadSessionResolver: padResolver,
-		ExternalMailSender: externalMail,
-		DomainEventHook:    eventHook,
-		AppURL:             appURL,
-		ReportError:        observability.CaptureError,
-		ReportPanic:        observability.CapturePanic,
+		AppEnv:                    appEnv,
+		HTTPPort:                  cfg.Port,
+		DatabaseURL:               dsn,
+		OwnerDatabaseURL:          cfg.ERPOwnerDatabaseURL,
+		Migrations:                database.MigrationFiles(),
+		AllowedOrigins:            cfg.AllowedOrigins,
+		APIDocsEnabled:            cfg.ERPAPIDocsEnabled,
+		SharedDBPool:              db.Pool(),
+		PadSessionResolver:        padResolver,
+		ExternalMailSender:        externalMail,
+		ExternalMailMessageSender: externalMessage,
+		DomainEventHook:           eventHook,
+		AppURL:                    appURL,
+		ReportError:               observability.CaptureError,
+		ReportPanic:               observability.CapturePanic,
 	})
 	if err != nil {
 		if errors.Is(err, erp.ErrNotCompiled) && !requested {

@@ -301,6 +301,7 @@ owners:
     - public.http_idempotency_keys
     - public.job_runs
     - public.opening_balances
+    - public.outbound_emails
     - public.pos_ephemeral_kv
     - public.revenue_schedule_lines
     - public.seed_metadata
