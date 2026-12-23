@@ -304,6 +304,7 @@ owners:
     - public.customer_consents
     - public.customer_contacts
     - public.customer_enquiries
+    - public.customer_segment_members
     - public.delivered_goods_costs
     - public.employee_changes
     - public.employee_documents
