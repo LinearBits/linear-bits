@@ -303,8 +303,14 @@ owners:
     - public.collection_notices
     - public.cost_center_defaults
     - public.credit_refund_allocations
+    - public.company_mail_accounts
     - public.custom_field_definitions
+    - public.customer_campaign_people
+    - public.customer_campaigns
     - public.customer_consents
+    - public.customer_contacts
+    - public.customer_enquiries
+    - public.customer_segment_members
     - public.delivered_goods_costs
     - public.employee_changes
     - public.employee_documents
@@ -351,4 +357,5 @@ owners:
     - public.withholding_types
     - public.workspace_deletions
     - public.workspace_exports
+    - public.workspace_mail_days
     - public.ws_tickets
