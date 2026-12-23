@@ -14,9 +14,6 @@ import (
 	"github.com/stripe/stripe-go/v82"
 )
 
-// SetPromoCodes wires the promo-code store. Optional: nil leaves codes off.
-func (h *Handler) SetPromoCodes(store PromoCodes) { h.promos = store }
-
 func (h *Handler) registerPromoRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/billing/promo-codes/{code}", h.handlePromoCodePreview)
 }

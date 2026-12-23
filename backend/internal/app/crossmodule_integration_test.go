@@ -193,12 +193,11 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 
 	events := domainevents.New(domainevents.Options{})
 	defer events.Close(time.Second)
-	erpHandler, _, err := openERPSubsystem(ctx, db, config.Config{DatabaseURL: url, ERPEnabledMode: "true"}, nil, nil, nil, events)
+	erpHandler, _, err := openERPSubsystem(ctx, db, config.Config{DatabaseURL: url, ERPEnabledMode: "true"}, nil, nil, nil, events, everyFlag(true))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = erpHandler.Close(context.Background()) }()
-	erpHandler.SetFeatureGate(everyFlag(true))
 
 	now := time.Now().UTC()
 	member := func(email, name string) *identitykit.Profile {
@@ -259,8 +258,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	hub := newJobsBridge(jobsRT)
 	hub.SetFeatureGate(everyFlag(true))
 	peopleHandler := people.NewHandler(db, auth)
-	searchHandler := search.NewHandler(search.NewRepository(db), auth)
-	wireCrossModule(peopleHandler, searchHandler, everyFlag(true), learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
+	searchHandler := wireCrossModule(peopleHandler, search.NewRepository(db), auth, everyFlag(true), learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
 	mux := http.NewServeMux()
 	hub.Register(mux)
 	peopleHandler.Register(mux)

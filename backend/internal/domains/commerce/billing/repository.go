@@ -89,7 +89,7 @@ func (r *Repository) GetByStripeCustomerID(ctx context.Context, customerID strin
 	return r.scanBillingState(ctx, ` where stripe_customer_id = $1`, customerID)
 }
 
-func (r *Repository) SetStripeCustomerID(ctx context.Context, profileID, customerID string) error {
+func (r *Repository) SaveStripeCustomerID(ctx context.Context, profileID, customerID string) error {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
@@ -285,11 +285,11 @@ type planSubscriptionClearer interface {
 
 var _ planSubscriptionClearer = (*Repository)(nil)
 
-// SetSubscriptionCancellation records whether the profile's plan subscription
+// SaveSubscriptionCancellation records whether the profile's plan subscription
 // is set to end (Stripe's cancel_at_period_end and cancel_at). It writes only
 // while subscriptionID is the recorded plan subscription, so an add-on
 // subscription's cancellation can never mark the plan as ending.
-func (r *Repository) SetSubscriptionCancellation(ctx context.Context, profileID, subscriptionID string, atPeriodEnd bool, cancelAt *time.Time) error {
+func (r *Repository) SaveSubscriptionCancellation(ctx context.Context, profileID, subscriptionID string, atPeriodEnd bool, cancelAt *time.Time) error {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
@@ -309,7 +309,7 @@ where id = $1::uuid
 	return err
 }
 
-func (r *Repository) SetSubscriptionPriceBook(ctx context.Context, profileID, priceBook string) error {
+func (r *Repository) SaveSubscriptionPriceBook(ctx context.Context, profileID, priceBook string) error {
 	priceBook, ok := normalizePriceBook(priceBook)
 	if !ok {
 		return fmt.Errorf("invalid billing price book")

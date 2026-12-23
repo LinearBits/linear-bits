@@ -56,11 +56,6 @@ type JobsProgressSource interface {
 	JobsProgress(ctx context.Context, profileID string) (JobsProgress, error)
 }
 
-// SetJobsProgress wires the Jobs half of the value summary.
-func (h *Handler) SetJobsProgress(source JobsProgressSource) {
-	h.jobsProgress = source
-}
-
 func (r *Repository) QueryBillingValueMetrics(ctx context.Context, profileID string) (BillingValueMetrics, error) {
 	pid, err := database.ParseUUID(profileID)
 	if err != nil {

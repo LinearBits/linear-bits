@@ -317,7 +317,7 @@ func TestSignedInCatalogRefusesToCacheWithoutEntitlements(t *testing.T) {
 	viewer := &identitykit.Profile{ID: "00000000-0000-0000-0000-0000000000a1", PlanID: "pro", SubscriptionStatus: "active"}
 	h := NewHandler(&stubStore{courses: testCatalog("pro-viewer")}, stubAuth{profile: viewer})
 	// No database behind the registry: Resolve fails, as in an outage.
-	h.SetEntitlementEngine(entitlement.NewEngine(nil))
+	h.SetEntitlementEngine(entitlement.NewUnavailableEngine())
 
 	rec := serveCatalog(t, h, "")
 	if rec.Code != http.StatusServiceUnavailable {

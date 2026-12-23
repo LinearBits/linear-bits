@@ -39,9 +39,6 @@ limit 500`
 // Assignees returns the operators who may own a feedback report, ordered so a
 // picker reads sensibly: by role, then by the label it will render.
 func (r *Repository) Assignees(ctx context.Context) ([]Assignee, error) {
-	if r == nil || r.db == nil {
-		return []Assignee{}, nil
-	}
 	rows, err := r.db.Pool().Query(ctx, operatorCandidateQuery)
 	if err != nil {
 		return nil, err

@@ -56,6 +56,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/padml"
 )
 
 // Service is the composition root for core domain subsystems and isolated
@@ -204,7 +205,16 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("account-data privacy plan: %w", err)
 	}
-	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan)
+	padCfg := padml.ConfigFromEnv()
+	if err := padml.Validate(padCfg); err != nil {
+		return nil, err
+	}
+	padClient := padml.New(padCfg)
+	if padClient.Available() {
+		slog.Info("app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
+	}
+	lateJobs := &lateBillingJobs{}
+	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, flagService, padClient, lateJobs)
 	if err != nil {
 		return nil, err
 	}
@@ -222,7 +232,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		mailSvc,
 		events,
 		identity.profileRepo,
-		identity.feedbackHandler,
+		padClient,
 		limitsReader,
 	)
 	if err != nil {
@@ -252,6 +262,12 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		return nil, err
 	}
 	cleanup = append(cleanup, careerBundle.unwind)
+	if careerBundle.jobsHub != nil {
+		lateJobs.hostedDraft = careerBundle.jobsHub.HostedResumeDraftUsage
+		if careerBundle.jobsHub.Mounted() {
+			lateJobs.progress = careerBundle.jobsHub
+		}
+	}
 
 	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
 		db:              db,
@@ -278,14 +294,14 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	})
 	cleanup = append(cleanup, engageBundle.unwind)
 
-	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events)
+	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events, flagService)
 	if err != nil {
 		return nil, err
 	}
 	if erpHandler == nil {
 		// The bridge is served without a runtime too: /api/erp/status reports
 		// mounted=false and runtime routes answer 503 erp_not_mounted.
-		erpHandler = erpbridge.NewHandler(nil, db, identity.authSvc)
+		erpHandler = erpbridge.NewHandler(nil, db, identity.authSvc, erpbridge.WithFeatureGate(flagService))
 	}
 	var erpDetach profile.ERPDetachHook
 	if erpHandler.Mounted() {
@@ -303,8 +319,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	notificationsHandler.Subscribe(events)
 	learnBundle.credentialHandler.SetEventBus(events)
 	careerBundle.calendlyHandler.SetEventBus(events)
-	identity.feedbackHandler.SetEventBus(events)
-	wireCrossModule(peopleHandler, learnBundle.searchHandler, flagService, learnBundle.learningRepo, credential.NewRepository(db),
+	searchHandler := wireCrossModule(peopleHandler, search.NewRepository(db), identity.authSvc, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
 	var mcpContent interface {
 		ContentCatalog(context.Context) ([]content.ContentCourse, error)
@@ -377,7 +392,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		learning:        learnBundle.learningHandler,
 		voiceclone:      careerBundle.voicecloneHandler,
 		resume:          careerBundle.resumeHandler,
-		search:          learnBundle.searchHandler,
+		search:          searchHandler,
 		techskills:      learnBundle.techskillsHandler,
 		certifications:  learnBundle.certHandler,
 		billing:         identity.billingHandler,

@@ -127,8 +127,7 @@ func TestFirstWorkspaceHTTPProvisioningIsAtomicAndRetryable(t *testing.T) {
 	sessions := stubSessions{profile: &identitykit.Profile{
 		ID: profileID, Email: email, DisplayName: "Workspace owner", EmailVerifiedAt: &now,
 	}}
-	handler := NewHandler(runtime, nil, sessions)
-	handler.SetFeatureGate(stubGate{featureflags.Erp: true, featureflags.ErpSelfServeWorkspaces: true})
+	handler := NewHandlerWithRepo(runtime, nil, sessions, WithFeatureGate(stubGate{featureflags.Erp: true, featureflags.ErpSelfServeWorkspaces: true}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	server := httptest.NewServer(mux)

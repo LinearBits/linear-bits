@@ -12,9 +12,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/certifications"
@@ -41,13 +38,10 @@ func (*wiringGate) FeatureEnabled(context.Context, featureflags.Key) bool { retu
 // handler that featureGatedHandlers misses leaves that field in.
 var freshHandlers = map[string]func(*Service){
 	"auth":            func(s *Service) { s.auth = &auth.Handler{} },
-	"billing":         func(s *Service) { s.billing = &billing.Handler{} },
 	"calendly":        func(s *Service) { s.calendly = &calendly.Handler{} },
 	"certifications":  func(s *Service) { s.certifications = &certifications.Handler{} },
 	"collab":          func(s *Service) { s.collab = &collab.Handler{} },
 	"credential":      func(s *Service) { s.credential = &credential.Handler{} },
-	"erp":             func(s *Service) { s.erp = &erpbridge.Handler{} },
-	"feedback":        func(s *Service) { s.feedback = &feedback.Handler{} },
 	"interview":       func(s *Service) { s.interview = &interview.Handler{} },
 	"jobs":            func(s *Service) { s.jobs = &jobsBridge{} },
 	"learning":        func(s *Service) { s.learning = &learning.Handler{} },

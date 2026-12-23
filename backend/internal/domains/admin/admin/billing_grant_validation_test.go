@@ -14,7 +14,7 @@ func TestAdminGrantBodyValidationRules(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
 	handler := NewHandler(nil, nil, nil, nil, billingAdminAuth{})
-	handler.SetEntitlementEngine(entitlement.NewEngine(nil))
+	handler.SetEntitlementEngine(entitlement.NewUnavailableEngine())
 	handler.Register(mux)
 	for _, test := range []struct {
 		name string
@@ -119,7 +119,7 @@ func TestRevokeGrantReasonLimitCountsCharacters(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
 	handler := NewHandler(nil, nil, nil, nil, billingAdminAuth{})
-	handler.SetEntitlementEngine(entitlement.NewEngine(nil))
+	handler.SetEntitlementEngine(entitlement.NewUnavailableEngine())
 	handler.Register(mux)
 	post := func(reason string) *httptest.ResponseRecorder {
 		recorder := httptest.NewRecorder()
@@ -154,7 +154,7 @@ func TestBillingManagerCannotGrantTheirOwnAccount(t *testing.T) {
 		handler := NewHandler(nil, nil, nil, &fakeCreditsAdjuster{balance: 50},
 			roleAuth{role: role, email: role + "@linearbits.com",
 				grants: map[string]string{identitykit.ModuleBilling: identitykit.GrantManage}})
-		handler.SetEntitlementEngine(entitlement.NewEngine(nil))
+		handler.SetEntitlementEngine(entitlement.NewUnavailableEngine())
 		handler.Register(mux)
 		return mux
 	}

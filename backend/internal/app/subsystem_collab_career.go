@@ -156,7 +156,6 @@ func openCollabAndCareer(
 		jobs:       jobsHub,
 		interviews: interviewRepo,
 	})
-	billingHandler.SetHostedResumeDraftUsage(jobsHub.HostedResumeDraftUsage)
 	profileHandler.SetAccountCloser(jobsAccountExport{Repository: profileRepo, jobs: jobsHub})
 
 	return &collabCareerBundle{

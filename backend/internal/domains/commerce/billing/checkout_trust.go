@@ -67,9 +67,6 @@ type TermsRecorder interface {
 	RecordTermsAcceptance(ctx context.Context, profileID, surface string) error
 }
 
-// SetTermsRecorder wires terms stamping from checkout consent. Nil disables.
-func (h *Handler) SetTermsRecorder(t TermsRecorder) { h.terms = t }
-
 // stampCheckoutConsent records a terms acceptance when the session collected
 // one. Best-effort: the purchase is already made, and a stamping failure must
 // not make Stripe retry the fulfilment.

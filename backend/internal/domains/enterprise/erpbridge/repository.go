@@ -2,7 +2,6 @@ package erpbridge
 
 import (
 	"context"
-	"errors"
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -17,19 +16,14 @@ type Repository struct {
 }
 
 // NewRepository constructs a profile lookup repository over Linear Pad's Postgres pool.
+// db must be non-nil.
 func NewRepository(db *database.DB) *Repository {
-	if db == nil || db.Pool() == nil {
-		return nil
-	}
 	return &Repository{db: db}
 }
 
 // ProfileEmail returns a Pad profile's email and whether it is verified;
 // found is false for an unknown profile.
 func (r *Repository) ProfileEmail(ctx context.Context, profileID string) (email string, verified, found bool, err error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return "", false, false, errors.New("pad database unavailable")
-	}
 	if _, perr := uuid.Parse(strings.TrimSpace(profileID)); perr != nil {
 		return "", false, false, nil
 	}

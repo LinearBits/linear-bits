@@ -17,15 +17,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/planaccess"
 )
 
-// SetEngine wires the entitlement engine into billing HTTP handlers.
-func (h *Handler) SetEngine(e entitlementEngine) {
-	h.engine = e
-}
-
-func (h *Handler) SetHostedResumeDraftUsage(usage func(context.Context, *identitykit.Profile) *entitlementkit.Allowance) {
-	h.hostedResumeDraftUsage = usage
-}
-
 func (h *Handler) registerEngineRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/billing/catalog", h.handleEngineCatalog)
 	mux.HandleFunc("GET /api/billing/catalog/v2", h.handleEngineCatalog) // alias

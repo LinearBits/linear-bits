@@ -32,26 +32,15 @@ func NewRepository(db *database.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) pool() (*database.DB, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errors.New("database unavailable")
-	}
-	return r.db, nil
-}
-
 // CountUnread is the unread count List reports, without the page or its total,
 // for the badge every page load asks for. Like List it runs on the RLS bypass
 // pool, so profile_id is what keeps it to the caller's own rows.
 func (r *Repository) CountUnread(ctx context.Context, profileID, sourceModule, scope string) (int, error) {
-	db, err := r.pool()
-	if err != nil {
-		return 0, err
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return 0, fmt.Errorf("invalid profile id: %w", err)
 	}
-	pool, err := db.BypassPool(ctx)
+	pool, err := r.db.BypassPool(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -79,10 +68,6 @@ func (r *Repository) CountUnread(ctx context.Context, profileID, sourceModule, s
 // Runs on the RLS bypass pool strictly filtered by profile_id so a user sees
 // notifications emitted from System, Personal, and Organization tenants in one inbox.
 func (r *Repository) List(ctx context.Context, profileID string, filter ListFilter) (ListResult, error) {
-	db, err := r.pool()
-	if err != nil {
-		return ListResult{}, err
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return ListResult{}, fmt.Errorf("invalid profile id: %w", err)
@@ -102,7 +87,7 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 	scope := strings.ToLower(strings.TrimSpace(filter.Scope))
 
 	res := ListResult{Notifications: []Notification{}}
-	pool, err := db.BypassPool(ctx)
+	pool, err := r.db.BypassPool(ctx)
 	if err != nil {
 		return ListResult{}, err
 	}
@@ -202,10 +187,6 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 // Create inserts a notification idempotently (deduping on (profile_id, dedupe_key)
 // when DedupeKey is provided). Returns (notification, created, err).
 func (r *Repository) Create(ctx context.Context, in CreateInput) (*Notification, bool, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, false, err
-	}
 	uid, err := database.ParseUUID(in.ProfileID)
 	if err != nil {
 		return nil, false, fmt.Errorf("invalid profile id: %w", err)
@@ -249,7 +230,7 @@ func (r *Repository) Create(ctx context.Context, in CreateInput) (*Notification,
 
 	var out Notification
 	created := false
-	err = database.WithBypassRLSTx(ctx, db, func(tx pgx.Tx) error {
+	err = database.WithBypassRLSTx(ctx, r.db, func(tx pgx.Tx) error {
 		var metaOut []byte
 		err := tx.QueryRow(ctx, `
 			INSERT INTO kernel.notifications (
@@ -302,10 +283,6 @@ func (r *Repository) Create(ctx context.Context, in CreateInput) (*Notification,
 // MarkRead marks one notification belonging to profileID as read and returns
 // whether it existed and the remaining unread count.
 func (r *Repository) MarkRead(ctx context.Context, profileID, notificationID string) (bool, int, error) {
-	db, err := r.pool()
-	if err != nil {
-		return false, 0, err
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return false, 0, err
@@ -316,7 +293,7 @@ func (r *Repository) MarkRead(ctx context.Context, profileID, notificationID str
 	}
 	var found bool
 	var unread int
-	err = database.WithBypassRLSTx(ctx, db, func(tx pgx.Tx) error {
+	err = database.WithBypassRLSTx(ctx, r.db, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `
 			UPDATE kernel.notifications
 			   SET is_read = true,
@@ -345,17 +322,13 @@ func (r *Repository) MarkRead(ctx context.Context, profileID, notificationID str
 // MarkAllRead marks all unread notifications for profileID (optionally filtered
 // by sourceModule) as read.
 func (r *Repository) MarkAllRead(ctx context.Context, profileID, sourceModule string) (int, int, error) {
-	db, err := r.pool()
-	if err != nil {
-		return 0, 0, err
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return 0, 0, err
 	}
 	source := strings.ToLower(strings.TrimSpace(sourceModule))
 	var updated, unread int
-	err = database.WithBypassRLSTx(ctx, db, func(tx pgx.Tx) error {
+	err = database.WithBypassRLSTx(ctx, r.db, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `
 			UPDATE kernel.notifications
 			   SET is_read = true,
@@ -384,16 +357,12 @@ func (r *Repository) MarkAllRead(ctx context.Context, profileID, sourceModule st
 
 // ListPreferences returns all saved notification preference rules for profileID.
 func (r *Repository) ListPreferences(ctx context.Context, profileID string) ([]Preference, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]Preference, 0)
-	err = database.WithBypassRLSTx(ctx, db, func(tx pgx.Tx) error {
+	err = database.WithBypassRLSTx(ctx, r.db, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT id::text, workspace, event, channel, cadence, enabled, timezone, updated_at
 			  FROM kernel.notification_preferences
@@ -427,17 +396,13 @@ func (r *Repository) UpsertPreference(ctx context.Context, profileID string, pre
 
 // UpsertPreferences saves all profile-scoped rules in one transaction.
 func (r *Repository) UpsertPreferences(ctx context.Context, profileID string, prefs []Preference) ([]Preference, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return nil, err
 	}
 
 	out := make([]Preference, 0, len(prefs))
-	err = database.WithBypassRLSTx(ctx, db, func(tx pgx.Tx) error {
+	err = database.WithBypassRLSTx(ctx, r.db, func(tx pgx.Tx) error {
 		if len(prefs) == 0 {
 			return nil
 		}

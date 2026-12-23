@@ -7,8 +7,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/certifications"
@@ -40,7 +38,6 @@ type learningContentBundle struct {
 	learningRepo         *learning.Repository
 	learningHandler      *learning.Handler
 	padClient            *padml.Client
-	searchHandler        *search.Handler
 	techskillsHandler    *techskills.Handler
 	credentialHandler    *credential.Handler
 	certHandler          *certifications.Handler
@@ -57,7 +54,7 @@ func openLearningAndContent(
 	mailSvc *mail.Service,
 	events *domainevents.Bus,
 	profileRepo *profile.Repository,
-	feedbackHandler *feedback.Handler,
+	padClient *padml.Client,
 	limitsReader *runtimeconfig.Reader,
 ) (*learningContentBundle, error) {
 	gamesRepo := games.NewRepository(db)
@@ -111,16 +108,7 @@ func openLearningAndContent(
 		return nil, err
 	}
 
-	padCfg := padml.ConfigFromEnv()
-	if err := padml.Validate(padCfg); err != nil {
-		return nil, err
-	}
-	padClient := padml.New(padCfg)
 	learningHandler.ConfigurePadML(padClient)
-	feedbackHandler.SetMLPredictor(padClient)
-	if padClient.Available() {
-		slog.Info("app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
-	}
 
 	freeAccessSvc := freeaccess.NewService(db.Pool())
 	contentHandler := content.NewHandler(contentStore{Repository: contentRepo, solutionViews: learningRepo}, authSvc)
@@ -163,7 +151,6 @@ func openLearningAndContent(
 		learningRepo:         learningRepo,
 		learningHandler:      learningHandler,
 		padClient:            padClient,
-		searchHandler:        search.NewHandler(search.NewRepository(db), authSvc),
 		techskillsHandler:    techskills.NewHandler(techskills.NewRepository(db), authSvc, techskills.WithIncidentAccess(incidentAnswerAccess(entEngine))),
 		credentialHandler:    credentialHandler,
 		certHandler:          certHandler,

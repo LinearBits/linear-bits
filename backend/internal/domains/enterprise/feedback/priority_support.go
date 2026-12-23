@@ -34,10 +34,6 @@ type SupportTierResolver interface {
 	HasPrioritySupport(ctx context.Context, profileID string) (bool, error)
 }
 
-// SetSupportTierResolver wires entitlement-aware triage. Called once during
-// app wiring.
-func (h *Handler) SetSupportTierResolver(r SupportTierResolver) { h.tiers = r }
-
 // submissionPriority returns the queue priority for a new report.
 //
 // Fails OPEN to the normal queue: an entitlement lookup that errors must not

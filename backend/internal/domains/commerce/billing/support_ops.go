@@ -36,9 +36,6 @@ import (
 //   - Nothing here can move money *to* the business. Refunds only go outward,
 //     and there is no "charge this customer" endpoint by design.
 
-// SetSupportOpsStore wires the refund ledger. Called once during app wiring.
-func (h *Handler) SetSupportOpsStore(s SupportOpsStore) { h.support = s }
-
 func (h *Handler) registerSupportOpsRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/billing/admin/payments/{id}", h.handleAdminPayments)
 	mux.HandleFunc("POST /api/billing/admin/refund/{id}", h.handleAdminRefund)

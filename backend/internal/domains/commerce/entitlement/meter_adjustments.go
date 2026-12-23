@@ -24,7 +24,7 @@ func (e *Engine) GrantPeriod(ctx context.Context, profileID, meterKey string, ta
 // meter that are refPrefix itself or extend it with ":<suffix>", whether or not
 // those claims topped the balance up.
 func (e *Engine) PeriodGrantRefs(ctx context.Context, profileID, meterKey, refPrefix string) ([]string, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return nil, nil
 	}
 	pid, err := ParseUUID(profileID)
@@ -174,7 +174,7 @@ func (e *Engine) adjustWithAuditReplay(
 	audit func(context.Context, pgx.Tx, int) error,
 	replayByRef bool,
 ) (balance int, ok bool, err error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return 0, false, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -226,7 +226,7 @@ func (e *Engine) adjustWithAuditReplay(
 func (e *Engine) GrantPeriodRollover(
 	ctx context.Context, profileID, meterKey string, allowance, ceiling int, periodRef string,
 ) (granted int, err error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return 0, fmt.Errorf("engine unavailable")
 	}
 	if allowance <= 0 {
@@ -362,7 +362,7 @@ func protectedCredit(ctx context.Context, tx pgx.Tx, pid pgtype.UUID, meterKey s
 // A new period's claim also brings allowance carried over from a larger plan
 // down to target, never touching purchased or granted credits.
 func (e *Engine) grantUpTo(ctx context.Context, profileID, meterKey string, target int, reason, periodRef string) (bool, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return false, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -429,7 +429,7 @@ func (e *Engine) GetCreditBalance(ctx context.Context, profileID string, initial
 }
 
 func (e *Engine) ListLedger(ctx context.Context, profileID, meterKey string, limit int) ([]LedgerEntry, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return nil, fmt.Errorf("engine unavailable")
 	}
 	if limit <= 0 {

@@ -25,7 +25,7 @@ func historyHandler(t *testing.T, state *BillingState) (*Handler, *supportOpsSto
 	t.Helper()
 	h := NewHandler(historyStore{state: state}, addonTestAuth{}, checkoutEnabledConfig())
 	spy := &supportOpsStoreSpy{}
-	h.SetSupportOpsStore(spy)
+	WithSupportOpsStore(spy)(h)
 	return h, spy
 }
 
@@ -99,7 +99,7 @@ func TestHistoryWriteFailureIsSwallowed(t *testing.T) {
 	// entitlement effects. Losing a metrics row is the cheaper failure by far.
 	h := NewHandler(historyStore{state: &BillingState{ProfileID: "p1", SubscriptionStatus: "trialing"}},
 		addonTestAuth{}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(failingHistoryStore{})
+	WithSupportOpsStore(failingHistoryStore{})(h)
 
 	// The assertion is simply that this does not panic and returns normally;
 	// recordSubscriptionTransition has no error to return by design.

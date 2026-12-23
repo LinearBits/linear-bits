@@ -36,28 +36,6 @@ import (
 // One page costs one triage call per mlTriageChunk uncached reports; answers
 // are cached per report and text, so paging back and forth costs none.
 
-// SetMLPredictor enables the inbox's duplicate suggestions (neardup).
-// A nil or unconfigured client leaves possible-duplicates answering {available:false}.
-func (h *Handler) SetMLPredictor(p MLPredictor) {
-	if p == nil || !p.Available() {
-		h.ml = nil
-		return
-	}
-	h.ml = newMLSuggester(p, time.Now)
-}
-
-// SetAIProvider wires LLM resolution (operator BYOK key or staff platform key)
-// for admin feedback triage and sentiment analysis.
-func (h *Handler) SetAIProvider(profiles any, fallback *resumeopenai.Client) {
-	h.aiMu.Lock()
-	defer h.aiMu.Unlock()
-	h.aiProfiles = profiles
-	h.aiFallback = fallback
-	if h.aiTriageCache == nil {
-		h.aiTriageCache = cache.NewTTLCache[string, TriageSuggestion](mlCacheEntries)
-	}
-}
-
 func (h *Handler) triageCache() *cache.TTLCache[string, TriageSuggestion] {
 	h.aiMu.RLock()
 	c := h.aiTriageCache

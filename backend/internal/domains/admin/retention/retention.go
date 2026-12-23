@@ -301,11 +301,8 @@ func NewSweeper(db *database.DB, purgeGuests PurgeFunc) *Sweeper {
 
 // NewSweeperWithAlerts is NewSweeper paging through alert when a target's
 // backlog outgrows its cap. With a nil alert the backlog is only logged. owned
-// are targets whose tables belong to other domains.
+// are targets whose tables belong to other domains. db must be non-nil.
 func NewSweeperWithAlerts(db *database.DB, purgeGuests PurgeFunc, alert Alerter, owned ...Target) *Sweeper {
-	if db == nil {
-		return nil
-	}
 	return &Sweeper{
 		exec:     postgres{db: db},
 		targets:  append(Targets(purgeGuests), owned...),

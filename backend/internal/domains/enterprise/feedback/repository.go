@@ -3,7 +3,6 @@ package feedback
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -185,9 +184,6 @@ func (r *Repository) Create(
 	profileID *string,
 	userAgent, ip string,
 ) (Item, error) {
-	if r == nil || r.db == nil {
-		return Item{}, errors.New("feedback storage unavailable")
-	}
 	var (
 		shotMime          string
 		shotW, shotH, siz int
@@ -267,9 +263,6 @@ left join shot s on s.feedback_id = f.id`,
 // the id is unknown or carries no attachment. This is the only query in the
 // package that reads the bytea.
 func (r *Repository) Screenshot(ctx context.Context, id string) (string, []byte, error) {
-	if r == nil || r.db == nil {
-		return "", nil, errors.New("feedback storage unavailable")
-	}
 	uid, err := database.ParseUUID(id)
 	if err != nil {
 		return "", nil, nil

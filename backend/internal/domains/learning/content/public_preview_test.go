@@ -432,7 +432,7 @@ func TestPublicProblemPreviewRoomsFailClosedWithoutTiers(t *testing.T) {
 	}
 
 	h := NewHandler(store, stubAuth{})
-	h.SetEntitlementEngine(entitlement.NewEngine(nil)) // registry with no database
+	h.SetEntitlementEngine(entitlement.NewUnavailableEngine()) // registry with no database
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec = httptest.NewRecorder()

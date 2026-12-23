@@ -51,7 +51,7 @@ func (l *fakeAddonLease) Release() { l.store.released++ }
 
 func newLeasingAddonHandler(store *leasingAddonStore) *Handler {
 	h := NewHandler(store, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	return h
 }
 

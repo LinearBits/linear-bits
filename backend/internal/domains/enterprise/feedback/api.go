@@ -56,7 +56,7 @@ type Handler struct {
 	// captures rations attached screenshots separately from the text budget the
 	// transport limiter applies — see capture_budget.go.
 	captures *captureBudget
-	// ml serves the inbox's neardup duplicate suggestions (ml.go); nil until SetMLPredictor.
+	// ml serves the inbox's neardup duplicate suggestions (ml.go); nil unless WithMLPredictor configures one.
 	ml            *mlSuggester
 	aiMu          sync.RWMutex
 	aiProfiles    any
@@ -112,11 +112,11 @@ func (h *Handler) notifyInBackground(ctx context.Context, item Item, failure str
 	})
 }
 
-func NewHandler(repo Store, auth Authenticator, notifier Notifier) *Handler {
+func NewHandler(repo Store, auth Authenticator, notifier Notifier, opts ...HandlerOption) *Handler {
 	if notifier == nil {
 		notifier = logNotifier{}
 	}
-	return &Handler{
+	h := &Handler{
 		repo:          repo,
 		auth:          auth,
 		notifier:      notifier,
@@ -124,9 +124,13 @@ func NewHandler(repo Store, auth Authenticator, notifier Notifier) *Handler {
 		aiTriageCache: cache.NewTTLCache[string, TriageSuggestion](mlCacheEntries),
 		notifySlots:   make(chan struct{}, maxConcurrentNotify),
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
-
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
 
 func (h *Handler) Register(mux httproute.Router) {
 	// A feedback report may carry a viewport capture (migration 197). The stored

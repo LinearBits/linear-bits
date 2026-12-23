@@ -24,7 +24,7 @@ func ParseUUID(id string) (pgtype.UUID, error) {
 }
 
 func (e *Engine) Balance(ctx context.Context, profileID, meterKey string, initialGrant int) (int, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return 0, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -50,7 +50,7 @@ select balance from billing.meter_balances where profile_id = $1 and meter_key =
 // meter key to the grant a missing row starts with. Missing rows are created
 // in one batched insert and reported at their initial grant, as Balance does.
 func (e *Engine) Balances(ctx context.Context, profileID string, initial map[string]int) (map[string]int, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return nil, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -133,7 +133,7 @@ on conflict (profile_id, meter_key) do nothing`, pid, meterKey, initialGrant)
 }
 
 func (e *Engine) adjust(ctx context.Context, profileID, meterKey string, delta int, reason, refID, periodRef string, initialGrant int) (balance int, ok bool, err error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return 0, false, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -250,7 +250,7 @@ type SpendReceipt = entitlementkit.SpendReceipt
 // SpendWithReceipt pins an idempotent debit to its first ledger timestamp.
 // Callers minting single-use tokens can return the same token on a retry.
 func (e *Engine) SpendWithReceipt(ctx context.Context, profileID, meterKey string, amount int, reason, refID string) (SpendReceipt, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return SpendReceipt{}, fmt.Errorf("engine unavailable")
 	}
 	if amount <= 0 {
@@ -335,7 +335,7 @@ where b.profile_id = $1 and b.meter_key = $2`, pid, meterKey, reason, refID,
 // carries a "@period" suffix; both spellings are matched. ok is false when the
 // ref was never metered.
 func (e *Engine) MeterChargedAt(ctx context.Context, profileID, meterKey, reason, refID string) (chargedAt time.Time, ok bool, err error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return time.Time{}, false, nil
 	}
 	pid, err := ParseUUID(profileID)

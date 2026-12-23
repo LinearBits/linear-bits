@@ -12,8 +12,9 @@ import (
 
 // Engine resolves entitlements and spends meters.
 type Engine struct {
-	db       *database.DB
-	Registry *Registry
+	db        *database.DB
+	hasLedger bool
+	Registry  *Registry
 
 	resolveCacheMu sync.RWMutex
 	resolveCache   map[string]resolveCacheEntry
@@ -27,7 +28,7 @@ type Engine struct {
 }
 
 func NewEngine(db *database.DB) *Engine {
-	e := &Engine{db: db, Registry: NewRegistry(db), resolveCache: map[string]resolveCacheEntry{}}
+	e := &Engine{db: db, hasLedger: true, Registry: NewRegistry(db), resolveCache: map[string]resolveCacheEntry{}}
 	e.Registry.onInvalidate = func() { e.InvalidateResolveCache("") }
 	return e
 }

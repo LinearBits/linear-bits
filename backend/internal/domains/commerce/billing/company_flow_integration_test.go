@@ -297,9 +297,9 @@ func newCompanyWorld(t *testing.T) *companyWorld {
 		tag: strconv.FormatInt(time.Now().UnixNano(), 36),
 	}
 	h := NewHandler(repo, w.auth, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewEngine(database.NewDB(pool)))
-	h.SetLifecycleMailer(w.mail)
-	h.SetAlertSink(w.alerts)
+	WithEngine(entitlement.NewEngine(database.NewDB(pool)))(h)
+	WithLifecycleMailer(w.mail)(h)
+	WithAlertSink(w.alerts)(h)
 	w.plans = NewCompanyPlans(h, NewCompanyStore(database.NewDB(pool)))
 	w.mail.settle = h.WaitNotifications
 	h.Register(w.mux)

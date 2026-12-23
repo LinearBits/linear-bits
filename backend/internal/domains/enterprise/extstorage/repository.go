@@ -15,11 +15,8 @@ import (
 // Repository is the PostgreSQL Store over public.extension_account_storage.
 type Repository struct{ db *database.DB }
 
-// NewRepository returns a Store, or nil when db is nil.
+// NewRepository returns a Store over db (must be non-nil).
 func NewRepository(db *database.DB) *Repository {
-	if db == nil {
-		return nil
-	}
 	return &Repository{db: db}
 }
 

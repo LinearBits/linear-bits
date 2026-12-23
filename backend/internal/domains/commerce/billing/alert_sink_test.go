@@ -28,7 +28,7 @@ func (s *capturingAlertSink) Alert(_ context.Context, key, severity, _, message 
 func TestPaymentFailedAlertsOperatorWithoutARecipient(t *testing.T) {
 	h := newTestHandler()
 	sink := &capturingAlertSink{}
-	h.SetAlertSink(sink)
+	WithAlertSink(sink)(h)
 	h.notifyPaymentFailed(context.Background(), &stripe.Invoice{
 		ID:        "in_123",
 		Customer:  &stripe.Customer{ID: "cus_123"},
@@ -47,7 +47,7 @@ func TestPaymentFailedAlertsOperatorWithoutARecipient(t *testing.T) {
 func TestDisputeWebhookAlertsOperatorAfterRevocation(t *testing.T) {
 	h := newTestHandler()
 	sink := &capturingAlertSink{}
-	h.SetAlertSink(sink)
+	WithAlertSink(sink)(h)
 	r := httptest.NewRequest(http.MethodPost, "/api/billing/webhook", nil)
 	event := stripe.Event{ID: "evt_dispute", Type: "charge.dispute.created", Data: &stripe.EventData{
 		Raw: []byte(`{"id":"dp_1","amount":1700,"currency":"usd","reason":"fraudulent","charge":{"id":"ch_1"}}`),
@@ -75,11 +75,11 @@ func TestAlertsAreOptional(t *testing.T) {
 // dunning cycle pages once and mails only on the first and the final attempt.
 func TestPaymentFailedRetriesPageOnceAndMailFirstAndFinal(t *testing.T) {
 	h := NewHandler(resolvingBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{email: "billing@example.com"})
+	WithSupportOpsStore(&supportOpsStoreSpy{email: "billing@example.com"})(h)
 	mailer := &capturingMailer{}
-	h.SetLifecycleMailer(mailer)
+	WithLifecycleMailer(mailer)(h)
 	sink := &capturingAlertSink{}
-	h.SetAlertSink(sink)
+	WithAlertSink(sink)(h)
 	next := time.Now().Add(72 * time.Hour).Unix()
 	for attempt, nextAttempt := range []int64{next, next, next, 0} {
 		h.notifyPaymentFailed(context.Background(), &stripe.Invoice{

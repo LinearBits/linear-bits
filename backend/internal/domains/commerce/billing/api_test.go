@@ -101,7 +101,7 @@ func (s portalCustomerStore) GetByProfileID(context.Context, string) (*BillingSt
 func (portalCustomerStore) GetByStripeCustomerID(context.Context, string) (*BillingState, error) {
 	return nil, nil
 }
-func (portalCustomerStore) SetStripeCustomerID(context.Context, string, string) error { return nil }
+func (portalCustomerStore) SaveStripeCustomerID(context.Context, string, string) error { return nil }
 func (portalCustomerStore) UpdateSubscription(context.Context, string, string, string, string, *time.Time) error {
 	return nil
 }
@@ -186,7 +186,7 @@ func TestProPortalAvailabilityRequiresItsConfiguration(t *testing.T) {
 		StripeWebhookSecret: "whsec_test",
 		AppURL:              "https://app.example.com",
 	})
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -292,7 +292,7 @@ func TestCheckoutRejectsUnknownKindBeforePlanFallback(t *testing.T) {
 func TestBillingMeIsNotPubliclyCached(t *testing.T) {
 	signedIn := &identitykit.Profile{ID: "profile-1", IsAnonymous: false}
 	h := NewHandler(noopBillingStore{}, addonTestAuth{p: signedIn}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 

@@ -206,7 +206,7 @@ func (e *Engine) AdminCreateGrantWithAudit(
 	if err != nil {
 		return AdminGrantMutation{}, fmt.Errorf("%w: profile id", ErrAdminGrantInvalid)
 	}
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return AdminGrantMutation{}, fmt.Errorf("engine unavailable")
 	}
 
@@ -322,7 +322,7 @@ func (e *Engine) AdminRevokeGrant(
 	grantID, actorProfileID, reason string,
 	audit AdminGrantAudit,
 ) (AdminGrantMutation, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return AdminGrantMutation{}, fmt.Errorf("engine unavailable")
 	}
 	grantID = strings.TrimSpace(grantID)

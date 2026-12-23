@@ -29,7 +29,7 @@ func (e *Engine) TokenUsageFor(ctx context.Context, profileID, periodRef string)
 	usage := TokenUsage{Actions: []TokenUsageAction{}}
 	profileID = strings.TrimSpace(profileID)
 	periodRef = strings.TrimSpace(periodRef)
-	if e == nil || e.db == nil || profileID == "" || periodRef == "" {
+	if e == nil || !e.hasLedger || profileID == "" || periodRef == "" {
 		return usage, nil
 	}
 	pid, err := ParseUUID(profileID)

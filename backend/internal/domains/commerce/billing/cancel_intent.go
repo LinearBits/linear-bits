@@ -75,12 +75,6 @@ type checkoutStartStore interface {
 	RecordCheckoutStart(ctx context.Context, profileID, planID, interval, priceBook string) error
 }
 
-// SetSaveOfferCoupon installs the Stripe coupon id applied when a cancelling
-// member accepts the discount offer. Empty hides that offer.
-func (h *Handler) SetSaveOfferCoupon(coupon string) {
-	h.saveOfferCoupon = strings.TrimSpace(coupon)
-}
-
 func (h *Handler) registerCancelIntentRoutes(mux httproute.Router) {
 	mux.HandleFunc("POST /api/billing/cancel-intent", h.handleCancelIntent)
 	mux.HandleFunc("GET /api/billing/cancel-offers", h.handleCancelOffers)
@@ -292,7 +286,7 @@ func (h *Handler) handleCancelIntent(w http.ResponseWriter, r *http.Request) {
 	persistCtx, cancelPersist := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
 	defer cancelPersist()
 	if canceller, ok := h.repo.(subscriptionCancellationStore); ok {
-		if err := canceller.SetSubscriptionCancellation(persistCtx, p.ID, state.StripeSubscriptionID, false, nil); err != nil {
+		if err := canceller.SaveSubscriptionCancellation(persistCtx, p.ID, state.StripeSubscriptionID, false, nil); err != nil {
 			slog.WarnContext(r.Context(), "billing: save offer local cancellation state not cleared",
 				"profile", p.ID, "subscription", state.StripeSubscriptionID, "error", err)
 		}
@@ -406,9 +400,6 @@ func (h *Handler) recordCheckoutStart(ctx context.Context, p *identitykit.Profil
 }
 
 func (r *Repository) BillingInterval(ctx context.Context, profileID string) (string, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return "", errors.New("database pool unavailable")
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return "", err
@@ -423,9 +414,6 @@ select coalesce(billing_interval, '') from public.profiles where id=$1::uuid`, u
 }
 
 func (r *Repository) SaveOfferDiscountTaken(ctx context.Context, profileID string) (bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, errors.New("database pool unavailable")
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return false, err
@@ -440,9 +428,6 @@ select exists (
 }
 
 func (r *Repository) RecordCancelIntent(ctx context.Context, profileID, subscriptionID, planID, reason, note, offer string) error {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return errors.New("database pool unavailable")
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
@@ -457,9 +442,6 @@ values ($1, 'cancel_intent', '', $3, '', $2, $4, $5, $6)`,
 }
 
 func (r *Repository) RecordCheckoutStart(ctx context.Context, profileID, planID, interval, priceBook string) error {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return errors.New("database pool unavailable")
-	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err

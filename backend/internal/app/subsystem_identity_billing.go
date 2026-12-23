@@ -16,11 +16,14 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/padml"
 )
 
 type identityBillingBundle struct {
@@ -46,6 +49,9 @@ func openIdentityAndBilling(
 	mailSvc *mail.Service,
 	events *domainevents.Bus,
 	privacyPlan *privacy.Registry,
+	flags featureflags.Gate,
+	padClient *padml.Client,
+	lateJobs *lateBillingJobs,
 ) (*identityBillingBundle, error) {
 	databaseURL := strings.TrimSpace(cfg.DatabaseURL)
 	profileRepo := profile.NewRepository(db, privacyPlan)
@@ -75,18 +81,26 @@ func openIdentityAndBilling(
 	}
 
 	billingRepo := billing.NewRepository(db)
-	billingHandler := billing.NewHandler(billingRepo, authSvc, cfg)
-
 	entEngine := entitlement.NewEngine(db)
 	entEngine.StartRefresh(backgroundCtx)
-	billingHandler.SetEngine(entEngine)
-	billingHandler.SetSupportOpsStore(billingRepo)
-	billingHandler.SetLifecycleMailer(billingMailAdapter{svc: mailSvc})
-
 	opsNotifier := opsalert.NewFromEnv(opsalert.NewPostgresStore(db.Pool()), mailSvc, mailSvc.ContactTo())
-	billingHandler.SetAlertSink(opsAlertAdapter{notifier: opsNotifier})
-	billingHandler.SetTermsRecorder(termsRecorderAdapter{repo: profileRepo})
-	billingHandler.SetPromoCodes(billing.NewPromoCodeStore(db.Pool()))
+
+	billingOpts := []billing.HandlerOption{
+		billing.WithFeatureGate(flags),
+		billing.WithEngine(entEngine),
+		billing.WithSupportOpsStore(billingRepo),
+		billing.WithLifecycleMailer(billingMailAdapter{svc: mailSvc}),
+		billing.WithAlertSink(opsAlertAdapter{notifier: opsNotifier}),
+		billing.WithTermsRecorder(termsRecorderAdapter{repo: profileRepo}),
+		billing.WithPromoCodes(billing.NewPromoCodeStore(db.Pool())),
+	}
+	if lateJobs != nil {
+		billingOpts = append(billingOpts,
+			billing.WithJobsProgress(lateJobs),
+			billing.WithHostedResumeDraftUsage(lateJobs.HostedResumeDraftUsage),
+		)
+	}
+	billingHandler := billing.NewHandler(billingRepo, authSvc, cfg, billingOpts...)
 	companyPlans = billing.NewCompanyPlans(billingHandler, billing.NewCompanyStore(db))
 
 	aiUsageLedger := aispend.NewPostgresLedger(db.Pool())
@@ -108,12 +122,16 @@ func openIdentityAndBilling(
 	billing.StartCatalogRefreshWG(backgroundCtx, db, &catalogWG)
 
 	feedbackRepo := feedback.NewRepository(db)
-	feedbackHandler := feedback.NewHandler(feedbackRepo, authSvc, feedback.NewNotifierFromEnv(mailSvc))
-	feedbackHandler.SetReplyStore(feedbackRepo)
-	feedbackHandler.SetReplyMailer(supportMailAdapter{svc: mailSvc})
-	feedbackHandler.SetAppBaseURL(cfg.AppURL)
-	feedbackHandler.SetSupportTierResolver(prioritySupportResolver{engine: entEngine, profiles: profileRepo})
-	feedbackHandler.SetAIProvider(profileRepo, meteredOpenAIClient(aiGuard, "feedback-ai"))
+	feedbackHandler := feedback.NewHandler(feedbackRepo, authSvc, feedback.NewNotifierFromEnv(mailSvc),
+		feedback.WithFeatureGate(flags),
+		feedback.WithEventBus(events),
+		feedback.WithReplyStore(feedbackRepo),
+		feedback.WithReplyMailer(supportMailAdapter{svc: mailSvc}),
+		feedback.WithAppBaseURL(cfg.AppURL),
+		feedback.WithSupportTierResolver(prioritySupportResolver{engine: entEngine, profiles: profileRepo}),
+		feedback.WithAIProvider(profileRepo, meteredOpenAIClient(aiGuard, "feedback-ai")),
+		feedback.WithMLPredictor(padClient),
+	)
 
 	profileHandler := profile.NewHandler(profileRepo, authSvc)
 	profileHandler.SetAIWriteAccess(func(ctx context.Context, p *identitykit.Profile, coach, jobs bool) (int, string) {
@@ -141,4 +159,25 @@ func openIdentityAndBilling(
 			entEngine.Wait()
 		},
 	}, nil
+}
+
+// lateBillingJobs forwards Jobs-derived billing hooks wired after
+// openIdentityAndBilling returns, before Service.Open begins serving requests.
+type lateBillingJobs struct {
+	progress    billing.JobsProgressSource
+	hostedDraft func(context.Context, *identitykit.Profile) *entitlementkit.Allowance
+}
+
+func (l *lateBillingJobs) JobsProgress(ctx context.Context, profileID string) (billing.JobsProgress, error) {
+	if l == nil || l.progress == nil {
+		return billing.JobsProgress{}, nil
+	}
+	return l.progress.JobsProgress(ctx, profileID)
+}
+
+func (l *lateBillingJobs) HostedResumeDraftUsage(ctx context.Context, p *identitykit.Profile) *entitlementkit.Allowance {
+	if l == nil || l.hostedDraft == nil {
+		return nil
+	}
+	return l.hostedDraft(ctx, p)
 }

@@ -2,7 +2,6 @@ package erpbridge
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -30,15 +29,6 @@ type learnCursor struct {
 	courseID  string
 }
 
-var errNoDatabase = errors.New("pad database unavailable")
-
-func (r *Repository) pool() (*database.DB, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errNoDatabase
-	}
-	return r.db, nil
-}
-
 const learnProgressColumns = `profile_id::text, course_id, enrolled_at, completed_at, updated_at`
 
 func scanLearnProgress(row pgx.CollectableRow) (LearnProgress, error) {
@@ -50,14 +40,10 @@ func scanLearnProgress(row pgx.CollectableRow) (LearnProgress, error) {
 // LearnProgressOf is the member's enrolment in the course, nil when they have
 // none.
 func (r *Repository) LearnProgressOf(ctx context.Context, profileID, courseID string) (*LearnProgress, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
 	if _, perr := uuid.Parse(profileID); perr != nil || strings.TrimSpace(courseID) == "" {
 		return nil, nil
 	}
-	rows, err := db.Pool().Query(ctx, `
+	rows, err := r.db.Pool().Query(ctx, `
 		SELECT `+learnProgressColumns+`
 		  FROM public.course_enrollments
 		 WHERE profile_id = $1::uuid AND course_id = $2`, profileID, courseID)
@@ -74,10 +60,6 @@ func (r *Repository) LearnProgressOf(ctx context.Context, profileID, courseID st
 // LearnProgressChangedAfter pages the enrolments of the given members that
 // changed after the cursor, oldest change first.
 func (r *Repository) LearnProgressChangedAfter(ctx context.Context, profileIDs []string, after learnCursor, limit int) ([]LearnProgress, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
 	if len(profileIDs) == 0 {
 		return nil, nil
 	}
@@ -85,7 +67,7 @@ func (r *Repository) LearnProgressChangedAfter(ctx context.Context, profileIDs [
 	if afterProfile == "" {
 		afterProfile = uuid.Nil.String()
 	}
-	rows, err := db.Pool().Query(ctx, `
+	rows, err := r.db.Pool().Query(ctx, `
 		SELECT `+learnProgressColumns+`
 		  FROM public.course_enrollments
 		 WHERE profile_id = ANY($1::uuid[])
@@ -101,10 +83,6 @@ func (r *Repository) LearnProgressChangedAfter(ctx context.Context, profileIDs [
 // LearnProgressFor reads the enrolments, where they exist, of the given
 // member and course pairs.
 func (r *Repository) LearnProgressFor(ctx context.Context, pairs []erp.LearnAssignment) ([]LearnProgress, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
 	profiles := make([]string, 0, len(pairs))
 	courses := make([]string, 0, len(pairs))
 	for _, p := range pairs {
@@ -117,7 +95,7 @@ func (r *Repository) LearnProgressFor(ctx context.Context, pairs []erp.LearnAssi
 	if len(profiles) == 0 {
 		return nil, nil
 	}
-	rows, err := db.Pool().Query(ctx, `
+	rows, err := r.db.Pool().Query(ctx, `
 		SELECT e.profile_id::text, e.course_id, e.enrolled_at, e.completed_at, e.updated_at
 		  FROM public.course_enrollments e
 		  JOIN unnest($1::uuid[], $2::text[]) AS want(profile_id, course_id)
@@ -131,12 +109,8 @@ func (r *Repository) LearnProgressFor(ctx context.Context, pairs []erp.LearnAssi
 // SyncWatermark is how far the named catch-up has read; ok is false before
 // its first run.
 func (r *Repository) SyncWatermark(ctx context.Context, source string) (time.Time, bool, error) {
-	db, err := r.pool()
-	if err != nil {
-		return time.Time{}, false, err
-	}
 	var at time.Time
-	err = db.Pool().QueryRow(ctx, `SELECT watermark FROM public.erp_learning_sync_watermarks WHERE source = $1`, source).Scan(&at)
+	err := r.db.Pool().QueryRow(ctx, `SELECT watermark FROM public.erp_learning_sync_watermarks WHERE source = $1`, source).Scan(&at)
 	if database.IsNoRows(err) {
 		return time.Time{}, false, nil
 	}
@@ -146,13 +120,9 @@ func (r *Repository) SyncWatermark(ctx context.Context, source string) (time.Tim
 	return at, true, nil
 }
 
-// SetSyncWatermark records how far the named catch-up has read.
-func (r *Repository) SetSyncWatermark(ctx context.Context, source string, at time.Time) error {
-	db, err := r.pool()
-	if err != nil {
-		return err
-	}
-	_, err = db.Pool().Exec(ctx, `
+// SaveSyncWatermark records how far the named catch-up has read.
+func (r *Repository) SaveSyncWatermark(ctx context.Context, source string, at time.Time) error {
+	_, err := r.db.Pool().Exec(ctx, `
 		INSERT INTO public.erp_learning_sync_watermarks (source, watermark, updated_at)
 		VALUES ($1, $2, now())
 		ON CONFLICT (source) DO UPDATE SET watermark = excluded.watermark, updated_at = now()`, source, at)
@@ -163,14 +133,10 @@ func (r *Repository) SetSyncWatermark(ctx context.Context, source string, at tim
 // training import needs them, from Pad's course catalog. Unknown and archived
 // courses are left out.
 func (r *Repository) LearnCatalogCourses(ctx context.Context, courseIDs []string) ([]erp.LearnCatalogCourse, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
 	if len(courseIDs) == 0 {
 		return nil, nil
 	}
-	rows, err := db.Pool().Query(ctx, `
+	rows, err := r.db.Pool().Query(ctx, `
 		SELECT c.id, c.title, COALESCE(c.summary, ''),
 		       (SELECT count(*) FROM public.topics t WHERE t.course_id = c.id AND t.archived_at IS NULL),
 		       COALESCE(items.n, 0), COALESCE(items.minutes, 0)
@@ -214,15 +180,11 @@ type LearnCredentialRow struct {
 
 // LearnCredentialByID reads one Learn credential with its evidence metadata.
 func (r *Repository) LearnCredentialByID(ctx context.Context, credentialID string) (*LearnCredentialRow, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
 	if _, err := uuid.Parse(strings.TrimSpace(credentialID)); err != nil {
 		return nil, nil
 	}
 	var row LearnCredentialRow
-	err = db.Pool().QueryRow(ctx, `
+	err := r.db.Pool().QueryRow(ctx, `
 		SELECT c.id::text,
 		       c.profile_id::text,
 		       c.subject_kind,
@@ -275,10 +237,6 @@ func (r *Repository) LearnCredentialsForProfilesPage(
 	afterID string,
 	limit int,
 ) ([]LearnCredentialRow, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
 	if len(profileIDs) == 0 {
 		return nil, nil
 	}
@@ -311,7 +269,7 @@ func (r *Repository) LearnCredentialsForProfilesPage(
 		args = append(args, limit)
 		query += fmt.Sprintf(` LIMIT $%d`, len(args))
 	}
-	rows, err := db.Pool().Query(ctx, query, args...)
+	rows, err := r.db.Pool().Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

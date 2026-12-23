@@ -339,7 +339,7 @@ func (e *Engine) HasOfferAccess(ctx context.Context, profileID, offerID string) 
 // purchase row (the checkout is kept as history), but its access lives and ends
 // with its subscription item, so those purchase rows never grant here.
 func (e *Engine) hasActiveAddonOrPurchase(ctx context.Context, profileID, offerID string) bool {
-	if e.db == nil {
+	if !e.hasLedger {
 		return false
 	}
 	pid, err := ParseUUID(profileID)
@@ -365,7 +365,7 @@ select exists (
 }
 
 func (e *Engine) listActiveAddons(ctx context.Context, profileID string) ([]SubscriptionItem, error) {
-	if e == nil || e.db == nil || strings.TrimSpace(profileID) == "" {
+	if e == nil || !e.hasLedger || strings.TrimSpace(profileID) == "" {
 		return nil, nil
 	}
 	pid, err := database.ParseUUID(profileID)
@@ -412,7 +412,7 @@ where profile_id = $1 and status = any($2::text[])
 }
 
 func (e *Engine) listActiveGrants(ctx context.Context, profileID string) ([]Grant, error) {
-	if e == nil || e.db == nil || strings.TrimSpace(profileID) == "" {
+	if e == nil || !e.hasLedger || strings.TrimSpace(profileID) == "" {
 		return nil, nil
 	}
 	pid, err := database.ParseUUID(profileID)

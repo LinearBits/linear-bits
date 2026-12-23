@@ -328,9 +328,9 @@ func (on everyFlag) FeatureEnabled(context.Context, featureflags.Key) bool { ret
 func consoleHandlers(auth *accessTestAuth, flags featureflags.Gate) (*http.ServeMux, []httproute.Route) {
 	svc := inventoryService()
 	svc.platform = admin.NewHandler(nil, nil, nil, nil, auth)
-	svc.billing = billing.NewHandler(nil, auth, config.Config{})
+	svc.billing = billing.NewHandler(nil, auth, config.Config{}, billing.WithFeatureGate(flags))
 	svc.enterprise = billing.NewCompanyPlans(svc.billing, nil)
-	svc.erp = erpbridge.NewHandler(nil, nil, auth)
+	svc.erp = erpbridge.NewHandlerWithRepo(nil, nil, auth, erpbridge.WithFeatureGate(flags))
 	if jobcontract.HasProvider() {
 		if rt, err := jobcontract.Open(jobcontract.Deps{Auth: newJobsAuthAdapter(auth)}, jobcontract.Config{HostManagedMCP: true}); err == nil {
 			svc.jobs = newJobsBridge(rt)
@@ -338,7 +338,7 @@ func consoleHandlers(auth *accessTestAuth, flags featureflags.Gate) (*http.Serve
 	}
 	svc.engagement = engagement.NewHandler(nil, auth)
 	svc.youtubeStudio = youtubestudio.NewHandler(nil, nil, auth)
-	svc.feedback = feedback.NewHandler(nil, auth, nil)
+	svc.feedback = feedback.NewHandler(nil, auth, nil, feedback.WithFeatureGate(flags))
 	svc.learning = learning.NewHandler(nil, auth)
 	svc.calendly = calendly.NewHandler(nil, auth, nil, nil)
 	svc.credential = credential.NewHandler(nil, auth)

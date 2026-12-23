@@ -258,9 +258,6 @@ func (r *Repository) RecordAdminAudit(
 	meta audit.RequestMeta,
 	action, recordID, summary string,
 ) {
-	if r == nil || r.db == nil {
-		return
-	}
 	audit.RecordWithMeta(ctx, r.db.Pool(), actor, meta, action, "product_feedback", recordID, summary)
 }
 

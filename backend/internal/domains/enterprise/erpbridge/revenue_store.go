@@ -39,11 +39,7 @@ type RevenueSource struct {
 const revenueClaimLease = "5 minutes"
 
 func (r *Repository) revenuePool(ctx context.Context) (*pgxpool.Pool, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
-	pool, berr := db.BypassPool(ctx)
+	pool, berr := r.db.BypassPool(ctx)
 	if berr != nil {
 		return nil, fmt.Errorf("erpbridge: RLS bypass pool unavailable: %w", berr)
 	}

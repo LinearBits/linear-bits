@@ -95,10 +95,11 @@ func replyHandler(t *testing.T, actor *identitykit.Profile, item Item) (*Handler
 	store := &stubStore{item: item}
 	replies := newStubReplyStore()
 	mailer := &stubReplyMailer{}
-	h := NewHandler(store, stubAuth{p: actor}, logNotifier{})
-	h.SetReplyStore(replies)
-	h.SetReplyMailer(mailer)
-	h.SetAppBaseURL("https://app.example.com/")
+	h := NewHandler(store, stubAuth{p: actor}, logNotifier{},
+		WithReplyStore(replies),
+		WithReplyMailer(mailer),
+		WithAppBaseURL("https://app.example.com/"),
+	)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return h, replies, mailer, mux
@@ -412,8 +413,7 @@ func (c *countingNotifier) Notify(context.Context, Item) error {
 func TestReporterRepliesAreRationedAndInboxMailCoalesced(t *testing.T) {
 	replies := newStubReplyStore()
 	notifier := &countingNotifier{}
-	h := NewHandler(&stubStore{item: ownedItem("ada")}, stubAuth{p: &identitykit.Profile{ID: "ada"}}, notifier)
-	h.SetReplyStore(replies)
+	h := NewHandler(&stubStore{item: ownedItem("ada")}, stubAuth{p: &identitykit.Profile{ID: "ada"}}, notifier, WithReplyStore(replies))
 	now := time.Unix(1_700_000_000, 0)
 	h.replyGuard.now = func() time.Time { return now }
 	mux := http.NewServeMux()
@@ -456,8 +456,7 @@ func TestReporterReplyOnAnInternalTaskDoesNotMailTheInbox(t *testing.T) {
 	item := ownedItem("ada")
 	item.IsInternal = true
 	notifier := &countingNotifier{}
-	h := NewHandler(&stubStore{item: item}, stubAuth{p: &identitykit.Profile{ID: "ada"}}, notifier)
-	h.SetReplyStore(newStubReplyStore())
+	h := NewHandler(&stubStore{item: item}, stubAuth{p: &identitykit.Profile{ID: "ada"}}, notifier, WithReplyStore(newStubReplyStore()))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	if rec := postReply(mux, "/api/feedback/ticket-1/reply", `{"body":"done"}`); rec.Code != http.StatusCreated {

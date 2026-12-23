@@ -55,7 +55,7 @@ func TestCatalogReadCannotMixOfferAndGrantRevisions(t *testing.T) {
 	reg := NewRegistry(database.NewDB(pool))
 	check := func(wantTitle string, want int) {
 		t.Helper()
-		snap, err := reg.loadFromDB(ctx, true)
+		snap, err := reg.allLoader(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -221,7 +221,6 @@ func TestStartRefreshLogsFailures(t *testing.T) {
 	fresh := &catalogSnapshot{Version: "v2", LoadedAt: time.Now()}
 	reg := &Registry{
 		ttl:    time.Hour,
-		db:     nil,
 		loader: func(context.Context) (*catalogSnapshot, error) { return fresh, nil },
 	}
 	ctx, cancel := context.WithCancel(context.Background())

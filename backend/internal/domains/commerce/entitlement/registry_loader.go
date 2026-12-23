@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
@@ -17,11 +18,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// loadFromDB reads the catalog. includeInactive is false on every public path;
+// loadCatalogFromDB reads the catalog. includeInactive is false on every public path;
 // only Registry.CatalogAll (admin) passes true, so there is one query set and
 // one code path for both.
-func (r *Registry) loadFromDB(ctx context.Context, includeInactive bool) (*catalogSnapshot, error) {
-	tx, err := r.db.Pool().BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+func loadCatalogFromDB(ctx context.Context, db *database.DB, includeInactive bool) (*catalogSnapshot, error) {
+	tx, err := db.Pool().BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return nil, err
 	}
@@ -289,7 +290,7 @@ func (r *Registry) TokenPricesAll(ctx context.Context) ([]TokenPrice, error) {
 	if r == nil {
 		return nil, fmt.Errorf("registry unavailable")
 	}
-	if r.db == nil {
+	if r.tokenPricesAllLoader == nil {
 		// Memory/test registry: every cached row is live by construction.
 		out := r.TokenPrices(ctx)
 		for i := range out {
@@ -297,8 +298,12 @@ func (r *Registry) TokenPricesAll(ctx context.Context) ([]TokenPrice, error) {
 		}
 		return out, nil
 	}
+	return r.tokenPricesAllLoader(ctx)
+}
+
+func loadTokenPricesAllFromDB(ctx context.Context, db *database.DB) ([]TokenPrice, error) {
 	snap := &catalogSnapshot{TokenPrices: map[string]TokenPrice{}}
-	if err := loadTokenPrices(ctx, r.db.Pool(), snap, true); err != nil {
+	if err := loadTokenPrices(ctx, db.Pool(), snap, true); err != nil {
 		return nil, err
 	}
 	out := make([]TokenPrice, 0, len(snap.TokenPrices))

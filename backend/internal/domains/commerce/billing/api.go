@@ -26,7 +26,7 @@ import (
 type Store interface {
 	GetByProfileID(ctx context.Context, profileID string) (*BillingState, error)
 	GetByStripeCustomerID(ctx context.Context, customerID string) (*BillingState, error)
-	SetStripeCustomerID(ctx context.Context, profileID, customerID string) error
+	SaveStripeCustomerID(ctx context.Context, profileID, customerID string) error
 	UpdateSubscription(ctx context.Context, profileID, planID, status, subscriptionID string, periodEnd *time.Time) error
 	ClearSubscription(ctx context.Context, profileID string) error
 	WebhookEventProcessed(ctx context.Context, eventID string) (bool, error)
@@ -95,7 +95,7 @@ func (h *Handler) invalidateProfileAccess(profileID string) {
 }
 
 // NewHandler constructs a billing handler from config. Stripe is optional until env is set.
-func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config) *Handler {
+func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config, opts ...HandlerOption) *Handler {
 	if cfg.StripeSecretKey != "" {
 		// SDK pin is logged for ops; webhook verification ignores event API-version
 		// mismatch and re-fetches subscription objects at this version instead.
@@ -106,7 +106,7 @@ func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config) *
 		slog.Error("billing: regional Access pricing needs its own STRIPE_PORTAL_CONFIGURATION_ACCESS; " +
 			"Access-country Pro stays withheld until it is set")
 	}
-	return &Handler{
+	h := &Handler{
 		repo:                  repo,
 		auth:                  auth,
 		secret:                cfg.StripeSecretKey,
@@ -124,9 +124,13 @@ func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config) *
 		allowedOrigins:        append([]string{}, cfg.AllowedOrigins...),
 		saveOfferCoupon:       cfg.StripeSaveOfferCoupon,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
-
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
 
 // ErrBillingDisabled signals that the billing release flag is off.
 var ErrBillingDisabled = errors.New("billing checkout temporarily unavailable")

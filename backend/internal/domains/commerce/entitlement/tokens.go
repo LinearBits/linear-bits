@@ -103,7 +103,7 @@ func (e *Engine) tokenStateAt(
 	if strings.TrimSpace(opts.ProfileID) == "" {
 		return state, nil
 	}
-	if e.db == nil {
+	if !e.hasLedger {
 		if allowance <= 0 {
 			return state, nil
 		}
@@ -235,7 +235,7 @@ func (e *Engine) SpendForUnlock(
 		return result, nil
 	}
 
-	if e.db == nil {
+	if !e.hasLedger {
 		return TokenSpendResult{}, fmt.Errorf("entitlement engine unavailable")
 	}
 
@@ -374,7 +374,7 @@ func (e *Engine) SpendForAction(
 		result.Balance = entitlementkit.Unlimited
 		return result, nil
 	}
-	if e.db == nil {
+	if !e.hasLedger {
 		return TokenSpendResult{}, fmt.Errorf("entitlement engine unavailable")
 	}
 
@@ -440,7 +440,7 @@ limit 1`,
 
 // ListTokenUnlocks returns the account's live token-funded unlocks.
 func (e *Engine) ListTokenUnlocks(ctx context.Context, profileID string) ([]TokenUnlock, error) {
-	if e == nil || e.db == nil || strings.TrimSpace(profileID) == "" {
+	if e == nil || !e.hasLedger || strings.TrimSpace(profileID) == "" {
 		return []TokenUnlock{}, nil
 	}
 	pid, err := ParseUUID(profileID)
