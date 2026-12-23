@@ -2061,6 +2061,7 @@ export declare function initialsOf(name: string): string;
 // --- index.d.ts ---
 export declare const LINEARBITS_SDK_VERSION = 2;
 export { areBackendCodesEnabled, defineEntitySurface, defineModule, ERP_SUITE_METADATA, ERP_SUITES, isPersonalReady, moduleBackendCodes, moduleNeedsWorkspace, moduleScope, modulesOf, moduleSuite, normalizeErpSuiteId, parseErpSuitesProfile, PLATFORM_CATEGORIES, validateModule, type EntityAction, type EntityActionInput, type EntityField, type EntityFieldOption, type EntityFieldType, type EntityRecord, type EntitySurface, type ErpSuiteId, type ErpSuiteMeta, type LazyComponentModule, type ModuleAccess, type ModuleAdminModule, type ModuleCommand, type ModuleFeatureFlag, type ModuleHook, type ModuleLanguageAdapter, type ModulePage, type ModulePanel, type ModuleScope, type ModuleSearchProvider, type ModuleSearchResult, type ModuleSettingsTab, type ModuleShortcut, type ModuleStudioAction, type ModuleTone, type ModuleValidationResult, type PlatformCategory, type PlatformEventHandlers, type PlatformEventMap, type PlatformEventName, type PlatformModule, } from './module';
+export type { RecordActionExtension, RecordActionProps, RecordExtension, RecordExtensionProps, RecordViewExtension, } from './module';
 export { DEFAULT_PLATFORM_CONTEXT, PlatformContextProvider, PlatformHostProvider, useOptionalPlatformHost, usePlatformContext, usePlatformHost, type EntityApi, type EntityListParams, type EntityPage, type ModuleStateStore, type NotifyTone, type PlatformContext, type PlatformHost, type PlatformViewer, type PlatformWorkspace, } from './host';
 export type { CourseStudyApi, CourseStudyCalculator, CourseStudyCalculatorInput, CourseStudyCalculatorPreset, CourseStudyCheatsheet, CourseStudyCheatsheetSection, CourseStudyComparisonMatrix, CourseStudyComparisonRow, CourseStudyDecisionNode, CourseStudyDecisionOption, CourseStudyDecisionTree, CourseStudyEncyclopediaCard, CourseStudyEncyclopediaEntry, CourseStudyFlashcard, CourseStudyGlossaryTerm, CourseStudyIdiomPair, CourseStudyIdiomTranslator, CourseStudyKitInfo, CourseStudyMemoryInspector, CourseStudyMemoryScenario, CourseStudyMemoryStep, CourseStudyPart, CourseStudyParts, CourseStudyRealWorldScenario, CourseStudyReferenceCard, CourseStudyReferenceDeck, CourseStudyRefactorClinic, CourseStudyRefactorDrill, CourseStudyToolkit, } from './courseStudy';
 export { defineRoute, validateRoute, type RouteChangeFrequency, type RouteChrome, type RouteCommand, type RouteDefinition, type RouteFlagGate, type RouteNav, type RoutePlan, type RoutePrefetch, type RouteRedirect, type RouteSeo, type RouteSeoDisallow, type RouteSeoRow, type RouteTarget, } from './route';
@@ -2292,6 +2293,43 @@ export interface ModulePage {
     /** Lazy component loader for module-rendered screens (omitted when `href` points to a top-level vertical route). */
     readonly load?: (() => Promise<LazyComponentModule>) | undefined;
 }
+/** What a module's code receives on another module's record page. */
+export interface RecordExtensionProps {
+    /** The backend entity name, e.g. `Customer`. */
+    readonly entity: string;
+    readonly recordId: string;
+    readonly record: EntityRecord;
+    /** Call after changing something the page shows, so it reads the record again. */
+    readonly onChanged: () => void;
+}
+/** An action also gets the way to close itself. */
+export interface RecordActionProps extends RecordExtensionProps {
+    readonly onClose: () => void;
+}
+interface RecordExtensionBase {
+    readonly id: string;
+    /** The backend entity whose record pages show it, e.g. `Customer`. */
+    readonly entity: string;
+    /** The panel's heading, the tab's name or the button's words. */
+    readonly title: string;
+    readonly icon?: LucideIcon | undefined;
+    /** ERP `resource:action` permission; omitted = anyone who can open the record. */
+    readonly permission?: string | undefined;
+    /** Backend module codes it needs beyond its module's. Any one enabled is enough. */
+    readonly backendModules?: readonly string[] | undefined;
+}
+/** A panel or a tab: its component fills a titled place the page provides. */
+export interface RecordViewExtension extends RecordExtensionBase {
+    readonly slot: 'panel' | 'tab';
+    readonly load: () => Promise<LazyComponentModule<RecordExtensionProps>>;
+}
+/** A button on the record. Its component (a sheet or a dialog) mounts when pressed. */
+export interface RecordActionExtension extends RecordExtensionBase {
+    readonly slot: 'action';
+    readonly load: () => Promise<LazyComponentModule<RecordActionProps>>;
+}
+/** Something a module adds to the record pages of another module. */
+export type RecordExtension = RecordViewExtension | RecordActionExtension;
 /** Command registered into the unified `⌘K` Command & Search Palette. */
 export interface ModuleCommand {
     readonly id: string;
@@ -2495,6 +2533,8 @@ export interface PlatformModule {
     readonly access?: ModuleAccess | undefined;
     readonly pages?: readonly ModulePage[] | undefined;
     readonly entities?: readonly EntitySurface[] | undefined;
+    /** Panels, tabs and actions this module adds to other modules' record pages. */
+    readonly recordExtensions?: readonly RecordExtension[] | undefined;
     readonly commands?: readonly ModuleCommand[] | undefined;
     readonly searchProviders?: readonly ModuleSearchProvider[] | undefined;
     readonly studioActions?: readonly ModuleStudioAction[] | undefined;

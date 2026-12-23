@@ -297,6 +297,7 @@ owners:
     - public.batch_stock
     - public.card_settlement_lines
     - public.credit_refund_allocations
+    - public.custom_field_definitions
     - public.delivered_goods_costs
     - public.employee_loan_entries
     - public.employee_loans
