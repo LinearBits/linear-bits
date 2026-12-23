@@ -3,6 +3,7 @@ import {
   takeOfferCheckoutSnapshot,
 } from '@linearbits/shared/billing/offerCheckoutSnapshot';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { replaceAppUrl } from '@/lib/navigation/appRoute';
 import { invalidateBillingPlansCache } from '@/shell/auth';
 import { learnErrors } from '@/lib/errors/learnErrors';
@@ -50,6 +51,7 @@ export function useCheckoutReturn({
   periodEndNow: string | null;
   catalog: BillingPlan[] | undefined;
 }): string | null {
+  const runtime = useAppRuntime();
   const [successMessageFor, setSuccessMessageFor] = useState<{
     session: string;
     message: string;
@@ -120,7 +122,7 @@ export function useCheckoutReturn({
     if (billing !== 'success' && credits !== 'success') return;
     if (!returnProfileId) return;
     checkoutReturnHandledRef.current = true;
-    invalidateBillingPlansCache();
+    invalidateBillingPlansCache(runtime);
     url.searchParams.delete('billing');
     url.searchParams.delete('credits');
     replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
@@ -155,6 +157,7 @@ export function useCheckoutReturn({
     accountSession,
     accountSessionRef,
     refreshEntitlementsRef,
+    runtime,
     sharedEntitlementsRef,
   ]);
 

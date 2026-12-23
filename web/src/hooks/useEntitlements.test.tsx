@@ -1,8 +1,12 @@
 /**
  * @vitest-environment happy-dom
  */
+import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 
 const mocks = vi.hoisted(() => ({
   fetchBillingPlans: vi.fn(),
@@ -43,8 +47,13 @@ function planResponse(id: string) {
 }
 
 describe('provider-less entitlements catalog cache', () => {
+  let runtime: AppRuntime;
+  let wrapper: ({ children }: { children: ReactNode }) => ReactNode;
+
   beforeEach(() => {
-    invalidateBillingPlansCache();
+    runtime = createTestRuntime();
+    wrapper = ({ children }) => <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>;
+    invalidateBillingPlansCache(runtime);
     mocks.fetchBillingPlans.mockReset();
   });
 
@@ -53,14 +62,14 @@ describe('provider-less entitlements catalog cache', () => {
     const fresh = deferred<ReturnType<typeof planResponse>>();
     mocks.fetchBillingPlans.mockReturnValueOnce(stale.promise).mockReturnValueOnce(fresh.promise);
 
-    const first = renderHook(() => useEntitlements());
+    const first = renderHook(() => useEntitlements(), { wrapper });
     act(() => first.result.current.ensureCatalog());
     await waitFor(() => expect(mocks.fetchBillingPlans).toHaveBeenCalledTimes(1));
 
-    invalidateBillingPlansCache();
+    invalidateBillingPlansCache(runtime);
     first.unmount();
 
-    const second = renderHook(() => useEntitlements());
+    const second = renderHook(() => useEntitlements(), { wrapper });
     act(() => second.result.current.ensureCatalog());
     await waitFor(() => expect(mocks.fetchBillingPlans).toHaveBeenCalledTimes(2));
 
@@ -68,7 +77,7 @@ describe('provider-less entitlements catalog cache', () => {
     await waitFor(() => expect(second.result.current.catalog[0]?.id).toBe('fresh'));
 
     await act(async () => stale.resolve(planResponse('stale')));
-    const third = renderHook(() => useEntitlements());
+    const third = renderHook(() => useEntitlements(), { wrapper });
     act(() => third.result.current.ensureCatalog());
 
     await waitFor(() => expect(third.result.current.catalog[0]?.id).toBe('fresh'));

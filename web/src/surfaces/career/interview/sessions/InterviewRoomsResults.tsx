@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useCallback } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   AlertTriangleIcon,
   ArchiveIcon,
@@ -92,6 +93,8 @@ export function InterviewRoomsResults({
   toggleArchived,
   setPage,
 }: InterviewRoomsResultsProps) {
+  const runtime = useAppRuntime();
+  const warmBoard = useCallback(() => prefetchInterviewBoard(runtime), [runtime]);
   return (
     <>
       {configured === false ? (
@@ -104,7 +107,7 @@ export function InterviewRoomsResults({
         </div>
       ) : needsSignIn ? (
         <>
-          <div onPointerOver={prefetchInterviewBoard} onFocusCapture={prefetchInterviewBoard}>
+          <div onPointerOver={warmBoard} onFocusCapture={warmBoard}>
             <LocalCollabCards
               onOpenBoard={() => enterCanvas({ view: 'ideas' })}
               onOpenTools={() => enterCanvas({ view: 'tools' })}
@@ -192,8 +195,8 @@ export function InterviewRoomsResults({
       ) : (
         <ul
           className="divide-y divide-edge overflow-hidden rounded-theme border border-edge bg-panel"
-          onPointerOver={prefetchInterviewBoard}
-          onFocusCapture={prefetchInterviewBoard}
+          onPointerOver={warmBoard}
+          onFocusCapture={warmBoard}
         >
           {pageItems.map((session) => (
             <InterviewSessionRow

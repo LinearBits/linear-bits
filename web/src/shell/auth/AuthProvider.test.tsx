@@ -1,9 +1,12 @@
 /**
  * @vitest-environment happy-dom
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { profileCanAccessModule } from '@linearbits/shared';
 import { resetConsentForTests, setConsent } from '@/lib/consent/consentStore';
 
@@ -266,7 +269,14 @@ function Probe() {
 describe('AuthProvider multi-provider auth', () => {
   let currentMe: TestProfile | null;
 
+  let runtime: AppRuntime;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+  );
+  const render = (ui: ReactElement) => rtlRender(ui, { wrapper });
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     vi.clearAllMocks();
     resetAccountSessionForTests();
     backendHealth.current = 'ok';
@@ -274,7 +284,7 @@ describe('AuthProvider multi-provider auth', () => {
     platform.meTransportError = null;
     platform.guestTransportError = null;
     localStorage.clear();
-    resetAccountCleanupGateForTests();
+    resetAccountCleanupGateForTests(runtime);
     platform.configured.mockResolvedValue(true);
     platform.fetch.mockImplementation((path: string) => {
       if (path === '/api/auth/providers') {
@@ -370,7 +380,7 @@ describe('AuthProvider multi-provider auth', () => {
     currentMe = signedInProfile;
     platform.authRequest.mockResolvedValue({ ok: true, data: { ok: true } });
     const resetAccountData = vi.fn();
-    registerAccountCleanup(resetAccountData);
+    registerAccountCleanup(resetAccountData, undefined, runtime);
     render(
       <AuthProvider>
         <Probe />
@@ -798,7 +808,7 @@ describe('AuthProvider multi-provider auth', () => {
           finishFlush = () => resolve(true);
         }),
     );
-    registerAccountCleanup(reset, flush);
+    registerAccountCleanup(reset, flush, runtime);
     render(
       <AuthProvider>
         <Probe />
@@ -835,7 +845,7 @@ describe('AuthProvider multi-provider auth', () => {
           finishFlush = () => resolve(true);
         }),
     );
-    registerAccountCleanup(vi.fn(), flush);
+    registerAccountCleanup(vi.fn(), flush, runtime);
     render(
       <AuthProvider>
         <Probe />
@@ -870,7 +880,7 @@ describe('AuthProvider multi-provider auth', () => {
       path === '/api/auth/logout' ? logout : read(path, init),
     );
     const reset = vi.fn();
-    registerAccountCleanup(reset, async () => true);
+    registerAccountCleanup(reset, async () => true, runtime);
     render(
       <AuthProvider>
         <Probe />
@@ -1066,7 +1076,7 @@ describe('AuthProvider multi-provider auth', () => {
           finishCleanup = () => resolve(true);
         }),
     );
-    registerAccountCleanup(vi.fn(), prepare);
+    registerAccountCleanup(vi.fn(), prepare, runtime);
     currentMe = null;
     publishSessionUnauthorized('/api/learning/progress');
     await waitFor(() => expect(prepare).toHaveBeenCalledTimes(1));
@@ -1208,7 +1218,7 @@ describe('AuthProvider multi-provider auth', () => {
   it('keeps the session and local state when the pre-logout sync fails', async () => {
     currentMe = signedInProfile;
     const reset = vi.fn();
-    registerAccountCleanup(reset, async () => false);
+    registerAccountCleanup(reset, async () => false, runtime);
     render(
       <AuthProvider>
         <Probe />
@@ -1230,7 +1240,7 @@ describe('AuthProvider multi-provider auth', () => {
     currentMe = signedInProfile;
     const reset = vi.fn();
     const prepare = vi.fn(async () => false);
-    registerAccountCleanup(reset, prepare);
+    registerAccountCleanup(reset, prepare, runtime);
     const readMe = platform.fetch.getMockImplementation()!;
     platform.fetch.mockImplementation((path: string, init?: RequestInit) =>
       path === '/api/auth/logout' ? Promise.resolve({ ok: true }) : readMe(path, init),
@@ -1258,7 +1268,11 @@ describe('AuthProvider multi-provider auth', () => {
     const stash = JSON.stringify([
       { path: '/api/notes', method: 'PUT', body: '{"notes":[]}', at: 1, owner: 'user:profile-1' },
     ]);
-    registerAccountCleanup(clearAccountOnlyBrowserState, async () => false);
+    registerAccountCleanup(
+      (accountId, _deferred, keepUnsent) => clearAccountOnlyBrowserState(accountId, keepUnsent),
+      async () => false,
+      runtime,
+    );
     const readMe = platform.fetch.getMockImplementation()!;
     platform.fetch.mockImplementation((path: string, init?: RequestInit) =>
       path === '/api/auth/logout' ? Promise.resolve({ ok: true }) : readMe(path, init),
@@ -1355,7 +1369,7 @@ describe('AuthProvider multi-provider auth', () => {
     currentMe = signedInProfile;
     const reset = vi.fn();
     const prepare = vi.fn(async () => false);
-    registerAccountCleanup(reset, prepare);
+    registerAccountCleanup(reset, prepare, runtime);
     render(
       <AuthProvider>
         <Probe />
@@ -1377,7 +1391,11 @@ describe('AuthProvider multi-provider auth', () => {
     const vaultKey = `linear-pad:account-vault:profile-1:${STORAGE_KEYS.LEARNER_NOTES}`;
     const otherVault = `linear-pad:account-vault:profile-9:${STORAGE_KEYS.LEARNER_NOTES}`;
     // The sign-out that closure runs sets this account's notes aside.
-    registerAccountCleanup(() => localStorage.setItem(vaultKey, '{"two-sum":"mine"}'));
+    registerAccountCleanup(
+      () => localStorage.setItem(vaultKey, '{"two-sum":"mine"}'),
+      undefined,
+      runtime,
+    );
     localStorage.setItem(otherVault, '{"two-sum":"theirs"}');
     render(
       <AuthProvider>
@@ -1399,7 +1417,7 @@ describe('AuthProvider multi-provider auth', () => {
   it('does not clear a different account that signed in while closure finished', async () => {
     currentMe = { ...signedInProfile, id: 'profile-2' };
     const reset = vi.fn();
-    registerAccountCleanup(reset);
+    registerAccountCleanup(reset, undefined, runtime);
     render(
       <AuthProvider>
         <Probe />
@@ -1422,7 +1440,7 @@ describe('AuthProvider multi-provider auth', () => {
     if (owner) localStorage.setItem(STORAGE_KEYS.AUTH_SIGNED_IN_OWNER, owner);
     localStorage.setItem(STORAGE_KEYS.LEARNER_NOTES, '{"notes":{"private":"old account"}}');
     const cleanup = vi.fn(clearAccountOnlyBrowserState);
-    registerAccountCleanup(cleanup);
+    registerAccountCleanup(cleanup, undefined, runtime);
 
     render(
       <AuthProvider>
@@ -1442,7 +1460,7 @@ describe('AuthProvider multi-provider auth', () => {
     localStorage.setItem(STORAGE_KEYS.AUTH_SIGNED_IN_OWNER, 'profile-1');
     localStorage.setItem(STORAGE_KEYS.LEARNER_NOTES, '{"notes":{"private":"same account"}}');
     const cleanup = vi.fn(clearAccountOnlyBrowserState);
-    registerAccountCleanup(cleanup);
+    registerAccountCleanup(cleanup, undefined, runtime);
 
     render(
       <AuthProvider>

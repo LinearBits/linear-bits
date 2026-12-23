@@ -1,6 +1,8 @@
 import { lazy, useEffect, useId, useRef, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { XIcon } from 'lucide-react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { canAccessExtension } from '@/lib/extensions/access';
 import {
   getExtensionModuleAccess,
@@ -13,9 +15,12 @@ import { closeOverlay, openOverlay, useOverlayParam } from '@/lib/navigation/ove
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { ExtensionFrame, useExtensionHostServices } from './ExtensionFrame';
 
-const lazyActions = new Map<string, ComponentType>();
+const EXTENSION_STUDIO_ACTIONS_TOKEN = createRuntimeToken<Map<string, ComponentType>>(
+  'shell/extensionStudioActions',
+);
 
-function actionComponent({ action }: OwnedStudioAction): ComponentType {
+function actionComponent(runtime: AppRuntime, { action }: OwnedStudioAction): ComponentType {
+  const lazyActions = runtime.get(EXTENSION_STUDIO_ACTIONS_TOKEN, () => new Map());
   let cached = lazyActions.get(action.id);
   if (!cached) {
     cached = lazy(action.load);
@@ -30,6 +35,7 @@ function actionComponent({ action }: OwnedStudioAction): ComponentType {
  * (`?extdrawer=<id>`) so browser Back closes it before leaving the page.
  */
 export function ExtensionStudioActions({ surface }: { surface: ExtensionStudioSurface }) {
+  const runtime = useAppRuntime();
   const services = useExtensionHostServices();
   const activeId = useOverlayParam('extdrawer');
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -70,7 +76,7 @@ export function ExtensionStudioActions({ surface }: { surface: ExtensionStudioSu
 
   if (!available.length) return null;
 
-  const ActiveComponent = active ? actionComponent(active) : null;
+  const ActiveComponent = active ? actionComponent(runtime, active) : null;
 
   return (
     <>

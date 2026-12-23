@@ -2,6 +2,8 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   addToIdeaBoard,
   IDEA_BOARD_INBOX_KEY,
@@ -47,12 +49,15 @@ import { publishPlanScope, readPlanScope } from '@/store/study/planRunSignal';
 
 const vaulted = (accountId: string, key: string) => `linear-pad:account-vault:${accountId}:${key}`;
 
+let runtime: AppRuntime;
+
 describe('accountCleanupGate', () => {
   beforeEach(() => {
+    runtime = createTestRuntime();
     localStorage.clear();
     sessionStorage.clear();
     clearTemporaryCodeDrafts();
-    resetAccountCleanupGateForTests();
+    resetAccountCleanupGateForTests(runtime);
     resetMemorizationGateForTests();
   });
 
@@ -492,8 +497,8 @@ describe('accountCleanupGate', () => {
 
   it('runs a registered cleanup immediately instead of deferring', () => {
     const cleanup = vi.fn();
-    registerAccountCleanup(cleanup);
-    requestAccountCleanup();
+    registerAccountCleanup(cleanup, undefined, runtime);
+    requestAccountCleanup(undefined, runtime);
     expect(cleanup).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP)).toBeNull();
     expect(consumePendingAccountCleanup()).toBe(false);
@@ -502,20 +507,20 @@ describe('accountCleanupGate', () => {
   it('prepares writes without resetting until cleanup is confirmed', async () => {
     const cleanup = vi.fn();
     const prepare = vi.fn();
-    registerAccountCleanup(cleanup, prepare);
+    registerAccountCleanup(cleanup, prepare, runtime);
 
-    await prepareAccountCleanup();
+    await prepareAccountCleanup(runtime);
     expect(prepare).toHaveBeenCalledTimes(1);
     expect(cleanup).not.toHaveBeenCalled();
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
     expect(cleanup).toHaveBeenCalledTimes(1);
   });
 
   it('clears account learner state end-to-end through the gate', () => {
-    // The registration itself happens at useLearningSync module load; here it is
+    // The registration itself happens at useLearningSync init; here it is
     // re-registered explicitly because the reset in beforeEach cleared the slot.
-    registerAccountCleanup(resetAccountLocalState);
+    registerAccountCleanup(resetAccountLocalState, undefined, runtime);
     setMemorizationAllowed(true);
     const store = getDojoProgressStore('backtrack');
     store.write({ levels: { 'bt-01': { completed: true, bestMoves: 4, stars: 3 } } });
@@ -524,7 +529,7 @@ describe('accountCleanupGate', () => {
     const ownerQueue = STORAGE_KEYS.LEARNING_EVENTS('profile-1');
     localStorage.setItem(ownerQueue, '[{"private":"owner"}]');
 
-    requestAccountCleanup({ accountId: 'profile-1' });
+    requestAccountCleanup({ accountId: 'profile-1' }, runtime);
 
     expect(isMemorizationAllowed()).toBe(false);
     expect(Object.keys(store.read().levels)).toHaveLength(0);

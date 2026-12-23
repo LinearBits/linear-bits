@@ -1,3 +1,4 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformFetchResult } from '@/platform';
 import {
   setProblemVerifications,
@@ -8,9 +9,20 @@ type VerificationsResponse = { verifications: ProblemVerificationMark[] };
 
 type LoadState = 'idle' | 'loading' | 'loaded';
 
+interface ProblemVerificationsLoaderState {
+  state: LoadState;
+  retryAt: number;
+}
+
+const PROBLEM_VERIFICATIONS_TOKEN = createRuntimeToken<ProblemVerificationsLoaderState>(
+  'shell/problemVerificationsLoader',
+);
+
 const RETRY_AFTER_MS = 30_000;
-let state: LoadState = 'idle';
-let retryAt = 0;
+
+function loaderState(runtime: AppRuntime): ProblemVerificationsLoaderState {
+  return runtime.get(PROBLEM_VERIFICATIONS_TOKEN, () => ({ state: 'idle', retryAt: 0 }));
+}
 
 /**
  * Fetch the public verification mirror the first time a badge mounts. Every
@@ -18,25 +30,30 @@ let retryAt = 0;
  * backend that predates the endpoint must never break a problem page. A failed
  * fetch is tried again by a later mount, at most every 30 seconds.
  */
-export function ensureProblemVerificationsLoaded(): void {
-  if (state !== 'idle' || Date.now() < retryAt) return;
-  state = 'loading';
+export function ensureProblemVerificationsLoaded(runtime?: AppRuntime): void {
+  const tracker: ProblemVerificationsLoaderState = runtime
+    ? loaderState(runtime)
+    : { state: 'idle', retryAt: 0 };
+  if (tracker.state !== 'idle' || Date.now() < tracker.retryAt) return;
+  tracker.state = 'loading';
   const failed = () => {
-    state = 'idle';
-    retryAt = Date.now() + RETRY_AFTER_MS;
+    tracker.state = 'idle';
+    tracker.retryAt = Date.now() + RETRY_AFTER_MS;
   };
   void platformFetchResult<VerificationsResponse>('/api/problem-verifications').then((res) => {
     if (!res.ok || !res.data) {
       failed();
       return;
     }
-    state = 'loaded';
+    tracker.state = 'loaded';
     setProblemVerifications(Array.isArray(res.data.verifications) ? res.data.verifications : []);
   }, failed);
 }
 
 /** Allow the next mount to fetch again. Test utility. */
-export function resetProblemVerificationsLoaderForTests(): void {
-  state = 'idle';
-  retryAt = 0;
+export function resetProblemVerificationsLoaderForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const tracker = loaderState(runtime);
+  tracker.state = 'idle';
+  tracker.retryAt = 0;
 }

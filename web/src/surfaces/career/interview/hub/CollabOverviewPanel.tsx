@@ -1,4 +1,5 @@
-import { Suspense, lazy, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useCallback, useState, type FormEvent } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ArrowRightIcon,
   ChevronDownIcon,
@@ -46,6 +47,8 @@ const QUICK_TOPICS = ['DP Palace', 'System Design', 'Graph Loci', 'Sliding Windo
  * optional intro details visible above the fold without vertical sprawl.
  */
 export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
+  const runtime = useAppRuntime();
+  const warmBoard = useCallback(() => prefetchInterviewBoard(runtime), [runtime]);
   const collab = useCanvasCollab();
   const auth = useAuth();
   const { enterCanvas, activeItemId, navigateToAppUrl } = useWorkspaceNavigation();
@@ -161,8 +164,8 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
       <section
         className="collab-overview__start"
         aria-labelledby="collab-overview-title"
-        onPointerOver={prefetchInterviewBoard}
-        onFocusCapture={prefetchInterviewBoard}
+        onPointerOver={warmBoard}
+        onFocusCapture={warmBoard}
       >
         <div className="collab-overview__start-head">
           <div>
@@ -279,8 +282,8 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
 
       <div
         className="collab-launchpad"
-        onPointerOver={prefetchInterviewBoard}
-        onFocusCapture={prefetchInterviewBoard}
+        onPointerOver={warmBoard}
+        onFocusCapture={warmBoard}
         {...tourAnchor(TOUR_ANCHORS.collaborationLaunch)}
       >
         <button

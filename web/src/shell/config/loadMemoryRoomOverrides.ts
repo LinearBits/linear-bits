@@ -1,8 +1,16 @@
 import { loadMemoryRoomAnnotations } from './loadMemoryRoomAnnotations';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformFetchResult } from '@/platform';
 import { setMemoryRoomOverrides, type MemoryRoomOverride } from '@/lib/memory/memoryRoomOverrides';
 
 type OverridesResponse = { overrides: MemoryRoomOverride[] };
+
+interface MemoryRoomMirrorsState {
+  started: boolean;
+}
+
+const MEMORY_ROOM_MIRRORS_TOKEN =
+  createRuntimeToken<MemoryRoomMirrorsState>('shell/memoryRoomMirrors');
 
 /**
  * Fetch the public memory-room-override mirror once and seed the shared
@@ -25,12 +33,13 @@ export async function loadMemoryRoomOverrides(): Promise<void> {
   }
 }
 
-let memoryRoomMirrorsStarted = false;
-
 /** Load override/annotation mirrors only when a Memory Rooms surface mounts. */
-export function ensureMemoryRoomMirrorsLoaded(): void {
-  if (memoryRoomMirrorsStarted) return;
-  memoryRoomMirrorsStarted = true;
+export function ensureMemoryRoomMirrorsLoaded(runtime?: AppRuntime): void {
+  if (runtime) {
+    const state = runtime.get(MEMORY_ROOM_MIRRORS_TOKEN, () => ({ started: false }));
+    if (state.started) return;
+    state.started = true;
+  }
   void loadMemoryRoomOverrides();
   void loadMemoryRoomAnnotations();
 }

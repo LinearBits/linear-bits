@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { fetchRewards, recomputeRewards, type RewardsRemote } from '@/platform/api/progression';
 import { useAuth } from '@/platform/session/authContext';
 import { useEntitlements } from './useEntitlements';
@@ -42,7 +44,20 @@ export interface ServerRewardsView {
   localFallbackAllowed: boolean;
 }
 
-const activeRewardRequests = new Map<string, SharedRewardRequest>();
+const ACTIVE_REWARD_REQUESTS_TOKEN = createRuntimeToken<Map<string, SharedRewardRequest>>(
+  'hooks/serverRewards/activeRequests',
+);
+
+function activeRewardRequestsOf(runtime: AppRuntime): Map<string, SharedRewardRequest> {
+  return runtime.get(ACTIVE_REWARD_REQUESTS_TOKEN, (rt) => {
+    const map = new Map<string, SharedRewardRequest>();
+    rt.onAccountReset(() => {
+      map.clear();
+    });
+    return map;
+  });
+}
+
 const UNSET_REWARD_AUDIENCE = Symbol('unset-reward-audience');
 
 interface RewardAudience {
@@ -59,11 +74,13 @@ interface RewardAudience {
  * account effect decides whether its own request is still needed.
  */
 function acquireRewardRequest(
+  runtime: AppRuntime,
   accountId: string,
   identityEpoch: number,
   kind: RewardRequestKind,
   wake: () => void,
 ): RewardRequestPending {
+  const activeRewardRequests = activeRewardRequestsOf(runtime);
   const audienceKey = JSON.stringify([accountId, identityEpoch]);
   const active = activeRewardRequests.get(audienceKey);
   if (active) {
@@ -126,6 +143,7 @@ function detachRewardRun(run: RewardRequestRun | null, wake: () => void): void {
  * and it costs nothing if the learner has since signed in.
  */
 export function useServerRewards(evidenceKey: string): ServerRewardsView {
+  const runtime = useAppRuntime();
   const [confirmed, setConfirmed] = useState<ConfirmedRewards | null>(null);
   const [revision, setRevision] = useState(0);
   const { userId, isAnonymous, loading, identityEpoch } = useAuth();
@@ -231,6 +249,7 @@ export function useServerRewards(evidenceKey: string): ServerRewardsView {
     if (run.latestEvidenceKey === run.completedEvidenceKey) return;
     const requestedEvidenceKey = run.latestEvidenceKey;
     const request = acquireRewardRequest(
+      runtime,
       accountId,
       identityEpoch,
       run.standing ? 'write' : 'read',
@@ -238,7 +257,7 @@ export function useServerRewards(evidenceKey: string): ServerRewardsView {
     );
     request.evidenceKey = requestedEvidenceKey;
     run.pending = request;
-  }, [accountId, evidenceKey, revision, identityEpoch, wake]);
+  }, [accountId, evidenceKey, revision, identityEpoch, wake, runtime]);
 
   // Never expose a result from an old account, cookie audience, or discarded run.
   const run = runRef.current;

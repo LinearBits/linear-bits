@@ -52,6 +52,7 @@ type IntegrityRegistration = {
 };
 
 interface SessionIntegrityStore {
+  runtime: AppRuntime;
   state: IntegrityState;
   lastAttemptAt: number | null;
   currentRegistration: IntegrityRegistration | null;
@@ -92,6 +93,7 @@ const SESSION_INTEGRITY_TOKEN = createRuntimeToken<SessionIntegrityStore>(
 function integrityStore(runtime: AppRuntime): SessionIntegrityStore {
   return runtime.get(SESSION_INTEGRITY_TOKEN, (rt) => {
     const store: SessionIntegrityStore = {
+      runtime: rt,
       state: { ...FRESH_STATE },
       lastAttemptAt: null,
       currentRegistration: null,
@@ -222,13 +224,13 @@ async function runRevalidation(store: SessionIntegrityStore): Promise<void> {
         // Every other tab is rendering the same dead session; they re-verify
         // for themselves rather than trusting anything this one claims.
         emit(store, { sessionExpired: true, accountChanged: false });
-        publishAuthChanged();
+        publishAuthChanged(store.runtime);
         return;
       }
       if (registration.userId && me.data?.id !== registration.userId) {
         store.mismatchFromUserId = registration.userId;
         emit(store, { checkedAt: null, sessionExpired: false, accountChanged: true });
-        publishAuthChanged();
+        publishAuthChanged(store.runtime);
         await registration.refreshProfile?.();
         return;
       }
@@ -239,7 +241,7 @@ async function runRevalidation(store: SessionIntegrityStore): Promise<void> {
       emit(store, { sessionExpired: false });
     } else if (me.status === 401 || (me.status === 403 && me.error === 'account suspended')) {
       emit(store, { sessionExpired: true, accountChanged: false });
-      publishAuthChanged();
+      publishAuthChanged(store.runtime);
       return;
     }
     // A transport or auth-service failure cannot establish which account the

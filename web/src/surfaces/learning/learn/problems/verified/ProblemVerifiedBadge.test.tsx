@@ -1,6 +1,10 @@
 /** @vitest-environment happy-dom */
+import type { ReactNode } from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import {
   resetProblemVerificationsForTests,
   setProblemVerification,
@@ -11,11 +15,19 @@ import { ProblemVerifiedBadge } from './ProblemVerifiedBadge';
 const fetchResult = vi.hoisted(() => vi.fn());
 vi.mock('@/platform', () => ({ platformFetchResult: fetchResult }));
 
+let runtime: AppRuntime;
+const renderWithRuntime = (ui: ReactNode) =>
+  render(<RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>);
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 afterEach(() => {
   cleanup();
   fetchResult.mockReset();
   resetProblemVerificationsForTests();
-  resetProblemVerificationsLoaderForTests();
+  resetProblemVerificationsLoaderForTests(runtime);
 });
 
 describe('ProblemVerifiedBadge', () => {
@@ -24,7 +36,7 @@ describe('ProblemVerifiedBadge', () => {
       ok: true,
       data: { verifications: [{ itemId: 'two-sum', verifiedAt: '2026-10-29T12:00:00Z' }] },
     });
-    render(
+    renderWithRuntime(
       <>
         <ProblemVerifiedBadge itemId="two-sum" variant="pill" />
         <ProblemVerifiedBadge itemId="two-sum" />
@@ -39,7 +51,7 @@ describe('ProblemVerifiedBadge', () => {
 
   it('renders nothing for an unverified problem or a failed mirror, and follows staff writes', async () => {
     fetchResult.mockResolvedValue({ ok: false, error: 'down' });
-    render(<ProblemVerifiedBadge itemId="two-sum" />);
+    renderWithRuntime(<ProblemVerifiedBadge itemId="two-sum" />);
     await waitFor(() => expect(fetchResult).toHaveBeenCalled());
     expect(screen.queryByRole('img')).toBeNull();
 
@@ -57,7 +69,7 @@ describe('ProblemVerifiedBadge', () => {
         land = resolve;
       }),
     );
-    render(<ProblemVerifiedBadge itemId="two-sum" />);
+    renderWithRuntime(<ProblemVerifiedBadge itemId="two-sum" />);
     act(() => setProblemVerification('two-sum', '2026-10-29T12:00:00Z'));
     await act(async () => {
       land({ ok: true, data: { verifications: [] } });
@@ -72,17 +84,17 @@ describe('ProblemVerifiedBadge', () => {
       ok: true,
       data: { verifications: [{ itemId: 'two-sum', verifiedAt: '2026-10-29T12:00:00Z' }] },
     });
-    const first = render(<ProblemVerifiedBadge itemId="two-sum" />);
+    const first = renderWithRuntime(<ProblemVerifiedBadge itemId="two-sum" />);
     await waitFor(() => expect(fetchResult).toHaveBeenCalledTimes(1));
     await act(async () => undefined);
     first.unmount();
 
-    render(<ProblemVerifiedBadge itemId="two-sum" />);
+    renderWithRuntime(<ProblemVerifiedBadge itemId="two-sum" />);
     expect(fetchResult).toHaveBeenCalledTimes(1);
     cleanup();
 
     now.mockReturnValue(31_001);
-    render(<ProblemVerifiedBadge itemId="two-sum" />);
+    renderWithRuntime(<ProblemVerifiedBadge itemId="two-sum" />);
     expect(await screen.findByRole('img', { name: /Verified/ })).toBeTruthy();
     expect(fetchResult).toHaveBeenCalledTimes(2);
     now.mockRestore();

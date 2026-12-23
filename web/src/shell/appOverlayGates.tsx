@@ -196,6 +196,7 @@ export function WelcomeDockGate() {
 }
 
 export function RouteCatalogBoundary({ children }: { children: ReactNode }) {
+  const runtime = useAppRuntime();
   const { route } = useWorkspaceNavigation();
   const { config, settled, configTrusted } = useSiteConfig();
   const routeEntry = ROUTES[route];
@@ -216,8 +217,8 @@ export function RouteCatalogBoundary({ children }: { children: ReactNode }) {
       route === 'scratch' ||
       route === 'workspace'
     )
-      void prefetchLearnBoot(route);
-  }, [route, routeAvailable]);
+      void prefetchLearnBoot(route, runtime);
+  }, [route, routeAvailable, runtime]);
   // A disabled route must not hydrate data or warm chunks before RouteGuard
   // replaces it with the unavailable state.
   if (!routeAvailable) return children;

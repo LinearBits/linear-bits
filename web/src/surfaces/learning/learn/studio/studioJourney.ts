@@ -113,7 +113,7 @@ function saveStudioJourney(
     record: normalized,
     guestSignIns:
       reflectionWrite && accountId === null
-        ? guestSignInsFromThisPage()
+        ? guestSignInsFromThisPage(runtime)
         : temporaryJourneys.get(key)?.guestSignIns,
   });
 }
@@ -188,7 +188,7 @@ export function adoptTemporaryReflection(
   const guestKey = temporaryJourneyKey(itemId, null);
   const guest = accountId === null || own ? undefined : temporaryJourneys.get(guestKey);
   const eligibleGuest =
-    guest?.guestSignIns !== undefined && guestSignInsFromThisPage() > guest.guestSignIns
+    guest?.guestSignIns !== undefined && guestSignInsFromThisPage(runtime) > guest.guestSignIns
       ? guest.record
       : undefined;
   const carried = own ?? eligibleGuest?.reflectionDraft ?? eligibleGuest?.reflection;

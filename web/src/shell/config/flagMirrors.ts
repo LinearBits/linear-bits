@@ -1,4 +1,5 @@
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { isFeatureEnabled, type FeatureFlagKey } from '@/lib/siteConfig';
 import { setNotebookSkinEnabled } from '@/lib/content/notebookSkin';
 import { setNotebookProblemSkinEnabled } from '@/lib/content/notebookProblemSkin';
@@ -22,7 +23,7 @@ export type FlagMirror = {
   flag: FeatureFlagKey;
   /** Named for the failure message when a mirror throws mid-publish. */
   label: string;
-  publish: (enabled: boolean) => void;
+  publish: (enabled: boolean, runtime?: AppRuntime) => void;
 };
 
 /**
@@ -60,7 +61,7 @@ export const FLAG_MIRRORS: readonly FlagMirror[] = [
   {
     flag: 'referrals',
     label: 'referral claim',
-    publish: (enabled) => setReferralsEnabled(enabled),
+    publish: (enabled, runtime) => setReferralsEnabled(enabled, runtime),
   },
 ];
 
@@ -72,9 +73,13 @@ export const FLAG_MIRRORS: readonly FlagMirror[] = [
  * has to see the same `false` in the store that a component would see from
  * `useFeatureFlag`.
  */
-export function publishFlagMirrors(config: SiteConfig, configTrusted: boolean): void {
+export function publishFlagMirrors(
+  config: SiteConfig,
+  configTrusted: boolean,
+  runtime?: AppRuntime,
+): void {
   for (const mirror of FLAG_MIRRORS) {
-    mirror.publish(isFeatureEnabled(config, mirror.flag, { configTrusted }));
+    mirror.publish(isFeatureEnabled(config, mirror.flag, { configTrusted }), runtime);
   }
   // Extension module switches (pack flags and core module switches) for the
   // scratch runner and editor language list.

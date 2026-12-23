@@ -1,4 +1,5 @@
 import type { MutableRefObject } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { sameJsonValue } from '@/lib/utils/sameJsonValue';
 import { platformFetchResult, type PlatformResult } from '@/platform/api/platformClient';
 import type { AuthProviderCapabilities } from '@/platform/session/authContext';
@@ -51,6 +52,7 @@ export function stripProfileAdminPrivileges(current: Profile | null): Profile | 
 }
 
 export interface AuthBootstrapDeps {
+  runtime?: AppRuntime;
   isAlive: () => boolean;
   authCallbackRef: MutableRefObject<{
     success: boolean;
@@ -126,7 +128,7 @@ export async function runAuthBootstrapAttempt(deps: AuthBootstrapDeps): Promise<
         Boolean(deps.identityRef.current.id) && !deps.identityRef.current.anonymous;
       if (deps.identityRef.current.id) deps.definitiveLossRef.current(suspended);
       if (!heldAccount && readSignedInHint()) {
-        requestAccountCleanup({ accountId: readSignedInOwner() });
+        requestAccountCleanup({ accountId: readSignedInOwner() }, deps.runtime);
         clearAccountEntryContinuations();
       }
       deps.setAuthUnavailable(false);
@@ -143,10 +145,10 @@ export async function runAuthBootstrapAttempt(deps: AuthBootstrapDeps): Promise<
       meResult.data &&
       !meResult.data.is_anonymous
     ) {
-      publishAuthChanged();
+      publishAuthChanged(deps.runtime);
       if (!deps.entryReportedRef.current) {
         deps.entryReportedRef.current = true;
-        trackAccountEntry(callback.created, consumeOAuthMethod());
+        trackAccountEntry(callback.created, consumeOAuthMethod(), deps.runtime);
       }
     }
     if (

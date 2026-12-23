@@ -1,3 +1,4 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 /**
@@ -14,34 +15,42 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
 const CHANNEL = 'linear-pad:auth';
 const PING_KEY = STORAGE_KEYS.AUTH_CHANGED_PING;
 
-let shared: BroadcastChannel | null | undefined;
+interface AuthBroadcastState {
+  shared: BroadcastChannel | null | undefined;
+}
+
+const AUTH_BROADCAST_TOKEN = createRuntimeToken<AuthBroadcastState>('shell/authBroadcast');
+
+function openChannel(): BroadcastChannel | null {
+  if (typeof BroadcastChannel !== 'function') return null;
+  try {
+    return new BroadcastChannel(CHANNEL);
+  } catch {
+    return null;
+  }
+}
 
 /**
- * One channel per tab, shared by publish and subscribe.
+ * One channel per runtime (tab), shared by publish and subscribe.
  *
  * A BroadcastChannel never delivers to the object that posted, but it does
  * deliver to *other* objects on the same page — so a publisher with its own
  * instance made the publishing tab re-verify its own change, which for a
  * freshly created guest session raced the very session that triggered it.
  */
-function channel(): BroadcastChannel | null {
-  if (shared !== undefined) return shared;
-  if (typeof BroadcastChannel !== 'function') {
-    shared = null;
-    return shared;
-  }
-  try {
-    shared = new BroadcastChannel(CHANNEL);
-  } catch {
-    shared = null;
-  }
-  return shared;
+function channel(runtime?: AppRuntime): BroadcastChannel | null {
+  if (!runtime) return openChannel();
+  const state = runtime.get(AUTH_BROADCAST_TOKEN, () => ({ shared: undefined }));
+  if (state.shared !== undefined) return state.shared;
+  state.shared = openChannel();
+  return state.shared;
 }
 
-export function publishAuthChanged(): void {
-  const bc = channel();
+export function publishAuthChanged(runtime?: AppRuntime): void {
+  const bc = channel(runtime);
   if (bc) {
     bc.postMessage('changed');
+    if (!runtime) bc.close();
     return;
   }
   // Fallback for browsers without BroadcastChannel: a `storage` event fires in
@@ -55,14 +64,17 @@ export function publishAuthChanged(): void {
   }
 }
 
-export function subscribeAuthChanged(onChanged: () => void): () => void {
+export function subscribeAuthChanged(onChanged: () => void, runtime?: AppRuntime): () => void {
   if (typeof window === 'undefined') return () => undefined;
-  const bc = channel();
+  const bc = channel(runtime);
   if (bc) {
     bc.addEventListener('message', onChanged);
-    // The channel outlives this subscription (publishers share it), so only the
-    // listener is detached here.
-    return () => bc.removeEventListener('message', onChanged);
+    // A runtime-owned channel outlives this subscription (publishers share it),
+    // so only the listener is detached here; an ad-hoc channel closes with it.
+    return () => {
+      bc.removeEventListener('message', onChanged);
+      if (!runtime) bc.close();
+    };
   }
   const onStorage = (event: StorageEvent) => {
     if (event.key === PING_KEY) onChanged();

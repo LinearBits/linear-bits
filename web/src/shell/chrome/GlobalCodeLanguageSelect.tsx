@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { subscribeAccountSession } from '@/lib/session/accountSession';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { cn } from '@/lib/utils/cn';
@@ -23,22 +24,27 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
  * writes the preference, so each open used to re-request the summary.
  */
 const MAX_ENRICHMENT_LOOKUPS = 8;
-const enrichmentCache = {
-  lookups: new Map<string, Promise<JobsEnrichmentSummary | null>>(),
-  subscribed: false,
-};
+const ENRICHMENT_LOOKUPS_TOKEN = createRuntimeToken<
+  Map<string, Promise<JobsEnrichmentSummary | null>>
+>('shell/globalCodeLanguage/enrichmentLookups');
 
-function ensureSessionClearSubscription(): void {
-  if (enrichmentCache.subscribed) return;
-  enrichmentCache.subscribed = true;
-  subscribeAccountSession(() => {
-    enrichmentCache.lookups.clear();
+function enrichmentLookupsOf(
+  runtime: AppRuntime,
+): Map<string, Promise<JobsEnrichmentSummary | null>> {
+  return runtime.get(ENRICHMENT_LOOKUPS_TOKEN, (rt) => {
+    const lookups = new Map<string, Promise<JobsEnrichmentSummary | null>>();
+    rt.onAccountReset(() => {
+      lookups.clear();
+    });
+    return lookups;
   });
 }
 
-function lookupEnrichmentSummary(accountKey: string): Promise<JobsEnrichmentSummary | null> {
-  ensureSessionClearSubscription();
-  const { lookups } = enrichmentCache;
+function lookupEnrichmentSummary(
+  runtime: AppRuntime,
+  accountKey: string,
+): Promise<JobsEnrichmentSummary | null> {
+  const lookups = enrichmentLookupsOf(runtime);
   let lookup = lookups.get(accountKey);
   if (!lookup) {
     if (lookups.size >= MAX_ENRICHMENT_LOOKUPS) {
@@ -55,8 +61,9 @@ function lookupEnrichmentSummary(accountKey: string): Promise<JobsEnrichmentSumm
 }
 
 /** Test hook: forget every account's lookup. */
-export function resetEnrichmentLookupsForTests(): void {
-  enrichmentCache.lookups.clear();
+export function resetEnrichmentLookupsForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  enrichmentLookupsOf(runtime).clear();
 }
 
 /** Compact chrome control that sets the global code-language preference. */
@@ -67,6 +74,7 @@ export function GlobalCodeLanguageSelect({
   className?: string;
   ariaLabel?: string;
 }) {
+  const runtime = useAppRuntime();
   const [programmingLanguage, setProgrammingLanguage] = useProgrammingLanguage();
   const auth = useAuthOptional();
   const selectedByUser = useRef(false);
@@ -88,7 +96,7 @@ export function GlobalCodeLanguageSelect({
     shouldLookup
       ? accountQuery<JobsEnrichmentSummary | null>(
           ['jobs', 'enrichment-summary', accountId, identityEpoch],
-          () => lookupEnrichmentSummary(JSON.stringify([accountId, identityEpoch])),
+          () => lookupEnrichmentSummary(runtime, JSON.stringify([accountId, identityEpoch])),
           { staleTime: Infinity },
         )
       : null,

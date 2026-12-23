@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { queryClient } from '@/platform/api/query/queryClient';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { hasStaffEntitlements, resolveAdminRole } from '@linearbits/shared/permissions';
@@ -34,39 +36,66 @@ export interface EntitlementsApi {
 }
 
 const EMPTY_PLANS: BillingPlan[] = [];
-let plansCache: { plans: BillingPlan[]; enabled: boolean } | null = null;
-let plansInflight: Promise<{ plans: BillingPlan[]; enabled: boolean } | null> | null = null;
-let plansCacheGeneration = 0;
 
-/** Drop cached catalog after checkout or profile refresh so entitlements stay current. */
-export function invalidateBillingPlansCache(): void {
-  plansCacheGeneration += 1;
-  plansCache = null;
-  plansInflight = null;
+type BillingPlansSnapshot = { plans: BillingPlan[]; enabled: boolean };
+
+interface BillingPlansState {
+  cache: BillingPlansSnapshot | null;
+  inflight: Promise<BillingPlansSnapshot | null> | null;
+  generation: number;
 }
 
-async function loadBillingPlans(): Promise<{ plans: BillingPlan[]; enabled: boolean } | null> {
-  if (plansCache) return plansCache;
-  if (!plansInflight) {
-    const generation = plansCacheGeneration;
+const BILLING_PLANS_TOKEN = createRuntimeToken<BillingPlansState>('hooks/useEntitlements/plans');
+
+function billingPlansState(runtime: AppRuntime): BillingPlansState {
+  return runtime.get(BILLING_PLANS_TOKEN, (rt) => {
+    const state: BillingPlansState = {
+      cache: null,
+      inflight: null,
+      generation: 0,
+    };
+    rt.onAccountReset(() => {
+      state.generation += 1;
+      state.cache = null;
+      state.inflight = null;
+    });
+    return state;
+  });
+}
+
+/** Drop cached catalog after checkout or profile refresh so entitlements stay current. */
+export function invalidateBillingPlansCache(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = billingPlansState(runtime);
+  state.generation += 1;
+  state.cache = null;
+  state.inflight = null;
+}
+
+async function loadBillingPlans(state: BillingPlansState): Promise<BillingPlansSnapshot | null> {
+  if (state.cache) return state.cache;
+  if (!state.inflight) {
+    const generation = state.generation;
     const request = (async () => {
       const res = await fetchBillingPlans();
       if (!res.ok || !res.data) return null;
       const next = { plans: res.data.plans ?? [], enabled: !!res.data.enabled };
-      if (generation !== plansCacheGeneration) return null;
-      plansCache = next;
+      if (generation !== state.generation) return null;
+      state.cache = next;
       return next;
     })();
     const tracked = request.finally(() => {
-      if (plansInflight === tracked) plansInflight = null;
+      if (state.inflight === tracked) state.inflight = null;
     });
-    plansInflight = tracked;
+    state.inflight = tracked;
   }
-  return plansInflight;
+  return state.inflight;
 }
 
 /** Provider-less entitlements for tests, embeds, and isolated surfaces. */
 function useProviderlessEntitlements(enabled: boolean): EntitlementsApi {
+  const runtime = useAppRuntime();
+  const plansState = billingPlansState(runtime);
   // Optional on purpose: premium gates (usePremiumFeature) live in shared
   // surfaces that also render provider-less (tests, embeds). Without a provider
   // we degrade to anonymous/free rather than crashing the whole subtree.
@@ -81,16 +110,16 @@ function useProviderlessEntitlements(enabled: boolean): EntitlementsApi {
   const shouldLoadCatalog = enabled && (!isAnonymous || wantCatalog);
   const catalogQuery = useQuery(
     {
-      queryKey: ['billing', 'plans-providerless', profile?.id ?? null, plansCacheGeneration],
-      queryFn: () => loadBillingPlans(),
+      queryKey: ['billing', 'plans-providerless', profile?.id ?? null, plansState.generation],
+      queryFn: () => loadBillingPlans(plansState),
       enabled: shouldLoadCatalog,
       staleTime: 0,
       gcTime: 0,
     },
     queryClient,
   );
-  const catalog = catalogQuery.data?.plans ?? plansCache?.plans ?? EMPTY_PLANS;
-  const billingEnabled = catalogQuery.data?.enabled ?? plansCache?.enabled ?? false;
+  const catalog = catalogQuery.data?.plans ?? plansState.cache?.plans ?? EMPTY_PLANS;
+  const billingEnabled = catalogQuery.data?.enabled ?? plansState.cache?.enabled ?? false;
   const loading = shouldLoadCatalog && catalogQuery.isFetching;
 
   return useMemo(() => {

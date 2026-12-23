@@ -1,8 +1,10 @@
 import type { MutableRefObject } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { AuthProviderCapabilities } from '@/platform/session/authContext';
 import { BOOTSTRAP_RETRY_DELAYS_MS, runAuthBootstrapAttempt, type Me } from './authSessionHelpers';
 
 export interface AuthBootstrapControllerOptions {
+  runtime?: AppRuntime;
   backendHealth: string;
   configuredRef: MutableRefObject<boolean>;
   authCallbackRef: MutableRefObject<{
@@ -52,6 +54,7 @@ export function startAuthBootstrapController(opts: AuthBootstrapControllerOption
     clearRetryTimer();
     try {
       needsRetry = await runAuthBootstrapAttempt({
+        ...(opts.runtime ? { runtime: opts.runtime } : {}),
         isAlive: () => alive,
         authCallbackRef: opts.authCallbackRef,
         initialMeBootRef: opts.initialMeBootRef,

@@ -1,4 +1,5 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   platformFetchResult,
   withUnsentSyncWriteStash,
@@ -23,6 +24,7 @@ interface IdentityRefValue {
 }
 
 interface UseAuthAccountMethodsArgs {
+  runtime: AppRuntime;
   configured: boolean;
   userId: string | null;
   isAnonymous: boolean;
@@ -44,6 +46,7 @@ interface UseAuthAccountMethodsArgs {
 }
 
 export function useAuthAccountMethods({
+  runtime,
   configured,
   userId,
   isAnonymous,
@@ -111,7 +114,7 @@ export function useAuthAccountMethods({
           return null;
         }
         applySession(sessResult.data);
-        publishAuthChanged();
+        publishAuthChanged(runtime);
         return sessResult.data.profile_id;
       } finally {
         if (guestAbortRef.current === guestAbort) guestAbortRef.current = null;
@@ -127,6 +130,7 @@ export function useAuthAccountMethods({
     identityVersionRef,
     initialMeBootRef,
     revalidateMeRef,
+    runtime,
     signingIn,
     applySession,
     applyMe,
@@ -206,8 +210,8 @@ export function useAuthAccountMethods({
       const force = options?.force === true;
       if (!isAnonymous) {
         const prepared = force
-          ? await withUnsentSyncWriteStash(prepareAccountCleanup)
-          : await prepareAccountCleanup();
+          ? await withUnsentSyncWriteStash(() => prepareAccountCleanup(runtime))
+          : await prepareAccountCleanup(runtime);
         if (version !== identityVersionRef.current) return { error: 'sign-out-session-changed' };
         if (!force && !prepared) return { error: 'sign-out-sync-failed' };
       }
@@ -217,16 +221,19 @@ export function useAuthAccountMethods({
         return { error: result.error || 'sign-out-failed' };
       }
       if (!isAnonymous)
-        requestAccountCleanup({
-          keepUnsentSyncWrites: force,
-          accountId: identityRef.current.id,
-        });
+        requestAccountCleanup(
+          {
+            keepUnsentSyncWrites: force,
+            accountId: identityRef.current.id,
+          },
+          runtime,
+        );
       clearAccountEntryContinuations();
       clearLocalSession();
-      publishAuthChanged();
+      publishAuthChanged(runtime);
       return {};
     },
-    [cancelPendingGuest, clearLocalSession, identityRef, identityVersionRef, isAnonymous],
+    [cancelPendingGuest, clearLocalSession, identityRef, identityVersionRef, isAnonymous, runtime],
   );
 
   const completeAccountClosure = useCallback<AuthApi['completeAccountClosure']>(
@@ -235,9 +242,9 @@ export function useAuthAccountMethods({
         void clearDefinitiveSession({ stashUnsent: false });
       }
       eraseAccountVault(accountId);
-      publishAuthChanged();
+      publishAuthChanged(runtime);
     },
-    [clearDefinitiveSession, identityRef],
+    [clearDefinitiveSession, identityRef, runtime],
   );
 
   return {

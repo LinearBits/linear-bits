@@ -42,8 +42,8 @@ export const ProblemVerifiedBadge = memo(function ProblemVerifiedBadge({
   // Keyed by problem: a legacy alias id shows its curated twin's seal.
   const verifiedAt = useProblemVerifiedAt(canonicalItemId(itemId));
   useEffect(() => {
-    ensureProblemVerificationsLoaded();
-  }, []);
+    ensureProblemVerificationsLoaded(runtime);
+  }, [runtime]);
   if (!verifiedAt) return null;
   const date = verifiedDate(runtime, verifiedAt);
   const description = date

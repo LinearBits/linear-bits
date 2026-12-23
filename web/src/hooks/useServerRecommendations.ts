@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pullRecommendations } from '@/platform/api/learningApi';
 import { useAuthOptional } from '@/platform/session/authContext';
 import {
@@ -31,8 +33,6 @@ type CachedRecommendations = {
   fetchedAt: number;
 };
 
-let cached: CachedRecommendations | null = null;
-
 /**
  * The one GET in flight, owned by the audience it was sent for. It outlives the
  * effect that started it: when `/api/auth/me` settles mid-request the effect
@@ -40,38 +40,62 @@ let cached: CachedRecommendations | null = null;
  * `cached`, so the re-run asked Pad ML a second time.
  */
 type Flight = { userId: string; promise: Promise<void>; discarded?: boolean };
-let flight: Flight | null = null;
 
-function discardHintAudience(): void {
-  if (cached?.userId === SIGNED_IN_HINT_AUDIENCE) cached = null;
-  if (flight?.userId === SIGNED_IN_HINT_AUDIENCE) {
-    flight.discarded = true;
-    flight = null;
+interface ServerRecommendationsState {
+  cached: CachedRecommendations | null;
+  flight: Flight | null;
+}
+
+const SERVER_RECOMMENDATIONS_TOKEN = createRuntimeToken<ServerRecommendationsState>(
+  'hooks/serverRecommendations',
+);
+
+function discardHintAudience(state: ServerRecommendationsState): void {
+  if (state.cached?.userId === SIGNED_IN_HINT_AUDIENCE) state.cached = null;
+  if (state.flight?.userId === SIGNED_IN_HINT_AUDIENCE) {
+    state.flight.discarded = true;
+    state.flight = null;
   }
 }
 
-subscribeSignedInHintCleared(discardHintAudience);
+function recommendationsState(runtime: AppRuntime): ServerRecommendationsState {
+  return runtime.get(SERVER_RECOMMENDATIONS_TOKEN, (rt) => {
+    const state: ServerRecommendationsState = { cached: null, flight: null };
+    subscribeSignedInHintCleared(() => discardHintAudience(state));
+    rt.onAccountReset(() => {
+      state.cached = null;
+      if (state.flight) state.flight.discarded = true;
+      state.flight = null;
+    });
+    return state;
+  });
+}
 
-function adoptHintCache(userId: string): void {
-  if (cached?.userId === SIGNED_IN_HINT_AUDIENCE) {
-    cached = { ...cached, userId };
+function adoptHintCache(state: ServerRecommendationsState, userId: string): void {
+  if (state.cached?.userId === SIGNED_IN_HINT_AUDIENCE) {
+    state.cached = { ...state.cached, userId };
   }
   // The speculative GET carried this account's cookie; its answer is theirs.
-  if (flight?.userId === SIGNED_IN_HINT_AUDIENCE) flight.userId = userId;
+  if (state.flight?.userId === SIGNED_IN_HINT_AUDIENCE) state.flight.userId = userId;
 }
 
-function fetchRecommendations(userId: string, retried = false): Promise<void> {
-  if (flight?.userId === userId) return flight.promise;
+function fetchRecommendations(
+  state: ServerRecommendationsState,
+  userId: string,
+  retried = false,
+): Promise<void> {
+  if (state.flight?.userId === userId) return state.flight.promise;
   const fetchedAt = Date.now();
   const mine: Flight = { userId, promise: Promise.resolve() };
   const settle = (recommendations: LearningRecommendation[], ok: boolean) => {
     if (mine.discarded) return;
-    if (flight === mine) flight = null;
+    if (state.flight === mine) state.flight = null;
     // A newer answer for a different account (a switch mid-request) stays put.
-    if (cached && cached.userId !== mine.userId && cached.fetchedAt >= fetchedAt) return;
+    if (state.cached && state.cached.userId !== mine.userId && state.cached.fetchedAt >= fetchedAt)
+      return;
     // Keyed by the flight's audience at settle time, so a hint answer adopted
     // mid-request lands under the resolved account, never another one.
-    cached = {
+    state.cached = {
       userId: mine.userId,
       recommendations,
       status: ok ? 'ready' : 'unavailable',
@@ -84,10 +108,11 @@ function fetchRecommendations(userId: string, retried = false): Promise<void> {
       // Aborted by the audience flip that follows `/api/auth/me`, not answered.
       // Caching it as "unavailable" kept recommendations off for a minute.
       if (!result.ok && result.reason === 'audience-changed') {
-        if (flight === mine) flight = null;
+        if (state.flight === mine) state.flight = null;
         // The flip aborts every GET even when the account is unchanged, and
         // then nothing re-runs the hook. Ask once more under the new audience.
-        if (!retried && flight === null) return fetchRecommendations(mine.userId, true);
+        if (!retried && state.flight === null)
+          return fetchRecommendations(state, mine.userId, true);
         return undefined;
       }
       settle(result.ok ? (result.data ?? []) : [], result.ok);
@@ -95,15 +120,17 @@ function fetchRecommendations(userId: string, retried = false): Promise<void> {
     },
     () => settle([], false),
   );
-  flight = mine;
+  state.flight = mine;
   return mine.promise;
 }
 
 function startRecommendationsSync({
+  state,
   cacheUserId,
   speculate,
   onUpdate,
 }: {
+  state: ServerRecommendationsState;
   cacheUserId: string;
   speculate: boolean;
   onUpdate: (
@@ -114,31 +141,31 @@ function startRecommendationsSync({
   let cancelled = false;
   let generation = 0;
   const showCached = (): boolean => {
-    if (cached?.userId !== cacheUserId) return false;
-    if (!cancelled) onUpdate(cached.recommendations, cached.status);
+    if (state.cached?.userId !== cacheUserId) return false;
+    if (!cancelled) onUpdate(state.cached.recommendations, state.cached.status);
     return true;
   };
   const load = (opts?: { force?: boolean }) => {
     if (
       !opts?.force &&
-      cached?.userId === cacheUserId &&
-      Date.now() - cached.fetchedAt < RECOMMENDATIONS_FOCUS_MIN_INTERVAL_MS
+      state.cached?.userId === cacheUserId &&
+      Date.now() - state.cached.fetchedAt < RECOMMENDATIONS_FOCUS_MIN_INTERVAL_MS
     ) {
       showCached();
       return;
     }
     const mine = ++generation;
-    void fetchRecommendations(cacheUserId).then(() => {
+    void fetchRecommendations(state, cacheUserId).then(() => {
       if (cancelled || mine !== generation) return;
       showCached();
     });
   };
   let idleHandle = 0;
   // Speculative cold-open reads overlap `/api/auth/me`. Remounts of a
-  // settled session still reuse the module cache on idle so tab flips
+  // settled session still reuse the runtime cache on idle so tab flips
   // do not hammer Pad ML.
   // Joining a GET already in flight for this audience costs nothing.
-  if (speculate || flight?.userId === cacheUserId) {
+  if (speculate || state.flight?.userId === cacheUserId) {
     load();
   } else if (typeof window.requestIdleCallback === 'function') {
     idleHandle = window.requestIdleCallback(() => load(), { timeout: 2500 });
@@ -170,6 +197,8 @@ function startRecommendationsSync({
  * still in flight so the dashboard does not wait a full RTT to arm Pad ML.
  */
 export function useServerRecommendations(): ServerRecommendationsResult {
+  const runtime = useAppRuntime();
+  const state = recommendationsState(runtime);
   const auth = useAuthOptional();
   const userId = auth?.userId ?? null;
   const isAnonymous = auth?.isAnonymous ?? true;
@@ -179,9 +208,9 @@ export function useServerRecommendations(): ServerRecommendationsResult {
     authUnavailable: auth?.authUnavailable === true,
   });
   const signedIn = Boolean(userId && !isAnonymous);
-  if (signedIn && userId) adoptHintCache(userId);
+  if (signedIn && userId) adoptHintCache(state, userId);
   const cacheUserId = signedIn && userId ? userId : speculate ? SIGNED_IN_HINT_AUDIENCE : null;
-  const warm = cacheUserId && cached?.userId === cacheUserId ? cached : null;
+  const warm = cacheUserId && state.cached?.userId === cacheUserId ? state.cached : null;
   const [stateAudience, setStateAudience] = useState(cacheUserId);
   const [recommendations, setRecommendations] = useState<LearningRecommendation[] | undefined>(
     warm ? warm.recommendations : undefined,
@@ -194,17 +223,18 @@ export function useServerRecommendations(): ServerRecommendationsResult {
   useEffect(() => {
     setStateAudience(cacheUserId);
     if (!cacheUserId) {
-      if (!loading) discardHintAudience();
+      if (!loading) discardHintAudience(state);
       setRecommendations(loading ? undefined : []);
       setStatus(loading ? 'loading' : 'guest');
       return;
     }
-    if (signedIn && userId) adoptHintCache(userId);
-    if (!(cached?.userId === cacheUserId)) {
+    if (signedIn && userId) adoptHintCache(state, userId);
+    if (!(state.cached?.userId === cacheUserId)) {
       setRecommendations(undefined);
       setStatus('loading');
     }
     return startRecommendationsSync({
+      state,
       cacheUserId,
       speculate,
       onUpdate: (nextRecommendations, nextStatus) => {
@@ -212,7 +242,7 @@ export function useServerRecommendations(): ServerRecommendationsResult {
         setStatus(nextStatus);
       },
     });
-  }, [cacheUserId, loading, signedIn, speculate, userId]);
+  }, [cacheUserId, loading, signedIn, speculate, state, userId]);
 
   if (stateAudience !== cacheUserId) {
     return {
@@ -224,7 +254,9 @@ export function useServerRecommendations(): ServerRecommendationsResult {
 }
 
 /** @internal test-only */
-export function resetServerRecommendationsCacheForTests(): void {
-  cached = null;
-  flight = null;
+export function resetServerRecommendationsCacheForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = recommendationsState(runtime);
+  state.cached = null;
+  state.flight = null;
 }

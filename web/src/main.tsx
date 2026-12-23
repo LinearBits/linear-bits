@@ -60,9 +60,15 @@ applyStoredAppearanceBeforePaint();
 
 // Start the cold Learn graph before deferred utility CSS and the provider tree.
 // The shared memoized import promises are reused by lazy() when React mounts.
+const runtime = createAppRuntime();
+registerAccountSessionReset(() => runtime.resetAccountState());
+registerAccountSessionRefresh(() => runtime.refreshAccountState());
+
 const initialLearnBootTarget =
   typeof window === 'undefined' ? null : learnBootTargetFromPathname(window.location.pathname);
-const routeChunks = initialLearnBootTarget ? prefetchLearnBoot(initialLearnBootTarget) : null;
+const routeChunks = initialLearnBootTarget
+  ? prefetchLearnBoot(initialLearnBootTarget, runtime)
+  : null;
 if (initialLearnBootTarget) {
   markLearnRouteBootStart(initialLearnBootTarget);
 } else if (
@@ -262,10 +268,6 @@ rootStore.__linearPadRoot__ = root;
 // Remount the boundary on each main.tsx HMR so a prior crash does not stick forever.
 rootStore.__linearPadBootGen__ = (rootStore.__linearPadBootGen__ ?? 0) + 1;
 const bootGeneration = rootStore.__linearPadBootGen__;
-
-const runtime = createAppRuntime();
-registerAccountSessionReset(() => runtime.resetAccountState());
-registerAccountSessionRefresh(() => runtime.refreshAccountState());
 
 const renderApplication = () => {
   if (rootStore.__linearPadBootGen__ !== bootGeneration) return;

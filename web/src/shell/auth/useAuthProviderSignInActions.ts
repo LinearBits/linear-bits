@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformAuthRequest } from '@/platform/api/platformClient';
 import type { AuthApi, AuthProviderCapabilities } from '@/platform/session/authContext';
 import { markPendingGuestMigration } from '@/hooks/pendingGuestMigration';
@@ -9,6 +10,7 @@ import { oauthStartUrl } from './authProviderOptions';
 import type { AuthSession, OtpChallenge } from './authSessionHelpers';
 
 interface UseAuthSignInActionsArgs {
+  runtime: AppRuntime;
   configured: boolean;
   isAnonymous: boolean;
   providers: AuthProviderCapabilities;
@@ -18,6 +20,7 @@ interface UseAuthSignInActionsArgs {
 }
 
 export function useAuthSignInActions({
+  runtime,
   configured,
   isAnonymous,
   providers,
@@ -33,12 +36,12 @@ export function useAuthSignInActions({
       if (!target) return { error: `${provider} sign-in unavailable` };
       rememberOAuthMethod(provider);
       // Full-page nav remounts the SPA; keep guest->account migration intent.
-      if (isAnonymous) markPendingGuestMigration();
+      if (isAnonymous) markPendingGuestMigration(runtime);
       cancelPendingGuest();
       window.location.assign(target);
       return {};
     },
-    [configured, isAnonymous, cancelPendingGuest],
+    [configured, isAnonymous, cancelPendingGuest, runtime],
   );
 
   const startGoogleSignIn = useCallback<AuthApi['startGoogleSignIn']>(
@@ -77,10 +80,10 @@ export function useAuthSignInActions({
       });
       if (!res.ok) return { error: res.error };
       if (!(await applyVerifiedSession(res.data))) return { error: 'session-cookie-blocked' };
-      trackAccountEntry(res.data.account_created === true, 'phone');
+      trackAccountEntry(res.data.account_created === true, 'phone', runtime);
       return {};
     },
-    [configured, applyVerifiedSession, cancelPendingGuest],
+    [configured, applyVerifiedSession, cancelPendingGuest, runtime],
   );
 
   const signInWithWallet = useCallback<AuthApi['signInWithWallet']>(async () => {
@@ -90,9 +93,9 @@ export function useAuthSignInActions({
     const res = await signInWithEthereum();
     if (!res.ok) return { error: res.error };
     if (!(await applyVerifiedSession(res.data))) return { error: 'session-cookie-blocked' };
-    trackAccountEntry(res.data.account_created === true, 'wallet');
+    trackAccountEntry(res.data.account_created === true, 'wallet', runtime);
     return {};
-  }, [configured, providers.wallet.enabled, applyVerifiedSession, cancelPendingGuest]);
+  }, [configured, providers.wallet.enabled, applyVerifiedSession, cancelPendingGuest, runtime]);
 
   const passwordAuthRequest = useCallback(
     async (
@@ -110,10 +113,11 @@ export function useAuthSignInActions({
       trackAccountEntry(
         path === '/api/auth/signup' && res.data.account_created === true,
         'password',
+        runtime,
       );
       return {};
     },
-    [configured, applyVerifiedSession, cancelPendingGuest],
+    [configured, applyVerifiedSession, cancelPendingGuest, runtime],
   );
 
   const signUpEmail = useCallback<AuthApi['signUpEmail']>(
@@ -141,8 +145,10 @@ export function useAuthSignInActions({
 
   const resetPassword = useCallback<AuthApi['resetPassword']>(
     (token, password) =>
-      submitResetPassword(configured, token, password, refreshProfile, publishAuthChanged),
-    [configured, refreshProfile],
+      submitResetPassword(configured, token, password, refreshProfile, () =>
+        publishAuthChanged(runtime),
+      ),
+    [configured, refreshProfile, runtime],
   );
 
   return {

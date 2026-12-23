@@ -18,6 +18,7 @@ import { GuardedLink } from '@admin/shell/navigationGuard';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAuth } from '@admin/shell/adminAuth';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { publishAuthChanged } from '@/shell/auth/authBroadcast';
 import {
   useAdminPermission,
@@ -61,6 +62,7 @@ export function UserAccountOpsPanel(props: UserAccountOpsProps) {
 }
 
 function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
+  const runtime = useAppRuntime();
   const canEditUsers = useAdminPermission('users', 'edit');
   const actorRole = useAdminRole();
   const canAccountOps = useIsPlatformOwner();
@@ -449,7 +451,7 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
           // The session cookie now points at the impersonated user; re-read it
           // so the gate swaps to the screen that owns the exit action instead
           // of leaving a stale admin console that 403s on every request.
-          publishAuthChanged();
+          publishAuthChanged(runtime);
           await refreshProfile();
           if (!mountedRef.current) return;
           toast('Now viewing as this user', 'good');

@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 
-import { StrictMode, type PropsWithChildren } from 'react';
+import { StrictMode, type PropsWithChildren, type ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import {
   dailyChallengeDayKey,
   dailyChallengeSnapshot,
@@ -137,7 +140,13 @@ function seedOverlappingProgressionEvidence(): void {
   upsertEnrollment('shared-course', { progress: 1, completedAt: Date.now() });
 }
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   localStorage.clear();
   fetchMock.mockReset();
   fetchMock.mockResolvedValue(daily());
@@ -153,7 +162,7 @@ beforeEach(() => {
   setSyncActive(true);
   resetDailyChallengeForTests();
   resetXpForTests();
-  resetProgressionAudienceBoundariesForTests();
+  resetProgressionAudienceBoundariesForTests(runtime);
   resetProgress();
 });
 
@@ -745,8 +754,8 @@ describe('useProgressionSignals', () => {
   });
 
   it('shares one evidence object across mounted readers until a source store moves', () => {
-    const first = renderHook(() => useProgressionSignals());
-    const second = renderHook(() => useProgressionSignals());
+    const first = renderHook(() => useProgressionSignals(), { wrapper });
+    const second = renderHook(() => useProgressionSignals(), { wrapper });
     const before = first.result.current;
     expect(second.result.current).toBe(before);
 
@@ -1069,7 +1078,7 @@ describe('useProgression', () => {
     recomputeMock
       .mockImplementationOnce(() => track(firstRecompute))
       .mockImplementationOnce(() => track(secondRecompute));
-    const { rerender } = renderHook(() => [useProgression(), useProgression()]);
+    const { rerender } = renderHook(() => [useProgression(), useProgression()], { wrapper });
     await waitFor(() => expect(rewardsMock).toHaveBeenCalledTimes(2));
 
     act(() => recordRunPassed('a', 'v1'));
@@ -1109,7 +1118,7 @@ describe('useProgression', () => {
       .mockImplementationOnce(() => track(oldRecompute))
       .mockImplementationOnce(() => track(newRecompute))
       .mockImplementationOnce(() => track(laterRecompute));
-    const oldHook = renderHook(() => useProgression());
+    const oldHook = renderHook(() => useProgression(), { wrapper });
     await waitFor(() => expect(oldHook.result.current.source).toBe('server'));
 
     act(() => recordRunPassed('a', 'v1'));
@@ -1117,7 +1126,7 @@ describe('useProgression', () => {
     await waitFor(() => expect(recomputeMock).toHaveBeenCalledTimes(1));
     oldHook.unmount();
 
-    const newHook = renderHook(() => useProgression());
+    const newHook = renderHook(() => useProgression(), { wrapper });
     expect(newHook.result.current.source).toBe('local');
     expect(rewardsMock).toHaveBeenCalledTimes(1);
     expect(recomputeMock).toHaveBeenCalledTimes(1);
@@ -1309,7 +1318,7 @@ describe('useProgression', () => {
   ])('clears account XP before %s may earn a fresh local estimate', async (_name, nextAuth) => {
     rewardsMock.mockResolvedValue({ ...SERVER_REWARDS, xp: 111 });
     recordRunPassed('account-a-solve', 'v1');
-    const first = renderHook(() => useProgression());
+    const first = renderHook(() => useProgression(), { wrapper });
     await waitFor(() => expect(first.result.current.xp).toBe(111));
 
     act(() => {
@@ -1322,7 +1331,7 @@ describe('useProgression', () => {
     expect(first.result.current.xp).toBe(0);
 
     first.unmount();
-    const remounted = renderHook(() => useProgression());
+    const remounted = renderHook(() => useProgression(), { wrapper });
     expect(remounted.result.current.xp).toBe(0);
 
     act(() => recordRunPassed('local-after-account', 'v1'));

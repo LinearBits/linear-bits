@@ -84,11 +84,11 @@ function learningSyncState(runtime: AppRuntime): LearningSyncState {
       marksMigrateByUser: new Map(),
       accountCleanupScope: null,
     };
-    const cleanup = (accountId?: string | null, deferred = false) =>
-      cleanupSignedOutAccount(state, accountId, deferred);
+    const cleanup = (accountId?: string | null, deferred = false, keepUnsent = false) =>
+      cleanupSignedOutAccount(state, accountId, deferred, keepUnsent);
     // Sign-out can happen on a route that never mounts this hook (the header's
     // user menu is everywhere) — AuthProvider reaches the cleanup through the gate.
-    registerAccountCleanup(cleanup, flushAccountLocalState);
+    registerAccountCleanup(cleanup, flushAccountLocalState, rt);
     rt.onAccountReset(() => {
       state.marksMigrateByUser.clear();
       state.accountCleanupScope = null;
@@ -107,19 +107,24 @@ export { flushAccountLocalState, resetAccountLocalState };
  * sign-in here — and the browser is cleared like any sign-out, so neither the
  * next guest nor the next account sees (or converge-pushes) it.
  */
-function resetMarksLocalState(deferred = false, accountId?: string | null): void {
+function resetMarksLocalState(
+  deferred = false,
+  accountId?: string | null,
+  keepUnsent?: boolean,
+): void {
   const marks = marksSyncs();
   // A deferred cleanup runs under whoever is signed in now: never flush for them.
   if (!deferred) for (const engine of marks) engine.flush(true);
   for (const engine of allSyncs()) engine.flushPersist?.();
   stashAccountLearningState(accountId);
-  resetAccountLocalState(accountId);
+  resetAccountLocalState(accountId, keepUnsent);
 }
 
 function cleanupSignedOutAccount(
   state: LearningSyncState,
   accountId?: string | null,
   deferred = false,
+  keepUnsent = false,
 ): void {
   if (state.accountCleanupScope === 'done') return;
   const owner = localLearningOwner();
@@ -128,8 +133,8 @@ function cleanupSignedOutAccount(
   state.accountCleanupScope = 'done';
   state.marksMigrateByUser.clear();
   setLocalLearningWriter(null);
-  if (marksOnly) resetMarksLocalState(deferred, owner ?? accountId);
-  else resetSyncedLocalState(deferred ? null : accountId);
+  if (marksOnly) resetMarksLocalState(deferred, owner ?? accountId, keepUnsent);
+  else resetSyncedLocalState(deferred ? null : accountId, keepUnsent);
 }
 
 /** Tests share this module. A signed-in case must not leak its scope into the next one. */
@@ -241,10 +246,10 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     // this hook did witness must not leave it in sessionStorage for the next
     // reload in this tab to replay as a guest migration.
     if (signedIn) {
-      const pending = consumePendingGuestMigration();
+      const pending = consumePendingGuestMigration(runtime);
       if (prevAnonRef.current === null) prevAnonRef.current = pending && !foreignLocal;
     } else if (accountPresent && userId && !syncState.marksMigrateByUser.has(userId)) {
-      const pending = consumePendingGuestMigration();
+      const pending = consumePendingGuestMigration(runtime);
       syncState.marksMigrateByUser.set(userId, (sawGuestRef.current || pending) && !foreignLocal);
       sawGuestRef.current = false;
     }
@@ -301,7 +306,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       prevAnonRef.current = true;
       sawGuestRef.current = true;
       prevUserIdRef.current = userId;
-      clearGuestMigrationRetry('learning');
+      clearGuestMigrationRetry('learning', runtime);
       if (userId) setLearningEventQueueScope(userId);
       else setLearningEventQueueScope(null);
       return;
@@ -429,8 +434,8 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     pendingBackgroundRef.current = [];
     void (async () => {
       if (migrate) {
-        armGuestMigrationGate(userId);
-        await waitForGuestMigrationGate(userId);
+        armGuestMigrationGate(userId, runtime);
+        await waitForGuestMigrationGate(userId, undefined, runtime);
       }
       if (isHydrateStale()) {
         inFlightRef.current = null;
@@ -484,7 +489,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
             criticalResults,
             backgroundResults,
           );
-          markGuestMigrationRetry('learning');
+          markGuestMigrationRetry('learning', runtime);
           inFlightRef.current = null;
           retryLearning(importRejected);
           return;
@@ -509,7 +514,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
         return;
       }
       resumeLearningEventFlush();
-      if (migrate) clearGuestMigrationRetry('learning');
+      if (migrate) clearGuestMigrationRetry('learning', runtime);
       hydratedForRef.current = userId;
       resetHydrateRetryAttempts();
       markLearningHydrated(userId);
@@ -540,6 +545,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     resetHydrateRetryAttempts,
     scheduleHydrateRetry,
     syncState,
+    runtime,
   ]);
 
   useEffect(() => {

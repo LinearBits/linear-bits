@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createMeRevalidator, createSessionClearCoalescer } from './revalidateMe';
 import { EntitlementsProvider } from '@linearbits/shared/billing/EntitlementsProvider';
 import { hasStaffEntitlements } from '@linearbits/shared/permissions';
@@ -42,6 +43,7 @@ import { useAuthAccountMethods } from './useAuthAccountMethods';
 const noop = async () => {};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const runtime = useAppRuntime();
   const backendHealth = useBackendStatus().health;
   const [configured, setConfigured] = useState(false);
   const configuredRef = useRef(false);
@@ -106,24 +108,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const clearPriorAccountIfChanged = useCallback((id: string, anonymous: boolean) => {
-    const previous = identityRef.current;
-    const liveAccount = previous.id && !previous.anonymous ? previous.id : null;
-    const signedInHint = readSignedInHint();
-    const rememberedAccount = signedInHint ? readSignedInOwner() : null;
-    // Older browser state has only the boolean hint, so its cached learner
-    // content has no provable owner and must be cleared on the first verified boot.
-    if (
-      (liveAccount && (anonymous || liveAccount !== id)) ||
-      (!liveAccount && signedInHint && (anonymous || rememberedAccount !== id))
-    ) {
-      requestAccountCleanup({
-        accountId: liveAccount ?? rememberedAccount,
-        deferred: !anonymous,
-      });
-      clearAccountEntryContinuations();
-    }
-  }, []);
+  const clearPriorAccountIfChanged = useCallback(
+    (id: string, anonymous: boolean) => {
+      const previous = identityRef.current;
+      const liveAccount = previous.id && !previous.anonymous ? previous.id : null;
+      const signedInHint = readSignedInHint();
+      const rememberedAccount = signedInHint ? readSignedInOwner() : null;
+      // Older browser state has only the boolean hint, so its cached learner
+      // content has no provable owner and must be cleared on the first verified boot.
+      if (
+        (liveAccount && (anonymous || liveAccount !== id)) ||
+        (!liveAccount && signedInHint && (anonymous || rememberedAccount !== id))
+      ) {
+        requestAccountCleanup(
+          {
+            accountId: liveAccount ?? rememberedAccount,
+            deferred: !anonymous,
+          },
+          runtime,
+        );
+        clearAccountEntryContinuations();
+      }
+    },
+    [runtime],
+  );
 
   /**
    * `sessionReplaced`: this read follows a sign-in or a cross-tab/401 re-verify,
@@ -205,22 +213,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!meResult.ok || !meResult.data) return false;
       const me = meResult.data;
       if (me.id !== session.profile_id || me.is_anonymous) return false;
-      if (isAnonymous) markPendingGuestMigration();
+      if (isAnonymous) markPendingGuestMigration(runtime);
       applyMe(me, { sessionReplaced: true });
-      publishAuthChanged();
+      publishAuthChanged(runtime);
       return true;
     },
-    [applyMe, cancelPendingGuest, isAnonymous],
+    [applyMe, cancelPendingGuest, isAnonymous, runtime],
   );
 
   const stopImpersonation = useCallback(async (): Promise<{ error?: string }> => {
     const result = await platformAuthRequest('/api/auth/stop-impersonation', { method: 'POST' });
     if (!result.ok) return { error: result.error };
-    requestAccountCleanup({ accountId: identityRef.current.id, deferred: true });
-    publishAuthChanged();
+    requestAccountCleanup({ accountId: identityRef.current.id, deferred: true }, runtime);
+    publishAuthChanged(runtime);
     window.location.reload();
     return {};
-  }, []);
+  }, [runtime]);
 
   const markSessionUnverified = useCallback(() => {
     setAuthUnavailable(true);
@@ -234,6 +242,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       startAuthBootstrapController({
+        runtime,
         backendHealth,
         configuredRef,
         authCallbackRef: authCallback,
@@ -252,7 +261,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProvidersError,
         setProvidersLoading,
       }),
-    [applyMe, backendHealth, markSessionUnverified],
+    [applyMe, backendHealth, markSessionUnverified, runtime],
   );
 
   const clearLocalSession = useCallback(() => {
@@ -291,20 +300,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setIsAnonymous(true);
           setImpersonating(false);
           setImpersonatorEmail(null);
-          await withUnsentSyncWriteStash(() => prepareAccountCleanup());
+          await withUnsentSyncWriteStash(() => prepareAccountCleanup(runtime));
           if (version !== identityVersionRef.current) return;
-          requestAccountCleanup({ keepUnsentSyncWrites: true, accountId });
+          requestAccountCleanup({ keepUnsentSyncWrites: true, accountId }, runtime);
           clearAccountEntryContinuations();
           clearLocalSession();
         });
       }
       if (signedIn) {
-        requestAccountCleanup({ accountId });
+        requestAccountCleanup({ accountId }, runtime);
         clearAccountEntryContinuations();
       }
       clearLocalSession();
     },
-    [clearLocalSession],
+    [clearLocalSession, runtime],
   );
 
   const clearSuspendedSession = useCallback(() => {
@@ -370,8 +379,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return subscribeAuthChanged(() => {
       cancelPendingGuest();
       void reverifyIdentity();
-    });
-  }, [cancelPendingGuest, configured, reverifyIdentity]);
+    }, runtime);
+  }, [cancelPendingGuest, configured, reverifyIdentity, runtime]);
 
   useEffect(() => {
     if (!configured) return;
@@ -393,6 +402,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut,
     completeAccountClosure,
   } = useAuthAccountMethods({
+    runtime,
     configured,
     userId,
     isAnonymous,
@@ -414,6 +424,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const signInActions = useAuthSignInActions({
+    runtime,
     configured,
     isAnonymous,
     providers,

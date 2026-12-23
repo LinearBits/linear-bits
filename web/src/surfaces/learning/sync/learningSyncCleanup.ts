@@ -70,9 +70,9 @@ export function setAsideOtherAccountLearningState(viewer: string | null): void {
 }
 
 /** Reset account-owned state without trying to flush it under a changed identity. */
-export function resetAccountLocalState(accountId?: string | null): void {
+export function resetAccountLocalState(accountId?: string | null, keepUnsent?: boolean): void {
   for (const engine of allSyncs()) engine.reset();
-  clearAccountOnlyBrowserState(accountId);
+  clearAccountOnlyBrowserState(accountId, keepUnsent);
   clearLearningEventQueue();
   clearTypeAlongRecords();
   clearRunStudioLocalState();
@@ -95,10 +95,10 @@ export function resetAccountLocalState(accountId?: string | null): void {
  * server lacks) instead of wiping it. A deferred cleanup cannot name the
  * account, so it clears as before.
  */
-export function resetSyncedLocalState(accountId?: string | null): void {
+export function resetSyncedLocalState(accountId?: string | null, keepUnsent?: boolean): void {
   if (accountId?.trim()) {
     for (const engine of allSyncs()) engine.flushPersist?.();
     stashAccountLearningState(accountId);
   }
-  resetAccountLocalState(accountId);
+  resetAccountLocalState(accountId, keepUnsent);
 }

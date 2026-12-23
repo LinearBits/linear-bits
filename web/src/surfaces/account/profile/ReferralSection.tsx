@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils/cn';
 import { plural } from '@/lib/utils/plural';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { useAuth } from '@/platform/session/authContext';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { claimPendingReferral } from '@/shell/auth/accountEntry';
 import { SharePageButton } from '@/surfaces/learning/learn/share/SharePageButton';
 import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
@@ -156,6 +157,7 @@ function HistoryRow({ entry }: { entry: ReferralHistoryEntry }) {
  * friend's link it also says when their own reward runs until.
  */
 export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
+  const runtime = useAppRuntime();
   const { userId, isAnonymous, loading: authLoading, identityEpoch } = useAuth();
   const accountId = !authLoading && userId && !isAnonymous ? userId : null;
   const audienceKey = accountId ? JSON.stringify([accountId, identityEpoch]) : null;
@@ -183,7 +185,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
     setError('');
     // A code parked by a share link that sign-up could not redeem (say the
     // address was unverified then) gets one more try whenever the card opens.
-    if (!readOnly && pendingReferralCode()) await claimPendingReferral();
+    if (!readOnly && pendingReferralCode()) await claimPendingReferral(runtime);
     const result = await getReferralStatus();
     if (request !== requestId.current) return;
     setLoading(false);
@@ -199,7 +201,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
     setStatus(result.data);
     // Never while impersonating: the code belongs to the member, not this browser.
     if (!readOnly) rememberOwnReferralCode(result.data.code);
-  }, [audienceKey, readOnly]);
+  }, [audienceKey, readOnly, runtime]);
 
   useEffect(() => {
     void load();

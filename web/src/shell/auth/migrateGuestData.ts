@@ -1,3 +1,4 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { getPlatformFetchAudience } from '@/platform/api/platformClient';
 import {
   createPrepPlan,
@@ -34,6 +35,7 @@ export interface MigrateGuestOptions {
    * already belongs to someone else.
    */
   userId: string;
+  runtime?: AppRuntime;
 }
 
 /** Remap (or clear) a guest active-plan pointer after uploads assign cloud ids. */
@@ -239,12 +241,23 @@ async function migratePrepPlans(userId: string): Promise<{ migrated: number; fai
   return { migrated, failed };
 }
 
-/** Accounts whose guest→account conversion this page load already reported. */
-const conversionReported = new Set<string>();
+/** Accounts whose guest→account conversion the runtime already reported. */
+const CONVERSION_REPORTED_TOKEN = createRuntimeToken<Set<string>>(
+  'shell/migrateGuestData/conversionReported',
+);
 
-/** Test hook: the ledger is module-level and would otherwise leak between cases. */
-export function resetGuestConversionReportForTests(): void {
-  conversionReported.clear();
+function conversionReportedOf(runtime: AppRuntime): Set<string> {
+  return runtime.get(CONVERSION_REPORTED_TOKEN, (rt) => {
+    const reported = new Set<string>();
+    rt.onAccountReset(() => reported.clear());
+    return reported;
+  });
+}
+
+/** Test hook: clear reported conversions on the given runtime. */
+export function resetGuestConversionReportForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  conversionReportedOf(runtime).clear();
 }
 
 export async function migrateGuestData(opts: MigrateGuestOptions): Promise<MigrationResult> {
@@ -258,8 +271,9 @@ export async function migrateGuestData(opts: MigrateGuestOptions): Promise<Migra
   // 'retry', and every entitlements/catalog change re-runs it — a legacy
   // blank plan the cloud never takes re-ran it all session, counting one
   // sign-in as many conversions.
-  if (!conversionReported.has(opts.userId)) {
-    conversionReported.add(opts.userId);
+  const reported = opts.runtime ? conversionReportedOf(opts.runtime) : null;
+  if (!reported || !reported.has(opts.userId)) {
+    reported?.add(opts.userId);
     track('guest_to_account');
   }
 

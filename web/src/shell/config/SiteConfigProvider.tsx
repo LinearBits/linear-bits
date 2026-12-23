@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { setCatalogFreeSet } from '@/content/catalogLock';
 import { DEFAULT_SITE_CONFIG, mergeSiteConfig } from '@/lib/siteConfig';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
@@ -14,7 +16,11 @@ import { useBackendStatus } from '@/lib/network/useBackendStatus';
  * from there, so this keeps the two paths from disagreeing about whether a
  * problem is open.
  */
-function publishConfigMirrors(config: SiteConfig, configTrusted: boolean): void {
+function publishConfigMirrors(
+  config: SiteConfig,
+  configTrusted: boolean,
+  runtime: AppRuntime,
+): void {
   setCatalogFreeSet({
     enabled: Boolean(config.freeAccess?.enabled),
     itemIds: config.freeAccess?.itemIds ?? [],
@@ -22,7 +28,7 @@ function publishConfigMirrors(config: SiteConfig, configTrusted: boolean): void 
     ...(config.freeAccess?.rules ? { rules: config.freeAccess.rules } : {}),
     keepStarterProblems: config.freeAccess?.keepStarterProblems !== false,
   });
-  publishFlagMirrors(config, configTrusted);
+  publishFlagMirrors(config, configTrusted, runtime);
 }
 
 function shouldRetryConfigFetch(status: number): boolean {
@@ -74,9 +80,9 @@ function takeBootSiteConfig(): SiteConfig | null {
  * the last good document (this one) and publishes nothing, which left the
  * non-React readers (code runner, extension switches) on defaults all session.
  */
-function adoptBootSiteConfig(): SiteConfig | null {
+function adoptBootSiteConfig(runtime: AppRuntime): SiteConfig | null {
   const config = takeBootSiteConfig();
-  if (config) publishConfigMirrors(config, true);
+  if (config) publishConfigMirrors(config, true, runtime);
   return config;
 }
 
@@ -190,7 +196,8 @@ function scheduleConfigRetry({
 }
 
 export function SiteConfigProvider({ children }: { children: ReactNode }) {
-  const [bootConfig] = useState(adoptBootSiteConfig);
+  const runtime = useAppRuntime();
+  const [bootConfig] = useState(() => adoptBootSiteConfig(runtime));
   const [config, setConfig] = useState<SiteConfig>(bootConfig ?? DEFAULT_SITE_CONFIG);
   const [settled, setSettled] = useState(bootConfig !== null);
   const [error, setError] = useState<string | null>(null);
@@ -259,7 +266,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
           setError(result.error ?? 'Site configuration could not be loaded.');
           if (!fromRemoteRef.current) {
             setConfig(DEFAULT_SITE_CONFIG);
-            publishConfigMirrors(DEFAULT_SITE_CONFIG, false);
+            publishConfigMirrors(DEFAULT_SITE_CONFIG, false, runtime);
           }
           noteFailedAttempt(shouldRetryConfigFetch(result.status));
           return;
@@ -278,7 +285,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
           setError('Site configuration could not be loaded.');
           if (!fromRemoteRef.current) {
             setConfig(DEFAULT_SITE_CONFIG);
-            publishConfigMirrors(DEFAULT_SITE_CONFIG, false);
+            publishConfigMirrors(DEFAULT_SITE_CONFIG, false, runtime);
           }
           // Retried unlike the branch above, which reads a non-retryable status
           // as a final answer: the status here is 2xx, but a proxy serving HTML
@@ -293,7 +300,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         if (!fromRemoteRef.current || fingerprint !== publishedFingerprintRef.current) {
           publishedFingerprintRef.current = fingerprint;
           setConfig(merged);
-          publishConfigMirrors(merged, true);
+          publishConfigMirrors(merged, true, runtime);
         }
         fromRemoteRef.current = true;
         setFromRemote(true);
@@ -322,7 +329,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         );
         if (!fromRemoteRef.current) {
           setConfig(DEFAULT_SITE_CONFIG);
-          publishConfigMirrors(DEFAULT_SITE_CONFIG, false);
+          publishConfigMirrors(DEFAULT_SITE_CONFIG, false, runtime);
         }
         noteFailedAttempt(true);
       } finally {
@@ -335,7 +342,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
       if (refreshInFlightRef.current === request) refreshInFlightRef.current = null;
     });
     return request;
-  }, [noteFailedAttempt]);
+  }, [noteFailedAttempt, runtime]);
 
   useEffect(() => {
     void refresh();

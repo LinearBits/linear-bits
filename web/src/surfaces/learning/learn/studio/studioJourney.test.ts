@@ -193,7 +193,7 @@ describe('studio journey', () => {
     adoptTemporaryReflection('problem-guest', 'learner-a', runtime);
     expect(loadStudioJourney('problem-guest', true, null, runtime).reflectionDraft).toBeUndefined();
 
-    markPendingGuestMigration();
+    markPendingGuestMigration(runtime);
     adoptTemporaryReflection('problem-guest', 'learner-b', runtime);
     expect(loadStudioJourney('problem-guest', true, null, runtime).reflectionDraft?.takeaway).toBe(
       'Guest note',
