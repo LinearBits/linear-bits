@@ -306,6 +306,8 @@ owners:
     - public.opening_balances
     - public.pos_ephemeral_kv
     - public.record_attachments
+    - public.recurring_invoice_runs
+    - public.recurring_invoices
     - public.revenue_schedule_lines
     - public.seed_metadata
     - public.staff_date_reminders
