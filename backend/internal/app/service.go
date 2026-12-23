@@ -326,10 +326,12 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		canvas:        canvas.NewRepository(db),
 		calendly:      calendly.NewRepository(db),
 		openTimes:     careerBundle.calendlyHandler,
-		feedback:      feedback.NewRepository(db),
-		credentials:   credential.NewRepository(db),
-		erp:           erpHandler,
-		jobs:          careerBundle.jobsHub,
+		feedback:        feedback.NewRepository(db),
+		credentials:     credential.NewRepository(db),
+		profileSettings: identity.profileRepo,
+		entitlements:    identity.entEngine,
+		erp:             erpHandler,
+		jobs:            careerBundle.jobsHub,
 	}
 	wireMCP(careerBundle.jobsHub, hostMCP)
 	mcpHandler := hostmcp.New(hostmcp.Deps{

@@ -171,7 +171,7 @@ export function allowsServiceUnavailable(route) {
     '/api/billing/addons',
     '/api/billing/portal',
     '/api/billing/webhook',
-    '/api/calendly/google-calendar/',
+    '/api/calendly/connections/',
     '/api/collab/',
     '/api/integrations/storage/',
     '/api/learning/ai',

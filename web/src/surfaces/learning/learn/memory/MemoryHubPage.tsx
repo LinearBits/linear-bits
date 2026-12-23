@@ -27,6 +27,7 @@ import {
   type MemoryHubLocation,
   type MemoryHubTab,
 } from '@/lib/navigation/memoryHubRoute';
+import { PALACES as STUDIO_3D_PALACES } from '@linearbits/rooms-3d/rooms';
 import {
   MEMORY_HOUSE_PROMISE,
   breadcrumbNode,
@@ -35,6 +36,8 @@ import {
   seoRoute,
   webPageNode,
 } from '@/lib/seo';
+import { buildCodeToPatternSeo } from './codeToPatternSeo';
+import { buildMemoryWorldsSeo } from './memoryWorldsSeo';
 import { ensureThemeShellCssLoaded } from '@/styles/ensureThemeCss';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import {
@@ -198,37 +201,15 @@ export function MemoryHubPage() {
       };
     }
     if (activeTab === 'worlds') {
-      const path = '/learn/memory/worlds';
-      const title = pageTitle('2D Palaces & 3D Worlds');
-      const description =
-        'Explore interactive 3D BigO City districts, 3D Rooms Studio worlds, and walkable 2D Memory Palaces.';
-      const trail = [
-        { name: 'Memory system', path: routeMeta.path },
-        { name: '2D/3D Worlds', path },
-      ];
-      return {
-        title,
-        description,
-        path,
-        robots: 'index,follow' as const,
-        structuredData: [
-          webPageNode(origin, {
-            path,
-            name: title,
-            description,
-            breadcrumb: trail,
-          }),
-          breadcrumbNode(origin, path, trail),
-        ],
-      };
+      return buildMemoryWorldsSeo({
+        origin,
+        route: routeMeta,
+        palaces: STUDIO_3D_PALACES,
+        worldId: loc.worldId,
+      });
     }
-    return {
-      title: pageTitle(activeTabMeta.label),
-      description: activeTabMeta.description,
-      path: memoryHubPath(activeTab),
-      robots: 'noindex,nofollow' as const,
-    };
-  }, [activeTab, activeTabMeta, loc.chapterId, loc.mapId, loc.recallView, routeMeta]);
+    return buildCodeToPatternSeo({ origin, route: routeMeta });
+  }, [activeTab, loc.chapterId, loc.mapId, loc.recallView, loc.worldId, routeMeta]);
 
   usePageSeo(hubSeo);
 

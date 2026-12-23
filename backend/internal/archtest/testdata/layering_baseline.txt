@@ -59,7 +59,6 @@ handler-sql internal/domains/admin/youtubestudio/youtube_studio_resources.go 7
 handler-sql internal/domains/admin/youtubestudio/youtube_studio_resources_handlers.go 5
 handler-sql internal/domains/admin/youtubestudio/youtube_studio_store.go 9
 handler-sql internal/domains/career/calendly/booking_limit.go 2
-handler-sql internal/domains/career/calendly/gcal_api.go 1
 handler-sql internal/domains/career/calendly/public_caps.go 4
 handler-sql internal/domains/collab/collab/rooms.go 6
 handler-sql internal/domains/commerce/billing/cancel_intent.go 4
@@ -371,7 +370,6 @@ untyped-json internal/domains/career/calendly/admin_api.go 4
 untyped-json internal/domains/career/calendly/admin_mutations_api.go 1
 untyped-json internal/domains/career/calendly/api_bookings.go 7
 untyped-json internal/domains/career/calendly/api_event_types.go 6
-untyped-json internal/domains/career/calendly/gcal_api.go 5
 untyped-json internal/domains/career/calendly/public_book.go 3
 untyped-json internal/domains/career/interview/api_participants.go 1
 untyped-json internal/domains/career/interview/api_sessions.go 3

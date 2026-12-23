@@ -104,8 +104,9 @@ function curriculumSection(content: LlmsContent): string[] {
     '## Public curriculum',
     '',
     `${countLabel(content.courses.length, 'topic')} and ${countLabel(content.problemCount, 'problem')}.`,
-    'Each topic is arranged into focused sections; every problem has a public page with its',
-    'statement. Python solutions are free with an account, and Easy problems open without one.',
+    'Each topic is arranged into focused sections on `/learn/map/<course>`; problems open in',
+    'Code Studio, and published Memory Rooms live in `/learn/memory/rooms`. Python solutions are',
+    'free with an account, and Easy problems open without one.',
     '',
   ];
 

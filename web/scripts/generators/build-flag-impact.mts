@@ -28,6 +28,12 @@ import {
 } from '@/lib/seo/routes';
 import { ROUTE_FLAG_GATES } from '@/lib/navigation/routeDefs';
 import { NAV_FLAG_GATES, NAV_ITEM_ROUTE } from '@/shell/chrome/navFlags';
+import { PALACES as STUDIO_3D_PALACES } from '@linearbits/rooms-3d/rooms';
+import { CATEGORIES, TRACKS } from '@/content/taxonomy.data';
+import {
+  assignHomeTracks,
+  topicsByTrack,
+} from '@/surfaces/learning/learn/courses/coursesDashboardModel';
 import { ALL_ARTICLES } from '@/surfaces/learning/article-studio/catalog';
 import { buildCatalogWithPacks } from '@/plugins/authoringCatalog.testSupport';
 import { MEMORY_LANGUAGE_CHAPTERS } from '@/content/_generated/memoryLanguageChapters';
@@ -63,15 +69,31 @@ type ImpactEntry = {
  * come from the hub's own `ROUTE_LIST` row, which `routes.seoFlags.test.ts`
  * already pins to the generated rows' declared flags.
  */
+const learnerCourses = buildCatalogWithPacks().courses;
+const contentTracks = TRACKS.filter((track) => track.id !== 'interview-prep');
+const courseIds = new Set(learnerCourses.map((course) => course.id));
+const homeTracks = assignHomeTracks(learnerCourses, contentTracks, CATEGORIES);
+const groupedTopics = topicsByTrack(learnerCourses, contentTracks, CATEGORIES, homeTracks);
+const multiTopicTrackCount = contentTracks.filter(
+  (track) => !courseIds.has(track.id) && (groupedTopics.get(track.id)?.length ?? 0) >= 2,
+).length;
+
 const CONTENT_FAMILIES: readonly { key: SeoRouteKey; size: number }[] = [
-  // courseRoutes() in build-seo-assets.mts builds every course board from the
-  // authoring catalog plus the installed course packs, not staticCatalog.
-  { key: 'learn-map', size: buildCatalogWithPacks().courses.length },
-  // 15 Grammar chapters + Rooms/Worlds/Recall hub pages + 30 Mind Maps under /learn/memory.
+  // Multi-topic tracks (Algorithms, Data Structures) plus every course board
+  // from the authoring catalog and installed course packs.
+  { key: 'learn-map', size: learnerCourses.length + multiTopicTrackCount },
+  // 15 Grammar chapters + Rooms/Worlds/Recall hubs + 3D worlds + Code to Pattern + Mind Maps.
   {
     key: 'learn-memory',
-    size: MEMORY_LANGUAGE_CHAPTERS.length + 3 + MIND_MAP_ATLAS_TABS.length,
+    size:
+      MEMORY_LANGUAGE_CHAPTERS.length +
+      3 +
+      STUDIO_3D_PALACES.length +
+      1 +
+      MIND_MAP_ATLAS_TABS.length,
   },
+  // Open Dojo practice tabs: Dojo Duel and Algorithm Recall Quiz.
+  { key: 'learn-dojo', size: 2 },
   // The emitted family includes the library index as well as article pages.
   { key: 'learn-articles', size: ALL_ARTICLES.length + 1 },
 ];

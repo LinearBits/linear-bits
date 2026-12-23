@@ -28,7 +28,16 @@ vi.mock('@linearbits/rooms-3d/rooms', () => ({
       name: 'Algorithms House',
       tagline: 'Core algorithmic chambers',
       description: 'Walkable chambers',
-      rooms: [{ id: 'two-pointers', room: 'Two Pointers', floor: 'Ground Floor' }],
+      rooms: [
+        {
+          id: 'two-pointers',
+          title: 'Two Pointers Hall',
+          room: 'Two Pointers',
+          floor: 'Ground Floor',
+          useWhen: 'Use two converging indices on sorted arrays.',
+          complexity: 'O(n) time, O(1) space',
+        },
+      ],
     },
   ],
   roomFor: () => undefined,
@@ -217,6 +226,14 @@ describe('MemoryHubPage', () => {
 
     fireEvent.click(screen.getByRole('link', { name: '2D/3D Worlds' }));
     expect(window.location.pathname).toBe('/learn/memory/worlds');
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        path: '/learn/memory/worlds',
+        title: '2D Palaces & 3D Worlds · LinearBits',
+        robots: 'index,follow',
+        structuredData: expect.arrayContaining([expect.objectContaining({ '@type': 'ItemList' })]),
+      }),
+    );
     await waitFor(() => expect(screen.getByText('Array City')).toBeTruthy());
 
     // Filter worlds grid between All, 3D Worlds, and 2D Palaces.
@@ -239,6 +256,13 @@ describe('MemoryHubPage', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Code to Pattern' }));
     expect(window.location.pathname).toBe('/learn/memory/code-to-pattern');
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        path: '/learn/memory/code-to-pattern',
+        title: 'Code to Pattern · LinearBits',
+        robots: 'index,follow',
+      }),
+    );
     expect(await screen.findByTestId('code-to-pattern-tool')).toBeTruthy();
   });
 
@@ -249,8 +273,24 @@ describe('MemoryHubPage', () => {
     expect(rooms.getAttribute('data-slug')).toBe('two-sum');
     first.unmount();
 
+    window.history.replaceState(null, '', '/learn/memory/worlds/algorithms-house');
+    const world = render(<MemoryHubPage />);
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        path: '/learn/memory/worlds/algorithms-house',
+        title: 'Algorithms House · LinearBits',
+        robots: 'index,follow',
+      }),
+    );
+    world.unmount();
+
     window.history.replaceState(null, '', '/learn/memory/worlds/array-city?kind=2d');
     const second = render(<MemoryHubPage />);
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        robots: 'noindex,nofollow',
+      }),
+    );
     const palace = await screen.findByTestId('hub-palace-stage');
     expect(palace.getAttribute('data-world')).toBe('array-city');
     second.unmount();

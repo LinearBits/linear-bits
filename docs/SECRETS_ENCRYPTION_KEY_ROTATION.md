@@ -11,7 +11,7 @@ Two keys protect stored credentials, and each is replaced on its own:
 
 This runbook rotates the LinearBits key used by `profiles.openai_api_key_enc`,
 `profile_ai_integrations.api_key_enc`,
-`profile_storage_integrations.credentials_enc`, Scheduling's Google Calendar grant in
+`profile_storage_integrations.credentials_enc`, Scheduling's calendar grants in
 `calendly_calendar_connections.credentials_enc`, and the AI Apply passwords in
 `linear_job.jobtrace_site_accounts.password_enc` (plus the retired shared default
 in `linear_job.jobtrace_ai_apply_settings.site_password_enc`, which nothing writes

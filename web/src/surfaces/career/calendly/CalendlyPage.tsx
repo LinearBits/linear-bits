@@ -16,8 +16,8 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pageTitle } from '@/lib/seo';
 import { AvailabilityEditor } from './AvailabilityEditor';
 import { BookingsList } from './BookingsList';
+import { CalendarConnections } from './CalendarConnections';
 import { EventTypesPanel } from './EventTypesPanel';
-import { GoogleCalendarCard } from './GoogleCalendarCard';
 import { InsightsPanel } from './InsightsPanel';
 
 const TABS: { id: CalendlyTab; label: string; icon: ReactNode }[] = [
@@ -373,7 +373,7 @@ export function CalendlyPage({ embedded = false }: { embedded?: boolean } = {}) 
               aria-labelledby={tabButtonId('calendars')}
               hidden={tab !== 'calendars'}
             >
-              <GoogleCalendarCard canWrite={signedIn} />
+              <CalendarConnections canWrite={signedIn} />
             </section>
           ) : null}
           {visitedTabs.has('bookings') ? (

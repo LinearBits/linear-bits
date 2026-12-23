@@ -114,7 +114,8 @@ describe('landing metadata', () => {
       expect(text(copy).length).toBeGreaterThan(10);
       expect(platformHeroSource).toContain(text(copy));
     }
-    const anchors = [...section.matchAll(/<a class="([^"]+)" href="([^"]+)">(.*?)<\/a>/g)].map(
+    const actions = /<p class="boot-route__actions">([\s\S]*?)<\/p>/.exec(section)?.[1] ?? section;
+    const anchors = [...actions.matchAll(/<a class="([^"]+)" href="([^"]+)">(.*?)<\/a>/g)].map(
       ([, className, href, label]) => [className, href, text(label ?? '')],
     );
     expect(anchors).toEqual([

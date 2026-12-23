@@ -9,6 +9,7 @@
 export const MEMORY_LANGUAGE_PATH_PREFIXES = Object.freeze([
   '/learn/memory/grammar',
   '/learn/memory/rooms',
+  '/learn/memory/worlds/big-o-city',
   '/learn/memory-language',
   '/learn/memory-rooms',
 ]);

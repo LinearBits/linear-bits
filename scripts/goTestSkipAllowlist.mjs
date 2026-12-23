@@ -727,6 +727,7 @@ register(hermetic, 'github.com/LinearBits/linear-bits/internal/domains/commerce/
 ]);
 register(hermetic, 'github.com/LinearBits/linear-job/jobs', 'TEST_DATABASE_URL is not set', [
   'TestDatedApplicationCreationIsAtomicAndIdempotent',
+  'TestManualApplicationPreservesHistoricalClosedStageDate',
   'TestApplicationListCost',
   'TestApplicationListViews',
   'TestSentDatesAreInstantsInTheWindow',
@@ -998,6 +999,12 @@ register(
   'github.com/LinearBits/linear-erp/internal/platform/app',
   'set OPENAPI_CONTRACT_DATABASE_URL to a dedicated throwaway Postgres database to run the openapi contract suite (see `make -C backend test-openapi-contract`); this suite writes/deletes data across every module and must never point at a dev database',
   ['TestOpenAPIContractInProcess'],
+);
+register(
+  hermetic,
+  'github.com/LinearBits/linear-erp/internal/platform/changenotify',
+  'DATABASE_URL not set; skipping live Postgres LISTEN/NOTIFY round-trip test',
+  ['TestPostgresListenNotifyRoundTrip'],
 );
 register(
   both,

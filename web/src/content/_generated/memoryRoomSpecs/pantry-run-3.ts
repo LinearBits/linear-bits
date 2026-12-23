@@ -695,23 +695,23 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "id": "max-subarray-sum-k",
     "setting": "pantry-run",
     "kit": "sliding-window",
-    "settingLine": "Whitewashed pantry, one run of open lidless bins along a counter, a plain wall post at the run's far end.",
+    "settingLine": "Sunlit whitewashed linear breakfast pantry with an eight-cubby cedar rail [2,1,5,1,3,2,7,1], a rigid three-slot wheeled tray stamped 3, an overhead brass balance stamped 12, a neutral one-stripe Easy jute rug, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap door on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "sliding-window",
       "performers": [
-        "link"
+        "leo"
       ],
-      "action": "Link frames the first width-three window [2,1,3] in [2,1,3,1]; its sum 6 is the best before the frame slides to [1,3,1] with sum 5.",
-      "face": "Wince: shoulders up, teeth showing, head turned to the pouring jars, flinching lean-back, both hands still flat on the uprights"
+      "action": "Leo slides the rigid three-slot wheeled wooden tray stamped 3 one cubby right onto [3,2,7], admitting parcel 7 and dropping parcel 1 while middle parcel 2 stays untouched and overhead balance locks at 12.",
+      "face": "quiet recognition: soft closed smile, relaxed lids behind huge round glasses, head tilted toward balance 12"
     },
     "support": [],
     "cast": [
-      "link"
+      "leo"
     ],
     "witness": null,
     "nullMarker": null,
-    "data": "Four values [2,1,3,1] and k=3. The first fixed window [2,1,3] sums to best 6; sliding once gives [1,3,1] with sum 5.",
+    "data": "Eight wrapped breakfast parcels [2,1,5,1,3,2,7,1], rigid three-slot tray stamped 3 spanning [3,2,7], overhead brass balance plate stamped 12. Strict minimal-text rule: raw numerals 1,2,3,5,7,12 only.",
     "modifiers": [
       {
         "name": "running total",
@@ -724,8 +724,8 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "a sliding peg on the wall post at the height of the best window sum passed, no hand on it"
       }
     ],
-    "turn": "add entering, subtract leaving, keep max",
-    "oddity": "The wooden three-bin frame locks around 2,1,3 while the graduated vessel above it holds the best sum 6.",
+    "turn": "add entering, drop leaving",
+    "oddity": "balance 12 locks instantly as Leo touches only entering 7 and leaving 1 while middle parcel 2 never moves",
     "tone": {
       "register": "steady craft",
       "intensity": "medium",
@@ -734,17 +734,17 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "re-sum each window from scratch: k work per step instead of one add and one subtract",
+    "trap": "one near-right flank boarded door stands ajar with tiny russet Destiny peeking from darkness; parcels are re-weighed from scratch on every slide (O(n·k) wrong turn)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "the pantry counter with a three-bin frame standing on it",
-      "who": "a goggled boy in a green jacket sliding a three-wide frame, a vessel riding on its top rail (Link, as cast)",
-      "impossible": "the entering jar pouring itself into the vessel while the leaving jar drinks its share back out",
-      "means": "sum the first k; each step add the entering value and subtract the leaving one; keep the max"
+      "room": "sunlit breakfast pantry with eight parcels [2,1,5,1,3,2,7,1] and rigid three-slot tray stamped 3",
+      "who": "Leo slides the tray onto [3,2,7] admitting 7 and dropping 1",
+      "impossible": "balance 12 updates without re-weighing untouched middle parcel 2",
+      "means": "seed first k into sum & best (not 0!); for right=k..n-1: sum += values[right]-values[right-k]; best=max(best,sum); O(n) time, O(1) space"
     }
   },
   {
@@ -802,32 +802,27 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "id": "prep-arrays-max-profit-selling-stocks",
     "setting": "pantry-run",
     "kit": "rolled-sheet",
-    "settingLine": "Walkable market-stall coin pantry with six fixed price crates under canvas, a neutral foreground rug, and a green route to a far opening.",
+    "settingLine": "Sunlit whitewashed linear fruit-market pantry with six hanging wooden price tags [5,2,8,4,1,3] along a cedar rail, an anchored brass buy basket under tag 2, a hanging brass profit clasp stamped 6, a neutral one-stripe Easy jute rug, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap door on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "rolled-sheet",
       "performers": [
-        "leo"
+        "ness"
       ],
-      "action": "Leo carries only the live minimum price and best profit across [7,1,5,3,6,4]; a remembered one-coin tray follows him from price 1 to the later price 6, where the gain is 5.",
-      "face": "Calm upward build: brows level, lids half-lowered, small closed smile, compact head toward the next crate while one hand holds the two-mark sheet and the other drops a blank torn page without looking."
+      "action": "Ness lifts later price tag 8 tethered left-to-right from the anchored brass buy basket beneath earlier tag 2 to hanging profit clasp 6, ignoring cheaper future tag 1 farther right.",
+      "face": "wry appraising focus: brows level, chin tucked, one eye narrowed toward clasp 6 while leaving future tag 1 disconnected"
     },
     "support": [],
     "cast": [
-      "leo",
-      "prof-quest"
+      "ness"
     ],
-    "witness": {
-      "human": "prof-quest",
-      "doing": "Quest holds a small payout stack beside the later price-6 crate and turns toward the impossible one-coin tray following Leo.",
-      "face": "Flustered double-take: wide eyes and open mouth aimed at the moving tray, shoulders pulled toward it while the coin gain stays in both hands."
-    },
+    "witness": null,
     "nullMarker": null,
-    "data": "Six fixed day prices [7,1,5,3,6,4]. Buy at day index 1 for 1 and sell later at day index 4 for 6; maximum profit is 5. A separate moving memory tray is not a seventh input crate.",
+    "data": "Six hanging time-ordered wooden market price tags [5,2,8,4,1,3] left-to-right, heavy brass buy basket under earlier tag 2, lifted tag 8, taut brass cord linking basket 2 -> tag 8 -> hanging clasp 6. Future tag 1 sits disconnected. Strict minimal-text painting rule: raw numerals 5,2,8,4,1,3,6 only.",
     "modifiers": [],
     "props": [],
-    "turn": "cheapest buy follows behind you",
-    "oddity": "A separate wheeled brass memory tray carrying one coin rolls after Leo's heel, tethered by a curved trail to the fixed second price-1 crate as he reaches the later price-6 crate.",
+    "turn": "cheapest past buy sets profit",
+    "oddity": "rock-bottom tag 1 hangs visibly cheaper than 2, yet the buy basket stays anchored to earlier 2 and linked forward to 8 (clasp 6), refusing to jump backward in time",
     "tone": {
       "register": "steady craft",
       "intensity": "subtle",
@@ -836,40 +831,40 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "Check every buy-and-sell pair: the second loop that never needed to exist.",
+    "trap": "one near-right flank boarded door stands ajar with tiny russet Destiny (tousled auburn hair, short rough charcoal horns, amber eyes, one small fang, ragged charcoal vest and trousers, thin arrow-tipped tail) peeking from darkness; repeated paired-tag trays test every (buy,sell) pair (O(n²) wrong turn)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "the market coin pantry with a canvas wall",
-      "who": "Leo in huge glasses with a compact upper body and long bottom-heavy legs, one two-mark clipboard, and a bin of blank torn pages at his boot",
-      "impossible": "a copied one-coin minimum tray rolling after Leo while its original price-1 crate stays fixed in the six-price run",
-      "means": "one pass; minP = min(minP, p); best = max(best, p - minP)"
+      "room": "sunlit fruit-market pantry with six time-ordered price tags [5,2,8,4,1,3] and hanging clasp 6",
+      "who": "Ness lifts later tag 8 linked forward from earlier basket 2 while ignoring future low tag 1",
+      "impossible": "the buy basket ignores cheaper tag 1 because 1 lies after 8 along the one-way timeline",
+      "means": "minP=+INF, best=0; for p in prices: minP=min(minP,p), best=max(best,p-minP); return best (never global max-min, never negative); O(n) time, O(1) space"
     }
   },
   {
     "id": "prep-arrays-max-sum-of-subarray-size-k",
     "setting": "pantry-run",
     "kit": "sliding-window",
-    "settingLine": "Long sloped-roof attic pantry with six fixed pebble bins across the middle ground, side shelves, and a walkable aisle receding to a bright far passage.",
+    "settingLine": "Sunlit whitewashed linear picnic pantry with nine weighted fruit baskets [1,4,2,10,2,3,1,0,20], a rigid four-slot frame stamped 4, a hanging brass peak latch stamped 24, a neutral one-stripe Easy jute rug, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap door on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "sliding-window",
       "performers": [
-        "h"
+        "ben"
       ],
-      "action": "H slides one glassless width-three frame from [1,5,1] to [5,1,3] across [2,1,5,1,3,2]; dropping 1 and adding 3 changes the riding sum from 7 to the new best 9.",
-      "face": "Leading-edge focus with a measured double-take: brows slightly raised, eyes on the entering right edge, mouth closed, one hand flat on each upright, weight forward."
+      "action": "Ben holds his canonical pink frosted donut in his left hand and nudges the rigid four-slot frame stamped 4 with his right hand onto [3,1,0,20], dropping basket 2 and capturing heavy basket 20 as latch locks at 24.",
+      "face": "delighted certainty: brows high and relaxed, wide open grin, chest out"
     },
     "support": [],
     "cast": [
-      "h"
+      "ben"
     ],
     "witness": null,
     "nullMarker": null,
-    "data": "Exactly six fixed equal-width bins labeled [2,1,5,1,3,2] left to right. The sole frame spans exactly indices 2..4, [5,1,3], so k=3 and the sum cup reads 9; the preceding [1,5,1] totaled 7.",
+    "data": "Nine wicker fruit baskets [1,4,2,10,2,3,1,0,20] (0 visibly empty, 20 large), rigid four-slot frame stamped 4 enclosing [3,1,0,20], brass peak latch stamped 24. Strict minimal-text rule: raw numerals 0,1,2,3,4,10,20,24 only.",
     "modifiers": [],
     "props": [
       {
@@ -877,8 +872,8 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "one small dark peg at its highest position on a modest freestanding pale wooden post left of the bin rail; it records the new best 9 without a numeral or wall chart"
       }
     ],
-    "turn": "add entering, drop the leaving",
-    "oddity": "A spare tally pebble bursts out of the trailing 1 into an exit bowl while a three-pebble burst from the entering 3 reaches the riding sum cup marked 9; the six source bins stay fixed and full.",
+    "turn": "guard short row, slide edges",
+    "oddity": "peak latch 24 locks as heavy 20 enters while empty basket 0 still consumes a full slot inside the rigid frame",
     "tone": {
       "register": "steady craft",
       "intensity": "medium",
@@ -887,17 +882,17 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "Re-sum every k-slice from scratch: redundant little three-bin counting trays in the ajar door recess physically repeat the same work.",
+    "trap": "one near-right flank boarded door stands ajar with tiny russet Destiny beside a short two-basket row where a four-slot frame overhangs off the edge (missing len<k guard -> return 0)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "the deep attic pantry with six numbered pebble bins and a bright far passage",
-      "who": "H leaning over one glassless frame spanning only 5,1,3, both hands flat on its uprights",
-      "impossible": "one tally pebble flies out to a bowl and three fly in to a riding cup that becomes 9",
-      "means": "seed the first k=3, then slide by sum += entering - leaving; 7 - 1 + 3 = 9, and best = max(best, sum)"
+      "room": "sunlit picnic pantry with nine fruit baskets [1,4,2,10,2,3,1,0,20] and rigid four-slot frame stamped 4",
+      "who": "Ben nudges the frame onto [3,1,0,20] with one hand (donut in the other)",
+      "impossible": "latch snaps to 24 with empty basket 0 still occupying a slot inside",
+      "means": "if len<k return 0; seed first k into sum & best; slide +nums[i]-nums[i-k]; never stop early on dips; O(n) time, O(1) space"
     }
   },
   {

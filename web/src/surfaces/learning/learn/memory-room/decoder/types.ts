@@ -113,6 +113,30 @@ export type MemoryRoomProbe = Readonly<{
   identity?: string;
 }>;
 
+export type MemoryRoomWorkedTrace = Readonly<{
+  input: string;
+  three_stages: readonly string[];
+}>;
+
+export type MemoryRoomExtraInference = Readonly<{
+  id: string;
+  question: string;
+  visual_cue: string;
+  rule: string;
+  bug_prevented: string;
+}>;
+
+export type MemoryRoomEdgeCaseProbe = Readonly<{
+  case: string;
+  trace: string;
+  lesson: string;
+}>;
+
+export type MemoryRoomRecallProbeItem = Readonly<{
+  q: string;
+  a: string;
+}>;
+
 export type MemoryRoomSceneSpec = Readonly<{
   key: string;
   assetPath: string;
@@ -164,6 +188,10 @@ export type MemoryRoomSceneSpec = Readonly<{
     code_mapping: string;
     counterfactual: Readonly<{ scenario: string; consequence: string }>;
   }>;
+  worked_trace?: MemoryRoomWorkedTrace;
+  extra_inferences?: readonly MemoryRoomExtraInference[];
+  edge_case_probes?: readonly MemoryRoomEdgeCaseProbe[];
+  recall_probe?: readonly MemoryRoomRecallProbeItem[];
   visible_motion?: string;
   sensory_tells?: readonly [string, string];
   event_effects?: readonly [];

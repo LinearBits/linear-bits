@@ -2,12 +2,14 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { Dumbbell, HelpCircle, Settings, Swords } from 'lucide-react';
 import { Tooltip, WorkspacePageHeader } from '@linearbits/design';
+import { publicAppUrl } from '@linearbits/shared/api/config';
 import {
   parseDojoHash,
   pushAppUrl,
@@ -16,16 +18,12 @@ import {
   type DojoHashTarget,
 } from '@/lib/navigation';
 import { dojoTabHref, readDojoTab, type DojoTab } from '@/lib/navigation/dojoRoute';
-import { useSeoRoute } from '@/hooks/useSeoRoute';
+import { usePageSeo } from '@/hooks/useDocumentTitle';
 import { useDojoProgressSync } from '@/hooks/useDojoProgressSync';
-import { breadcrumbNode, itemListNode, learningResourceNode, webPageNode } from '@/lib/seo';
+import { seoRoute } from '@/lib/seo';
 import { DOJO_GAMES, isDojoGameAvailableOnMobile } from '@/content/dojo/dojoRegistry';
-import {
-  DOJO_HUB_BREADCRUMB,
-  DOJO_HUB_FREE_PROMISE,
-  DOJO_HUB_PROMISE,
-  DOJO_HUB_TITLE,
-} from './dojoHubCopy';
+import { buildDojoSeo } from './dojoSeo';
+import { DOJO_HUB_FREE_PROMISE, DOJO_HUB_PROMISE, DOJO_HUB_TITLE } from './dojoHubCopy';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import {
   closeDojo,
@@ -114,31 +112,18 @@ function DojoHubBrowserPage() {
     };
   }, [settingsOpen]);
 
-  useSeoRoute('learn-dojo', ({ origin, route }) => [
-    webPageNode(origin, {
-      path: route.path,
-      name: route.title,
-      description: route.description,
-      breadcrumb: DOJO_HUB_BREADCRUMB,
-    }),
-    breadcrumbNode(origin, route.path, DOJO_HUB_BREADCRUMB),
-    learningResourceNode(origin, {
-      path: route.path,
-      name: DOJO_HUB_TITLE,
-      description: route.description,
-      teaches: 'Recognizing coding patterns and choosing the next step under time pressure',
-      accessibleForFree: games.resolved && games.minPlan === 'free',
-    }),
-    itemListNode(
-      origin,
-      route.path,
-      DOJO_HUB_TITLE,
-      DOJO_GAMES.map((game) => ({
-        name: game.title,
-        description: game.tagline,
-      })),
-    ),
-  ]);
+  const dojoSeo = useMemo(
+    () =>
+      buildDojoSeo({
+        origin: publicAppUrl(),
+        route: seoRoute('learn-dojo'),
+        tab: activeTab,
+        games: DOJO_GAMES,
+        accessibleForFree: games.resolved && games.minPlan === 'free',
+      }),
+    [activeTab, games.minPlan, games.resolved],
+  );
+  usePageSeo(dojoSeo);
   useAppHeader({
     title: DOJO_HUB_TITLE,
     // The Dojo shell's goHome closes an open game; with none open it only

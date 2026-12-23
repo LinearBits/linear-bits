@@ -12,10 +12,15 @@ import {
 } from '@/platform/api/calendlyApi';
 import {
   cancelAccountQuery,
+  invalidateAccountQueries,
   setAccountQueryData,
   useAccountQuery,
 } from '@/platform/api/query/accountQuery';
-import { calendlyAvailabilityQuery, isAwaitingRead } from '@/platform/api/queries/calendlyQueries';
+import {
+  calendarConnectionsQuery,
+  calendlyAvailabilityQuery,
+  isAwaitingRead,
+} from '@/platform/api/queries/calendlyQueries';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import {
   CalBar,
@@ -28,11 +33,11 @@ import {
   Select,
   TextInput,
   dateInputOffset,
-  formatDateKey,
   hhmmToMinutes,
   minutesToHHMM,
 } from './calendlyUi';
 import { WeeklyTimelineHeatmap } from './WeeklyTimelineHeatmap';
+import { AvailabilityOverrideList } from './AvailabilityOverrideList';
 
 export interface DayRange {
   start: number;
@@ -247,6 +252,8 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
   const endMutation = () => {
     mutationRef.current = false;
     setMutation(null);
+    // The change is on its way to connected calendars; Calendars shows when it lands.
+    void invalidateAccountQueries(calendarConnectionsQuery.key);
   };
 
   const setOverrides = (update: (list: CalendlyOverride[]) => CalendlyOverride[]) =>
@@ -707,31 +714,12 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
             </p>
           ) : null}
 
-          {overrides.length > 0 ? (
-            <ul className="-mx-1 flex flex-col divide-y divide-edge border-t border-edge">
-              {overrides.map((o) => (
-                <li key={o.id} className="flex items-center justify-between gap-2 px-1 py-1.5">
-                  <span className="min-w-0 truncate text-sm text-ink">
-                    <span className="font-medium">{formatDateKey(o.onDate)}</span>
-                    <span className="ml-2 text-ink3">
-                      {o.available && o.startMinute != null && o.endMinute != null
-                        ? `${minutesToHHMM(o.startMinute)}–${minutesToHHMM(o.endMinute)}`
-                        : 'Blocked'}
-                    </span>
-                  </span>
-                  <Button
-                    variant="quiet"
-                    size="icon"
-                    onClick={() => void removeOverride(o)}
-                    disabled={!canWrite || mutating}
-                    aria-label={`Remove override for ${o.onDate}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <AvailabilityOverrideList
+            overrides={overrides}
+            canWrite={canWrite}
+            mutating={mutating}
+            onRemove={(o) => void removeOverride(o)}
+          />
         </CalCard>
       </section>
     </div>

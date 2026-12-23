@@ -6,7 +6,13 @@
  * filename and preview plate; the depth-room lookup lays the matching spec over
  * each room it serves, and the export refuses a room whose spec is missing.
  */
-import type { MemoryRoomSceneSpec } from './decoder/types';
+import type {
+  MemoryRoomEdgeCaseProbe,
+  MemoryRoomExtraInference,
+  MemoryRoomRecallProbeItem,
+  MemoryRoomSceneSpec,
+  MemoryRoomWorkedTrace,
+} from './decoder/types';
 import { plateStem, type DepthSceneOverlay } from './depthRoomTypes';
 import { DEPTH_ROOM_SPEC_INDEX } from './localDepthRoomSpecs.generated';
 
@@ -17,6 +23,10 @@ export type DepthRoomSpecRecord = Readonly<{
   temporal_mode: NonNullable<MemoryRoomSceneSpec['temporal_mode']>;
   style_mode: NonNullable<MemoryRoomSceneSpec['style_mode']>;
   causal_inference: NonNullable<MemoryRoomSceneSpec['causal_inference']>;
+  worked_trace?: MemoryRoomWorkedTrace;
+  extra_inferences?: readonly MemoryRoomExtraInference[];
+  edge_case_probes?: readonly MemoryRoomEdgeCaseProbe[];
+  recall_probe?: readonly MemoryRoomRecallProbeItem[];
 }>;
 
 export type DepthRoomSpecIndex = Readonly<{
@@ -51,13 +61,26 @@ export function withDepthRoomSpec(
 ): DepthSceneOverlay {
   const match = depthRoomSpecFor(room, index);
   if (!match) return { ...overlay, status: 'needs-review', plateAlignment: 'unknown' };
-  const { publication, temporal_mode, style_mode, causal_inference } = match.spec;
+  const {
+    publication,
+    temporal_mode,
+    style_mode,
+    causal_inference,
+    worked_trace,
+    extra_inferences,
+    edge_case_probes,
+    recall_probe,
+  } = match.spec;
   return {
     ...overlay,
     publicationState: publication,
     temporal_mode,
     style_mode,
     causal_inference,
+    ...(worked_trace ? { worked_trace } : {}),
+    ...(extra_inferences?.length ? { extra_inferences } : {}),
+    ...(edge_case_probes?.length ? { edge_case_probes } : {}),
+    ...(recall_probe?.length ? { recall_probe } : {}),
     ...(publication === 'published' ? {} : { status: 'needs-review', plateAlignment: 'unknown' }),
   };
 }

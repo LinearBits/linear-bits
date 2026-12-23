@@ -107,7 +107,7 @@ type Handler struct {
 	flags         featureflags.Gate
 	engine        BookingAllowances
 	events        *domainevents.Bus
-	gcalBusy      googleBusyCache
+	calendarBusy  busyCache
 	reminderRetry reminderBackoff
 }
 
@@ -223,7 +223,7 @@ func (h *Handler) verifyLinkTargets(ctx context.Context, ownerID, jobID, appID s
 //   - DELETE /api/calendly/event-types/{id}             de-escalates (kills a link)
 //   - POST   /api/calendly/event-types/{id}/rotate-token  de-escalates (revokes the old link)
 //   - availability rules/overrides writes               owner config; books nothing
-//   - /api/calendly/google-calendar[/connect|/callback|/calendars]
+//   - /api/calendly/connections[/{provider}[/connect|/callback|/calendars]]
 //     owner config (connect, settings, disconnect); books nothing, and a
 //     disconnect must stay possible during a freeze
 //   - PATCH  /api/calendly/bookings/{id}                owner metadata on an existing row
@@ -264,7 +264,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	mux.HandleFunc("GET /api/calendly/manage/{manageToken}/calendar.ics", h.handleBookingICS)
 	mux.HandleFunc("POST /api/calendly/manage/{manageToken}/cancel", h.handleManageCancel)
 	mux.HandleFunc("POST /api/calendly/manage/{manageToken}/reschedule", h.handleManageReschedule)
-	h.registerGoogleCalendarRoutes(mux)
+	h.registerCalendarRoutes(mux)
 	h.registerAdminRoutes(mux)
 }
 

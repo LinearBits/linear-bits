@@ -39,9 +39,10 @@ const clampPosition = (
 ): { top: number; left: number } => {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  const effectiveHeight = Math.min(menuHeight, Math.max(220, vh - 24));
   return {
-    top: Math.min(top, Math.max(0, vh - menuHeight - 8)),
-    left: Math.min(left, Math.max(0, vw - menuWidth - 8)),
+    top: Math.max(8, Math.min(top, Math.max(8, vh - effectiveHeight - 12))),
+    left: Math.max(8, Math.min(left, Math.max(8, vw - menuWidth - 12))),
   };
 };
 

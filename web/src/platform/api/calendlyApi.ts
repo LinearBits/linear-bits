@@ -336,15 +336,18 @@ export async function deleteOverride(id: string): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
-// Owner: Google Calendar
+// Owner: calendar connections
 // ---------------------------------------------------------------------------
 
 /**
- * The owner's Google Calendar connection. `available` is false when the server
- * has no Google client configured; `status: 'reauth_required'` means Google
- * revoked or expired the grant and the owner must reconnect.
+ * One calendar provider and the owner's connection to it. The server lists
+ * every provider it knows. `available` is false when it has no client for this
+ * one; `status: 'reauth_required'` means the provider revoked or expired the
+ * grant and the owner must reconnect.
  */
-export interface GoogleCalendarConnection {
+export interface CalendarConnection {
+  provider: string;
+  name: string;
   available: boolean;
   connected: boolean;
   accountEmail: string;
@@ -353,43 +356,49 @@ export interface GoogleCalendarConnection {
   conflictCalendarIds: string[];
   addBookings: boolean;
   writeCalendarId: string;
+  syncAvailability: boolean;
+  availabilityCalendarId: string;
+  /** A change is waiting to be copied to the calendar. */
+  availabilityPending: boolean;
+  availabilitySyncedAt: string | null;
   lastError: string;
   connectedAt: string | null;
 }
 
-export interface GoogleCalendarOption {
+export interface CalendarOption {
   id: string;
   summary: string;
   primary: boolean;
-  /** Bookings can only be written to calendars the owner owns. */
+  /** Events can only be written to calendars the owner owns. */
   canWrite: boolean;
   color: string;
 }
 
-export interface GoogleCalendarSettingsPatch {
+export interface CalendarSettingsPatch {
   checkConflicts?: boolean;
   conflictCalendarIds?: string[];
   addBookings?: boolean;
   writeCalendarId?: string;
+  syncAvailability?: boolean;
+  availabilityCalendarId?: string;
 }
 
-const GOOGLE_CALENDAR = `${BASE}/google-calendar`;
+const CONNECTIONS = `${BASE}/connections`;
+const connectionPath = (provider: string) => `${CONNECTIONS}/${encodeURIComponent(provider)}`;
 
-/** `null` on failure, so a failed read never looks like "not connected". */
-export async function getGoogleCalendar(): Promise<GoogleCalendarConnection | null> {
-  const res = await platformFetchResult<{ googleCalendar: GoogleCalendarConnection }>(
-    GOOGLE_CALENDAR,
-  );
-  return res.ok ? (res.data?.googleCalendar ?? null) : null;
+/** `null` when the read failed. */
+export async function listCalendarConnections(): Promise<CalendarConnection[] | null> {
+  const res = await platformFetchResult<{ connections: CalendarConnection[] }>(CONNECTIONS);
+  return res.ok ? (res.data?.connections ?? null) : null;
 }
 
-/** Starts the OAuth round trip; resolves to the Google consent URL to open.
- * `returnTo` is the app path (with #hash) Google sends the browser back to. */
-export async function connectGoogleCalendar(
+/** Starts the provider's consent round trip and returns the address to send the owner to. */
+export async function connectCalendar(
+  provider: string,
   returnTo: string,
 ): Promise<CalendlyWriteResult<string>> {
   const res = await platformFetchResult<{ authorizationUrl: string }>(
-    `${GOOGLE_CALENDAR}/connect`,
+    `${connectionPath(provider)}/connect`,
     { method: 'POST', body: JSON.stringify({ returnTo }) },
   );
   if (!res.ok) return { ok: false, error: res.error, status: res.status };
@@ -397,31 +406,35 @@ export async function connectGoogleCalendar(
   return url ? { ok: true, data: url } : { ok: false, error: 'No authorization URL returned' };
 }
 
-export async function updateGoogleCalendar(
-  patch: GoogleCalendarSettingsPatch,
-): Promise<CalendlyWriteResult<GoogleCalendarConnection>> {
-  const res = await platformFetchResult<{ googleCalendar: GoogleCalendarConnection }>(
-    GOOGLE_CALENDAR,
+export async function updateCalendarConnection(
+  provider: string,
+  patch: CalendarSettingsPatch,
+): Promise<CalendlyWriteResult<CalendarConnection>> {
+  const res = await platformFetchResult<{ connection: CalendarConnection }>(
+    connectionPath(provider),
     { method: 'PATCH', body: JSON.stringify(patch) },
   );
   if (!res.ok) return { ok: false, error: res.error, status: res.status };
-  return res.data?.googleCalendar
-    ? { ok: true, data: res.data.googleCalendar }
+  return res.data?.connection
+    ? { ok: true, data: res.data.connection }
     : { ok: false, error: 'Empty response' };
 }
 
-export async function listGoogleCalendars(): Promise<CalendlyWriteResult<GoogleCalendarOption[]>> {
-  const res = await platformFetchResult<{ calendars: GoogleCalendarOption[] }>(
-    `${GOOGLE_CALENDAR}/calendars`,
+export async function listCalendarOptions(
+  provider: string,
+): Promise<CalendlyWriteResult<CalendarOption[]>> {
+  const res = await platformFetchResult<{ calendars: CalendarOption[] }>(
+    `${connectionPath(provider)}/calendars`,
   );
   if (!res.ok) return { ok: false, error: res.error, status: res.status };
   return { ok: true, data: res.data?.calendars ?? [] };
 }
 
-export async function disconnectGoogleCalendar(): Promise<boolean> {
-  const res = await platformFetchResult<{ disconnected: boolean }>(GOOGLE_CALENDAR, {
-    method: 'DELETE',
-  });
+export async function disconnectCalendar(provider: string): Promise<boolean> {
+  const res = await platformFetchResult<{ connection: CalendarConnection }>(
+    connectionPath(provider),
+    { method: 'DELETE' },
+  );
   return res.ok;
 }
 

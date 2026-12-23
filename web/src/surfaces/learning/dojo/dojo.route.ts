@@ -1,7 +1,7 @@
 import { defineRoute } from '@linearbits/sdk';
 import { prefetchDojoRouteRoot } from '@/shell/prefetchRouteChunks';
 import { DOJO_HUB_TITLE } from './dojoHubCopy';
-import { DOJO_HUB_LABEL, DOJO_PROMISE, DOJO_SUMMARY, pageTitle } from '@/lib/seo/site';
+import { DOJO_HUB_LABEL, DOJO_SUMMARY, pageTitle } from '@/lib/seo/site';
 
 /**
  * `#g/vim/level-3` keeps `g/vim` as the tab identity, so every level of one game shares a tab.
@@ -37,7 +37,7 @@ export default defineRoute({
     index: {
       key: 'learn-dojo',
       title: pageTitle(DOJO_HUB_LABEL),
-      description: DOJO_PROMISE,
+      description: DOJO_SUMMARY,
       summary: DOJO_SUMMARY,
       changefreq: 'weekly',
       priority: 0.7,

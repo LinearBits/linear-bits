@@ -10,11 +10,13 @@ import (
 )
 
 const (
+	ScopeProfileRead    = "profile:read"
 	ScopeLearnRead      = "learn:read"
 	ScopeLearnWrite     = "learn:write"
 	ScopeWorkspaceRead  = "workspace:read"
 	ScopeWorkspaceWrite = "workspace:write"
 	ScopeERPRead        = "erp:read"
+	ScopeERPWrite       = "erp:write"
 	ScopeJobsRead       = "jobs:read"
 	ScopeJobsWrite      = "jobs:write"
 )
@@ -32,6 +34,12 @@ type ScopeInfo struct {
 // ScopeCatalog returns the canonical LinearBits MCP scopes in display order.
 func ScopeCatalog() []ScopeInfo {
 	return []ScopeInfo{
+		{
+			Scope:    ScopeProfileRead,
+			Label:    "Read Profile",
+			Detail:   "Read your LinearBits account profile (name, email, verification status, account ID, roles, plan, entitlements, and safe preferences). Also unlocks contact details on get_resume when paired with jobs:read.",
+			Category: "Account",
+		},
 		{
 			Scope:    ScopeLearnRead,
 			Label:    "Read Learn",
@@ -63,19 +71,27 @@ func ScopeCatalog() []ScopeInfo {
 		{
 			Scope:    ScopeERPRead,
 			Label:    "Read ERP",
-			Detail:   "List verified ERP workspaces and search or inspect records visible to your company roles.",
+			Detail:   "List verified ERP workspaces, browse enabled entities and schemas, search records, and inspect records visible to your company roles.",
 			Category: "ERP",
+		},
+		{
+			Scope:       ScopeERPWrite,
+			Label:       "Write ERP",
+			Detail:      "Create and update ERP records (including finance, sales, inventory, HR, CRM, tickets, and documents) visible to your company roles. No hard deletes.",
+			Category:    "ERP",
+			IsWrite:     true,
+			ImpliesRead: ScopeERPRead,
 		},
 		{
 			Scope:    ScopeJobsRead,
 			Label:    "Read Jobs",
-			Detail:   "Search jobs and read matches, applications, follow-ups, résumés, cover letters, preferences, setup, credits, and unread mail summaries.",
+			Detail:   "Search jobs and read matches, applications, follow-ups, contacts, timelines, reminders, résumés, cover letters, preferences, credits, and unread mail summaries.",
 			Category: "Jobs",
 		},
 		{
 			Scope:       ScopeJobsWrite,
 			Label:       "Act in Jobs",
-			Detail:      "Save jobs, approve or decline matches (starts AI Apply and spends one credit), pause matching (deprecated), and update application notes.",
+			Detail:      "Add external applications, update application stages/details/notes/follow-ups, log outside follow-up outreach, manage contacts and reminders, save jobs, approve or decline matches (starts AI Apply and spends one credit), and pause legacy matching.",
 			Category:    "Jobs",
 			IsWrite:     true,
 			ImpliesRead: ScopeJobsRead,
