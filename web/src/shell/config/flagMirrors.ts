@@ -46,7 +46,7 @@ export const FLAG_MIRRORS: readonly FlagMirror[] = [
   {
     flag: 'run_attestation',
     label: 'trusted-run attestation',
-    publish: (enabled) => setRunAttestationEnabled(enabled),
+    publish: (enabled, runtime) => setRunAttestationEnabled(enabled, runtime),
   },
   {
     flag: 'experiments',

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Rating } from 'ts-fsrs';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getLiveCatalog } from '@/content/catalogStore';
 import { hasMemoryRoomSpecIdentity } from '@/content/memoryRoomSpecIdentities';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
@@ -28,6 +29,7 @@ export function DueReviewBar({
   itemId: string;
   onRevealAnswer: () => void;
 }) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const ownerId = auth?.userId ?? '';
   const entitlement = useMemorizationEntitlement();
@@ -84,7 +86,7 @@ export function DueReviewBar({
       shownRef.current.ownerId === gradedOwnerId;
     setGrading(rating);
     setError(null);
-    const result = await gradeDueReviewRating(gradedItemId, rating);
+    const result = await gradeDueReviewRating(gradedItemId, rating, runtime);
     if (!result.ok) {
       if (!stillOnCard()) return;
       setError(

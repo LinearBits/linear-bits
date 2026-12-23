@@ -1,3 +1,4 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import {
   importGuestLearningState,
@@ -107,6 +108,7 @@ export function retryBackgroundHydrate(
 export async function runGuestImportBeforeMerge(
   pushToast: (msg: string, variant: 'info') => void,
   isCancelled: () => boolean,
+  runtime?: AppRuntime,
 ): Promise<{
   cancelled: boolean;
   migrationFailed: boolean;
@@ -117,8 +119,8 @@ export async function runGuestImportBeforeMerge(
   let importRejected = false;
   let importFailure: { status?: number; code?: string } | null = null;
   try {
-    const imported = await importGuestLearningState();
-    const trimmed = takeGuestImportTrimmedSections();
+    const imported = await importGuestLearningState(runtime);
+    const trimmed = takeGuestImportTrimmedSections(runtime);
     if (isCancelled()) {
       return { cancelled: true, migrationFailed, importRejected, importFailure };
     }

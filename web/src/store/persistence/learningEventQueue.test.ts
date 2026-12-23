@@ -1,8 +1,14 @@
+// @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { syncFailure, SYNC_OK } from '@/lib/network/syncResult';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { setSyncActive } from '@/store/persistence/sync/syncSession';
-import { getSyncStatusFor } from '@/store/persistence/sync/syncStatus';
+import {
+  getSyncStatusFor,
+  installSyncStatus,
+  resetSyncStatus,
+} from '@/store/persistence/sync/syncStatus';
 
 const mocks = vi.hoisted(() => ({ pushAttempts: vi.fn() }));
 vi.mock('@/platform/api/learningApi', () => ({ pushAttempts: mocks.pushAttempts }));
@@ -233,33 +239,39 @@ describe('learningEventQueue', () => {
   });
 
   it('drops poison batches on bad_request instead of auth-pausing, and surfaces the failure', async () => {
-    enqueueLearningEvent(event('event-1'), { flush: false });
-    enqueueLearningEvent(event('event-2'), { flush: false });
-    const badRequest = vi.fn().mockResolvedValue(syncFailure(400, 'correct is required'));
-    expect(
-      await flushLearningEventQueue({
-        now: 1,
-        send: badRequest,
-      }),
-    ).toEqual({ sent: 0, remaining: 0 });
-    expect(learningEventQueueSize()).toBe(0);
-    // Learn infra flaw audit item 19: a dropped batch used to leave only a
-    // crash report — nothing visible anywhere else already surfaced it.
-    expect(getSyncStatusFor('learning-events')).toEqual({
-      health: 'error',
-      status: 400,
-      code: 'bad_request',
-    });
+    const runtime = createTestRuntime();
+    installSyncStatus(runtime);
+    try {
+      enqueueLearningEvent(event('event-1'), { flush: false });
+      enqueueLearningEvent(event('event-2'), { flush: false });
+      const badRequest = vi.fn().mockResolvedValue(syncFailure(400, 'correct is required'));
+      expect(
+        await flushLearningEventQueue({
+          now: 1,
+          send: badRequest,
+        }),
+      ).toEqual({ sent: 0, remaining: 0 });
+      expect(learningEventQueueSize()).toBe(0);
+      // Learn infra flaw audit item 19: a dropped batch used to leave only a
+      // crash report — nothing visible anywhere else already surfaced it.
+      expect(getSyncStatusFor('learning-events', runtime)).toEqual({
+        health: 'error',
+        status: 400,
+        code: 'bad_request',
+      });
 
-    // A later enqueue must still flush — queue is not auth-paused.
-    enqueueLearningEvent(event('event-3'), { flush: false });
-    const ok = vi.fn().mockResolvedValue(true);
-    expect(await flushLearningEventQueue({ now: 1, send: ok })).toEqual({
-      sent: 1,
-      remaining: 0,
-    });
-    // A later success clears the badge instead of leaving it stuck on 'error'.
-    expect(getSyncStatusFor('learning-events').health).toBe('synced');
+      // A later enqueue must still flush — queue is not auth-paused.
+      enqueueLearningEvent(event('event-3'), { flush: false });
+      const ok = vi.fn().mockResolvedValue(true);
+      expect(await flushLearningEventQueue({ now: 1, send: ok })).toEqual({
+        sent: 1,
+        remaining: 0,
+      });
+      // A later success clears the badge instead of leaving it stuck on 'error'.
+      expect(getSyncStatusFor('learning-events', runtime).health).toBe('synced');
+    } finally {
+      resetSyncStatus(undefined, runtime, true);
+    }
   });
 
   it('retains failed events with backoff and removes only confirmed events', async () => {

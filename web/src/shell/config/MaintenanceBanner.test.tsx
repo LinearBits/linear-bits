@@ -8,8 +8,17 @@ import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { TOAST_STACK_OFFSET_VAR } from '@/shell/ToastProvider';
-import { resetStorageWriteFailuresForTests, writeStorageText } from '@/store/persistence/storage';
-import { registerSync, resetSyncStatus, setSyncStatus } from '@/store/persistence/sync';
+import {
+  installStorageWriteMonitor,
+  resetStorageWriteFailuresForTests,
+  writeStorageText,
+} from '@/store/persistence/storage';
+import {
+  installSyncStatus,
+  registerSync,
+  resetSyncStatus,
+  setSyncStatus,
+} from '@/store/persistence/sync';
 import {
   getBackendStatus,
   probeBackend,
@@ -46,16 +55,18 @@ describe('MaintenanceBanner', () => {
   beforeEach(() => {
     runtime = createTestRuntime();
     maintenanceMode.enabled = false;
-    resetStorageWriteFailuresForTests();
-    resetSyncStatus();
+    resetStorageWriteFailuresForTests(runtime);
+    installStorageWriteMonitor(runtime);
+    resetSyncStatus(undefined, runtime);
+    installSyncStatus(runtime);
     resetBackendStatus(runtime);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
     cleanup();
-    resetStorageWriteFailuresForTests();
-    resetSyncStatus();
+    resetStorageWriteFailuresForTests(runtime, true);
+    resetSyncStatus(undefined, runtime, true);
     resetBackendStatus(runtime, true);
     vi.unstubAllGlobals();
   });

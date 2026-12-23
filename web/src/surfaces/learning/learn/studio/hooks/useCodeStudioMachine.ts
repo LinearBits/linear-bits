@@ -7,6 +7,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { type CodePiece } from '@/lib/code';
 import {
   clearReassembleProgress,
@@ -65,6 +66,7 @@ export function useCodeStudioMachine({
   setTimerRunning: Dispatch<SetStateAction<boolean>>;
   setTimerSec: Dispatch<SetStateAction<number>>;
 }) {
+  const runtime = useAppRuntime();
   const { recordAttempt } = useProgressPort();
   // Drafts, phases and attempts are kept in this browser for guests and Free;
   // learning events reach the account record only with Pro.
@@ -163,8 +165,8 @@ export function useCodeStudioMachine({
 
   const loadDraft = useCallback(
     (opts?: { itemSwitch?: boolean }) =>
-      canSave ? loadPersistedDraft(draftKey, opts) : loadTemporaryCodeDraft(draftKey),
-    [canSave, draftKey],
+      canSave ? loadPersistedDraft(draftKey, opts) : loadTemporaryCodeDraft(draftKey, runtime),
+    [canSave, draftKey, runtime],
   );
 
   const [draft, setDraft] = useState<string>(() => loadDraft());
@@ -207,7 +209,7 @@ export function useCodeStudioMachine({
       // to the temporary store's empty slot wiped the editor and dropped Recall
       // back to Structure; keep the attempt and its phase, held in that store.
       if (!canSave && signedInRef.current && resetKeyRef.current === `${attemptKey}|true`) {
-        saveTemporaryCodeDraft(draftKey, onScreen);
+        saveTemporaryCodeDraft(draftKey, onScreen, runtime);
         if (!phaseLock) savePhase(itemId, variantKey, phaseRef.current, false);
         lapseRef.current = { attemptKey, ownerId: ownerRef.current };
         setDraft(onScreen);
@@ -227,7 +229,7 @@ export function useCodeStudioMachine({
         if (onScreen !== loadPersistedDraft(draftKey, { itemSwitch: true })) {
           savePersistedDraft(draftKey, onScreen);
         }
-        saveTemporaryCodeDraft(draftKey, '');
+        saveTemporaryCodeDraft(draftKey, '', runtime);
         if (!phaseLock) savePhase(itemId, variantKey, phaseRef.current, true);
         setDraft(onScreen);
         resetKeyRef.current = key;
@@ -238,11 +240,11 @@ export function useCodeStudioMachine({
       // of swapping it for nothing. An account draft that already exists wins.
       const guestDraft =
         canSave && resetKeyRef.current === `${attemptKey}|false`
-          ? loadTemporaryCodeDraft(draftKey)
+          ? loadTemporaryCodeDraft(draftKey, runtime)
           : '';
       if (guestDraft && !loadPersistedDraft(draftKey, { itemSwitch: true })) {
         savePersistedDraft(draftKey, guestDraft);
-        saveTemporaryCodeDraft(draftKey, '');
+        saveTemporaryCodeDraft(draftKey, '', runtime);
         if (!phaseLock) savePhase(itemId, variantKey, phaseRef.current, true);
         setDraft(guestDraft);
         resetKeyRef.current = key;
@@ -259,16 +261,26 @@ export function useCodeStudioMachine({
       setStruggle(NO_STRUGGLE);
     }
     resetKeyRef.current = key;
-  }, [loadDraft, itemId, active, draftKey, variantKey, clearTransition, phaseLock, canSave]);
+  }, [
+    loadDraft,
+    itemId,
+    active,
+    draftKey,
+    variantKey,
+    clearTransition,
+    phaseLock,
+    canSave,
+    runtime,
+  ]);
 
   // Signing out while an attempt is held through a lapse leaves no key change to
   // reset on, and that account's code must not stay up (or carry into the next).
   useEffect(() => {
     if (!needsSignIn || !lapseRef.current) return;
     lapseRef.current = null;
-    saveTemporaryCodeDraft(draftKey, '');
+    saveTemporaryCodeDraft(draftKey, '', runtime);
     setDraft('');
-  }, [needsSignIn, draftKey]);
+  }, [needsSignIn, draftKey, runtime]);
 
   // Only remount Structure when the item/attempt changes.
   useEffect(() => {
@@ -278,7 +290,7 @@ export function useCodeStudioMachine({
   const persistDraft = useCallback(
     (v: string) => {
       if (canSave) savePersistedDraft(draftKey, v);
-      else saveTemporaryCodeDraft(draftKey, v);
+      else saveTemporaryCodeDraft(draftKey, v, runtime);
       noteActivity();
       pendingDraftRef.current = v;
       if (draftFrameRef.current !== 0) return;
@@ -287,7 +299,7 @@ export function useCodeStudioMachine({
         setDraft(pendingDraftRef.current);
       });
     },
-    [canSave, draftKey, noteActivity],
+    [canSave, draftKey, noteActivity, runtime],
   );
 
   useEffect(

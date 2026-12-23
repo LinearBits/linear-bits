@@ -7,8 +7,10 @@ export {
 } from './syncSession';
 export {
   getSyncStatus,
+  installSyncStatus,
   setSyncStatus,
   subscribeSyncStatus,
   resetSyncStatus,
   syncHasUnsavedWork,
+  type SyncStatus,
 } from './syncStatus';

@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { STORAGE_KEYS } from '@/store/storageKeys';
-import { resetSyncStatus, setSyncStatus } from '@/store/persistence/sync';
+import { installSyncStatus, resetSyncStatus, setSyncStatus } from '@/store/persistence/sync';
 import {
   SCRATCH_PAD_ITEM_ID,
   clearItemNote,
@@ -99,11 +102,17 @@ async function editor() {
 }
 
 describe('ScratchNoteCard', () => {
+  let runtime: AppRuntime;
+  const render = (ui: React.ReactElement) =>
+    rtlRender(<RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>);
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     localStorage.clear();
     resetMultiScratchesForTests();
     for (const id of Object.keys(notesSnapshot().notes)) clearItemNote(id);
-    resetSyncStatus();
+    resetSyncStatus(undefined, runtime);
+    installSyncStatus(runtime);
     Object.assign(mockAccess, {
       canMark: true,
       canSave: true,
@@ -115,18 +124,31 @@ describe('ScratchNoteCard', () => {
     mockAccess.requireAccount.mockClear();
   });
 
+  afterEach(() => {
+    resetSyncStatus(undefined, runtime, true);
+  });
+
   it('reports note sync progress even when another store is still in error', async () => {
-    setSyncStatus({ health: 'error', status: 400, code: 'bad_request' }, 'unrelated-store');
+    setSyncStatus(
+      { health: 'error', status: 400, code: 'bad_request' },
+      'unrelated-store',
+      runtime,
+    );
     setSyncStatus(
       { health: 'pending', status: 503, code: 'unavailable' },
       STORAGE_KEYS.LEARNER_NOTES,
+      runtime,
     );
     render(<ScratchNoteCard accountSyncReady />);
     expect(await screen.findByText(/waiting to sync/i)).toBeTruthy();
     expect(screen.queryByText(/synced to your account/i)).toBeNull();
 
     act(() =>
-      setSyncStatus({ health: 'synced', status: 200, code: '' }, STORAGE_KEYS.LEARNER_NOTES),
+      setSyncStatus(
+        { health: 'synced', status: 200, code: '' },
+        STORAGE_KEYS.LEARNER_NOTES,
+        runtime,
+      ),
     );
 
     expect(screen.getByText(/synced to your account/i)).toBeTruthy();
@@ -134,7 +156,7 @@ describe('ScratchNoteCard', () => {
 
   it('keeps a Free account note in this browser and never promises account sync', async () => {
     Object.assign(mockAccess, { canMark: false, canSave: true, savesToAccount: false });
-    setSyncStatus({ health: 'synced', status: 200, code: '' }, STORAGE_KEYS.LEARNER_NOTES);
+    setSyncStatus({ health: 'synced', status: 200, code: '' }, STORAGE_KEYS.LEARNER_NOTES, runtime);
     render(<ScratchNoteCard accountSyncReady />);
     fireEvent.change(await editor(), { target: { value: 'free idea' } });
 

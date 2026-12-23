@@ -119,7 +119,7 @@ beforeEach(() => {
   learner.readings = { readings: {} };
   learner.activity = { days: {} };
   auth.value = null;
-  clearLearningHydration();
+  clearLearningHydration(testRuntime);
 });
 
 afterEach(() => {
@@ -170,7 +170,7 @@ describe('LearnFirstRunTour auto-start', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(hasSeenLearnTour()).toBe(false);
 
-    act(() => markLearningHydrated('user-1'));
+    act(() => markLearningHydrated('user-1', testRuntime));
     expect(await screen.findByText(LEARN_FIRST_RUN_TOUR[0]!.title)).toBeTruthy();
   });
 
@@ -181,7 +181,7 @@ describe('LearnFirstRunTour auto-start', () => {
 
     act(() => {
       learner.activity = { days: { '2026-09-01': 3 } };
-      markLearningHydrated('user-1');
+      markLearningHydrated('user-1', testRuntime);
     });
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

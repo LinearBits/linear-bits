@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { PlusIcon, XIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCatalogItem } from '@/content/catalogStore';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
 import { useAutotagSuggestions } from '@/hooks/useAutotagSuggestions';
@@ -31,6 +32,7 @@ const TOPIC_SUGGESTION_LIMIT = 3;
  * (signed-in only; nothing shows when the model is off) — offered, never added.
  */
 export function ProblemTagsEditor({ itemId }: { itemId: string }) {
+  const runtime = useAppRuntime();
   const data = useProblemTags();
   const tags = itemTagsOf(data, itemId);
   const [draft, setDraft] = useState('');
@@ -228,7 +230,7 @@ export function ProblemTagsEditor({ itemId }: { itemId: string }) {
               type="button"
               className="pmk-editor__hint-link"
               onClick={() => {
-                requestScratchView('tags');
+                requestScratchView('tags', runtime);
                 scratchLink.enterScratch();
               }}
             >

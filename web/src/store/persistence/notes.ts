@@ -289,10 +289,13 @@ const notesSync = createServerSync<NotesData>({
 const store = createSyncStore<NotesData>(KEY, load, notesSync.save);
 notesSync.attach(store);
 
-const subscribeNotesSync = (listener: () => void) => subscribeSyncStatusFor(KEY, listener);
-const getNotesSync = () => getSyncStatusFor(KEY);
-
 export function useNotesSyncStatus() {
+  const runtime = useAppRuntime();
+  const subscribeNotesSync = useCallback(
+    (listener: () => void) => subscribeSyncStatusFor(KEY, listener, runtime),
+    [runtime],
+  );
+  const getNotesSync = useCallback(() => getSyncStatusFor(KEY, runtime), [runtime]);
   return useSyncExternalStore(subscribeNotesSync, getNotesSync, getNotesSync);
 }
 

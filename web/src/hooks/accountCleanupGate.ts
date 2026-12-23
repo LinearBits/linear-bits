@@ -463,7 +463,6 @@ export function clearAccountOnlyBrowserState(
   keepUnsent?: boolean,
 ): void {
   setMemorizationAllowed(false);
-  clearTemporaryCodeDrafts();
   abandonPersistedDraftWrites();
   const owner = accountId?.trim();
   const ownerQueueKeys = owner
@@ -538,6 +537,7 @@ export function requestAccountCleanup(
   const state = runtime ? cleanupGate(runtime) : null;
   if (state) state.keepUnsentSyncWrites = keepUnsent;
   try {
+    clearTemporaryCodeDrafts(runtime);
     if (state?.cleanup) {
       state.cleanup(options?.accountId, options?.deferred === true, keepUnsent);
       return;

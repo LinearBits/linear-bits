@@ -302,7 +302,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       hydratedForRef.current = null;
       pendingBackgroundRef.current = [];
       marksHydratedForRef.current = null;
-      clearLearningHydration();
+      clearLearningHydration(runtime);
       prevAnonRef.current = true;
       sawGuestRef.current = true;
       prevUserIdRef.current = userId;
@@ -462,7 +462,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       let importRejected = false;
       let importFailure: { status?: number; code?: string } | null = null;
       if (migrate) {
-        const importOutcome = await runGuestImportBeforeMerge(push, isHydrateStale);
+        const importOutcome = await runGuestImportBeforeMerge(push, isHydrateStale, runtime);
         if (importOutcome.cancelled) return;
         migrationFailed = importOutcome.migrationFailed;
         importRejected = importOutcome.importRejected;
@@ -517,7 +517,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       if (migrate) clearGuestMigrationRetry('learning', runtime);
       hydratedForRef.current = userId;
       resetHydrateRetryAttempts();
-      markLearningHydrated(userId);
+      markLearningHydrated(userId, runtime);
       prevAnonRef.current = false;
       inFlightRef.current = null;
     })().catch((err: unknown) => {

@@ -763,7 +763,7 @@ describe('feature flag invariants', () => {
         'notebook_skin',
         () => isNotebookProblemSkinItem(ANY_PROBLEM_ID, runtime),
       ],
-      ['trusted-run attestation', 'run_attestation', isRunAttestationEnabled],
+      ['trusted-run attestation', 'run_attestation', () => isRunAttestationEnabled(runtime)],
       ['experiments lab', 'experiments', () => isExperimentsEnabled(runtime)],
       ['code execution', 'code_runner', () => isCodeRunnerEnabled(runtime)],
       ['referral claim', 'referrals', () => isReferralsEnabled(runtime)],

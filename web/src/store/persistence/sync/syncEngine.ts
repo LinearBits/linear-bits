@@ -27,9 +27,28 @@ import {
 
 export type { ServerSync, ServerSyncConfig };
 
-/** Also shared across every engine, for the same budget reason: one systemic
- * pull bug should cost one report, not one per store. */
-let pullThrowReported = false;
+/** Also shared across every engine via a tab-scoped sessionStorage flag, for
+ * the same budget reason: one systemic pull bug should cost one report, not one per store. */
+const PULL_THROW_REPORTED_KEY = 'linearbits:sync-pull-throw-reported';
+
+function hasReportedPullThrow(): boolean {
+  try {
+    return (
+      typeof sessionStorage !== 'undefined' &&
+      sessionStorage.getItem(PULL_THROW_REPORTED_KEY) === '1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function markPullThrowReported(): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(PULL_THROW_REPORTED_KEY, '1');
+  } catch {
+    // Storage unavailable — best-effort crash-report deduplication.
+  }
+}
 
 export function createServerSync<T>(config: ServerSyncConfig<T>): ServerSync<T> {
   const debounceMs = config.debounceMs ?? 2000;
@@ -90,8 +109,8 @@ export function createServerSync<T>(config: ServerSyncConfig<T>): ServerSync<T> 
     try {
       return await config.pull();
     } catch (error) {
-      if (!pullThrowReported) {
-        pullThrowReported = true;
+      if (!hasReportedPullThrow()) {
+        markPullThrowReported();
         reportCrash(error, { where: 'sync-pull-adapter', extra: { key: config.key } });
       }
       return null;

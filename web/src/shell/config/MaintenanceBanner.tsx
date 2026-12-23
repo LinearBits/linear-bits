@@ -1,11 +1,13 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AlertTriangleIcon, CloudOffIcon, XIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getLastStorageWriteFailure, onStorageWriteFailure } from '@/store/persistence/storage';
 import {
   allSyncs,
   getSyncStatus,
   subscribeSyncStatus,
   syncHasUnsavedWork,
+  type SyncStatus,
 } from '@/store/persistence/sync';
 import { useBackendStatus } from '@/lib/network/useBackendStatus';
 import { AnnouncementBanner } from './AnnouncementBanner';
@@ -28,7 +30,13 @@ function MaintenanceNotice() {
 }
 
 function StorageWriteFailureNotice() {
-  const failure = useSyncExternalStore(onStorageWriteFailure, getLastStorageWriteFailure);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => onStorageWriteFailure(listener, runtime),
+    [runtime],
+  );
+  const getSnapshot = useCallback(() => getLastStorageWriteFailure(runtime), [runtime]);
+  const failure = useSyncExternalStore(subscribe, getSnapshot);
   const [dismissed, setDismissed] = useState(false);
   // Every failed write publishes a fresh failure object, and a full quota fails
   // on every keystroke, so keying on the object undid Dismiss at once.
@@ -72,7 +80,13 @@ function StorageWriteFailureNotice() {
  * ordinary debounce window and would flash on every keystroke.
  */
 function SyncFailureNotice() {
-  const status = useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatus);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: (value: SyncStatus) => void) => subscribeSyncStatus(listener, runtime),
+    [runtime],
+  );
+  const getSnapshot = useCallback(() => getSyncStatus(runtime), [runtime]);
+  const status = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const backend = useBackendStatus();
   const [retried, setRetried] = useState(false);
 
@@ -84,7 +98,7 @@ function SyncFailureNotice() {
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      const current = getSyncStatus();
+      const current = getSyncStatus(runtime);
       // `pending` already gets a last-chance push from the pagehide flush in
       // useLearningSync, so prompting on it would fire on almost every tab close.
       if (current.health === 'pending' || !syncHasUnsavedWork(current)) return;
@@ -94,7 +108,7 @@ function SyncFailureNotice() {
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, []);
+  }, [runtime]);
 
   if (status.health !== 'error' && status.health !== 'signed-out') return null;
   // During a confirmed outage the backend banner already says work is local-only,

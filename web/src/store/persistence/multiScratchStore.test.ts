@@ -3,8 +3,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getLastStorageWriteFailure,
+  installStorageWriteMonitor,
   resetStorageWriteFailuresForTests,
 } from '@/store/persistence/storage';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   clearItemNote,
   getItemNote,
@@ -105,15 +107,17 @@ describe('multiScratchStore', () => {
       }
       realSetItem(key, value);
     });
+    const runtime = createTestRuntime();
+    installStorageWriteMonitor(runtime);
     try {
       createScratch({ title: 'Too big to keep', content: 'lost on reload' });
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: STORAGE_KEYS.MULTI_SCRATCH_SCOPED('guest', 'store'),
         reason: 'quota',
       });
     } finally {
       setItem.mockRestore();
-      resetStorageWriteFailuresForTests();
+      resetStorageWriteFailuresForTests(runtime, true);
     }
   });
 
@@ -126,11 +130,13 @@ describe('multiScratchStore', () => {
       if (name === key) throw new DOMException('full', 'QuotaExceededError');
       realSetItem(name, value);
     });
+    const runtime = createTestRuntime();
+    installStorageWriteMonitor(runtime);
     try {
       updateScratch(mine.id, { content: 'new unsaved edit' });
       flushPendingMultiScratchPersistence();
       expect(localStorage.getItem(key)).toBe(durable);
-      expect(getLastStorageWriteFailure()).toMatchObject({ key });
+      expect(getLastStorageWriteFailure(runtime)).toMatchObject({ key });
     } finally {
       setItem.mockRestore();
     }
@@ -145,7 +151,8 @@ describe('multiScratchStore', () => {
 
     setStudioFocus(true);
     expect(localStorage.getItem(key)).toContain('new unsaved edit');
-    expect(getLastStorageWriteFailure()).toBeNull();
+    expect(getLastStorageWriteFailure(runtime)).toBeNull();
+    resetStorageWriteFailuresForTests(runtime, true);
   });
 
   it('writes migrated legacy note blocks before returning to the account', () => {

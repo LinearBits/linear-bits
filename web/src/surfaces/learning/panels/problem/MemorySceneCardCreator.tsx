@@ -1,5 +1,6 @@
-import { useId, useSyncExternalStore } from 'react';
+import { useCallback, useId, useSyncExternalStore } from 'react';
 import { SaveIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -32,7 +33,14 @@ const SAVE_ICON_SIZE = { width: '0.92rem', height: '0.92rem' } as const;
 const COMPACT_SAVE_ICON_SIZE = { width: '0.78rem', height: '0.78rem' } as const;
 
 function useSyncStatus() {
-  return useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatus);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: (value: ReturnType<typeof getSyncStatus>) => void) =>
+      subscribeSyncStatus(listener, runtime),
+    [runtime],
+  );
+  const getSnapshot = useCallback(() => getSyncStatus(runtime), [runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 function templateShape(

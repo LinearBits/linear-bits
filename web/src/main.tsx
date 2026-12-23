@@ -7,6 +7,8 @@ import {
 } from '@/lib/runtime/staleChunkRecovery';
 import { initErrorMonitoring } from '@/lib/observability/reportError';
 import { installBackendStatus } from '@/lib/network/backendStatus';
+import { installStorageWriteMonitor } from '@/store/persistence/storage';
+import { installSyncStatus } from '@/store/persistence/sync/syncStatus';
 import { captureFirstTouchCampaign } from '@/lib/analytics/acquisitionCampaign';
 import { noteCheckoutReturn } from '@/platform/api/catalogFreshness';
 import { initProductAnalytics } from '@/lib/analytics/posthogClient';
@@ -58,6 +60,8 @@ applyStoredAppearanceBeforePaint();
 const runtime = createAppRuntime();
 initErrorMonitoring(afterRoutePaint, runtime);
 installBackendStatus(runtime);
+installStorageWriteMonitor(runtime);
+installSyncStatus(runtime);
 void loadAnalyticsRuntimeConfig(false, runtime);
 initProductAnalytics(runtime);
 // Before any checkout handler strips `?billing=`: the first catalog pull after a
