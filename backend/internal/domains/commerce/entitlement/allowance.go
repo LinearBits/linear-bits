@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 )
@@ -91,16 +90,16 @@ func (e *Engine) claimAllowances(
 		balances map[string]int
 	)
 	standing := []database.Read{
-		func(q postgres.DBTX) (err error) {
+		func(q database.DBTX) (err error) {
 			claims, err = periodClaimsMany(ctx, q, pid, keys, refs)
 			return err
 		},
-		func(q postgres.DBTX) (err error) {
+		func(q database.DBTX) (err error) {
 			balances, err = meterBalances(ctx, q, pid, append(slices.Clone(keys), alsoBalances...))
 			return err
 		},
 	}
-	reads := append([]database.Read{func(q postgres.DBTX) (err error) {
+	reads := append([]database.Read{func(q database.DBTX) (err error) {
 		expired, err = expiredAdminMeterGrants(ctx, q, pid, keys)
 		return err
 	}}, standing...)

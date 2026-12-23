@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -28,6 +28,7 @@ type InterviewEndedHook func(ctx context.Context, sessionID, roomCode string)
 // Repository is the Postgres-backed data layer for the calendly domain.
 type Repository struct {
 	db                 *database.DB
+	q                  *sqlcgen.Queries
 	boardProvisioner   BoardProvisioner
 	interviewEndedHook InterviewEndedHook
 }
@@ -49,7 +50,7 @@ var _ Store = (*Repository)(nil)
 
 // NewRepository constructs a calendly repository.
 func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
-	r := &Repository{db: db}
+	r := &Repository{db: db, q: sqlcgen.New(db.Pool())}
 	for _, opt := range opts {
 		if opt != nil {
 			opt(r)
@@ -137,7 +138,7 @@ func (r *Repository) ListEventTypes(ctx context.Context, ownerID string) ([]Even
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListCalendlyEventTypes(ctx, uid)
+	rows, err := r.q.ListCalendlyEventTypes(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +158,7 @@ func (r *Repository) GetEventType(ctx context.Context, id, ownerID string) (*Eve
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.GetCalendlyEventType(ctx, postgres.GetCalendlyEventTypeParams{ID: bid, OwnerID: oid})
+	row, err := r.q.GetCalendlyEventType(ctx, sqlcgen.GetCalendlyEventTypeParams{ID: bid, OwnerID: oid})
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -173,7 +174,7 @@ func (r *Repository) GetEventTypeByID(ctx context.Context, id string) (*EventTyp
 	if !ok {
 		return nil, nil
 	}
-	row, err := r.db.Q.GetCalendlyEventTypeByID(ctx, bid)
+	row, err := r.q.GetCalendlyEventTypeByID(ctx, bid)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -185,7 +186,7 @@ func (r *Repository) GetEventTypeByID(ctx context.Context, id string) (*EventTyp
 }
 
 func (r *Repository) GetEventTypeByToken(ctx context.Context, token string) (*EventType, error) {
-	row, err := r.db.Q.GetCalendlyEventTypeByToken(ctx, token)
+	row, err := r.q.GetCalendlyEventTypeByToken(ctx, token)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -206,7 +207,7 @@ func (r *Repository) CreateEventType(ctx context.Context, ownerID string, in Eve
 	return et, err
 }
 
-func createEventType(ctx context.Context, tx postgres.DBTX, ownerID string, in EventTypeInput) (*EventType, error) {
+func createEventType(ctx context.Context, tx sqlcgen.DBTX, ownerID string, in EventTypeInput) (*EventType, error) {
 	token, err := database.NewSessionToken()
 	if err != nil {
 		return nil, err
@@ -215,7 +216,7 @@ func createEventType(ctx context.Context, tx postgres.DBTX, ownerID string, in E
 	if err != nil {
 		return nil, err
 	}
-	row, err := postgres.New(tx).CreateCalendlyEventType(ctx, postgres.CreateCalendlyEventTypeParams{
+	row, err := sqlcgen.New(tx).CreateCalendlyEventType(ctx, sqlcgen.CreateCalendlyEventTypeParams{
 		OwnerID:         uid,
 		PublicToken:     token,
 		Title:           in.Title,
@@ -254,7 +255,7 @@ func (r *Repository) UpdateEventType(ctx context.Context, id, ownerID string, p 
 	return et, found, err
 }
 
-func updateEventType(ctx context.Context, tx postgres.DBTX, id, ownerID string, p EventTypePatch) (*EventType, bool, error) {
+func updateEventType(ctx context.Context, tx sqlcgen.DBTX, id, ownerID string, p EventTypePatch) (*EventType, bool, error) {
 	bid, ok := database.ResourceUUID(id)
 	if !ok {
 		return nil, false, nil
@@ -263,7 +264,7 @@ func updateEventType(ctx context.Context, tx postgres.DBTX, id, ownerID string, 
 	if err != nil {
 		return nil, false, err
 	}
-	row, err := postgres.New(tx).UpdateCalendlyEventType(ctx, postgres.UpdateCalendlyEventTypeParams{
+	row, err := sqlcgen.New(tx).UpdateCalendlyEventType(ctx, sqlcgen.UpdateCalendlyEventTypeParams{
 		Title:           nText(p.Title),
 		Description:     nText(p.Description),
 		DurationMinutes: nInt(p.DurationMinutes),
@@ -304,7 +305,7 @@ func (r *Repository) DeleteEventType(ctx context.Context, id, ownerID string) (b
 	var n int64
 	err = pgx.BeginFunc(ctx, r.db.Pool(), func(tx pgx.Tx) error {
 		var err error
-		if n, err = r.db.Q.WithTx(tx).DeleteCalendlyEventType(ctx, postgres.DeleteCalendlyEventTypeParams{ID: bid, OwnerID: oid}); err != nil || n == 0 {
+		if n, err = r.q.WithTx(tx).DeleteCalendlyEventType(ctx, sqlcgen.DeleteCalendlyEventTypeParams{ID: bid, OwnerID: oid}); err != nil || n == 0 {
 			return err
 		}
 		return queueAvailabilitySync(ctx, tx, ownerID)
@@ -325,7 +326,7 @@ func (r *Repository) RotateEventTypeToken(ctx context.Context, id, ownerID strin
 	if err != nil {
 		return nil, false, err
 	}
-	row, err := r.db.Q.RotateCalendlyEventTypeToken(ctx, postgres.RotateCalendlyEventTypeTokenParams{PublicToken: token, ID: bid, OwnerID: oid})
+	row, err := r.q.RotateCalendlyEventTypeToken(ctx, sqlcgen.RotateCalendlyEventTypeTokenParams{PublicToken: token, ID: bid, OwnerID: oid})
 	if database.IsNoRows(err) {
 		return nil, false, nil
 	}
@@ -345,7 +346,7 @@ func (r *Repository) RulesForOwner(ctx context.Context, ownerID string) ([]Avail
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListCalendlyRules(ctx, uid)
+	rows, err := r.q.ListCalendlyRules(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -361,7 +362,7 @@ func (r *Repository) OverridesForOwner(ctx context.Context, ownerID string) ([]O
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListCalendlyOverridesForOwner(ctx, uid)
+	rows, err := r.q.ListCalendlyOverridesForOwner(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -410,7 +411,7 @@ func (r *Repository) ReplaceRules(ctx context.Context, ownerID string, rules []R
 			return errAvailabilityChanged
 		}
 	}
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 	if err := qtx.DeleteCalendlyRulesForOwner(ctx, uid); err != nil {
 		return err
 	}
@@ -423,7 +424,7 @@ func (r *Repository) ReplaceRules(ctx context.Context, ownerID string, rules []R
 			starts[i] = int32(ru.StartMinute)
 			ends[i] = int32(ru.EndMinute)
 		}
-		if err := qtx.InsertCalendlyRules(ctx, postgres.InsertCalendlyRulesParams{
+		if err := qtx.InsertCalendlyRules(ctx, sqlcgen.InsertCalendlyRulesParams{
 			OwnerID: uid,
 			Days:    days,
 			Starts:  starts,
@@ -447,10 +448,10 @@ func (r *Repository) UpsertOverride(ctx context.Context, ownerID string, o Overr
 	if err != nil {
 		return nil, err
 	}
-	var row postgres.UpsertCalendlyOverrideRow
+	var row sqlcgen.UpsertCalendlyOverrideRow
 	if err := pgx.BeginFunc(ctx, r.db.Pool(), func(tx pgx.Tx) error {
 		var err error
-		row, err = r.db.Q.WithTx(tx).UpsertCalendlyOverride(ctx, postgres.UpsertCalendlyOverrideParams{
+		row, err = r.q.WithTx(tx).UpsertCalendlyOverride(ctx, sqlcgen.UpsertCalendlyOverrideParams{
 			OwnerID:     uid,
 			OnDate:      dv,
 			Available:   o.Available,
@@ -480,7 +481,7 @@ func (r *Repository) DeleteOverride(ctx context.Context, id, ownerID string) (bo
 	var n int64
 	err = pgx.BeginFunc(ctx, r.db.Pool(), func(tx pgx.Tx) error {
 		var err error
-		if n, err = r.db.Q.WithTx(tx).DeleteCalendlyOverride(ctx, postgres.DeleteCalendlyOverrideParams{ID: bid, OwnerID: oid}); err != nil || n == 0 {
+		if n, err = r.q.WithTx(tx).DeleteCalendlyOverride(ctx, sqlcgen.DeleteCalendlyOverrideParams{ID: bid, OwnerID: oid}); err != nil || n == 0 {
 			return err
 		}
 		return queueAvailabilitySync(ctx, tx, ownerID)

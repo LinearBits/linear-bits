@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 )
 
 // insertedLessonRead is a read a push stored for the first time, with the
@@ -31,7 +31,7 @@ func (r *Repository) UpsertReadsReportingInserted(
 	if err != nil {
 		return nil, nil, err
 	}
-	args := make([]postgres.UpsertLessonReadParams, 0, len(items))
+	args := make([]sqlcgen.UpsertLessonReadParams, 0, len(items))
 	for _, it := range items {
 		if it.ItemID == "" {
 			continue
@@ -40,14 +40,14 @@ func (r *Repository) UpsertReadsReportingInserted(
 		if readAt.IsZero() {
 			readAt = time.Now().UTC()
 		}
-		args = append(args, postgres.UpsertLessonReadParams{ProfileID: uid, ItemID: it.ItemID, ReadAt: pgTime(readAt)})
+		args = append(args, sqlcgen.UpsertLessonReadParams{ProfileID: uid, ItemID: it.ItemID, ReadAt: pgTime(readAt)})
 	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	rows, err := postgres.UpsertLessonReadBatch(ctx, tx, args)
+	rows, err := sqlcgen.UpsertLessonReadBatch(ctx, tx, args)
 	if err != nil {
 		return nil, nil, err
 	}

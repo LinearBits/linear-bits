@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -219,7 +218,7 @@ from billing.paywalls`)
 // loadTokenPrices reads the priced token actions. A missing table is tolerated
 // so the binary boots against a pre-222 schema; the effect is an empty price
 // map, which makes every token spend a 404 rather than a guessed cost.
-func loadTokenPrices(ctx context.Context, db postgres.DBTX, snap *catalogSnapshot, includeInactive bool) error {
+func loadTokenPrices(ctx context.Context, db database.DBTX, snap *catalogSnapshot, includeInactive bool) error {
 	rows, err := db.Query(ctx, `
 select action_key, target_kind, cost, display_name, coalesce(description,''), active
 from billing.token_prices where ($1 or active) order by action_key`, includeInactive)
@@ -320,7 +319,7 @@ func loadTokenPricesAllFromDB(ctx context.Context, db *database.DB) ([]TokenPric
 //
 // A missing table is tolerated so entitlement resolution remains available,
 // but paid checkout fails closed because no normalized cycle can be resolved.
-func loadPlanPrices(ctx context.Context, db postgres.DBTX, snap *catalogSnapshot, includeInactive bool) error {
+func loadPlanPrices(ctx context.Context, db database.DBTX, snap *catalogSnapshot, includeInactive bool) error {
 	rows, err := db.Query(ctx, `
 select plan_id, price_book, interval, price_cents, coalesce(currency, 'usd'),
        coalesce(stripe_price_id, ''), trial_days, sort_order, visible, active
@@ -366,7 +365,7 @@ from billing.plan_prices where ($1 or active) order by plan_id, sort_order, pric
 }
 
 // loadPlanPriceAliases loads retired Stripe Price IDs for reverse lookup only.
-func loadPlanPriceAliases(ctx context.Context, db postgres.DBTX, snap *catalogSnapshot) error {
+func loadPlanPriceAliases(ctx context.Context, db database.DBTX, snap *catalogSnapshot) error {
 	rows, err := db.Query(ctx, `
 select stripe_price_id, plan_id, price_book
 from billing.plan_price_aliases`)
@@ -393,7 +392,7 @@ from billing.plan_price_aliases`)
 	return nil
 }
 
-func loadPriceBookCountries(ctx context.Context, db postgres.DBTX, snap *catalogSnapshot) error {
+func loadPriceBookCountries(ctx context.Context, db database.DBTX, snap *catalogSnapshot) error {
 	rows, err := db.Query(ctx, `
 select price_book, country_code
 from billing.price_book_countries

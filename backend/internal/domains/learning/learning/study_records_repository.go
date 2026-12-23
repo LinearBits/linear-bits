@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -54,7 +54,7 @@ func (r *Repository) ListEnrollments(ctx context.Context, ownerID string, limit 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListEnrollments(ctx, postgres.ListEnrollmentsParams{
+	rows, err := r.q.ListEnrollments(ctx, sqlcgen.ListEnrollmentsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxEnrollments),
 	})
@@ -94,7 +94,7 @@ func (r *Repository) ListReads(ctx context.Context, ownerID string, limit int) (
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.queries().ListLessonReads(ctx, postgres.ListLessonReadsParams{
+	rows, err := r.queries().ListLessonReads(ctx, sqlcgen.ListLessonReadsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxReadsPush),
 	})
@@ -135,7 +135,7 @@ func (r *Repository) DeleteRead(ctx context.Context, ownerID, itemID string, del
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.DeleteLessonRead(ctx, postgres.DeleteLessonReadParams{
+	n, err := r.q.DeleteLessonRead(ctx, sqlcgen.DeleteLessonReadParams{
 		ProfileID: uid,
 		ItemID:    itemID,
 		DeletedAt: pgTime(deletedAt),
@@ -151,7 +151,7 @@ func (r *Repository) ListAssessments(ctx context.Context, ownerID string, limit 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.queries().ListAssessmentResults(ctx, postgres.ListAssessmentResultsParams{
+	rows, err := r.queries().ListAssessmentResults(ctx, sqlcgen.ListAssessmentResultsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxAssessmentsPush),
 	})
@@ -249,33 +249,16 @@ where profile_id = $1 and checkpoint_id = $2`,
 func (r *Repository) PrepPlanForAssessment(
 	ctx context.Context, ownerID, planID string,
 ) (timedAssessmentPlan, bool, error) {
-	ownerUUID, err := database.ParseUUID(ownerID)
-	if err != nil {
-		return timedAssessmentPlan{}, false, err
-	}
-	planUUID, err := database.ParseUUID(planID)
-	if err != nil {
-		return timedAssessmentPlan{}, false, nil //nolint:nilerr // a malformed id cannot name an owned plan
-	}
-	header, err := r.db.Q.GetPrepPlanHeader(ctx, postgres.GetPrepPlanHeaderParams{
-		ID: planUUID, OwnerProfileID: ownerUUID,
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
+	if r.prepPlans == nil {
 		return timedAssessmentPlan{}, false, nil
 	}
-	if err != nil {
+	createdAt, itemIDs, ok, err := r.prepPlans.PrepPlanForAssessment(ctx, ownerID, planID)
+	if err != nil || !ok {
 		return timedAssessmentPlan{}, false, err
 	}
-	rows, err := r.db.Q.ListPrepPlanItems(ctx, planUUID)
-	if err != nil {
-		return timedAssessmentPlan{}, false, err
-	}
-	plan := timedAssessmentPlan{ItemIDs: make([]string, 0, len(rows))}
-	if header.CreatedAt.Valid {
-		plan.CreatedAt = header.CreatedAt.Time.UTC()
-	}
-	for _, row := range rows {
-		plan.ItemIDs = append(plan.ItemIDs, row.ItemID)
+	plan := timedAssessmentPlan{
+		ItemIDs:   itemIDs,
+		CreatedAt: createdAt,
 	}
 	if plan.EvidenceIDs, err = r.assessmentEvidenceIDs(ctx, plan.ItemIDs); err != nil {
 		return timedAssessmentPlan{}, false, err
@@ -404,7 +387,7 @@ func (r *Repository) ListActivity(ctx context.Context, ownerID string, limit int
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListActivityDays(ctx, postgres.ListActivityDaysParams{
+	rows, err := r.q.ListActivityDays(ctx, sqlcgen.ListActivityDaysParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxActivityDays),
 	})

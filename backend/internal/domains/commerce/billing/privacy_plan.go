@@ -17,12 +17,7 @@ func PrivacyPlan() privacy.Plan {
 			{Table: "billing.company_accounts", Column: "created_by_profile_id", Action: privacy.ErasureScrub,
 				Reason: "The company is another legal person's account and outlives whoever set it up; only who that was is cleared."},
 			{Table: "billing.company_invitations", Column: "accepted_by_profile_id", Action: privacy.ErasureDelete,
-				BeforeProfileScrub: true,
-				SQL: `delete from billing.company_invitations i
-				       where i.accepted_by_profile_id = $1
-				          or (i.accepted_at is null and i.email = (
-				                select lower(p.email) from public.profiles p
-				                 where p.id = $1 and p.email_verified_at is not null))`},
+				SQL: `delete from billing.company_invitations where accepted_by_profile_id = $1`},
 			{Table: "billing.company_invitations", Column: "invited_by_profile_id", Action: privacy.ErasureScrub,
 				Reason: "The invitation belongs to the person it was sent to; only who sent it is cleared."},
 		},

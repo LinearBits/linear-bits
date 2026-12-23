@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -21,12 +21,12 @@ func (r *Repository) SaveDefaultMemoryRoom(
 	if err := lockMemoryRoomOverrideItem(ctx, tx, itemID); err != nil {
 		return nil, err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 	current, err := q.ListMemoryRoomOverridesForItemForUpdate(ctx, itemID)
 	if err != nil {
 		return nil, err
 	}
-	var target *postgres.MemoryRoomOverride
+	var target *sqlcgen.MemoryRoomOverride
 	before := make([]memoryRoomOverrideRow, 0, len(current))
 	for i := range current {
 		before = append(before, memoryRoomOverrideRowFromDB(current[i]))
@@ -50,7 +50,7 @@ func (r *Repository) SaveDefaultMemoryRoom(
 		return nil, err
 	}
 	actorEmail := database.OptionalText(nullIfEmptyString(audit.ActorEmail))
-	if err := q.ClearMemoryRoomOverrideDefaults(ctx, postgres.ClearMemoryRoomOverrideDefaultsParams{
+	if err := q.ClearMemoryRoomOverrideDefaults(ctx, sqlcgen.ClearMemoryRoomOverrideDefaultsParams{
 		UpdatedByProfileID: actorProfileID, UpdatedByEmail: actorEmail,
 		ItemID: itemID, RoomID: roomID,
 	}); err != nil {
@@ -64,7 +64,7 @@ func (r *Repository) SaveDefaultMemoryRoom(
 		version = target.Version + 1
 		note = target.StatusNote
 	}
-	if _, err := q.UpsertMemoryRoomOverride(ctx, postgres.UpsertMemoryRoomOverrideParams{
+	if _, err := q.UpsertMemoryRoomOverride(ctx, sqlcgen.UpsertMemoryRoomOverrideParams{
 		ItemID: itemID, RoomID: roomID, PublishStatus: status,
 		StatusNote: note, IsDefault: true, SortOrder: existingSortOrderValue(target),
 		Version: version, UpdatedByProfileID: actorProfileID, UpdatedByEmail: actorEmail,
@@ -88,7 +88,7 @@ func (r *Repository) SaveDefaultMemoryRoom(
 	return after, nil
 }
 
-func existingSortOrderValue(row *postgres.MemoryRoomOverride) pgtype.Int4 {
+func existingSortOrderValue(row *sqlcgen.MemoryRoomOverride) pgtype.Int4 {
 	if row == nil {
 		return pgtype.Int4{}
 	}

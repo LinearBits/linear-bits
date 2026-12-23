@@ -10,7 +10,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
 )
@@ -191,7 +191,7 @@ func (r *Repository) AdminCreateEventType(ctx context.Context, actor *identityki
 	if !ownerExists {
 		return nil, errAdminNotFound
 	}
-	row, err := r.db.Q.WithTx(tx).CreateCalendlyEventType(ctx, postgres.CreateCalendlyEventTypeParams{
+	row, err := r.q.WithTx(tx).CreateCalendlyEventType(ctx, sqlcgen.CreateCalendlyEventTypeParams{
 		OwnerID: ownerUUID, PublicToken: token, Title: in.Title, Description: in.Description,
 		DurationMinutes: int32(in.DurationMinutes), BufferBeforeMin: int32(in.BufferBeforeMin),
 		BufferAfterMin: int32(in.BufferAfterMin), MinNoticeMin: int32(in.MinNoticeMin),
@@ -203,7 +203,7 @@ func (r *Repository) AdminCreateEventType(ctx context.Context, actor *identityki
 		return nil, err
 	}
 	if linkEnabled != nil || status != nil {
-		_, err = r.db.Q.WithTx(tx).UpdateCalendlyEventType(ctx, postgres.UpdateCalendlyEventTypeParams{
+		_, err = r.q.WithTx(tx).UpdateCalendlyEventType(ctx, sqlcgen.UpdateCalendlyEventTypeParams{
 			LinkEnabled: nBool(linkEnabled), Status: nText(status), ID: optUUID(row.ID), OwnerID: ownerUUID,
 		})
 		if err != nil {
@@ -250,7 +250,7 @@ func (r *Repository) AdminUpdateEventType(ctx context.Context, actor *identityki
 	if err != nil {
 		return nil, err
 	}
-	_, err = r.db.Q.WithTx(tx).UpdateCalendlyEventType(ctx, postgres.UpdateCalendlyEventTypeParams{
+	_, err = r.q.WithTx(tx).UpdateCalendlyEventType(ctx, sqlcgen.UpdateCalendlyEventTypeParams{
 		Title: nText(patch.Title), Description: nText(patch.Description), DurationMinutes: nInt(patch.DurationMinutes),
 		BufferBeforeMin: nInt(patch.BufferBeforeMin), BufferAfterMin: nInt(patch.BufferAfterMin),
 		MinNoticeMin: nInt(patch.MinNoticeMin), MaxAdvanceDays: nInt(patch.MaxAdvanceDays),
@@ -384,7 +384,7 @@ func (r *Repository) adminCancelBooking(ctx context.Context, actor *identitykit.
 		if err != nil {
 			return nil, err
 		}
-		row, err := r.db.Q.WithTx(tx).GetCalendlyBooking(ctx, postgres.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
+		row, err := r.q.WithTx(tx).GetCalendlyBooking(ctx, sqlcgen.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
 		if err != nil {
 			return nil, err
 		}
@@ -470,7 +470,7 @@ func (r *Repository) adminRescheduleBooking(ctx context.Context, actor *identity
 	if tag.RowsAffected() != 1 {
 		return nil, errAdminConflict
 	}
-	if err := r.db.Q.WithTx(tx).DeleteCalendlyRemindersForBooking(ctx, bid); err != nil {
+	if err := r.q.WithTx(tx).DeleteCalendlyRemindersForBooking(ctx, bid); err != nil {
 		return nil, err
 	}
 	after, err := scanAdminBookingReturning(ctx, tx, id)
@@ -485,7 +485,7 @@ func (r *Repository) adminRescheduleBooking(ctx context.Context, actor *identity
 		if err != nil {
 			return nil, err
 		}
-		row, err := r.db.Q.WithTx(tx).GetCalendlyBooking(ctx, postgres.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
+		row, err := r.q.WithTx(tx).GetCalendlyBooking(ctx, sqlcgen.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
 		if err != nil {
 			return nil, err
 		}

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -157,7 +156,7 @@ select pg_advisory_xact_lock(
 
 func lockedReviewCard(
 	ctx context.Context,
-	conn postgres.DBTX,
+	conn database.DBTX,
 	uid pgtype.UUID,
 	problemID string,
 ) (*ReviewCardDTO, error) {
@@ -190,7 +189,7 @@ for update`, uid, problemID).Scan(
 
 func latestReviewGradeEvidence(
 	ctx context.Context,
-	conn postgres.DBTX,
+	conn database.DBTX,
 	uid pgtype.UUID,
 	problemID string,
 ) (*reviewGradeEvidence, error) {

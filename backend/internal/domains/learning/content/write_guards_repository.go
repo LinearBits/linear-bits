@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -81,7 +81,7 @@ func sameContentRevision(a, b time.Time) bool {
 // contentUpdatedAt reads one row's revision token. Admin reads take it before
 // the row's fields, so a write landing in between pairs new fields with the old
 // token: the next save is refused rather than let through.
-func contentUpdatedAt(ctx context.Context, q postgres.DBTX, table, id string) (*time.Time, error) {
+func contentUpdatedAt(ctx context.Context, q sqlcgen.DBTX, table, id string) (*time.Time, error) {
 	var at time.Time
 	err := q.QueryRow(ctx, `select updated_at from public.`+table+` where id = $1`, id).Scan(&at)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -94,7 +94,7 @@ func contentUpdatedAt(ctx context.Context, q postgres.DBTX, table, id string) (*
 }
 
 // contentUpdatedAtByID is contentUpdatedAt for every row of table.
-func contentUpdatedAtByID(ctx context.Context, q postgres.DBTX, table string) (map[string]time.Time, error) {
+func contentUpdatedAtByID(ctx context.Context, q sqlcgen.DBTX, table string) (map[string]time.Time, error) {
 	rows, err := q.Query(ctx, `select id, updated_at from public.`+table)
 	if err != nil {
 		return nil, err
@@ -122,7 +122,7 @@ func stampFor(stamps map[string]time.Time, id string) *time.Time {
 // refuseLiveChildren runs in the hard delete's transaction, after the parent
 // row is locked, so a child insert (which key-share locks the parent) cannot
 // slip in behind the check.
-func refuseLiveChildren(ctx context.Context, tx pgx.Tx, resource, id string) error {
+func refuseLiveChildren(ctx context.Context, tx pgx.Tx, checker LearnerProgressChecker, resource, id string) error {
 	var query string
 	switch resource {
 	case "courses":
@@ -131,7 +131,7 @@ func refuseLiveChildren(ctx context.Context, tx pgx.Tx, resource, id string) err
 	case "topics":
 		query = `select exists(select 1 from public.items where topic_id = $1 and archived_at is null)`
 	case "items":
-		return refuseItemWithLearnerRows(ctx, tx, id)
+		return refuseItemWithLearnerRows(ctx, tx, checker, id)
 	default:
 		return nil
 	}

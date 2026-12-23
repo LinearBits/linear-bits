@@ -20,11 +20,7 @@ func TestReviewDigestSignalCountsOnlyAccessiblePublishedReviews(t *testing.T) {
 		"topic.archived_at is null",
 		"i.published_at is not null",
 		"i.archived_at is null",
-		"from public.plan_template_items pti",
-		"pt.id = 'free-practice'",
-		"pt.is_free_set",
-		"pt.published_at is not null",
-		"pt.archived_at is null",
+		"i.id = any($3::text[])",
 		"sc.key = 'freeaccess'",
 		fmt.Sprintf(
 			`sc.value @> '{"enabled":true,"guesttastecount":%d,"templateid":"free-practice","keepstarterproblems":false}'::jsonb`,

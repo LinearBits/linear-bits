@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/retention"
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
@@ -256,5 +257,5 @@ func (s *Service) purgeAbandonedGuests(ctx context.Context, db *database.DB, cut
 	if err != nil {
 		return 0, err
 	}
-	return profile.PurgeAbandonedGuests(ctx, bypass, s.privacyPlan, cutoff, limit)
+	return profile.PurgeAbandonedGuests(ctx, bypass, s.privacyPlan, admin.GuestPurgeFailureStore{}, cutoff, limit)
 }

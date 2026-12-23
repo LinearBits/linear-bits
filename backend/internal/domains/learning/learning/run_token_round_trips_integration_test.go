@@ -14,7 +14,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
@@ -23,7 +23,7 @@ import (
 func TestMintingARunTokenTakesThreeRoundTripsPostgres(t *testing.T) {
 	pool, trips := countedLearningDB(t)
 	ctx := context.Background()
-	owner := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	owner := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	db := database.NewDB(pool)
 	repo := NewRepository(db)
 	h := NewHandler(repo, coachingTestAuth{profile: &identitykit.Profile{ID: owner, PlanID: "free"}})
@@ -75,8 +75,8 @@ func TestRefusedMintLeavesBothCountsAlonePostgres(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from public.run_token_mint_days where day = $1`, day)
 	})
-	one := dbtest.EngagementProfile(t, ctx, pool, "free", false)
-	two := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	one := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	two := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	want := func(step, owner string, perUser, global int, want RunMintVerdict) {
 		t.Helper()
 		got, err := store.RecordRunMint(ctx, owner, day, perUser, global)

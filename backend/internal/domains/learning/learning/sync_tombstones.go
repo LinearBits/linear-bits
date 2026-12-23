@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 )
 
 // Collections in public.learning_sync_tombstones (migration 354).
@@ -44,7 +44,7 @@ func (r *Repository) ListSyncTombstones(
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.queries().ListSyncTombstones(ctx, postgres.ListSyncTombstonesParams{
+	rows, err := r.queries().ListSyncTombstones(ctx, sqlcgen.ListSyncTombstonesParams{
 		ProfileID:   uid,
 		Collection:  collection,
 		FilterItems: itemIDs != nil,
@@ -83,7 +83,7 @@ func (r *Repository) ListSyncTombstonesForRows(
 	for i, k := range keys {
 		itemIDs[i], variants[i] = k.itemID, k.variant
 	}
-	rows, err := r.db.Q.ListSyncTombstonesForRows(ctx, postgres.ListSyncTombstonesForRowsParams{
+	rows, err := r.q.ListSyncTombstonesForRows(ctx, sqlcgen.ListSyncTombstonesForRowsParams{
 		ProfileID:  uid,
 		Collection: collection,
 		ItemIds:    itemIDs,

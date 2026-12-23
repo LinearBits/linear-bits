@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/collab/canvas/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -20,9 +20,12 @@ type Canvas struct {
 	UpdatedAt      time.Time       `json:"updatedAt"`
 }
 
-type Repository struct{ db *database.DB }
+type Repository struct {
+	db *database.DB
+	q  *sqlcgen.Queries
+}
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+func NewRepository(db *database.DB) *Repository { return &Repository{db: db, q: sqlcgen.New(db.Pool())} }
 
 func canvasDocBytes(doc json.RawMessage) []byte {
 	if len(doc) == 0 {
@@ -54,7 +57,7 @@ func (r *Repository) CreateCanvasWithLimit(ctx context.Context, ownerID, title s
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('canvas-create:' || $1::uuid::text, 0))`, uid); err != nil {
 		return "", time.Time{}, err
 	}
-	row, err := r.db.Q.WithTx(tx).CreateCanvas(ctx, postgres.CreateCanvasParams{
+	row, err := r.q.WithTx(tx).CreateCanvas(ctx, sqlcgen.CreateCanvasParams{
 		OwnerProfileID: uid,
 		Title:          title,
 		Doc:            canvasDocBytes(doc),
@@ -78,7 +81,7 @@ func (r *Repository) GetCanvas(ctx context.Context, id string) (*Canvas, error) 
 	if !ok {
 		return nil, nil
 	}
-	row, err := r.db.Q.GetCanvas(ctx, canvasID)
+	row, err := r.q.GetCanvas(ctx, canvasID)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -88,7 +91,7 @@ func (r *Repository) GetCanvas(ctx context.Context, id string) (*Canvas, error) 
 	return canvasFromRow(row)
 }
 
-func canvasFromRow(row postgres.GetCanvasRow) (*Canvas, error) {
+func canvasFromRow(row sqlcgen.GetCanvasRow) (*Canvas, error) {
 	c := Canvas{
 		ID:        row.ID,
 		Title:     row.Title,
@@ -203,7 +206,7 @@ func (r *Repository) ListCanvases(ctx context.Context, ownerID string, before *C
 	defer rows.Close()
 	out := []map[string]any{}
 	for rows.Next() {
-		var row postgres.ListCanvasesRow
+		var row sqlcgen.ListCanvasesRow
 		if err := rows.Scan(&row.ID, &row.Title, &row.RoomCode, &row.UpdatedAt, &row.ArchivedAt); err != nil {
 			return nil, err
 		}
@@ -284,7 +287,7 @@ func (r *Repository) DeleteCanvasAndPurgedDoc(ctx context.Context, id, ownerID s
 	return n > 0, purgedDoc, nil
 }
 
-func listCanvasToMap(c postgres.ListCanvasesRow) map[string]any {
+func listCanvasToMap(c sqlcgen.ListCanvasesRow) map[string]any {
 	// camelCase to match GET /api/canvases/{id} and the rest of the pad API.
 	return map[string]any{
 		"id":         c.ID,
@@ -316,7 +319,7 @@ func (r *Repository) UpdateCanvasArchived(ctx context.Context, id, ownerID strin
 	if err != nil {
 		return nil, false, err
 	}
-	at, err := r.db.Q.SetCanvasArchived(ctx, postgres.SetCanvasArchivedParams{
+	at, err := r.q.SetCanvasArchived(ctx, sqlcgen.SetCanvasArchivedParams{
 		Archived:       archived,
 		ID:             canvasID,
 		OwnerProfileID: ownerUUID,

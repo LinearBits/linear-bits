@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 )
 
 // AdminContentItemByID lazy-loads the one field AdminContentItems omits from
@@ -18,7 +18,7 @@ func (r *Repository) AdminContentItemByID(ctx context.Context, id string) (*Cont
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.AdminContentItemByID(ctx, id)
+	row, err := r.q.AdminContentItemByID(ctx, id)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -205,7 +205,7 @@ func (r *Repository) UpsertCourse(ctx context.Context, in CourseInput) (*Content
 	if err := ensureContentIDFree(ctx, tx, "courses", in.ID); err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.WithTx(tx).UpsertCourse(ctx, postgres.UpsertCourseParams{
+	row, err := r.q.WithTx(tx).UpsertCourse(ctx, sqlcgen.UpsertCourseParams{
 		ID:        in.ID,
 		Title:     in.Title,
 		Summary:   database.OptionalText(in.Summary),
@@ -237,7 +237,7 @@ func (r *Repository) UpdateCourse(ctx context.Context, id string, in CourseInput
 	if err := checkContentRevision(ctx, tx, "courses", id, in.ExpectedUpdatedAt); err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.WithTx(tx).UpdateCourse(ctx, postgres.UpdateCourseParams{
+	row, err := r.q.WithTx(tx).UpdateCourse(ctx, sqlcgen.UpdateCourseParams{
 		ID:        id,
 		Title:     database.OptionalText(nullableStr(in.Title)),
 		Summary:   database.OptionalText(in.Summary),
@@ -277,7 +277,7 @@ func (r *Repository) UpsertTopic(ctx context.Context, in TopicInput) (*ContentTo
 	if err := ensureContentIDFree(ctx, tx, "topics", in.ID); err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.WithTx(tx).UpsertTopic(ctx, postgres.UpsertTopicParams{
+	row, err := r.q.WithTx(tx).UpsertTopic(ctx, sqlcgen.UpsertTopicParams{
 		ID:        in.ID,
 		CourseID:  in.CourseID,
 		Title:     in.Title,
@@ -311,7 +311,7 @@ func (r *Repository) UpsertItem(ctx context.Context, in ItemInput) (*ContentItem
 	if err := validateItemPlacement(ctx, tx, "", in); err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.WithTx(tx).UpsertItem(ctx, itemUpsertParams(in))
+	row, err := r.q.WithTx(tx).UpsertItem(ctx, itemUpsertParams(in))
 	if err != nil {
 		return nil, err
 	}
@@ -352,7 +352,7 @@ func (r *Repository) CreateItemWithProblem(ctx context.Context, in ItemInput) (*
 	if err := applyNewProblemAccess(ctx, tx, in.ID, in.Access, difficulty); err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.WithTx(tx).UpsertItem(ctx, itemUpsertParams(in))
+	row, err := r.q.WithTx(tx).UpsertItem(ctx, itemUpsertParams(in))
 	if err != nil {
 		return nil, err
 	}

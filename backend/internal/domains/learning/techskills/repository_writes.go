@@ -7,8 +7,11 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 )
+
+const techSkillsSeedName = "tech_skills"
 
 var (
 	ErrSkillAlreadyExists = errors.New("tech skill already exists")
@@ -90,9 +93,8 @@ func (r *Repository) SeedCatalogIfEmpty(ctx context.Context, catalog *Catalog) e
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('linear-pad:tech-skills:seed', 0))`); err != nil {
 		return err
 	}
-	var recorded bool
-	if err := tx.QueryRow(ctx, `
-		select exists(select 1 from public.seed_runs where name = 'tech_skills')`).Scan(&recorded); err != nil {
+	recorded, err := database.SeedRunRecordedTx(ctx, tx, techSkillsSeedName)
+	if err != nil {
 		return err
 	}
 	if recorded {
@@ -163,11 +165,7 @@ func (r *Repository) SeedCatalogIfEmpty(ctx context.Context, catalog *Catalog) e
 
 func recordTechSkillsSeed(ctx context.Context, tx pgx.Tx, status string, rowCount int) error {
 	checksum := fmt.Sprintf("%x", sha256.Sum256(techSkillsJSON))
-	_, err := tx.Exec(ctx, `
-		insert into public.seed_runs(name, checksum, status, row_count, details)
-		values ('tech_skills', $1, $2, $3, '{}'::jsonb)
-		on conflict (name) do nothing`, checksum, status, rowCount)
-	return err
+	return database.RecordSeedRunIfAbsent(ctx, tx, techSkillsSeedName, checksum, status, rowCount)
 }
 
 // UpsertSkill inserts or updates a skill plus its category map and relations.

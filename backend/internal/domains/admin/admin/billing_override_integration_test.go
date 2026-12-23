@@ -155,7 +155,7 @@ values
 	}
 	db := database.NewDB(pool)
 	profiles := profile.NewRepository(db, nil)
-	billingRepo := billing.NewRepository(db)
+	billingRepo := billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore()))
 	engine := entitlement.NewEngine(db)
 	request := func(handler http.Handler, method, path, body, requestID string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()

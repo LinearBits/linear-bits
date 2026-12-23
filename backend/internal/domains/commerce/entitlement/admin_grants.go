@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/pgtext"
 	"github.com/jackc/pgx/v5"
@@ -423,7 +422,7 @@ where id = $1`, gid, reason, actorProfileID, revokedAtNow); err != nil {
 // has not been taken back.
 type expiredMeterGrant struct{ id, meterKey string }
 
-func expiredAdminMeterGrants(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKeys []string) ([]expiredMeterGrant, error) {
+func expiredAdminMeterGrants(ctx context.Context, q database.DBTX, pid pgtype.UUID, meterKeys []string) ([]expiredMeterGrant, error) {
 	rows, err := q.Query(ctx, `
 select g.id::text, g.entitlement_key from billing.grants g
 where g.profile_id = $1 and g.entitlement_key = any($2::text[]) and g.source_kind = $3

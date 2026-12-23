@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/sync/errgroup"
 )
@@ -28,7 +28,7 @@ func (r *Repository) AdminContentCatalog(ctx context.Context) ([]ContentCourse, 
 }
 
 func (r *Repository) AdminContentCatalogSummary(ctx context.Context) (*ContentCatalogSummary, error) {
-	rows, err := r.db.Q.AdminContentCourses(ctx)
+	rows, err := r.q.AdminContentCourses(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +94,7 @@ where i.id = any($1::text[])
 }
 
 func (r *Repository) PublicContentItemByID(ctx context.Context, id string) (*ContentItem, error) {
-	row, err := r.db.Q.PublicContentItemByID(ctx, id)
+	row, err := r.q.PublicContentItemByID(ctx, id)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -155,24 +155,24 @@ type catalogItemSrc struct {
 
 func (r *Repository) loadAdminCatalogSources(ctx context.Context) ([]catalogCourseSrc, []catalogTopicSrc, []catalogItemSrc, error) {
 	var (
-		ac []postgres.AdminContentCoursesRow
-		at []postgres.AdminContentTopicsRow
-		ai []postgres.AdminContentItemsRow
+		ac []sqlcgen.AdminContentCoursesRow
+		at []sqlcgen.AdminContentTopicsRow
+		ai []sqlcgen.AdminContentItemsRow
 	)
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error {
 		var err error
-		ac, err = r.db.Q.AdminContentCourses(gctx)
+		ac, err = r.q.AdminContentCourses(gctx)
 		return err
 	})
 	g.Go(func() error {
 		var err error
-		at, err = r.db.Q.AdminContentTopics(gctx)
+		at, err = r.q.AdminContentTopics(gctx)
 		return err
 	})
 	g.Go(func() error {
 		var err error
-		ai, err = r.db.Q.AdminContentItems(gctx)
+		ai, err = r.q.AdminContentItems(gctx)
 		return err
 	})
 	if err := g.Wait(); err != nil {
@@ -214,24 +214,24 @@ func (r *Repository) loadAdminCatalogSources(ctx context.Context) ([]catalogCour
 
 func (r *Repository) loadPublicCatalogSources(ctx context.Context) ([]catalogCourseSrc, []catalogTopicSrc, []catalogItemSrc, error) {
 	var (
-		ac []postgres.ContentCoursesRow
-		at []postgres.ContentTopicsRow
-		ai []postgres.ContentItemsRow
+		ac []sqlcgen.ContentCoursesRow
+		at []sqlcgen.ContentTopicsRow
+		ai []sqlcgen.ContentItemsRow
 	)
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error {
 		var err error
-		ac, err = r.db.Q.ContentCourses(gctx)
+		ac, err = r.q.ContentCourses(gctx)
 		return err
 	})
 	g.Go(func() error {
 		var err error
-		at, err = r.db.Q.ContentTopics(gctx)
+		at, err = r.q.ContentTopics(gctx)
 		return err
 	})
 	g.Go(func() error {
 		var err error
-		ai, err = r.db.Q.ContentItems(gctx)
+		ai, err = r.q.ContentItems(gctx)
 		return err
 	})
 	if err := g.Wait(); err != nil {

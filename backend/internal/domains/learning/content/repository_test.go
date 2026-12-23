@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 )
 
 func TestNewRepository(t *testing.T) {
@@ -32,7 +32,7 @@ func TestUniqueProblemQuizPrompts(t *testing.T) {
 // An import leaves every sibling at sort_order 0; moving one must swap it with
 // its neighbour, not give the pair fresh values that sort after everyone else.
 func TestReorderSortOrdersRenumbersCollidingSiblings(t *testing.T) {
-	tied := []postgres.ListTopicItemSortOrdersRow{
+	tied := []sqlcgen.ListTopicItemSortOrdersRow{
 		{ID: "a", SortOrder: 0}, {ID: "b", SortOrder: 0}, {ID: "c", SortOrder: 0}, {ID: "d", SortOrder: 0},
 	}
 	got := reorderSortOrders(tied, 2, 3)
@@ -41,7 +41,7 @@ func TestReorderSortOrdersRenumbersCollidingSiblings(t *testing.T) {
 		t.Fatalf("tied writes = %v, want %v", got, want)
 	}
 
-	distinct := []postgres.ListTopicItemSortOrdersRow{{ID: "a", SortOrder: 10}, {ID: "b", SortOrder: 20}, {ID: "c", SortOrder: 30}}
+	distinct := []sqlcgen.ListTopicItemSortOrdersRow{{ID: "a", SortOrder: 10}, {ID: "b", SortOrder: 20}, {ID: "c", SortOrder: 30}}
 	got = reorderSortOrders(distinct, 1, 0)
 	want = map[string]int32{"a": 20, "b": 10}
 	if !reflect.DeepEqual(got, want) {

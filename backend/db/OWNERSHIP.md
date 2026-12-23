@@ -13,6 +13,25 @@ placements.
   through `shared/erpcontract`.
 - The Pad tables that live in `crm_ops` (scheduling, boards, room bans, feedback replies and
   screenshots, feedback digests) belong to their Pad units, not the ERP.
+- Ten shared `kernel.*`/`crm_ops.*` tables carry a Pad-side owner in `ownership.yaml` for OSS
+  (`-tags no_erp`) and embedded mode, while ERP also writes tenant-scoped rows to them under RLS:
+  - `kernel.audit_logs` → `platform/audit`
+  - `kernel.notification_email_outbox`, `kernel.notification_preferences` → `platform/notificationemail`
+  - `kernel.notifications` → `domains/enterprise/notifications`
+  - `crm_ops.tickets`, `crm_ops.ticket_comments` → `domains/enterprise/feedback`
+  - `crm_ops.appointments` → `domains/career/calendly`
+  - `crm_ops.documents`, `crm_ops.document_versions`, `crm_ops.document_tombstones` → `domains/admin/youtubestudio`
+- `public.seed_runs` belongs to `platform/database` (the boot migration/seed ledger), and domain
+  seeders call `database.DB` / `database` helpers instead of querying it directly.
+- Account identity (`public.profiles`) belongs to `domains/identity/profile`. Admin/engagement
+  reporting, settings, referral, comp-invitation, and purge-failure tables belong to
+  `domains/admin/admin` and `domains/admin/engagement`.
+- Game catalog/match/room tables belong to `domains/learning/games`, prep plans and templates
+  (`prep_plans`, `plan_templates`, `plan_template_items`) belong to `domains/learning/prep`,
+  auth exchange/OAuth/OTP tables belong to `domains/identity/auth`, voice jobs belong to
+  `domains/career/voiceclone`, `quiz_choices`/`story_regions` belong to `domains/learning/content`,
+  and learner progress/notes/drafts/enrollments/study-groups/memory-decay/study-events tables
+  belong to `domains/learning/learning`.
 
 - `linear_job` belongs to the Jobs vertical (`../linear-job/backend`, `github.com/LinearBits/linear-job`,
   injected via `-tags jobs_embedded` through `backend/shared/jobcontract`) serving Learn's

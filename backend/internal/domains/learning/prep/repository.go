@@ -6,19 +6,55 @@ import (
 	"errors"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/learning/prep/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type Repository struct{ db *database.DB }
+// TemplateItemMeta holds catalog fields used to resolve prep plan templates.
+type TemplateItemMeta struct {
+	ID               string
+	Kind             string
+	Difficulty       string
+	EstimatedMinutes int
+	Resolved         bool
+}
+
+// TemplateItemResolver batch-resolves catalog metadata for template item IDs.
+type TemplateItemResolver interface {
+	ResolvePlanTemplateItemMeta(ctx context.Context, itemIDs []string) (map[string]TemplateItemMeta, error)
+}
+
+// RepositoryOption configures optional domain ports on a prep Repository.
+type RepositoryOption func(*Repository)
+
+// WithTemplateItemResolver wires content catalog resolution into prep templates.
+func WithTemplateItemResolver(resolver TemplateItemResolver) RepositoryOption {
+	return func(r *Repository) {
+		r.itemMeta = resolver
+	}
+}
+
+type Repository struct {
+	db       *database.DB
+	q        *sqlcgen.Queries
+	itemMeta TemplateItemResolver
+}
 
 var (
 	errCompletedItemNotInPlan = errors.New("completed item is not in plan")
 	errTooManyPrepPlanItems   = errors.New("too many plan items")
 )
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db, q: sqlcgen.New(db.Pool())}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
+}
 
 func mergePrepPlanItems(
 	current []PrepPlanItem,
@@ -81,7 +117,7 @@ func (r *Repository) ListPrepPlans(ctx context.Context, ownerID string) ([]PrepP
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListPrepPlanSummaries(ctx, uid)
+	rows, err := r.q.ListPrepPlanSummaries(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +143,7 @@ func (r *Repository) ListFullPrepPlans(ctx context.Context, ownerID string) ([]P
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListFullPrepPlans(ctx, uid)
+	rows, err := r.q.ListFullPrepPlans(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -122,28 +158,55 @@ func (r *Repository) ListFullPrepPlans(ctx context.Context, ownerID string) ([]P
 	return out, nil
 }
 
-// ListPlanTemplates assembles the published template catalog from three bulk
-// queries (headers, item lists, resolved stats) — no per-template round trips.
+// ListPlanTemplates assembles the published template catalog from two bulk
+// queries (headers and item refs) plus one batch catalog metadata lookup.
 func (r *Repository) ListPlanTemplates(ctx context.Context) ([]PlanTemplate, error) {
-	rows, err := r.db.Q.ListPlanTemplates(ctx)
+	rows, err := r.q.ListPlanTemplates(ctx)
 	if err != nil {
 		return nil, err
 	}
-	itemRows, err := r.db.Q.ListAllPlanTemplateItems(ctx)
+	itemRefs, err := r.q.ListAllPlanTemplateItemRefs(ctx)
 	if err != nil {
 		return nil, err
 	}
-	statRows, err := r.db.Q.PlanTemplateStats(ctx)
-	if err != nil {
-		return nil, err
+	seen := make(map[string]struct{}, len(itemRefs))
+	uniqueIDs := make([]string, 0, len(itemRefs))
+	for _, ref := range itemRefs {
+		if _, ok := seen[ref.ItemID]; !ok {
+			seen[ref.ItemID] = struct{}{}
+			uniqueIDs = append(uniqueIDs, ref.ItemID)
+		}
+	}
+	var metaByID map[string]TemplateItemMeta
+	if r.itemMeta != nil && len(uniqueIDs) > 0 {
+		metaByID, err = r.itemMeta.ResolvePlanTemplateItemMeta(ctx, uniqueIDs)
+		if err != nil {
+			return nil, err
+		}
 	}
 	itemsByTemplate := make(map[string][]string, len(rows))
-	for _, item := range itemRows {
-		itemsByTemplate[item.TemplateID] = append(itemsByTemplate[item.TemplateID], item.ItemID)
-	}
-	statsByTemplate := make(map[string]postgres.PlanTemplateStatsRow, len(statRows))
-	for _, stat := range statRows {
-		statsByTemplate[stat.TemplateID] = stat
+	statsByTemplate := make(map[string]PlanTemplateStats, len(rows))
+	for _, ref := range itemRefs {
+		stat := statsByTemplate[ref.TemplateID]
+		stat.ItemCount++
+		if meta, ok := metaByID[ref.ItemID]; ok {
+			if meta.Resolved {
+				stat.ResolvedCount++
+				stat.EstimatedMinutes += meta.EstimatedMinutes
+				switch meta.Difficulty {
+				case "Easy":
+					stat.Easy++
+				case "Medium":
+					stat.Medium++
+				case "Hard":
+					stat.Hard++
+				}
+				if ref.TemplatePublished.Valid && ref.TemplatePublished.Bool {
+					itemsByTemplate[ref.TemplateID] = append(itemsByTemplate[ref.TemplateID], ref.ItemID)
+				}
+			}
+		}
+		statsByTemplate[ref.TemplateID] = stat
 	}
 	out := make([]PlanTemplate, len(rows))
 	for i, row := range rows {
@@ -155,6 +218,7 @@ func (r *Repository) ListPlanTemplates(ctx context.Context) ([]PlanTemplate, err
 			SortOrder: int(row.SortOrder),
 			ItemIDs:   itemsByTemplate[row.ID],
 			IsFreeSet: row.IsFreeSet,
+			Stats:     statsByTemplate[row.ID],
 		}
 		if tpl.ItemIDs == nil {
 			tpl.ItemIDs = []string{}
@@ -166,16 +230,6 @@ func (r *Repository) ListPlanTemplates(ctx context.Context) ([]PlanTemplate, err
 		if row.TargetMinutes.Valid {
 			minutes := int(row.TargetMinutes.Int32)
 			tpl.TargetMinutes = &minutes
-		}
-		if stat, ok := statsByTemplate[row.ID]; ok {
-			tpl.Stats = PlanTemplateStats{
-				ItemCount:        int(stat.ItemCount),
-				ResolvedCount:    int(stat.ResolvedCount),
-				EstimatedMinutes: int(stat.EstimatedMinutes),
-				Easy:             int(stat.EasyCount),
-				Medium:           int(stat.MediumCount),
-				Hard:             int(stat.HardCount),
-			}
 		}
 		out[i] = tpl
 	}
@@ -199,8 +253,8 @@ func (r *Repository) CreatePrepPlan(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	qtx := r.db.Q.WithTx(tx)
-	row, err := qtx.CreatePrepPlan(ctx, postgres.CreatePrepPlanParams{
+	qtx := r.q.WithTx(tx)
+	row, err := qtx.CreatePrepPlan(ctx, sqlcgen.CreatePrepPlanParams{
 		OwnerProfileID:   uid,
 		Title:            title,
 		Origin:           origin,
@@ -223,7 +277,7 @@ func (r *Repository) CreatePrepPlan(
 			positions[pos] = int32(pos)
 			plan.Items[pos] = PrepPlanItem{ItemID: itemID, Position: pos}
 		}
-		if err := qtx.InsertPrepPlanItems(ctx, postgres.InsertPrepPlanItemsParams{
+		if err := qtx.InsertPrepPlanItems(ctx, sqlcgen.InsertPrepPlanItemsParams{
 			PlanID: planID, ItemIds: itemIDs, Positions: positions, Completed: completed,
 		}); err != nil {
 			return nil, err
@@ -245,7 +299,7 @@ func (r *Repository) GetPrepPlan(ctx context.Context, id, ownerID string) (*Prep
 	if err != nil {
 		return nil, err
 	}
-	header, err := r.db.Q.GetPrepPlanHeader(ctx, postgres.GetPrepPlanHeaderParams{
+	header, err := r.q.GetPrepPlanHeader(ctx, sqlcgen.GetPrepPlanHeaderParams{
 		ID:             planID,
 		OwnerProfileID: ownerUUID,
 	})
@@ -256,7 +310,7 @@ func (r *Repository) GetPrepPlan(ctx context.Context, id, ownerID string) (*Prep
 		return nil, err
 	}
 	plan := prepPlanFromHeader(header)
-	items, err := r.db.Q.ListPrepPlanItems(ctx, planID)
+	items, err := r.q.ListPrepPlanItems(ctx, planID)
 	if err != nil {
 		return nil, err
 	}
@@ -286,8 +340,8 @@ func (r *Repository) UpdatePrepPlan(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	qtx := r.db.Q.WithTx(tx)
-	header, err := qtx.UpdatePrepPlanMeta(ctx, postgres.UpdatePrepPlanMetaParams{
+	qtx := r.q.WithTx(tx)
+	header, err := qtx.UpdatePrepPlanMeta(ctx, sqlcgen.UpdatePrepPlanMetaParams{
 		ID:             planID,
 		OwnerProfileID: ownerUUID,
 		Title:          database.OptionalText(title),
@@ -342,8 +396,8 @@ func (r *Repository) AppendPrepPlanItems(
 		return nil, false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	qtx := r.db.Q.WithTx(tx)
-	header, err := qtx.UpdatePrepPlanMeta(ctx, postgres.UpdatePrepPlanMetaParams{
+	qtx := r.q.WithTx(tx)
+	header, err := qtx.UpdatePrepPlanMeta(ctx, sqlcgen.UpdatePrepPlanMetaParams{
 		ID: planID, OwnerProfileID: ownerUUID,
 	})
 	if database.IsNoRows(err) {
@@ -374,7 +428,7 @@ func (r *Repository) AppendPrepPlanItems(
 // replacePrepPlanItems rewrites a plan's item rows inside the caller's
 // transaction. Positions come from the items, which every caller has already
 // numbered 0..n-1 in order.
-func replacePrepPlanItems(ctx context.Context, qtx *postgres.Queries, planID pgtype.UUID, items []PrepPlanItem) error {
+func replacePrepPlanItems(ctx context.Context, qtx *sqlcgen.Queries, planID pgtype.UUID, items []PrepPlanItem) error {
 	if err := qtx.DeletePrepPlanItems(ctx, planID); err != nil {
 		return err
 	}
@@ -387,7 +441,7 @@ func replacePrepPlanItems(ctx context.Context, qtx *postgres.Queries, planID pgt
 	for i, item := range items {
 		ids[i], positions[i], completed[i] = item.ItemID, int32(item.Position), item.Completed
 	}
-	return qtx.InsertPrepPlanItems(ctx, postgres.InsertPrepPlanItemsParams{
+	return qtx.InsertPrepPlanItems(ctx, sqlcgen.InsertPrepPlanItemsParams{
 		PlanID: planID, ItemIds: ids, Positions: positions, Completed: completed,
 	})
 }
@@ -416,8 +470,8 @@ func (r *Repository) ApplyPrepPlanCompletion(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	qtx := r.db.Q.WithTx(tx)
-	header, err := qtx.UpdatePrepPlanMeta(ctx, postgres.UpdatePrepPlanMetaParams{
+	qtx := r.q.WithTx(tx)
+	header, err := qtx.UpdatePrepPlanMeta(ctx, sqlcgen.UpdatePrepPlanMetaParams{
 		ID:             planID,
 		OwnerProfileID: ownerUUID,
 	})
@@ -469,7 +523,7 @@ func (r *Repository) DeletePrepPlan(ctx context.Context, id, ownerID string) (bo
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.DeletePrepPlan(ctx, postgres.DeletePrepPlanParams{
+	n, err := r.q.DeletePrepPlan(ctx, sqlcgen.DeletePrepPlanParams{
 		ID:             planID,
 		OwnerProfileID: ownerUUID,
 	})
@@ -493,7 +547,7 @@ func (r *Repository) UpdatePrepPlanArchived(
 	if err != nil {
 		return nil, false, err
 	}
-	at, err := r.db.Q.SetPrepPlanArchived(ctx, postgres.SetPrepPlanArchivedParams{
+	at, err := r.q.SetPrepPlanArchived(ctx, sqlcgen.SetPrepPlanArchivedParams{
 		Archived:       archived,
 		ID:             planID,
 		OwnerProfileID: ownerUUID,

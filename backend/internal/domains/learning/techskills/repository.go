@@ -27,15 +27,20 @@ func (r *Repository) Catalog(ctx context.Context) (*Catalog, error) {
 		return nil, err
 	}
 	if len(skills) == 0 {
-		var initialized bool
-		if err := r.db.Pool().QueryRow(ctx, `
-			select exists(select 1 from public.seed_runs where name = 'tech_skills')
-			    or exists(select 1 from public.tech_skills)
-			    or exists(select 1 from public.tech_skill_categories)`).Scan(&initialized); err != nil {
+		recorded, err := r.db.SeedRunRecorded(ctx, techSkillsSeedName)
+		if err != nil {
 			return nil, err
 		}
-		if !initialized {
-			return nil, nil
+		if !recorded {
+			var hasRows bool
+			if err := r.db.Pool().QueryRow(ctx, `
+				select exists(select 1 from public.tech_skills)
+				    or exists(select 1 from public.tech_skill_categories)`).Scan(&hasRows); err != nil {
+				return nil, err
+			}
+			if !hasRows {
+				return nil, nil
+			}
 		}
 	}
 	categories, err := r.listCategories(ctx, false)

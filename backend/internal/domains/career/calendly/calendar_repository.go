@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -357,7 +357,7 @@ on conflict (dedupe_key) do nothing`, profileID, connectedAt.UTC().Format(time.R
 // owner's calendars: its title and location are on every upcoming meeting, and
 // its timezone decides when the weekly hours fall. Each part is a no-op for an
 // owner with nothing connected.
-func queueEventTypeCalendarSync(ctx context.Context, q postgres.DBTX, ownerID, eventTypeID string, updatedAt time.Time, p EventTypePatch) error {
+func queueEventTypeCalendarSync(ctx context.Context, q sqlcgen.DBTX, ownerID, eventTypeID string, updatedAt time.Time, p EventTypePatch) error {
 	if p.Title != nil || p.Location != nil {
 		if _, err := q.Exec(ctx, `
 insert into crm_ops.calendly_booking_outbox (tenant_id, booking_id, effect_kind, payload, dedupe_key)
@@ -382,7 +382,7 @@ on conflict (dedupe_key) do nothing`, ownerID, eventTypeID, updatedAt.UTC().Form
 
 // queueAvailabilitySync marks the availability copy due on every calendar the
 // owner sends it to. Call it in the transaction that changes the availability.
-func queueAvailabilitySync(ctx context.Context, q postgres.DBTX, ownerID string) error {
+func queueAvailabilitySync(ctx context.Context, q sqlcgen.DBTX, ownerID string) error {
 	_, err := q.Exec(ctx, `
 update crm_ops.calendly_calendar_connections
 set availability_sync_due_at = clock_timestamp(), availability_sync_attempts = 0

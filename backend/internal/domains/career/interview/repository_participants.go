@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/interview/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -22,16 +22,16 @@ func (r *Repository) RecordParticipant(ctx context.Context, sessionID, profileID
 	if err != nil {
 		return err
 	}
-	return recordParticipantQ(ctx, r.db.Q, sid, pid, role)
+	return recordParticipantQ(ctx, r.q, sid, pid, role)
 }
 
 func recordParticipantQ(
-	ctx context.Context, q *postgres.Queries, sid, pid pgtype.UUID, role string,
+	ctx context.Context, q *sqlcgen.Queries, sid, pid pgtype.UUID, role string,
 ) error {
 	if role != "host" {
 		role = "guest"
 	}
-	return q.RecordInterviewParticipant(ctx, postgres.RecordInterviewParticipantParams{
+	return q.RecordInterviewParticipant(ctx, sqlcgen.RecordInterviewParticipantParams{
 		SessionID: sid,
 		ProfileID: pid,
 		Role:      role,
@@ -90,7 +90,7 @@ func (r *Repository) ListParticipants(ctx context.Context, sessionID string) ([]
 	if !ok {
 		return nil, nil
 	}
-	rows, err := r.db.Q.ListInterviewParticipants(ctx, sid)
+	rows, err := r.q.ListInterviewParticipants(ctx, sid)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +196,7 @@ func (r *Repository) GetParticipant(
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.GetInterviewParticipant(ctx, postgres.GetInterviewParticipantParams{
+	row, err := r.q.GetInterviewParticipant(ctx, sqlcgen.GetInterviewParticipantParams{
 		SessionID: sid,
 		ProfileID: pid,
 	})
@@ -227,7 +227,7 @@ func (r *Repository) UpdateParticipantAdmission(
 	default:
 		return nil, false, errors.New("invalid admission status")
 	}
-	row, err := r.db.Q.SetInterviewParticipantAdmission(ctx, postgres.SetInterviewParticipantAdmissionParams{
+	row, err := r.q.SetInterviewParticipantAdmission(ctx, sqlcgen.SetInterviewParticipantAdmissionParams{
 		AdmissionStatus: status,
 		SessionID:       sid,
 		ProfileID:       pid,
@@ -279,7 +279,7 @@ where session_id = $1 and role <> 'host' and admission_status = 'approved'`, sid
 		if !alreadyApproved && approved >= limit {
 			return ErrGuestLimitReached
 		}
-		row, err := r.db.Q.WithTx(tx).SetInterviewParticipantAdmission(ctx, postgres.SetInterviewParticipantAdmissionParams{
+		row, err := r.q.WithTx(tx).SetInterviewParticipantAdmission(ctx, sqlcgen.SetInterviewParticipantAdmissionParams{
 			AdmissionStatus: AdmissionApproved,
 			SessionID:       sid,
 			ProfileID:       pid,

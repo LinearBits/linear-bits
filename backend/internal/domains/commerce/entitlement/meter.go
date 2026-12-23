@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -72,7 +71,7 @@ func (e *Engine) Balances(ctx context.Context, profileID string, initial map[str
 }
 
 // meterBalances reads the balances that exist; a meter with no row is left out.
-func meterBalances(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKeys []string) (map[string]int, error) {
+func meterBalances(ctx context.Context, q database.DBTX, pid pgtype.UUID, meterKeys []string) (map[string]int, error) {
 	rows, err := q.Query(ctx, `
 select meter_key, balance from billing.meter_balances
 where profile_id = $1 and meter_key = any($2::text[])`, pid, meterKeys)

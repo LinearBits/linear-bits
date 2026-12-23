@@ -70,7 +70,7 @@ func TestProblemWritesAreTransactional(t *testing.T) {
 		if !strings.Contains(body, "tx.Commit(ctx)") {
 			t.Errorf("%s never commits", name)
 		}
-		if strings.Contains(strings.ReplaceAll(body, "r.db.Q.WithTx(tx)", ""), "r.db.Q.") {
+		if strings.Contains(strings.ReplaceAll(body, "r.q.WithTx(tx)", ""), "r.q.") {
 			t.Errorf("%s writes through the pool querier instead of the tx querier", name)
 		}
 	}
@@ -108,7 +108,7 @@ func TestQuestionWritesAreTransactional(t *testing.T) {
 		if !opensTransaction(body) {
 			t.Errorf("%s does not open a transaction", name)
 		}
-		for _, required := range []string{"tx.Rollback(ctx)", "tx.Commit(ctx)", "r.db.Q.WithTx(tx)"} {
+		for _, required := range []string{"tx.Rollback(ctx)", "tx.Commit(ctx)", "r.q.WithTx(tx)"} {
 			if !strings.Contains(body, required) {
 				t.Errorf("%s missing %s", name, required)
 			}

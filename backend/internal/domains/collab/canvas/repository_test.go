@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/collab/canvas/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -19,11 +19,11 @@ func TestNewRepository(t *testing.T) {
 
 func TestListCanvasToMapCarriesArchivedAt(t *testing.T) {
 	stamp := time.Date(2026, 11, 2, 9, 30, 0, 0, time.UTC)
-	working := listCanvasToMap(postgres.ListCanvasesRow{ID: "c1", Title: "Board", UpdatedAt: pgtype.Timestamptz{Time: stamp, Valid: true}})
+	working := listCanvasToMap(sqlcgen.ListCanvasesRow{ID: "c1", Title: "Board", UpdatedAt: pgtype.Timestamptz{Time: stamp, Valid: true}})
 	if v, ok := working["archivedAt"]; !ok || v.(*string) != nil {
 		t.Fatalf("working canvas archivedAt = %#v, want nil", v)
 	}
-	archived := listCanvasToMap(postgres.ListCanvasesRow{
+	archived := listCanvasToMap(sqlcgen.ListCanvasesRow{
 		ID: "c2", Title: "Old", UpdatedAt: pgtype.Timestamptz{Time: stamp, Valid: true},
 		ArchivedAt: pgtype.Timestamptz{Time: stamp, Valid: true},
 	})
@@ -41,12 +41,12 @@ func TestDeleteCanvasPurgesOnlyMintedRoomCodes(t *testing.T) {
 	if !strings.Contains(flat, "returning id, room_code, room_code_minted") || !strings.Contains(flat, "and d.room_code_minted") {
 		t.Fatalf("the room-document purge does not require a minted code:\n%s", flat)
 	}
-	queries, err := os.ReadFile("../../../../db/queries/canvases.sql")
+	queries, err := os.ReadFile("../../../../db/queries/canvas/canvases.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(string(queries), "name: DeleteCanvas") {
-		t.Fatal("db/queries/canvases.sql defines DeleteCanvas again; deleteCanvasQuery is the only guarded copy")
+		t.Fatal("db/queries/canvas/canvases.sql defines DeleteCanvas again; deleteCanvasQuery is the only guarded copy")
 	}
 	if !strings.Contains(string(queries), "room_code_minted") {
 		t.Fatal("CreateCanvas no longer marks the code it stores as minted")

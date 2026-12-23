@@ -138,7 +138,7 @@ func (r *Repository) DeleteContentWithAudit(
 		}
 		return false, err
 	}
-	if err := refuseLiveChildren(ctx, tx, resource, recordID); err != nil {
+	if err := refuseLiveChildren(ctx, tx, r.hasLearnerRows, resource, recordID); err != nil {
 		return false, err
 	}
 	deleteQuery := fmt.Sprintf("delete from %s where id = $1", table)

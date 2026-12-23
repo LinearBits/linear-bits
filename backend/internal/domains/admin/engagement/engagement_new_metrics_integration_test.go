@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -29,8 +29,8 @@ func TestEngagementEligibilityAndSessionsAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	freeID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
-	proID := dbtest.EngagementProfile(t, ctx, pool, "pro", false)
+	freeID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	proID := profiletest.EngagementProfile(t, ctx, pool, "pro", false)
 	// Free and Pro both include scheduling (migration 20261218022800), so a plan
 	// without it stands in for the accounts eligibility must leave out.
 	const lockedPlan = "engagement-no-scheduling"
@@ -43,7 +43,7 @@ insert into public.plan_catalog (id,name,features) values ($1,'No scheduling','{
 			t.Error(err)
 		}
 	})
-	lockedID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	lockedID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	w := engagementWindow{From: start, To: start.Add(time.Hour)}
 	var eventIDs []string
@@ -134,7 +134,7 @@ func TestGuestOnboardingAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	guestID := dbtest.EngagementProfile(t, ctx, pool, "free", true)
+	guestID := profiletest.EngagementProfile(t, ctx, pool, "free", true)
 	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: guestID, anonymous: true}}
 	var sessionID string
 	if err := pool.QueryRow(ctx, `select gen_random_uuid()::text`).Scan(&sessionID); err != nil {
@@ -203,7 +203,7 @@ func TestEngagementReportAuthorizationAndJSONAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	request := httptest.NewRequest(http.MethodGet, "/api/admin/engagement?period=weekly", nil)
 	for _, check := range []struct {
 		modules map[string]string
@@ -245,8 +245,8 @@ func TestSchedulingCountsDueAndReturningBookingsAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	freeID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
-	proID := dbtest.EngagementProfile(t, ctx, pool, "pro", false)
+	freeID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	proID := profiletest.EngagementProfile(t, ctx, pool, "pro", false)
 	var eventTypeID string
 	if err := pool.QueryRow(ctx, `insert into crm_ops.calendly_event_types (public_token) values (gen_random_uuid()::text) returning id::text`).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
@@ -301,7 +301,7 @@ func TestPatternCatalogFallbackAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	w := engagementWindow{From: start, To: start.Add(time.Hour), PreviousFrom: start.Add(-time.Hour), PreviousTo: start, Pattern: "two-pointers"}
 	var eventID string

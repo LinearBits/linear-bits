@@ -7,7 +7,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -293,7 +292,7 @@ where profile_id = $1 and meter_key = $2`, pid, meterKey, int(cur)+delta, period
 // balance. claimed=false means the caller must run GrantPeriodRollover; its
 // ledger uniqueness still decides the race, so a stale "unclaimed" is harmless.
 func rolloverClaimedBalance(
-	ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKey, periodRef string,
+	ctx context.Context, q database.DBTX, pid pgtype.UUID, meterKey, periodRef string,
 ) (balance int, claimed bool, err error) {
 	var cur int32
 	err = q.QueryRow(ctx, `
@@ -444,7 +443,7 @@ func (e *Engine) ListLedger(ctx context.Context, profileID, meterKey string, lim
 
 // LedgerRead is ListLedger as one read of a batch.
 func (e *Engine) LedgerRead(ctx context.Context, profileID, meterKey string, limit int, ledger *[]LedgerEntry) database.Read {
-	return func(q postgres.DBTX) error {
+	return func(q database.DBTX) error {
 		pid, err := ParseUUID(profileID)
 		if err != nil {
 			return err
@@ -454,7 +453,7 @@ func (e *Engine) LedgerRead(ctx context.Context, profileID, meterKey string, lim
 	}
 }
 
-func meterLedger(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKey string, limit int) ([]LedgerEntry, error) {
+func meterLedger(ctx context.Context, q database.DBTX, pid pgtype.UUID, meterKey string, limit int) ([]LedgerEntry, error) {
 	rows, err := q.Query(ctx, `
 select id, delta, reason, ref_id, period_ref, created_at
 from billing.meter_ledger

@@ -14,7 +14,8 @@ import (
 )
 
 type reviewDigestPostgresStore struct {
-	pool *pgxpool.Pool
+	pool            *pgxpool.Pool
+	loadFreeItemIDs func(context.Context) ([]string, error)
 }
 
 var reviewDigestLibraryAccess = fmt.Sprintf(
@@ -61,19 +62,14 @@ var reviewDigestSignalQuery = fmt.Sprintf(`
 		        )
 		        and (
 		          v.full_library
-		          or exists (
-		            select 1
-		            from public.plan_template_items pti
-		            join public.plan_templates pt
-		              on pt.id = pti.template_id
-		             and pt.id = 'free-practice'
-		             and pt.is_free_set
-		             and pt.published_at is not null
-		             and pt.archived_at is null
-		            join public.site_config sc
-		              on sc.key = 'freeAccess'
-		             and sc.value @> '{"enabled":true,"guestTasteCount":%d,"templateId":"free-practice","keepStarterProblems":false}'::jsonb
-		            where pti.item_id = i.id
+		          or (
+		            i.id = any($3::text[])
+		            and exists (
+		              select 1
+		              from public.site_config sc
+		              where sc.key = 'freeAccess'
+		                and sc.value @> '{"enabled":true,"guestTasteCount":%d,"templateId":"free-practice","keepStarterProblems":false}'::jsonb
+		            )
 		          )
 		        )
 		    )
@@ -171,11 +167,22 @@ func (s *reviewDigestPostgresStore) Signal(
 	profileID string,
 	now time.Time,
 ) (reviewSignal, error) {
+	var freeItemIDs []string
+	if s.loadFreeItemIDs != nil {
+		var err error
+		freeItemIDs, err = s.loadFreeItemIDs(ctx)
+		if err != nil {
+			return reviewSignal{}, err
+		}
+	}
+	if freeItemIDs == nil {
+		freeItemIDs = []string{}
+	}
 	var signal reviewSignal
 	var lastAttempt, lastProgress *time.Time
 	var activityStamps []time.Time
 	err := s.pool.QueryRow(ctx, reviewDigestSignalQuery,
-		profileID, now,
+		profileID, now, freeItemIDs,
 	).Scan(&signal.DueCount, &signal.TrackedCount, &lastAttempt, &lastProgress,
 		&signal.AccountCreatedAt, &signal.HasJudgedSubmission, &signal.FirstRunReminderSent,
 		&activityStamps)

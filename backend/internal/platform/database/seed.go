@@ -52,14 +52,30 @@ type SeedState struct {
 	LastRunAt            time.Time
 }
 
-type seedInventory struct {
-	achievementsRows  int64
-	contentRows       int64
-	enrichmentRows    int64
-	memoryRoomRows    int64
-	memoryRoomAssets  int64
-	memoryRoomDigests int
-	memoryRoomDigest  string
+// SeedRowCountProbe counts rows in a seed's owning table within tx.
+type SeedRowCountProbe func(ctx context.Context, tx pgx.Tx) (int64, error)
+
+// SeedInventory holds live row counts and memory-room digest state reported by
+// owning-domain probes during InspectSeeds.
+type SeedInventory struct {
+	AchievementsRows  int64
+	ContentRows       int64
+	EnrichmentRows    int64
+	MemoryRoomRows    int64
+	MemoryRoomAssets  int64
+	MemoryRoomDigests int
+	MemoryRoomDigest  string
+}
+
+// SeedProbes supplies owning-domain table-count and inventory probes so
+// platform/database does not embed cross-owner SQL.
+type SeedProbes struct {
+	CountAchievements      SeedRowCountProbe
+	CountCourses           SeedRowCountProbe
+	CountPatternCards      SeedRowCountProbe
+	CountMemoryRoomSpecs   SeedRowCountProbe
+	CountJobtraceCompanies SeedRowCountProbe
+	InspectInventory       func(ctx context.Context, pool *pgxpool.Pool) (SeedInventory, error)
 }
 
 func RequiredLearnSeedNames() []string {
@@ -70,6 +86,7 @@ type seedSpec struct {
 	name     string
 	body     []byte
 	countSQL string
+	countFn  SeedRowCountProbe
 	emptyErr error
 }
 
@@ -99,6 +116,33 @@ func computeExpectedSeedChecksums() map[string]string {
 		SeedMemoryRoomsName:  seedChecksum(db.MemoryRoomSeedSQL),
 		SeedJobtraceName:     seedChecksum(db.JobtraceSeedSQL),
 	}
+}
+
+// SeedRunRecorded reports whether a seed ledger row exists for name.
+func (d *DB) SeedRunRecorded(ctx context.Context, name string) (bool, error) {
+	var recorded bool
+	err := d.pool.QueryRow(ctx,
+		`select exists(select 1 from public.seed_runs where name = $1)`, name,
+	).Scan(&recorded)
+	return recorded, err
+}
+
+// SeedRunRecordedTx reports whether a seed ledger row exists for name within tx.
+func SeedRunRecordedTx(ctx context.Context, tx pgx.Tx, name string) (bool, error) {
+	var recorded bool
+	err := tx.QueryRow(ctx,
+		`select exists(select 1 from public.seed_runs where name = $1)`, name,
+	).Scan(&recorded)
+	return recorded, err
+}
+
+// RecordSeedRunIfAbsent inserts a seed ledger row if no entry exists for name.
+func RecordSeedRunIfAbsent(ctx context.Context, tx pgx.Tx, name, checksum, status string, rowCount int) error {
+	_, err := tx.Exec(ctx, `
+		insert into public.seed_runs(name, checksum, status, row_count, details)
+		values ($1, $2, $3, $4, '{}'::jsonb)
+		on conflict (name) do nothing`, name, checksum, status, rowCount)
+	return err
 }
 
 func recordSeedRun(ctx context.Context, tx pgx.Tx, result SeedResult, details string) error {
@@ -189,10 +233,24 @@ func runSeed(ctx context.Context, pool *pgxpool.Pool, spec seedSpec) (SeedResult
 	).Scan(&applied); err != nil {
 		return result, err
 	}
+	countRows := func() (int64, error) {
+		switch {
+		case spec.countFn != nil:
+			return spec.countFn(ctx, tx)
+		case spec.countSQL != "":
+			var n int64
+			err := tx.QueryRow(ctx, spec.countSQL).Scan(&n)
+			return n, err
+		default:
+			return 0, nil
+		}
+	}
 	if applied {
-		if err := tx.QueryRow(ctx, spec.countSQL).Scan(&result.RowCount); err != nil {
+		count, err := countRows()
+		if err != nil {
 			return result, err
 		}
+		result.RowCount = count
 		result.Status = "skipped"
 		if err := tx.Commit(ctx); err != nil {
 			return result, err
@@ -209,9 +267,11 @@ func runSeed(ctx context.Context, pool *pgxpool.Pool, spec seedSpec) (SeedResult
 	if _, err := tx.Exec(ctx, migrate.Body(spec.body)); err != nil {
 		return result, err
 	}
-	if err := tx.QueryRow(ctx, spec.countSQL).Scan(&result.RowCount); err != nil {
+	count, err := countRows()
+	if err != nil {
 		return result, err
 	}
+	result.RowCount = count
 	result.Status = "applied"
 	if err := recordSeedRun(ctx, tx, result, `{}`); err != nil {
 		return result, err
@@ -222,17 +282,19 @@ func runSeed(ctx context.Context, pool *pgxpool.Pool, spec seedSpec) (SeedResult
 	return result, nil
 }
 
-func SeedAchievementsWithResult(ctx context.Context, pool *pgxpool.Pool) (SeedResult, error) {
+func SeedAchievementsWithResult(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) (SeedResult, error) {
+	p := firstSeedProbes(probes)
 	return runSeed(ctx, pool, seedSpec{
 		name: SeedAchievementsName, body: db.AchievementSeedSQL,
-		countSQL: `select count(*)::bigint from public.achievements`, emptyErr: ErrEmptyAchievementSeed,
+		countFn: p.CountAchievements, emptyErr: ErrEmptyAchievementSeed,
 	})
 }
 
-func SeedContentWithResult(ctx context.Context, pool *pgxpool.Pool) (SeedResult, error) {
+func SeedContentWithResult(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) (SeedResult, error) {
+	p := firstSeedProbes(probes)
 	result, err := runSeed(ctx, pool, seedSpec{
 		name: SeedContentName, body: db.ContentSeedSQL,
-		countSQL: `select count(*)::bigint from public.courses`, emptyErr: ErrEmptyContentSeed,
+		countFn: p.CountCourses, emptyErr: ErrEmptyContentSeed,
 	})
 	if err != nil {
 		return result, err
@@ -244,7 +306,7 @@ func SeedContentWithResult(ctx context.Context, pool *pgxpool.Pool) (SeedResult,
 	}
 	if _, enrichErr := runSeed(ctx, pool, seedSpec{
 		name: SeedEnrichmentName, body: db.EnrichmentSeedSQL,
-		countSQL: `select count(*)::bigint from public.pattern_cards`,
+		countFn: p.CountPatternCards,
 		emptyErr: ErrEmptyContentSeed,
 	}); enrichErr != nil {
 		return result, enrichErr
@@ -255,7 +317,7 @@ func SeedContentWithResult(ctx context.Context, pool *pgxpool.Pool) (SeedResult,
 	if len(db.MemoryRoomSeedSQL) == 0 {
 		return result, nil
 	}
-	if roomErr := SeedMemoryRooms(ctx, pool); roomErr != nil {
+	if roomErr := SeedMemoryRooms(ctx, pool, p); roomErr != nil {
 		return result, roomErr
 	}
 	return result, nil
@@ -264,73 +326,92 @@ func SeedContentWithResult(ctx context.Context, pool *pgxpool.Pool) (SeedResult,
 // SeedMemoryRoomsWithResult applies the derived Memory Room tables. It never
 // touches public.memory_room_annotations — operator dot placements cannot be
 // regenerated from anything, so no seed is allowed to overwrite them.
-func SeedMemoryRoomsWithResult(ctx context.Context, pool *pgxpool.Pool) (SeedResult, error) {
+func SeedMemoryRoomsWithResult(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) (SeedResult, error) {
+	p := firstSeedProbes(probes)
 	return runSeed(ctx, pool, seedSpec{
 		name: SeedMemoryRoomsName, body: db.MemoryRoomSeedSQL,
-		countSQL: `select count(*)::bigint from public.memory_room_specs`,
+		countFn: p.CountMemoryRoomSpecs,
 		emptyErr: ErrEmptyContentSeed,
 	})
 }
 
-func SeedMemoryRooms(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := SeedMemoryRoomsWithResult(ctx, pool)
+func SeedMemoryRooms(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) error {
+	_, err := SeedMemoryRoomsWithResult(ctx, pool, probes...)
 	return err
 }
 
-func SeedJobtraceCompaniesWithResult(ctx context.Context, pool *pgxpool.Pool) (SeedResult, error) {
+func firstSeedProbes(probes []SeedProbes) SeedProbes {
+	if len(probes) > 0 {
+		return probes[0]
+	}
+	return SeedProbes{}
+}
+
+// SeedJobtraceCompaniesWithResult applies the curated Jobs employer catalog
+// using the probe registered by repo:linear-job via shared/jobcontract. When
+// no probe is registered (e.g. -tags no_jobs), the seed is skipped cleanly.
+func SeedJobtraceCompaniesWithResult(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) (SeedResult, error) {
+	p := firstSeedProbes(probes)
+	if p.CountJobtraceCompanies == nil {
+		return SeedResult{
+			Name:     SeedJobtraceName,
+			Status:   "skipped",
+			Checksum: seedChecksum(db.JobtraceSeedSQL),
+		}, nil
+	}
 	return runSeed(ctx, pool, seedSpec{
 		name: SeedJobtraceName, body: db.JobtraceSeedSQL,
-		countSQL: `select count(*)::bigint from linear_job.jobtrace_companies`, emptyErr: ErrEmptyJobtraceSeed,
+		countFn: p.CountJobtraceCompanies, emptyErr: ErrEmptyJobtraceSeed,
 	})
 }
 
-func SeedAchievements(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := SeedAchievementsWithResult(ctx, pool)
+func SeedAchievements(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) error {
+	_, err := SeedAchievementsWithResult(ctx, pool, probes...)
 	return err
 }
 
-func SeedContent(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := SeedContentWithResult(ctx, pool)
+func SeedContent(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) error {
+	_, err := SeedContentWithResult(ctx, pool, probes...)
 	return err
 }
 
-func SeedJobtraceCompanies(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := SeedJobtraceCompaniesWithResult(ctx, pool)
+func SeedJobtraceCompanies(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) error {
+	_, err := SeedJobtraceCompaniesWithResult(ctx, pool, probes...)
 	return err
 }
 
-func applyLiveSeedInventory(states map[string]SeedState, inventory seedInventory) {
+func applyLiveSeedInventory(states map[string]SeedState, inventory SeedInventory) {
 	for name, rowCount := range map[string]int64{
-		SeedAchievementsName: inventory.achievementsRows,
-		SeedContentName:      inventory.contentRows,
-		SeedEnrichmentName:   inventory.enrichmentRows,
+		SeedAchievementsName: inventory.AchievementsRows,
+		SeedContentName:      inventory.ContentRows,
+		SeedEnrichmentName:   inventory.EnrichmentRows,
 	} {
 		state := states[name]
 		state.RowCount = rowCount
 		states[name] = state
 	}
 	roomState := states[SeedMemoryRoomsName]
-	roomState.RowCount = inventory.memoryRoomRows
-	roomState.SourceDigest = inventory.memoryRoomDigest
+	roomState.RowCount = inventory.MemoryRoomRows
+	roomState.SourceDigest = inventory.MemoryRoomDigest
 	roomState.ExpectedSourceDigest = MemoryRoomSeedSourceDigest
-	if inventory.memoryRoomRows != MemoryRoomSpecCount || inventory.memoryRoomDigests != 1 ||
-		roomState.SourceDigest != roomState.ExpectedSourceDigest || inventory.memoryRoomAssets != MemoryRoomPublishedAssetCount {
+	if inventory.MemoryRoomRows != MemoryRoomSpecCount || inventory.MemoryRoomDigests != 1 ||
+		roomState.SourceDigest != roomState.ExpectedSourceDigest || inventory.MemoryRoomAssets != MemoryRoomPublishedAssetCount {
 		roomState.ChecksumCurrent = false
 	}
 	states[SeedMemoryRoomsName] = roomState
 }
 
 // InspectSeeds reports seed ledger state using the DB instance's memoized
-// embedded seed checksums.
+// embedded seed checksums and configured owning-domain inventory probe.
 func (d *DB) InspectSeeds(ctx context.Context) (map[string]SeedState, error) {
-	return inspectSeeds(ctx, d.pool, d.seedChecksums.get())
+	return inspectSeeds(ctx, d.pool, d.seedChecksums.get(), d.seedProbes.InspectInventory)
 }
 
-func InspectSeeds(ctx context.Context, pool *pgxpool.Pool) (map[string]SeedState, error) {
-	return inspectSeeds(ctx, pool, computeExpectedSeedChecksums())
+func InspectSeeds(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) (map[string]SeedState, error) {
+	return inspectSeeds(ctx, pool, computeExpectedSeedChecksums(), firstSeedProbes(probes).InspectInventory)
 }
 
-func inspectSeeds(ctx context.Context, pool *pgxpool.Pool, expected map[string]string) (map[string]SeedState, error) {
+func inspectSeeds(ctx context.Context, pool *pgxpool.Pool, expected map[string]string, inspectInventory func(context.Context, *pgxpool.Pool) (SeedInventory, error)) (map[string]SeedState, error) {
 	states := make(map[string]SeedState, len(expected))
 	for name, checksum := range expected {
 		states[name] = SeedState{Name: name, ExpectedChecksum: checksum}
@@ -361,25 +442,11 @@ func inspectSeeds(ctx context.Context, pool *pgxpool.Pool, expected map[string]s
 	// Close before running the inventory query so /readyz never pins two
 	// pooled connections at once.
 	rows.Close()
-	var inventory seedInventory
-	if err := pool.QueryRow(ctx, `
-select
-  (select count(*)::bigint from public.achievements),
-  (select count(*)::bigint from public.courses),
-  (select count(*)::bigint from public.pattern_cards),
-  (select count(*)::bigint from public.memory_room_specs),
-  (select count(*)::bigint from public.memory_room_assets),
-  (select count(distinct source_digest)::int from public.memory_room_specs),
-  (select coalesce(min(source_digest), '') from public.memory_room_specs)
-`).Scan(
-		&inventory.achievementsRows,
-		&inventory.contentRows,
-		&inventory.enrichmentRows,
-		&inventory.memoryRoomRows,
-		&inventory.memoryRoomAssets,
-		&inventory.memoryRoomDigests,
-		&inventory.memoryRoomDigest,
-	); err != nil {
+	if inspectInventory == nil {
+		return states, nil
+	}
+	inventory, err := inspectInventory(ctx, pool)
+	if err != nil {
 		return states, err
 	}
 	applyLiveSeedInventory(states, inventory)

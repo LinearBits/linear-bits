@@ -4,12 +4,6 @@ import "github.com/LinearBits/linear-bits/internal/platform/privacy"
 
 var exportBillingQueries = []privacy.ExportQuery{
 	{
-		// The code they hand out. The claims made with it are other people's
-		// records and stay with those accounts.
-		Key: "referral_code", Table: "public.referral_codes",
-		SQL: `select code, created_at, disabled_at from public.referral_codes where profile_id = $1`,
-	},
-	{
 		// Trials this person started with a promo code. Erasure keeps the rows
 		// for the code's counts and drops the link, so they are exported here.
 		Key: "promo_redemptions", Table: "billing.promo_redemptions",
@@ -24,10 +18,5 @@ var exportBillingQueries = []privacy.ExportQuery{
 		SQL: `select amount_cents, currency, reason, status, created_at
                 from billing.refunds where profile_id = $1
                 order by created_at desc`,
-	},
-	{
-		Key: "referral_milestone_awards", Table: "public.referral_milestone_awards",
-		SQL: `select referrals, reward, awarded_at from public.referral_milestone_awards
-                where profile_id = $1 order by referrals`,
 	},
 }

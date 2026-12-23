@@ -7,6 +7,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -43,7 +44,7 @@ func TestCancelIntentUsesStoredIntervalAndCurrentPlan(t *testing.T) {
 		_, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, profileID)
 	})
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := NewRepository(database.NewDB(pool), WithProfileStore(profile.NewBillingProfileStore()))
 	interval, err := repo.BillingInterval(ctx, profileID)
 	if err != nil || interval != "year" {
 		t.Fatalf("billing interval = %q, err = %v; want year", interval, err)

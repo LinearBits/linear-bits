@@ -93,7 +93,7 @@ func (r *Repository) AnonymizeProfile(ctx context.Context, profileID string) (bo
 	if isAnon && accountStatus == "suspended" {
 		return true, nil
 	}
-	if err := EraseUnclaimedCompInvitations(ctx, tx, uid); err != nil {
+	if err := r.erasePreScrubByEmail(ctx, tx, uid); err != nil {
 		return false, err
 	}
 	if err := r.plan.EraseBeforeProfileScrub(ctx, tx, uid); err != nil {

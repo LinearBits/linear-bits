@@ -162,7 +162,7 @@ func (r *Repository) importGuestSnapshot(
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	q := r.db.Q.WithTx(tx)
+	q := r.q.WithTx(tx)
 
 	if replay != nil && replay.Key != "" {
 		if err := claimOnlyGuestImport(ctx, tx, uid, replay.Key); err != nil {

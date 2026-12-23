@@ -222,8 +222,8 @@ func openJobsSubsystem(
 
 	pool := db.Pool()
 	var studyEvents studyEventCounter
-	if pool != nil {
-		studyEvents = db
+	if pool != nil && learningRepo != nil {
+		studyEvents = learningRepo
 	}
 	aiClient = jobsAIWithEmbeddingMode(aiClient, cfg.JobsHostedEmbeddingsMode, padml.ConfigFromEnv().BaseURL != "")
 	deps := jobcontract.Deps{

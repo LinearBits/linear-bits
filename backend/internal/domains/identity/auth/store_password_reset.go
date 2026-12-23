@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth/sqlcgen"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -25,7 +25,7 @@ func (r *CredentialStore) InvalidatePasswordResetTokens(ctx context.Context, pro
 	if err != nil {
 		return err
 	}
-	return r.db.Q.InvalidatePasswordResetTokens(ctx, uid)
+	return sqlcgen.New(r.db.Pool()).InvalidatePasswordResetTokens(ctx, uid)
 }
 
 func (r *CredentialStore) InsertPasswordResetToken(ctx context.Context, profileID, tokenHash, userAgent string, expiresAt time.Time) (*PasswordResetToken, error) {
@@ -33,7 +33,7 @@ func (r *CredentialStore) InsertPasswordResetToken(ctx context.Context, profileI
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.InsertPasswordResetToken(ctx, postgres.InsertPasswordResetTokenParams{
+	row, err := sqlcgen.New(r.db.Pool()).InsertPasswordResetToken(ctx, sqlcgen.InsertPasswordResetTokenParams{
 		ProfileID: uid,
 		TokenHash: tokenHash,
 		ExpiresAt: pgtype.Timestamptz{Time: expiresAt, Valid: true},
@@ -64,11 +64,11 @@ func (r *CredentialStore) ReplacePasswordResetToken(ctx context.Context, profile
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, authAdvisoryLockKey("password-reset", profileID)); err != nil {
 		return nil, err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 	if err := q.InvalidatePasswordResetTokens(ctx, uid); err != nil {
 		return nil, err
 	}
-	row, err := q.InsertPasswordResetToken(ctx, postgres.InsertPasswordResetTokenParams{
+	row, err := q.InsertPasswordResetToken(ctx, sqlcgen.InsertPasswordResetTokenParams{
 		ProfileID: uid,
 		TokenHash: tokenHash,
 		ExpiresAt: pgtype.Timestamptz{Time: expiresAt, Valid: true},
@@ -89,7 +89,7 @@ func (r *CredentialStore) ReplacePasswordResetToken(ctx context.Context, profile
 }
 
 func (r *CredentialStore) PasswordResetTokenByHash(ctx context.Context, tokenHash string) (*PasswordResetToken, error) {
-	row, err := r.db.Q.GetPasswordResetTokenByHash(ctx, tokenHash)
+	row, err := sqlcgen.New(r.db.Pool()).GetPasswordResetTokenByHash(ctx, tokenHash)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -114,7 +114,7 @@ func (r *CredentialStore) MarkPasswordResetTokenUsed(ctx context.Context, id str
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.MarkPasswordResetTokenUsed(ctx, uid)
+	n, err := sqlcgen.New(r.db.Pool()).MarkPasswordResetTokenUsed(ctx, uid)
 	if err != nil {
 		return false, err
 	}

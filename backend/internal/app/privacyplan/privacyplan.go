@@ -3,6 +3,7 @@
 package privacyplan
 
 import (
+	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/engagement"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
@@ -15,7 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/games"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learndrip"
@@ -48,7 +48,6 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		voiceclone.PrivacyPlan(),
 		jobs,
 		learning.PrivacyPlan(),
-		content.PrivacyPlan(),
 		problemcanvas.PrivacyPlan(),
 		orbit.PrivacyPlan(),
 		reminders.PrivacyPlan(),
@@ -60,6 +59,7 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		calendly.PrivacyPlan(),
 		entitlement.PrivacyPlan(),
 		billing.PrivacyPlan(),
+		admin.PrivacyPlan(),
 		clienterror.PrivacyPlan(),
 		engagement.PrivacyPlan(),
 		feedback.PrivacyPlan(),

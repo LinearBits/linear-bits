@@ -56,6 +56,7 @@ type engagementAdminDeps struct {
 	billingRepo     *billing.Repository
 	billingHandler  *billing.Handler
 	jobsHub         *jobsBridge
+	prepRepo        *prep.Repository
 	prepHandler     *prep.Handler
 	flagService     *featureflags.Service
 	entEngine       *entitlement.Engine
@@ -133,7 +134,12 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 			}
 			dripUnsubscribeHandler = reminders.NewDripUnsubscribeHandler(onboardingDripWorker)
 		}
-		reviewDigestWorker = reminders.NewReviewDigestWorker(deps.db.Pool(), deps.mailSvc.AppBaseURL(), reminders.WithWorkerFeatureGate(deps.flagService))
+		reviewDigestWorker = reminders.NewReviewDigestWorker(
+			deps.db.Pool(),
+			deps.mailSvc.AppBaseURL(),
+			reminders.WithWorkerFeatureGate(deps.flagService),
+			reminders.WithFreePracticeItemLoader(deps.prepRepo.CanonicalFreePracticeItemIDsIfPublished),
+		)
 		progressSummaryWorker = reminders.NewProgressSummaryWorker(deps.db.Pool(), deps.mailSvc.AppBaseURL())
 		reviewDigestWorker.ConfigureStudyTime(deps.padClient, deps.learningRepo)
 		reminderHandler = reminders.NewReminderHandler(

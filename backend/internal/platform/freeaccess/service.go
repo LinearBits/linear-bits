@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/singleflight"
 )
@@ -104,7 +103,6 @@ type cachedTitles struct {
 // be a self-inflicted DoS.
 type Service struct {
 	pool     *pgxpool.Pool
-	q        *postgres.Queries
 	settings atomic.Pointer[cachedSettings]
 	list     atomic.Pointer[cachedList]
 	titles   atomic.Pointer[cachedTitles]
@@ -125,13 +123,26 @@ type Service struct {
 	readList     func(context.Context) ([]string, error)
 }
 
+// Option configures optional host callbacks passed to NewService.
+type Option func(*Service)
+
+// WithFreeSetLoader supplies the curated free-set item loader owned by
+// domains/learning/prep so platform/freeaccess avoids importing domain packages.
+func WithFreeSetLoader(fn func(context.Context) ([]string, error)) Option {
+	return func(s *Service) {
+		s.readList = fn
+	}
+}
+
 // NewService builds the gate over an existing pool. A nil pool is legitimate
 // (local dev without DATABASE_URL) and yields a service that reports the feature
 // not configured rather than one that panics or locks.
-func NewService(pool *pgxpool.Pool) *Service {
+func NewService(pool *pgxpool.Pool, opts ...Option) *Service {
 	s := &Service{pool: pool}
-	if pool != nil {
-		s.q = postgres.New(pool)
+	for _, opt := range opts {
+		if opt != nil {
+			opt(s)
+		}
 	}
 	return s
 }
@@ -485,10 +496,7 @@ func (s *Service) listSnapshot(ctx context.Context) *cachedList {
 	}
 	read := s.readList
 	if read == nil {
-		if s.q == nil {
-			return nil
-		}
-		read = s.q.FreeSetItemIDs
+		return nil
 	}
 	// Same rule as Settings: a cancelled caller is not evidence about the
 	// list, so serve the previous snapshot if we have one rather than caching

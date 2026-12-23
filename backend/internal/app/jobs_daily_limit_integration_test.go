@@ -17,7 +17,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,7 +44,7 @@ func TestJobsDailyLimitUsesTheBillingCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
-	member := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	member := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	profiles := newJobsProfileStoreAdapter(profile.NewRepository(db, nil))
 	session := mcpConsentSession{}
 	if session.member, err = profiles.ProfileByID(ctx, member); err != nil || session.member == nil {

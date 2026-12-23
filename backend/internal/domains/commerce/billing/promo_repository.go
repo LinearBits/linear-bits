@@ -11,15 +11,22 @@ import (
 
 // PromoCodeStore is the Postgres PromoCodes.
 type PromoCodeStore struct {
-	pool *pgxpool.Pool
+	pool     *pgxpool.Pool
+	profiles ProfileStore
 }
 
 // NewPromoCodeStore returns nil for a nil pool so SetPromoCodes leaves codes off.
-func NewPromoCodeStore(pool *pgxpool.Pool) PromoCodes {
+func NewPromoCodeStore(pool *pgxpool.Pool, opts ...PromoCodeStoreOption) PromoCodes {
 	if pool == nil {
 		return nil
 	}
-	return &PromoCodeStore{pool: pool}
+	s := &PromoCodeStore{pool: pool}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(s)
+		}
+	}
+	return s
 }
 
 const promoCodeColumns = `
@@ -76,16 +83,19 @@ func (s *PromoCodeStore) PromoCodeUsage(ctx context.Context, promoCodeID, profil
 }
 
 func (s *PromoCodeStore) CustomerPaidBefore(ctx context.Context, profileID string) (bool, error) {
-	var paid bool
-	err := s.pool.QueryRow(ctx, `
-select
-  exists (select 1 from billing.purchases b where b.profile_id = p.id)
-  or `+startedSubscriptionSQL+`
-from public.profiles p
-where p.id = $1::uuid`, profileID).Scan(&paid)
-	if database.IsNoRows(err) {
+	if s.profiles == nil {
+		return false, ErrProfileStoreUnavailable
+	}
+	uid, err := database.ParseUUID(profileID)
+	if err != nil {
 		return false, nil
 	}
+	prior, err := priorPlanSubscription(ctx, s.pool, s.profiles, uid)
+	if err != nil || prior {
+		return prior, err
+	}
+	var paid bool
+	err = s.pool.QueryRow(ctx, `select exists (select 1 from billing.purchases where profile_id = $1::uuid)`, uid).Scan(&paid)
 	return paid, err
 }
 
@@ -168,11 +178,28 @@ returning r.checkout_session_id`, keepRedemptionID)
 }
 
 func (s *PromoCodeStore) MarkPromoTrialing(ctx context.Context, rec PromoTrialStart) error {
+	if s.profiles == nil {
+		return ErrProfileStoreUnavailable
+	}
+	var profileArg any
+	if rec.ProfileID != "" {
+		uid, err := database.ParseUUID(rec.ProfileID)
+		if err != nil {
+			return err
+		}
+		exists, err := s.profiles.ProfileExists(ctx, s.pool, uid)
+		if err != nil {
+			return err
+		}
+		if exists {
+			profileArg = uid
+		}
+	}
 	_, err := s.pool.Exec(ctx, `
 insert into billing.promo_redemptions as r
   (promo_code_id, profile_id, checkout_session_id, stripe_subscription_id,
    plan_id, "interval", trial_days, status, trial_started_at)
-select c.id, (select p.id from public.profiles p where p.id = nullif($2::text, '')::uuid),
+select c.id, $2::uuid,
        $3::text, nullif($4::text, ''), $5::text, $6::text, $7::int, 'trialing', now()
 from billing.promo_codes c
 where c.id = $1::uuid
@@ -184,7 +211,7 @@ on conflict (checkout_session_id) do update set
   stripe_subscription_id = coalesce(excluded.stripe_subscription_id, r.stripe_subscription_id),
   status = case when r.status in ('started', 'expired') then 'trialing' else r.status end,
   trial_started_at = coalesce(r.trial_started_at, now())`,
-		rec.PromoCodeID, rec.ProfileID, rec.CheckoutSessionID, rec.StripeSubscriptionID,
+		rec.PromoCodeID, profileArg, rec.CheckoutSessionID, rec.StripeSubscriptionID,
 		rec.PlanID, rec.Interval, rec.TrialDays)
 	if err != nil {
 		return err

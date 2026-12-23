@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -57,7 +58,7 @@ returning id::text`).Scan(&profileID); err != nil {
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, profileID)
 	})
-	return NewRepository(database.NewDB(pool)), pool, profileID
+	return NewRepository(database.NewDB(pool), WithProfileStore(profile.NewBillingProfileStore())), pool, profileID
 }
 
 func TestWebhookClaimLeaseRejectsStaleOwnerPostgres(t *testing.T) {

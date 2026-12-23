@@ -59,9 +59,9 @@ func TestBuildSearchSQLScopesBranches(t *testing.T) {
 		wantCount   int
 		mustContain string
 	}{
-		{scope: "", wantOK: true, wantCount: 9, mustContain: "from public.prep_plans"},
-		{scope: "all", wantOK: true, wantCount: 9, mustContain: "from public.interview_sessions"},
-		{scope: "learn", wantOK: true, wantCount: 8, mustContain: "from public.courses"},
+		{scope: "", wantOK: true, wantCount: 7, mustContain: "from public.courses"},
+		{scope: "all", wantOK: true, wantCount: 7, mustContain: "from public.interview_sessions"},
+		{scope: "learn", wantOK: true, wantCount: 6, mustContain: "from public.courses"},
 		{scope: "jobs", wantOK: true, wantCount: 1, mustContain: "from public.interview_sessions"},
 		{scope: "collab", wantOK: true, wantCount: 1, mustContain: "from crm_ops.collab_boards"},
 		{scope: "knowledge", wantOK: true, wantCount: 1, mustContain: "from crm_ops.documents"},

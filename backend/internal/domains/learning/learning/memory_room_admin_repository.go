@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -17,7 +17,7 @@ func errMemoryRoomOverrideStoreUnavailable() error {
 	return fmt.Errorf("memory room override store unavailable")
 }
 
-func memoryRoomOverrideRowFromDB(row postgres.MemoryRoomOverride) memoryRoomOverrideRow {
+func memoryRoomOverrideRowFromDB(row sqlcgen.MemoryRoomOverride) memoryRoomOverrideRow {
 	out := memoryRoomOverrideRow{
 		ItemID: row.ItemID, RoomID: row.RoomID, PublishStatus: row.PublishStatus,
 		StatusChangedAt: utc(row.StatusChangedAt),
@@ -45,7 +45,7 @@ func memoryRoomOverrideRowFromDB(row postgres.MemoryRoomOverride) memoryRoomOver
 // simply projects a smaller JSON shape — there is only one "all overrides"
 // query, not a separate admin/public read path.
 func (r *Repository) ListMemoryRoomOverrides(ctx context.Context) ([]memoryRoomOverrideRow, error) {
-	rows, err := r.db.Q.ListMemoryRoomOverrides(ctx)
+	rows, err := r.q.ListMemoryRoomOverrides(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -94,12 +94,12 @@ func (r *Repository) PutMemoryRoomOverrides(
 	if err := lockMemoryRoomOverrideItem(ctx, tx, itemID); err != nil {
 		return nil, err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 	existingRows, err := q.ListMemoryRoomOverridesForItemForUpdate(ctx, itemID)
 	if err != nil {
 		return nil, err
 	}
-	existing := make(map[string]postgres.MemoryRoomOverride, len(existingRows))
+	existing := make(map[string]sqlcgen.MemoryRoomOverride, len(existingRows))
 	for _, row := range existingRows {
 		existing[row.RoomID] = row
 	}
@@ -131,7 +131,7 @@ func (r *Repository) PutMemoryRoomOverrides(
 	// memory_room_overrides_one_default_per_item against a row this PUT never
 	// mentioned (e.g. a default pinned by an earlier, narrower request).
 	if hasDefault {
-		if err := q.ClearMemoryRoomOverrideDefaults(ctx, postgres.ClearMemoryRoomOverrideDefaultsParams{
+		if err := q.ClearMemoryRoomOverrideDefaults(ctx, sqlcgen.ClearMemoryRoomOverrideDefaultsParams{
 			UpdatedByProfileID: actorProfileID, UpdatedByEmail: actorEmail,
 			ItemID: itemID, RoomID: targetDefault,
 		}); err != nil {
@@ -150,7 +150,7 @@ func (r *Repository) PutMemoryRoomOverrides(
 		if row, ok := existing[room.RoomID]; ok {
 			version = row.Version + 1
 		}
-		saved, err := q.UpsertMemoryRoomOverride(ctx, postgres.UpsertMemoryRoomOverrideParams{
+		saved, err := q.UpsertMemoryRoomOverride(ctx, sqlcgen.UpsertMemoryRoomOverrideParams{
 			ItemID: itemID, RoomID: room.RoomID,
 			PublishStatus: room.PublishStatus,
 			StatusNote:    database.OptionalText(trimmedStatusNote(room.StatusNote)),
@@ -175,7 +175,7 @@ func (r *Repository) PutMemoryRoomOverrides(
 	// any sibling rows this PUT did not touch (including ones the default-clear
 	// step above just flipped), in one indexed query rather than reconstructed
 	// by hand.
-	rows, err := r.db.Q.ListMemoryRoomOverridesForItem(ctx, itemID)
+	rows, err := r.q.ListMemoryRoomOverridesForItem(ctx, itemID)
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +203,7 @@ func (r *Repository) DeleteMemoryRoomOverrides(
 	if err := lockMemoryRoomOverrideItem(ctx, tx, itemID); err != nil {
 		return err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 	existingRows, err := q.ListMemoryRoomOverridesForItemForUpdate(ctx, itemID)
 	if err != nil {
 		return err
@@ -292,9 +292,9 @@ func (r *Repository) UpdateMemoryRoomPublishStatus(
 	if err := lockMemoryRoomOverrideItem(ctx, tx, itemID); err != nil {
 		return memoryRoomOverrideRow{}, err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 
-	existing, err := q.GetMemoryRoomOverrideForUpdate(ctx, postgres.GetMemoryRoomOverrideForUpdateParams{
+	existing, err := q.GetMemoryRoomOverrideForUpdate(ctx, sqlcgen.GetMemoryRoomOverrideForUpdateParams{
 		ItemID: itemID, RoomID: roomID,
 	})
 	hasRow := true
@@ -329,7 +329,7 @@ func (r *Repository) UpdateMemoryRoomPublishStatus(
 		before = append(before, memoryRoomOverrideRowFromDB(existing))
 	}
 
-	saved, err := q.UpsertMemoryRoomOverride(ctx, postgres.UpsertMemoryRoomOverrideParams{
+	saved, err := q.UpsertMemoryRoomOverride(ctx, sqlcgen.UpsertMemoryRoomOverrideParams{
 		ItemID: itemID, RoomID: roomID,
 		PublishStatus: req.PublishStatus,
 		StatusNote:    database.OptionalText(trimmedStatusNote(req.StatusNote)),
@@ -355,7 +355,7 @@ func (r *Repository) UpdateMemoryRoomPublishStatus(
 }
 
 // A status change is not a reorder: the room keeps whatever rank it had.
-func existingSortOrder(row postgres.MemoryRoomOverride, hasRow bool) pgtype.Int4 {
+func existingSortOrder(row sqlcgen.MemoryRoomOverride, hasRow bool) pgtype.Int4 {
 	if !hasRow {
 		return pgtype.Int4{}
 	}

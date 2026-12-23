@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/interview/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -19,6 +19,7 @@ var ErrSessionNotFound = errors.New("session not found")
 
 type Repository struct {
 	db             *database.DB
+	q              *sqlcgen.Queries
 	deleteYjsDocTx func(ctx context.Context, tx pgx.Tx, name string) error
 	activeYjsDocs  func(ctx context.Context, cutoff time.Time) ([]string, error)
 }
@@ -40,7 +41,7 @@ func WithYjsHooks(
 }
 
 func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
-	r := &Repository{db: db}
+	r := &Repository{db: db, q: sqlcgen.New(db.Pool())}
 	for _, opt := range opts {
 		if opt != nil {
 			opt(r)
@@ -52,8 +53,8 @@ func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
 // withTx runs fn over the sqlc queries inside one transaction. A nil error
 // commits; anything else rolls back and is returned unchanged, so callers keep
 // matching database.IsNoRows / IsUniqueViolation on it.
-func (r *Repository) withTx(ctx context.Context, fn func(q *postgres.Queries) error) error {
-	return r.withTxConn(ctx, func(tx pgx.Tx) error { return fn(r.db.Q.WithTx(tx)) })
+func (r *Repository) withTx(ctx context.Context, fn func(q *sqlcgen.Queries) error) error {
+	return r.withTxConn(ctx, func(tx pgx.Tx) error { return fn(r.q.WithTx(tx)) })
 }
 
 // withTxConn is withTx for a caller that also runs raw SQL (an advisory lock,
@@ -71,10 +72,10 @@ func (r *Repository) withTxConn(ctx context.Context, fn func(tx pgx.Tx) error) e
 }
 
 func (r *Repository) CreateInterviewSession(ctx context.Context, ownerID, title, purpose string) (*InterviewSession, error) {
-	return createInterviewSession(ctx, r.db.Q, ownerID, title, purpose)
+	return createInterviewSession(ctx, r.q, ownerID, title, purpose)
 }
 
-func createInterviewSession(ctx context.Context, q *postgres.Queries, ownerID, title, purpose string) (*InterviewSession, error) {
+func createInterviewSession(ctx context.Context, q *sqlcgen.Queries, ownerID, title, purpose string) (*InterviewSession, error) {
 	token, err := database.NewSessionToken()
 	if err != nil {
 		return nil, err
@@ -83,7 +84,7 @@ func createInterviewSession(ctx context.Context, q *postgres.Queries, ownerID, t
 	if err != nil {
 		return nil, err
 	}
-	row, err := q.CreateInterviewSession(ctx, postgres.CreateInterviewSessionParams{
+	row, err := q.CreateInterviewSession(ctx, sqlcgen.CreateInterviewSessionParams{
 		OwnerProfileID: uid,
 		Title:          title,
 		Purpose:        purpose,
@@ -135,7 +136,7 @@ func ProvisionBookingBoard(ctx context.Context, tx pgx.Tx, bookingID, ownerID, t
 	return createBookingBoard(ctx, tx, bid, uid, title)
 }
 
-func createBookingBoard(ctx context.Context, q postgres.DBTX, bid, uid pgtype.UUID, title string) (string, error) {
+func createBookingBoard(ctx context.Context, q sqlcgen.DBTX, bid, uid pgtype.UUID, title string) (string, error) {
 	token, err := database.NewSessionToken()
 	if err != nil {
 		return "", err
@@ -182,7 +183,7 @@ func (r *Repository) CountActiveInterviewBoards(ctx context.Context, ownerID str
 // slot. reopening names the board being reopened; it is not counted.
 func (r *Repository) withBoardSlot(
 	ctx context.Context, ownerID, reopening string, limit int,
-	write func(q *postgres.Queries) error,
+	write func(q *sqlcgen.Queries) error,
 ) error {
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
@@ -193,7 +194,7 @@ func (r *Repository) withBoardSlot(
 		if err := requireBoardSlot(ctx, tx, uid, reopeningID, limit); err != nil {
 			return err
 		}
-		return write(r.db.Q.WithTx(tx))
+		return write(r.q.WithTx(tx))
 	})
 }
 
@@ -218,7 +219,7 @@ func (r *Repository) CreateInterviewSessionWithinLimit(
 	ctx context.Context, ownerID, title, purpose string, limit int,
 ) (*InterviewSession, error) {
 	var session *InterviewSession
-	err := r.withBoardSlot(ctx, ownerID, "", limit, func(q *postgres.Queries) error {
+	err := r.withBoardSlot(ctx, ownerID, "", limit, func(q *sqlcgen.Queries) error {
 		var err error
 		session, err = createInterviewSession(ctx, q, ownerID, title, purpose)
 		return err
@@ -235,7 +236,7 @@ func (r *Repository) ReopenInterviewSessionWithinLimit(
 		session *InterviewSession
 		found   bool
 	)
-	err := r.withBoardSlot(ctx, ownerID, id, limit, func(q *postgres.Queries) error {
+	err := r.withBoardSlot(ctx, ownerID, id, limit, func(q *sqlcgen.Queries) error {
 		var err error
 		session, found, err = reopenInterviewSession(ctx, q, id, ownerID)
 		return err
@@ -256,7 +257,7 @@ func (r *Repository) ListInterviewSessions(
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := r.db.Q.CountInterviewSummaries(ctx, postgres.CountInterviewSummariesParams{
+	total, err := r.q.CountInterviewSummaries(ctx, sqlcgen.CountInterviewSummariesParams{
 		OwnerProfileID: uid,
 		Archived:       archived,
 	})
@@ -266,7 +267,7 @@ func (r *Repository) ListInterviewSessions(
 	if total == 0 || limit <= 0 || offset >= int(total) {
 		return []InterviewSummary{}, int(total), nil
 	}
-	rows, err := r.db.Q.ListInterviewSummaries(ctx, postgres.ListInterviewSummariesParams{
+	rows, err := r.q.ListInterviewSummaries(ctx, sqlcgen.ListInterviewSummariesParams{
 		OwnerProfileID: uid,
 		Archived:       archived,
 		Lim:            int32(limit),
@@ -306,7 +307,7 @@ func (r *Repository) CountArchivedInterviewSessions(ctx context.Context, ownerID
 	if err != nil {
 		return 0, err
 	}
-	n, err := r.db.Q.CountInterviewSummaries(ctx, postgres.CountInterviewSummariesParams{
+	n, err := r.q.CountInterviewSummaries(ctx, sqlcgen.CountInterviewSummariesParams{
 		OwnerProfileID: uid,
 		Archived:       true,
 	})
@@ -327,7 +328,7 @@ func (r *Repository) UpdateInterviewSessionArchived(
 	if err != nil {
 		return nil, false, err
 	}
-	at, err := r.db.Q.SetInterviewSessionArchived(ctx, postgres.SetInterviewSessionArchivedParams{
+	at, err := r.q.SetInterviewSessionArchived(ctx, sqlcgen.SetInterviewSessionArchivedParams{
 		Archived:       archived,
 		ID:             uid,
 		OwnerProfileID: ownerUUID,
@@ -350,7 +351,7 @@ func (r *Repository) GetInterviewSession(ctx context.Context, id string) (*Inter
 	if !ok {
 		return nil, nil
 	}
-	row, err := r.db.Q.GetInterviewSession(ctx, uid)
+	row, err := r.q.GetInterviewSession(ctx, uid)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -447,7 +448,7 @@ func (r *Repository) GetInterviewSessionByRoomCode(ctx context.Context, roomCode
 	if code == "" {
 		return nil, nil
 	}
-	row, err := r.db.Q.GetInterviewSessionByRoomCode(ctx, pgtype.Text{String: code, Valid: true})
+	row, err := r.q.GetInterviewSessionByRoomCode(ctx, pgtype.Text{String: code, Valid: true})
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -465,7 +466,7 @@ func (r *Repository) GetInterviewSessionByRoomCodeAny(ctx context.Context, roomC
 	if code == "" {
 		return nil, nil
 	}
-	row, err := r.db.Q.GetInterviewSessionByRoomCodeAny(ctx, pgtype.Text{String: code, Valid: true})
+	row, err := r.q.GetInterviewSessionByRoomCodeAny(ctx, pgtype.Text{String: code, Valid: true})
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -491,7 +492,7 @@ func (r *Repository) DeleteInterviewSession(ctx context.Context, id, ownerID str
 	// boards do not linger for 90 days.
 	var deleted int64
 	err = r.withTxConn(ctx, func(tx pgx.Tx) error {
-		n, txErr := r.db.Q.WithTx(tx).DeleteInterviewSession(ctx, postgres.DeleteInterviewSessionParams{
+		n, txErr := r.q.WithTx(tx).DeleteInterviewSession(ctx, sqlcgen.DeleteInterviewSessionParams{
 			ID:             uid,
 			OwnerProfileID: ownerUUID,
 		})

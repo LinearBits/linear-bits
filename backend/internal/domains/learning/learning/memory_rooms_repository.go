@@ -4,11 +4,11 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func memoryRoomChoiceFromRow(row postgres.MemoryRoomChoice) MemoryRoomChoiceDTO {
+func memoryRoomChoiceFromRow(row sqlcgen.MemoryRoomChoice) MemoryRoomChoiceDTO {
 	return MemoryRoomChoiceDTO{
 		ItemID:    row.ItemID,
 		RoomID:    row.RoomID,
@@ -29,7 +29,7 @@ func (r *Repository) ListMemoryRoomChoices(
 	if limit <= 0 || limit > maxMemoryRoomChoicesPush {
 		limit = maxMemoryRoomChoicesPush
 	}
-	rows, err := r.db.Q.ListMemoryRoomChoices(ctx, postgres.ListMemoryRoomChoicesParams{
+	rows, err := r.q.ListMemoryRoomChoices(ctx, sqlcgen.ListMemoryRoomChoicesParams{
 		ProfileID: uid,
 		Lim:       int32(limit),
 	})
@@ -89,23 +89,23 @@ where c.profile_id = $1 and c.item_id = doomed.item_id`,
 // (up to maxMemoryRoomChoicesPush rows) is one round-trip.
 func upsertMemoryRoomChoiceRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	choices []MemoryRoomChoiceDTO,
 ) ([]MemoryRoomChoiceDTO, error) {
 	if len(choices) == 0 {
 		return nil, nil
 	}
-	args := make([]postgres.UpsertMemoryRoomChoiceParams, len(choices))
+	args := make([]sqlcgen.UpsertMemoryRoomChoiceParams, len(choices))
 	for i, choice := range choices {
-		args[i] = postgres.UpsertMemoryRoomChoiceParams{
+		args[i] = sqlcgen.UpsertMemoryRoomChoiceParams{
 			ProfileID: uid,
 			ItemID:    choice.ItemID,
 			RoomID:    choice.RoomID,
 			ChosenAt:  pgTime(choice.ChosenAt),
 		}
 	}
-	rows, err := postgres.UpsertMemoryRoomChoiceBatch(ctx, conn, args)
+	rows, err := sqlcgen.UpsertMemoryRoomChoiceBatch(ctx, conn, args)
 	if err != nil {
 		return nil, err
 	}

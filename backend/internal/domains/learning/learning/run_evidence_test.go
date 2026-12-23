@@ -4,13 +4,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func TestProgressMappersPreserveVersionedRunEvidence(t *testing.T) {
 	passedAt := time.Date(2026, 7, 23, 12, 0, 0, 0, time.UTC)
-	row := postgres.ListProblemProgressRow{
+	row := sqlcgen.ListProblemProgressRow{
 		ProblemID:        "two-sum",
 		Attempts:         2,
 		Correct:          1,

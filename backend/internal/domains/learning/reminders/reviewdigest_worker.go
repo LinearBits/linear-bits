@@ -124,6 +124,16 @@ func WithWorkerFeatureGate(flags featureflags.Gate) ReviewDigestOption {
 	return func(w *ReviewDigestWorker) { w.flags = flags }
 }
 
+// WithFreePracticeItemLoader wires prep's published free-practice item list into
+// the review digest access filter so reminders avoids reading prep tables directly.
+func WithFreePracticeItemLoader(fn func(context.Context) ([]string, error)) ReviewDigestOption {
+	return func(w *ReviewDigestWorker) {
+		if pg, ok := w.store.(*reviewDigestPostgresStore); ok {
+			pg.loadFreeItemIDs = fn
+		}
+	}
+}
+
 func (w *ReviewDigestWorker) runPass(ctx context.Context) {
 	if !featureflags.Enabled(ctx, w.flags, featureflags.Memorization) {
 		return

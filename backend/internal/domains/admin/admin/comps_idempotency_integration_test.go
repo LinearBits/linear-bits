@@ -75,7 +75,7 @@ values
 	db := database.NewDB(pool)
 	mailer := &compCountingMail{}
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
 		}}, admin.WithMailStatus(mailer))

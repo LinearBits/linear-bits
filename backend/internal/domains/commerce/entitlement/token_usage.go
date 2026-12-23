@@ -1,13 +1,13 @@
 package entitlement
 
 import (
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"context"
 	"log/slog"
 	"sort"
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -39,7 +39,7 @@ func (e *Engine) TokenUsageFor(ctx context.Context, profileID, periodRef string)
 	return tokenUsage(ctx, e.db.Pool(), pid, periodRef)
 }
 
-func tokenUsage(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, periodRef string) (TokenUsage, error) {
+func tokenUsage(ctx context.Context, q database.DBTX, pid pgtype.UUID, periodRef string) (TokenUsage, error) {
 	usage := TokenUsage{Actions: []TokenUsageAction{}}
 	rows, err := q.Query(ctx, `
 select l.reason, count(*)::int, coalesce(sum(-l.delta), 0)::int, min(l.created_at)
@@ -91,11 +91,11 @@ func (e *Engine) TokenWalletFor(ctx context.Context, opts entitlementkit.Resolve
 		return wallet, err
 	}
 	wallet.State, err = e.tokenStateAt(ctx, opts, now,
-		func(q postgres.DBTX) (err error) {
+		func(q database.DBTX) (err error) {
 			wallet.Unlocks, err = tokenUnlocks(ctx, q, pid)
 			return err
 		},
-		func(q postgres.DBTX) error {
+		func(q database.DBTX) error {
 			usage, err := tokenUsage(ctx, q, pid, periodRef)
 			wallet.Usage = &usage
 			return err

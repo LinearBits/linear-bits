@@ -181,7 +181,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	if strings.TrimSpace(cfg.Database.URL) == "" {
 		return nil, errors.New("app: DATABASE_URL is required")
 	}
-	db, err := database.Open(ctx, cfg.Database)
+	db, err := database.Open(ctx, cfg.Database, database.WithSeedProbes(appSeedProbes()))
 	if err != nil {
 		return nil, err
 	}
@@ -321,6 +321,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		billingRepo:     identity.billingRepo,
 		billingHandler:  identity.billingHandler,
 		jobsHub:         careerBundle.jobsHub,
+		prepRepo:        learnBundle.prepRepo,
 		prepHandler:     learnBundle.prepHandler,
 		flagService:     flagService,
 		entEngine:       identity.entEngine,
@@ -340,7 +341,8 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	flagService.UpdateCapability(featureflags.Jobs, careerBundle.jobsHub.Mounted())
 	notificationsHandler := notifications.NewHandler(notifications.NewRepository(db), identity.authSvc)
 	notificationsHandler.Subscribe(events)
-	peopleHandler, searchHandler := wireCrossModule(db, identity.authSvc, search.NewRepository(db), identity.authSvc, flagService, learnBundle.learningRepo, credential.NewRepository(db),
+	searchRepo := newWiredSearchRepository(db, learnBundle.prepRepo, learnBundle.gamesRepo)
+	peopleHandler, searchHandler := wireCrossModule(db, identity.authSvc, searchRepo, identity.authSvc, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
 	var mcpContent interface {
 		ContentCatalog(context.Context) ([]content.ContentCourse, error)
@@ -353,7 +355,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	hostMCP := platformMCP{
 		appURL:        cfg.AppURL,
 		flags:         flagService,
-		search:        search.NewRepository(db),
+		search:        searchRepo,
 		learning:      learnBundle.learningRepo,
 		learningExtra: learnBundle.learningRepo,
 		content:       mcpContent,

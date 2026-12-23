@@ -96,7 +96,7 @@ values ($1, 'owner-337@linearbits.com', 'Owner', false, 'free', 'none', now()),
 	db := database.NewDB(pool)
 	muxFor := func(actor *identitykit.Profile) *http.ServeMux {
 		mux := http.NewServeMux()
-		admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+		admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 			billingOverrideAuth{actor: actor}).Register(mux)
 		return mux
 	}

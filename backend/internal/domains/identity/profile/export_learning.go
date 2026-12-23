@@ -38,45 +38,9 @@ var exportLearningStudyQueries = []privacy.ExportQuery{
 	},
 }
 
-var exportLearningActivityQueries = []privacy.ExportQuery{
-	{
-		Key: "memory_decay_telemetry", Table: "public.learning_memory_decay_telemetry",
-		SQL: `select room_slug, last_reviewed_at, stability_days, difficulty,
-                     retention_probability, decay_alert_due_at, decay_alert_sent_at,
-                     created_at, updated_at
-                from public.learning_memory_decay_telemetry where profile_id = $1
-                order by room_slug`,
-	},
-	{
-		Key: "memory_decay_alerts", Table: "public.learning_memory_decay_alert_log",
-		SQL: `select room_slug, sent_at, channel, delivered
-                from public.learning_memory_decay_alert_log where profile_id = $1
-                order by sent_at desc`,
-	},
-	{
-		Key: "engagement_events", Table: "public.product_engagement_events",
-		SQL: `select id, session_id, name, section, feature, action, outcome,
-                     problem_id, room_id, plan_id, pattern, content_id, created_at
-                from public.product_engagement_events where profile_id = $1
-                order by created_at desc`,
-	},
-}
+var exportLearningActivityQueries = []privacy.ExportQuery{}
 
-var exportLearningGroupAndMailQueries = []privacy.ExportQuery{
-	{
-		Key: "study_group_passes", Table: "public.study_group_passes",
-		SQL: `select id, cohort_name, invite_code, required_members, current_members,
-                     unlocked_at, expires_at, created_at
-                from public.study_group_passes where creator_id = $1
-                order by created_at desc`,
-	},
-	{
-		Key: "study_group_memberships", Table: "public.study_group_members",
-		SQL: `select cohort_id, joined_at
-                from public.study_group_members where profile_id = $1
-                order by joined_at desc`,
-	},
-}
+var exportLearningGroupAndMailQueries = []privacy.ExportQuery{}
 
 var exportLearningExempt = map[string]string{
 	"billing.checkout_starts":          "Funnel telemetry: that a checkout session was opened, with no payment detail; the subscription history is exported.",

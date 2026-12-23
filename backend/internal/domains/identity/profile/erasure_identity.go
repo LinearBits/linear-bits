@@ -14,5 +14,4 @@ var erasureIdentityRules = []privacy.ErasureRule{
 	{Table: "public.profile_storage_operations", Column: "profile_id", Action: privacy.ErasureDelete},
 	{Table: "public.profile_storage_oauth_states", Column: "profile_id", Action: privacy.ErasureDelete},
 	{Table: "public.profile_storage_integrations", Column: "profile_id", Action: privacy.ErasureDelete},
-	{Table: "public.guest_purge_failures", Column: "profile_id", Action: privacy.ErasureDelete},
 }

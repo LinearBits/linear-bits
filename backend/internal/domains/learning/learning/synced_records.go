@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -92,7 +92,7 @@ func (r *Repository) ListSyncedRecords(ctx context.Context, ownerID, collection 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListLearnerSyncedRecords(ctx, postgres.ListLearnerSyncedRecordsParams{
+	rows, err := r.q.ListLearnerSyncedRecords(ctx, sqlcgen.ListLearnerSyncedRecordsParams{
 		ProfileID:  uid,
 		Collection: collection,
 		Limit:      int32(DefaultSyncedRecordLimits.MaxRecords),
@@ -132,7 +132,7 @@ func (r *Repository) SaveSyncedRecords(
 		return result, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	q := r.db.Q.WithTx(tx)
+	q := r.q.WithTx(tx)
 	if err := q.LockLearnerSyncedRecords(ctx, uid); err != nil {
 		return result, err
 	}
@@ -169,7 +169,7 @@ func (r *Repository) SaveSyncedRecords(
 			return result, err
 		}
 	}
-	usage, err := q.LearnerSyncedRecordUsage(ctx, postgres.LearnerSyncedRecordUsageParams{
+	usage, err := q.LearnerSyncedRecordUsage(ctx, sqlcgen.LearnerSyncedRecordUsageParams{
 		ProfileID:  uid,
 		Collection: collection,
 	})

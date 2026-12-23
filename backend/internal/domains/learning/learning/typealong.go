@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -299,7 +298,7 @@ func (r *Repository) ListTypeAlongProgressByIDs(ctx context.Context, ownerID str
 }
 
 // listTypeAlongProgressByIDs reads the stored type-along rows for itemIDs on conn.
-func listTypeAlongProgressByIDs(ctx context.Context, conn postgres.DBTX, uid pgtype.UUID, itemIDs []string) ([]TypeAlongProgressDTO, error) {
+func listTypeAlongProgressByIDs(ctx context.Context, conn database.DBTX, uid pgtype.UUID, itemIDs []string) ([]TypeAlongProgressDTO, error) {
 	query := `select item_id, best_progress, required, updated_at 
 	          from public.typealong_progress 
 	          where profile_id = $1 and item_id = any($2)`

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -21,7 +21,7 @@ func (r *Repository) WebhookEventProcessed(ctx context.Context, eventID string) 
 // ReleaseWebhookEvent removes a claim so Stripe's retry of that event is applied
 // rather than ignored as a duplicate.
 func (r *Repository) ReleaseWebhookEvent(ctx context.Context, eventID, claimToken string) error {
-	_, err := r.q.ReleaseStripeWebhookEventClaim(ctx, postgres.ReleaseStripeWebhookEventClaimParams{
+	_, err := r.q.ReleaseStripeWebhookEventClaim(ctx, sqlcgen.ReleaseStripeWebhookEventClaimParams{
 		EventID: eventID, ClaimToken: pgtype.Text{String: claimToken, Valid: true},
 	})
 	return err
@@ -48,7 +48,7 @@ where event_id = $1 and status = 'processing' and claim_token = $2`,
 
 // TryRecordWebhookEvent inserts the Stripe event id. Returns false if already processed.
 func (r *Repository) TryRecordWebhookEvent(ctx context.Context, eventID, eventType, claimToken string) (bool, error) {
-	n, err := r.q.TryInsertStripeWebhookEvent(ctx, postgres.TryInsertStripeWebhookEventParams{
+	n, err := r.q.TryInsertStripeWebhookEvent(ctx, sqlcgen.TryInsertStripeWebhookEventParams{
 		EventID:    eventID,
 		EventType:  eventType,
 		ClaimToken: pgtype.Text{String: claimToken, Valid: true},
@@ -63,7 +63,7 @@ func (r *Repository) TryRecordWebhookEvent(ctx context.Context, eventID, eventTy
 // row is an integrity failure: ACKing it would make a crash-recovery claim look
 // complete even though no durable completion marker exists.
 func (r *Repository) MarkWebhookEventProcessed(ctx context.Context, eventID, claimToken string) error {
-	n, err := r.q.MarkStripeWebhookEventProcessed(ctx, postgres.MarkStripeWebhookEventProcessedParams{
+	n, err := r.q.MarkStripeWebhookEventProcessed(ctx, sqlcgen.MarkStripeWebhookEventProcessedParams{
 		EventID: eventID, ClaimToken: pgtype.Text{String: claimToken, Valid: true},
 	})
 	if err != nil {
@@ -135,6 +135,9 @@ func (r *Repository) subscriptionEventTx(
 	eventAt time.Time,
 	apply func(Store) error,
 ) (bool, error) {
+	if r.profiles == nil {
+		return false, ErrProfileStoreUnavailable
+	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return false, err
@@ -146,19 +149,12 @@ func (r *Repository) subscriptionEventTx(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// Keep this compatible with FK KEY SHARE: entitlement child inserts run on a
-	// separate pool connection while this transaction serializes the profile.
-	var last, mark pgtype.Timestamptz
-	if err := tx.QueryRow(ctx, `
-select stripe_subscription_event_at,
-       (stripe_subscription_event_marks ->> $2::text)::timestamptz
-from public.profiles
-where id = $1::uuid
-for no key update`, uid, subscriptionID).Scan(&last, &mark); err != nil {
-		if database.IsNoRows(err) {
-			return false, fmt.Errorf("%w: %s", ErrBillingProfileNotFound, profileID)
-		}
+	last, mark, found, err := r.profiles.LockSubscriptionEvent(ctx, tx, uid, subscriptionID)
+	if err != nil {
 		return false, err
+	}
+	if !found {
+		return false, fmt.Errorf("%w: %s", ErrBillingProfileNotFound, profileID)
 	}
 	watermark := mark
 	if subscriptionID == "" {
@@ -172,35 +168,15 @@ for no key update`, uid, subscriptionID).Scan(&last, &mark); err != nil {
 	}
 
 	txRepo := &Repository{
-		db: r.db, q: r.db.Q.WithTx(tx), dbtx: tx,
+		db: r.db, q: r.q.WithTx(tx), dbtx: tx, profiles: r.profiles,
 		subscriptionEventSlots: r.subscriptionEventSlots,
 	}
 	if err := apply(txRepo); err != nil {
 		return false, err
 	}
 	if !eventAt.IsZero() {
-		// The profile-wide stamp only moves forward: it is what the reconciler
-		// reads for "has this profile heard from Stripe lately", and an older
-		// event for one subscription must not rewind it past another's.
-		if _, err := tx.Exec(ctx, `
-update public.profiles
-set stripe_subscription_event_at = greatest(stripe_subscription_event_at, $2::timestamptz),
-    updated_at = now()
-where id = $1::uuid`, uid, eventAt.UTC()); err != nil {
+		if err := r.profiles.AdvanceSubscriptionEventMarks(ctx, tx, uid, subscriptionID, eventAt); err != nil {
 			return false, err
-		}
-		if subscriptionID != "" {
-			if _, err := tx.Exec(ctx, `
-update public.profiles
-set stripe_subscription_event_marks = (
-      select coalesce(jsonb_object_agg(m.key, m.value), '{}'::jsonb)
-      from jsonb_each(stripe_subscription_event_marks) as m
-      where m.key <> $3::text
-        and (m.value #>> '{}')::timestamptz > $2::timestamptz - interval '`+subscriptionEventMarkRetention+`'
-    ) || jsonb_build_object($3::text, $2::timestamptz)
-where id = $1::uuid`, uid, eventAt.UTC(), subscriptionID); err != nil {
-				return false, err
-			}
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -304,29 +280,10 @@ func (r *Repository) ListStaleSubscriptions(
 	if limit <= 0 {
 		return nil, nil
 	}
-	rows, err := r.dbtx.Query(ctx, `
-select id::text, stripe_subscription_id
-from public.profiles
-where coalesce(stripe_subscription_id, '') <> ''
-  and subscription_status in ('active', 'trialing', 'past_due', 'unpaid')
-  and (stripe_subscription_event_at is null or stripe_subscription_event_at < $1)
-  and (stripe_reconcile_retry_at is null or stripe_reconcile_retry_at <= now())
-order by stripe_reconcile_retry_at asc nulls first,
-  stripe_subscription_event_at asc nulls first
-limit $2`, quietSince, limit)
-	if err != nil {
-		return nil, err
+	if r.profiles == nil {
+		return nil, ErrProfileStoreUnavailable
 	}
-	defer rows.Close()
-	out := make([]StaleSubscription, 0, limit)
-	for rows.Next() {
-		var row StaleSubscription
-		if err := rows.Scan(&row.ProfileID, &row.SubscriptionID); err != nil {
-			return nil, err
-		}
-		out = append(out, row)
-	}
-	return out, rows.Err()
+	return r.profiles.ListStaleSubscriptions(ctx, r.dbtx, quietSince, limit)
 }
 
 // DeferSubscriptionReconcile backs a row off after a failed re-read: base after
@@ -334,87 +291,82 @@ limit $2`, quietSince, limit)
 func (r *Repository) DeferSubscriptionReconcile(
 	ctx context.Context, profileID string, base, maxDelay time.Duration,
 ) error {
+	if r.profiles == nil {
+		return ErrProfileStoreUnavailable
+	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
 	}
-	_, err = r.dbtx.Exec(ctx, `
-update public.profiles
-set stripe_reconcile_failures = stripe_reconcile_failures + 1,
-    stripe_reconcile_retry_at = now() + least(
-      make_interval(secs => $2::double precision * power(2, least(stripe_reconcile_failures, 30))),
-      make_interval(secs => $3::double precision))
-where id = $1::uuid`, uid, base.Seconds(), maxDelay.Seconds())
-	return err
+	return r.profiles.DeferSubscriptionReconcile(ctx, r.dbtx, uid, base, maxDelay)
 }
 
 // ClearSubscriptionReconcileRetry drops a row's backoff after a re-read that
 // answered.
 func (r *Repository) ClearSubscriptionReconcileRetry(ctx context.Context, profileID string) error {
+	if r.profiles == nil {
+		return ErrProfileStoreUnavailable
+	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
 	}
-	_, err = r.dbtx.Exec(ctx, `
-update public.profiles
-set stripe_reconcile_retry_at = null, stripe_reconcile_failures = 0
-where id = $1::uuid
-  and (stripe_reconcile_retry_at is not null or stripe_reconcile_failures <> 0)`, uid)
-	return err
+	return r.profiles.ClearSubscriptionReconcileRetry(ctx, r.dbtx, uid)
 }
-
-// startedSubscriptionSQL is the local evidence that profile p held a plan
-// subscription that really started. A subscription whose first payment never
-// went through (incomplete, then incomplete_expired) does not count, matching
-// customerEverSubscribed at Stripe: not the incomplete one on file, and not
-// the 'canceled' transition recorded when it expired, whose previous status
-// is the incomplete one.
-const startedSubscriptionSQL = `(
-  (nullif(btrim(coalesce(p.stripe_subscription_id, '')), '') is not null
-   and lower(btrim(coalesce(p.subscription_status, ''))) not in ('incomplete', 'incomplete_expired'))
-  or exists (
-    select 1 from billing.subscription_events e
-    where e.profile_id = p.id
-      and (lower(e.status) in ('active', 'trialing', 'past_due', 'unpaid')
-           or (lower(e.status) = 'canceled'
-               and lower(e.previous_status) not in ('incomplete', 'incomplete_expired')))
-  ))`
 
 // HasPriorPlanSubscription reports whether the profile has ever held a plan
 // subscription locally (on the profile row or in billing.subscription_events).
-// One-off offer purchases do not count: buying an add-on or offer is not having
-// tried the plan. Neither does a subscription that never started (see
-// startedSubscriptionSQL).
 func (r *Repository) HasPriorPlanSubscription(ctx context.Context, profileID string) (bool, error) {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return false, err
 	}
-	return priorPlanSubscription(ctx, r.dbtx, uid)
+	return priorPlanSubscription(ctx, r.dbtx, r.profiles, uid)
 }
 
 // PriorPlanSubscriptionRead is HasPriorPlanSubscription as one read of a batch.
 func (r *Repository) PriorPlanSubscriptionRead(ctx context.Context, profileID string, prior *bool) database.Read {
-	return func(q postgres.DBTX) error {
+	return func(q database.DBTX) error {
 		uid, err := database.ParseUUID(profileID)
 		if err != nil {
 			return err
 		}
-		*prior, err = priorPlanSubscription(ctx, q, uid)
+		*prior, err = priorPlanSubscription(ctx, q, r.profiles, uid)
 		return err
 	}
 }
 
-func priorPlanSubscription(ctx context.Context, q postgres.DBTX, uid pgtype.UUID) (bool, error) {
-	var prior bool
-	err := q.QueryRow(ctx, `
-select
-  lower(btrim(coalesce(p.subscription_status, ''))) in ('active', 'trialing', 'past_due', 'unpaid', 'canceled')
-  or `+startedSubscriptionSQL+`
-from public.profiles p
-where p.id = $1::uuid`, uid).Scan(&prior)
-	if database.IsNoRows(err) {
+func priorPlanSubscription(ctx context.Context, q database.DBTX, profiles ProfileStore, uid pgtype.UUID) (bool, error) {
+	if profiles == nil {
+		return false, ErrProfileStoreUnavailable
+	}
+	subID, status, found, err := profiles.BillingSubscriptionSnapshot(ctx, q, uid)
+	if err != nil {
+		return false, err
+	}
+	if !found {
 		return false, nil
 	}
+	if startedOnProfile(subID, status) {
+		return true, nil
+	}
+	var prior bool
+	err = q.QueryRow(ctx, `
+select exists (
+  select 1 from billing.subscription_events e
+  where e.profile_id = $1::uuid
+    and (lower(e.status) in ('active', 'trialing', 'past_due', 'unpaid')
+         or (lower(e.status) = 'canceled'
+             and lower(e.previous_status) not in ('incomplete', 'incomplete_expired')))
+)`, uid).Scan(&prior)
 	return prior, err
+}
+
+func startedOnProfile(subID, status string) bool {
+	s := strings.ToLower(strings.TrimSpace(status))
+	switch s {
+	case "active", "trialing", "past_due", "unpaid", "canceled":
+		return true
+	}
+	return strings.TrimSpace(subID) != "" && s != "incomplete" && s != "incomplete_expired"
 }

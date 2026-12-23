@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -33,12 +33,12 @@ func (r *Repository) ReorderMemorySceneDisplay(
 	if err := lockMemorySceneProblem(ctx, tx, problemID); err != nil {
 		return err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 	existingRows, err := q.ListMemorySceneDisplayForProblemForUpdate(ctx, problemID)
 	if err != nil {
 		return err
 	}
-	existing := make(map[string]postgres.MemorySceneDisplay, len(existingRows))
+	existing := make(map[string]sqlcgen.MemorySceneDisplay, len(existingRows))
 	for _, row := range existingRows {
 		existing[row.SceneID] = row
 	}
@@ -86,7 +86,7 @@ func (r *Repository) ReorderMemorySceneDisplay(
 			isDefault = row.IsDefault
 			version = row.Version + 1
 		}
-		saved, err := q.UpsertMemorySceneDisplay(ctx, postgres.UpsertMemorySceneDisplayParams{
+		saved, err := q.UpsertMemorySceneDisplay(ctx, sqlcgen.UpsertMemorySceneDisplayParams{
 			TopicID: topicID, ProblemID: problemID, SceneID: item.SceneID,
 			SortOrder: pgtype.Int4{Int32: int32(i * 10), Valid: true},
 			IsDefault: isDefault, Version: version,
@@ -130,12 +130,12 @@ func (r *Repository) SaveDefaultMemoryScene(
 	if err := lockMemorySceneProblem(ctx, tx, problemID); err != nil {
 		return err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 	existingRows, err := q.ListMemorySceneDisplayForProblemForUpdate(ctx, problemID)
 	if err != nil {
 		return err
 	}
-	var target *postgres.MemorySceneDisplay
+	var target *sqlcgen.MemorySceneDisplay
 	for i := range existingRows {
 		if existingRows[i].SceneID == sceneID {
 			target = &existingRows[i]
@@ -155,7 +155,7 @@ func (r *Repository) SaveDefaultMemoryScene(
 	}
 	actorEmail := database.OptionalText(nullIfEmptyString(audit.ActorEmail))
 
-	if err := q.ClearMemorySceneDefault(ctx, postgres.ClearMemorySceneDefaultParams{
+	if err := q.ClearMemorySceneDefault(ctx, sqlcgen.ClearMemorySceneDefaultParams{
 		UpdatedByProfileID: actorProfileID, UpdatedByEmail: actorEmail,
 		ProblemID: problemID, SceneID: sceneID,
 	}); err != nil {
@@ -168,7 +168,7 @@ func (r *Repository) SaveDefaultMemoryScene(
 		sortOrder = target.SortOrder
 		version = target.Version + 1
 	}
-	if _, err := q.UpsertMemorySceneDisplay(ctx, postgres.UpsertMemorySceneDisplayParams{
+	if _, err := q.UpsertMemorySceneDisplay(ctx, sqlcgen.UpsertMemorySceneDisplayParams{
 		TopicID: topicID, ProblemID: problemID, SceneID: sceneID,
 		SortOrder: sortOrder, IsDefault: true, Version: version,
 		UpdatedByProfileID: actorProfileID, UpdatedByEmail: actorEmail,

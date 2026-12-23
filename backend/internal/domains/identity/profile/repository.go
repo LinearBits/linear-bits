@@ -7,8 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
@@ -33,19 +34,48 @@ func signupConflict(err error) error {
 	return nil
 }
 
+// PlatformAISettingsRepository reads and writes the singleton platform AI
+// settings row owned by admin/admin.
+type PlatformAISettingsRepository interface {
+	GetPlatformAISettings(ctx context.Context) (aikit.PlatformAISettings, error)
+	UpdatePlatformAISettings(ctx context.Context, settings aikit.PlatformAISettings) error
+}
+
+// PreScrubEmailHook clears domain-owned rows matched only by the account's
+// pre-erasure verified email address, inside the erasure transaction.
+type PreScrubEmailHook func(ctx context.Context, db Execer, verifiedEmail string) error
+
 type Repository struct {
-	db                *database.DB
-	plan              *privacy.Registry
-	legacyJobsPrivacy *LegacyJobsPrivacy
+	db                 *database.DB
+	q                  *sqlcgen.Queries
+	plan               *privacy.Registry
+	legacyJobsPrivacy  *LegacyJobsPrivacy
+	platformAISettings PlatformAISettingsRepository
+	preScrubEmailHooks []PreScrubEmailHook
 }
 
 // RepositoryOption configures optional Repository dependencies at construction time.
 type RepositoryOption func(*Repository)
 
+// WithPlatformAISettingsStore wires the admin-owned platform AI settings store.
+func WithPlatformAISettingsStore(store PlatformAISettingsRepository) RepositoryOption {
+	return func(r *Repository) { r.platformAISettings = store }
+}
+
+// WithPreScrubEmailHook appends a pre-erasure hook that receives the account's
+// verified email address before public.profiles clears it.
+func WithPreScrubEmailHook(hook PreScrubEmailHook) RepositoryOption {
+	return func(r *Repository) {
+		if hook != nil {
+			r.preScrubEmailHooks = append(r.preScrubEmailHooks, hook)
+		}
+	}
+}
+
 // NewRepository reads and writes accounts through db. plan is the
 // account-data plan erasure and the export run; without one, both refuse.
 func NewRepository(db *database.DB, plan *privacy.Registry, opts ...RepositoryOption) *Repository {
-	r := &Repository{db: db, plan: plan}
+	r := &Repository{db: db, q: sqlcgen.New(db.Pool()), plan: plan}
 	for _, opt := range opts {
 		if opt != nil {
 			opt(r)
@@ -78,7 +108,7 @@ func (r *Repository) CreateGuest(ctx context.Context) (*identitykit.GuestSession
 		if err != nil {
 			return nil, err
 		}
-		row, err := r.db.Q.CreateGuestProfile(ctx, postgres.CreateGuestProfileParams{
+		row, err := r.q.CreateGuestProfile(ctx, sqlcgen.CreateGuestProfileParams{
 			SessionToken:     pgtype.Text{String: token, Valid: true},
 			PersonalRoomCode: pgtype.Text{String: code, Valid: true},
 		})
@@ -115,7 +145,7 @@ func (r *Repository) CreatePasswordUser(ctx context.Context, email, username, pa
 		if err != nil {
 			return nil, err
 		}
-		row, err := r.db.Q.CreateEmailProfile(ctx, postgres.CreateEmailProfileParams{
+		row, err := r.q.CreateEmailProfile(ctx, sqlcgen.CreateEmailProfileParams{
 			SessionToken:     pgtype.Text{String: token, Valid: true},
 			PersonalRoomCode: pgtype.Text{String: code, Valid: true},
 			Email:            pgtype.Text{String: email, Valid: true},
@@ -156,7 +186,7 @@ func (r *Repository) UpgradeGuestToPasswordUser(ctx context.Context, guestProfil
 	if displayName == "" {
 		displayName = strings.Split(email, "@")[0]
 	}
-	row, err := r.db.Q.UpgradeGuestToEmailProfile(ctx, postgres.UpgradeGuestToEmailProfileParams{
+	row, err := r.q.UpgradeGuestToEmailProfile(ctx, sqlcgen.UpgradeGuestToEmailProfileParams{
 		SessionToken: pgtype.Text{String: token, Valid: true},
 		Email:        pgtype.Text{String: email, Valid: true},
 		Username:     pgtype.Text{String: username, Valid: username != ""},
@@ -177,7 +207,7 @@ func (r *Repository) UpgradeGuestToPasswordUser(ctx context.Context, guestProfil
 	return &identitykit.GuestSession{ProfileID: p.ID, SessionToken: token, Profile: p}, nil
 }
 
-func profileFromUpgradeGuestRow(row postgres.UpgradeGuestToEmailProfileRow) identitykit.Profile {
+func profileFromUpgradeGuestRow(row sqlcgen.UpgradeGuestToEmailProfileRow) identitykit.Profile {
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
@@ -187,7 +217,7 @@ func profileFromUpgradeGuestRow(row postgres.UpgradeGuestToEmailProfileRow) iden
 	)
 }
 
-func profileFromIDRow(row postgres.GetProfileByIDRow) identitykit.Profile {
+func profileFromIDRow(row sqlcgen.GetProfileByIDRow) identitykit.Profile {
 	p := profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
@@ -199,7 +229,7 @@ func profileFromIDRow(row postgres.GetProfileByIDRow) identitykit.Profile {
 	return p
 }
 
-func profileFromUpdateRow(row postgres.UpdateProfileRow) identitykit.Profile {
+func profileFromUpdateRow(row sqlcgen.UpdateProfileRow) identitykit.Profile {
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
@@ -209,7 +239,7 @@ func profileFromUpdateRow(row postgres.UpdateProfileRow) identitykit.Profile {
 	)
 }
 
-func profileFromRotateRow(row postgres.RotateSessionTokenRow) identitykit.Profile {
+func profileFromRotateRow(row sqlcgen.RotateSessionTokenRow) identitykit.Profile {
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
@@ -219,7 +249,7 @@ func profileFromRotateRow(row postgres.RotateSessionTokenRow) identitykit.Profil
 	)
 }
 
-func profileFromListRow(row postgres.ListProfilesByIDsRow) identitykit.Profile {
+func profileFromListRow(row sqlcgen.ListProfilesByIDsRow) identitykit.Profile {
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
@@ -344,7 +374,7 @@ func (r *Repository) ProfileByID(ctx context.Context, id string) (*identitykit.P
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.GetProfileByID(ctx, uid)
+	row, err := r.q.GetProfileByID(ctx, uid)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -363,7 +393,7 @@ func (r *Repository) ProfileWithAuthFields(ctx context.Context, id string) (*ide
 	if err != nil {
 		return nil, identitykit.AuthFields{}, err
 	}
-	row, err := r.db.Q.GetProfileWithAuthFieldsByID(ctx, uid)
+	row, err := r.q.GetProfileWithAuthFieldsByID(ctx, uid)
 	if database.IsNoRows(err) {
 		return nil, identitykit.AuthFields{}, nil
 	}
@@ -411,7 +441,7 @@ func (r *Repository) ProfilesByIDs(ctx context.Context, ids []string) ([]identit
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListProfilesByIDs(ctx, uuids)
+	rows, err := r.q.ListProfilesByIDs(ctx, uuids)
 	if err != nil {
 		return nil, err
 	}
@@ -427,7 +457,7 @@ func (r *Repository) UpdateProfile(ctx context.Context, id string, displayName, 
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.UpdateProfile(ctx, postgres.UpdateProfileParams{
+	row, err := r.q.UpdateProfile(ctx, sqlcgen.UpdateProfileParams{
 		ID:          uid,
 		DisplayName: database.OptionalText(displayName),
 		AvatarSeed:  database.OptionalText(avatarSeed),
@@ -444,7 +474,7 @@ func (r *Repository) UpdateProfile(ctx context.Context, id string, displayName, 
 
 func (r *Repository) ProfileByEmail(ctx context.Context, email string) (*identitykit.Profile, string, error) {
 	email = strings.TrimSpace(strings.ToLower(email))
-	row, err := r.db.Q.GetProfileByEmail(ctx, email)
+	row, err := r.q.GetProfileByEmail(ctx, email)
 	if database.IsNoRows(err) {
 		return nil, "", nil
 	}
@@ -467,7 +497,7 @@ func (r *Repository) ProfileByEmail(ctx context.Context, email string) (*identit
 
 func (r *Repository) ProfileByIdentifier(ctx context.Context, identifier string) (*identitykit.Profile, string, error) {
 	identifier = strings.TrimSpace(strings.ToLower(identifier))
-	row, err := r.db.Q.GetProfileByIdentifier(ctx, identifier)
+	row, err := r.q.GetProfileByIdentifier(ctx, identifier)
 	if database.IsNoRows(err) {
 		return nil, "", nil
 	}
@@ -497,7 +527,7 @@ func (r *Repository) RotateSessionToken(ctx context.Context, profileID string) (
 	if err != nil {
 		return "", nil, err
 	}
-	row, err := r.db.Q.RotateSessionToken(ctx, postgres.RotateSessionTokenParams{
+	row, err := r.q.RotateSessionToken(ctx, sqlcgen.RotateSessionTokenParams{
 		ID:           uid,
 		SessionToken: pgtype.Text{String: token, Valid: true},
 	})
@@ -516,7 +546,7 @@ func (r *Repository) PromoteAdmin(ctx context.Context, email string) (bool, erro
 	if email == "" || email != identitykit.ConfiguredPlatformAdminEmail() {
 		return false, nil
 	}
-	n, err := r.db.Q.SetAdminByEmail(ctx, email)
+	n, err := r.q.SetAdminByEmail(ctx, email)
 	if err != nil {
 		return false, err
 	}
@@ -553,7 +583,7 @@ func (r *Repository) UpdatePasswordHashByID(ctx context.Context, profileID, pass
 	if err != nil {
 		return err
 	}
-	n, err := r.db.Q.UpdatePasswordHashByID(ctx, postgres.UpdatePasswordHashByIDParams{
+	n, err := r.q.UpdatePasswordHashByID(ctx, sqlcgen.UpdatePasswordHashByIDParams{
 		ID:           uid,
 		PasswordHash: pgtype.Text{String: passwordHash, Valid: true},
 	})

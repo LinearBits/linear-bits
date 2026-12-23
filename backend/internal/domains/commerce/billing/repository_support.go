@@ -91,6 +91,9 @@ type RefundRevenueItem struct {
 // ListSucceededRefundsSince returns recorded refunds (including partial refunds)
 // since the given cutoff with their actual recorded timestamps and customer metadata.
 func (r *Repository) ListSucceededRefundsSince(ctx context.Context, since time.Time) ([]RefundRevenueItem, error) {
+	if r.profiles == nil {
+		return nil, ErrProfileStoreUnavailable
+	}
 	pool, err := r.db.BypassPool(ctx)
 	if err != nil {
 		return nil, err
@@ -101,11 +104,8 @@ func (r *Repository) ListSucceededRefundsSince(ctx context.Context, since time.T
 		       rf.amount_cents::bigint,
 		       lower(coalesce(nullif(btrim(rf.currency), ''), 'usd')),
 		       rf.created_at,
-		       coalesce(rf.profile_id::text, ''),
-		       coalesce(pr.email, ''),
-		       coalesce(pr.display_name, '')
+		       coalesce(rf.profile_id::text, '')
 		  from billing.refunds rf
-		  left join public.profiles pr on pr.id = rf.profile_id
 		 where btrim(rf.stripe_refund_id) <> ''
 		   and rf.amount_cents > 0
 		   and rf.status in ('succeeded', 'completed')
@@ -117,17 +117,38 @@ func (r *Repository) ListSucceededRefundsSince(ctx context.Context, since time.T
 	}
 	defer rows.Close()
 	var out []RefundRevenueItem
+	var ids []string
+	seen := make(map[string]bool)
 	for rows.Next() {
 		var item RefundRevenueItem
 		if err := rows.Scan(
 			&item.StripeRefundID, &item.StripeChargeID, &item.AmountCents,
-			&item.Currency, &item.OccurredAt, &item.ProfileID, &item.Email, &item.DisplayName,
+			&item.Currency, &item.OccurredAt, &item.ProfileID,
 		); err != nil {
 			return nil, err
 		}
+		if item.ProfileID != "" && !seen[item.ProfileID] {
+			seen[item.ProfileID] = true
+			ids = append(ids, item.ProfileID)
+		}
 		out = append(out, item)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(ids) > 0 {
+		contacts, err := r.profiles.ProfileContactsByIDs(ctx, pool, ids)
+		if err != nil {
+			return nil, err
+		}
+		for i := range out {
+			if c, ok := contacts[out[i].ProfileID]; ok {
+				out[i].Email = c.Email
+				out[i].DisplayName = c.DisplayName
+			}
+		}
+	}
+	return out, nil
 }
 
 func (r *Repository) RecordSupportAudit(ctx context.Context, e SupportAuditEntry) error {
@@ -151,17 +172,17 @@ values (gen_random_uuid()::text, kernel.system_tenant_id(), kernel.system_compan
 }
 
 func (r *Repository) ProfileEmail(ctx context.Context, profileID string) (string, error) {
-	uid, err := database.ParseUUID(profileID)
+	if r.profiles == nil {
+		return "", ErrProfileStoreUnavailable
+	}
+	if _, err := database.ParseUUID(profileID); err != nil {
+		return "", err
+	}
+	contacts, err := r.profiles.ProfileContactsByIDs(ctx, r.db.Pool(), []string{profileID})
 	if err != nil {
 		return "", err
 	}
-	var email string
-	err = r.db.Pool().QueryRow(ctx,
-		`select coalesce(email, '') from public.profiles where id = $1`, uid).Scan(&email)
-	if database.IsNoRows(err) {
-		return "", nil
-	}
-	return email, err
+	return contacts[profileID].Email, nil
 }
 
 // RefundTotals aliases billingkit.RefundTotals so admin and billing share one type.

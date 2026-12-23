@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -17,7 +17,7 @@ func (r *Repository) ArchiveCourse(ctx context.Context, id string) (bool, error)
 		return false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 
 	n, err := qtx.ArchiveCourse(ctx, id)
 	if err != nil {
@@ -45,7 +45,7 @@ func (r *Repository) UnarchiveCourse(ctx context.Context, id string) (bool, erro
 	return r.unarchiveWithCascade(ctx, id,
 		`select 1 from public.courses where id = $1 and archived_at is not null for update`,
 		[]string{unarchiveCourseTopicsSQL, unarchiveCourseItemsSQL},
-		func(q *postgres.Queries) (int64, error) { return q.UnarchiveCourse(ctx, id) })
+		func(q *sqlcgen.Queries) (int64, error) { return q.UnarchiveCourse(ctx, id) })
 }
 
 // Restoring a course or topic brings back the topics and items its archive
@@ -82,7 +82,7 @@ where id in (
 // unarchiveWithCascade locks the archived parent (lockSQL), restores its
 // cascaded children, then the parent itself, in one transaction.
 func (r *Repository) unarchiveWithCascade(ctx context.Context, id, lockSQL string, cascades []string,
-	restore func(*postgres.Queries) (int64, error),
+	restore func(*sqlcgen.Queries) (int64, error),
 ) (bool, error) {
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
@@ -102,7 +102,7 @@ func (r *Repository) unarchiveWithCascade(ctx context.Context, id, lockSQL strin
 			return false, err
 		}
 	}
-	n, err := restore(r.db.Q.WithTx(tx))
+	n, err := restore(r.q.WithTx(tx))
 	if err != nil || n == 0 {
 		return false, err
 	}
@@ -114,7 +114,7 @@ func (r *Repository) unarchiveWithCascade(ctx context.Context, id, lockSQL strin
 
 func (r *Repository) DeleteCourse(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateCatalog()
-	n, err := r.db.Q.DeleteCourse(ctx, id)
+	n, err := r.q.DeleteCourse(ctx, id)
 	return n > 0, err
 }
 
@@ -127,7 +127,7 @@ func (r *Repository) UpdateTopic(ctx context.Context, id string, in TopicInput) 
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	row, err := r.db.Q.WithTx(tx).UpdateTopic(ctx, postgres.UpdateTopicParams{
+	row, err := r.q.WithTx(tx).UpdateTopic(ctx, sqlcgen.UpdateTopicParams{
 		ID:        id,
 		Title:     database.OptionalText(nullableStr(in.Title)),
 		Summary:   database.OptionalText(in.Summary),
@@ -168,7 +168,7 @@ func (r *Repository) ArchiveTopic(ctx context.Context, id string) (bool, error) 
 		return false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 
 	n, err := qtx.ArchiveTopic(ctx, id)
 	if err != nil {
@@ -192,11 +192,11 @@ func (r *Repository) UnarchiveTopic(ctx context.Context, id string) (bool, error
 	return r.unarchiveWithCascade(ctx, id,
 		`select 1 from public.topics where id = $1 and archived_at is not null for update`,
 		[]string{unarchiveTopicItemsSQL},
-		func(q *postgres.Queries) (int64, error) { return q.UnarchiveTopic(ctx, id) })
+		func(q *sqlcgen.Queries) (int64, error) { return q.UnarchiveTopic(ctx, id) })
 }
 
 func (r *Repository) DeleteTopic(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateCatalog()
-	n, err := r.db.Q.DeleteTopic(ctx, id)
+	n, err := r.q.DeleteTopic(ctx, id)
 	return n > 0, err
 }

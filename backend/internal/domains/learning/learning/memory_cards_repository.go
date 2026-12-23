@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func problemMemoryCardFromRow(row postgres.ProblemMemoryCard) (ProblemMemoryCardDTO, error) {
+func problemMemoryCardFromRow(row sqlcgen.ProblemMemoryCard) (ProblemMemoryCardDTO, error) {
 	card := ProblemMemoryCardDTO{
 		ProblemID: row.ProblemID,
 		UpdatedAt: utc(row.UpdatedAt),
@@ -53,7 +53,7 @@ func (r *Repository) ListProblemMemoryCards(
 	if limit <= 0 || limit > maxProblemMemoryCardsPush {
 		limit = maxProblemMemoryCardsPush
 	}
-	rows, err := r.queries().ListProblemMemoryCards(ctx, postgres.ListProblemMemoryCardsParams{
+	rows, err := r.queries().ListProblemMemoryCards(ctx, sqlcgen.ListProblemMemoryCardsParams{
 		ProfileID: uid,
 		Lim:       int32(limit),
 	})
@@ -72,7 +72,7 @@ func (r *Repository) ListProblemMemoryCards(
 }
 
 // UpsertProblemMemoryCards pipelines every personal write and every scene
-// write as its own single-round-trip pgx.Batch (postgres.UpsertProblemMemory-
+// write as its own single-round-trip pgx.Batch (sqlcgen.UpsertProblemMemory-
 // PersonalBatch / ...SceneBatch), instead of up to two round trips per card.
 //
 // This is safe to split from the original per-card interleaved order because
@@ -113,23 +113,23 @@ func (r *Repository) UpsertProblemMemoryCards(
 // content still fails before any batch is queued.
 func upsertProblemMemoryCardRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	cards []ProblemMemoryCardDTO,
 ) ([]ProblemMemoryCardDTO, error) {
 	if len(cards) == 0 {
 		return nil, nil
 	}
-	var personalArgs []postgres.UpsertProblemMemoryPersonalParams
+	var personalArgs []sqlcgen.UpsertProblemMemoryPersonalParams
 	var personalIdx []int
-	var sceneArgs []postgres.UpsertProblemMemorySceneParams
+	var sceneArgs []sqlcgen.UpsertProblemMemorySceneParams
 	var sceneIdx []int
 	for i, card := range cards {
 		if card.Personal == nil && card.Scene == nil {
 			return nil, errors.New("problem memory card has no content")
 		}
 		if card.Personal != nil {
-			personalArgs = append(personalArgs, postgres.UpsertProblemMemoryPersonalParams{
+			personalArgs = append(personalArgs, sqlcgen.UpsertProblemMemoryPersonalParams{
 				ProfileID:         uid,
 				ProblemID:         card.ProblemID,
 				PersonalTitle:     pgtype.Text{String: card.Personal.Title, Valid: true},
@@ -143,7 +143,7 @@ func upsertProblemMemoryCardRows(
 			if marshalErr != nil {
 				return nil, marshalErr
 			}
-			sceneArgs = append(sceneArgs, postgres.UpsertProblemMemorySceneParams{
+			sceneArgs = append(sceneArgs, sqlcgen.UpsertProblemMemorySceneParams{
 				ProfileID:      uid,
 				ProblemID:      card.ProblemID,
 				Scene:          raw,
@@ -153,10 +153,10 @@ func upsertProblemMemoryCardRows(
 		}
 	}
 
-	rowByCard := make([]postgres.ProblemMemoryCard, len(cards))
+	rowByCard := make([]sqlcgen.ProblemMemoryCard, len(cards))
 	written := make([]bool, len(cards))
 
-	personalRows, err := postgres.UpsertProblemMemoryPersonalBatch(ctx, conn, personalArgs)
+	personalRows, err := sqlcgen.UpsertProblemMemoryPersonalBatch(ctx, conn, personalArgs)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +166,7 @@ func upsertProblemMemoryCardRows(
 		written[i] = true
 	}
 
-	sceneRows, err := postgres.UpsertProblemMemorySceneBatch(ctx, conn, sceneArgs)
+	sceneRows, err := sqlcgen.UpsertProblemMemorySceneBatch(ctx, conn, sceneArgs)
 	if err != nil {
 		return nil, err
 	}
@@ -206,9 +206,9 @@ func (r *Repository) ClearProblemMemoryCardSection(
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	q := r.db.Q.WithTx(tx)
+	q := r.q.WithTx(tx)
 	at := pgTime(deletedAt)
-	if err := q.UpsertSyncTombstone(ctx, postgres.UpsertSyncTombstoneParams{
+	if err := q.UpsertSyncTombstone(ctx, sqlcgen.UpsertSyncTombstoneParams{
 		ProfileID:  uid,
 		Collection: tombstoneMemoryCards,
 		ItemID:     problemID,
@@ -218,12 +218,12 @@ func (r *Repository) ClearProblemMemoryCardSection(
 		return err
 	}
 	personal := section == "personal"
-	if _, err := q.DeleteProblemMemoryCardSection(ctx, postgres.DeleteProblemMemoryCardSectionParams{
+	if _, err := q.DeleteProblemMemoryCardSection(ctx, sqlcgen.DeleteProblemMemoryCardSectionParams{
 		Personal: personal, ProfileID: uid, ProblemID: problemID, DeletedAt: at,
 	}); err != nil {
 		return err
 	}
-	if _, err := q.ClearProblemMemorySection(ctx, postgres.ClearProblemMemorySectionParams{
+	if _, err := q.ClearProblemMemorySection(ctx, sqlcgen.ClearProblemMemorySectionParams{
 		Personal: personal, ProfileID: uid, ProblemID: problemID, DeletedAt: at,
 	}); err != nil {
 		return err

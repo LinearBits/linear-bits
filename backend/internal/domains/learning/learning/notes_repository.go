@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -14,7 +14,7 @@ func (r *Repository) ListNotes(ctx context.Context, ownerID string, limit int) (
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.queries().ListNotes(ctx, postgres.ListNotesParams{
+	rows, err := r.queries().ListNotes(ctx, sqlcgen.ListNotesParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxNotesPush),
 	})
@@ -33,7 +33,7 @@ func (r *Repository) ListNotesPage(ctx context.Context, ownerID string, cursor *
 	if err != nil {
 		return nil, err
 	}
-	params := postgres.ListNotesPageParams{
+	params := sqlcgen.ListNotesPageParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxNotesPush),
 	}
@@ -82,7 +82,7 @@ func (r *Repository) DeleteNote(ctx context.Context, ownerID, itemID, kind strin
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.DeleteNote(ctx, postgres.DeleteNoteParams{
+	n, err := r.q.DeleteNote(ctx, sqlcgen.DeleteNoteParams{
 		ProfileID: uid,
 		ItemID:    itemID,
 		Kind:      normalizeNoteKind(kind),
@@ -103,7 +103,7 @@ func (r *Repository) UpdateNoteArchived(ctx context.Context, ownerID, itemID, ki
 	if err != nil {
 		return nil, false, err
 	}
-	at, err := r.db.Q.SetNoteArchived(ctx, postgres.SetNoteArchivedParams{
+	at, err := r.q.SetNoteArchived(ctx, sqlcgen.SetNoteArchivedParams{
 		Archived:  archived,
 		ProfileID: uid,
 		ItemID:    itemID,
@@ -123,7 +123,7 @@ func (r *Repository) ListDrafts(ctx context.Context, ownerID string, limit int) 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.queries().ListCodeDrafts(ctx, postgres.ListCodeDraftsParams{
+	rows, err := r.queries().ListCodeDrafts(ctx, sqlcgen.ListCodeDraftsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxDraftsPush),
 	})
@@ -142,7 +142,7 @@ func (r *Repository) ListDraftsPage(ctx context.Context, ownerID string, cursor 
 	if err != nil {
 		return nil, err
 	}
-	params := postgres.ListCodeDraftsPageParams{
+	params := sqlcgen.ListCodeDraftsPageParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxDraftsPush),
 	}
@@ -174,13 +174,13 @@ func (r *Repository) UpsertDrafts(ctx context.Context, ownerID string, drafts []
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	args := make([]postgres.UpsertCodeDraftParams, 0, len(drafts))
+	args := make([]sqlcgen.UpsertCodeDraftParams, 0, len(drafts))
 	for _, d := range drafts {
 		updated := d.UpdatedAt
 		if updated.IsZero() {
 			updated = time.Now()
 		}
-		args = append(args, postgres.UpsertCodeDraftParams{
+		args = append(args, sqlcgen.UpsertCodeDraftParams{
 			ProfileID: uid,
 			ItemID:    d.ItemID,
 			Language:  d.Language,
@@ -188,7 +188,7 @@ func (r *Repository) UpsertDrafts(ctx context.Context, ownerID string, drafts []
 			UpdatedAt: pgTime(updated),
 		})
 	}
-	rows, err := postgres.UpsertCodeDraftBatch(ctx, tx, args)
+	rows, err := sqlcgen.UpsertCodeDraftBatch(ctx, tx, args)
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +208,7 @@ func (r *Repository) DeleteDraft(ctx context.Context, ownerID, itemID, language 
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.DeleteCodeDraft(ctx, postgres.DeleteCodeDraftParams{
+	n, err := r.q.DeleteCodeDraft(ctx, sqlcgen.DeleteCodeDraftParams{
 		ProfileID: uid,
 		ItemID:    itemID,
 		Language:  language,

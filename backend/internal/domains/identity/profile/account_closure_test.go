@@ -13,6 +13,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/jackc/pgx/v5"
 )
 
 // The dangerous property of closure is ordering: billing must stop before the
@@ -622,27 +623,68 @@ func TestClosureSendsJobsOnlyAVerifiedEmail(t *testing.T) {
 // Gift invitations that never became a grant on this account carry only the
 // address, so the profile-id plan cannot reach them. The step that clears them
 // matches on the profile's verified address and must run with that id.
-func TestErasureClearsUnclaimedGiftInvitationsByVerifiedAddress(t *testing.T) {
-	for _, want := range []string{
-		"update public.comp_invitations", "email = ''", "token_hash = null",
-		"revoked_at = coalesce(c.revoked_at, now())", "p.email_verified_at is not null",
-		"c.redeemed_at is null", "lower(c.email) = lower(btrim(p.email))",
-	} {
-		if !strings.Contains(unclaimedCompInvitationsSQL, want) {
-			t.Fatalf("unclaimed invitation scrub lacks %q", want)
-		}
+type verifiedEmailStubRow struct {
+	email string
+	err   error
+}
+
+func (r verifiedEmailStubRow) Scan(dest ...any) error {
+	if r.err != nil {
+		return r.err
 	}
-	rec := &erasureRecorder{}
-	if err := EraseUnclaimedCompInvitations(context.Background(), rec, "p1"); err != nil {
+	*dest[0].(*string) = r.email
+	return nil
+}
+
+type verifiedEmailQuerier struct {
+	*erasureRecorder
+	row verifiedEmailStubRow
+}
+
+func (q *verifiedEmailQuerier) QueryRow(context.Context, string, ...any) pgx.Row {
+	return q.row
+}
+
+func TestErasureRunsPreScrubEmailHooksOnlyForVerifiedEmail(t *testing.T) {
+	var seen []string
+	repo := &Repository{
+		preScrubEmailHooks: []PreScrubEmailHook{
+			func(_ context.Context, _ Execer, email string) error {
+				seen = append(seen, email)
+				return nil
+			},
+		},
+	}
+	// Verified email triggers hook.
+	if err := repo.erasePreScrubByEmail(context.Background(), &verifiedEmailQuerier{
+		erasureRecorder: &erasureRecorder{},
+		row:             verifiedEmailStubRow{email: "ada@example.com"},
+	}, "p1"); err != nil {
 		t.Fatal(err)
 	}
-	if len(rec.statements) != 1 || rec.statements[0] != unclaimedCompInvitationsSQL ||
-		len(rec.args) != 1 || rec.args[0] != "p1" {
-		t.Fatalf("statements=%v args=%v", rec.statements, rec.args)
+	if len(seen) != 1 || seen[0] != "ada@example.com" {
+		t.Fatalf("seen = %v, want [ada@example.com]", seen)
 	}
-	failing := &erasureRecorder{failOn: 1}
-	if err := EraseUnclaimedCompInvitations(context.Background(), failing, "p1"); err == nil {
-		t.Fatal("a failed scrub must abort the erasure transaction")
+	// No verified email skips hooks.
+	seen = nil
+	if err := repo.erasePreScrubByEmail(context.Background(), &verifiedEmailQuerier{
+		erasureRecorder: &erasureRecorder{},
+		row:             verifiedEmailStubRow{err: pgx.ErrNoRows},
+	}, "p2"); err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 0 {
+		t.Fatalf("seen = %v, want empty when no verified email", seen)
+	}
+	// Hook failure aborts erasure.
+	repo.preScrubEmailHooks = []PreScrubEmailHook{
+		func(context.Context, Execer, string) error { return errors.New("boom") },
+	}
+	if err := repo.erasePreScrubByEmail(context.Background(), &verifiedEmailQuerier{
+		erasureRecorder: &erasureRecorder{},
+		row:             verifiedEmailStubRow{email: "ada@example.com"},
+	}, "p3"); err == nil {
+		t.Fatal("a failed pre-scrub hook must abort the erasure transaction")
 	}
 }
 

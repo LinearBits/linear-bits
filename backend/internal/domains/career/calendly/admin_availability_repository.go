@@ -6,7 +6,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -57,7 +57,7 @@ func (r *Repository) AdminReplaceRules(ctx context.Context, actor *identitykit.P
 	if expected != nil && !sameRuleSet(before.Rules, *expected) {
 		return nil, errAvailabilityChanged
 	}
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 	if err := qtx.DeleteCalendlyRulesForOwner(ctx, ownerUUID); err != nil {
 		return nil, err
 	}
@@ -70,7 +70,7 @@ func (r *Repository) AdminReplaceRules(ctx context.Context, actor *identitykit.P
 			starts[i] = int32(rule.StartMinute)
 			ends[i] = int32(rule.EndMinute)
 		}
-		if err := qtx.InsertCalendlyRules(ctx, postgres.InsertCalendlyRulesParams{OwnerID: ownerUUID, Days: days, Starts: starts, Ends: ends}); err != nil {
+		if err := qtx.InsertCalendlyRules(ctx, sqlcgen.InsertCalendlyRulesParams{OwnerID: ownerUUID, Days: days, Starts: starts, Ends: ends}); err != nil {
 			return nil, err
 		}
 	}
@@ -123,7 +123,7 @@ func (r *Repository) AdminUpsertOverride(ctx context.Context, actor *identitykit
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.WithTx(tx).UpsertCalendlyOverride(ctx, postgres.UpsertCalendlyOverrideParams{
+	row, err := r.q.WithTx(tx).UpsertCalendlyOverride(ctx, sqlcgen.UpsertCalendlyOverrideParams{
 		OwnerID: ownerUUID, OnDate: onDate, Available: override.Available,
 		StartMinute: nInt(override.StartMinute), EndMinute: nInt(override.EndMinute),
 	})
@@ -172,7 +172,7 @@ func (r *Repository) AdminDeleteOverride(ctx context.Context, actor *identitykit
 	if err != nil {
 		return nil, err
 	}
-	count, err := r.db.Q.WithTx(tx).DeleteCalendlyOverride(ctx, postgres.DeleteCalendlyOverrideParams{ID: overrideUUID, OwnerID: ownerUUID})
+	count, err := r.q.WithTx(tx).DeleteCalendlyOverride(ctx, sqlcgen.DeleteCalendlyOverrideParams{ID: overrideUUID, OwnerID: ownerUUID})
 	if err != nil {
 		return nil, err
 	}

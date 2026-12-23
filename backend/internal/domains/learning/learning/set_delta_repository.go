@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 )
 
 // lockLearnerSet serializes delta writes to one owner's set for the rest of
@@ -69,7 +69,7 @@ select count(*) from public.bookmarks where profile_id = $1::uuid`, uid).Scan(&c
 			}
 		}
 	}
-	list, err := r.db.Q.WithTx(tx).ListBookmarks(ctx, postgres.ListBookmarksParams{
+	list, err := r.q.WithTx(tx).ListBookmarks(ctx, sqlcgen.ListBookmarksParams{
 		ProfileID: uid,
 		Lim:       maxBookmarks,
 	})
@@ -113,15 +113,15 @@ where profile_id = $1::uuid and item_id = any($2::text[])`, uid, deletes); err !
 		}
 	}
 	if len(upserts) > 0 {
-		args := make([]postgres.UpsertProblemTagParams, len(upserts))
+		args := make([]sqlcgen.UpsertProblemTagParams, len(upserts))
 		created := false
 		for i, row := range upserts {
-			args[i] = postgres.UpsertProblemTagParams{ProfileID: uid, ItemID: row.ItemID, Tags: row.Tags}
+			args[i] = sqlcgen.UpsertProblemTagParams{ProfileID: uid, ItemID: row.ItemID, Tags: row.Tags}
 			if _, existed := current[row.ItemID]; !existed {
 				created = true
 			}
 		}
-		if err := postgres.UpsertProblemTagBatch(ctx, tx, args); err != nil {
+		if err := sqlcgen.UpsertProblemTagBatch(ctx, tx, args); err != nil {
 			return nil, err
 		}
 		if created {
@@ -135,7 +135,7 @@ select count(*) from public.learner_problem_tags where profile_id = $1::uuid`, u
 			}
 		}
 	}
-	rows, err := r.db.Q.WithTx(tx).ListProblemTags(ctx, postgres.ListProblemTagsParams{
+	rows, err := r.q.WithTx(tx).ListProblemTags(ctx, sqlcgen.ListProblemTagsParams{
 		ProfileID: uid,
 		Lim:       maxProblemTagItems,
 	})

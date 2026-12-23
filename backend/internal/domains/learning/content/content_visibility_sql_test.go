@@ -7,7 +7,7 @@ import (
 )
 
 func TestPublicProblemRequiresActiveParentCourseAndTopic(t *testing.T) {
-	raw, err := os.ReadFile("../../../../db/queries/content.sql")
+	raw, err := os.ReadFile("../../../../db/queries/content/content.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestPublicProblemRequiresActiveParentCourseAndTopic(t *testing.T) {
 }
 
 func TestProblemStatementQuerySkipsHeavyColumns(t *testing.T) {
-	raw, err := os.ReadFile("../../../../db/queries/content.sql")
+	raw, err := os.ReadFile("../../../../db/queries/content/content.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestPublicProblemPlacementLookupRequiresLiveProblem(t *testing.T) {
 }
 
 func TestQuizChoiceUpsertCannotReparentExistingChoice(t *testing.T) {
-	raw, err := os.ReadFile("../../../../db/queries/content.sql")
+	raw, err := os.ReadFile("../../../../db/queries/content/content.sql")
 	if err != nil {
 		t.Fatal(err)
 	}

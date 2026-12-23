@@ -4,8 +4,14 @@ import (
 	"context"
 	"errors"
 
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/shared/jobcontract"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -103,7 +109,7 @@ func (s *Service) ReadinessLifecycle(ctx context.Context) (ReadinessLifecycle, e
 	})
 	g.Go(func() error {
 		var err error
-		freePractice, err = database.InspectFreePracticeContract(gctx, s.db.Pool())
+		freePractice, err = inspectFreePracticeContract(gctx, s.db.Pool())
 		return err
 	})
 	if s.erpRequired && s.erp.Mounted() {
@@ -155,4 +161,51 @@ func (s *Service) ReadinessLifecycle(ctx context.Context) (ReadinessLifecycle, e
 
 func deployReadinessCurrent(buildOK, migrationOK, seedsOK, freePracticeOK, erpOK bool) bool {
 	return buildOK && migrationOK && seedsOK && freePracticeOK && erpOK
+}
+
+// inspectFreePracticeContract composes the free-practice launch contract from
+// each owning domain's read helper so no cross-owner SQL lives in
+// platform/database or app.
+func inspectFreePracticeContract(ctx context.Context, pool *pgxpool.Pool) (database.FreePracticeContractStatus, error) {
+	var status database.FreePracticeContractStatus
+	var err error
+	if status.TemplatePublished, err = prep.FreePracticeTemplatePublished(ctx, pool); err != nil {
+		return status, err
+	}
+	if status.ConfigCurrent, err = auth.FreePracticeConfigCurrent(ctx, pool, database.CanonicalFreePracticeGuestTasteCount); err != nil {
+		return status, err
+	}
+	if status.ItemCount, status.UniqueCount, status.ItemIDs, err = prep.FreePracticeTemplateItems(ctx, pool); err != nil {
+		return status, err
+	}
+	if status.PublishedCount, status.CourseIDs, err = content.FreePracticePublishedCatalog(ctx, pool, status.ItemIDs); err != nil {
+		return status, err
+	}
+	return database.EvaluateFreePracticeContract(status), nil
+}
+
+// appSeedProbes supplies owning-domain table-count and live inventory callbacks
+// to platform/database so boot seeding and /readyz stay free of cross-owner SQL.
+func appSeedProbes() database.SeedProbes {
+	var countJobtrace database.SeedRowCountProbe
+	if jobcontract.HasCompanyCountProbe() {
+		countJobtrace = jobcontract.CountJobtraceCompanies
+	}
+	return database.SeedProbes{
+		CountAchievements:      learning.CountAchievements,
+		CountCourses:           content.CountCourses,
+		CountPatternCards:      content.CountPatternCards,
+		CountMemoryRoomSpecs:   content.CountMemoryRoomSpecs,
+		CountJobtraceCompanies: countJobtrace,
+		InspectInventory: func(ctx context.Context, pool *pgxpool.Pool) (database.SeedInventory, error) {
+			var inv database.SeedInventory
+			var err error
+			inv.AchievementsRows, inv.MemoryRoomAssets, err = learning.SeedInventoryStats(ctx, pool)
+			if err != nil {
+				return inv, err
+			}
+			inv.ContentRows, inv.EnrichmentRows, inv.MemoryRoomRows, inv.MemoryRoomDigests, inv.MemoryRoomDigest, err = content.SeedInventoryStats(ctx, pool)
+			return inv, err
+		},
+	}
 }

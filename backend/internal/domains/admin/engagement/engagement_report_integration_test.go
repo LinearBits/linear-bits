@@ -15,7 +15,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -33,7 +33,7 @@ func TestEngagementReportAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	var eventID, sessionID string
 	err = pool.QueryRow(ctx, `select gen_random_uuid()::text, gen_random_uuid()::text`).Scan(&eventID, &sessionID)
 	if err != nil {
@@ -245,7 +245,7 @@ func TestProductUpdatePreparationAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	_, err = pool.Exec(ctx, `
 insert into public.learning_engagement_email_preferences
   (profile_id, product_updates, unsubscribe_token)

@@ -14,5 +14,4 @@ var exportIdentityExempt = map[string]string{
 	"public.profile_storage_operations":   "Transient job rows for a storage sync already reflected in the files themselves.",
 	"public.ai_account_spend_days":        "Internal provider cost tally for the account's daily spend ceiling.",
 	"public.ai_account_reservations":      "Internal idempotency ledger for in-flight AI daily spend reservations.",
-	"public.guest_purge_failures":         "The retention sweeper's retry ledger for a guest it could not purge; an internal error message, nothing the person provided.",
 }

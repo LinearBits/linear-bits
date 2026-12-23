@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -365,7 +365,7 @@ func TestGuardedUpsertBatchReturnsARowAConcurrentPushInserted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args := []postgres.UpsertProblemProgressParams{{
+	args := []sqlcgen.UpsertProblemProgressParams{{
 		ProfileID: uid, ProblemID: "guard-race", Attempts: 2, Correct: 1, Streak: 1, BestStreak: 1,
 	}}
 	first, err := pool.Begin(ctx)
@@ -373,11 +373,11 @@ func TestGuardedUpsertBatchReturnsARowAConcurrentPushInserted(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer first.Rollback(ctx) //nolint:errcheck
-	if _, err := postgres.UpsertProblemProgressBatch(ctx, first, args); err != nil {
+	if _, err := sqlcgen.UpsertProblemProgressBatch(ctx, first, args); err != nil {
 		t.Fatal(err)
 	}
 	type result struct {
-		rows []postgres.UpsertProblemProgressRow
+		rows []sqlcgen.UpsertProblemProgressRow
 		err  error
 	}
 	done := make(chan result, 1)
@@ -388,7 +388,7 @@ func TestGuardedUpsertBatchReturnsARowAConcurrentPushInserted(t *testing.T) {
 			return
 		}
 		defer second.Rollback(ctx) //nolint:errcheck
-		rows, err := postgres.UpsertProblemProgressBatch(ctx, second, args)
+		rows, err := sqlcgen.UpsertProblemProgressBatch(ctx, second, args)
 		if err == nil {
 			err = second.Commit(ctx)
 		}

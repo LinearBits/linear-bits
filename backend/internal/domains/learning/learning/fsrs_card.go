@@ -1,6 +1,7 @@
 package learning
 
 import (
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5/pgtype"
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
@@ -126,7 +126,7 @@ func memoryReviewFromFSRS(
 
 func upsertAuthoritativeMemoryReview(
 	ctx context.Context,
-	conn postgres.DBTX,
+	conn database.DBTX,
 	uid pgtype.UUID,
 	card ReviewCardDTO,
 ) (ReviewCardDTO, error) {

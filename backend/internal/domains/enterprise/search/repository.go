@@ -2,16 +2,49 @@ package search
 
 import (
 	"context"
+	"sort"
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/pgkit"
+	"golang.org/x/sync/errgroup"
 )
 
-// Repository implements Store with Postgres FTS + trigram fallback.
-type Repository struct{ db *database.DB }
+// PlanSearcher searches prep plans owned by domains/learning/prep.
+type PlanSearcher func(ctx context.Context, ownerID, query, likePattern string, limit int, titlesOnly bool) ([]Hit, error)
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+// GameSearcher searches games owned by domains/learning/games.
+type GameSearcher func(ctx context.Context, query string, limit int) ([]Hit, error)
+
+// RepositoryOption configures domain searchers injected by internal/app.
+type RepositoryOption func(*Repository)
+
+// WithPlanSearcher wires prep-plan search into enterprise/search.
+func WithPlanSearcher(fn PlanSearcher) RepositoryOption {
+	return func(r *Repository) { r.searchPlans = fn }
+}
+
+// WithGameSearcher wires arcade-game search into enterprise/search.
+func WithGameSearcher(fn GameSearcher) RepositoryOption {
+	return func(r *Repository) { r.searchGames = fn }
+}
+
+// Repository implements Store with Postgres FTS + trigram fallback.
+type Repository struct {
+	db          *database.DB
+	searchPlans PlanSearcher
+	searchGames GameSearcher
+}
+
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
+}
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
@@ -28,20 +61,6 @@ with q as (
 ),
 hits as (
 `
-	searchBranchPlan = `
-  (select 'plan'::text as kind,
-          'learn'::text as category,
-          id::text as id,
-          title,
-          left(coalesce(notes, ''), 120) as subtitle,
-          ('/prep-plans/' || id::text) as url,
-          greatest(case when q.titles_only then 0 else ts_rank(search_vector, q.tsq) end, similarity(title, q.raw) * 0.5)::float8 as score
-   from public.prep_plans, q
-   where owner_profile_id = $1
-     and case when q.titles_only then title ilike q.pat escape '\'
-              else search_vector @@ q.tsq or title % q.raw end
-   order by 7 desc, 4 asc limit $4)`
-
 	searchBranchInterview = `
   (select 'interview'::text as kind,
           'jobs'::text as category,
@@ -69,18 +88,6 @@ hits as (
      and archived_at is null
      and case when q.titles_only then title ilike q.pat escape '\'
               else search_vector @@ q.tsq or title % q.raw end
-   order by 7 desc, 4 asc limit $4)`
-
-	searchBranchGame = `
-  (select 'game'::text as kind,
-          'learn'::text as category,
-          id::text as id,
-          title,
-          'Arcade game'::text as subtitle,
-          ('/games/' || id::text) as url,
-          greatest(ts_rank(search_vector, q.tsq), similarity(title, q.raw) * 0.5)::float8 as score
-   from public.games, q
-   where active and (search_vector @@ q.tsq or title % q.raw)
    order by 7 desc, 4 asc limit $4)`
 
 	searchBranchCourse = `
@@ -201,10 +208,8 @@ func searchBranchesForScope(scope string) []pgkit.SafeFragment {
 	switch scope {
 	case "", "all":
 		return []pgkit.SafeFragment{
-			pgkit.LiteralSQL(searchBranchPlan),
 			pgkit.LiteralSQL(searchBranchInterview),
 			pgkit.LiteralSQL(searchBranchBoard),
-			pgkit.LiteralSQL(searchBranchGame),
 			pgkit.LiteralSQL(searchBranchCourse),
 			pgkit.LiteralSQL(searchBranchItem),
 			pgkit.LiteralSQL(searchBranchArticle),
@@ -214,9 +219,7 @@ func searchBranchesForScope(scope string) []pgkit.SafeFragment {
 	case "learn":
 		// hitMatchesScope keeps every core category except jobs (interview).
 		return []pgkit.SafeFragment{
-			pgkit.LiteralSQL(searchBranchPlan),
 			pgkit.LiteralSQL(searchBranchBoard),
-			pgkit.LiteralSQL(searchBranchGame),
 			pgkit.LiteralSQL(searchBranchCourse),
 			pgkit.LiteralSQL(searchBranchItem),
 			pgkit.LiteralSQL(searchBranchArticle),
@@ -280,20 +283,91 @@ func (r *Repository) search(ctx context.Context, ownerID, query string, limit in
 		return []Hit{}, nil
 	}
 	pat := "%" + likeEscaper.Replace(query) + "%"
-
-	rows, err := r.db.Pool().Query(ctx, sqlText, uid, query, pat, limit, kinds)
-	if err != nil {
+	includeLearnExtras := scope == "" || scope == "all" || scope == "learn"
+	var (
+		out      []Hit
+		planHits []Hit
+		gameHits []Hit
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		rows, err := r.db.Pool().Query(gctx, sqlText, uid, query, pat, limit, kinds)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		local := make([]Hit, 0, limit)
+		for rows.Next() {
+			var h Hit
+			if err := rows.Scan(&h.Kind, &h.Category, &h.ID, &h.Title, &h.Subtitle, &h.URL, &h.Score); err != nil {
+				return err
+			}
+			local = append(local, h)
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		out = local
+		return nil
+	})
+	if includeLearnExtras && r.searchPlans != nil && kindAllowed(kinds, "plan") {
+		g.Go(func() error {
+			hits, err := r.searchPlans(gctx, ownerID, query, pat, limit, kinds != nil)
+			if err != nil {
+				return err
+			}
+			planHits = hits
+			return nil
+		})
+	}
+	if includeLearnExtras && r.searchGames != nil && kindAllowed(kinds, "game") {
+		g.Go(func() error {
+			hits, err := r.searchGames(gctx, query, limit)
+			if err != nil {
+				return err
+			}
+			gameHits = hits
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	out := make([]Hit, 0, limit)
-	for rows.Next() {
-		var h Hit
-		if err := rows.Scan(&h.Kind, &h.Category, &h.ID, &h.Title, &h.Subtitle, &h.URL, &h.Score); err != nil {
-			return nil, err
+	if len(planHits) == 0 && len(gameHits) == 0 {
+		return out, nil
+	}
+	for _, h := range planHits {
+		if kinds != nil {
+			h.Subtitle = ""
 		}
 		out = append(out, h)
 	}
-	return out, rows.Err()
+	for _, h := range gameHits {
+		if kinds != nil {
+			h.Subtitle = ""
+		}
+		out = append(out, h)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Score != out[j].Score {
+			return out[i].Score > out[j].Score
+		}
+		return out[i].Title < out[j].Title
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func kindAllowed(kinds []string, target string) bool {
+	if kinds == nil {
+		return true
+	}
+	for _, k := range kinds {
+		if k == target {
+			return true
+		}
+	}
+	return false
 }

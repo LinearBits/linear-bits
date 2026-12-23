@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -168,10 +168,10 @@ func (r *Repository) withPublishLocksOnce(
 }
 
 func (r *Repository) adminItemByID(ctx context.Context, id string) (*ContentItem, error) {
-	return adminItemByIDWith(ctx, r.db.Q, id)
+	return adminItemByIDWith(ctx, r.q, id)
 }
 
-func adminItemByIDWith(ctx context.Context, q *postgres.Queries, id string) (*ContentItem, error) {
+func adminItemByIDWith(ctx context.Context, q *sqlcgen.Queries, id string) (*ContentItem, error) {
 	row, err := q.GetItemByID(ctx, id)
 	if database.IsNoRows(err) {
 		return nil, nil
@@ -194,7 +194,7 @@ func adminItemByIDWith(ctx context.Context, q *postgres.Queries, id string) (*Co
 // every id in covered; a prerequisite outside covered was added after the
 // locks were planned.
 func (r *Repository) validatePublishInTx(ctx context.Context, tx pgx.Tx, id string, covered map[string]struct{}) error {
-	item, err := adminItemByIDWith(ctx, r.db.Q.WithTx(tx), id)
+	item, err := adminItemByIDWith(ctx, r.q.WithTx(tx), id)
 	if err != nil {
 		return err
 	}

@@ -58,7 +58,7 @@ func openIdentityAndBilling(
 	lateAuth *lateAuthHooks,
 ) (*identityBillingBundle, error) {
 	databaseURL := strings.TrimSpace(cfg.DatabaseURL)
-	profileRepo := profile.NewRepository(db, privacyPlan, profile.WithLegacyJobsPrivacy(legacyJobsPrivacy))
+	profileRepo := profile.NewRepository(db, privacyPlan, profileRepositoryOptions(db, legacyJobsPrivacy)...)
 	// Built below, once billing exists: nobody signs in before wiring is done.
 	var companyPlans *billing.CompanyPlans
 	authSvc, err := auth.NewHandler(
@@ -94,7 +94,7 @@ func openIdentityAndBilling(
 		return nil, fmt.Errorf("DATABASE_URL is set but session storage is unavailable")
 	}
 
-	billingRepo := billing.NewRepository(db)
+	billingRepo := newBillingRepository(db)
 	entEngine := entitlement.NewEngine(db)
 	entEngine.StartRefresh(backgroundCtx)
 	opsNotifier := opsalert.NewFromEnv(opsalert.NewPostgresStore(db.Pool()), mailSvc, mailSvc.ContactTo())
@@ -106,7 +106,7 @@ func openIdentityAndBilling(
 		billing.WithLifecycleMailer(billingMailAdapter{svc: mailSvc}),
 		billing.WithAlertSink(opsAlertAdapter{notifier: opsNotifier}),
 		billing.WithTermsRecorder(termsRecorderAdapter{repo: profileRepo}),
-		billing.WithPromoCodes(billing.NewPromoCodeStore(db.Pool())),
+		billing.WithPromoCodes(newBillingPromoCodeStore(db)),
 	}
 	if lateJobs != nil {
 		billingOpts = append(billingOpts,
@@ -115,7 +115,7 @@ func openIdentityAndBilling(
 		)
 	}
 	billingHandler := billing.NewHandler(billingRepo, authSvc, cfg, billingOpts...)
-	companyPlans = billing.NewCompanyPlans(billingHandler, billing.NewCompanyStore(db))
+	companyPlans = billing.NewCompanyPlans(billingHandler, newBillingCompanyStore(db))
 
 	aiUsageLedger := aispend.NewPostgresLedger(db.Pool())
 	aiGuard := aispend.NewGuardFromEnv(aiUsageLedger, opsAlertAdapter{notifier: opsNotifier})

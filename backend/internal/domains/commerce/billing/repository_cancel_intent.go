@@ -43,17 +43,14 @@ update billing.subscription_events
 }
 
 func (r *Repository) BillingInterval(ctx context.Context, profileID string) (string, error) {
+	if r.profiles == nil {
+		return "", ErrProfileStoreUnavailable
+	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return "", err
 	}
-	var interval string
-	err = r.db.Pool().QueryRow(ctx, `
-select coalesce(billing_interval, '') from public.profiles where id=$1::uuid`, uid).Scan(&interval)
-	if database.IsNoRows(err) {
-		return "", nil
-	}
-	return interval, err
+	return r.profiles.BillingInterval(ctx, r.db.Pool(), uid)
 }
 
 func (r *Repository) SaveOfferDiscountTaken(ctx context.Context, profileID string) (bool, error) {

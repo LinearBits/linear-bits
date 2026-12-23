@@ -55,12 +55,18 @@ type Store interface {
 
 // Repository is the pgx-backed Store for orbit reactions & comments.
 type Repository struct {
-	db               *database.DB
-	isBundledArticle func(slug string) bool
+	db                  *database.DB
+	isBundledArticle    func(slug string) bool
+	planTemplateVisible func(ctx context.Context, id string) (bool, error)
 }
 
 // RepositoryOption configures optional collaborators on an orbit Repository.
 type RepositoryOption func(*Repository)
+
+// WithPlanTemplateChecker wires prep's plan-template visibility check from app composition.
+func WithPlanTemplateChecker(fn func(ctx context.Context, id string) (bool, error)) RepositoryOption {
+	return func(r *Repository) { r.planTemplateVisible = fn }
+}
 
 // WithBundledArticleChecker wires the studio bundled-article check from app composition.
 func WithBundledArticleChecker(fn func(slug string) bool) RepositoryOption {
@@ -147,10 +153,10 @@ select exists (
   join public.courses c on c.id = t.course_id and c.archived_at is null
   where t.id = $1 and t.archived_at is null)`
 	case EntityPlanTemplate:
-		query = `
-select exists (
-  select 1 from public.plan_templates
-  where id = $1 and published_at is not null and archived_at is null)`
+		if r.planTemplateVisible == nil {
+			return false, nil
+		}
+		return r.planTemplateVisible(ctx, entityID)
 	case EntityArticle:
 		// A bundled article reads as published until a studio row says
 		// otherwise; any other slug needs a published studio row.

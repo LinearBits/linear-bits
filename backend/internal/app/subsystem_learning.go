@@ -30,11 +30,13 @@ import (
 )
 
 type learningContentBundle struct {
+	gamesRepo            *games.Repository
 	gamesHandler         *games.Handler
 	contentRepo          *content.Repository
 	contentHandler       *content.Handler
 	freeAccessSvc        *freeaccess.Service
 	problemCanvasHandler *problemcanvas.Handler
+	prepRepo             *prep.Repository
 	prepHandler          *prep.Handler
 	learningRepo         *learning.Repository
 	learningHandler      *learning.Handler
@@ -67,8 +69,18 @@ func openLearningAndContent(
 	lateContent *lateContentHooks,
 	limitsReader *runtimeconfig.Reader,
 ) (*learningContentBundle, error) {
-	gamesRepo := games.NewRepository(db)
-	contentRepo := content.NewRepository(db)
+	contentRepo := content.NewRepository(
+		db,
+		content.WithCourseProgressMigrator(courseProgressMigratorAdapter{}),
+		content.WithLearnerProgressChecker(learning.ItemHasLearnerRowsTx),
+	)
+	prepRepo := prep.NewRepository(db, prep.WithTemplateItemResolver(prepTemplateItemAdapter{content: contentRepo}))
+	freeAccessSvc := freeaccess.NewService(db.Pool(), freeaccess.WithFreeSetLoader(prepRepo.FreeSetItemIDs))
+	learningRepo := learning.NewRepository(db, learning.WithFreeSet(freeAccessSvc), learning.WithPrepPlanReader(prepRepo))
+	gamesRepo := games.NewRepository(db,
+		games.WithProfileLookup(gamesProfileAdapter{profiles: profileRepo}),
+		games.WithAchievementStore(learningRepo),
+	)
 	if packCatalog := cfg.ExtensionCatalogPath; packCatalog != "" {
 		if err := contentRepo.ApplyExtensionCatalog(ctx, packCatalog); err != nil {
 			return nil, fmt.Errorf("apply extension catalog: %w", err)
@@ -79,7 +91,7 @@ func openLearningAndContent(
 	}
 
 	problemCanvasHandler := problemcanvas.NewHandler(
-		problemcanvas.NewRepository(db),
+		problemcanvas.NewRepository(db, problemcanvas.WithItemCatalog(contentRepo)),
 		authSvc,
 		problemcanvas.WithMaxCanvases(func(ctx context.Context) int {
 			return limitsReader.Limits(ctx).ProblemCanvasMaxPerProfile
@@ -91,8 +103,6 @@ func openLearningAndContent(
 		cfg.StudyCanvasHistoryEnabled,
 	)
 
-	freeAccessSvc := freeaccess.NewService(db.Pool())
-	learningRepo := learning.NewRepository(db, learning.WithFreeSet(freeAccessSvc))
 	contentHandler := content.NewHandler(
 		contentStore{Repository: contentRepo, solutionViews: learningRepo},
 		authSvc,
@@ -147,11 +157,11 @@ func openLearningAndContent(
 	learningHandler.ConfigurePadML(padClient)
 
 	prepHandler := prep.NewHandler(
-		prep.NewRepository(db),
+		prepRepo,
 		authSvc,
 		prep.WithFeatureGate(flagService),
 		prep.WithItemAccessGate(contentHandler),
-		prep.WithSessionGenerator(NewSessionGenerator(db.Q, learningRepo)),
+		prep.WithSessionGenerator(NewSessionGenerator(generatorCatalogAdapter{content: contentRepo, learning: learningRepo}, learningRepo)),
 	)
 
 	credentialHandler := credential.NewHandler(
@@ -166,7 +176,11 @@ func openLearningAndContent(
 	)
 	certHandler.ConfigureClaim(authSvc, certEvidenceAdapter{repo: learningRepo}, certMinterAdapter{handler: credentialHandler})
 
-	orbitRepo := orbit.NewRepository(db, orbit.WithBundledArticleChecker(youtubestudio.IsStudioBundledArticle))
+	orbitRepo := orbit.NewRepository(
+		db,
+		orbit.WithBundledArticleChecker(youtubestudio.IsStudioBundledArticle),
+		orbit.WithPlanTemplateChecker(prepRepo.PlanTemplateVisible),
+	)
 	orbitHandler := orbit.NewHandler(
 		orbitRepo,
 		authSvc,
@@ -175,7 +189,8 @@ func openLearningAndContent(
 	)
 
 	return &learningContentBundle{
-		gamesHandler:         games.NewHandler(gamesRepo, authSvc, games.WithMatchLimits(func(ctx context.Context) (int, int) {
+		gamesRepo: gamesRepo,
+		gamesHandler: games.NewHandler(gamesRepo, authSvc, games.WithMatchLimits(func(ctx context.Context) (int, int) {
 			limits := limitsReader.Limits(ctx)
 			return limits.GamesMatchSubmitsPerHour, limits.GamesMatchResultsPerDay
 		})),
@@ -183,6 +198,7 @@ func openLearningAndContent(
 		contentHandler:       contentHandler,
 		freeAccessSvc:        freeAccessSvc,
 		problemCanvasHandler: problemCanvasHandler,
+		prepRepo:             prepRepo,
 		prepHandler:          prepHandler,
 		learningRepo:         learningRepo,
 		learningHandler:      learningHandler,
