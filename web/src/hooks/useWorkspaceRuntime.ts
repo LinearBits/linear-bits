@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { usePlayer } from '@/core/usePlayer';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Frame, ProblemPlugin } from '@/core/types';
-import { catalog, useLiveCatalog } from '@/content/catalogStore';
+import { EMPTY_BOOT_CATALOG, useLiveCatalog } from '@/content/catalogStore';
 import type { Catalog } from '@/content/catalog';
 import { problemContentIdForItem } from '@/lib/content/itemAliases';
 import type { Item } from '@/content/types';
@@ -41,7 +41,7 @@ async function resolveWorkspaceRuntimeVariantPluginId(
 export function resolveWorkspaceRuntimeItem(
   activeItemId: string,
   problemFocused = true,
-  liveCatalog: Catalog = catalog,
+  liveCatalog: Catalog = EMPTY_BOOT_CATALOG,
 ): Item | undefined {
   if (!problemFocused) return liveCatalog.items[0];
   return activeItemId ? liveCatalog.getItem(activeItemId) : liveCatalog.items[0];

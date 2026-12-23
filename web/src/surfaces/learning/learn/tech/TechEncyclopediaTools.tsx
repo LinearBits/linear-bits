@@ -3,6 +3,7 @@ import { CheckIcon, CopyIcon, GraduationCapIcon } from 'lucide-react';
 import { TECH_COMPARISONS, type TechComparison } from '@linearbits/encyclopedia/comparisons';
 import { REFERENCE_STACKS, type ReferenceStack } from '@linearbits/encyclopedia/stacks';
 import { CAREER_ROADMAPS, type CareerRoadmap } from '@linearbits/encyclopedia/roadmaps';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getLiveCatalogSource, useLiveCatalog } from '@/content/catalogStore';
 import type { lessonIdsForEntry } from '@/content/encyclopediaLessonLinks';
 import type { TechSkillDef } from '@/content/techSkills.data';
@@ -46,12 +47,13 @@ export function TechSkillCourseLessons({
   skillId: string;
   onNavigate?: ((href: string) => void) | undefined;
 }) {
+  const runtime = useAppRuntime();
   const catalog = useLiveCatalog();
   const linksResult = useAccountQuery(encyclopediaLessonLinksQuery);
   const links = linksResult.data ?? null;
 
   const lessonIds = links?.lessonIds(skillId) ?? [];
-  const loadCatalog = lessonIds.length > 0 && getLiveCatalogSource() !== 'api';
+  const loadCatalog = lessonIds.length > 0 && getLiveCatalogSource(runtime) !== 'api';
   const lessons = new Map<string, Item>();
   for (const id of lessonIds) {
     const item = catalog.getItem(id);

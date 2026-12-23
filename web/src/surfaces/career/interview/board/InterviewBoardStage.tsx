@@ -153,7 +153,7 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
   // for it, under the problem's canonical id (an old alias opens the same canvas).
   const canvasEntry = useCatalogItem(canvasParam ?? '');
   const canvasItemId = canvasParam
-    ? (canvasEntry?.id ?? (isLiveCatalogReady() ? canvasParam : null))
+    ? (canvasEntry?.id ?? (isLiveCatalogReady(runtime) ? canvasParam : null))
     : null;
   // Whose canvas it is: each account has its own (null while sign-in settles).
   const auth = useAuthOptional();

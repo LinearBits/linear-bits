@@ -1,12 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { problemContentIdForItem, type Catalog } from '@/content/catalog';
-import {
-  catalog as liveCatalogProxy,
-  resetLiveCatalogForTests,
-  setLiveCatalog,
-} from '@/content/catalogStore';
+import { getLiveCatalog, resetLiveCatalogForTests, setLiveCatalog } from '@/content/catalogStore';
 import { hasProblemArcadeGame } from '@/content/dojo/problem-arcade/problemArcadeCatalog';
 import { staticCatalog } from '@/content/staticCatalog';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { catalogItemForProblemArcade } from './problemArcadeCatalogAccess';
 
 const owner = staticCatalog.items.find(
@@ -15,7 +12,8 @@ const owner = staticCatalog.items.find(
 const pluginId = problemContentIdForItem(owner);
 
 describe('problem arcade catalog access', () => {
-  afterEach(() => resetLiveCatalogForTests());
+  const runtime = createTestRuntime();
+  afterEach(() => resetLiveCatalogForTests(runtime));
 
   it('scans a catalog once and keeps the canonical item per plugin', () => {
     const reference = { ...owner, id: `${owner.id}-ref`, curriculumRole: 'reference' };
@@ -50,10 +48,10 @@ describe('problem arcade catalog access', () => {
     expect(catalogItemForProblemArcade(live, pluginId)).toBe(liveItem);
   });
 
-  it('rebuilds when the catalog behind the live-store proxy swaps', () => {
-    resetLiveCatalogForTests();
-    expect(catalogItemForProblemArcade(liveCatalogProxy, pluginId)).toBeUndefined();
-    setLiveCatalog({ items: [owner] } as Catalog, 'api');
-    expect(catalogItemForProblemArcade(liveCatalogProxy, pluginId)).toBe(owner);
+  it('rebuilds when the runtime live catalog swaps', () => {
+    resetLiveCatalogForTests(runtime);
+    expect(catalogItemForProblemArcade(getLiveCatalog(runtime), pluginId)).toBeUndefined();
+    setLiveCatalog({ items: [owner] } as Catalog, 'api', runtime);
+    expect(catalogItemForProblemArcade(getLiveCatalog(runtime), pluginId)).toBe(owner);
   });
 });

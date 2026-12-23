@@ -43,8 +43,9 @@ function collectItemsForCategory(
   catalog: Catalog,
   include: (item: Item) => boolean,
   sorted = true,
+  runtime?: AppRuntime,
 ): Item[] {
-  const cat = getCategoryById(categoryId);
+  const cat = getCategoryById(categoryId, runtime);
   if (!cat) return [];
 
   // Keyed by canonical id, not raw id: a drifted backend can publish a legacy
@@ -124,7 +125,7 @@ function browseStateFor(runtime: AppRuntime): BrowseCacheState {
  */
 function discardStaleCaches(state: BrowseCacheState, runtime: AppRuntime): void {
   const generation = catalogFreeSetGeneration(runtime);
-  const categories = getLiveCategories();
+  const categories = getLiveCategories(runtime);
   if (generation === state.freeSetGeneration && categories === state.categories) return;
   state.freeSetGeneration = generation;
   state.categories = categories;
@@ -133,8 +134,8 @@ function discardStaleCaches(state: BrowseCacheState, runtime: AppRuntime): void 
   state.itemToCategory = null;
 }
 
-function computeBrowseItems(categoryId: string, catalog: Catalog): Item[] {
-  const category = getCategoryById(categoryId);
+function computeBrowseItems(categoryId: string, catalog: Catalog, runtime?: AppRuntime): Item[] {
+  const category = getCategoryById(categoryId, runtime);
   return category
     ? collectItemsForCategory(
         categoryId,
@@ -144,6 +145,7 @@ function computeBrowseItems(categoryId: string, catalog: Catalog): Item[] {
         // the order it is authored; reordering it by paywall tier would put the
         // reading that explains a technique after the drills that use it.
         category.itemMode !== 'curriculum',
+        runtime,
       )
     : [];
 }
@@ -169,7 +171,7 @@ export function getBrowseItemsForCategory(
   let items = byCategory.get(categoryId);
   if (items) return items;
 
-  items = computeBrowseItems(categoryId, catalog);
+  items = computeBrowseItems(categoryId, catalog, runtime);
   byCategory.set(categoryId, items);
   return items;
 }
@@ -195,19 +197,29 @@ export function getItemsForCategory(
   let items = byCategory.get(categoryId);
   if (items) return items;
 
-  items = collectItemsForCategory(categoryId, catalog, (item) => Boolean(item.pluginId));
+  items = collectItemsForCategory(
+    categoryId,
+    catalog,
+    (item) => Boolean(item.pluginId),
+    true,
+    runtime,
+  );
   byCategory.set(categoryId, items);
   return items;
 }
 
 /** Build a synthetic Topic for mobile deck / sidebar sibling navigation. */
-export function topicForCategory(categoryId: string, catalog: Catalog): Topic | undefined {
-  const cat = getCategoryById(categoryId);
+export function topicForCategory(
+  categoryId: string,
+  catalog: Catalog,
+  runtime?: AppRuntime,
+): Topic | undefined {
+  const cat = getCategoryById(categoryId, runtime);
   if (!cat) return undefined;
   // The same rows the browse tree shows — lesson-only (curriculum) categories
   // must resolve to a topic too, or tapping them deals nothing. The deck build
   // itself drops rows it cannot deal.
-  const items = getBrowseItemsForCategory(categoryId, catalog);
+  const items = getBrowseItemsForCategory(categoryId, catalog, runtime);
   if (items.length === 0) return undefined;
   return {
     id: browseTopicId(categoryId),
@@ -219,12 +231,15 @@ export function topicForCategory(categoryId: string, catalog: Catalog): Topic | 
 }
 
 /** Find which track owns a category (first match). */
-export function trackForCategory(categoryId: string): BrowseTrack | undefined {
-  for (const track of getTracks()) {
+export function trackForCategory(
+  categoryId: string,
+  runtime?: AppRuntime,
+): BrowseTrack | undefined {
+  for (const track of getTracks(runtime)) {
     if (track.id === 'interview-prep') continue;
     if (track.categoryIds.includes(categoryId)) return track;
   }
-  return getTrackById('interview-prep');
+  return getTrackById('interview-prep', runtime);
 }
 
 /**
@@ -264,12 +279,12 @@ type ScoredItem = { item: Item; score: number; order: number };
 export function searchBrowse(
   query: string,
   catalog: Catalog,
-  { itemLimit }: { itemLimit?: number } = {},
+  { itemLimit, runtime }: { itemLimit?: number; runtime?: AppRuntime } = {},
 ): { categories: BrowseCategory[]; items: Item[] } {
   const terms = parseSearchTerms(query);
-  if (terms.length === 0) return { categories: getAllCategories(), items: [] };
+  if (terms.length === 0) return { categories: getAllCategories(runtime), items: [] };
 
-  const liveCategories = getLiveCategories();
+  const liveCategories = getLiveCategories(runtime);
   const scoredCats: Array<{ cat: BrowseCategory; score: number }> = [];
   for (const cat of liveCategories) {
     const score = scoreDocument(categorySearchDoc(cat), terms);
@@ -279,7 +294,7 @@ export function searchBrowse(
   const itemSeen = new Set<string>();
   const scoredItems: ScoredItem[] = [];
   for (const cat of liveCategories) {
-    for (const item of getBrowseItemsForCategory(cat.id, catalog)) {
+    for (const item of getBrowseItemsForCategory(cat.id, catalog, runtime)) {
       // Canonical id, so a legacy twin surviving in another category cannot
       // score a second result row for the same problem.
       const canonicalId = canonicalItemId(item.id);
@@ -310,14 +325,16 @@ export function searchBrowse(
     items = scoredItems.map((r) => r.item);
     catIdsFromItems = [
       ...new Set(
-        items.map((it) => categoryIdForItem(it.id, catalog)).filter((id): id is string => !!id),
+        items
+          .map((it) => categoryIdForItem(it.id, catalog, runtime))
+          .filter((id): id is string => !!id),
       ),
     ];
   } else {
     const top: ScoredItem[] = [];
     const bestByCategory = new Map<string, ScoredItem>();
     for (const scored of scoredItems) {
-      const catId = categoryIdForItem(scored.item.id, catalog);
+      const catId = categoryIdForItem(scored.item.id, catalog, runtime);
       if (catId) {
         const best = bestByCategory.get(catId);
         if (!best || rank(scored, best) < 0) bestByCategory.set(catId, scored);
@@ -339,7 +356,7 @@ export function searchBrowse(
   const present = new Set(categories.map((cat) => cat.id));
   for (const id of catIdsFromItems) {
     if (present.has(id)) continue;
-    const cat = getCategoryById(id);
+    const cat = getCategoryById(id, runtime);
     if (!cat) continue;
     present.add(id);
     categories.push(cat);
@@ -350,7 +367,7 @@ export function searchBrowse(
 
 function buildItemCategoryIndex(catalog: Catalog, runtime?: AppRuntime): Map<string, string> {
   const map = new Map<string, string>();
-  for (const cat of getLiveCategories()) {
+  for (const cat of getLiveCategories(runtime)) {
     for (const item of getBrowseItemsForCategory(cat.id, catalog, runtime)) {
       if (!map.has(item.id)) map.set(item.id, cat.id);
       const canonicalId = canonicalItemId(item.id);
@@ -412,8 +429,10 @@ export function browseBreadcrumbForItem(
 } {
   const item = catalog.getItem(itemId);
   const catId = categoryIdForItem(itemId, catalog, runtime);
-  const category = catId ? getCategoryById(catId) : categoryForCourseId(item?.courseId, runtime);
-  const track = category ? trackForCategory(category.id) : undefined;
+  const category = catId
+    ? getCategoryById(catId, runtime)
+    : categoryForCourseId(item?.courseId, runtime);
+  const track = category ? trackForCategory(category.id, runtime) : undefined;
   return {
     ...(track ? { track } : {}),
     ...(category ? { category } : {}),
@@ -427,7 +446,7 @@ function categoryForCourseId(
   runtime?: AppRuntime,
 ): BrowseCategory | undefined {
   if (!courseId) return undefined;
-  const categories = getLiveCategories();
+  const categories = getLiveCategories(runtime);
   if (!runtime) {
     return categories.find((cat) => cat.sources.some((src) => src.courseId === courseId));
   }
@@ -457,15 +476,19 @@ export type CatalogTrailSegment = {
  * Compact location trail for studio chrome: Track › Category/Course › Topic.
  * Omits the item title (already shown as the page H1).
  */
-export function catalogSegmentsForItem(itemId: string, catalog: Catalog): CatalogTrailSegment[] {
+export function catalogSegmentsForItem(
+  itemId: string,
+  catalog: Catalog,
+  runtime?: AppRuntime,
+): CatalogTrailSegment[] {
   const { course, topic } = catalog.breadcrumb(itemId);
   // Incomplete catalog stubs (tests) omit `courses` — skip browse indexing then.
   const browse =
     Array.isArray(catalog.courses) && catalog.courses.length > 0
-      ? browseBreadcrumbForItem(itemId, catalog)
+      ? browseBreadcrumbForItem(itemId, catalog, runtime)
       : {};
-  const category = browse.category ?? categoryForCourseId(course?.id);
-  const track = browse.track ?? (category ? trackForCategory(category.id) : undefined);
+  const category = browse.category ?? categoryForCourseId(course?.id, runtime);
+  const track = browse.track ?? (category ? trackForCategory(category.id, runtime) : undefined);
 
   const segments: CatalogTrailSegment[] = [];
   if (track?.title) {
@@ -491,6 +514,10 @@ export function catalogSegmentsForItem(itemId: string, catalog: Catalog): Catalo
   return segments;
 }
 
-export function catalogTrailForItem(itemId: string, catalog: Catalog): string[] {
-  return catalogSegmentsForItem(itemId, catalog).map((segment) => segment.label);
+export function catalogTrailForItem(
+  itemId: string,
+  catalog: Catalog,
+  runtime?: AppRuntime,
+): string[] {
+  return catalogSegmentsForItem(itemId, catalog, runtime).map((segment) => segment.label);
 }

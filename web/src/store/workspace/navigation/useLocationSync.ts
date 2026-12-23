@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { TrackId } from '@/content/browse';
-import { catalog } from '@/content/catalogStore';
+import { getLiveCatalog } from '@/content/catalogStore';
 import type { CatalogLockViewer } from '@/content/catalogLock';
 import { normalizeCanvasMode, type CanvasMode } from '@/core/types';
 import {
@@ -112,10 +112,10 @@ export function useLocationSync({
     const nextCanvasFocus = nextShareApplies && isCanvasFocus(nextShared);
     const nextItemId = nextShareApplies ? resolveShareItemId(nextShared) : undefined;
     const nextRoute = resolveRouteFromLocation(nextShared);
-    const browse = initialBrowseFromHash(location.hash, nextItemId, location.pathname);
+    const browse = initialBrowseFromHash(location.hash, nextItemId, location.pathname, runtime);
 
     if (nextItemId) {
-      const heldVerdict = catalogItemAccessVerdict(nextItemId, viewerRef.current);
+      const heldVerdict = catalogItemAccessVerdict(nextItemId, viewerRef.current, runtime);
       if (isHardPlanWall(heldVerdict) && planUnreadRef.current) {
         deferredLocationSyncRef.current = true;
         return;
@@ -137,7 +137,7 @@ export function useLocationSync({
     }
 
     if (nextItemId) {
-      const verdict = catalogItemAccessVerdict(nextItemId, viewerRef.current);
+      const verdict = catalogItemAccessVerdict(nextItemId, viewerRef.current, runtime);
       if (isHardPlanWall(verdict)) {
         setProblemFocused(false);
         setHubPage('gallery');
@@ -150,7 +150,7 @@ export function useLocationSync({
         writeShareToUrl({ ...portableShareState(), page: 'gallery' }, { replace: true });
         return;
       }
-      const item = catalog.getItem(nextItemId);
+      const item = getLiveCatalog(runtime).getItem(nextItemId);
       if (verdict.read) {
         markLearnOpenStart(nextItemId, item?.kind);
         prefetchStudioItemById(nextItemId, runtime);
@@ -188,7 +188,13 @@ export function useLocationSync({
     }
 
     setHubPage(
-      initialHubPage(nextRoute, false, catalog.firstItemId, nextShareApplies ? nextShared : null),
+      initialHubPage(
+        nextRoute,
+        false,
+        getLiveCatalog(runtime).firstItemId,
+        nextShareApplies ? nextShared : null,
+        runtime,
+      ),
     );
   }, [
     leaveStudioContext,

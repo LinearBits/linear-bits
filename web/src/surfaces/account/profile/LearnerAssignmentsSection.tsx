@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { Assignment } from '@linearbits/shared';
 import { Button } from '@/components/shared/formControls';
-import { catalog, useLiveCatalog } from '@/content/catalogStore';
+import { useLiveCatalog } from '@/content/catalogStore';
 import { cn } from '@/lib/utils/cn';
 import {
   catalogLockPresentation,
@@ -32,7 +32,7 @@ import { CardHeader, IconChip } from '@/components/shared/profileUi';
 
 type LearnerStatus = Extract<Assignment['status'], 'assigned' | 'in_progress' | 'completed'>;
 
-function itemLabel(id: string): string {
+function itemLabel(catalog: ReturnType<typeof useLiveCatalog>, id: string): string {
   return catalog.getItem(id)?.title ?? PLUGIN_META_SUMMARY[id]?.t ?? id;
 }
 
@@ -457,7 +457,7 @@ function LearnerAssignmentsSectionBody() {
                   <ul className="mt-4 space-y-1 border-t border-edge pt-3">
                     {assignment.itemIds.map((itemId) => {
                       const catalogItem = catalog.getItem(itemId);
-                      const label = itemLabel(itemId);
+                      const label = itemLabel(catalog, itemId);
                       const lock = catalogLockPresentation(
                         catalogItem,
                         lockVerdictFor(itemId),

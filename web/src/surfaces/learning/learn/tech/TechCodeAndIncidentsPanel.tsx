@@ -223,7 +223,7 @@ export function TechCodeAndIncidentsPanel({
                       tabIndex={0}
                       type="button"
                       className="font-semibold text-accent hover:underline"
-                      onClick={() => void reloadTechSkills()}
+                      onClick={() => void reloadTechSkills(runtime)}
                     >
                       Try again
                     </button>

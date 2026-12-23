@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   browseTopicId,
   categoryIdFromBrowseTopic,
@@ -68,27 +69,31 @@ describe('content/taxonomy', () => {
   });
 
   it('folds an older API taxonomy into one Algorithms track', () => {
-    const algorithms = getTrackById('algorithms')!;
+    const runtime = createTestRuntime();
+    const algorithms = getTrackById('algorithms', runtime)!;
     try {
-      setLiveTaxonomy({
-        tracks: [
-          { ...algorithms, categoryIds: ['graphs', 'patterns-choices'] },
-          {
-            ...algorithms,
-            id: 'algorithm-patterns',
-            categoryIds: ['patterns-choices', 'pointer-memory-class'],
-          },
-        ],
-        categories: getAllCategories(),
-      });
-      expect(getContentTracks().map(({ id }) => id)).toEqual(['algorithms']);
-      expect(getTrackById('algorithms')?.categoryIds).toEqual([
+      setLiveTaxonomy(
+        {
+          tracks: [
+            { ...algorithms, categoryIds: ['graphs', 'patterns-choices'] },
+            {
+              ...algorithms,
+              id: 'algorithm-patterns',
+              categoryIds: ['patterns-choices', 'pointer-memory-class'],
+            },
+          ],
+          categories: getAllCategories(runtime),
+        },
+        runtime,
+      );
+      expect(getContentTracks(runtime).map(({ id }) => id)).toEqual(['algorithms']);
+      expect(getTrackById('algorithms', runtime)?.categoryIds).toEqual([
         'graphs',
         'patterns-choices',
         'pointer-memory-class',
       ]);
     } finally {
-      setLiveTaxonomy(null);
+      setLiveTaxonomy(null, runtime);
     }
   });
 
@@ -132,90 +137,104 @@ describe('content/taxonomy', () => {
   });
 
   it('uses lesson metadata from the live taxonomy', () => {
+    const runtime = createTestRuntime();
     try {
-      setLiveTaxonomy({
-        tracks: [
-          {
-            id: 'golang-tiny',
-            title: 'Go (Micro)',
-            summary: 'Go lessons',
-            icon: 'Braces',
-            categoryIds: ['go-values-types'],
-          },
-        ],
-        categories: [
-          {
-            id: 'go-values-types',
-            title: 'Values & Types',
-            itemMode: 'curriculum',
-            curriculumContract: 'lesson-only',
-            sources: [{ courseId: 'golang-tiny', topicIds: ['go-values-types'] }],
-          },
-        ],
-      });
-      expect(getCategoryById('go-values-types')).toMatchObject({
+      setLiveTaxonomy(
+        {
+          tracks: [
+            {
+              id: 'golang-tiny',
+              title: 'Go (Micro)',
+              summary: 'Go lessons',
+              icon: 'Braces',
+              categoryIds: ['go-values-types'],
+            },
+          ],
+          categories: [
+            {
+              id: 'go-values-types',
+              title: 'Values & Types',
+              itemMode: 'curriculum',
+              curriculumContract: 'lesson-only',
+              sources: [{ courseId: 'golang-tiny', topicIds: ['go-values-types'] }],
+            },
+          ],
+        },
+        runtime,
+      );
+      expect(getCategoryById('go-values-types', runtime)).toMatchObject({
         itemMode: 'curriculum',
         curriculumContract: 'lesson-only',
       });
     } finally {
-      setLiveTaxonomy(null);
+      setLiveTaxonomy(null, runtime);
     }
   });
 
   it('re-indexes categories and tracks when the live taxonomy is swapped', () => {
-    expect(getCategoryById('arrays')?.title).toBe('Arrays');
-    expect(getTrackById('data-structures')?.categoryIds).toContain('arrays');
+    const runtime = createTestRuntime();
+    expect(getCategoryById('arrays', runtime)?.title).toBe('Arrays');
+    expect(getTrackById('data-structures', runtime)?.categoryIds).toContain('arrays');
     try {
-      setLiveTaxonomy({
-        tracks: [
-          {
-            id: 'data-structures',
-            title: 'Live DS',
-            summary: 'Live summary',
-            icon: 'ListTree',
-            categoryIds: ['live-only'],
-          },
-        ],
-        categories: [{ id: 'live-only', title: 'Live Only', sources: [{ courseId: 'arrays' }] }],
-      });
-      expect(getCategoryById('arrays')).toBeUndefined();
-      expect(getCategoryById('live-only')?.title).toBe('Live Only');
-      expect(getTrackById('data-structures')?.title).toBe('Live DS');
-      expect(getCategoriesForTrack('data-structures').map((c) => c.id)).toEqual(['live-only']);
+      setLiveTaxonomy(
+        {
+          tracks: [
+            {
+              id: 'data-structures',
+              title: 'Live DS',
+              summary: 'Live summary',
+              icon: 'ListTree',
+              categoryIds: ['live-only'],
+            },
+          ],
+          categories: [{ id: 'live-only', title: 'Live Only', sources: [{ courseId: 'arrays' }] }],
+        },
+        runtime,
+      );
+      expect(getCategoryById('arrays', runtime)).toBeUndefined();
+      expect(getCategoryById('live-only', runtime)?.title).toBe('Live Only');
+      expect(getTrackById('data-structures', runtime)?.title).toBe('Live DS');
+      expect(getCategoriesForTrack('data-structures', runtime).map((c) => c.id)).toEqual([
+        'live-only',
+      ]);
     } finally {
-      setLiveTaxonomy(null);
+      setLiveTaxonomy(null, runtime);
     }
-    expect(getCategoryById('live-only')).toBeUndefined();
-    expect(getCategoryById('arrays')?.title).toBe('Arrays');
+    expect(getCategoryById('live-only', runtime)).toBeUndefined();
+    expect(getCategoryById('arrays', runtime)?.title).toBe('Arrays');
   });
 
   it('keeps deleted authored entries absent from a successful taxonomy response', () => {
+    const runtime = createTestRuntime();
     try {
-      setLiveTaxonomy({
-        tracks: [
-          {
-            id: 'data-structures',
-            title: 'Data Structures from API',
-            summary: 'Live summary',
-            icon: 'ListTree',
-            categoryIds: ['arrays'],
-          },
-        ],
-        categories: [
-          {
-            id: 'arrays',
-            title: 'Arrays from API',
-            sources: [{ courseId: 'arrays' }],
-          },
-        ],
-      });
-      expect(getTracks().map((track) => track.id)).toEqual(['data-structures']);
-      expect(getCategoryById('go-values-types')).toBeUndefined();
-      setLiveTaxonomy({ tracks: [], categories: [] });
-      expect(getTracks()).toEqual([]);
-      expect(getAllCategories()).toEqual([]);
+      setLiveTaxonomy(
+        {
+          tracks: [
+            {
+              id: 'data-structures',
+              title: 'Data Structures from API',
+              summary: 'Live summary',
+              icon: 'ListTree',
+              categoryIds: ['arrays'],
+            },
+          ],
+          categories: [
+            {
+              id: 'arrays',
+              title: 'Arrays from API',
+              sources: [{ courseId: 'arrays' }],
+            },
+          ],
+        },
+        runtime,
+      );
+      expect(getTracks(runtime).map((track) => track.id)).toEqual(['data-structures']);
+      expect(getCategoryById('go-values-types', runtime)).toBeUndefined();
+      setLiveTaxonomy({ tracks: [], categories: [] }, runtime);
+      expect(getTracks(runtime)).toEqual([]);
+      expect(getAllCategories(runtime)).toEqual([]);
     } finally {
-      setLiveTaxonomy(null);
+      setLiveTaxonomy(null, runtime);
     }
   });
 

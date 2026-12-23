@@ -99,7 +99,7 @@ function loadAppEntity(
     return running;
   }
   const current = store.states.get(key);
-  const catalogGen = getCatalogGeneration();
+  const catalogGen = getCatalogGeneration(runtime);
   const stale =
     current !== undefined && current !== LOADING && store.builtAt.get(key) !== catalogGen;
   if (!again && !stale && current && current !== LOADING) return Promise.resolve();
@@ -134,7 +134,7 @@ function loadAppEntity(
       if (
         started === store.generation &&
         store.states.has(key) &&
-        catalogGen !== getCatalogGeneration()
+        catalogGen !== getCatalogGeneration(runtime)
       ) {
         void loadAppEntity(runtime, type, id);
       }

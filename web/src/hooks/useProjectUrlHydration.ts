@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ProblemPlugin } from '@/core/types';
-import { catalog } from '@/content/catalogStore';
+import { getLiveCatalog } from '@/content/catalogStore';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   normalizeThemePreset,
@@ -99,7 +99,7 @@ export function useProjectUrlHydration({
         pendingProjectHydration.current = false;
         return;
       }
-      if (s.item && catalog.getItem(s.item)) {
+      if (s.item && getLiveCatalog(runtime).getItem(s.item)) {
         openProblem(s.item);
       }
       if (s.focus === 'canvas' || (s.mode === 'visualize' && !s.item)) {
@@ -161,6 +161,7 @@ export function useProjectUrlHydration({
     projectStateQuery.data,
     projectStateQuery.isError,
     pushToast,
+    runtime,
     setDir,
     setInputId,
     setMode,

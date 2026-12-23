@@ -561,10 +561,13 @@ describe('CatalogProvider bootstrap', () => {
           resolveObsolete = resolve;
         }),
     );
+    const runtime = createTestRuntime();
     const tree = (
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>
     );
     const rendered = render(tree);
     expect(mocks.pullContentCatalog).toHaveBeenCalledOnce();
@@ -572,14 +575,16 @@ describe('CatalogProvider bootstrap', () => {
     mocks.backendHealth = 'offline';
     mocks.siteConfig.freeAccess = { enabled: true, itemIds: ['two-sum'], guestTasteCount: 1 };
     rendered.rerender(
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
     await act(async () => resolveObsolete({ ok: true, status: 200, data: [{ id: 'course' }] }));
 
     expect(screen.getByText('static:loading:Offline item')).toBeTruthy();
-    expect(getLiveCatalog()).toBe(mocks.staticCatalog);
+    expect(getLiveCatalog(runtime)).toBe(mocks.staticCatalog);
     expect(mocks.pullContentCatalog).toHaveBeenCalledOnce();
   });
 
@@ -692,14 +697,17 @@ describe('CatalogProvider bootstrap', () => {
         },
       ],
     });
+    const runtime = createTestRuntime();
     render(
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
 
     expect(await screen.findByText(`api:ready:${pack.title}`)).toBeTruthy();
-    const item = getLiveCatalog().getItem(pack.id);
+    const item = getLiveCatalog(runtime).getItem(pack.id);
     expect(item?.tags).toEqual(expect.arrayContaining(pack.tags));
     expect(item?.summary).toBe(pack.summary);
     expect(item && problemIconFor(item)).toBe(problemIconFor(pack));
@@ -882,7 +890,7 @@ describe('CatalogProvider bootstrap', () => {
 
     expect(await screen.findByText('api:ready:API item')).toBeTruthy();
     expect(mocks.catalogFromApi).toHaveBeenCalledWith([{ id: 'course' }], [], expect.any(Object));
-    expect(setLiveTaxonomy).toHaveBeenCalledWith(emptyTaxonomy);
+    expect(setLiveTaxonomy).toHaveBeenCalledWith(emptyTaxonomy, expect.anything());
   });
 
   it('paints a live API catalog immediately and refreshes after a remount', async () => {

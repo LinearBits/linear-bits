@@ -4,7 +4,7 @@
  * so store stays free of shell imports.
  */
 
-import { catalog, getLiveCatalogSource, subscribeCatalog } from '@/content/catalogStore';
+import { getLiveCatalog, getLiveCatalogSource, subscribeCatalog } from '@/content/catalogStore';
 import { isPositionallyPremium } from '@/content/catalogLock';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
@@ -47,7 +47,7 @@ function stateOf(runtime: AppRuntime): PrefetchStudioBodiesState {
       warmSurface: undefined,
       pendingStudioPrefetch: new Set(),
     };
-    subscribeCatalog(() => flushPendingStudioPrefetch(state, rt));
+    subscribeCatalog(() => flushPendingStudioPrefetch(state, rt), rt);
     rt.onAccountReset(() => {
       state.pendingStudioPrefetch.clear();
     });
@@ -68,7 +68,7 @@ export function registerStudioSurfaceWarmer(warmer: SurfaceWarmer, runtime?: App
  * for that viewer only a sign-in, a different entitlement, or an offer-only
  * purchase still stands between them and the body.
  */
-function neighborIsPaywalled(item: Item, viewerEntitled: boolean): boolean {
+function neighborIsPaywalled(item: Item, viewerEntitled: boolean, runtime?: AppRuntime): boolean {
   if (item.unlock?.requires_auth) return true;
   if (viewerEntitled) {
     const needs = item.unlock?.required_entitlement;
@@ -79,16 +79,17 @@ function neighborIsPaywalled(item: Item, viewerEntitled: boolean): boolean {
   if (item.unlock?.min_plan || item.unlock?.required_plan) {
     return true;
   }
-  if (getLiveCatalogSource() !== 'static' || !catalog.topics) return false;
-  return isPositionallyPremium(catalog, item.id);
+  const liveCatalog = getLiveCatalog(runtime);
+  if (getLiveCatalogSource(runtime) !== 'static' || !liveCatalog.topics) return false;
+  return isPositionallyPremium(liveCatalog, item.id);
 }
 
 /**
  * The page prints the statement from the public brief shards. Left to its first
  * render, they are requested only after the page's own chunk has arrived.
  */
-export function warmProblemStatement(itemId: string): void {
-  const item = catalog.getItem(itemId);
+export function warmProblemStatement(itemId: string, runtime?: AppRuntime): void {
+  const item = getLiveCatalog(runtime).getItem(itemId);
   if (item?.kind !== 'problem') return;
   void import('@/content/loadProblemBrief')
     .then((module) => module.preloadPublicProblemBrief(item))
@@ -110,7 +111,7 @@ function warmStudioItem(
     }
     if (item.kind === 'problem') {
       state?.warmSurface?.(item.kind, item.id);
-      warmProblemStatement(item.id);
+      warmProblemStatement(item.id, runtime);
       try {
         prefetchProblemSourceAvailability(problemSourceLookupId(item), runtime);
       } catch {
@@ -147,22 +148,23 @@ function addPendingStudioPrefetch(state: PrefetchStudioBodiesState, id: string):
   if (oldest !== undefined) state.pendingStudioPrefetch.delete(oldest);
 }
 
-function authoritativeCatalogInstalled(): boolean {
-  const items = catalog.items;
-  return getLiveCatalogSource() === 'api' && Array.isArray(items) && items.length > 0;
+function authoritativeCatalogInstalled(runtime: AppRuntime): boolean {
+  const items = getLiveCatalog(runtime).items;
+  return getLiveCatalogSource(runtime) === 'api' && Array.isArray(items) && items.length > 0;
 }
 
 function flushPendingStudioPrefetch(state: PrefetchStudioBodiesState, runtime: AppRuntime): void {
   if (state.pendingStudioPrefetch.size === 0) return;
   const pending = [...state.pendingStudioPrefetch];
   state.pendingStudioPrefetch.clear();
+  const liveCatalog = getLiveCatalog(runtime);
   for (const id of pending) {
-    const item = catalog.getItem(id);
+    const item = liveCatalog.getItem(id);
     if (item) {
       warmStudioItem(item, true, state, runtime);
       continue;
     }
-    if (!authoritativeCatalogInstalled()) addPendingStudioPrefetch(state, id);
+    if (!authoritativeCatalogInstalled(runtime)) addPendingStudioPrefetch(state, id);
   }
 }
 
@@ -171,7 +173,7 @@ export function prefetchStudioItemById(itemId: string | undefined, runtime?: App
   const id = itemId?.trim();
   if (!id) return;
   const state = runtime ? stateOf(runtime) : undefined;
-  const item = catalog.getItem(id);
+  const item = getLiveCatalog(runtime).getItem(id);
   if (item) {
     warmStudioItem(item, true, state, runtime);
     return;
@@ -191,8 +193,8 @@ export function prefetchCurriculumBodyNeighbors(
   viewerEntitled = false,
   runtime?: AppRuntime,
 ): void {
-  const { next } = catalog.curriculumAdjacent(itemId);
-  if (!next || neighborIsPaywalled(next, viewerEntitled)) return;
+  const { next } = getLiveCatalog(runtime).curriculumAdjacent(itemId);
+  if (!next || neighborIsPaywalled(next, viewerEntitled, runtime)) return;
   warmStudioItem(next, true, runtime ? stateOf(runtime) : undefined, runtime);
 }
 
@@ -202,8 +204,8 @@ export function prefetchProblemNeighbors(
   viewerEntitled = false,
   runtime?: AppRuntime,
 ): void {
-  const { next } = catalog.adjacent(itemId);
-  if (!next || neighborIsPaywalled(next, viewerEntitled)) return;
+  const { next } = getLiveCatalog(runtime).adjacent(itemId);
+  if (!next || neighborIsPaywalled(next, viewerEntitled, runtime)) return;
   warmStudioItem(next, false, runtime ? stateOf(runtime) : undefined, runtime);
 }
 

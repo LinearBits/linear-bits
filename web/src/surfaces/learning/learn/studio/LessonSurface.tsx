@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { Item } from '@/content/types';
 import type { LessonDef } from '@/content/lessons/types';
-import { catalog, catalogCacheKey } from '@/content/catalogStore';
+import { catalogCacheKey } from '@/content/catalogStore';
 import { useCatalog } from '@/content/catalogLive';
 import { lockPlanLabel } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -104,7 +104,7 @@ export function LessonSurface({ item }: { item: Item }) {
   const done = read && resolvedComplete;
   const typeAlongPending = read && !resolvedComplete;
   const [appearance] = useBookAppearancePrefs();
-  const { source: catalogSource } = useCatalog();
+  const { catalog, source: catalogSource } = useCatalog();
   const authReady = useAuthOptional()?.loading !== true;
   const titleId = useId();
   const lessonId = item.lessonId ?? item.id;

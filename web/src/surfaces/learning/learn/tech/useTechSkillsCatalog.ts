@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { paidIncidentStanding } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillKind, TechSkillRelationKind } from '@/content/techSkills.data';
 import {
@@ -59,7 +61,11 @@ function apiToPayload(api: ApiTechSkillCatalog): TechSkillsPayload {
 }
 
 /** Loads the catalog; `fresh` skips the shared request. Returns an error message or null. */
-async function loadTechSkills(fresh: boolean, isCurrent: () => boolean): Promise<string | null> {
+async function loadTechSkills(
+  fresh: boolean,
+  isCurrent: () => boolean,
+  runtime: AppRuntime,
+): Promise<string | null> {
   const result = await pullTechSkills(fresh ? { fresh } : {});
   if (!isCurrent()) return null;
   const error = !result.ok
@@ -67,13 +73,16 @@ async function loadTechSkills(fresh: boolean, isCurrent: () => boolean): Promise
     : !result.data || !Array.isArray(result.data.skills) || !Array.isArray(result.data.categories)
       ? 'The knowledge base returned an invalid catalog.'
       : null;
-  if (error === null && result.ok && result.data) setLiveTechSkills(apiToPayload(result.data));
+  if (error === null && result.ok && result.data) {
+    setLiveTechSkills(apiToPayload(result.data), runtime);
+  }
   return error;
 }
 
 /** Asks again for answers the viewer's plan includes. The page stays up if it fails. */
-export function reloadTechSkills(): Promise<string | null> {
-  return loadTechSkills(true, () => true);
+export function reloadTechSkills(runtime?: AppRuntime): Promise<string | null> {
+  if (!runtime) return Promise.resolve(null);
+  return loadTechSkills(true, () => true, runtime);
 }
 
 export function useTechSkillsCatalog({
@@ -89,6 +98,7 @@ export function useTechSkillsCatalog({
   catalogError: string | null;
   hydrating: boolean;
 } {
+  const runtime = useAppRuntime();
   const payload = useLiveTechSkills();
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [hydrating, setHydrating] = useState(true);
@@ -96,17 +106,17 @@ export function useTechSkillsCatalog({
   useEffect(() => {
     const epoch = ++loadEpoch.current;
     setCatalogError(null);
-    void loadTechSkills(false, () => loadEpoch.current === epoch).then((error) => {
+    void loadTechSkills(false, () => loadEpoch.current === epoch, runtime).then((error) => {
       if (loadEpoch.current !== epoch) return;
       setHydrating(false);
       if (error === null) return;
-      setLiveTechSkills(null);
+      setLiveTechSkills(null, runtime);
       setCatalogError(error);
     });
     return () => {
       loadEpoch.current += 1;
     };
-  }, []);
+  }, [runtime]);
 
   // The catalog on screen can predate a sign-in, an upgrade or a sign-out.
   // One reload per viewer and plan; the drill itself offers another try.
@@ -118,8 +128,8 @@ export function useTechSkillsCatalog({
     const key = `${viewerScope}:${canProDrills ? 'pro' : 'free'}`;
     if (reloadedFor.current === key) return;
     reloadedFor.current = key;
-    void reloadTechSkills();
-  }, [canProDrills, hydrating, payload.skills, proDrillsLocked, viewerScope]);
+    void reloadTechSkills(runtime);
+  }, [canProDrills, hydrating, payload.skills, proDrillsLocked, runtime, viewerScope]);
 
   return { payload, catalogError, hydrating };
 }

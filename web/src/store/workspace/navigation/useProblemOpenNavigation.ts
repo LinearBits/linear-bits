@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TrackId } from '@/content/browse';
-import { catalog } from '@/content/catalogStore';
+import { getLiveCatalog } from '@/content/catalogStore';
 import { type CatalogLockViewer } from '@/content/catalogLock';
 import type { CanvasMode } from '@/core/types';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
@@ -136,9 +136,9 @@ export function useProblemOpenNavigation({
 
   const commitProblemOpen = useCallback(
     (itemId: string, stage?: string, replace = false) => {
-      const item = catalog.getItem(itemId);
+      const item = getLiveCatalog(runtime).getItem(itemId);
       if (!item) return false;
-      const verdict = catalogItemAccessVerdict(itemId, viewerRef.current);
+      const verdict = catalogItemAccessVerdict(itemId, viewerRef.current, runtime);
       if (isHardPlanWall(verdict)) {
         setCarriedStage(null, runtime);
         if (
@@ -197,7 +197,7 @@ export function useProblemOpenNavigation({
     (id: string, onOpened?: () => void, stage?: string, replace = false) => {
       const requestedId = cleanRouteParam(id);
       if (!requestedId) return false;
-      const item = catalog.getItem(requestedId);
+      const item = getLiveCatalog(runtime).getItem(requestedId);
       if (!item) {
         setCarriedStage(null, runtime);
         return false;
@@ -313,6 +313,7 @@ export function useProblemOpenNavigation({
       curTrackId,
       curCategoryId,
       libraryReturnScope.current,
+      runtime,
     );
     if (target.categoryId !== curCategoryId) setActiveCategoryId(target.categoryId);
     if (target.trackId !== curTrackId) setActiveTrackId(target.trackId);
@@ -329,6 +330,7 @@ export function useProblemOpenNavigation({
     leaveStudioContext,
     libraryReturnScope,
     mapReturnCourseId,
+    runtime,
     setActiveCategoryId,
     setActiveTrackId,
     setHubPage,
@@ -345,6 +347,7 @@ export function useProblemOpenNavigation({
         activeTrackIdRef.current,
         activeCategoryIdRef.current,
         libraryReturnScope.current,
+        runtime,
       );
       libraryReturnScope.current = null;
       mapReturnCourseId.current = null;
@@ -364,6 +367,7 @@ export function useProblemOpenNavigation({
       libraryReturnScope,
       mapReturnCourseId,
       problemFocusedRef,
+      runtime,
       setActiveCategoryId,
       setActiveTopicId,
       setActiveTrackId,
@@ -378,9 +382,9 @@ export function useProblemOpenNavigation({
   const focusedProblemItem = useMemo(() => {
     void catalogGeneration;
     if (!problemFocused || mode !== 'learn') return undefined;
-    const item = catalog.getItem(activeItemId);
+    const item = getLiveCatalog(runtime).getItem(activeItemId);
     return item && item.kind === 'problem' ? item : undefined;
-  }, [activeItemId, catalogGeneration, mode, problemFocused]);
+  }, [activeItemId, catalogGeneration, mode, problemFocused, runtime]);
   const focusedSourceId = focusedProblemItem
     ? problemSourceLookupId(focusedProblemItem)
     : undefined;
@@ -484,10 +488,10 @@ export function useProblemOpenNavigation({
       }
       const requestedId = cleanRouteParam(id);
       if (!requestedId) return;
-      const item = catalog.getItem(requestedId);
+      const item = getLiveCatalog(runtime).getItem(requestedId);
       if (!item) return;
       const itemId = item.id;
-      const verdict = catalogItemAccessVerdict(itemId, viewerRef.current);
+      const verdict = catalogItemAccessVerdict(itemId, viewerRef.current, runtime);
       if (isHardPlanWall(verdict)) {
         if (!requestPlanUpgrade(itemId, `locked-problem:${problemMode}`, { mode: problemMode })) {
           simpleNav.unguarded.enterStore();

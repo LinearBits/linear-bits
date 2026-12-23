@@ -1,10 +1,25 @@
 // @vitest-environment happy-dom
 
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '@/content/catalog';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { setLiveTaxonomy } from '@/content/taxonomyLive';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+
+let runtime: AppRuntime;
+const render = (ui: ReactElement) =>
+  rtlRender(<RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>);
 
 vi.mock(
   '@/content/companyInterviewData',
@@ -118,7 +133,7 @@ vi.mock('@/surfaces/learning/learn/premium/CatalogItemGate', async (importOrigin
     ...actual,
     useIsPracticeBlocked: () => () => false,
     useCatalogItemVerdict: () => (id: string) => {
-      const item = getLiveCatalog().getItem(id);
+      const item = getLiveCatalog(runtime).getItem(id);
       return item?.locked ? { locked: true, reason: 'plan' as const } : { locked: false };
     },
   };
@@ -246,6 +261,7 @@ function stubMatchMedia(overrides: Record<string, boolean>) {
 }
 
 beforeEach(() => {
+  runtime = createTestRuntime();
   // The library remembers its view per tab; every test starts from a fresh tab.
   sessionStorage.clear();
   window.history.replaceState(null, '', '/learn/studio?page=gallery');
@@ -261,13 +277,13 @@ beforeEach(() => {
   libraryLeadApi.write.mockReset();
   openAuthDialog.mockReset();
   setBookmarks([]);
-  setLiveTaxonomy(null);
-  setLiveCatalog(makeCatalog(), 'static');
+  setLiveTaxonomy(null, runtime);
+  setLiveCatalog(makeCatalog(), 'static', runtime);
 });
 
 describe('StudioGallery library table', () => {
   it('lets a Site Config manager change the live Recommended lead without changing other pins', async () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     authState.value = {
       userId: 'staff',
       isAnonymous: false,
@@ -297,7 +313,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('hides the Recommended lead control from learners and view-only admins', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     authState.value = {
       userId: 'staff',
       isAnonymous: false,
@@ -340,7 +356,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('names the table for the selected content type', () => {
-    setLiveCatalog(buildCatalog([arraysCourseDef(), goCourseDef()]), 'static');
+    setLiveCatalog(buildCatalog([arraysCourseDef(), goCourseDef()]), 'static', runtime);
     render(<StudioGallery query="" />);
     const type = screen.getByRole('group', { name: 'Type' });
     expect(
@@ -353,7 +369,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('hides the type switch when the scope holds one kind', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     expect(screen.queryByRole('group', { name: 'Type' })).toBeNull();
   });
@@ -391,7 +407,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('does not open a topic-intro dialog when a course or topic filter is set', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     nav.activeTrackId = 'data-structures';
     nav.activeCategoryId = 'arrays';
     render(<StudioGallery query="" />);
@@ -408,7 +424,7 @@ describe('StudioGallery library table', () => {
   it('paints a lock chip when the live catalog swaps in locked flags', () => {
     render(<StudioGallery query="zero values" />);
     expect(screen.queryByTestId('studio-gallery-lock')).toBeNull();
-    act(() => setLiveCatalog(makeCatalog({ locked: true }), 'api'));
+    act(() => setLiveCatalog(makeCatalog({ locked: true }), 'api', runtime));
     const chip = screen.getByTestId('studio-gallery-lock');
     expect(chip.querySelector('svg')).toBeTruthy();
     expect(chip.textContent?.trim()).toBe('');
@@ -421,7 +437,7 @@ describe('StudioGallery library table', () => {
       isAnonymous: false,
       profile: { id: 'learner-1' },
     };
-    setLiveCatalog(makeCatalog({ locked: true }), 'static');
+    setLiveCatalog(makeCatalog({ locked: true }), 'static', runtime);
     render(<StudioGallery query="zero values" />);
     const chip = screen.getByTestId('studio-gallery-lock');
     expect(chip.getAttribute('title')).toMatch(/checking/i);
@@ -433,7 +449,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('shows library problems without a solve-time column', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     const library = within(screen.getByRole('table', { name: 'Library problems' }));
     expect(library.getByRole('link', { name: /Open Valid palindrome/ })).toBeTruthy();
@@ -442,7 +458,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('opens a table row in studio', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(screen.getByRole('link', { name: /Open Valid palindrome/ }));
     expect(nav.openProblem).toHaveBeenCalledWith('valid-palindrome', { returnToLibrary: true });
@@ -455,7 +471,7 @@ describe('StudioGallery library table', () => {
       itemIds: ['valid-palindrome'],
       filterDescription: 'Weekend drill',
     });
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     expect(readGalleryPagerSession()).toMatchObject({ source: 'practice', planId: 'plan-1' });
 
@@ -472,7 +488,7 @@ describe('StudioGallery library table', () => {
       itemIds: ['valid-palindrome', 'two-sum-sorted'],
       filterDescription: 'Weekend drill',
     });
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     nav.activeTrackId = 'golang-tiny';
     render(<StudioGallery />);
     const search = screen.getByRole('combobox', { name: 'Search lessons, problems, and topics' });
@@ -485,7 +501,7 @@ describe('StudioGallery library table', () => {
 
   it('records the passive pager list once per search, named after the rows it holds', () => {
     clearGalleryPagerSession();
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery />);
     const search = screen.getByRole('combobox', { name: 'Search lessons, problems, and topics' });
     const writes = vi.fn();
@@ -501,7 +517,7 @@ describe('StudioGallery library table', () => {
 
   it('saves from the library for a guest without opening sign-in', () => {
     authState.value = { userId: 'guest-1', isAnonymous: true, loading: false, configured: true };
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(screen.getByRole('button', { name: 'Save Valid palindrome' }));
     expect(bookmarksSnapshot().itemIds).toEqual(['valid-palindrome']);
@@ -511,7 +527,7 @@ describe('StudioGallery library table', () => {
   it('blocks a row save while a signed-in session is still booting', () => {
     setBookmarks(['valid-palindrome']);
     authState.value = { userId: null, isAnonymous: true, loading: true, configured: false };
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     const button = screen.getByRole('button', { name: 'Sign in to save Valid palindrome' });
     expect(button.getAttribute('aria-pressed')).toBe('false');
@@ -521,7 +537,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('live-filters the table as the search box changes', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery />);
     const search = screen.getByRole('combobox', { name: 'Search lessons, problems, and topics' });
     fireEvent.change(search, { target: { value: 'palindrome' } });
@@ -530,7 +546,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('keeps learner-tag matches when the search is committed', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     setItemTags('valid-palindrome', ['revisit']);
     try {
       render(<StudioGallery />);
@@ -546,7 +562,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('opens a typeahead problem hit instead of peeking its topic', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery />);
     const search = screen.getByRole('combobox', { name: 'Search lessons, problems, and topics' });
     fireEvent.change(search, { target: { value: 'palindrome' } });
@@ -573,7 +589,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('clears a topic, then its course, by picking each again', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     nav.activeTrackId = 'data-structures';
     nav.activeCategoryId = 'arrays';
     const view = render(<StudioGallery query="" />);
@@ -588,7 +604,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('opens a hashed library deep link as the problem itself', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     window.history.replaceState(null, '', '/learn/studio?page=gallery#p/two-sum-sorted');
     render(<StudioGallery query="" />);
     expect(nav.openProblem).toHaveBeenCalledWith('two-sum-sorted', { returnToLibrary: true });
@@ -596,7 +612,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('pages a long problem list', () => {
-    setLiveCatalog(makeArraysCatalog(51), 'static');
+    setLiveCatalog(makeArraysCatalog(51), 'static', runtime);
     render(<StudioGallery query="" />);
     expect(screen.getByRole('navigation', { name: 'Library pages' })).toBeTruthy();
     expect(screen.getByText('1–50 of 51')).toBeTruthy();
@@ -606,7 +622,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('lets a narrow library jump directly to any page and step back', () => {
-    setLiveCatalog(makeArraysCatalog(351), 'static');
+    setLiveCatalog(makeArraysCatalog(351), 'static', runtime);
     render(<StudioGallery query="" />);
     const jump = screen.getByRole('combobox', { name: 'Go to library page' });
     fireEvent.change(jump, { target: { value: '7' } });
@@ -617,7 +633,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('keeps keyboard focus on the pager when it reaches either end', () => {
-    setLiveCatalog(makeArraysCatalog(51), 'static');
+    setLiveCatalog(makeArraysCatalog(51), 'static', runtime);
     render(<StudioGallery query="" />);
     const next = screen.getByRole('button', { name: 'Next page' });
     next.focus();
@@ -631,7 +647,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('keeps the page 1 button, and its focus, as it moves into the page window', () => {
-    setLiveCatalog(makeArraysCatalog(351), 'static');
+    setLiveCatalog(makeArraysCatalog(351), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(screen.getByRole('button', { name: 'Last page' }));
     const pageOne = screen.getByRole('button', { name: 'Page 1' });
@@ -644,7 +660,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('names an empty Solved filter', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Solved' }),
@@ -661,24 +677,27 @@ describe('StudioGallery library table', () => {
     ).toBeTruthy();
 
     act(() =>
-      setLiveTaxonomy({
-        tracks: [
-          {
-            id: 'golang-tiny',
-            title: 'Go (Micro) (Live)',
-            summary: 'Go lessons',
-            icon: 'Braces',
-            categoryIds: ['go-values-types'],
-          },
-        ],
-        categories: [
-          {
-            id: 'go-values-types',
-            title: 'Values & Types',
-            sources: [{ courseId: 'golang-tiny', topicIds: ['go-values-types'] }],
-          },
-        ],
-      }),
+      setLiveTaxonomy(
+        {
+          tracks: [
+            {
+              id: 'golang-tiny',
+              title: 'Go (Micro) (Live)',
+              summary: 'Go lessons',
+              icon: 'Braces',
+              categoryIds: ['go-values-types'],
+            },
+          ],
+          categories: [
+            {
+              id: 'go-values-types',
+              title: 'Values & Types',
+              sources: [{ courseId: 'golang-tiny', topicIds: ['go-values-types'] }],
+            },
+          ],
+        },
+        runtime,
+      ),
     );
 
     expect(
@@ -689,7 +708,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('shows a removable chip for an active difficulty filter', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Difficulty' })).getByRole('button', {
@@ -702,7 +721,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('moves keyboard focus to the next chip, then the search box, as focused chips go', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Solved' }),
@@ -725,7 +744,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('filters from a topic cell and opens a row click', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(screen.getAllByRole('button', { name: /Filter to / })[0]!);
     expect(nav.enterBrowse).toHaveBeenCalled();
@@ -734,14 +753,14 @@ describe('StudioGallery library table', () => {
   });
 
   it('saves a row from the hover bookmark control', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(screen.getByRole('button', { name: 'Save Valid palindrome' }));
     expect(screen.getByRole('button', { name: 'Unsave Valid palindrome' })).toBeTruthy();
   });
 
   it('shows a hover popover with the problem summary', async () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.mouseEnter(screen.getByRole('link', { name: /Open Valid palindrome/ }));
     expect((await screen.findByTestId('library-hover-card')).textContent).toMatch(
@@ -750,7 +769,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('clears an empty Solved filter from the empty state', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Solved' }),
@@ -760,7 +779,7 @@ describe('StudioGallery library table', () => {
   });
 
   it('names the searched phrase when it returns no results', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="zzz-no-match" />);
     const empty = within(screen.getByTestId('studio-library-empty'));
     expect(empty.getByText('No results for “zzz-no-match”')).toBeTruthy();
@@ -794,7 +813,7 @@ describe('StudioGallery library table', () => {
   it('dismisses the phone sheet without opening the row under the tap', () => {
     const restore = stubMatchMedia({ [STUDIO_GALLERY_COMPACT_QUERY]: true });
     try {
-      setLiveCatalog(makeArraysCatalog(), 'static');
+      setLiveCatalog(makeArraysCatalog(), 'static', runtime);
       render(<StudioGallery query="" />);
       const toggle = screen.getByRole('button', { name: /^Filters/ });
       fireEvent.click(toggle);
@@ -815,7 +834,7 @@ describe('StudioGallery library table', () => {
   it('applies a status filter from the compact panel', () => {
     const restore = stubMatchMedia({ [STUDIO_GALLERY_COMPACT_QUERY]: true });
     try {
-      setLiveCatalog(makeArraysCatalog(), 'static');
+      setLiveCatalog(makeArraysCatalog(), 'static', runtime);
       render(<StudioGallery query="" />);
       fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
       fireEvent.click(
@@ -844,8 +863,9 @@ function focusedLabel() {
 
 describe('StudioGallery library features', () => {
   beforeEach(() => {
+    runtime = createTestRuntime();
     resetDojoDialogForTests();
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
   });
 
   afterEach(() => {
@@ -868,7 +888,7 @@ describe('StudioGallery library features', () => {
   it('opens the row game over the library instead of navigating', () => {
     render(<StudioGallery query="" />);
     fireEvent.click(screen.getByRole('button', { name: /Pincer, the Game Dojo for Two sum II/ }));
-    expect(getDojoDialogState()).toMatchObject({
+    expect(getDojoDialogState(runtime)).toMatchObject({
       open: true,
       mode: 'game',
       gameId: 'problem-arcade:two-sum-sorted',
@@ -978,6 +998,7 @@ describe('StudioGallery library features', () => {
         },
       ]),
       'static',
+      runtime,
     );
     render(<StudioGallery query="" />);
 
@@ -1003,7 +1024,7 @@ describe('StudioGallery library features', () => {
   });
 
   it('moves between rows and pages from the keyboard', () => {
-    setLiveCatalog(makeArraysCatalog(51), 'static');
+    setLiveCatalog(makeArraysCatalog(51), 'static', runtime);
     render(<StudioGallery query="" />);
     pressKey('j');
     const first = focusedLabel();
@@ -1028,11 +1049,11 @@ describe('StudioGallery library features', () => {
     pressKey('s');
     expect(bookmarksSnapshot().itemIds).toContain('two-sum-sorted');
     pressKey('g');
-    expect(getDojoDialogState().gameId).toBe('problem-arcade:two-sum-sorted');
+    expect(getDojoDialogState(runtime).gameId).toBe('problem-arcade:two-sum-sorted');
     // The open dialog owns the keyboard.
     pressKey('o');
     expect(nav.openProblem).not.toHaveBeenCalled();
-    act(() => closeDojo());
+    act(() => closeDojo(runtime));
     pressKey('o');
     expect(nav.openProblem).toHaveBeenCalledWith('two-sum-sorted', { returnToLibrary: true });
   });
@@ -1056,7 +1077,7 @@ describe('StudioGallery library features', () => {
   });
 
   it('comes back to the same page, filters and row after opening a problem', () => {
-    setLiveCatalog(makeArraysCatalog(51), 'static');
+    setLiveCatalog(makeArraysCatalog(51), 'static', runtime);
     const first = render(<StudioGallery query="" />);
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
     fireEvent.click(screen.getByRole('link', { name: /Open Valid palindrome/ }));
@@ -1113,7 +1134,7 @@ describe('StudioGallery library features', () => {
   });
 
   it('opens another course at page one, without the search it was left with', () => {
-    setLiveCatalog(makeArraysCatalog(51), 'static');
+    setLiveCatalog(makeArraysCatalog(51), 'static', runtime);
     const saved = {
       scope: '/',
       facets: { difficulty: 'Easy' },
@@ -1134,7 +1155,7 @@ describe('StudioGallery library features', () => {
   });
 
   it('restores the page and search in the course it was saved under', () => {
-    setLiveCatalog(makeArraysCatalog(51), 'static');
+    setLiveCatalog(makeArraysCatalog(51), 'static', runtime);
     sessionStorage.setItem(
       'linear-pad:studio-library-view',
       JSON.stringify({ scope: 'data-structures/arrays', page: 1, query: '' }),
@@ -1210,7 +1231,7 @@ describe('StudioGallery library features', () => {
       'linear-pad:studio-library-view',
       JSON.stringify({ scope: '/', sort: { key: 'game', dir: 'desc' } }),
     );
-    setLiveCatalog(makeCatalog(), 'static');
+    setLiveCatalog(makeCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     // Lessons only: no Game column, so the table falls back to library order.
     expect(screen.queryByRole('columnheader', { name: /Game/ })).toBeNull();
@@ -1223,7 +1244,7 @@ describe('StudioGallery library features', () => {
   });
 
   it('collapses and expands the filter rail smoothly', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     expect(screen.getByRole('group', { name: 'Status' })).toBeTruthy();
     const collapseBtn = screen.getByRole('button', { name: 'Collapse filters' });
@@ -1237,7 +1258,7 @@ describe('StudioGallery library features', () => {
   });
 
   it('offers each filter once and counts only the learner’s own choices', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     const rail = screen.getByTestId('studio-gallery-facets');
     // The default Problems view is not a filter the learner set.
@@ -1260,7 +1281,7 @@ describe('StudioGallery library features', () => {
   });
 
   it('clears multiple active filter chips atomically via Clear all without re-applying course scope', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     nav.activeTrackId = 'arrays';
     nav.activeCategoryId = 'searching';
     render(<StudioGallery query="" />);
@@ -1273,7 +1294,7 @@ describe('StudioGallery library features', () => {
   });
 
   it('switches to grouped view and updates row bookmark and list badges cleanly', () => {
-    setLiveCatalog(makeArraysCatalog(), 'static');
+    setLiveCatalog(makeArraysCatalog(), 'static', runtime);
     render(<StudioGallery query="" />);
     fireEvent.click(screen.getByRole('button', { name: 'Group problems by topic' }));
     const grouped = screen.getByTestId('studio-library-grouped-view');

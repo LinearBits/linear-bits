@@ -18,8 +18,6 @@ import {
 import { resetClientSearchIndex, searchClient } from '@/content/search/clientIndex';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 
-setLiveCatalog(staticCatalog, 'static');
-
 describe('parseSearchTerms', () => {
   it('splits and lowercases', () => {
     expect(parseSearchTerms('  Two SUM ')).toEqual(['two', 'sum']);
@@ -73,11 +71,11 @@ describe('searchClient', () => {
   const runtime = createTestRuntime();
 
   beforeEach(() => {
-    setLiveCatalog(authoringCatalog, 'static');
+    setLiveCatalog(authoringCatalog, 'static', runtime);
   });
 
   afterEach(() => {
-    setLiveCatalog(staticCatalog, 'static');
+    setLiveCatalog(staticCatalog, 'static', runtime);
     resetClientSearchIndex(runtime);
   });
 
@@ -165,13 +163,16 @@ describe('searchClient', () => {
       expect(searchClient('zzrenamed', { runtime, kinds: ['skill'] })).toEqual([]);
 
       // /learn/tech then swaps in the API payload: a new skill and an edited alias.
-      setLiveTechSkills({
-        skills: [
-          { ...template, id: 'zz-brand-new-skill', name: 'Zzbrandnew Skill', aliases: [] },
-          { ...template, aliases: ['zzrenamed'] },
-        ],
-        categories: [],
-      });
+      setLiveTechSkills(
+        {
+          skills: [
+            { ...template, id: 'zz-brand-new-skill', name: 'Zzbrandnew Skill', aliases: [] },
+            { ...template, aliases: ['zzrenamed'] },
+          ],
+          categories: [],
+        },
+        runtime,
+      );
 
       expect(
         searchClient('Zzbrandnew', { runtime, kinds: ['skill'] }).map((hit) => hit.id),
@@ -180,7 +181,7 @@ describe('searchClient', () => {
         [template.id],
       );
     } finally {
-      setLiveTechSkills(null);
+      setLiveTechSkills(null, runtime);
     }
   });
 });

@@ -248,6 +248,7 @@ export function IdeaBoardEmptyState({
   onAddNote: () => void;
   onOpenGallery: () => void;
 }) {
+  const runtime = useAppRuntime();
   return (
     <>
       {canEdit && !problemItemId ? (
@@ -256,7 +257,7 @@ export function IdeaBoardEmptyState({
       <div className="idea-board__empty">
         <BookOpenTextIcon size={27} />
         {problemItemId && isSolo ? (
-          isLiveCatalogReady() && !catalog.getItem(problemItemId) ? (
+          isLiveCatalogReady(runtime) && !catalog.getItem(problemItemId) ? (
             <>
               <h2>No such problem</h2>
               <p>This link names a problem that is not in the catalog.</p>

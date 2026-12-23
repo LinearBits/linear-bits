@@ -1,3 +1,4 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { Catalog } from './catalog';
 import { getAllCategories } from './taxonomy';
 import { getBrowseItemsForCategory } from './browse';
@@ -93,10 +94,10 @@ export function checkPrereqDag(catalog: Catalog): string[] {
 }
 
 /** D. Every browse category resolves to at least one item in its declared browse mode. */
-export function checkCategoriesNonEmpty(catalog: Catalog): string[] {
+export function checkCategoriesNonEmpty(catalog: Catalog, runtime?: AppRuntime): string[] {
   const errors: string[] = [];
-  for (const cat of getAllCategories()) {
-    if (getBrowseItemsForCategory(cat.id, catalog).length === 0) {
+  for (const cat of getAllCategories(runtime)) {
+    if (getBrowseItemsForCategory(cat.id, catalog, runtime).length === 0) {
       errors.push(`browse category '${cat.id}' resolves to no items`);
     }
   }

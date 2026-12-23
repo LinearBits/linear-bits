@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { buildCatalog } from './catalog';
 import { setLiveCatalog } from './catalogStore';
 import { staticCatalog } from './staticCatalog';
@@ -33,46 +34,48 @@ const course: CourseDef = {
   ],
 };
 
+const runtime = createTestRuntime();
+
 afterEach(() => {
-  setLiveCatalog(staticCatalog, 'static');
+  setLiveCatalog(staticCatalog, 'static', runtime);
 });
 
 describe('unlock graph', () => {
   it('drops prerequisites the catalog cannot resolve and self references', () => {
-    setLiveCatalog(buildCatalog([course]), 'static');
+    setLiveCatalog(buildCatalog([course]), 'static', runtime);
 
-    expect(getUnlockGraph().get('b')).toEqual(['a']);
-    expect(unmetPrereqs('b', () => false)).toEqual(['a']);
-    expect(itemUnlocked('b', (id) => id === 'a')).toBe(true);
+    expect(getUnlockGraph(runtime).get('b')).toEqual(['a']);
+    expect(unmetPrereqs('b', () => false, runtime)).toEqual(['a']);
+    expect(itemUnlocked('b', (id) => id === 'a', runtime)).toBe(true);
   });
 
   it('resolves a legacy alias prerequisite to the canonical catalog id', () => {
-    setLiveCatalog(buildCatalog([course]), 'static');
+    setLiveCatalog(buildCatalog([course]), 'static', runtime);
 
-    expect(getUnlockGraph().get('c')).toEqual(['merge-intervals-core']);
+    expect(getUnlockGraph(runtime).get('c')).toEqual(['merge-intervals-core']);
   });
 
   it('rebuilds when the live catalog is swapped', () => {
-    setLiveCatalog(buildCatalog([course]), 'static');
-    const before = getUnlockGraph();
+    setLiveCatalog(buildCatalog([course]), 'static', runtime);
+    const before = getUnlockGraph(runtime);
     expect(before.has('b')).toBe(true);
 
-    setLiveCatalog(buildCatalog([]), 'static');
-    const after = getUnlockGraph();
+    setLiveCatalog(buildCatalog([]), 'static', runtime);
+    const after = getUnlockGraph(runtime);
     expect(after).not.toBe(before);
     expect(after.size).toBe(0);
-    expect(itemUnlocked('b', () => false)).toBe(true);
+    expect(itemUnlocked('b', () => false, runtime)).toBe(true);
   });
 
   it('locks a Free problem only behind prerequisites the public catalog carries', () => {
-    setLiveCatalog(staticCatalog, 'static');
+    setLiveCatalog(staticCatalog, 'static', runtime);
     const items = staticCatalog.requiredItems;
     const dangling = items.filter((it) =>
       it.prereqs.some((prereq) => staticCatalog.getItem(prereq) == null),
     );
     expect(dangling.length).toBeGreaterThan(0);
 
-    const locked = items.filter((it) => !itemUnlocked(it.id, () => false));
+    const locked = items.filter((it) => !itemUnlocked(it.id, () => false, runtime));
     const expected = items.filter((it) =>
       it.prereqs.some((prereq) => staticCatalog.getItem(prereq) != null),
     );

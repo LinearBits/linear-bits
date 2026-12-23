@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { canonicalBrowseTrackId } from './browseTrackAliases';
 import {
   CATEGORIES as STATIC_CATEGORIES,
@@ -29,78 +31,103 @@ function buildTaxonomySnapshot(
   };
 }
 
-let liveTracks: BrowseTrack[] = STATIC_TRACKS.slice();
-let liveCategories: BrowseCategory[] = STATIC_CATEGORIES.slice();
-let taxonomyGeneration = 0;
-let snapshot: TaxonomySnapshot = buildTaxonomySnapshot(liveTracks, liveCategories);
-const listeners = new Set<() => void>();
+const STATIC_SNAPSHOT: TaxonomySnapshot = buildTaxonomySnapshot(
+  STATIC_TRACKS.slice(),
+  STATIC_CATEGORIES.slice(),
+);
 
-function notify() {
-  taxonomyGeneration += 1;
-  snapshot = buildTaxonomySnapshot(liveTracks, liveCategories);
-  for (const listener of listeners) listener();
+export interface TaxonomyLiveRecord {
+  snapshot: TaxonomySnapshot;
+  generation: number;
+  readonly listeners: Set<() => void>;
 }
 
-/** Swap in the authoritative API taxonomy; null restores the offline snapshot. */
-export function setLiveTaxonomy(payload: BrowseTaxonomyPayload | null | undefined): void {
-  if (!payload) {
-    liveTracks = STATIC_TRACKS.slice();
-    liveCategories = STATIC_CATEGORIES.slice();
-  } else {
-    liveTracks = payload.tracks
-      .filter(({ id }) => canonicalBrowseTrackId(id) === id)
-      .map((track) => ({ ...track, categoryIds: [...(track.categoryIds ?? [])] }));
-    for (const track of payload.tracks) {
-      const canonicalId = canonicalBrowseTrackId(track.id);
-      if (canonicalId === track.id) continue;
-      const canonical = liveTracks.find(({ id }) => id === canonicalId);
-      if (canonical) {
-        canonical.categoryIds = [
-          ...new Set([...canonical.categoryIds, ...(track.categoryIds ?? [])]),
-        ];
-      }
+export const TAXONOMY_LIVE_TOKEN = createRuntimeToken<TaxonomyLiveRecord>('content/taxonomyLive');
+
+function recordOf(runtime: AppRuntime): TaxonomyLiveRecord {
+  return runtime.get(TAXONOMY_LIVE_TOKEN, () => ({
+    snapshot: STATIC_SNAPSHOT,
+    generation: 0,
+    listeners: new Set(),
+  }));
+}
+
+function normalizeTaxonomy(payload: BrowseTaxonomyPayload | null | undefined): TaxonomySnapshot {
+  if (!payload) return STATIC_SNAPSHOT;
+  const tracks = payload.tracks
+    .filter(({ id }) => canonicalBrowseTrackId(id) === id)
+    .map((track) => ({ ...track, categoryIds: [...(track.categoryIds ?? [])] }));
+  for (const track of payload.tracks) {
+    const canonicalId = canonicalBrowseTrackId(track.id);
+    if (canonicalId === track.id) continue;
+    const canonical = tracks.find(({ id }) => id === canonicalId);
+    if (canonical) {
+      canonical.categoryIds = [
+        ...new Set([...canonical.categoryIds, ...(track.categoryIds ?? [])]),
+      ];
     }
-    liveCategories = payload.categories.map((c) => ({
-      ...c,
-      sources: (c.sources ?? []).map((s) => ({
-        courseId: s.courseId,
-        ...(s.topicIds?.length ? { topicIds: [...s.topicIds] } : {}),
-      })),
-    }));
   }
-  notify();
+  const categories = payload.categories.map((c) => ({
+    ...c,
+    sources: (c.sources ?? []).map((s) => ({
+      courseId: s.courseId,
+      ...(s.topicIds?.length ? { topicIds: [...s.topicIds] } : {}),
+    })),
+  }));
+  return buildTaxonomySnapshot(tracks, categories);
 }
 
-export function getLiveTracks(): BrowseTrack[] {
-  return liveTracks;
+/** Swap in the authoritative API taxonomy on `runtime`; null restores the offline snapshot. */
+export function setLiveTaxonomy(
+  payload: BrowseTaxonomyPayload | null | undefined,
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const record = recordOf(runtime);
+  record.snapshot = normalizeTaxonomy(payload);
+  record.generation += 1;
+  for (const listener of [...record.listeners]) listener();
 }
 
-export function getLiveCategories(): BrowseCategory[] {
-  return liveCategories;
+export function getLiveTracks(runtime?: AppRuntime): BrowseTrack[] {
+  return runtime ? recordOf(runtime).snapshot.payload.tracks : STATIC_SNAPSHOT.payload.tracks;
 }
 
-export function getLiveTracksById(): ReadonlyMap<string, BrowseTrack> {
-  return snapshot.tracksById;
+export function getLiveCategories(runtime?: AppRuntime): BrowseCategory[] {
+  return runtime
+    ? recordOf(runtime).snapshot.payload.categories
+    : STATIC_SNAPSHOT.payload.categories;
 }
 
-export function getLiveCategoriesById(): ReadonlyMap<string, BrowseCategory> {
-  return snapshot.categoriesById;
+export function getLiveTracksById(runtime?: AppRuntime): ReadonlyMap<string, BrowseTrack> {
+  return runtime ? recordOf(runtime).snapshot.tracksById : STATIC_SNAPSHOT.tracksById;
 }
 
-function getTaxonomyGeneration(): number {
-  return taxonomyGeneration;
+export function getLiveCategoriesById(runtime?: AppRuntime): ReadonlyMap<string, BrowseCategory> {
+  return runtime ? recordOf(runtime).snapshot.categoriesById : STATIC_SNAPSHOT.categoriesById;
 }
 
-function subscribeTaxonomy(listener: () => void): () => void {
-  listeners.add(listener);
+export function getTaxonomyGeneration(runtime?: AppRuntime): number {
+  return runtime ? recordOf(runtime).generation : 0;
+}
+
+export function subscribeTaxonomy(listener: () => void, runtime?: AppRuntime): () => void {
+  if (!runtime) return () => undefined;
+  const record = recordOf(runtime);
+  record.listeners.add(listener);
   return () => {
-    listeners.delete(listener);
+    record.listeners.delete(listener);
   };
 }
 
 /** Subscribe so React components re-render when browse taxonomy hydrates. */
 export function useLiveTaxonomy(): BrowseTaxonomyPayload {
-  useSyncExternalStore(subscribeTaxonomy, getTaxonomyGeneration, getTaxonomyGeneration);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeTaxonomy(listener, runtime),
+    [runtime],
+  );
+  const getSnapshot = useCallback(() => recordOf(runtime).snapshot.payload, [runtime]);
   // Stable between swaps, so callers can key memos on it.
-  return snapshot.payload;
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

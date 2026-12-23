@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLiveTechSkills } from '@/content/techSkillsLive';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { canonicalSkill, extractSkillNames, findSkillSpans } from './vocabulary';
 
+const runtime = createTestRuntime();
 const found = (text: string) =>
-  findSkillSpans(text).map((span) => text.slice(span.start, span.end));
+  findSkillSpans(text, runtime).map((span) => text.slice(span.start, span.end));
 
 describe('skill names that are also ordinary words', () => {
-  afterEach(() => setLiveTechSkills(null));
+  afterEach(() => setLiveTechSkills(null, runtime));
 
   it.each([
     'Took the rest of the shift.',
@@ -15,7 +17,7 @@ describe('skill names that are also ordinary words', () => {
     'Bought an elixir, a flask and a helm.',
   ])('leaves ordinary use alone: %s', (text) => {
     expect(found(text)).toEqual([]);
-    expect(extractSkillNames(text, 5)).toEqual([]);
+    expect(extractSkillNames(text, 5, runtime)).toEqual([]);
   });
 
   it.each([
@@ -28,7 +30,7 @@ describe('skill names that are also ordinary words', () => {
   });
 
   it('finds a skill whatever was looked up before', () => {
-    expect(canonicalSkill('React components at scale')).toBeNull();
+    expect(canonicalSkill('React components at scale', runtime)).toBeNull();
     expect(found('React, Node.js')).toEqual(['React', 'Node.js']);
   });
 
@@ -41,14 +43,17 @@ describe('skill names that are also ordinary words', () => {
       summary: '',
       aliases,
     });
-    setLiveTechSkills({
-      categories: [],
-      skills: [
-        skill('observability', 'Observability', ['monitoring']),
-        skill('ray', 'Ray', []),
-        skill('hugging-face', 'Hugging Face', ['transformers']),
-      ],
-    });
+    setLiveTechSkills(
+      {
+        categories: [],
+        skills: [
+          skill('observability', 'Observability', ['monitoring']),
+          skill('ray', 'Ray', []),
+          skill('hugging-face', 'Hugging Face', ['transformers']),
+        ],
+      },
+      runtime,
+    );
     expect(
       found('Haemodynamic monitoring, X-Ray reading and transformers for substations'),
     ).toEqual([]);

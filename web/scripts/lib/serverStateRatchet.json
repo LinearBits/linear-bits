@@ -1,8 +1,5 @@
 {
   "module-state": {
-    "content/catalogStore.ts": 5,
-    "content/taxonomyLive.ts": 5,
-    "content/techSkillsLive.ts": 5,
     "lib/persistence/accountCloudChunks.ts": 2,
     "lib/persistence/accountCloudStorage.ts": 5,
     "lib/session/accountSession.ts": 2,

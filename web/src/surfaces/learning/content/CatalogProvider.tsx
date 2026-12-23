@@ -20,7 +20,6 @@ import {
   CatalogContextProvider,
   getLiveCatalog,
   getLiveCatalogSource,
-  initializeLiveCatalog,
   setLiveCatalog,
   type CatalogState,
 } from '@/content/catalogLive';
@@ -49,13 +48,8 @@ import {
 } from './catalogBootstrap';
 import { useCatalogAudienceKeys } from './useCatalogAudienceKeys';
 
-// Seed outside render so useLiveCatalog subscribers (e.g. AppTabStrip) are not
-// updated while CatalogProvider is mounting — setLiveCatalog inside useState
-// triggered "Cannot update a component while rendering a different component".
-initializeLiveCatalog(runtimeFallbackCatalog(), 'static');
-
 interface CatalogProviderRuntimeState {
-  /** Audience whose lock decisions are painted into the module-level API catalog. */
+  /** Audience whose lock decisions are painted into the runtime's API catalog. */
   liveApiAudienceKey: string | null;
   activeBootstrapFlight: SharedBootstrapFlight | null;
 }
@@ -80,6 +74,7 @@ function providerStateOf(runtime: AppRuntime): CatalogProviderRuntimeState {
 }
 
 function seedFromLiveApiCatalog(
+  runtime: AppRuntime,
   runtimeState: CatalogProviderRuntimeState,
   accessAudienceKey: string,
 ): {
@@ -88,10 +83,13 @@ function seedFromLiveApiCatalog(
   loading: boolean;
   error: string | null;
 } | null {
-  if (getLiveCatalogSource() !== 'api' || runtimeState.liveApiAudienceKey !== accessAudienceKey)
+  if (
+    getLiveCatalogSource(runtime) !== 'api' ||
+    runtimeState.liveApiAudienceKey !== accessAudienceKey
+  )
     return null;
   return {
-    catalog: getLiveCatalog(),
+    catalog: getLiveCatalog(runtime),
     source: 'api',
     loading: false,
     error: null,
@@ -249,7 +247,7 @@ export function CatalogProvider({
     error: string | null;
   }>(
     () =>
-      seedFromLiveApiCatalog(providerState, accessAudienceKey) ?? {
+      seedFromLiveApiCatalog(runtime, providerState, accessAudienceKey) ?? {
         catalog: runtimeFallbackCatalog(runtime),
         source: 'static',
         loading: true,
@@ -280,9 +278,9 @@ export function CatalogProvider({
   // subscribers are not updated while this provider is rendering. Remounts that
   // already hold a live API catalog must not clobber it with the snapshot.
   useLayoutEffect(() => {
-    if (stateRef.current.source === 'api' && getLiveCatalogSource() === 'api') return;
+    if (stateRef.current.source === 'api' && getLiveCatalogSource(runtime) === 'api') return;
     providerState.liveApiAudienceKey = null;
-    setLiveCatalog(runtimeFallbackCatalog(runtime), 'static');
+    setLiveCatalog(runtimeFallbackCatalog(runtime), 'static', runtime);
   }, [providerState, runtime]);
 
   // The sync seed is the thin snapshot without pattern quests. Give the live
@@ -303,7 +301,7 @@ export function CatalogProvider({
         .then((enriched) => {
           if (!isCurrent()) return;
           if (stateRef.current.source !== 'static' || stateRef.current.catalog === enriched) return;
-          setLiveCatalog(enriched, 'static');
+          setLiveCatalog(enriched, 'static', runtime);
           setState((s) => (s.source === 'static' ? { ...s, catalog: enriched, error: null } : s));
         })
         .catch(() => {
@@ -386,7 +384,7 @@ export function CatalogProvider({
         }
 
         providerState.liveApiAudienceKey = next.source === 'api' ? requestAudienceKey : null;
-        setLiveCatalog(next.catalog, next.source);
+        setLiveCatalog(next.catalog, next.source, runtime);
         markCatalogBootstrapEnd(next.source);
         setState({
           catalog: next.catalog,
@@ -534,7 +532,7 @@ export function CatalogProvider({
     // the prior audience's catalog.
     stateRef.current = safeState;
     providerState.liveApiAudienceKey = null;
-    setLiveCatalog(fallback, 'static');
+    setLiveCatalog(fallback, 'static', runtime);
     setState(safeState);
     if (backendHealth === 'ok') void refreshRef.current();
   }, [

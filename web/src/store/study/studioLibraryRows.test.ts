@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { buildCatalog } from '@/content/catalog';
 import { companyAskedRank } from '@/content/companyFrequency';
 import { setLiveTaxonomy } from '@/content/taxonomyLive';
 import type { Item } from '@/content/types';
+
+const runtime = createTestRuntime();
 
 vi.mock(
   '@/content/companyInterviewData',
@@ -35,42 +38,45 @@ const emptyMarks: GalleryFacetMarks = {
 };
 
 function installLibraryTaxonomy() {
-  setLiveTaxonomy({
-    tracks: [
-      {
-        id: 'data-structures',
-        title: 'Data Structures',
-        summary: 'Structures',
-        icon: 'Layers',
-        categoryIds: ['arrays', 'strings'],
-      },
-      {
-        id: 'golang-tiny',
-        title: 'Go (Micro)',
-        summary: 'Go lessons',
-        icon: 'Braces',
-        categoryIds: ['go-values-types'],
-      },
-    ],
-    categories: [
-      {
-        id: 'arrays',
-        title: 'Arrays',
-        sources: [{ courseId: 'arrays', topicIds: ['searching'] }],
-      },
-      {
-        id: 'strings',
-        title: 'Strings',
-        sources: [{ courseId: 'strings', topicIds: ['palindromes'] }],
-      },
-      {
-        id: 'go-values-types',
-        title: 'Values & Types',
-        itemMode: 'curriculum',
-        sources: [{ courseId: 'golang-tiny', topicIds: ['go-values-types'] }],
-      },
-    ],
-  });
+  setLiveTaxonomy(
+    {
+      tracks: [
+        {
+          id: 'data-structures',
+          title: 'Data Structures',
+          summary: 'Structures',
+          icon: 'Layers',
+          categoryIds: ['arrays', 'strings'],
+        },
+        {
+          id: 'golang-tiny',
+          title: 'Go (Micro)',
+          summary: 'Go lessons',
+          icon: 'Braces',
+          categoryIds: ['go-values-types'],
+        },
+      ],
+      categories: [
+        {
+          id: 'arrays',
+          title: 'Arrays',
+          sources: [{ courseId: 'arrays', topicIds: ['searching'] }],
+        },
+        {
+          id: 'strings',
+          title: 'Strings',
+          sources: [{ courseId: 'strings', topicIds: ['palindromes'] }],
+        },
+        {
+          id: 'go-values-types',
+          title: 'Values & Types',
+          itemMode: 'curriculum',
+          sources: [{ courseId: 'golang-tiny', topicIds: ['go-values-types'] }],
+        },
+      ],
+    },
+    runtime,
+  );
 }
 
 function makeLibraryCatalog() {
@@ -147,14 +153,14 @@ function makeLibraryCatalog() {
 }
 
 afterEach(() => {
-  setLiveTaxonomy(null);
+  setLiveTaxonomy(null, runtime);
 });
 
 describe('listLibraryItems', () => {
   it('flattens browse items and collapses canonical twins', () => {
     installLibraryTaxonomy();
     const catalog = makeLibraryCatalog();
-    const items = listLibraryItems(catalog);
+    const items = listLibraryItems(catalog, runtime);
     const ids = items.map((item) => item.id);
     expect(ids).toContain('two-sum-sorted');
     expect(ids).toContain('valid-palindrome');
@@ -167,9 +173,10 @@ describe('filterLibraryItems', () => {
   it('ANDs search, course, difficulty, and status', () => {
     installLibraryTaxonomy();
     const catalog = makeLibraryCatalog();
-    const items = listLibraryItems(catalog);
+    const items = listLibraryItems(catalog, runtime);
     const { items: filtered } = filterLibraryItems(items, {
       catalog,
+      runtime,
       query: 'sum',
       trackId: 'data-structures',
       facets: { ...EMPTY_GALLERY_FACETS, difficulty: 'Medium' },
@@ -181,9 +188,10 @@ describe('filterLibraryItems', () => {
   it('falls back to every kind when a course has no problems', () => {
     installLibraryTaxonomy();
     const catalog = makeLibraryCatalog();
-    const items = listLibraryItems(catalog);
+    const items = listLibraryItems(catalog, runtime);
     const { items: filtered, effectiveKind } = filterLibraryItems(items, {
       catalog,
+      runtime,
       trackId: 'golang-tiny',
       facets: EMPTY_GALLERY_FACETS,
       marks: emptyMarks,
@@ -195,9 +203,10 @@ describe('filterLibraryItems', () => {
   it('offers the Type switch from the course scope, not the search', () => {
     installLibraryTaxonomy();
     const catalog = makeLibraryCatalog();
-    const items = listLibraryItems(catalog);
+    const items = listLibraryItems(catalog, runtime);
     const result = filterLibraryItems(items, {
       catalog,
+      runtime,
       query: 'palindrome',
       facets: EMPTY_GALLERY_FACETS,
       marks: emptyMarks,
@@ -218,9 +227,10 @@ describe('filterLibraryItems', () => {
   it('keeps rows whose learner tags match the search', () => {
     installLibraryTaxonomy();
     const catalog = makeLibraryCatalog();
-    const items = listLibraryItems(catalog);
+    const items = listLibraryItems(catalog, runtime);
     const { items: filtered } = filterLibraryItems(items, {
       catalog,
+      runtime,
       query: 'revisit',
       taggedIds: new Set(['valid-palindrome']),
       facets: EMPTY_GALLERY_FACETS,
@@ -229,6 +239,7 @@ describe('filterLibraryItems', () => {
     expect(filtered.map((item) => item.id)).toEqual(['valid-palindrome']);
     const untagged = filterLibraryItems(items, {
       catalog,
+      runtime,
       query: 'revisit',
       facets: EMPTY_GALLERY_FACETS,
       marks: emptyMarks,
@@ -239,9 +250,10 @@ describe('filterLibraryItems', () => {
   it('keeps Todo rows out of Solved', () => {
     installLibraryTaxonomy();
     const catalog = makeLibraryCatalog();
-    const items = listLibraryItems(catalog);
+    const items = listLibraryItems(catalog, runtime);
     const { items: filtered } = filterLibraryItems(items, {
       catalog,
+      runtime,
       facets: { ...EMPTY_GALLERY_FACETS, status: 'solved' },
       marks: { ...emptyMarks, solvedIds: new Set(['valid-palindrome']) },
     });
@@ -261,7 +273,7 @@ describe('sortLibraryItems', () => {
   it('orders title and difficulty on request', () => {
     installLibraryTaxonomy();
     const catalog = makeLibraryCatalog();
-    const items = listLibraryItems(catalog).filter((item) => item.kind === 'problem');
+    const items = listLibraryItems(catalog, runtime).filter((item) => item.kind === 'problem');
     expect(sortLibraryItems(items, catalog, 'title').map((item) => item.title)).toEqual([
       'Container with water',
       'Two sum II',
@@ -420,7 +432,7 @@ describe('paginateLibraryItems', () => {
 describe('libraryFacetCounts', () => {
   it('tallies status, difficulty, and kind from the scoped list', () => {
     installLibraryTaxonomy();
-    const items = listLibraryItems(makeLibraryCatalog());
+    const items = listLibraryItems(makeLibraryCatalog(), runtime);
     const counts = libraryFacetCounts(items, {
       ...emptyMarks,
       solvedIds: new Set(['valid-palindrome']),
@@ -453,7 +465,7 @@ describe('libraryFacetCounts with a kind filter', () => {
 
   it('counts status and saved only for the kind the table shows, kind chips for all', () => {
     installLibraryTaxonomy();
-    const items = listLibraryItems(makeLibraryCatalog());
+    const items = listLibraryItems(makeLibraryCatalog(), runtime);
     const problems = items.filter((item) => item.kind === 'problem');
     const other = items.find((item) => item.kind !== 'problem');
     expect(other).toBeDefined();
@@ -505,7 +517,7 @@ describe('library page chrome helpers', () => {
 function problemRows() {
   installLibraryTaxonomy();
   const catalog = makeLibraryCatalog();
-  return { catalog, items: listLibraryItems(catalog) };
+  return { catalog, items: listLibraryItems(catalog, runtime) };
 }
 
 function progress(completed: number, total = 5) {

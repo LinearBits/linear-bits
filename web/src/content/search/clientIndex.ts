@@ -1,5 +1,5 @@
 import type { Catalog } from '@/content/catalog';
-import { catalog, getCatalogGeneration } from '@/content/catalogStore';
+import { getCatalogGeneration, getLiveCatalog } from '@/content/catalogStore';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { Item } from '@/content/types';
 import { GLOSSARY } from '@/content/glossary';
@@ -50,21 +50,22 @@ function uniqueKeywords(values: Array<string | undefined>): string[] {
 }
 
 /** courseId → display title, so a lesson is findable by its course's human name. */
-function courseTitlesById(): Map<string, string> {
-  return new Map(getContentTracks().map((track) => [track.id, track.title]));
+function courseTitlesById(runtime?: AppRuntime): Map<string, string> {
+  return new Map(getContentTracks(runtime).map((track) => [track.id, track.title]));
 }
 
 function itemToSearchDocument(
   item: Item,
-  catalogRef: Catalog = catalog,
+  catalogRef: Catalog,
   courseTitles?: ReadonlyMap<string, string>,
+  runtime?: AppRuntime,
 ): SearchDocument {
-  const categoryId = categoryIdForItem(item.id, catalogRef);
-  const track = categoryId ? trackForCategory(categoryId) : undefined;
+  const categoryId = categoryIdForItem(item.id, catalogRef, runtime);
+  const track = categoryId ? trackForCategory(categoryId, runtime) : undefined;
   // Indexing only `courseId` made lessons reachable by slug but not by course
   // title — they silently dropped out of search whenever a course was renamed.
   const courseTitle = item.courseId
-    ? (courseTitles ?? courseTitlesById()).get(item.courseId)
+    ? (courseTitles ?? courseTitlesById(runtime)).get(item.courseId)
     : undefined;
   return {
     kind: 'problem',
@@ -125,29 +126,29 @@ function courseToSearchDocument(track: BrowseTrack): SearchDocument {
   };
 }
 
-function buildStaticIndex(catalogRef: Catalog): SearchDocument[] {
+function buildStaticIndex(catalogRef: Catalog, runtime?: AppRuntime): SearchDocument[] {
   const docs: SearchDocument[] = [];
   const seenItems = new Set<string>();
   // Resolved once — every indexed item would otherwise rebuild the same map.
-  const courseTitles = courseTitlesById();
+  const courseTitles = courseTitlesById(runtime);
 
-  for (const track of getContentTracks()) {
+  for (const track of getContentTracks(runtime)) {
     docs.push(courseToSearchDocument(track));
   }
 
-  for (const cat of getAllCategories()) {
+  for (const cat of getAllCategories(runtime)) {
     docs.push(categoryToSearchDocument(cat));
-    for (const item of getBrowseItemsForCategory(cat.id, catalogRef)) {
+    for (const item of getBrowseItemsForCategory(cat.id, catalogRef, runtime)) {
       if (seenItems.has(item.id)) continue;
       seenItems.add(item.id);
-      docs.push(itemToSearchDocument(item, catalogRef, courseTitles));
+      docs.push(itemToSearchDocument(item, catalogRef, courseTitles, runtime));
     }
   }
 
   for (const item of catalogRef.items) {
     if (!item.pluginId || seenItems.has(item.id)) continue;
     seenItems.add(item.id);
-    docs.push(itemToSearchDocument(item, catalogRef, courseTitles));
+    docs.push(itemToSearchDocument(item, catalogRef, courseTitles, runtime));
   }
 
   for (const term of GLOSSARY) {
@@ -160,7 +161,7 @@ function buildStaticIndex(catalogRef: Catalog): SearchDocument[] {
     });
   }
 
-  for (const skill of getLiveTechSkills()) {
+  for (const skill of getLiveTechSkills(runtime)) {
     docs.push(techSkillToSearchDocument(skill));
   }
 
@@ -194,16 +195,13 @@ export function resetClientSearchIndex(runtime: AppRuntime): void {
   cache.cachedTechSkillsGeneration = -1;
 }
 
-function getClientSearchIndex(
-  catalogRef: Catalog = catalog,
-  runtime?: AppRuntime,
-): SearchDocument[] {
+function getClientSearchIndex(catalogRef: Catalog, runtime?: AppRuntime): SearchDocument[] {
   if (!runtime) return buildStaticIndex(catalogRef);
   const cache = searchIndexCacheFor(runtime);
-  const gen = getCatalogGeneration();
+  const gen = getCatalogGeneration(runtime);
   // The tech-skill knowledge base swaps on its own counter (the API payload lands
   // when /learn/tech hydrates it), so a catalog generation alone cannot see it.
-  const techGen = getTechSkillsGeneration();
+  const techGen = getTechSkillsGeneration(runtime);
   if (
     cache.cachedIndex &&
     cache.cachedCatalog === catalogRef &&
@@ -215,7 +213,7 @@ function getClientSearchIndex(
   cache.cachedCatalog = catalogRef;
   cache.cachedGeneration = gen;
   cache.cachedTechSkillsGeneration = techGen;
-  cache.cachedIndex = buildStaticIndex(catalogRef);
+  cache.cachedIndex = buildStaticIndex(catalogRef, runtime);
   return cache.cachedIndex;
 }
 
@@ -233,7 +231,7 @@ export function searchClient(
   query: string,
   opts: ClientSearchOptions & { catalog?: Catalog; runtime?: AppRuntime } = {},
 ): SearchHit[] {
-  const catalogRef = opts.catalog ?? catalog;
+  const catalogRef = opts.catalog ?? getLiveCatalog(opts.runtime);
   const terms = parseSearchTerms(query);
   const compactQuery = compactSearchText(query);
   const limit = opts.limit ?? DEFAULT_LIMIT;

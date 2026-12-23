@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FolderOpenIcon, Trash2Icon } from 'lucide-react';
-import { catalog } from '@/content/catalogStore';
+import { useLiveCatalog } from '@/content/catalogStore';
 import {
   useWorkspaceAppearance,
   useWorkspaceCanvasProject,
@@ -32,6 +32,7 @@ import {
 import { isImeComposing } from '@/lib/utils/keyboard';
 /** Projects: save/load named workspace snapshots with full canvas state when available. */
 export function ProjectsPanelBody() {
+  const catalog = useLiveCatalog();
   const appearance = useWorkspaceAppearance();
   const chrome = useWorkspaceChrome();
   const navigation = useWorkspaceNavigation();

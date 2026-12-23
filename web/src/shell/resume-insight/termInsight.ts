@@ -1,3 +1,4 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { ResumeMapping } from '@/platform/api/resumesApi';
 import { termPattern, type TermFinder } from './terms';
 import { skillDedupKey, skillEntryFor, skillIdFor, skillLabel } from './vocabulary';
@@ -95,15 +96,16 @@ export function termInsight(
   key: string,
   resume: Partial<ResumeMapping>,
   finder: TermFinder,
+  runtime?: AppRuntime,
 ): TermInsight {
-  const id = skillDedupKey(key);
-  const entry = skillEntryFor(key);
+  const id = skillDedupKey(key, runtime);
+  const entry = skillEntryFor(key, runtime);
   const note = finder.note(key);
   const literal = termPattern(key);
   const names = (text: string): boolean => {
-    if (finder.find(text).some((span) => skillDedupKey(span.key) === id)) return true;
+    if (finder.find(text).some((span) => skillDedupKey(span.key, runtime) === id)) return true;
     literal.lastIndex = 0;
-    return !skillIdFor(key) && literal.test(text);
+    return !skillIdFor(key, runtime) && literal.test(text);
   };
 
   const mentions: TermMention[] = [];
@@ -124,15 +126,19 @@ export function termInsight(
   });
   (resume.projects ?? []).forEach((project, i) => {
     const used = project.bullets.filter((bullet) => names(bullet.text));
-    if (used.length === 0 && !(project.tags ?? []).some((tag) => skillDedupKey(tag) === id)) return;
+    if (
+      used.length === 0 &&
+      !(project.tags ?? []).some((tag) => skillDedupKey(tag, runtime) === id)
+    )
+      return;
     projects += 1;
     used.forEach((bullet, j) =>
       mentions.push({ id: `project-${i}-${j}`, where: project.name, when: '', text: bullet.text }),
     );
   });
 
-  const listing = resume.skills?.find((skill) => skillDedupKey(skill.name) === id);
-  const name = entry?.name || note?.term || skillLabel(key);
+  const listing = resume.skills?.find((skill) => skillDedupKey(skill.name, runtime) === id);
+  const name = entry?.name || note?.term || skillLabel(key, runtime);
   const personal = personalQuestion(name, mentions, Boolean(listing));
   const questions: TermQuestion[] = [
     ...(personal ? [plainQuestion('evidence', personal, true)] : []),

@@ -70,7 +70,7 @@ export async function bootstrapFromApi(
             summary: category.summary ?? '',
             icon: category.icon ?? '',
           }))
-      : liveCourseGroups();
+      : liveCourseGroups(runtime);
 
     const [{ getPluginMeta: getSummaryMeta }, packMeta] = await Promise.all([
       pluginMetaModule,
@@ -81,7 +81,7 @@ export async function bootstrapFromApi(
       : getSummaryMeta;
     const fromApi = catalogFromApi(courses, groups, { getPluginMeta });
     if (fromApi) {
-      if (browse) setLiveTaxonomy(browse);
+      if (browse) setLiveTaxonomy(browse, runtime);
       if (patterns != null) setLivePatterns(patterns, runtime);
       return { catalog: fromApi, source: 'api', error: null };
     }

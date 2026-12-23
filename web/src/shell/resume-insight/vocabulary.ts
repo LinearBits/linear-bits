@@ -11,6 +11,7 @@
 // baseline id it doesn't have yet simply has no entry to open.
 
 import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   fromLiveTechSkills,
   getLiveTechSkillCategories,
@@ -244,8 +245,8 @@ const TOKEN_LABELS: Readonly<Record<string, string>> = {
 };
 
 /** Bumps whenever the encyclopedia's entries change; key memos on it. */
-export function skillVocabularyVersion(): number {
-  return getTechSkillsGeneration();
+export function skillVocabularyVersion(runtime?: AppRuntime): number {
+  return getTechSkillsGeneration(runtime);
 }
 
 // ─── the compiled vocabulary ────────────────────────────────────────────────
@@ -400,9 +401,9 @@ function mentionsOf(re: RegExp, text: string): { start: number; end: number }[] 
  * resolve to the longer span, then the earlier vocabulary entry (so "Ruby on
  * Rails" is one Ruby span, not Ruby + Rails).
  */
-export function findSkillSpans(text: string): SkillSpan[] {
+export function findSkillSpans(text: string, runtime?: AppRuntime): SkillSpan[] {
   if (!text) return [];
-  const vocab = vocabulary();
+  const vocab = vocabulary(runtime);
   const cached = recall(vocab.spanMemo, text);
   if (cached) return cached;
 
@@ -426,10 +427,10 @@ export function findSkillSpans(text: string): SkillSpan[] {
 }
 
 /** Skill names found in `text`, in vocabulary order (strongest stack signal first). */
-export function extractSkillNames(text: string, max: number): string[] {
+export function extractSkillNames(text: string, max: number, runtime?: AppRuntime): string[] {
   if (!text) return [];
   const found: string[] = [];
-  for (const term of vocabulary().terms) {
+  for (const term of vocabulary(runtime).terms) {
     if (mentionsOf(term.re, text).length === 0) continue;
     found.push(term.name);
     if (found.length >= max) break;
@@ -470,13 +471,13 @@ export function findTitleSpans(text: string): TitleSpan[] {
  * Overlaps resolve to the longer span, so "Machine Learning Engineer" is one
  * title span rather than a "Machine Learning" skill inside it.
  */
-export function findEntitySpans(text: string): EntityTextSpan[] {
+export function findEntitySpans(text: string, runtime?: AppRuntime): EntityTextSpan[] {
   if (!text) return [];
-  const { entityMemo } = vocabulary();
+  const { entityMemo } = vocabulary(runtime);
   const cached = recall(entityMemo, text);
   if (cached) return cached;
   const candidates: (EntityTextSpan & { order: number })[] = [];
-  for (const s of findSkillSpans(text)) {
+  for (const s of findSkillSpans(text, runtime)) {
     candidates.push({ start: s.start, end: s.end, kind: 'skill', key: s.skill, order: 1 });
   }
   for (const t of findTitleSpans(text)) {
@@ -495,10 +496,10 @@ export function findEntitySpans(text: string): EntityTextSpan[] {
   return remember(entityMemo, text, spans);
 }
 
-function resolve(name: string): Term | null {
+function resolve(name: string, runtime?: AppRuntime): Term | null {
   const trimmed = name.trim();
   if (!trimmed) return null;
-  const vocab = vocabulary();
+  const vocab = vocabulary(runtime);
   const exact = vocab.byKey.get(normKey(trimmed));
   if (exact) return exact;
   const lower = trimmed.toLowerCase();
@@ -518,28 +519,28 @@ function resolve(name: string): Term | null {
 }
 
 /** Display name for a free-form skill label ("reactjs" → "React"); null when unknown. */
-export function canonicalSkill(name: string): string | null {
-  return resolve(name)?.name ?? null;
+export function canonicalSkill(name: string, runtime?: AppRuntime): string | null {
+  return resolve(name, runtime)?.name ?? null;
 }
 
 /** Tech Encyclopedia id for a skill label ("k8s" → "kubernetes"); null when unknown. */
-export function skillIdFor(name: string): string | null {
-  return resolve(name)?.id ?? null;
+export function skillIdFor(name: string, runtime?: AppRuntime): string | null {
+  return resolve(name, runtime)?.id ?? null;
 }
 
 /** The encyclopedia's live entry for a skill label, when the encyclopedia is loaded. */
-export function skillEntryFor(name: string): TechSkillDef | null {
-  return resolve(name)?.entry ?? null;
+export function skillEntryFor(name: string, runtime?: AppRuntime): TechSkillDef | null {
+  return resolve(name, runtime)?.entry ?? null;
 }
 
 /** One key per skill however it is spelled — for de-duplicating merged lists. */
-export function skillDedupKey(name: string): string {
-  return skillIdFor(name) ?? normKey(name);
+export function skillDedupKey(name: string, runtime?: AppRuntime): string {
+  return skillIdFor(name, runtime) ?? normKey(name);
 }
 
 /** Chip / heading label for a skill token or name ("ci cd" → "CI/CD", "power bi" → "Power BI"). */
-export function skillLabel(name: string): string {
-  const known = canonicalSkill(name);
+export function skillLabel(name: string, runtime?: AppRuntime): string {
+  const known = canonicalSkill(name, runtime);
   if (known) return known;
   const raw = name.trim();
   const token = TOKEN_LABELS[raw.toLowerCase()];

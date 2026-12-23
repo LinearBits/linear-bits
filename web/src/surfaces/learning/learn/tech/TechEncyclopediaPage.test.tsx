@@ -126,7 +126,10 @@ describe('TechEncyclopediaPage routing', () => {
     render(<TechEncyclopediaPage />);
 
     await act(async () => {});
-    expect(setLiveTechSkills).toHaveBeenLastCalledWith({ categories: [], skills: [] });
+    expect(setLiveTechSkills).toHaveBeenLastCalledWith(
+      { categories: [], skills: [] },
+      expect.anything(),
+    );
   });
 
   it('drops a docs link from the API that is not http(s)', async () => {
@@ -154,7 +157,7 @@ describe('TechEncyclopediaPage routing', () => {
 
     expect(setLiveTechSkills).not.toHaveBeenCalled();
     await act(async () => {});
-    expect(setLiveTechSkills).toHaveBeenLastCalledWith(null);
+    expect(setLiveTechSkills).toHaveBeenLastCalledWith(null, expect.anything());
   });
 
   it('pre-fills the search from ?q= so Companion skill-gap links land filtered', async () => {

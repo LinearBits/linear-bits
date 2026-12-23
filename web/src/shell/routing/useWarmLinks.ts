@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { catalog } from '@/content/catalogStore';
+import { getLiveCatalog } from '@/content/catalogStore';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Item } from '@/content/types';
 import { getAppBasePath, parsePageFromPathname } from '@/lib/navigation/appRoute';
 import type { AppPage } from '@/lib/navigation/routeDefs';
@@ -38,14 +40,14 @@ async function warmStudioItem(item: Item) {
   studio.prefetchStudioHoverItem(item);
 }
 
-async function warmPage(link: HTMLAnchorElement, page: AppPage) {
+async function warmPage(link: HTMLAnchorElement, page: AppPage, runtime: AppRuntime) {
   if (page === 'jobs') return prefetchJobsRoute(link.pathname);
   if (page === 'erp') return prefetchErpRoute(link.pathname);
   const hubPage = HUB_PAGES[page];
   if (hubPage) {
     prefetchWorkspaceRoute();
     const itemId = new URLSearchParams(link.search).get('item');
-    const item = itemId ? catalog.getItem(itemId) : undefined;
+    const item = itemId ? getLiveCatalog(runtime).getItem(itemId) : undefined;
     return Promise.all([
       prefetchLearningHubCanvas(),
       itemId ? undefined : hubPage(),
@@ -61,6 +63,7 @@ async function warmPage(link: HTMLAnchorElement, page: AppPage) {
  * every link, wherever it is drawn. A page whose flag is off is left alone.
  */
 export function useWarmLinks(): void {
+  const runtime = useAppRuntime();
   const siteConfig = useSiteConfig();
   const configRef = useRef(siteConfig);
   configRef.current = siteConfig;
@@ -74,7 +77,7 @@ export function useWarmLinks(): void {
       if (!page) return;
       const { config, settled, configTrusted } = configRef.current;
       const available = routeFeatureAvailability(ROUTES[page], config, settled, configTrusted);
-      if (available === 'available') void warmPage(link, page).catch(() => undefined);
+      if (available === 'available') void warmPage(link, page, runtime).catch(() => undefined);
     };
     const onHover = (event: Event) => {
       window.clearTimeout(timer);
@@ -95,5 +98,5 @@ export function useWarmLinks(): void {
       document.removeEventListener('focusin', onIntent, options);
       document.removeEventListener('pointerdown', onIntent, options);
     };
-  }, []);
+  }, [runtime]);
 }

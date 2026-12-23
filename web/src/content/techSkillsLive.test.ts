@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { mergeById } from './mergeById';
 import type { TechSkillDef } from './techSkills.data';
 import {
@@ -77,19 +78,27 @@ describe('techSkillsLive', () => {
       related: [],
       icon: '',
     };
-    const before = getTechSkillsGeneration();
-    setLiveTechSkills({ categories: [{ id: 'language', title: 'Languages' }], skills: [thin] });
-    expect(getTechSkillsGeneration()).toBe(before + 1);
-    expect(getLiveTechSkills()).toEqual([thin]);
-    expect(getLiveTechSkillCategories()).toEqual([{ id: 'language', title: 'Languages' }]);
+    const runtime = createTestRuntime();
+    const before = getTechSkillsGeneration(runtime);
+    setLiveTechSkills(
+      { categories: [{ id: 'language', title: 'Languages' }], skills: [thin] },
+      runtime,
+    );
+    expect(getTechSkillsGeneration(runtime)).toBe(before + 1);
+    expect(getLiveTechSkills(runtime)).toEqual([thin]);
+    expect(getLiveTechSkillCategories(runtime)).toEqual([{ id: 'language', title: 'Languages' }]);
   });
 
   it('removes deleted skills and accepts an intentionally empty catalog', () => {
-    setLiveTechSkills({ categories: [{ id: 'language', title: 'Languages' }], skills: [rich] });
-    setLiveTechSkills({ categories: [], skills: [] });
-    expect(getLiveTechSkills()).toEqual([]);
-    expect(getLiveTechSkillCategories()).toEqual([]);
-    setLiveTechSkills(null);
-    expect(getLiveTechSkills()).toEqual([]);
+    const runtime = createTestRuntime();
+    setLiveTechSkills(
+      { categories: [{ id: 'language', title: 'Languages' }], skills: [rich] },
+      runtime,
+    );
+    setLiveTechSkills({ categories: [], skills: [] }, runtime);
+    expect(getLiveTechSkills(runtime)).toEqual([]);
+    expect(getLiveTechSkillCategories(runtime)).toEqual([]);
+    setLiveTechSkills(null, runtime);
+    expect(getLiveTechSkills(runtime)).toEqual([]);
   });
 });

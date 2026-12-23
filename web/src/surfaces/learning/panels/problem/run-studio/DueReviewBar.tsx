@@ -107,7 +107,7 @@ export function DueReviewBar({
     // The persisted run still moves past the graded card when the learner has
     // left it, so the next card's bar shows where they now are.
     const next = continueReviewSession(
-      schedulableSrsCards(srsSnapshot().cards, getLiveCatalog()),
+      schedulableSrsCards(srsSnapshot().cards, getLiveCatalog(runtime)),
       gradedOwnerId,
     );
     if (!stillOnCard()) return;
@@ -159,7 +159,7 @@ export function DueReviewBar({
           ))}
         </div>
       )}
-      {hasMemoryRoomSpecIdentity(itemId, getLiveCatalog().getItem(itemId)?.pluginId) ? (
+      {hasMemoryRoomSpecIdentity(itemId, getLiveCatalog(runtime).getItem(itemId)?.pluginId) ? (
         // The room and the problem share this FSRS card: a full rebuild in the
         // room grades the same review.
         <a
