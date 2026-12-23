@@ -314,6 +314,7 @@ owners:
     - public.customer_pages
     - public.customer_segment_members
     - public.delivered_goods_costs
+    - public.deposit_uses
     - public.document_share_links
     - public.document_share_opens
     - public.employee_changes
@@ -328,6 +329,7 @@ owners:
     - public.import_rows
     - public.invoice_emails
     - public.job_runs
+    - public.layaways
     - public.opening_balances
     - public.outbound_emails
     - public.payroll_paid_days
