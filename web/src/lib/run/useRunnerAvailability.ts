@@ -25,7 +25,7 @@ export function useRunnerAvailability(lang?: string): RunnerAvailability {
   const query = useQuery(
     {
       queryKey: ['runner-availability'],
-      queryFn: () => probeRunnerStatus(),
+      queryFn: () => probeRunnerStatus(runtime),
       enabled: sandboxed,
       staleTime: 0,
     },

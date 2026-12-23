@@ -14,7 +14,7 @@ export function setNotebookProblemSkinEnabled(enabled: boolean): void {
  * (AnimatedOverviewBody); text-only concept courses never reach this gate.
  * List ids here to opt individual problems back OUT to the standard book.
  */
-export const NOTEBOOK_PROBLEM_SKIN_EXCLUDED_IDS: ReadonlySet<string> = new Set();
+export const NOTEBOOK_PROBLEM_SKIN_EXCLUDED_IDS: ReadonlySet<string> = new Set<string>([]);
 
 export function isNotebookProblemSkinItem(itemId: string): boolean {
   return (

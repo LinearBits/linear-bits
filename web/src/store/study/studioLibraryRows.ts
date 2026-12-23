@@ -84,20 +84,14 @@ function itemMatchesLibraryScope(
   return getCategoriesForTrack(trackId).some((category) => category.id === catId);
 }
 
-const itemDocCache = new WeakMap<Item, SearchDocument>();
-
 function itemSearchDoc(item: Item): SearchDocument {
-  const cached = itemDocCache.get(item);
-  if (cached) return cached;
-  const doc: SearchDocument = {
+  return {
     kind: 'problem',
     id: item.id,
     title: item.title,
     subtitle: item.difficulty ?? item.kind,
     keywords: [item.summary, ...item.tags].filter((value): value is string => Boolean(value)),
   };
-  itemDocCache.set(item, doc);
-  return doc;
 }
 
 /**

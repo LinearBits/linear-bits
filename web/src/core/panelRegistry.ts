@@ -270,18 +270,25 @@ export const panelsConfig: readonly PanelConfigEntry[] = [
   ...PANEL_EXTENSION_CONFIGS,
 ];
 
-const byId = new Map<string, PanelConfigEntry>();
-for (const p of panelsConfig) {
-  const id = normalizePanelId(p.id);
-  if (!id) continue;
-  if (byId.has(id)) {
-    if (import.meta.env.DEV) {
-      console.warn(`[panelRegistry] Duplicate panel id "${p.id}" kept only first occurrence`);
+function buildPanelConfigById(): ReadonlyMap<string, PanelConfigEntry> {
+  const entries: [string, PanelConfigEntry][] = [];
+  const seen = new Set<string>();
+  for (const p of panelsConfig) {
+    const id = normalizePanelId(p.id);
+    if (!id) continue;
+    if (seen.has(id)) {
+      if (import.meta.env.DEV) {
+        console.warn(`[panelRegistry] Duplicate panel id "${p.id}" kept only first occurrence`);
+      }
+      continue;
     }
-    continue;
+    seen.add(id);
+    entries.push([id, p]);
   }
-  byId.set(id, p);
+  return new Map(entries);
 }
+
+const byId = buildPanelConfigById();
 
 const panelConfigs = Array.from(byId.values());
 

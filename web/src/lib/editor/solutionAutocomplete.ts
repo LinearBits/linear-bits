@@ -207,17 +207,6 @@ export function nextSolutionChunk(
   };
 }
 
-/** The reference is fixed per editor; keep its last split instead of re-splitting per keystroke. */
-let lastReference = '';
-let lastReferenceLines: readonly string[] = [''];
-function referenceLines(reference: string): readonly string[] {
-  if (reference !== lastReference) {
-    lastReference = reference;
-    lastReferenceLines = reference.split('\n');
-  }
-  return lastReferenceLines;
-}
-
 /** Match a short typed identifier against a longer name on a reference line. */
 function alignIdentifierOnLine(linePrefix: string, refLine: string): { lineRest: string } | null {
   const identMatch = linePrefix.match(/([A-Za-z_]\w*)$/);
@@ -277,7 +266,7 @@ export function alignSolutionSuggestion(
   const draftLineStart = draft.lastIndexOf('\n', pos - 1) + 1;
   const linePrefix = draft.slice(draftLineStart, pos);
   const draftLineIndex = draft.slice(0, draftLineStart).split('\n').length - 1;
-  const refLines = referenceLines(reference);
+  const refLines = reference.split('\n');
   const atLineStart = linePrefix.length === 0;
 
   let matchIndex = -1;

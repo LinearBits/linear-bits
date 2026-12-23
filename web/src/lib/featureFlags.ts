@@ -204,29 +204,10 @@ export function featureFlagDecision(
   };
 }
 
-/**
- * Answers per flag map. `useFeatureFlag` asks on every render at dozens of call
- * sites, and each ask walked the dependency tree and built decision objects and
- * reason strings, while the answer only moves when the site config does — and a
- * config change arrives as a new `featureFlags` object, never an in-place edit.
- */
-const enabledMemo = new WeakMap<object, Map<string, boolean>>();
-
 export function isFeatureFlagEnabled(
   config: Pick<SiteConfig, 'featureFlags'>,
   key: FeatureFlagKey,
   options?: FeatureFlagEvaluationOptions,
 ): boolean {
-  const flags = config.featureFlags;
-  if (!flags) return featureFlagDecision(config, key, options).enabled;
-  const development = options?.development ?? import.meta.env.DEV;
-  const configTrusted = options?.configTrusted ?? true;
-  const memoKey = `${key}|${development ? 1 : 0}${configTrusted ? 1 : 0}`;
-  let answers = enabledMemo.get(flags);
-  const hit = answers?.get(memoKey);
-  if (hit !== undefined) return hit;
-  const enabled = featureFlagDecision(config, key, { development, configTrusted }).enabled;
-  if (!answers) enabledMemo.set(flags, (answers = new Map()));
-  answers.set(memoKey, enabled);
-  return enabled;
+  return featureFlagDecision(config, key, options).enabled;
 }

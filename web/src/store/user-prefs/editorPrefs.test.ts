@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
+import { createElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { clampRecallFontSize, RECALL_FONT_DEFAULT } from '@/lib/editor/recallEditorTheme';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { loadEditorPrefs, useEditorPrefs } from './editorPrefs';
@@ -41,12 +44,15 @@ describe('editorPrefs', () => {
   });
 
   it('applies Free editor choices only to this session', async () => {
-    const first = renderHook(() => useEditorPrefs(false));
+    const runtime = createTestRuntime();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(RuntimeProvider, { runtime, children });
+    const first = renderHook(() => useEditorPrefs(false), { wrapper });
     act(() => first.result.current[1]({ highlightChanges: false }));
     expect(first.result.current[0].highlightChanges).toBe(false);
     expect(localStorage.getItem(STORAGE_KEYS.EDITOR_PREFS)).toBeNull();
     first.unmount();
-    const second = renderHook(() => useEditorPrefs(false));
+    const second = renderHook(() => useEditorPrefs(false), { wrapper });
     expect(second.result.current[0].highlightChanges).toBe(false);
     second.unmount();
     vi.resetModules();

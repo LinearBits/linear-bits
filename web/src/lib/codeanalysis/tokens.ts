@@ -43,18 +43,8 @@ export function isConstantBoundLoop(
   return false;
 }
 
-// One compiled pattern per collection name: this ran (loops × constant
-// collections) RegExp compilations per analysis, and the name went in unescaped.
-const CONSTANT_BOUND_PATTERNS = new Map<string, RegExp>();
-
 function constantBoundPattern(name: string): RegExp {
-  let pattern = CONSTANT_BOUND_PATTERNS.get(name);
-  if (!pattern) {
-    pattern = new RegExp(`(?:range|in|:)\\s*${escapeRegExp(name)}\\b`);
-    if (CONSTANT_BOUND_PATTERNS.size >= 512) CONSTANT_BOUND_PATTERNS.clear();
-    CONSTANT_BOUND_PATTERNS.set(name, pattern);
-  }
-  return pattern;
+  return new RegExp(`(?:range|in|:)\\s*${escapeRegExp(name)}\\b`);
 }
 
 const TYPE_NOISE_RE = /\b(?:int|long|string|str|rune|byte|char|float|double|bool|boolean|new)\b/g;

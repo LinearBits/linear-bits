@@ -1,4 +1,6 @@
 import { useCallback, useMemo } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createSyncStore } from '@/store/createSyncStore';
 import { createServerSync } from '@/store/persistence/sync/syncEngine';
 import {
@@ -407,28 +409,46 @@ export function useProblemSceneReactions(
 
 // Keyed on the entries map identity: one reader per problem row scanning every
 // entry on every render and store change was O(rows x entries).
-let pinnedByProblemCache: {
-  entries: Record<string, ScenePreferenceEntry>;
+interface PinnedByProblemCache {
+  entries: Record<string, ScenePreferenceEntry> | null;
   pinned: Map<string, string>;
-} | null = null;
+}
 
-function pinnedByProblem(entries: Record<string, ScenePreferenceEntry>): Map<string, string> {
-  if (pinnedByProblemCache?.entries === entries) return pinnedByProblemCache.pinned;
+const PINNED_BY_PROBLEM_TOKEN = createRuntimeToken<PinnedByProblemCache>(
+  'store/scenePreferences/pinnedByProblem',
+);
+
+function pinnedByProblem(
+  runtime: AppRuntime,
+  entries: Record<string, ScenePreferenceEntry>,
+): Map<string, string> {
+  const cache = runtime.get(PINNED_BY_PROBLEM_TOKEN, (rt) => {
+    const state: PinnedByProblemCache = { entries: null, pinned: new Map() };
+    rt.onAccountReset(() => {
+      state.entries = null;
+      state.pinned = new Map();
+    });
+    return state;
+  });
+  if (cache.entries === entries) return cache.pinned;
   const pinned = new Map<string, string>();
   for (const entry of Object.values(entries)) {
     if (entry.isDefault && !pinned.has(entry.problemId)) pinned.set(entry.problemId, entry.sceneId);
   }
-  pinnedByProblemCache = { entries, pinned };
+  cache.entries = entries;
+  cache.pinned = pinned;
   return pinned;
 }
 
 export function usePinnedDefaultScene(
   problemId: string,
 ): [string | undefined, (sceneId: string | null) => void] {
+  const runtime = useAppRuntime();
   const pid = normalizeProblemId(problemId) ?? '';
   const selectPinned = useCallback(
-    (data: ScenePreferencesData) => (pid ? pinnedByProblem(data.entries).get(pid) : undefined),
-    [pid],
+    (data: ScenePreferencesData) =>
+      pid ? pinnedByProblem(runtime, data.entries).get(pid) : undefined,
+    [pid, runtime],
   );
   const pinned = store.useSelector(selectPinned);
   const setPinned = useCallback(

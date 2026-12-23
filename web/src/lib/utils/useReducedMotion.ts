@@ -12,20 +12,9 @@ import { useSyncExternalStore } from 'react';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-// One MediaQueryList per tab. `getSnapshot` runs on every render of every
-// consumer (14 call sites, several on the boot path), and each call used to
-// allocate and parse a fresh list through window.matchMedia. Keyed on the
-// matchMedia function itself so a replaced implementation (tests stub one per
-// case) gets a fresh list instead of the previous stub's answer.
-let cachedMatchMedia: typeof window.matchMedia | undefined;
-let cachedQuery: MediaQueryList | null = null;
-
 function mediaQuery(): MediaQueryList | null {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
-  if (cachedQuery && cachedMatchMedia === window.matchMedia) return cachedQuery;
-  cachedMatchMedia = window.matchMedia;
-  cachedQuery = window.matchMedia(REDUCED_MOTION_QUERY);
-  return cachedQuery;
+  return window.matchMedia(REDUCED_MOTION_QUERY);
 }
 
 function subscribeReducedMotion(listener: () => void): () => void {

@@ -79,35 +79,11 @@ function parseRunnerOutput(
   }
 }
 
-// The comparator side of a check never changes between runs, so its canonical form
-// is computed once per comparator. The cached entry is re-checked against the
-// comparator's current fields, so a comparator rebuilt in place is never served stale.
-type ExpectedCanonicalForm = {
-  expected: unknown;
-  normalize: unknown;
-  form: string | readonly string[];
-};
-const expectedCanonicalForms = new WeakMap<object, ExpectedCanonicalForm>();
-
 function expectedCanonicalForm<T extends string | readonly string[]>(
-  comparator: { expected: unknown; normalize?: unknown },
+  _comparator: { expected: unknown; normalize?: unknown },
   build: () => T,
 ): T {
-  const cached = expectedCanonicalForms.get(comparator);
-  if (
-    cached &&
-    cached.expected === comparator.expected &&
-    cached.normalize === comparator.normalize
-  ) {
-    return cached.form as T;
-  }
-  const form = build();
-  expectedCanonicalForms.set(comparator, {
-    expected: comparator.expected,
-    normalize: comparator.normalize,
-    form,
-  });
-  return form;
+  return build();
 }
 
 function exactRunnerOutputMatches(actual: string, expected: RunnerJsonValue): boolean {

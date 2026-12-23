@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { createSyncStore } from '@/store/createSyncStore';
 import { createServerSync } from '@/store/persistence/sync/syncEngine';
@@ -332,16 +334,35 @@ export function useScratchNoteUpdatedAt(): number | undefined {
   return store.useSelector((d) => d.notes[SCRATCH_PAD_ITEM_ID]?.updatedAt);
 }
 
-let writtenNoteCountCache: { notes: Record<string, NoteEntry>; count: number } | null = null;
-
-function selectWrittenNoteCount(d: NotesData): number {
-  if (writtenNoteCountCache?.notes === d.notes) return writtenNoteCountCache.count;
-  const count = countWrittenNotes(d.notes);
-  writtenNoteCountCache = { notes: d.notes, count };
-  return count;
+interface WrittenNoteCountCache {
+  notes: Record<string, NoteEntry> | null;
+  count: number;
 }
 
+const WRITTEN_NOTE_COUNT_TOKEN = createRuntimeToken<WrittenNoteCountCache>(
+  'store/notes/writtenNoteCount',
+);
+
 export function useWrittenNoteCount(): number {
+  const runtime = useAppRuntime();
+  const selectWrittenNoteCount = useCallback(
+    (d: NotesData): number => {
+      const cache = runtime.get(WRITTEN_NOTE_COUNT_TOKEN, (rt) => {
+        const state: WrittenNoteCountCache = { notes: null, count: 0 };
+        rt.onAccountReset(() => {
+          state.notes = null;
+          state.count = 0;
+        });
+        return state;
+      });
+      if (cache.notes === d.notes) return cache.count;
+      const count = countWrittenNotes(d.notes);
+      cache.notes = d.notes;
+      cache.count = count;
+      return count;
+    },
+    [runtime],
+  );
   return store.useSelector(selectWrittenNoteCount);
 }
 

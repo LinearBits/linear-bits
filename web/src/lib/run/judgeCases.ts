@@ -95,10 +95,8 @@ export function resolveHiddenCases(
 
 /** Public samples remain visible and locally runnable in guest Practice. */
 export function withheldSampleIds(_problemId: string): ReadonlySet<string> {
-  return EMPTY_WITHHELD;
+  return new Set<string>();
 }
-
-const EMPTY_WITHHELD: ReadonlySet<string> = new Set<string>();
 
 /** Total number of JSON array elements in an input, at any depth. */
 function elementCount(value: unknown): number {

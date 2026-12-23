@@ -56,19 +56,8 @@ const EDITOR_FONT_STACK =
   'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
 
 // HighlightStyle.define / EditorView.theme mint fresh class names per call, and
-// style-mod only dedupes mounted modules by identity — so every rebuild appended
-// its rules to the document stylesheet for the rest of the session.
-const syntaxHighlightCache = new Map<boolean, HighlightStyle>();
-const editorThemeCache = new Map<boolean, Extension[]>();
-
-function buildSyntaxHighlight(isDark: boolean): HighlightStyle {
-  const cached = syntaxHighlightCache.get(isDark);
-  if (cached) return cached;
-  const style = defineSyntaxHighlight(isDark);
-  syntaxHighlightCache.set(isDark, style);
-  return style;
-}
-
+// style-mod only dedupes mounted modules by identity — build each palette once
+// so remounts reuse the same theme instead of appending stylesheet rules forever.
 function defineSyntaxHighlight(isDark: boolean): HighlightStyle {
   const p = isDark ? VSCODE_DARK : VSCODE_LIGHT;
   return HighlightStyle.define([
@@ -95,11 +84,7 @@ function defineSyntaxHighlight(isDark: boolean): HighlightStyle {
 
 /** Token-aware editor chrome + syntax layers using the VS Code Dark+/Light+ palettes. */
 export function buildEditorTheme(isDark: boolean): Extension[] {
-  const cached = editorThemeCache.get(isDark);
-  if (cached) return cached;
-  const theme = defineEditorTheme(isDark);
-  editorThemeCache.set(isDark, theme);
-  return theme;
+  return EDITOR_THEMES.get(Boolean(isDark))!;
 }
 
 function defineEditorTheme(isDark: boolean): Extension[] {
@@ -173,5 +158,10 @@ function defineEditorTheme(isDark: boolean): Extension[] {
     { dark: isDark },
   );
 
-  return [chrome, syntaxHighlighting(buildSyntaxHighlight(isDark))];
+  return [chrome, syntaxHighlighting(defineSyntaxHighlight(isDark))];
 }
+
+const EDITOR_THEMES: ReadonlyMap<boolean, Extension[]> = new Map([
+  [false, defineEditorTheme(false)],
+  [true, defineEditorTheme(true)],
+]);

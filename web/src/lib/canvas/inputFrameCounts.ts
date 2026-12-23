@@ -77,7 +77,7 @@ export function computePrimaryInputFrameCounts<I, S>(
   return counts;
 }
 
-const EMPTY_INPUT_FRAME_COUNTS: InputFrameCounts = new Map();
+const EMPTY_INPUT_FRAME_COUNTS: InputFrameCounts = new Map<string, number | null>([]);
 
 const REMAINING_FRAME_COUNT_TIMEOUT_MS = 1000;
 

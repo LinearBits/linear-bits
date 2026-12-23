@@ -60,22 +60,11 @@ export function getColumnScratchIds(): readonly string[] {
   return multiScratchRuntime.state.columns;
 }
 
-let cachedColsKey = '';
-let cachedScratchesRef = multiScratchRuntime.state.scratches;
-let cachedColumnScratches: ScratchItem[] = [];
-
 export function getColumnScratches(): readonly ScratchItem[] {
   const { state } = multiScratchRuntime;
-  const key = state.columns.join('|');
-  if (key === cachedColsKey && state.scratches === cachedScratchesRef) {
-    return cachedColumnScratches;
-  }
-  cachedColsKey = key;
-  cachedScratchesRef = state.scratches;
-  cachedColumnScratches = state.columns
+  return state.columns
     .map((id) => state.scratches.find((s) => s.id === id))
     .filter((s): s is ScratchItem => Boolean(s));
-  return cachedColumnScratches;
 }
 
 export function getColumnWidths(): readonly number[] {

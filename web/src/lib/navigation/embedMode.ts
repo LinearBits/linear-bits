@@ -7,18 +7,9 @@ export function isEmbedCanvasEnabled(): boolean {
   return true;
 }
 
-// Parsed once per distinct query string: isEmbedReadOnly() is read in the canvas
-// stage's render body, i.e. on every playback/drag/presence frame.
-let cachedSearch: string | null = null;
-let cachedParams: URLSearchParams | null = null;
-
 function searchParams(): URLSearchParams | null {
   if (typeof location === 'undefined') return null;
-  if (!cachedParams || cachedSearch !== location.search) {
-    cachedSearch = location.search;
-    cachedParams = new URLSearchParams(cachedSearch);
-  }
-  return cachedParams;
+  return new URLSearchParams(location.search);
 }
 
 /** True for explicit enable values; false for missing/0/false/off/no. */

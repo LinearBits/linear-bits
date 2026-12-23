@@ -162,17 +162,9 @@ export function hrefWithGlobalOverlays(href: string): string {
   return `${path}${searchWithOverlay(search, patch)}${hash}`;
 }
 
-// `useOverlayParam`'s snapshot runs on every render of every overlay owner (a
-// replay or scene button per card) and on every URL write; parse each query once.
-let parsedSearch: { search: string; params: URLSearchParams } | null = null;
-
 export function readOverlayParam(key: OverlayKey): string | null {
   if (typeof location === 'undefined') return null;
-  const search = location.search;
-  if (parsedSearch?.search !== search) {
-    parsedSearch = { search, params: parseSearchString(search) };
-  }
-  return parsedSearch.params.get(key) || null;
+  return parseSearchString(location.search).get(key) || null;
 }
 
 /** The overlay value in the address bar, re-read on every app URL change. */
