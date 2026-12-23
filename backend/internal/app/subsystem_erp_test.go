@@ -2,11 +2,7 @@ package app
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"sync"
 	"testing"
 
@@ -14,7 +10,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
-	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -122,40 +117,5 @@ func TestAutoModeFailsWhenItCannotLookForTheERPSchema(t *testing.T) {
 		config.Config{ERPEnabledMode: "auto", DatabaseURL: dsn}, nil, nil, nil, nil)
 	if err == nil || h != nil {
 		t.Fatalf("got handler=%v err=%v, want an error", h, err)
-	}
-}
-
-// An invoice's email leaves with its PDF, and names itself so that the mail
-// service takes a repeated send for the same one.
-func TestERPFileMailerSendsTheFilesAndTheKey(t *testing.T) {
-	var key string
-	var sent struct {
-		To          any `json:"to"`
-		Subject     string
-		Attachments []struct{ Filename, Content string }
-	}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		key = r.Header.Get("Idempotency-Key")
-		if err := json.NewDecoder(r.Body).Decode(&sent); err != nil {
-			t.Error(err)
-		}
-		_, _ = w.Write([]byte(`{"id":"sent-1"}`))
-	}))
-	defer srv.Close()
-
-	svc := mail.NewService(mail.NewResendSender("re_test", "noreply@x.example").WithBaseURL(srv.URL+"/"), mail.Config{})
-	err := erpFileMailer(svc)(context.Background(), erpcontract.MailWithFiles{
-		To: "ada@example.com", Subject: "Noor: Invoice INV-2", HTML: "<p>Invoice</p>", IdempotencyKey: "invoice/t1/i2",
-		Files: []erpcontract.MailFile{{Name: "INV-2.pdf", ContentType: "application/pdf", Content: []byte("%PDF-1.7")}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if key != "invoice/t1/i2" || sent.Subject != "Noor: Invoice INV-2" {
-		t.Fatalf("key %q, sent %+v", key, sent)
-	}
-	if len(sent.Attachments) != 1 || sent.Attachments[0].Filename != "INV-2.pdf" ||
-		sent.Attachments[0].Content != base64.StdEncoding.EncodeToString([]byte("%PDF-1.7")) {
-		t.Fatalf("attachments: %+v", sent.Attachments)
 	}
 }

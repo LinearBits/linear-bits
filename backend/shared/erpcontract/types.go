@@ -64,11 +64,11 @@ type Options struct {
 	SharedDBPool       *pgxpool.Pool
 	PadSessionResolver PadSessionResolver
 	ExternalMailSender func(ctx context.Context, to, subject, htmlBody string) error
-	// ExternalFileMailer sends an email with files, such as an invoice's PDF.
-	// Nil when the host's mail transport cannot carry files: ERP then sends
-	// the email without them.
-	ExternalFileMailer func(ctx context.Context, mail MailWithFiles) error
-	DomainEventHook    func(ctx context.Context, eventType, tenantID, companyID, entityID string)
+	// ExternalMailMessageSender sends a full message (sender name, reply-to,
+	// text body, attachments, idempotency key) and returns the provider's id.
+	// Nil when the host's mail transport cannot carry those fields.
+	ExternalMailMessageSender func(ctx context.Context, message MailMessage) (string, error)
+	DomainEventHook           func(ctx context.Context, eventType, tenantID, companyID, entityID string)
 	// ReportError and ReportPanic send the runtime's internal errors and
 	// recovered panics to the host's error reporter. The text and tags they get
 	// are already redacted. Nil leaves them in the log only.
@@ -80,19 +80,26 @@ type Options struct {
 	AppURL string
 }
 
-// MailWithFiles is an email ERP sends to one recipient through the host's mail
-// service. IdempotencyKey, when set, names the email: a send that is repeated
-// must not reach the recipient twice.
-type MailWithFiles struct {
-	To, Subject, HTML string
-	IdempotencyKey    string
-	Files             []MailFile
+// MailMessage is a full message the ERP runtime hands to the host's mail
+// service. The host decides the sending address; FromName is shown before it.
+type MailMessage struct {
+	To       string
+	FromName string
+	ReplyTo  string
+	Subject  string
+	HTML     string
+	Text     string
+	// IdempotencyKey names the delivery: the provider folds a repeated call
+	// with the same key into the first.
+	IdempotencyKey string
+	Attachments    []MailAttachment
 }
 
-// MailFile is a file sent with an email.
-type MailFile struct {
-	Name, ContentType string
-	Content           []byte
+// MailAttachment is a file sent with a MailMessage.
+type MailAttachment struct {
+	Filename    string
+	ContentType string
+	Content     []byte
 }
 
 // DomainModuleInfo describes one registered ERP domain module for Linear Pad's

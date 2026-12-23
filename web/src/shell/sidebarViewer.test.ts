@@ -84,6 +84,14 @@ describe('global sidebar placement', () => {
 });
 
 describe('useErpPublicPage', () => {
+  it('keeps a company’s booking page outside ERP workspace chrome', () => {
+    window.history.replaceState(null, '', '/erp/book/abcdefghijkl');
+    const { result } = renderHook(() => useErpPublicPage('erp'));
+    expect(result.current).toBe(true);
+    act(() => pushAppUrl('/erp/bookings/online'));
+    expect(result.current).toBe(false);
+  });
+
   it('keeps both shared workflow routes outside ERP workspace chrome', () => {
     window.history.replaceState(null, '', '/erp/workflow/share/guest-token');
     const { result } = renderHook(() => useErpPublicPage('erp'));

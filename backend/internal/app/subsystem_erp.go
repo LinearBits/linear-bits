@@ -94,12 +94,14 @@ func openERPSubsystem(
 		padResolver = erpbridge.NewPadSessionResolver(authSvc)
 	}
 
-	var externalMail func(ctx context.Context, to, subject, htmlBody string) error
-	var externalFileMail func(ctx context.Context, mail erp.MailWithFiles) error
+	var (
+		externalMail    func(ctx context.Context, to, subject, htmlBody string) error
+		externalMessage func(ctx context.Context, message erp.MailMessage) (string, error)
+	)
 	if mailSvc != nil && mailSvc.Available() {
 		externalMail = mailSvc.SendRaw
 		if mailSvc.SupportsExplicitFrom() {
-			externalFileMail = erpFileMailer(mailSvc)
+			externalMessage = erpMailMessageSender(mailSvc)
 		}
 	}
 
@@ -127,21 +129,21 @@ func openERPSubsystem(
 	// release step) laid out the suite schemas and granted the runtime roles
 	// right after migrating.
 	rt, err := erp.Open(ctx, erp.Options{
-		AppEnv:             appEnv,
-		HTTPPort:           cfg.Port,
-		DatabaseURL:        dsn,
-		OwnerDatabaseURL:   cfg.ERPOwnerDatabaseURL,
-		Migrations:         database.MigrationFiles(),
-		AllowedOrigins:     cfg.AllowedOrigins,
-		APIDocsEnabled:     cfg.ERPAPIDocsEnabled,
-		SharedDBPool:       db.Pool(),
-		PadSessionResolver: padResolver,
-		ExternalMailSender: externalMail,
-		ExternalFileMailer: externalFileMail,
-		DomainEventHook:    eventHook,
-		AppURL:             appURL,
-		ReportError:        observability.CaptureError,
-		ReportPanic:        observability.CapturePanic,
+		AppEnv:                    appEnv,
+		HTTPPort:                  cfg.Port,
+		DatabaseURL:               dsn,
+		OwnerDatabaseURL:          cfg.ERPOwnerDatabaseURL,
+		Migrations:                database.MigrationFiles(),
+		AllowedOrigins:            cfg.AllowedOrigins,
+		APIDocsEnabled:            cfg.ERPAPIDocsEnabled,
+		SharedDBPool:              db.Pool(),
+		PadSessionResolver:        padResolver,
+		ExternalMailSender:        externalMail,
+		ExternalMailMessageSender: externalMessage,
+		DomainEventHook:           eventHook,
+		AppURL:                    appURL,
+		ReportError:               observability.CaptureError,
+		ReportPanic:               observability.CapturePanic,
 	})
 	if err != nil {
 		if errors.Is(err, erp.ErrNotCompiled) && !requested {
@@ -237,18 +239,5 @@ func padEventMetadata(payload any) (string, map[string]any) {
 		return p.TicketID, map[string]any{"comment_id": p.CommentID, "author_role": p.AuthorRole}
 	default:
 		return "", nil
-	}
-}
-
-// erpFileMailer sends the ERP's emails that carry files, such as an invoice
-// with its PDF.
-func erpFileMailer(mailSvc *mail.Service) func(ctx context.Context, m erp.MailWithFiles) error {
-	return func(ctx context.Context, m erp.MailWithFiles) error {
-		params := mail.SendParams{To: m.To, Subject: m.Subject, HTML: m.HTML, IdempotencyKey: m.IdempotencyKey}
-		for _, file := range m.Files {
-			params.Attachments = append(params.Attachments, mail.Attachment{Filename: file.Name, ContentType: file.ContentType, Content: file.Content})
-		}
-		_, err := mailSvc.SendFrom(ctx, params)
-		return err
 	}
 }
