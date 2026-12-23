@@ -10,12 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/alexedwards/scs/v2"
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 const sessionProfileKey = "profile_id"
@@ -380,16 +378,10 @@ func (s *Handler) SessionContextMiddleware(next http.Handler) http.Handler {
 }
 
 func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error) {
-	db, err := sql.Open("pgx", databaseURL)
+	db, err := openSessionDB(databaseURL)
 	if err != nil {
 		return nil, nil, err
 	}
-	// Coordinated with database.SessionPoolMaxOpen / pgx pool MaxConns so the
-	// two pools do not starve each other under Learn + Job traffic.
-	db.SetMaxOpenConns(database.SessionPoolMaxOpen)
-	db.SetMaxIdleConns(database.SessionPoolMaxIdle)
-	db.SetConnMaxLifetime(time.Hour)
-	db.SetConnMaxIdleTime(15 * time.Minute)
 
 	sm := scs.New()
 	sm.Store = newCtxSessionStore(db)

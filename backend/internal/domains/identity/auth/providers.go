@@ -516,7 +516,7 @@ func (s *Handler) redirectAuth(w http.ResponseWriter, r *http.Request, origin, r
 		httputil.WriteErr(w, http.StatusInternalServerError, "auth redirect unavailable")
 		return
 	}
-	query := parsed.Query()
+	query, _ := url.ParseQuery(parsed.RawQuery)
 	query.Del("auth")
 	query.Del("auth_error")
 	query.Del("auth_new")

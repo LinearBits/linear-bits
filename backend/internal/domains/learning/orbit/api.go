@@ -17,17 +17,11 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Authenticator resolves the (optional) signed-in viewer.
 type Authenticator interface {
 	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
-}
-
-// auditExecutor is what audit.Record needs; *pgxpool.Pool satisfies it.
-type auditExecutor interface {
-	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 }
 
 // Handler serves the orbit read and the account-only writes.

@@ -12,7 +12,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // decodeJSON reads exactly one JSON value. The server-wide MaxBytesReader caps
@@ -88,13 +87,6 @@ func (h *Handler) conflictIfExists(w http.ResponseWriter, r *http.Request, entit
 		return true
 	}
 	return false
-}
-
-// foreignKeyViolation reports a write that named a parent row (courseId,
-// problemId) that does not exist: a client error, not a server fault.
-func foreignKeyViolation(err error) bool {
-	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23503"
 }
 
 func normalizeItemInput(body *ItemInput, idFallback string) error {

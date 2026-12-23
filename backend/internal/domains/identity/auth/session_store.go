@@ -6,8 +6,10 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/alexedwards/scs/v2"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 // ctxSessionStore adapts the "sessions" table (schema owned by this service's
@@ -47,6 +49,20 @@ const sessionStoreTimeout = 5 * time.Second
 // previously used, so expired rows are pruned from "sessions" on the same
 // cadence as before.
 const sessionCleanupInterval = 5 * time.Minute
+
+func openSessionDB(databaseURL string) (*sql.DB, error) {
+	db, err := sql.Open("pgx", databaseURL)
+	if err != nil {
+		return nil, err
+	}
+	// Coordinated with database.SessionPoolMaxOpen / pgx pool MaxConns so the
+	// two pools do not starve each other under Learn + Job traffic.
+	db.SetMaxOpenConns(database.SessionPoolMaxOpen)
+	db.SetMaxIdleConns(database.SessionPoolMaxIdle)
+	db.SetConnMaxLifetime(time.Hour)
+	db.SetConnMaxIdleTime(15 * time.Minute)
+	return db, nil
+}
 
 func newCtxSessionStore(db *sql.DB) *ctxSessionStore {
 	s := &ctxSessionStore{db: db, stopped: make(chan struct{})}

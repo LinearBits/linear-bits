@@ -1,7 +1,6 @@
 package youtubestudio
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,7 +10,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // POST /api/admin/youtube/scripts
@@ -116,44 +114,6 @@ func (h *Handler) handleYouTubeStudioCreateScript(w http.ResponseWriter, r *http
 		return
 	}
 	httputil.WriteJSON(w, http.StatusCreated, rec)
-}
-
-// findScriptRecordIn returns the script, nil when it does not exist, or a
-// studioReadError when it could not be read. A failed read used to come back
-// as "no such script", and the update handler then rebuilt the script from an
-// empty record and saved that over the real one.
-func (h *Handler) findScriptRecordIn(ctx context.Context, q studioQuerier, id string) (*YouTubeScriptRecord, error) {
-	if h.dbAvailable() {
-		rec, err := loadScriptByID(ctx, q, id)
-		if err == nil {
-			return rec, nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, studioReadError{err}
-		}
-		h.youtubeDBSeedMu.Lock()
-		alreadySeeded := h.youtubeDBSeededRoot == youtubeStudioRootDir()
-		h.youtubeDBSeedMu.Unlock()
-		if !alreadySeeded {
-			list, err := h.getScriptsList(ctx)
-			if err != nil {
-				return nil, studioReadError{err}
-			}
-			for _, s := range list {
-				if s.ID == id {
-					return s, nil
-				}
-			}
-		}
-		return nil, nil
-	}
-	ensureMemStoreSeeded()
-	globalYouTubeMemStore.mu.RLock()
-	defer globalYouTubeMemStore.mu.RUnlock()
-	if s, ok := globalYouTubeMemStore.scripts[id]; ok {
-		return cloneScriptRecord(s), nil
-	}
-	return nil, nil
 }
 
 // PUT /api/admin/youtube/scripts/{id}
@@ -495,18 +455,10 @@ func (h *Handler) handleYouTubeStudioDeleteScript(w http.ResponseWriter, r *http
 				}
 			}
 		}
-		if q != nil {
-			tag, err := q.Exec(r.Context(), `DELETE FROM public.youtube_scripts WHERE id = $1`, id)
-			if err != nil {
-				return err
-			}
-			removed = tag.RowsAffected() > 0
-		} else {
-			ensureMemStoreSeeded()
-			globalYouTubeMemStore.mu.Lock()
-			_, removed = globalYouTubeMemStore.scripts[id]
-			delete(globalYouTubeMemStore.scripts, id)
-			globalYouTubeMemStore.mu.Unlock()
+		var deleteErr error
+		removed, deleteErr = deleteScriptRecordIn(r.Context(), q, id)
+		if deleteErr != nil {
+			return deleteErr
 		}
 		return tombstoneScript(r.Context(), q, id, time.Now().UTC())
 	})
