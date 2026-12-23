@@ -8,9 +8,7 @@ import {
 import { isArcadeConfigured, replayOversizedUnloadFlushes } from '@/platform/api/platformClient';
 import {
   clearLearningEventQueue,
-  drainLearningEventQueue,
   learningEventQueueScope,
-  learningEventQueueSize,
   resumeLearningEventFlush,
   setLearningEventQueueScope,
   transferLearningEventQueue,
@@ -23,15 +21,7 @@ import {
   markLearningHydrated,
 } from '@/store/persistence/sync/learningHydration';
 import { retainReviewSessionForOwner } from '@/store/study/reviewSession';
-import { clearTypeAlongRecords } from '@/store/typealong/typeAlongStats';
-import { clearRunStudioLocalState } from '@/hooks/clearRunStudioLocalState';
-import { clearDojoProgress } from '@/store/dojo/dojoProgress';
 import { setMultiScratchScope } from '@/store/persistence/multiScratchStore';
-import { clearMockAssessmentForAccountCleanup } from '@/store/interview/mockAssessmentStore';
-import { resetPrepDraft } from '@/store/interview/prepDraftStore';
-import { clearDebriefSession } from '@/store/interview/debriefSession';
-import { exitPractice, setDebriefMode, setStudioLaunchConfig } from '@/store/interview/studioStore';
-import { planActivePointer } from '@/store/study/planActivePointer';
 import {
   armGuestMigrationGate,
   consumePendingGuestMigration,
@@ -40,7 +30,6 @@ import {
   waitForGuestMigrationGate,
 } from '@/hooks/guestMigrationGate';
 import {
-  clearAccountOnlyBrowserState,
   consumePendingAccountCleanup,
   registerAccountCleanup,
   restoreAccountLearningState,
@@ -53,83 +42,28 @@ import {
   setLocalLearningWriter,
 } from '@/store/persistence/localLearningOwner';
 import { useLearningStorageMode } from '@/store/user-prefs/learningStoragePrefs';
-// Eager side-effect imports — each module registers its createServerSync engine
-// at load time. Without these, hydrate can run before Workspace lazy-loads the
-// stores and permanently skip with an empty allSyncs() set.
 import { transferSuppressedMistakes } from '@/store/persistence/progress';
-import '@/store/persistence/srs';
-import '@/store/persistence/reading';
-import '@/store/persistence/assessments';
-import '@/store/persistence/activity';
-import '@/store/persistence/problemMemoryCards';
-import '@/store/persistence/memoryRoomChoices';
-import '@/store/persistence/scenePreferences';
-import '@/store/persistence/notes';
-import '@/store/persistence/bookmarks';
-import '@/store/persistence/problemTags';
-import '@/store/persistence/enrollments';
-import '@/store/persistence/typeAlongProgress';
-import '@/store/persistence/typeAlongPrefs';
-import '@/store/persistence/codeDrafts';
-import '@/store/persistence/learnProfile';
-import '@/store/persistence/dailyChallenge';
-import '@/store/persistence/xp';
-// Scratch pads, run history and type-along records: born in the browser,
-// saved to the account for Pro.
-import '@/store/persistence/syncedRecords';
-// Memory-room study state (room notes, recall log, drill scores) keeps its
-// browser copy beside the study UI; its engine registers here like the rest.
-import '@/surfaces/learning/learn/memory-room/study/studySync';
+import './learningSyncStores';
 
 import {
   hydrateSyncEngines,
   partitionSyncEngines,
   reportGuestMigrationIncomplete,
-  retryBackgroundHydrate,
   runGuestImportBeforeMerge,
-  scheduleIdle,
 } from '@/hooks/learningSyncHydrator';
 import { useHydrateRetry } from '@/hooks/useHydrateRetry';
+import { startLearningBackgroundHydrate } from './learningSyncBackground';
+import {
+  flushAccountLocalState,
+  resetAccountLocalState,
+  resetSyncedLocalState,
+  setAsideOtherAccountLearningState,
+} from './learningSyncCleanup';
 
 /** Live `useLearningSync` mounts — see the teardown effect at the end of the hook. */
 let activeConsumers = 0;
-const LOGOUT_FLUSH_TIMEOUT_MS = 10_000;
 
-/** Push pending writes before an explicit logout invalidates the session cookie. */
-export async function flushAccountLocalState(): Promise<boolean> {
-  const syncs = allSyncs();
-  const activeEngines = syncs.filter((engine) =>
-    engine.hasPendingWrites ? engine.hasPendingWrites() : true,
-  );
-  const pending = activeEngines.map((engine) => {
-    if (engine.flushAndWait) return engine.flushAndWait();
-    engine.flush();
-    return Promise.resolve(true);
-  });
-  // The attempt queue is not a sync engine; the cleanup after this deletes it.
-  if (learningEventQueueSize() > 0) pending.push(drainLearningEventQueue());
-  if (pending.length === 0) return true;
-  let timeout: ReturnType<typeof setTimeout> | null = null;
-  const timedOut = new Promise<'timeout'>((resolve) => {
-    timeout = setTimeout(() => resolve('timeout'), LOGOUT_FLUSH_TIMEOUT_MS);
-  });
-  const settled = Promise.all(pending).then(
-    (results) => results.every(Boolean),
-    (error: unknown) => {
-      reportCrash(error, { where: 'account-logout-flush' });
-      return false;
-    },
-  );
-  const result = await Promise.race([settled, timedOut]);
-  if (timeout !== null) clearTimeout(timeout);
-  if (result === 'timeout') {
-    reportCrash(new Error('Account sync flush timed out before logout'), {
-      where: 'account-logout-flush',
-    });
-    return false;
-  }
-  return result;
-}
+export { flushAccountLocalState, resetAccountLocalState };
 
 const marksMigrateByUser = new Map<string, boolean>();
 
@@ -148,47 +82,6 @@ function resetMarksLocalState(deferred = false, accountId?: string | null): void
   for (const engine of allSyncs()) engine.flushPersist?.();
   stashAccountLearningState(accountId);
   resetAccountLocalState(accountId);
-}
-
-/**
- * Learning data another account's Free session left here (or that two
- * accounts mixed) never shows to this viewer, a guest included.
- */
-function setAsideOtherAccountLearningState(viewer: string | null): void {
-  const owner = localLearningOwner();
-  if (!owner || owner === viewer) return;
-  stashAccountLearningState(owner);
-  resetAccountLocalState();
-}
-
-/** Reset account-owned state without trying to flush it under a changed identity. */
-export function resetAccountLocalState(accountId?: string | null): void {
-  for (const engine of allSyncs()) engine.reset();
-  clearAccountOnlyBrowserState(accountId);
-  clearLearningEventQueue();
-  // Type-along WPM/history records keep a browser copy on every plan (Pro also
-  // saves them to the account); progress sync resets via clearTypeAlongRecords
-  // → clearTypeAlongProgress.
-  clearTypeAlongRecords();
-  // Same for Run Studio code drafts, stdin and run history, and for Dojo
-  // level progress — left behind, the next account sees this one's cleared
-  // levels and converge-pushes them up as their own.
-  clearRunStudioLocalState();
-  clearDojoProgress();
-  // An in-flight mock assessment and the active-plan run pointer also
-  // persist outside the sync engines — left behind, the next (guest)
-  // session resumes the signed-out account's timed run.
-  clearMockAssessmentForAccountCleanup();
-  planActivePointer.clear();
-  // The interview prep draft is the only local store holding named personal
-  // data — candidate name, target company, role — so leaving it behind on a
-  // shared browser hands the next person the previous account's details.
-  resetPrepDraft();
-  setStudioLaunchConfig(null);
-  clearDebriefSession();
-  setDebriefMode(false);
-  exitPractice();
-  setMultiScratchScope(null);
 }
 
 /**
@@ -212,22 +105,6 @@ function cleanupSignedOutAccount(accountId?: string | null, deferred = false): v
   setLocalLearningWriter(null);
   if (marksOnly) resetMarksLocalState(deferred, owner ?? accountId);
   else resetSyncedLocalState(deferred ? null : accountId);
-}
-
-/**
- * Sign-out of an account that saved learning to the account. Its synced
- * stores are in the account already, but scratch pads, run history and other
- * device-only work exist nowhere else: set the browser's copy aside under the
- * account (back at its next sign-in here, where the hydrate keeps only what the
- * server lacks) instead of wiping it. A deferred cleanup cannot name the
- * account, so it clears as before.
- */
-function resetSyncedLocalState(accountId?: string | null): void {
-  if (accountId?.trim()) {
-    for (const engine of allSyncs()) engine.flushPersist?.();
-    stashAccountLearningState(accountId);
-  }
-  resetAccountLocalState(accountId);
 }
 
 /** Tests share this module. A signed-in case must not leak its scope into the next one. */
@@ -370,21 +247,13 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
 
     if (signedIn) accountCleanupScope = 'full';
     if (accountPresent && !signedIn) {
-      // A Pro session that lapsed still owns hydrated notes and progress.
-      // One that chose to keep learning on this device owns it the way a Free
-      // session does: its sign-out sets the copy aside rather than wiping work
-      // that now lives nowhere else.
       if (accountCleanupScope !== 'full' || keepOnDevice) accountCleanupScope = 'marks';
       if (keepOnDevice && userId && localLearningOwner() === null) setLocalLearningOwner(userId);
-      // Keep a later Pro upgrade on the merge path for progress and notes.
-      // A finished Pro hydrate is the only thing that sets this false.
       if (prevAnonRef.current !== false) prevAnonRef.current = true;
     }
     // Local-only learning writes of a Free session are tagged with its account.
     setLocalLearningWriter(accountCleanupScope === 'marks' && accountPresent ? userId : null);
     if (!accountPresent) {
-      // The auth gate may already have cleaned this sign-out. A guest session
-      // (scope still null) keeps its local marks.
       if (accountCleanupScope === 'full' || accountCleanupScope === 'marks') {
         cleanupSignedOutAccount(priorResolvedUser);
       }
@@ -394,12 +263,8 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       pendingBackgroundRef.current = [];
       marksHydratedForRef.current = null;
       clearLearningHydration();
-      // First resolved session as guest, or after sign-out → anonymous.
       prevAnonRef.current = true;
       sawGuestRef.current = true;
-      // Forget the account that left. Its queue was cleared above; the guest's
-      // events now queue under the guest scope, and the next sign-in must carry
-      // THAT scope, not the departed account's, into the new account.
       prevUserIdRef.current = userId;
       clearGuestMigrationRetry('learning');
       if (userId) setLearningEventQueueScope(userId);
@@ -466,8 +331,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
         resetHydrateRetryAttempts();
         marksInFlightRef.current = null;
       })().catch((err: unknown) => {
-        // A thrown hydrate left marksInFlightRef pinned to this user, so every
-        // later run returned early and the marks never hydrated this session.
         reportCrash(err, { where: 'marks-sync-hydrate' });
         if (marksInFlightRef.current === userId) marksInFlightRef.current = null;
         if (!marksCancelled) retryMarks();
@@ -478,61 +341,14 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       };
     }
 
-    const startBackgroundHydrate = (engines: ReturnType<typeof allSyncs>) => {
-      const controller = new AbortController();
-      const { signal } = controller;
-      pendingBackgroundRef.current = engines;
-
-      const retryFailed = (failed: ReturnType<typeof allSyncs>) => {
-        if (signal.aborted) return;
-        pendingBackgroundRef.current = failed;
-        retryBackgroundHydrate(
-          failed,
-          () => signal.aborted,
-          0,
-          signal,
-          (remaining) => {
-            pendingBackgroundRef.current = remaining;
-            if (remaining.length > 0 && !backgroundWarnedRef.current) {
-              backgroundWarnedRef.current = true;
-              push('Some saved work didn’t load. Retrying…', 'warn');
-            }
-          },
-        );
-      };
-
-      const cancelIdle = scheduleIdle(() => {
-        if (signal.aborted) return;
-        void hydrateSyncEngines(engines, 'replace').then(
-          (results) => retryFailed(engines.filter((_, index) => !results[index])),
-          (err: unknown) => {
-            reportCrash(err, { where: 'learning-sync-background-hydrate' });
-            retryFailed(engines);
-          },
-        );
-      });
-      return () => {
-        controller.abort();
-        cancelIdle();
-      };
-    };
+    const startBackgroundHydrate = (engines: ReturnType<typeof allSyncs>) =>
+      startLearningBackgroundHydrate(engines, pendingBackgroundRef, backgroundWarnedRef, push);
 
     if (hydratedForRef.current === userId) {
-      // Already hydrated, so this is a re-run — typically `enabled` coming back
-      // on when the learner returns to a sync route. The teardown effect below
-      // switched sync off on the way out and nothing else turns it back on, so
-      // every later edit was saved locally with no push and no unpushed marker,
-      // and the next load's replace-hydrate overwrote it with the server copy.
       if (deferScopeSwitchToUser) setLearningEventQueueScope(deferScopeSwitchToUser);
-      // Back from keep-on-device: what it saved here is pushed below, so the
-      // local set is the account's synced copy again, not a device-only one.
       if (localLearningOwner() === userId) clearLocalLearningOwner();
       setSyncActive(true);
       setMarksSyncActive(false);
-      // Saves made while sync was off (an integrity re-check, a non-sync route)
-      // only wrote the local marker; push them now rather than on the next edit.
-      // Engines still awaiting their background hydrate are excluded: pushing
-      // before that replace-hydrate would overwrite the server copy.
       for (const engine of allSyncs()) {
         if (!pendingBackgroundRef.current.includes(engine)) engine.resumeUnpushed?.();
       }
@@ -544,20 +360,10 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       return;
     }
     setMarksSyncActive(false);
-    // Merge local up only when arriving from a guest session (the anonymous→auth
-    // migration). Any other sign-in (account switch, or a real account after another
-    // real account) REPLACES local with the account's server state.
     const migrate = prevAnonRef.current === true;
-    // `hydratedForRef` stays null when account A was offline or its pull failed.
-    // The resolved identity still changed, so use it as the isolation fallback;
-    // otherwise account B can inherit A's local stores precisely on that failure path.
     const previousUser = hydratedForRef.current ?? priorResolvedUser;
     inFlightRef.current = userId;
-    // Preserve an exact same-account queue across reload/relogin, but never expose
-    // a prior account's queue after an identity change on this browser.
     retainReviewSessionForOwner(userId);
-    // Account switch: clear local before replace so a failed pull cannot leak the
-    // previous account's deck. Guest→auth keeps local for merge.
     if (!migrate && ((previousUser && previousUser !== userId) || foreignLocal)) {
       resetAccountLocalState();
       setLearningEventQueueScope(userId);
@@ -565,8 +371,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     } else if (deferScopeSwitchToUser) {
       setLearningEventQueueScope(deferScopeSwitchToUser);
     }
-    // This account's own Free-era data — still here, or set aside at its last
-    // sign-out — merges up now; from here it is synced.
     if (restoreAccountLearningState(userId) || localOwner === userId) clearLocalLearningOwner();
 
     let cancelled = false;
@@ -585,7 +389,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     backgroundWarnedRef.current = false;
     pendingBackgroundRef.current = [];
     void (async () => {
-      // Guest product migration (plans/resumes) and learning hydrate must not diverge.
       if (migrate) {
         armGuestMigrationGate(userId);
         await waitForGuestMigrationGate(userId);
@@ -601,22 +404,16 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       }
       setSyncActive(configured);
       if (!configured) {
-        // Offline: stay local-only, but do NOT mark hydrated — when arcade/auth
-        // becomes configured later we still need to pull/merge.
         inFlightRef.current = null;
         scheduleHydrateRetry();
         return;
       }
-      // Keep the public quiz code split for guests, but register its account sync
-      // before guest import and the allSyncs() hydrate snapshot for signed-in users.
       await import('@/store/persistence/memoryLanguageQuizProgress');
       if (cancelled) {
         inFlightRef.current = null;
         return;
       }
       const { critical, background } = partitionSyncEngines(allSyncs());
-      // Guest→auth: batch-import local learner state before pull/merge so the
-      // account gets an atomic upsert instead of only N debounced converge-pushes.
       let migrationFailed = false;
       let importRejected = false;
       let importFailure: { status?: number; code?: string } | null = null;
@@ -632,10 +429,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
         return;
       }
       if (migrate) {
-        // Guest merge must finish every engine before we mark the migration
-        // complete. Idle-deferring notes/bookmarks here would let a reload take
-        // the replace path and wipe still-local guest work. Both groups are
-        // independent and can hydrate concurrently.
         const [criticalResults, backgroundResults] = await Promise.all([
           hydrateSyncEngines(critical, 'merge'),
           hydrateSyncEngines(background, 'merge'),
@@ -645,11 +438,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
           return;
         }
         const results = [...criticalResults, ...backgroundResults];
-        // Same rule the account-switch branch below has always had, and it
-        // matters more here: leaving the migration unmarked retries it, whereas
-        // recording it complete sends the next load down the hydrateReplace path,
-        // which overwrites the guest's still-unmigrated local work with the
-        // account's empty state (notes are pruned from the device outright).
         if (migrationFailed || results.some((ok) => !ok)) {
           reportGuestMigrationIncomplete(
             importFailure,
@@ -668,8 +456,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
           inFlightRef.current = null;
           return;
         }
-        // Pull failure after account switch must not mark hydrate complete — empty
-        // local would otherwise look like a finished sync (blank deck forever).
         if (criticalResults.some((ok) => !ok)) {
           inFlightRef.current = null;
           retryLearning();
@@ -683,8 +469,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
         inFlightRef.current = null;
         return;
       }
-      // Learning events queue independently of store sync; resume after sign-in so
-      // a prior guest 401 pause does not leave impressions stuck forever.
       resumeLearningEventFlush();
       if (migrate) clearGuestMigrationRetry('learning');
       hydratedForRef.current = userId;
@@ -693,9 +477,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       prevAnonRef.current = false;
       inFlightRef.current = null;
     })().catch((err: unknown) => {
-      // A rejected step (a stale-deploy chunk 404 on the quiz store import, a
-      // throwing engine hydrate) used to leave inFlightRef pinned to this user:
-      // every later run returned early and the account never hydrated.
       reportCrash(err, { where: 'learning-sync-hydrate' });
       if (inFlightRef.current === userId) inFlightRef.current = null;
       if (!cancelled) retryLearning();
@@ -721,12 +502,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     scheduleHydrateRetry,
   ]);
 
-  // `setSyncActive` drives a module-level singleton, so leaving it `true` after the
-  // last consumer unmounts lets the engines keep pushing for a session the app has
-  // torn down. Reference-count the mounts: one instance unmounting (a remount, or a
-  // second surface that also drives sync) must not switch sync off underneath the
-  // instance that is still live. Pending pushes are flushed before the switch so the
-  // teardown does not strand an unacknowledged edit.
   useEffect(() => {
     if (!enabled) return;
     activeConsumers += 1;
@@ -739,8 +514,6 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     };
   }, [enabled]);
 
-  // Flush any pending debounced push on tab hide / unload so an in-flight edit is
-  // not lost.
   useOnPageHidden(() => {
     for (const engine of allSyncs()) engine.flush();
   });

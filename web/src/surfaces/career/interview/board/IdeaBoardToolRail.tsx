@@ -16,22 +16,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  InfoIcon,
-  LayersIcon,
-  PanelRightCloseIcon,
-  PinIcon,
-  PlusIcon,
-  RadioIcon,
-  SlidersIcon,
-  WrenchIcon,
-} from 'lucide-react';
+import { InfoIcon, LayersIcon, RadioIcon, SlidersIcon, WrenchIcon } from 'lucide-react';
 import type * as Y from 'yjs';
-import { Tooltip } from '@linearbits/design/components';
 import {
   CanvasEdgeDockPanel,
   CanvasEdgeTriggerPill,
@@ -59,7 +48,6 @@ import {
   railOrder,
   setPanelWidth,
   sharable,
-  toggleToolPanel,
   unpinTool,
   useOpenToolPanel,
   useToolRailPrefs,
@@ -69,25 +57,15 @@ import {
 import { REVEAL_CARD_COMMENTS_EVENT } from './ideaBoardComments';
 import { dockPanelForTool, requestInterviewPanel, useDockPanels } from './ideaInterviewPanels';
 import { setToolDragImage } from './toolDragImage';
+import type { IdeaBoardDockExtras } from './IdeaBoardDockTabs';
+import { RailMenu, RailPicker, type MenuItem, type MenuState } from './IdeaBoardToolRailParts';
 import {
-  BoardDockInfoTab,
-  BoardDockLayersTab,
-  BoardDockLiveTab,
-  BoardDockViewTab,
-  type IdeaBoardDockExtras,
-} from './IdeaBoardDockTabs';
-import { BoardDockToolsLauncher } from './IdeaBoardDockToolsLauncher';
-import {
-  RailButton,
-  RailMenu,
-  RailPicker,
-  type MenuItem,
-  type MenuState,
-} from './IdeaBoardToolRailParts';
-import { ToolPanel } from './IdeaBoardToolPanel';
+  IdeaBoardToolRailDockInner,
+  type DockTab,
+  type DockTabDef,
+} from './IdeaBoardToolRailDockInner';
 import {
   buildToolMenuItems,
-  slotOf,
   useBoardRailSync,
   useSharedRail,
   useTimerBadge,
@@ -97,8 +75,6 @@ import './idea-node-tool.css';
 import './idea-board-tool-rail.css';
 
 const DOCK_PINNED_KEY = 'linear-pad:idea-dock-pinned';
-
-type DockTab = 'tools' | 'view' | 'layers' | 'live' | 'info';
 
 export interface IdeaBoardToolRailProps {
   /** The board's live document (null until ready, or on a solo board). */
@@ -122,8 +98,6 @@ export interface IdeaBoardToolRailProps {
   /** Optional stable getter for board state & controls in View/Layers/Live/Info tabs (keeps pan frames zero-render). */
   getDockExtras?: (() => IdeaBoardDockExtras) | undefined;
 }
-
-const stopCanvas = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
 function readDockPinned(): boolean {
   try {
@@ -442,15 +416,15 @@ const ToolRailBody = memo(function ToolRailBody({
 
   const hasDockExtras = Boolean(getDockExtras);
   const resolvedDockExtras = hoverDock.mode !== 'collapsed' ? getDockExtras?.() : undefined;
-  const dockTabs = hasDockExtras
-    ? ([
-        { id: 'tools' as const, label: 'Tools', icon: WrenchIcon },
-        { id: 'view' as const, label: 'View', icon: SlidersIcon },
-        { id: 'layers' as const, label: 'Layers', icon: LayersIcon },
-        { id: 'live' as const, label: 'Live', icon: RadioIcon },
-        { id: 'info' as const, label: 'Info', icon: InfoIcon },
-      ] as const)
-    : ([{ id: 'tools' as const, label: 'Tools', icon: WrenchIcon }] as const);
+  const dockTabs: readonly DockTabDef[] = hasDockExtras
+    ? [
+        { id: 'tools', label: 'Tools', icon: WrenchIcon },
+        { id: 'view', label: 'View', icon: SlidersIcon },
+        { id: 'layers', label: 'Layers', icon: LayersIcon },
+        { id: 'live', label: 'Live', icon: RadioIcon },
+        { id: 'info', label: 'Info', icon: InfoIcon },
+      ]
+    : [{ id: 'tools', label: 'Tools', icon: WrenchIcon }];
 
   const openCommentCount = (collab?.comments ?? []).filter((c) => !c.resolved).length;
   const isLive = Boolean(room?.live || collab?.isCollaborating);
@@ -494,171 +468,48 @@ const ToolRailBody = memo(function ToolRailBody({
           onPointerLeave={hoverDock.onHoverLeave}
           onBlur={hoverDock.onPanelFocusOut}
         >
-          <div
-            className="idea-board-edge-dock__inner"
-            onContextMenu={stopCanvas}
-            onDoubleClick={stopCanvas}
-          >
-            <header className="idea-board-edge-dock__head">
-              <div role="tablist" aria-label="Board dock tabs" className="canvas-edge-dock__tabs">
-                {dockTabs.map((tab) => {
-                  const Icon = tab.icon;
-                  return (
-                    <button
-                      tabIndex={0}
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === tab.id}
-                      className="canvas-edge-dock__tab"
-                      onClick={() => setActiveTab(tab.id)}
-                    >
-                      <Icon size={12} aria-hidden />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <Tooltip label={hoverDock.peeking ? 'Pin dock open' : 'Collapse dock'} side="left">
-                <button
-                  tabIndex={0}
-                  type="button"
-                  className="idea-board-edge-dock__pin"
-                  aria-label={hoverDock.peeking ? 'Pin dock open' : 'Collapse dock'}
-                  onClick={
-                    hoverDock.peeking
-                      ? hoverDock.pinFromPeek
-                      : () => {
-                          setDockPinned(false);
-                          closeToolPanels();
-                        }
-                  }
-                >
-                  {hoverDock.peeking ? (
-                    <PinIcon size={14} aria-hidden />
-                  ) : (
-                    <PanelRightCloseIcon size={14} aria-hidden />
-                  )}
-                </button>
-              </Tooltip>
-            </header>
-
-            {activeTab === 'tools' ? (
-              <div className="idea-board-edge-dock__tools">
-                <div
-                  ref={railRef}
-                  className="idea-tool-rail idea-tool-rail--inline"
-                  role="toolbar"
-                  aria-orientation="horizontal"
-                  aria-label="Pinned tools"
-                  onContextMenu={stopCanvas}
-                  onDoubleClick={stopCanvas}
-                >
-                  {order.map((id) => {
-                    const tool = toolkitTool(id);
-                    if (!tool) return null;
-                    return (
-                      <RailButton
-                        key={id}
-                        tool={tool}
-                        slotState={store.states[slotOf(id)]}
-                        hasStore
-                        open={open === id}
-                        pinned={prefs.pins.includes(id) || sharedRail.pins.includes(id)}
-                        sharedPin={sharedRail.pins.includes(id)}
-                        unread={unread.has(id)}
-                        spotlit={spotlit === id}
-                        peek={false}
-                        onToggle={toggleToolPanel}
-                        onMenu={onRailMenu}
-                        onKeyNav={onKeyNav}
-                      />
-                    );
-                  })}
-                  <Tooltip label="Pin a tool" side="bottom" disabled={!!picking}>
-                    <button
-                      tabIndex={0}
-                      type="button"
-                      className="idea-tool-rail__add"
-                      aria-label="Pin a tool"
-                      aria-haspopup="dialog"
-                      aria-expanded={!!picking}
-                      onClick={(event) => {
-                        const rect = event.currentTarget.getBoundingClientRect();
-                        setPicking((value) => (value ? null : rect));
-                      }}
-                      onKeyDown={onKeyNav}
-                    >
-                      <PlusIcon size={15} aria-hidden />
-                    </button>
-                  </Tooltip>
-                </div>
-
-                {hasOpenTool && openTool ? (
-                  <div
-                    className="idea-tool-panel idea-tool-panel--docked"
-                    role="region"
-                    aria-label={`${openTool.title} panel`}
-                    data-tool={openTool.id}
-                    style={{ ['--tool-accent' as string]: openTool.accent } as CSSProperties}
-                  >
-                    <ToolPanel
-                      tool={openTool}
-                      room={store.room}
-                      session={session}
-                      personalPin={prefs.pins.includes(openTool.id)}
-                      sharedPin={sharedRail.pins.includes(openTool.id)}
-                      shared={shared && !!doc && canEdit}
-                      facilitator={facilitator}
-                      advertised={advertised}
-                      onClose={closeTool}
-                      onTogglePin={() => togglePin(openTool.id)}
-                      onToggleShared={() => toggleShared(openTool.id)}
-                      onShowEveryone={() => showEveryone(openTool.id)}
-                      onOpenFull={() => onOpenFull(openTool.id)}
-                      onDropResults={() => dropResults(openTool)}
-                      onDragResults={(data) => dragResults(openTool, data)}
-                      onStart={start}
-                    />
-                  </div>
-                ) : (
-                  <div className="idea-board-edge-dock__scroll ws-scroll">
-                    <BoardDockToolsLauncher
-                      personalPins={personalPins}
-                      sharedPins={sharedRail.pins}
-                      hiddenTools={hiddenTools}
-                      onOpenTool={(tool) => openToolPanel(tool)}
-                      onTogglePin={togglePin}
-                    />
-                  </div>
-                )}
-              </div>
-            ) : null}
-
-            {activeTab === 'view' && resolvedDockExtras ? (
-              <div className="idea-board-edge-dock__scroll ws-scroll">
-                <BoardDockViewTab extras={resolvedDockExtras} />
-              </div>
-            ) : null}
-
-            {activeTab === 'layers' && resolvedDockExtras ? (
-              <div className="idea-board-edge-dock__scroll ws-scroll">
-                <BoardDockLayersTab extras={resolvedDockExtras} />
-              </div>
-            ) : null}
-
-            {activeTab === 'live' && resolvedDockExtras ? (
-              <div className="idea-board-edge-dock__scroll ws-scroll">
-                <BoardDockLiveTab extras={resolvedDockExtras} />
-              </div>
-            ) : null}
-
-            {activeTab === 'info' && resolvedDockExtras ? (
-              <div className="idea-board-edge-dock__scroll ws-scroll">
-                <BoardDockInfoTab extras={resolvedDockExtras} />
-              </div>
-            ) : null}
-          </div>
+          <IdeaBoardToolRailDockInner
+            dockTabs={dockTabs}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            peeking={hoverDock.peeking}
+            onPinFromPeek={hoverDock.pinFromPeek}
+            onCollapseDock={() => {
+              setDockPinned(false);
+              closeToolPanels();
+            }}
+            railRef={railRef}
+            order={order}
+            store={store}
+            open={open}
+            personalPins={personalPins}
+            rawPersonalPins={prefs.pins}
+            sharedPins={sharedRail.pins}
+            hiddenTools={hiddenTools}
+            unread={unread}
+            spotlit={spotlit}
+            picking={picking}
+            setPicking={setPicking}
+            onRailMenu={onRailMenu}
+            onKeyNav={onKeyNav}
+            hasOpenTool={hasOpenTool}
+            openTool={openTool}
+            session={session}
+            doc={doc}
+            shared={shared}
+            canEdit={canEdit}
+            facilitator={facilitator}
+            advertised={advertised}
+            closeTool={closeTool}
+            togglePin={togglePin}
+            toggleShared={toggleShared}
+            showEveryone={showEveryone}
+            onOpenFull={onOpenFull}
+            dropResults={dropResults}
+            dragResults={dragResults}
+            start={start}
+            resolvedDockExtras={resolvedDockExtras}
+          />
         </CanvasEdgeDockPanel>
       ) : null}
 

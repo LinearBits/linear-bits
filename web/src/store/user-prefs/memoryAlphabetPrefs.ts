@@ -5,8 +5,6 @@ import {
   type UserSettings,
 } from '@/platform/api/userSettingsApi';
 import { getPlatformFetchAudienceKey } from '@/platform/api/platformClient';
-import { safeSessionStorage } from '@/lib/persistence/safeStorage';
-import { sameJsonValue } from '@/lib/utils/sameJsonValue';
 import { readStorageJson, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { createMemoryStore, createSyncStore } from '@/store/createSyncStore';
@@ -14,8 +12,8 @@ import { usePersonalizedStore } from './personalizationScope';
 import {
   EMPTY_MEMORY_ALPHABET,
   MEMORY_ALPHABET_ACCOUNT_MAX_BYTES,
-  memoryAlphabetAccountPatch,
   memoryAlphabetAccountBytes,
+  memoryAlphabetAccountPatch,
   normalizeMemoryAlphabetChoices,
   normalizeMemoryAlphabetDocument,
   normalizeMemoryAlphabetHook,
@@ -23,20 +21,35 @@ import {
   type MemoryAlphabetDocument,
   type MemoryAlphabetHook,
 } from './memoryAlphabetDocument';
-import {
-  EMPTY_MEMORY_ALPHABET_STORIES,
-  STORY_LIMITS,
-  normalizeMemoryAlphabetStory,
-  normalizeMemoryAlphabetStoryLibrary,
-  type MemoryAlphabetStory,
-} from './memoryAlphabetStories';
+import { EMPTY_MEMORY_ALPHABET_STORIES, type MemoryAlphabetStory } from './memoryAlphabetStories';
 import {
   EMPTY_MEMORY_ALPHABET_ROOM,
-  normalizeMemoryAlphabetRoom,
-  normalizeMemoryAlphabetRoomItem,
   type MemoryAlphabetRoom,
   type MemoryAlphabetRoomItem,
 } from './memoryAlphabetRoom';
+import {
+  ACCOUNT_FIELD_LABELS,
+  BUDGET_ERROR,
+  DEFAULT_MEMORY_ALPHABET_LANGUAGE,
+  LOCAL_DOCUMENT_KEY,
+  cancelAlphabetSignInDraft,
+  consumeAlphabetSignInDraft,
+  documentFromSettings,
+  hasDocumentContent,
+  isWriteConflict,
+  mergeGuestDraftIntoDocument,
+  normalizeMemoryAlphabetLanguage,
+  prepareAlphabetSignInDraft,
+  readAccountRevisions,
+  readLocalAlphabetDocument,
+  rebaseAlphabetFields,
+  sameDocument,
+  withRoom,
+  withRoomItem,
+  withStory,
+  type AccountField,
+  type MemoryAlphabetLanguage,
+} from './memoryAlphabetMerge';
 
 export type {
   MemoryAlphabetChoices,
@@ -44,27 +57,9 @@ export type {
   MemoryAlphabetHook,
 } from './memoryAlphabetDocument';
 export { normalizeMemoryAlphabetDocument } from './memoryAlphabetDocument';
-
-const MEMORY_ALPHABET_LANGUAGES = ['en', 'es', 'fr', 'ar'] as const;
-export type MemoryAlphabetLanguage = (typeof MEMORY_ALPHABET_LANGUAGES)[number];
-const DEFAULT_MEMORY_ALPHABET_LANGUAGE: MemoryAlphabetLanguage = 'en';
+export { normalizeMemoryAlphabetLanguage, type MemoryAlphabetLanguage };
 
 const LANGUAGE_KEY = STORAGE_KEYS.MEMORY_ALPHABET_LANGUAGE;
-const BUDGET_ERROR =
-  'This alphabet, story library, and memory room are too large. Shorten custom picture explanations or story scenes, or remove an unused story, then retry.';
-const ACCOUNT_FIELDS = ['memoryAlphabet', 'memoryAlphabetStories', 'memoryAlphabetRoom'] as const;
-type AccountField = (typeof ACCOUNT_FIELDS)[number];
-const ACCOUNT_FIELD_LABELS: Record<AccountField, string> = {
-  memoryAlphabet: 'alphabet',
-  memoryAlphabetStories: 'story library',
-  memoryAlphabetRoom: 'memory room',
-};
-
-export function normalizeMemoryAlphabetLanguage(value: unknown): MemoryAlphabetLanguage | null {
-  if (typeof value !== 'string') return null;
-  const language = value.trim().toLowerCase();
-  return MEMORY_ALPHABET_LANGUAGES.find((candidate) => candidate === language) ?? null;
-}
 
 function loadLanguage(): MemoryAlphabetLanguage {
   const value = readStorageJson<unknown>(LANGUAGE_KEY, DEFAULT_MEMORY_ALPHABET_LANGUAGE);
@@ -81,22 +76,10 @@ export interface MemoryAlphabetAccount {
   userId: string | null;
   loading?: boolean;
   identityEpoch?: number;
-  /**
-   * Whose browser copy holds the document when it is not saved to the account
-   * (`MEMORY_ALPHABET_GUEST_OWNER` or an account tag). Null keeps it for this
-   * visit only (identity still settling, or a read-only view).
-   */
   localOwner?: string | null;
 }
 
-/** The browser copy a signed-out learner keeps; it may follow them into their account. */
 export const MEMORY_ALPHABET_GUEST_OWNER = 'guest';
-/**
- * The guest / Free document, tagged with whose it is so one browser never
- * hands it to anyone else. Sign-out sets the key aside with the rest of the
- * account's local learning (`accountCleanupGate`).
- */
-const LOCAL_DOCUMENT_KEY = STORAGE_KEYS.MEMORY_ALPHABET_CHOICES;
 const LOCAL_WRITE_DELAY_MS = 250;
 
 interface AlphabetState {
@@ -107,7 +90,6 @@ interface AlphabetState {
   userId: string | null;
   hydrated: boolean;
   guestDraft: MemoryAlphabetDocument | null;
-  /** Set while the document is kept in this browser rather than the account. */
   localOwner: string | null;
 }
 
@@ -126,23 +108,10 @@ let accountKey = 'guest';
 let accountAudience = getPlatformFetchAudienceKey();
 let generation = 0;
 let pendingSave: Promise<boolean> | null = null;
-// Server revisions of the three account namespaces as last read or written. A
-// save names them, so a save over another tab's newer copy is refused (409)
-// instead of silently replacing it.
 let accountRevisions: Record<AccountField, number> = readAccountRevisions(null);
-/** Whose content the in-memory guest document (or carried draft) is, once known. */
 let documentOwner: string | null = null;
 let localWriteTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingLocalWrite: { owner: string; document: MemoryAlphabetDocument } | null = null;
-
-function readLocalDocument(owner: string): MemoryAlphabetDocument | null {
-  const stored = readStorageJson<unknown>(LOCAL_DOCUMENT_KEY, null);
-  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return null;
-  const record = stored as { owner?: unknown; document?: unknown };
-  if (record.owner !== owner) return null;
-  const document = normalizeMemoryAlphabetDocument(record.document, true);
-  return document && hasDocumentContent(document) ? document : null;
-}
 
 function flushLocalDocument(): void {
   if (localWriteTimer !== null) {
@@ -154,7 +123,6 @@ function flushLocalDocument(): void {
   if (write) writeStorageJson(LOCAL_DOCUMENT_KEY, write);
 }
 
-/** Coalesced: a story editor commits per keystroke, and the document can be large. */
 function scheduleLocalDocument(owner: string, document: MemoryAlphabetDocument): void {
   pendingLocalWrite = { owner, document };
   if (localWriteTimer !== null) return;
@@ -163,140 +131,21 @@ function scheduleLocalDocument(owner: string, document: MemoryAlphabetDocument):
 
 if (typeof window !== 'undefined') window.addEventListener('pagehide', flushLocalDocument);
 
-function cancelSignInDraft(): void {
-  try {
-    safeSessionStorage()?.removeItem(STORAGE_KEYS.MEMORY_ALPHABET_SIGN_IN_DRAFT);
-  } catch {
-    /* Session handoff is optional when storage is blocked. */
-  }
-}
+const cancelSignInDraft = cancelAlphabetSignInDraft;
 
 function prepareSignIn(): boolean {
   const current = alphabetStore.get();
-  if (current.userId || !hasDocumentContent(current.document)) return true;
-  try {
-    const storage = safeSessionStorage();
-    if (!storage) return false;
-    const handoff = JSON.stringify({
-      expiresAt: Date.now() + 30 * 60_000,
-      document: current.document,
-    });
-    if (handoff.length > 100_000) return false;
-    storage.setItem(STORAGE_KEYS.MEMORY_ALPHABET_SIGN_IN_DRAFT, handoff);
-    return true;
-  } catch {
-    return false;
-  }
+  if (current.userId) return true;
+  return prepareAlphabetSignInDraft(current.document);
 }
 
-function consumeSignInDraft(): MemoryAlphabetDocument | null {
-  try {
-    const raw = safeSessionStorage()?.getItem(STORAGE_KEYS.MEMORY_ALPHABET_SIGN_IN_DRAFT);
-    cancelSignInDraft();
-    if (!raw || raw.length > 100_000) return null;
-    const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== 'object' || !('expiresAt' in value) || !('document' in value))
-      return null;
-    if (
-      typeof value.expiresAt !== 'number' ||
-      value.expiresAt < Date.now() ||
-      value.expiresAt > Date.now() + 30 * 60_000
-    )
-      return null;
-    return normalizeMemoryAlphabetDocument(value.document, true);
-  } catch {
-    return null;
-  }
-}
-
-function sameDocument(a: MemoryAlphabetDocument, b: MemoryAlphabetDocument): boolean {
-  if (a === b) return true;
-  return (
-    sameJsonValue(a.choices, b.choices) &&
-    sameJsonValue(a.hooks, b.hooks) &&
-    sameJsonValue(
-      a.stories ?? EMPTY_MEMORY_ALPHABET_STORIES,
-      b.stories ?? EMPTY_MEMORY_ALPHABET_STORIES,
-    ) &&
-    sameJsonValue(a.room ?? EMPTY_MEMORY_ALPHABET_ROOM, b.room ?? EMPTY_MEMORY_ALPHABET_ROOM)
-  );
-}
-
-function hasDocumentContent(document: MemoryAlphabetDocument): boolean {
-  const room = document.room ?? EMPTY_MEMORY_ALPHABET_ROOM;
-  return (
-    Object.keys(document.choices).length > 0 ||
-    Boolean(document.stories?.length) ||
-    room.items.length > 0 ||
-    room.title !== EMPTY_MEMORY_ALPHABET_ROOM.title
-  );
-}
+const consumeSignInDraft = consumeAlphabetSignInDraft;
+const readLocalDocument = readLocalAlphabetDocument;
 
 function activeGeneration(expected: number): boolean {
   return generation === expected && accountAudience === getPlatformFetchAudienceKey();
 }
 
-function readAccountRevisions(settings: UserSettings | null | undefined) {
-  const revisions = {} as Record<AccountField, number>;
-  for (const field of ACCOUNT_FIELDS) {
-    const value = settings?.settingsRevisions?.[field];
-    revisions[field] = typeof value === 'number' ? value : 0;
-  }
-  return revisions;
-}
-
-/** The account document stored in settings; throws when a namespace is unreadable. */
-function documentFromSettings(
-  settings: Pick<UserSettings, AccountField> | null | undefined,
-): MemoryAlphabetDocument {
-  const raw = settings?.memoryAlphabet;
-  const alphabet =
-    raw === undefined || raw === null
-      ? EMPTY_MEMORY_ALPHABET
-      : normalizeMemoryAlphabetDocument(raw, true);
-  if (!alphabet || alphabet.version !== 1)
-    throw new Error(
-      'This saved alphabet could not be read. Your account copy has not been changed.',
-    );
-  const rawStories = settings?.memoryAlphabetStories;
-  const stories =
-    rawStories === undefined ? undefined : normalizeMemoryAlphabetStoryLibrary(rawStories);
-  if (stories === null)
-    throw new Error(
-      'Your saved story library could not be read. Your account copy has not been changed.',
-    );
-  const rawRoom = settings?.memoryAlphabetRoom;
-  const room = rawRoom === undefined ? undefined : normalizeMemoryAlphabetRoom(rawRoom);
-  if (room === null)
-    throw new Error(
-      'Your saved memory room could not be read. Your account copy has not been changed.',
-    );
-  return stories || room
-    ? normalizeMemoryAlphabetDocument(
-        {
-          ...alphabet,
-          version: 2,
-          stories: stories ?? EMPTY_MEMORY_ALPHABET_STORIES,
-          ...(room ? { room } : null),
-        },
-        true,
-      )!
-    : alphabet;
-}
-
-function isWriteConflict(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && (error as { status?: unknown }).status === 409
-  );
-}
-
-/**
- * Another tab or device saved since this one last read the account. Each
- * namespace this tab left untouched takes the account's copy; one changed on
- * both sides is kept as this tab's edit and the save stops, so saving again is
- * the learner's explicit choice to replace the other copy. Returns the merged
- * document to save, or null once the account context has moved on.
- */
 async function rebaseOnAccount(expected: number): Promise<MemoryAlphabetDocument | null> {
   const result = await getUserSettings();
   if (!activeGeneration(expected)) return null;
@@ -306,17 +155,11 @@ async function rebaseOnAccount(expected: number): Promise<MemoryAlphabetDocument
     );
   const account = documentFromSettings(result.data);
   const latest = alphabetStore.get();
-  const base = memoryAlphabetAccountPatch(latest.savedDocument);
-  const mine = memoryAlphabetAccountPatch(latest.document);
-  const theirs = memoryAlphabetAccountPatch(account);
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  const merged = { ...mine };
-  const conflicts: AccountField[] = [];
-  for (const field of ACCOUNT_FIELDS) {
-    if (same(mine[field], base[field])) Object.assign(merged, { [field]: theirs[field] });
-    else if (!same(theirs[field], base[field]) && !same(mine[field], theirs[field]))
-      conflicts.push(field);
-  }
+  const { merged, conflicts } = rebaseAlphabetFields(
+    memoryAlphabetAccountPatch(latest.savedDocument),
+    memoryAlphabetAccountPatch(latest.document),
+    memoryAlphabetAccountPatch(account),
+  );
   const document = documentFromSettings(merged);
   accountRevisions = readAccountRevisions(result.data);
   alphabetStore.set({ ...latest, document, savedDocument: account });
@@ -394,8 +237,6 @@ function setAccount(account: MemoryAlphabetAccount): void {
   if (!account.loading && !account.userId && previous.userId) cancelSignInDraft();
   flushLocalDocument();
   const local = !account.loading && !account.userId;
-  // What this visit typed follows the learner from signed out into their own
-  // browser copy, never from one account's copy into someone else's.
   const mayCarry =
     !owner ||
     documentOwner === null ||
@@ -420,7 +261,6 @@ function setAccount(account: MemoryAlphabetAccount): void {
   if (!account.loading && account.userId) void loadAccount();
 }
 
-/** Applies an edit. Edits may pass the account save limit; only save() refuses. */
 function commitDocument(value: unknown, budgetError: string | null = null): boolean {
   const current = alphabetStore.get();
   if (!current.hydrated || accountAudience !== getPlatformFetchAudienceKey()) return false;
@@ -446,11 +286,6 @@ function commitDocument(value: unknown, budgetError: string | null = null): bool
   return true;
 }
 
-/**
- * Replaces the whole document (backup import, undo). Over the save limit it is refused unless it
- * shrinks the current document, so a replacement can bring a library back under the limit but
- * never push one further past it.
- */
 function replaceDocument(value: unknown): boolean {
   const current = alphabetStore.get();
   if (!current.hydrated || accountAudience !== getPlatformFetchAudienceKey()) return false;
@@ -501,28 +336,13 @@ function clearAll(): void {
 }
 
 function replaceRoom(value: MemoryAlphabetRoom): boolean {
-  const room = normalizeMemoryAlphabetRoom(value);
-  if (!room) return false;
-  const document = alphabetStore.get().document;
-  return commitDocument({
-    ...document,
-    version: 2,
-    stories: document.stories ?? EMPTY_MEMORY_ALPHABET_STORIES,
-    room,
-  });
+  const next = withRoom(alphabetStore.get().document, value);
+  return next ? commitDocument(next) : false;
 }
 
 function upsertRoomItem(value: MemoryAlphabetRoomItem): boolean {
-  const item = normalizeMemoryAlphabetRoomItem(value);
-  if (!item) return false;
-  const room = alphabetStore.get().document.room ?? EMPTY_MEMORY_ALPHABET_ROOM;
-  const existing = room.items.some((candidate) => candidate.id === item.id);
-  return replaceRoom({
-    ...room,
-    items: existing
-      ? room.items.map((candidate) => (candidate.id === item.id ? item : candidate))
-      : [...room.items, item],
-  });
+  const next = withRoomItem(alphabetStore.get().document, value);
+  return next ? commitDocument(next) : false;
 }
 
 function removeRoomItem(id: string): void {
@@ -537,19 +357,8 @@ function setRoomTitle(title: string): boolean {
 }
 
 function upsertStory(value: MemoryAlphabetStory): boolean {
-  const story = normalizeMemoryAlphabetStory(value, true);
-  if (!story) return false;
-  const document = alphabetStore.get().document;
-  const stories = document.stories ?? EMPTY_MEMORY_ALPHABET_STORIES;
-  const existing = stories.some((item) => item.id === story.id);
-  if (!existing && stories.length >= STORY_LIMITS.maxStories) return false;
-  return commitDocument({
-    ...document,
-    version: 2,
-    stories: existing
-      ? stories.map((item) => (item.id === story.id ? story : item))
-      : [story, ...stories],
-  });
+  const next = withStory(alphabetStore.get().document, value);
+  return next ? commitDocument(next) : false;
 }
 
 function removeStory(id: string): void {
@@ -583,11 +392,7 @@ function save(): Promise<boolean> {
   const document = current.document;
   const patch = memoryAlphabetAccountPatch(document);
   if (memoryAlphabetAccountBytes(document) > MEMORY_ALPHABET_ACCOUNT_MAX_BYTES) {
-    alphabetStore.set({
-      ...current,
-      saveStatus: 'error',
-      error: BUDGET_ERROR,
-    });
+    alphabetStore.set({ ...current, saveStatus: 'error', error: BUDGET_ERROR });
     return Promise.resolve(false);
   }
   alphabetStore.set({ ...current, saveStatus: 'saving', error: null });
@@ -646,125 +451,15 @@ function retry(): Promise<boolean> {
   return alphabetStore.get().hydrated ? save() : loadAccount();
 }
 
-/** Position of the first entry per key, so each incoming entry is one lookup instead of a scan. */
-function firstIndexBy<T>(entries: readonly T[], key: (entry: T) => string): Map<string, number> {
-  const index = new Map<string, number>();
-  entries.forEach((entry, position) => {
-    const value = key(entry);
-    if (!index.has(value)) index.set(value, position);
-  });
-  return index;
-}
-
-function sameRoomItem(a: MemoryAlphabetRoomItem, b: MemoryAlphabetRoomItem): boolean {
-  return (
-    a.id === b.id &&
-    a.locus === b.locus &&
-    a.cueId === b.cueId &&
-    a.pegId === b.pegId &&
-    a.optionId === b.optionId &&
-    a.memory === b.memory &&
-    a.timeCue === b.timeCue &&
-    a.time === b.time
-  );
-}
-
-function sameStory(a: MemoryAlphabetStory, b: MemoryAlphabetStory): boolean {
-  const cast = Object.keys(a.cast);
-  return (
-    a.id === b.id &&
-    a.title === b.title &&
-    a.digits === b.digits &&
-    a.themeId === b.themeId &&
-    a.scene === b.scene &&
-    a.chunkSize === b.chunkSize &&
-    a.intensity === b.intensity &&
-    a.favorite === b.favorite &&
-    cast.length === Object.keys(b.cast).length &&
-    cast.every((pegId) => a.cast[pegId] === b.cast[pegId])
-  );
-}
-
 function importGuestDraft(): boolean {
   const current = alphabetStore.get();
   if (!current.userId || !current.hydrated || !current.guestDraft) return false;
-  const accountRoom = current.document.room ?? EMPTY_MEMORY_ALPHABET_ROOM;
-  const guestRoom = current.guestDraft.room;
-  let room = current.document.room;
-  if (guestRoom) {
-    const items = [...accountRoom.items];
-    const itemById = firstIndexBy(items, (item) => item.id);
-    const itemByLocus = firstIndexBy(items, (item) => item.locus);
-    for (const incoming of guestRoom.items) {
-      // The earlier of an id match and a locus match, as a front-to-back scan finds it.
-      const byId = itemById.get(incoming.id);
-      const byLocus = itemByLocus.get(incoming.locus);
-      const position =
-        byId === undefined || (byLocus !== undefined && byLocus < byId) ? byLocus : byId;
-      const collision = position === undefined ? undefined : items[position];
-      if (collision && sameRoomItem(collision, incoming)) continue;
-      if (collision) {
-        alphabetStore.set({
-          ...current,
-          error: `Your draft conflicts with the saved room item at ${collision.locus.replace(/-/g, ' ')}. Move or remove that account item, then import the draft again.`,
-          saveStatus: 'error',
-        });
-        return false;
-      }
-      itemById.set(incoming.id, items.length);
-      itemByLocus.set(incoming.locus, items.length);
-      items.push(incoming);
-    }
-    const accountTitle = accountRoom.title;
-    const guestTitle = guestRoom.title;
-    if (
-      accountTitle !== EMPTY_MEMORY_ALPHABET_ROOM.title &&
-      guestTitle !== EMPTY_MEMORY_ALPHABET_ROOM.title &&
-      accountTitle !== guestTitle
-    ) {
-      alphabetStore.set({
-        ...current,
-        error:
-          'Your draft and account rooms have different titles. Rename the account room to the draft title or My memory room, then import again.',
-        saveStatus: 'error',
-      });
-      return false;
-    }
-    room = {
-      version: 1,
-      title: accountTitle === EMPTY_MEMORY_ALPHABET_ROOM.title ? guestTitle : accountTitle,
-      items,
-    };
-  }
-  const stories = [...(current.document.stories ?? EMPTY_MEMORY_ALPHABET_STORIES)];
-  const storyById = firstIndexBy(stories, (story) => story.id);
-  for (const incoming of current.guestDraft.stories ?? EMPTY_MEMORY_ALPHABET_STORIES) {
-    const position = storyById.get(incoming.id);
-    const collision = position === undefined ? undefined : stories[position];
-    if (collision && sameStory(collision, incoming)) continue;
-    let id = incoming.id;
-    for (let index = 1; storyById.has(id); index += 1) {
-      const suffix = `-import-${index}`;
-      id = incoming.id.slice(0, STORY_LIMITS.maxIdLength - suffix.length) + suffix;
-    }
-    storyById.set(id, stories.length);
-    stories.push({ ...incoming, id });
-  }
-  if (stories.length > STORY_LIMITS.maxStories) {
-    alphabetStore.set({
-      ...current,
-      error: `This draft would exceed ${STORY_LIMITS.maxStories} stories. Remove a story from your library and import again.`,
-      saveStatus: 'error',
-    });
+  const merged = mergeGuestDraftIntoDocument(current.document, current.guestDraft);
+  if (!merged.ok) {
+    alphabetStore.set({ ...current, error: merged.error, saveStatus: 'error' });
     return false;
   }
-  const success = commitDocument({
-    version: current.document.version === 2 || current.guestDraft.version === 2 ? 2 : 1,
-    choices: { ...current.document.choices, ...current.guestDraft.choices },
-    hooks: { ...current.document.hooks, ...current.guestDraft.hooks },
-    ...(current.document.version === 2 || current.guestDraft.version === 2 ? { stories } : null),
-    ...(room ? { room } : null),
-  });
+  const success = commitDocument(merged.next);
   if (success) alphabetStore.set({ ...alphabetStore.get(), guestDraft: null });
   return success;
 }
@@ -803,7 +498,6 @@ export interface MemoryAlphabetChoiceApi {
   error: string | null;
   hasUnsavedChanges: boolean;
   hasGuestDraft: boolean;
-  /** Edits are kept in this browser (not the account) and survive a reload. */
   keptLocally: boolean;
   importGuestDraft: typeof importGuestDraft;
   prepareSignIn: typeof prepareSignIn;
@@ -822,7 +516,6 @@ export function useMemoryAlphabetChoices(account?: MemoryAlphabetAccount): Memor
   const state = alphabetStore.use();
   const document = state.document;
   const savedDocument = state.savedDocument;
-  // Two stringifies of the whole library: once per change, not per consumer render.
   const hasUnsavedChanges = useMemo(
     () => !sameDocument(document, savedDocument),
     [document, savedDocument],

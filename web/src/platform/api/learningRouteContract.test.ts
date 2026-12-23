@@ -33,6 +33,7 @@ const LEARNING_API = join(import.meta.dirname, 'learningApi.ts');
  * rather than left unguarded. Paths are resolved relative to this file.
  */
 const EXTRA_CLIENTS = [
+  './learningEngagementApi.ts',
   './learningPersonalizationApi.ts',
   '../../shell/config/loadMemoryRoomOverrides.ts',
   '../../shell/config/loadMemoryRoomAnnotations.ts',

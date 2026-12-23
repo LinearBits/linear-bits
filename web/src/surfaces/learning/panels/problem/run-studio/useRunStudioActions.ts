@@ -1,17 +1,8 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type MutableRefObject,
-} from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { settleAutoFormat } from '@/lib/editor/autoFormat';
 import { completionStatus } from '@codemirror/autocomplete';
 import { EditorView } from '@codemirror/view';
 import { recordEngagement } from '@/lib/analytics/engagement';
-import type { RunResult } from '@/lib/run';
 import { isMeaningfullyIndependentSource } from '@/store/study/canonicalRunEvidence';
 import { readShareFromUrl, writeShareToUrl } from '@/store/navigation';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
@@ -20,65 +11,14 @@ import type { ReferencePeekTab } from './ReferencePeek';
 import type { RunConsoleTab } from './RunIoSection';
 import { useRunStudioEditorPrefs } from './useRunStudioEditorPrefs';
 import { readRunConsoleOpen } from './runWorkspaceLayout';
-import type { RunTestCase, SuiteReport } from './runStudioShared';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 
-const COPY_MS = 1200;
+import { formatRunOutputText, type UseRunStudioActionsOptions } from './runStudioActionHelpers';
 
-export interface UseRunStudioActionsOptions {
-  itemId: string;
-  pattern?: string | undefined;
-  itemTitle: string;
-  active: number;
-  lang: string;
-  reference: string;
-  runnable: boolean;
-  /** False for a locked viewer: no run, trace, editor, or drill workspace. */
-  practiceAllowed: boolean;
-  /**
-   * False while entitlements are still in flight. Distinguishes "not allowed"
-   * from "not known yet" for the destructive URL rewrite below.
-   */
-  practiceSettled: boolean;
-  debugSupported: boolean;
-  canonicalSuiteCurrent: boolean;
-  suiteRunning: boolean;
-  /** Seconds the runner asked us to wait; Run stays inert until it reaches 0. */
-  cooldownSeconds: number;
-  result: RunResult | null;
-  suiteReport: SuiteReport | null;
-  selectedCase: RunTestCase | null;
-  selectedInputText: string;
-  prepared: { ok: true; program: { source: string; stdin: string } } | { ok: false; error: string };
-  draftRef: MutableRefObject<string>;
-  independentModeRef: MutableRefObject<boolean>;
-  runningRef: MutableRefObject<boolean>;
-  expectedProfileId?: string;
-  run: (args: {
-    code: string;
-    lang: string;
-    stdin: string;
-    meterProblemId?: string;
-    expectedProfileId?: string;
-  }) => void;
-  beginSingleRun: (selectedCase: RunTestCase | null, independent: boolean) => void;
-  triggerRunAll: () => void | Promise<void>;
-  /**
-   * Asked before a single run starts. Returning false cancels it: the host is
-   * already showing why (an empty token wallet), and a run nobody can pay for
-   * must not reach the sandbox to find that out. ⌘↵ lands here too, which is
-   * the whole reason this lives in the hook and not on the toolbar button.
-   */
-  requestRun?: () => boolean;
-  debugRecord: () => void;
-  debugReset: () => void;
-  debugCurrentStepLine: number | undefined;
-  setWarning: (value: string | null) => void;
-  /** Any answer-bearing assist permanently invalidates the current recall attempt. */
-  onAnswerReveal?: () => void;
-  onLockedPractice?: () => void;
-}
+export type { UseRunStudioActionsOptions };
+
+const COPY_MS = 1200;
 
 export function useRunStudioActions({
   itemId,
@@ -302,27 +242,7 @@ export function useRunStudioActions({
   }, [debugReset]);
 
   const copyOutput = useCallback(async () => {
-    const perCase = suiteReport?.measurement === 'per-case';
-    const suiteText = suiteReport?.cases
-      .map(
-        ({ testCase, result: suiteResult, passed }) =>
-          `${passed ? 'PASS' : 'FAIL'} ${testCase.label}${
-            perCase ? ` · ${Math.round(suiteResult.timeMs)}ms` : ''
-          }${suiteResult.stdout ? `\n${suiteResult.stdout.trim()}` : ''}${
-            suiteResult.stderr ? `\n${suiteResult.stderr.trim()}` : ''
-          }`,
-      )
-      .join('\n\n');
-    const singleText = result
-      ? [
-          result.stdout && `stdout\n${result.stdout.trim()}`,
-          result.stderr && `stderr\n${result.stderr.trim()}`,
-          result.error && `error\n${result.error}`,
-        ]
-          .filter(Boolean)
-          .join('\n\n')
-      : '';
-    const text = suiteText || singleText;
+    const text = formatRunOutputText(result, suiteReport);
     if (!text) return;
     await copyOutputToClipboard(text);
   }, [result, suiteReport, copyOutputToClipboard]);

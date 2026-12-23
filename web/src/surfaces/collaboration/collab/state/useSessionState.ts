@@ -12,9 +12,7 @@ import {
 import type { InterviewLaunchConfig } from '@/lib/interview/interviewLaunch';
 import type { InterviewSummary } from '@/platform/api/interviewApi';
 import type { Role } from '@/surfaces/collaboration/realtime';
-import { apiServerHttpBase, normalizeRoomCode } from '@/surfaces/collaboration/realtime';
-// From the package itself: the collab provider tests stand '@/surfaces/collaboration/realtime'
-// in with a partial mock, and outside a real room this reads null (local clock).
+import { normalizeRoomCode } from '@/surfaces/collaboration/realtime';
 import { useGameRoomOptional } from '@linearbits/realtime';
 import {
   buildSessionRoomState,
@@ -22,9 +20,6 @@ import {
   extractSubDocs,
   isRoomEnvelope,
 } from '@/surfaces/collaboration/realtime/roomState';
-import { parsePageFromPathname } from '@/lib/navigation/appRoute';
-import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
-import { timeoutSignal } from '@linearbits/shared/api';
 import { readRoomFromUrl, readShareFromUrl, writeShareToUrl } from '@/store/navigation/shareState';
 import {
   InterviewBoardLimitError,
@@ -45,157 +40,36 @@ import {
   readHostInterviewSession,
   saveHostInterviewSession,
 } from './hostSessionStore';
+import { localizeSharedTimer, runningTimer, type ServerTimedTimer } from './sessionTimerHelpers';
+import {
+  BOARD_ROOM_CAPACITY,
+  COLLAB_ROOM,
+  MIN_ROOM_CODE_LENGTH,
+  adoptRetainedHostSession,
+  createPlaybackStore,
+  fetchHostRoomCode,
+  isCollabAutoJoinHost,
+  sameSessionMeta,
+} from './sessionStateHelpers';
 
-/** Matches `fetchNewRoomCode`'s cap so a hung server cannot stall the launch. */
-const HOST_ROOM_CODE_TIMEOUT_MS = 15_000;
-
-/**
- * Mint an interview room code. `/new` reserves the code to the signed-in host
- * only when the request carries the session cookie, and PATCH /api/interviews
- * binds no other code (409) — so unlike arcade rooms this call is credentialed,
- * and there is no locally made fallback: the server would refuse to bind it.
- */
-export async function fetchHostRoomCode(): Promise<string> {
-  const res = await fetch(`${apiServerHttpBase()}/new`, {
-    credentials: 'include',
-    signal: timeoutSignal(HOST_ROOM_CODE_TIMEOUT_MS),
-  });
-  if (res.status === 401) publishSessionUnauthorized('/new');
-  if (res.status === 401) throw new Error('Sign in to host a room.');
-  if (res.status === 403) throw new Error('This account cannot host interview rooms.');
-  if (res.status === 409) throw new Error('That room code is already taken. Try again.');
-  if (!res.ok) throw new Error('Could not reach the room server.');
-  const body = (await res.json()) as { code?: string };
-  const code = normalizeRoomCode(body.code?.trim() ?? '');
-  // Interview REST requires 8–32 chars (`interviewRoomCodeRE`); `/new` mints 12.
-  if (code.length < 8) throw new Error('Invalid room code from server.');
-  return code;
-}
+export { adoptRetainedHostSession, fetchHostRoomCode, isCollabAutoJoinHost, localizeSharedTimer };
 
 interface SessionOptions {
   isHost: boolean;
   isCollaborating: boolean;
   role: Role | null;
-  /** The relay room code while one is joined. */
   room?: string | null;
   sharedState: unknown;
   selfName: string;
   connect: (room: string, name: string, opts: { capacity: number }) => void;
   disconnect: () => void;
-  /** Publish a room envelope now; true when the open socket took it in this call. */
   publishState?: (state: unknown) => boolean;
-  /** Sub-docs mirrored from the host envelope (relay transport only). */
   onRemoteSubDocs: (remote: Record<string, SubDocSnapshot>) => void;
-  /**
-   * Live mirror of the session, owned by the provider so the sub-doc permission
-   * gate can read the freshest value without resubscribing the relay handler.
-   */
   sessionMetaRef: MutableRefObject<SessionMeta>;
-  /** No account behind this tab: hosting is offered as a sign-in control (see anonymousHost.ts). */
   anonymousHost?: boolean;
-  /**
-   * The room server's clock minus this device's (GameRoomApi.serverClockOffset),
-   * for the shared timer. Defaults to the room this hook runs in.
-   */
   serverClockOffset?: () => number | null;
 }
 
-import {
-  localizeSharedTimer,
-  runningTimer,
-  samePlayback,
-  type PlaybackState,
-  type ServerTimedTimer,
-} from './sessionTimerHelpers';
-
-export { localizeSharedTimer };
-
-/** The host's playback position, read by the frame-follow hook alone. */
-function createPlaybackStore() {
-  let current: PlaybackState | undefined;
-  const listeners = new Set<() => void>();
-  return {
-    get: (): PlaybackState | undefined => current,
-    set: (next: PlaybackState | undefined): void => {
-      if (samePlayback(current, next)) return;
-      current = next;
-      listeners.forEach((listener) => listener());
-    },
-    subscribe: (listener: () => void): (() => void) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-  };
-}
-
-function sameSessionMeta(a: SessionMeta, b: SessionMeta): boolean {
-  if (a === b) return true;
-  try {
-    return JSON.stringify(a) === JSON.stringify(b);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * What a host who rejoined with nothing but the room marker takes from the
- * envelope the relay still holds for the room: the session's identity, its
- * permission settings and its live runtime. Its own next publish is built from
- * the result, so it repeats the room's state instead of resetting it. The
- * envelope never carries the invite token (`publicSessionMeta`), so `local`'s
- * is kept, and a copy restored from this tab is at least as new as the envelope
- * and only has gaps filled. A collab room carries the same runtime (lock,
- * follow, share policy), so its host adopts it the same way.
- */
-export function adoptRetainedHostSession(
-  local: SessionMeta,
-  retained: SessionMeta,
-  restored: boolean,
-): SessionMeta {
-  if (local.kind !== retained.kind) return local;
-  if (local.kind !== 'interview' && local.kind !== 'collab') return local;
-  if (local.sessionId && retained.sessionId && local.sessionId !== retained.sessionId) return local;
-  const sessionId = local.sessionId ?? retained.sessionId;
-  const activeProblemId = local.activeProblemId ?? retained.activeProblemId;
-  const interview = restored
-    ? (local.interview ?? retained.interview)
-    : (retained.interview ?? local.interview);
-  const interviewRuntime = restored
-    ? (local.interviewRuntime ?? retained.interviewRuntime)
-    : (retained.interviewRuntime ?? local.interviewRuntime);
-  const next: SessionMeta = {
-    ...local,
-    ...(activeProblemId ? { activeProblemId } : {}),
-    ...(interview ? { interview } : {}),
-    ...(sessionId ? { sessionId } : {}),
-    ...(interviewRuntime ? { interviewRuntime } : {}),
-  };
-  return sameSessionMeta(local, next) ? local : next;
-}
-
-/** Shortest room code a join is allowed to attempt; the Join UI gates on it too. */
-const MIN_ROOM_CODE_LENGTH = 4;
-
-/**
- * A collaboration board's room: the relay lets only signed-in accounts in.
- * Interview rooms are never joined this way; their candidates have no account.
- */
-const BOARD_ROOM_CAPACITY = 10;
-const COLLAB_ROOM = { capacity: BOARD_ROOM_CAPACITY, membersOnly: true } as const;
-
-/** Invite auto-join only on studio and interview hosts. Leftover `room=` on
- *  hub routes (dashboard, memory-rooms, profile, …) must not reconnect. */
-export function isCollabAutoJoinHost(pathname: string): boolean {
-  const page = parsePageFromPathname(pathname);
-  return page === 'workspace' || page === 'interview';
-}
-
-/**
- * Session lifecycle and interview facilitation: metadata mirroring, room
- * start/join/leave, timer and lock controls, and the degraded-backend banner.
- */
 export function useSessionState({
   isHost,
   isCollaborating,
@@ -212,44 +86,27 @@ export function useSessionState({
   serverClockOffset,
 }: SessionOptions) {
   const [sessionMeta, setSessionMeta] = useState<SessionMeta>(() => defaultSession('solo'));
-  // Read through a ref so the timer controls keep their identity.
   const roomClockOffset = useGameRoomOptional()?.serverClockOffset;
   const serverClockOffsetRef = useRef(serverClockOffset ?? roomClockOffset);
   serverClockOffsetRef.current = serverClockOffset ?? roomClockOffset;
   const readServerOffset = useCallback(() => serverClockOffsetRef.current?.() ?? null, []);
-  // A freeform room's collab token and an interview session's row both need an
-  // account. Read through a ref so the start callbacks keep their identity.
   const anonymousHostRef = useRef(anonymousHost);
   anonymousHostRef.current = anonymousHost;
-  /**
-   * Set while this tab is rejoining a room it hosts and the relay has not said
-   * yet what the room still holds. 'restored' when the session came back from
-   * this tab's stored copy, 'bare' when only the room marker survived.
-   */
   const [hostRejoin, setHostRejoin] = useState<'restored' | 'bare' | null>(null);
   const [backendDegraded, setBackendDegraded] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
-  /** Guest-only local board lock from REST invite `canvasLocked` (host patchRuntime is denied). */
   const [guestLocalLocked, setGuestLocalLocked] = useState(false);
   const guestLocalLockedRef = useRef(false);
   guestLocalLockedRef.current = guestLocalLocked;
   const prevRemoteLockedRef = useRef<boolean | null>(null);
 
-  // The relay subscription in the provider is set up once per players/role
-  // change; reading sessionMeta through a ref keeps the host's guest-edit
-  // permission check current (e.g. after the host locks the board) without
-  // resubscribing on every meta change, which would churn the socket handler.
   sessionMetaRef.current = sessionMeta;
 
-  // A returning host adopts the room's retained envelope before its first
-  // publish. During render, not in an effect: the publish runs in a descendant's
-  // effect, and those commit before this hook's own.
   if (hostRejoin && isCollaborating && role != null) {
     setHostRejoin(null);
     if (isHost) {
       const adopted = adoptRetainedHostSession(
         sessionMeta,
-        // Retained from another tab or device: its timer end is read on this clock.
         localizeSharedTimer(extractSessionMeta(sharedState), readServerOffset()),
         hostRejoin === 'restored',
       );
@@ -260,11 +117,6 @@ export function useSessionState({
     }
   }
 
-  // Keep this tab's copy of the session it hosts current, for the next reload.
-  // An interview only where the room marker says this browser is the host: in
-  // a room the relay does not hold for an owner it hands the host seat to the
-  // next player when the host drops, and that player is not this interview's
-  // host. A collab room has no owner, so whoever holds the seat hosts it.
   useEffect(() => {
     if (!isHost || !isCollaborating || !room) return;
     const { kind } = sessionMeta;
@@ -272,20 +124,11 @@ export function useSessionState({
     saveHostInterviewSession(room, sessionMeta);
   }, [isHost, isCollaborating, room, sessionMeta]);
 
-  // Guests mirror session metadata and sub-docs from the host envelope.
-  // `role` is null between socket-open and the welcome message — a host in that
-  // window must not be mirrored into a solo/guest session (it would wipe the
-  // interview meta it just set).
   useEffect(() => {
     if (isHost || !isCollaborating || role == null || !isRoomEnvelope(sharedState)) return;
     const remote = extractSessionMeta(sharedState);
     const remoteLocked = remote.interviewRuntime?.locked;
     if (remote.interviewRuntime != null && typeof remoteLocked === 'boolean') {
-      // The host's runtime is authoritative for the lock: a boolean in the
-      // envelope replaces the invite probe's `canvasLocked`. It used to be
-      // dropped only on `locked: true` or on a true→false flip this tab saw,
-      // so a guest whose probe said locked and who then joined a room that was
-      // already unlocked stayed read-only for the whole session.
       if (guestLocalLockedRef.current) {
         guestLocalLockedRef.current = false;
         setGuestLocalLocked(false);
@@ -305,9 +148,6 @@ export function useSessionState({
           },
         }
       : remote;
-    // Every envelope is freshly parsed, and on the relay fallback the host
-    // republishes it with each content change: keep the session's identity
-    // unless it changed, or every collab consumer re-renders per publish.
     const serverOffset = readServerOffset();
     setSessionMeta((prev) => {
       const shown = localizeSharedTimer(next, serverOffset, prev);
@@ -323,19 +163,12 @@ export function useSessionState({
       config?: InterviewLaunchConfig,
       board?: HostBoardOptions,
     ): Promise<string | null> => {
-      // POST /api/interviews is a 401 for an anonymous profile: the sign-in
-      // control is the answer, never an InterviewHostAuthorizationError toast.
       if (anonymousHostRef.current) {
         openGoLiveSignIn();
         return null;
       }
       setBannerDismissed(false);
       const code = await fetchHostRoomCode();
-      // `/new` reserved `code` to this host. When the bootstrap throws, the
-      // reservation is spent on nothing and the next click mints another one,
-      // so a bootstrap that failed for a transient reason is tried once more on
-      // the same code first. A 409 means the code is already bound elsewhere:
-      // only a new mint can help there.
       let bootstrapped: Awaited<ReturnType<typeof bootstrapHostInterviewSession>>;
       try {
         bootstrapped = await bootstrapHostInterviewSession(problemId, code, config, board);
@@ -401,8 +234,6 @@ export function useSessionState({
       if (norm.length < MIN_ROOM_CODE_LENGTH) return;
       const share = readShareFromUrl();
       const guestToken = inviteTokenForLink(share, norm) ?? undefined;
-      // A reloaded host tab comes back through here too (the guest gate routes
-      // it): rejoin as the session it was hosting, not as a new, anonymous one.
       const hostsRoom = !guestToken && isPersistedInterviewHostRoom(norm);
       const hosted = hostsRoom ? readHostInterviewSession(norm) : null;
       let collabRoom = false;
@@ -410,8 +241,6 @@ export function useSessionState({
         setSessionMeta(hosted);
         setHostRejoin('restored');
       } else if (share?.sessionKind === 'interview') {
-        // The guest gate has usually taken the token out of the address bar by now;
-        // the latch is what still has it.
         setSessionMeta(
           buildJoinInterviewSession(
             share.item ?? '',
@@ -423,11 +252,6 @@ export function useSessionState({
         );
         setHostRejoin(hostsRoom ? 'bare' : null);
       } else {
-        // A collab room's host reloading comes back as what this tab hosted,
-        // and whoever is seated as host adopts what the room still holds before
-        // publishing, so the lock, follow and share policy are not reset to
-        // the defaults. The room's envelope leads ('bare'): with no marker, any
-        // player may have held the seat and changed them since this copy.
         const copy = guestToken ? null : readHostInterviewSession(norm, 'collab');
         setSessionMeta(copy ?? collabSession());
         setHostRejoin('bare');
@@ -446,13 +270,6 @@ export function useSessionState({
     [connect, selfName],
   );
 
-  // Auto-join when the URL carries a room code (invite links). Interview links
-  // are handled by the guest name-gate instead, so skip them here. A freeform
-  // room needs an account for its document token (the relay refuses an
-  // anonymous mint), so a visitor without one is not joined either; the
-  // effect runs again once identity settles. Hub/library pages may still have
-  // a leftover `room=` from an older share rewrite — do not silently re-join a
-  // session the learner already left.
   const autoJoinRef = useRef(false);
   useEffect(() => {
     if (autoJoinRef.current || isCollaborating) return;
@@ -481,8 +298,6 @@ export function useSessionState({
     clearGuestSessionContext();
     clearGuestInviteToken();
 
-    // Strip every session-scoped field from the URL so a refresh doesn't
-    // re-join and the durable guest token isn't left behind in the address bar.
     const current = readShareFromUrl();
     if (current?.room || current?.guestToken || current?.variant) {
       const { room: _r, sessionKind: _s, guestToken: _g, variant: _v, ...rest } = current;
@@ -490,9 +305,6 @@ export function useSessionState({
     }
   }, [disconnect]);
 
-  // Settings and the runtime (lock, follow, share policy, board mode) ride the
-  // envelope of any room, interview or collab: a solo board has no room to
-  // publish them to.
   const updateInterviewSettings = useCallback(
     (patch: Partial<InterviewSettings>) => {
       if (!isHost) return;
@@ -507,7 +319,6 @@ export function useSessionState({
     [isHost],
   );
 
-  // Host-only runtime patch — reduces over interviewRuntime and re-publishes.
   const patchRuntime = useCallback(
     (reduce: (r: InterviewRuntime) => InterviewRuntime) => {
       if (!isHost) return;
@@ -515,8 +326,6 @@ export function useSessionState({
         if (prev.kind === 'solo') return prev;
         const current = prev.interviewRuntime ?? defaultInterviewRuntime();
         const next = reduce(current);
-        // A reducer that keeps the same runtime (mode already published) must
-        // not mint a new session, or every consumer re-renders in a loop.
         if (next === current) return prev;
         return { ...prev, interviewRuntime: next };
       });
@@ -555,8 +364,6 @@ export function useSessionState({
     });
   }, [patchRuntime]);
 
-  // Resume a paused timer WITHOUT shrinking its full duration (Reset still
-  // restores the original length).
   const resumeTimer = useCallback(() => {
     const serverOffset = readServerOffset();
     patchRuntime((r) => {
@@ -566,8 +373,6 @@ export function useSessionState({
     });
   }, [patchRuntime, readServerOffset]);
 
-  // Reset restores the configured length (paused at full), not a zeroed timer —
-  // otherwise the next Play silently falls back to the 45-minute default.
   const resetTimer = useCallback(() => {
     patchRuntime((r) =>
       r.timer.durationMs > 0
@@ -590,7 +395,6 @@ export function useSessionState({
         patchRuntime((r) => ({ ...r, locked }));
         return;
       }
-      // Guests: local-only lock from invite `canvasLocked` (host patchRuntime is denied).
       setGuestLocalLocked(locked);
       setSessionMeta((prev) => {
         if (prev.kind !== 'interview') return prev;
@@ -602,11 +406,6 @@ export function useSessionState({
     [isHost, patchRuntime],
   );
 
-  /**
-   * The host's last word to the room: board locked, interview ended. Sent to the
-   * socket in this call rather than left to the publish effect, because the End
-   * flow leaves in the same tick and the effect would run on a closed socket.
-   */
   const publishInterviewEnded = useCallback((): boolean => {
     const current = sessionMetaRef.current;
     if (!isHost || current.kind !== 'interview') return false;
@@ -651,12 +450,6 @@ export function useSessionState({
     });
   }, []);
 
-  // The host's playback position rides the envelope (it is in `sessionMeta`, so
-  // publishing and mirroring are unchanged) but not the session consumers read:
-  // with it there, every scrubber step the host drove (up to 5 a second) gave
-  // the session a new identity and re-rendered the whole canvas stage, every
-  // panel interior and every comment pin on the host and on each guest, for a
-  // value only the frame-follow hook reads. That hook reads this store instead.
   const [playbackStore] = useState(createPlaybackStore);
   const playback = sessionMeta.interviewRuntime?.playback;
   useEffect(() => {
@@ -664,7 +457,6 @@ export function useSessionState({
   }, [playbackStore, playback]);
   const getSessionMeta = useCallback(() => sessionMetaRef.current, [sessionMetaRef]);
 
-  // OR invite local lock into the session guests read for permissions/UI.
   const consumerViewRef = useRef<SessionMeta | null>(null);
   const sessionForConsumers = useMemo(() => {
     let view = sessionMeta;
@@ -675,7 +467,6 @@ export function useSessionState({
     if (view.interviewRuntime?.playback) {
       const { playback: _playback, ...runtime } = view.interviewRuntime;
       view = { ...view, interviewRuntime: runtime };
-      // Only the playback moved: the same session as before.
       const previous = consumerViewRef.current;
       if (previous && sameSessionMeta(previous, view)) view = previous;
     }
@@ -683,7 +474,6 @@ export function useSessionState({
     return view;
   }, [sessionMeta, guestLocalLocked, isHost]);
 
-  // Memoized so the provider's context value stays referentially stable.
   return useMemo(
     () => ({
       sessionMeta,

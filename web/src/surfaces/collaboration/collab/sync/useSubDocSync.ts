@@ -14,9 +14,6 @@ import { useCanvasCollab } from '../CanvasCollabProvider';
 import { useCanvasSubDocs, useSubDocsSelector } from '../canvasCollabContext';
 import {
   SUBDOC_TAG,
-  emptyEditorPayload,
-  emptyNotesPayload,
-  emptyWhiteboardPayload,
   type EditorPayload,
   type NotesPayload,
   type SubDocKind,
@@ -26,7 +23,6 @@ import {
 import { relayWhiteboardPatch, snapshotFromPayload } from '../protocol/subdocMerge';
 import { mergePreSyncText } from '../protocol/textDiff';
 import { canEditSubDoc } from '../protocol/subdocPermissions';
-import { computeStrokeSignature } from '@/lib/canvas/ideaSketchBasics';
 import { useYjsCollab } from '../yjs/YjsCollabContext';
 import { yjsSubdocsEnabled } from '../yjs/yjsConfig';
 import type * as Y from 'yjs';
@@ -35,116 +31,23 @@ import {
   observeSubdocPanel,
   readSubdocPanel,
   writeEditorSubdoc,
-  writeNotesSubdoc,
-  writeWhiteboardSubdoc,
 } from '../yjs/yjsSubdocBinding';
-
-function defaultPayload(kind: SubDocKind): SubDocPayload {
-  if (kind === 'whiteboard') return emptyWhiteboardPayload();
-  if (kind === 'notes') return emptyNotesPayload();
-  return emptyEditorPayload();
-}
-
-function hasContent(payload: SubDocPayload | undefined, kind: SubDocKind): boolean {
-  if (!payload) return false;
-  if (kind === 'whiteboard') {
-    const wb = payload as WhiteboardPayload;
-    return (
-      (wb.elements?.length ?? 0) > 0 ||
-      (wb.strokes?.length ?? 0) > 0 ||
-      (wb.sysElements?.length ?? 0) > 0
-    );
-  }
-  return !!(payload as NotesPayload | EditorPayload).text;
-}
-
-/** Returns what a text panel holds after the write. */
-function writeYjsSubdoc(
-  doc: Y.Doc,
-  nodeId: string,
-  kind: SubDocKind,
-  payload: SubDocPayload,
-  rev: number,
-  removedIds: string[] = [],
-  origin?: unknown,
-  base?: SubDocPayload,
-): NotesPayload | EditorPayload | undefined {
-  if (kind === 'whiteboard') {
-    writeWhiteboardSubdoc(doc, nodeId, payload as WhiteboardPayload, rev, removedIds);
-    return undefined;
-  }
-  if (kind === 'notes') {
-    return writeNotesSubdoc(
-      doc,
-      nodeId,
-      payload as NotesPayload,
-      rev,
-      origin,
-      base as NotesPayload,
-    );
-  }
-  return writeEditorSubdoc(
-    doc,
-    nodeId,
-    payload as EditorPayload,
-    rev,
-    origin,
-    base as EditorPayload,
-  );
-}
-
-function sameTextPayload(a: NotesPayload | EditorPayload, b: SubDocPayload): boolean {
-  const x = a as EditorPayload;
-  const y = b as EditorPayload;
-  return x.text === y.text && x.language === y.language && !!x.locked === !!y.locked;
-}
-
-/** Hover-cursor stream cadence (~11/s) — well inside the relay's 20 msg/s budget. */
-const CURSOR_EMIT_MS = 90;
-
-/**
- * Node-data write window. The panel shows each keystroke at once (local state)
- * and the transports publish it at once; only the copy in React Flow node data
- * waits, because each write re-renders the whole canvas stage and re-runs every
- * hook keyed on `nodes`.
- */
-const NODE_PERSIST_MS = 250;
-
-/**
- * Guest relay-patch window (Yjs off). Notes and editor patches carry the whole
- * text and board edits fold into one patch, so neither typing nor drawing uses up
- * the relay's 20 msg/s room budget. Mirrors the host's content publish (CONTENT_PUBLISH_MS).
- */
-const RELAY_PATCH_MS = 150;
-
 import { useLatchedHostRole, useTrailingWrite } from './subDocSyncHooks';
+import {
+  CURSOR_EMIT_MS,
+  NODE_PERSIST_MS,
+  RELAY_PATCH_MS,
+  defaultPayload,
+  diffWhiteboardActiveIds,
+  hasContent,
+  sameTextPayload,
+  writeYjsSubdoc,
+  type SubDocSyncResult,
+} from './subDocSyncHelpers';
 
-export { useLatchedHostRole };
-
-export interface SubDocSyncResult {
-  payload: SubDocPayload;
-  setPayload: (next: SubDocPayload) => void;
-  readOnly: boolean;
-  isLive: boolean;
-  locked: boolean;
-  setLocked: (locked: boolean) => void;
-  dark: boolean;
-  /** Monotonic revision counter — changes on remote update. */
-  rev: number;
-  onPointerUpdate?: (payload: { pointer: { x: number; y: number }; button: 'up' | 'down' }) => void;
-  remoteCursors: Array<{
-    peerId: string;
-    name: string;
-    color: string;
-    x: number;
-    y: number;
-    line?: number;
-  }>;
-}
+export { useLatchedHostRole, type SubDocSyncResult };
 
 export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
-  // Prefer React Flow node id; fall back to a per-mount id so panels without a
-  // node id do not share one 'unknown' subdoc namespace and overwrite each other.
   const rfNodeId = useBoardNodeId();
   const fallbackNodeId = useRef(`local-${kind}-${Math.random().toString(36).slice(2, 9)}`).current;
   const nodeId = rfNodeId ?? fallbackNodeId;
@@ -156,19 +59,7 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
   const { getNode, setNodes } = useBoard();
   const { doc: yjsDoc, synced: yjsDocSynced } = useYjsCollab();
   const yjsSubdoc = yjsSubdocsEnabled();
-  /**
-   * The room's shared document. It outlives a relay-socket blip (during which
-   * `isCollaborating` is false), so its presence — not the relay's status — is
-   * what says this panel is still in a room.
-   */
   const sharedDoc = yjsSubdoc ? yjsDoc : null;
-  /**
-   * Nothing is written into the shared document before it has merged the
-   * server's copy. A panel map created locally before then does not merge with
-   * the one the room already has under this node id: Yjs keeps one of the two,
-   * and when it kept the local one, a stale or half-typed copy replaced the live
-   * code, notes or board for everyone.
-   */
   const yjsSynced = !!sharedDoc && yjsDocSynced === true;
   const inRoom = isCollaborating || !!sharedDoc;
 
@@ -179,7 +70,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
   const persisted =
     nodeData?.subDoc?.kind === kind ? (nodeData.subDoc.payload as SubDocPayload) : undefined;
 
-  // This node's snapshot only: another panel's keystroke must not re-render this one.
   const remote = useSubDocsSelector(subDocsStore, (docs) => docs[nodeId]);
   const remotePayload = remote?.kind === kind ? remote.payload : undefined;
 
@@ -192,35 +82,18 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
       !!(persisted as EditorPayload | undefined)?.locked,
   );
   const applyingRemote = useRef(false);
-  /**
-   * The payload the panel last showed: what its next edit is made from. A text
-   * write applies only the change made on top of it, since the shared text can
-   * already hold a peer's edit the panel has not rendered, and writing the
-   * keystroke's whole payload reverted that edit for everyone.
-   */
   const editBase = useRef<SubDocPayload | undefined>(undefined);
   useLayoutEffect(() => {
     editBase.current = local;
   }, [local]);
-  /**
-   * Active IDs of the last board this client wrote. Whiteboard removals are
-   * diffed against it rather than against `local` or the shared map: an
-   * Excalidraw payload is debounced, so it is routinely captured before a
-   * peer's element arrives and must not be read as "the peer's element is gone".
-   */
   const lastBoardWriteIdsRef = useRef<Set<string> | null>(null);
-  // Relay fallback: the board this guest last relayed or adopted, its patches' base. The store's
-  // copy can hold an envelope the panel dropped as stale, whose elements it never showed.
   const relayBoard = useRef((local as Partial<WhiteboardPayload>).elements ?? []);
-  /** Whether any remote envelope has been adopted; the first one always wins. */
   const appliedRemote = useRef(false);
   const revRef = useRef(remote?.rev ?? nodeData?.subDoc?.rev ?? 0);
   const [revState, setRevState] = useState(revRef.current);
   const effectiveHost = editRole === 'host';
   const prevDocIdentityRef = useRef<unknown>(sharedDoc);
 
-  // Reset per-room refs when switching away from an attached sharedDoc (room leave or room switch),
-  // preserving waiting-room heldWrite edits across the initial null -> doc admission transition.
   useEffect(() => {
     const prevDoc = prevDocIdentityRef.current;
     if (prevDoc === sharedDoc) return;
@@ -245,8 +118,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
 
   const holdApplyingRemote = useCallback(() => {
     applyingRemote.current = true;
-    // Echoes may land on a microtask — hold the guard across that tick (and one
-    // frame) like canvas sync so local setPayload doesn't bounce the remote write.
     let released = false;
     const release = () => {
       if (released) return;
@@ -266,10 +137,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
     if (!remotePayload) return;
     const nextRev = remote?.rev ?? 0;
     if (yjsSubdoc) return;
-    // Only apply remote if it has a newer revision. The `&& isHost` on this guard
-    // exempted guests entirely, so a re-broadcast of an older envelope overwrote
-    // edits the guest had already made locally. The first envelope is always
-    // applied, since an unbumped host doc legitimately arrives at rev 0.
     if (appliedRemote.current && nextRev <= revRef.current) return;
     appliedRemote.current = true;
     const stopHold = holdApplyingRemote();
@@ -287,15 +154,8 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
     return stopHold;
   }, [remotePayload, remote?.rev, isHost, yjsSubdoc, holdApplyingRemote, kind]);
 
-  /**
-   * Tags this panel's own text writes. Their echo re-read the whole document
-   * and re-rendered the panel with text it already shows. A whiteboard keeps
-   * its echo: its debounced payload can predate a peer's element, and the
-   * read-back is what restores it.
-   */
   const writeOrigin = useRef({}).current;
 
-  // Phase B.4: reconcile panel state from Yjs subdoc
   useEffect(() => {
     if (!sharedDoc) return;
     const skipOrigin = kind === 'whiteboard' ? undefined : writeOrigin;
@@ -308,9 +168,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
         try {
           setLocal(snap.payload);
           revRef.current = snap.rev;
-          // Every read-back is news to the panel. Two people drawing at once
-          // both write the same next rev, so the board — which redraws only
-          // when `rev` climbs — never showed the other one's stroke.
           setRevState((shown) => Math.max(shown + 1, snap.rev));
           if ((snap.payload as EditorPayload).locked != null) {
             setLockedState(!!(snap.payload as EditorPayload).locked);
@@ -323,7 +180,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
     );
   }, [sharedDoc, nodeId, kind, holdApplyingRemote, writeOrigin]);
 
-  /** The payload this hook last wrote into node data, to tell its own echo from an outside write. */
   const lastNodeWrite = useRef<SubDocPayload | null>(null);
   const writeNode = useCallback(
     ({ payload, rev }: { payload: SubDocPayload; rev: number }) => {
@@ -350,31 +206,18 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
     if (inRoom || !persisted) return;
     const pending = nodePersist.pending.current;
     if (pending && !outsideWrite) {
-      // Node data trails local state while a write is pending: our own earlier
-      // write landing, or the session ending, must not roll the panel back over
-      // what was typed since.
       setLocal(pending.value.payload);
       return;
     }
-    // An outside write (undo, a restored board) replaces a pending write, as it
-    // would have replaced a landed one.
     nodePersist.cancel();
     setLocal(persisted);
   }, [persisted, inRoom, nodePersist]);
 
-  /**
-   * The newest edit made while the shared document had not synced yet. It is
-   * not written then (see `yjsSynced`); the first sync decides what becomes of it.
-   */
   const heldWrite = useRef<{
     payload: SubDocPayload;
     removedIds: string[];
-    /** What the panel showed when the held typing began: the merge base for its text. */
     base: SubDocPayload | undefined;
   } | null>(null);
-  // Dropped when the panel leaves the room, not when the document is detached:
-  // a guest in the waiting room has no document yet, and the edits made there
-  // are what the first sync after admission replays.
   useEffect(() => {
     if (!inRoom) heldWrite.current = null;
   }, [inRoom]);
@@ -384,12 +227,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
     heldWrite.current = null;
     if (!held) return;
     const shared = readSubdocPanel(sharedDoc, nodeId);
-    // Not tagged `writeOrigin`: the sync already put the room's text in the
-    // panel, so the replay has to echo back, or the panel keeps the room's
-    // text and the typist's next keystroke diffs the replayed part away.
-    // A board is a set of elements, so the early strokes are simply added.
-    // Text that extends the room is kept. Divergent text typed before the
-    // first sync does not replace or append to notes the room already holds.
     if (kind !== 'whiteboard' && shared?.kind === kind && hasContent(shared.payload, kind)) {
       const roomText = (shared.payload as NotesPayload | EditorPayload).text ?? '';
       const heldText = (held.payload as NotesPayload | EditorPayload).text ?? '';
@@ -402,15 +239,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
     writeYjsSubdoc(sharedDoc, nodeId, kind, held.payload, revRef.current, held.removedIds);
   }, [sharedDoc, yjsSynced, nodeId, kind]);
 
-  // A host who prepares a board *before* opening the room only has that content
-  // in node data — nothing writes it to Yjs until the host next edits, so guests
-  // used to join to a blank board. (It previously arrived in the unauthenticated
-  // invite-token response, which meant anything that followed the link could
-  // read the whole board.) Publish it once on connect — after the first sync,
-  // and only when the room has no entry for this panel at all. Seeding a document
-  // that had not synced yet (every reconnect used to hand the host a new, empty
-  // one) put the host's node-data copy up against the room's live panel, and an
-  // entry the room holds but someone emptied is their edit, not a gap to refill.
   const seededToYjs = useRef(false);
   useEffect(() => {
     if (!isCollaborating) {
@@ -418,8 +246,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
       return;
     }
     if (!isHost || !sharedDoc || !yjsSynced || seededToYjs.current) return;
-    // Node data trails the panel while a write is pending; seeding it rolled the
-    // panel back over the last edits (the seed echoes into local state).
     const prepared = nodePersist.pending.current?.value.payload ?? persisted;
     if (!hasContent(prepared, kind)) return;
     if (bindSubdocRoot(sharedDoc).has(nodeId)) return;
@@ -427,9 +253,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
     writeYjsSubdoc(sharedDoc, nodeId, kind, prepared as SubDocPayload, revRef.current);
   }, [isCollaborating, isHost, sharedDoc, yjsSynced, nodeId, kind, persisted, nodePersist]);
 
-  // The relay seed (useCanvasDocSync) builds the host's first envelope from node
-  // data too, and the panel adopts that envelope. Publish the pending write to
-  // the store as well: the seed never overwrites an entry the store holds.
   const wasCollaborating = useRef(isCollaborating);
   useEffect(() => {
     const started = isCollaborating && !wasCollaborating.current;
@@ -471,23 +294,12 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
 
       let removedIds: string[] = [];
       if (kind === 'whiteboard') {
-        const wb = next as WhiteboardPayload;
-        const activeIds = new Set<string>();
-        for (const element of wb.elements ?? []) {
-          if (element.isDeleted) activeIds.delete(element.id);
-          else activeIds.add(element.id);
-        }
-        for (const element of wb.sysElements ?? []) {
-          activeIds.add(element.id);
-        }
-        for (const stroke of wb.strokes ?? []) {
-          activeIds.add(computeStrokeSignature(stroke));
-          activeIds.add(stroke);
-        }
-        for (const id of lastBoardWriteIdsRef.current ?? []) {
-          if (!activeIds.has(id)) removedIds.push(id);
-        }
-        lastBoardWriteIdsRef.current = activeIds;
+        const diff = diffWhiteboardActiveIds(
+          next as WhiteboardPayload,
+          lastBoardWriteIdsRef.current,
+        );
+        removedIds = diff.removedIds;
+        lastBoardWriteIdsRef.current = diff.activeIds;
       }
 
       const accumulateHeldWrite = () => {
@@ -502,15 +314,12 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
         };
       };
 
-      // Into the shared document once it has synced — also while its connection
-      // is down, since edits on top of a synced document merge when it returns.
       const writeShared = (doc: Y.Doc) => {
         if (!yjsSynced) {
           accumulateHeldWrite();
           return;
         }
         const base = editBase.current;
-        // Until the panel re-renders, its next keystroke is made on top of `next`.
         editBase.current = next;
         const stored = writeYjsSubdoc(
           doc,
@@ -523,7 +332,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
           base,
         );
         if (!stored || sameTextPayload(stored, next)) return;
-        // The write kept a peer's edit `next` was missing; the panel shows it too.
         setLocal(stored);
         persistToNode(stored, revRef.current);
         if (effectiveHost && isCollaborating) {
@@ -534,18 +342,10 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
         }
       };
 
-      // On the Yjs transport a detached document (the guest is not admitted
-      // yet, or the first mint failed) is not a reason to fall back to relay
-      // patches: the host drops those while Yjs is on, and the first sync then
-      // replaced what was typed. Hold the edit for that sync instead.
-      const holdDetached = () => {
-        accumulateHeldWrite();
-      };
-
       if (effectiveHost) {
         publishLocal(next);
         if (sharedDoc) writeShared(sharedDoc);
-        else if (yjsSubdoc) holdDetached();
+        else if (yjsSubdoc) accumulateHeldWrite();
         return;
       }
 
@@ -559,7 +359,7 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
         return;
       }
       if (yjsSubdoc) {
-        holdDetached();
+        accumulateHeldWrite();
         return;
       }
 
@@ -646,7 +446,6 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
     ],
   );
 
-  // Presence streams on hover as well as while drawing, throttled per panel.
   const lastCursorEmit = useRef(0);
   const onPointerUpdate = useCallback(
     (payload: { pointer: { x: number; y: number }; button: 'up' | 'down' }) => {

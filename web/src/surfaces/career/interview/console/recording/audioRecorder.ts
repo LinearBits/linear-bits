@@ -1,5 +1,4 @@
 /** Interview audio recorder — host-mic MediaRecorder store mirrored with sessionTimeline. */
-import { policyAllows } from '@linearbits/shared/browser/permissionsPolicy';
 import { useSyncExternalStore } from 'react';
 import { setPendingRecordingRisk } from '@/lib/navigation/pendingRecordingGuard';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
@@ -11,6 +10,17 @@ import {
   startRecording,
   stopRecording,
 } from '../sessionTimeline';
+import {
+  describeMicError,
+  describeRecorderError,
+  fmtRecClock,
+  listMicrophones,
+  pickMimeType,
+  recorderSupported,
+  takeFilename,
+} from './audioRecorderHelpers';
+
+export { fmtRecClock, listMicrophones, recorderSupported, takeFilename };
 
 type RecorderStatus = 'idle' | 'requesting' | 'recording' | 'paused';
 
@@ -53,15 +63,6 @@ let state: RecorderState = {
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-/**
- * The input level lives in its own store, deliberately.
- *
- * It changes ~8x a second for the whole length of a take, and it is read by
- * exactly one leaf — the meter inside the record dropdown. Folded into
- * `RecorderState` it would hand every recorder-state subscriber a new
- * snapshot at that rate, re-rendering the timeline, the export panel and every
- * panel that reads a tab sub-label, none of which show a level.
- */
 let level = 0;
 const levelListeners = new Set<() => void>();
 
@@ -95,11 +96,6 @@ function syncNavigationRisk(): void {
   );
 }
 
-/**
- * No-op when nothing actually moved: the 500ms tick re-reports the same whole
- * second half the time, and reports it forever while paused. A fresh object
- * for either would re-render every subscriber for no visible change.
- */
 function patch(partial: Partial<RecorderState>) {
   const changed = (Object.keys(partial) as (keyof RecorderState)[]).some(
     (key) => partial[key] !== state[key],
@@ -157,7 +153,6 @@ let chunks: Blob[] = [];
 let tickTimer: number | null = null;
 let capturedSec = 0;
 let segmentStartedAt = 0;
-/** Beat-timeline seconds at which the current take started (see RecordingTake). */
 let takeBeatOffset = 0;
 let audioCtx: AudioContext | null = null;
 let analyser: AnalyserNode | null = null;
@@ -170,26 +165,9 @@ let maxAudioDurationSec = DEFAULT_MAX_AUDIO_DURATION_SEC;
 let maxAudioBytes = DEFAULT_MAX_AUDIO_BYTES;
 let bufferedBytes = 0;
 let limitError: string | null = null;
-/** Container type chosen for the current take; `recorder.mimeType` may be empty in some browsers. */
 let takeMimeType = '';
-/**
- * `recorder.stop()` has been called and its `stop` event has not landed yet.
- * MediaRecorder delivers the final chunk and the stop event asynchronously, so
- * a teardown in that window (the transport unmounting as the room flips to
- * debrief) must let the take finish instead of nulling `onstop` under it.
- */
 let stopPending = false;
-/** A dispose arrived during an in-flight stop: release the engine once the take lands. */
 let disposeAfterStop = false;
-
-function pickMimeType(): string {
-  if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
-  return (
-    ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((t) =>
-      MediaRecorder.isTypeSupported(t),
-    ) ?? ''
-  );
-}
 
 function currentElapsed(): number {
   const live = state.status === 'recording' ? (performance.now() - segmentStartedAt) / 1000 : 0;
@@ -271,11 +249,6 @@ function cleanupEngine() {
   bufferedBytes = 0;
 }
 
-/**
- * Seal the captured chunks into a take and return the recorder to idle. Runs
- * from the recorder's `stop` event, or directly when the browser has already
- * put the recorder in `inactive` (a fatal `error` event) and no stop will come.
- */
 function finalizeTake(): void {
   stopPending = false;
   const stoppedForLimit = limitError;
@@ -304,12 +277,9 @@ function finalizeTake(): void {
   }
 }
 
-/** Stop the recorder, keeping whatever was captured; `onstop` finalizes the take. */
 function requestStop(): boolean {
   const activeRecorder = recorder;
   if (!activeRecorder || activeRecorder.state === 'inactive') return false;
-  // Set before `stop()`: a synchronous implementation delivers `onstop`
-  // inside the call, and the flag must already be up for it to clear.
   stopPending = true;
   try {
     activeRecorder.stop();
@@ -329,64 +299,12 @@ function stopForLimit(message: string): void {
   if (activeRecorder && !stopPending && !requestStop()) finalizeTake();
 }
 
-/** Human-readable MediaRecorder `error` event. */
-function describeRecorderError(event: unknown): string {
-  const err = (event as { error?: { name?: string; message?: string } } | null)?.error;
-  const detail = err?.message || err?.name;
-  return `Recording stopped after a microphone error${detail ? ` (${detail})` : ''}. The audio captured so far is kept as the take.`;
-}
-
-/** Human-readable getUserMedia failure. */
-function describeMicError(err: unknown): string {
-  const name = (err as { name?: string } | null)?.name;
-  if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Microphone access was blocked. Allow it in the browser and try again.';
-  }
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-    return 'No microphone found. Plug one in or pick another input.';
-  }
-  return 'The microphone could not start. Try again or record beats only.';
-}
-
 /* ── Public actions ───────────────────────────────────────────────────────── */
-
-/**
- * Whether recording can be offered at all. The `microphone` permissions policy
- * belongs in this answer rather than in the failure path: where an embedded
- * document forbids it, getUserMedia logs a policy violation and rejects with
- * NotAllowedError — which describeMicError() reads as "you blocked the mic",
- * sending the user to a browser setting that would not have helped.
- */
-export function recorderSupported(): boolean {
-  return (
-    typeof navigator !== 'undefined' &&
-    !!navigator.mediaDevices?.getUserMedia &&
-    typeof MediaRecorder !== 'undefined' &&
-    policyAllows('microphone')
-  );
-}
-
-/** List audio inputs (labels appear once permission has been granted). */
-export async function listMicrophones(): Promise<{ deviceId: string; label: string }[]> {
-  if (!navigator.mediaDevices?.enumerateDevices) return [];
-  try {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    return devices
-      .filter((d) => d.kind === 'audioinput')
-      .map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Microphone ${i + 1}` }));
-  } catch {
-    return [];
-  }
-}
 
 export function setRecorderDevice(deviceId: string | null) {
   patch({ deviceId });
 }
 
-/**
- * Start capturing host audio (+ the beat timeline). Resolves true when
- * recording actually started.
- */
 export async function startAudioRecording(): Promise<boolean> {
   if (state.status === 'recording' || state.status === 'paused') return true;
   if (state.status === 'requesting') return false;
@@ -441,13 +359,9 @@ export async function startAudioRecording(): Promise<boolean> {
     chunks.push(e.data);
   };
   recorder.onstop = () => {
-    // `recorder !== ownedRecorder` once the take is sealed (an error path may
-    // finalize before the browser's trailing stop event): nothing left to do.
     if (requestEpoch !== engineEpoch || recorder !== ownedRecorder) return;
     finalizeTake();
   };
-  // Without this a device loss mid-take left the UI on "Mic live" forever and
-  // the chunks already captured were never sealed into a take.
   recorder.onerror = (event: Event) => {
     if (requestEpoch !== engineEpoch || recorder !== ownedRecorder) return;
     stopForLimit(describeRecorderError(event));
@@ -463,8 +377,6 @@ export async function startAudioRecording(): Promise<boolean> {
   startLevelMeter(stream);
   startTicking();
   patch({ status: 'recording', elapsedSec: 0 });
-  // Anchor the take to the beat timeline: if beats were already rolling, the
-  // audio starts partway through that clock — remember the offset so seeks map.
   const beatsAlreadyRunning = getRecording();
   takeBeatOffset = beatsAlreadyRunning ? currentBeatSeconds() : 0;
   if (!beatsAlreadyRunning) startRecording();
@@ -475,10 +387,6 @@ export async function startAudioRecording(): Promise<boolean> {
 export function pauseAudioRecording() {
   if (state.status !== 'recording' || !recorder) return;
   capturedSec += (performance.now() - segmentStartedAt) / 1000;
-  // Re-anchor before reading, exactly as stopping does. `currentElapsed()` adds
-  // the live segment whenever the status still says 'recording', so without
-  // this the segment just banked into `capturedSec` is counted twice and the
-  // clock jumps a second forward, then rewinds on the next tick.
   segmentStartedAt = performance.now();
   try {
     recorder.pause();
@@ -505,7 +413,6 @@ export function resumeAudioRecording() {
   recordEvent('session', 'Recording resumed');
 }
 
-/** Stop and finalize the take (also stops the beat timeline). */
 export function stopAudioRecording() {
   if (stopPending) return;
   if (state.status !== 'recording' && state.status !== 'paused') return;
@@ -523,12 +430,10 @@ export function discardTake() {
   if (state.take || state.error) patch({ take: null, error: null });
 }
 
-/** Revoke only the just-persisted transient URL, without racing a newer take. */
 export function discardTakeIfEndedAt(endedAt: number): void {
   if (state.take?.endedAt === endedAt) discardTake();
 }
 
-/** Drop the engine and the beat ownership; the finished take (if any) is kept. */
 function releaseEngine(): void {
   engineEpoch += 1;
   cleanupEngine();
@@ -539,15 +444,6 @@ function releaseEngine(): void {
   emit();
 }
 
-/**
- * Route/identity owner teardown. Durable library recordings are untouched.
- *
- * A stop already in flight is finalized rather than cancelled: ending the
- * interview stops the take and flips to debrief in the same tick, so the
- * transport's cleanup used to null `onstop` and clear the chunks before the
- * stop event could seal them — the whole recording vanished. The take is left
- * in place for the library save (or the navigation guard) to pick up.
- */
 export function disposeAudioRecorder(): void {
   if (stopPending && recorder && state.status !== 'idle') {
     disposeAfterStop = true;
@@ -590,36 +486,6 @@ onAccountStateCleared(disposeAudioRecorder);
 export function clearRecorderError() {
   if (state.error) patch({ error: null });
 }
-
-/**
- * Suggested filename for a take. Extension and timestamp come from the take
- * itself (not the recorder's current state) so library rows keep the right
- * extension after a reload and multi-take downloads never collide.
- */
-export function takeFilename(
-  candidate: string | null | undefined,
-  mimeType: string,
-  createdAt: number,
-): string {
-  const base =
-    (candidate ?? '')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-') || 'interview';
-  const ext = mimeType.includes('mp4') ? 'm4a' : 'webm';
-  const d = new Date(createdAt);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-  return `${base}-recording-${stamp}.${ext}`;
-}
-
-export const fmtRecClock = (totalSec: number): string => {
-  const s = Math.max(0, Math.floor(totalSec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, '0');
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
-};
 
 /** Test hook — reset module state between specs. */
 export function __resetRecorderForTests() {
