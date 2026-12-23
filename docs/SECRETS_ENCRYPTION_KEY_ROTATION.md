@@ -79,6 +79,7 @@ new key and prints counts only, never a value or a record.
 | --- | --- |
 | `tenants.oidc_client_secret_enc` | A workspace's own sign-in provider |
 | `user_preferences.security_settings` | Two-step codes: `totp_secret` and `totp_secret_pending` |
+| `company_mail_accounts.password_sealed` | The password of a company's own mail server |
 | `webhooks.secret`, `webhook_delivery_queue.secret` | Webhook signing secrets |
 | `workflow_secrets.encrypted_value` | Workflow credentials |
 | `workflow_executions.input_params` | What started a workflow run, kept so it can run again |
