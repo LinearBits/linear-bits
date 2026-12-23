@@ -298,10 +298,15 @@ owners:
     - public.card_settlement_lines
     - public.credit_refund_allocations
     - public.delivered_goods_costs
+    - public.employee_loan_entries
+    - public.employee_loans
     - public.fund_transfers
     - public.http_idempotency_keys
     - public.job_runs
     - public.opening_balances
+    - public.payroll_paid_days
+    - public.payroll_pay_items
+    - public.payroll_payments
     - public.pos_ephemeral_kv
     - public.product_components
     - public.revenue_schedule_lines
