@@ -92,8 +92,8 @@ DO $$
 DECLARE
     home regnamespace := (SELECT relnamespace FROM pg_class WHERE oid = 'audit_logs'::regclass);
 BEGIN
-    IF to_regclass('public.audit_logs_archive') IS NOT NULL AND home <> 'public'::regnamespace THEN
-        EXECUTE format('ALTER TABLE public.audit_logs_archive SET SCHEMA %s', home);
+    IF home <> (SELECT relnamespace FROM pg_class WHERE oid = 'audit_logs_archive'::regclass) THEN
+        EXECUTE format('ALTER TABLE audit_logs_archive SET SCHEMA %s', home);
     END IF;
 END
 $$;
