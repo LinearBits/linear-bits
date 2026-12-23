@@ -240,7 +240,7 @@ export function CatalogProvider({
   const memoryRoomAudienceRef = useRef<string | null>(null);
   if (authReady && memoryRoomAudienceRef.current !== hardResetAudienceKey) {
     memoryRoomAudienceRef.current = hardResetAudienceKey;
-    setMemoryRoomCacheAudience(hardResetAudienceKey);
+    setMemoryRoomCacheAudience(hardResetAudienceKey, runtime);
   }
   const [state, setState] = useState<{
     catalog: Catalog;
@@ -273,8 +273,8 @@ export function CatalogProvider({
   // notify mounted Memory Room hooks only after the new audience has committed.
   useLayoutEffect(() => {
     if (!authReady) return;
-    flushMemoryRoomCacheAudienceInvalidation();
-  }, [authReady, hardResetAudienceKey]);
+    flushMemoryRoomCacheAudienceInvalidation(runtime);
+  }, [authReady, hardResetAudienceKey, runtime]);
 
   // Publish the static seed after commit so already-mounted useLiveCatalog
   // subscribers are not updated while this provider is rendering. Remounts that

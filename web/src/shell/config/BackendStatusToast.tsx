@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { CheckCircle2Icon, CloudOffIcon, RefreshCwIcon, WifiOffIcon, XIcon } from 'lucide-react';
 import { probeBackend } from '@/lib/network/backendStatus';
 import { useBackendStatus } from '@/lib/network/useBackendStatus';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { TOAST_STACK_OFFSET_VAR } from '@/shell/ToastProvider';
 import { useMaintenanceMode } from '@/platform/config/useSiteConfigFeatures';
 
@@ -26,6 +27,7 @@ const tillSaysItself = () => /^\/erp\/pos\/(?:terminal|pair)\/?$/.test(window.lo
  * /healthz while the backend is down, then a short "back" note confirms it.
  */
 export function BackendStatusToast() {
+  const runtime = useAppRuntime();
   const status = useBackendStatus();
   const { enabled: maintenance } = useMaintenanceMode();
   const [dismissed, setDismissed] = useState(false);
@@ -84,7 +86,7 @@ export function BackendStatusToast() {
       <button
         tabIndex={status.checking ? -1 : 0}
         type="button"
-        onClick={() => void probeBackend()}
+        onClick={() => void probeBackend(runtime)}
         disabled={status.checking}
         className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-edge2 bg-panel2 px-2.5 text-xs font-medium text-ink transition hover:bg-panelup disabled:opacity-60"
       >

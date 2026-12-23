@@ -9,6 +9,7 @@
 import VARIANT_FACTS from '@/content/memoryRoomVariantFacts.json';
 import ALTERNATE_METHODS from '@/content/memoryRoomAlternateMethods.json';
 import { pullMemoryRoom } from '@/platform/api/memoryRoomsApi';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { MemoryRoomReferencedLexicon, MemoryRoomSpec } from '@/lib/memory/roomSpec';
 import { applyMeasuredHotspots } from './platePlacements';
 import { castId, type LexiconLookup } from './specDecodeCodeCues';
@@ -225,10 +226,11 @@ export async function decodeMemoryRoom(
   pluginId: string | undefined,
   base: MemoryRoomSceneBase,
   plateAlignment: NonNullable<MemoryRoomSceneSpec['plateAlignment']> = 'legacy',
+  runtime: AppRuntime,
 ): Promise<MemoryRoomSceneSpec | null> {
-  let result = await pullMemoryRoom(itemId);
+  let result = await pullMemoryRoom(itemId, undefined, runtime);
   if (!result.ok && result.status === 404 && pluginId && pluginId !== itemId) {
-    result = await pullMemoryRoom(pluginId);
+    result = await pullMemoryRoom(pluginId, undefined, runtime);
   }
   if (!result.ok || !result.data) return null;
   return memoryRoomSceneSpecFromRoomSpec(

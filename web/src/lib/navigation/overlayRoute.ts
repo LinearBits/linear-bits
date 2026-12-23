@@ -204,7 +204,17 @@ function stateWithoutMarker(state: unknown): unknown {
   return Object.keys(rest).length > 0 ? rest : null;
 }
 
-let pendingDuplicateHref: string | null = null;
+const OVERLAY_DUP_CHECK_EVENT = 'linearbits:overlay-dup-check';
+const OVERLAY_DUP_CONSUME_EVENT = 'linearbits:overlay-dup-consume';
+const OVERLAY_CLAIMS_EVENT = 'linearbits:overlay-claims';
+const OVERLAY_CLAIMS_QUERY_EVENT = 'linearbits:overlay-claims-query';
+
+function consumePendingDuplicateHref(expected: string): boolean {
+  if (typeof window === 'undefined') return false;
+  const detail = { expected, matched: false };
+  window.dispatchEvent(new CustomEvent(OVERLAY_DUP_CONSUME_EVENT, { detail }));
+  return detail.matched;
+}
 
 /**
  * Open `key=value` (plus `extra` inside keys). A closed overlay pushes, so Back
@@ -225,8 +235,7 @@ export function openOverlay(key: OverlayKey, value: string, extra: OverlayPatch 
     ? { key, base: baseHref, parent: priorMarker }
     : { key, base: baseHref };
   const nextState = stateWithMarker(currentState, marker);
-  if (pendingDuplicateHref !== null && pendingDuplicateHref === baseHref) {
-    pendingDuplicateHref = null;
+  if (consumePendingDuplicateHref(baseHref)) {
     replaceAppUrl(next, nextState);
     return;
   }
@@ -246,19 +255,40 @@ export function updateOverlay(patch: OverlayPatch): void {
  */
 function popDuplicateEntry(expected: string, steps = 1): void {
   if (typeof window === 'undefined') return;
-  pendingDuplicateHref = expected;
+  let active = true;
   let moved = false;
+  const onCheck = (event: Event) => {
+    const detail = (event as CustomEvent<{ expected: string; matched: boolean }>).detail;
+    if (active && detail?.expected === expected) detail.matched = true;
+  };
+  const onConsume = (event: Event) => {
+    const detail = (event as CustomEvent<{ expected: string; matched: boolean }>).detail;
+    if (active && detail?.expected === expected) {
+      detail.matched = true;
+      active = false;
+      cleanupPending();
+    }
+  };
   const markMoved = () => {
     moved = true;
-    if (pendingDuplicateHref === expected) pendingDuplicateHref = null;
+    active = false;
+    cleanupPending();
   };
+  const cleanupPending = () => {
+    window.removeEventListener(OVERLAY_DUP_CHECK_EVENT, onCheck);
+    window.removeEventListener(OVERLAY_DUP_CONSUME_EVENT, onConsume);
+  };
+  window.addEventListener(OVERLAY_DUP_CHECK_EVENT, onCheck);
+  window.addEventListener(OVERLAY_DUP_CONSUME_EVENT, onConsume);
   const stopUrl = subscribeAppUrl(markMoved);
   window.addEventListener('popstate', markMoved);
   window.setTimeout(() => {
-    if (pendingDuplicateHref === expected) pendingDuplicateHref = null;
+    const stillActive = active;
+    active = false;
+    cleanupPending();
     stopUrl();
     window.removeEventListener('popstate', markMoved);
-    if (moved || currentAppHref() !== expected) return;
+    if (!stillActive || moved || currentAppHref() !== expected) return;
     // The entry behind has the same URL, so the app has nothing to resync:
     // swallow the traversal before page listeners (and their guards) see it.
     const swallow = (event: PopStateEvent) => {
@@ -317,29 +347,40 @@ interface OverlayClaim {
   token: object;
 }
 
-const claims: OverlayClaim[] = [];
-const claimListeners = new Set<() => void>();
+function emitClaimsChanged(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(OVERLAY_CLAIMS_EVENT));
+}
 
 function subscribeClaims(listener: () => void): () => void {
-  claimListeners.add(listener);
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => listener();
+  window.addEventListener(OVERLAY_CLAIMS_EVENT, handler);
   return () => {
-    claimListeners.delete(listener);
+    window.removeEventListener(OVERLAY_CLAIMS_EVENT, handler);
   };
 }
 
 function registerClaim(claim: OverlayClaim): () => void {
-  claims.push(claim);
-  for (const listener of [...claimListeners]) listener();
+  if (typeof window === 'undefined') return () => {};
+  const onQuery = (event: Event) => {
+    const detail = (event as CustomEvent<{ claims: OverlayClaim[] }>).detail;
+    detail?.claims.push(claim);
+  };
+  window.addEventListener(OVERLAY_CLAIMS_QUERY_EVENT, onQuery);
+  emitClaimsChanged();
   return () => {
-    const index = claims.indexOf(claim);
-    if (index !== -1) claims.splice(index, 1);
-    for (const listener of [...claimListeners]) listener();
+    window.removeEventListener(OVERLAY_CLAIMS_QUERY_EVENT, onQuery);
+    emitClaimsChanged();
   };
 }
 
 function claimHolder(key: OverlayKey, id: string): object | null {
-  for (let index = claims.length - 1; index >= 0; index -= 1) {
-    const claim = claims[index]!;
+  if (typeof window === 'undefined') return null;
+  const detail: { claims: OverlayClaim[] } = { claims: [] };
+  window.dispatchEvent(new CustomEvent(OVERLAY_CLAIMS_QUERY_EVENT, { detail }));
+  for (let index = detail.claims.length - 1; index >= 0; index -= 1) {
+    const claim = detail.claims[index]!;
     if (claim.key === key && claim.id === id) return claim.token;
   }
   return null;

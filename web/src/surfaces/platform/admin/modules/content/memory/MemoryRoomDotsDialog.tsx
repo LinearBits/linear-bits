@@ -28,6 +28,7 @@ import {
 import { countLabel } from '@/lib/utils/plural';
 import { Dialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { decodeMemoryRoom } from '@/surfaces/learning/learn/memory-room/decoder/specDecode';
 import type {
   MemoryRoomSceneBase,
@@ -77,6 +78,7 @@ export function MemoryRoomDotsDialog({
   canDelete: boolean;
   onClose: () => void;
 }) {
+  const runtime = useAppRuntime();
   const { toast } = useToast();
   const request = useLatestRequest();
   const plateRef = useRef<HTMLDivElement>(null);
@@ -117,7 +119,7 @@ export function MemoryRoomDotsDialog({
         imageHeight: room.imageHeight,
       };
       const [decoded, rows] = await Promise.all([
-        decodeMemoryRoom(itemId, pluginId, base),
+        decodeMemoryRoom(itemId, pluginId, base, 'legacy', runtime),
         fetchAdminMemoryRoomAnnotations(),
       ]);
       if (!request.isLatest(id)) return;
@@ -152,7 +154,7 @@ export function MemoryRoomDotsDialog({
     } finally {
       if (request.isLatest(id)) setLoading(false);
     }
-  }, [itemId, pluginId, problemTitle, request, room]);
+  }, [itemId, pluginId, problemTitle, request, room, runtime]);
 
   useEffect(() => {
     void load();

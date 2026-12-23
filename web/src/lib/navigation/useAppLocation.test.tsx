@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { replaceAppUrl } from './appRoute';
 import { useAppPathname, useAppSearch } from './useAppLocation';
 
@@ -22,12 +24,13 @@ describe('useAppPathname', () => {
       add.mock.calls.filter(([type]) => String(type) === 'popstate').length;
     window.history.replaceState(null, '', '/learn');
 
+    const runtime = createTestRuntime();
     const view = render(
-      <>
+      <RuntimeProvider runtime={runtime}>
         <Path id="a" />
         <Path id="b" />
         <Path id="c" />
-      </>,
+      </RuntimeProvider>,
     );
     expect(popstateAdds()).toBe(1);
     expect(screen.getByTestId('a').textContent).toBe('/learn');

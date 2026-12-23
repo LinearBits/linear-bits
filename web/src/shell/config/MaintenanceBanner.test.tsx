@@ -2,8 +2,11 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as rtlRender, screen } from '@testing-library/react';
 import { MaintenanceBanner } from './MaintenanceBanner';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { TOAST_STACK_OFFSET_VAR } from '@/shell/ToastProvider';
 import { resetStorageWriteFailuresForTests, writeStorageText } from '@/store/persistence/storage';
 import { registerSync, resetSyncStatus, setSyncStatus } from '@/store/persistence/sync';
@@ -36,11 +39,16 @@ function quotaStorage() {
 }
 
 describe('MaintenanceBanner', () => {
+  let runtime: AppRuntime;
+  const render = (ui: React.ReactElement) =>
+    rtlRender(<RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>);
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     maintenanceMode.enabled = false;
     resetStorageWriteFailuresForTests();
     resetSyncStatus();
-    resetBackendStatus();
+    resetBackendStatus(runtime);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
@@ -48,7 +56,7 @@ describe('MaintenanceBanner', () => {
     cleanup();
     resetStorageWriteFailuresForTests();
     resetSyncStatus();
-    resetBackendStatus();
+    resetBackendStatus(runtime, true);
     vi.unstubAllGlobals();
   });
 
@@ -61,8 +69,8 @@ describe('MaintenanceBanner', () => {
       }),
     );
     await act(async () => {
-      reportBackendFailure('/api/learning/progress', 0);
-      await vi.waitFor(() => expect(getBackendStatus().health).toBe('down'));
+      reportBackendFailure('/api/learning/progress', 0, runtime);
+      await vi.waitFor(() => expect(getBackendStatus(runtime).health).toBe('down'));
     });
   }
 
@@ -235,7 +243,7 @@ describe('MaintenanceBanner', () => {
     );
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
-      await vi.waitFor(() => expect(getBackendStatus().health).toBe('ok'));
+      await vi.waitFor(() => expect(getBackendStatus(runtime).health).toBe('ok'));
     });
     expect(screen.queryByText(/went wrong on our side/i)).toBeNull();
   });
@@ -293,8 +301,8 @@ describe('MaintenanceBanner', () => {
       vi.fn(async () => new Response('{"ok":true}', { status: 200 })),
     );
     await act(async () => {
-      void probeBackend();
-      await vi.waitFor(() => expect(getBackendStatus().health).toBe('ok'));
+      void probeBackend(runtime);
+      await vi.waitFor(() => expect(getBackendStatus(runtime).health).toBe('ok'));
     });
     expect(screen.getByText(/we're back/i)).toBeTruthy();
   });
@@ -303,7 +311,7 @@ describe('MaintenanceBanner', () => {
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     render(<MaintenanceBanner />);
     await act(async () => {
-      reportBackendFailure('/api/learning/progress', 0);
+      reportBackendFailure('/api/learning/progress', 0, runtime);
     });
 
     expect(screen.getByText(/you're offline/i)).toBeTruthy();

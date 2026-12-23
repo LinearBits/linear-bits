@@ -79,7 +79,7 @@ function solutionCacheOf(runtime: AppRuntime): AsyncLruCache<string, MemoryRoomS
     });
     const clear = () => cache.clear();
     subscribeMemoryRoomCacheInvalidation(clear);
-    registerContentAudienceCacheClearer(clear);
+    registerContentAudienceCacheClearer(clear, rt);
     rt.onAccountReset(clear);
     return cache;
   });
@@ -89,9 +89,10 @@ function solutionCacheKey(
   itemId: string,
   contentId: string,
   allowLocalStandalone: boolean,
+  runtime?: AppRuntime,
 ): { audienceKey: string; isStandalone: boolean; key: string } {
   const isStandalone = STANDALONE_AUTHOR_BEAST_ITEM_IDS.has(itemId);
-  const audienceKey = memoryRoomCacheAudience();
+  const audienceKey = runtime ? memoryRoomCacheAudience(runtime) : '';
   const key = audienceKey
     ? `${audienceKey}\0${isStandalone ? (allowLocalStandalone ? '1' : '0') : ''}\0${itemId}\0${contentId}`
     : '';
@@ -107,7 +108,7 @@ export function peekMemoryRoomSolution(
   if (!options?.runtime) return undefined;
   const allowLocalStandalone =
     options?.allowLocalStandalone ?? loadsLocalStandaloneSolutions(false);
-  const { key } = solutionCacheKey(itemId, contentId, allowLocalStandalone);
+  const { key } = solutionCacheKey(itemId, contentId, allowLocalStandalone, options.runtime);
   if (!key) return undefined;
   return solutionCacheOf(options.runtime).peek(key);
 }
@@ -119,10 +120,12 @@ export function loadMemoryRoomSolution(
 ): Promise<MemoryRoomSolution> {
   const allowLocalStandalone =
     options?.allowLocalStandalone ?? loadsLocalStandaloneSolutions(false);
+  const runtime = options?.runtime;
   const { audienceKey, isStandalone, key } = solutionCacheKey(
     itemId,
     contentId,
     allowLocalStandalone,
+    runtime,
   );
   const load = () => {
     if (isStandalone) {
@@ -133,7 +136,7 @@ export function loadMemoryRoomSolution(
       // the authoring modules in a local build. Never a bundled chunk.
       return loadDepthRooms(itemId).then(
         (lookup): MemoryRoomSolution => {
-          if (audienceKey && memoryRoomCacheAudience() !== audienceKey) {
+          if (audienceKey && runtime && memoryRoomCacheAudience(runtime) !== audienceKey) {
             return { itemId, variants: [], unavailable: true, unreachable: false };
           }
           const variants = solutionCodeVariants(lookup?.solutions ?? []);
@@ -150,7 +153,7 @@ export function loadMemoryRoomSolution(
     return pullProblemSolutions(contentId, itemId).then((result): MemoryRoomSolution => {
       // An account or entitlement switch can happen while the request is in
       // flight. Never deliver the previous audience's answer into the new tree.
-      if (audienceKey && memoryRoomCacheAudience() !== audienceKey) {
+      if (audienceKey && runtime && memoryRoomCacheAudience(runtime) !== audienceKey) {
         return { itemId, variants: [], unavailable: true, unreachable: false };
       }
       const unreachable = !result.ok && (result.status === 0 || result.status >= 500);

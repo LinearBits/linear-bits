@@ -88,8 +88,8 @@ describe('Memory Room reference approach', () => {
 
 beforeEach(() => {
   runtime = createTestRuntime();
-  clearMemoryRoomCache();
-  setMemoryRoomCacheAudience('owner-a:pro');
+  clearMemoryRoomCache(runtime);
+  setMemoryRoomCacheAudience('owner-a:pro', runtime);
   readState.unreachable = false;
   pullProblemSolutions.mockReset();
 });
@@ -107,12 +107,12 @@ describe('Memory Room solution cache audience', () => {
     await load('two-sum-sorted', 'two-sum-sorted');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
 
-    setMemoryRoomCacheAudience('owner-b:pro');
+    setMemoryRoomCacheAudience('owner-b:pro', runtime);
     await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
       variants: [{ text: 'package ownerB' }],
     });
 
-    setMemoryRoomCacheAudience('owner-b:free');
+    setMemoryRoomCacheAudience('owner-b:free', runtime);
     await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
       variants: [],
       unavailable: true,
@@ -131,7 +131,7 @@ describe('Memory Room solution cache audience', () => {
     await load('two-sum-sorted', 'two-sum-sorted');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
 
-    clearContentBodyCaches();
+    clearContentBodyCaches(runtime);
     await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
       variants: [{ text: 'package unlocked' }],
     });
@@ -167,7 +167,7 @@ describe('Memory Room solution cache audience', () => {
       .mockResolvedValueOnce(problem('package ownerB'));
 
     const staleRequest = load('two-sum-sorted', 'two-sum-sorted');
-    setMemoryRoomCacheAudience('owner-b:pro');
+    setMemoryRoomCacheAudience('owner-b:pro', runtime);
     await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
       variants: [{ text: 'package ownerB' }],
     });

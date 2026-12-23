@@ -6,6 +6,7 @@ import {
   reloadOnceForStaleChunk,
 } from '@/lib/runtime/staleChunkRecovery';
 import { initErrorMonitoring } from '@/lib/observability/reportError';
+import { installBackendStatus } from '@/lib/network/backendStatus';
 import { captureFirstTouchCampaign } from '@/lib/analytics/acquisitionCampaign';
 import { noteCheckoutReturn } from '@/platform/api/catalogFreshness';
 import { initProductAnalytics } from '@/lib/analytics/posthogClient';
@@ -42,7 +43,6 @@ const CookieConsentBanner = React.lazy(() =>
 // Before anything else can throw. No-ops without VITE_SENTRY_DSN, and the SDK
 // itself is a dynamic import so a build without one never downloads it.
 scheduleBaseFontsLoaded();
-initErrorMonitoring(afterRoutePaint);
 captureFirstTouchCampaign();
 // Idle-scheduled and lazy: counts a share-link landing without touching first paint.
 if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('ref')) {
@@ -56,6 +56,8 @@ applyStoredAppearanceBeforePaint();
 // Start the cold Learn graph before deferred utility CSS and the provider tree.
 // The shared memoized import promises are reused by lazy() when React mounts.
 const runtime = createAppRuntime();
+initErrorMonitoring(afterRoutePaint, runtime);
+installBackendStatus(runtime);
 void loadAnalyticsRuntimeConfig(false, runtime);
 initProductAnalytics(runtime);
 // Before any checkout handler strips `?billing=`: the first catalog pull after a

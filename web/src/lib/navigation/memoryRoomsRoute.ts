@@ -93,28 +93,79 @@ export interface MemoryRoomsUrlHost {
   write(target: MemoryRoomsHashTarget, opts: { replace: boolean }): void;
 }
 
-let urlHost: MemoryRoomsUrlHost | null = null;
+const MEMORY_ROOMS_HOST_CHECK_EVENT = 'linearbits:memory-rooms-host-check';
+const MEMORY_ROOMS_HOST_READ_EVENT = 'linearbits:memory-rooms-host-read';
+const MEMORY_ROOMS_HOST_WRITE_EVENT = 'linearbits:memory-rooms-host-write';
+
+type HostCheckDetail = { bound: boolean };
+type HostReadDetail = { handled: boolean; target: MemoryRoomsHashTarget | null };
+type HostWriteDetail = {
+  target: MemoryRoomsHashTarget;
+  opts: { replace: boolean };
+  handled: boolean;
+};
 
 /** Bind the host page; the returned function unbinds it (only if still bound). */
 export function bindMemoryRoomsUrlHost(host: MemoryRoomsUrlHost): () => void {
-  urlHost = host;
-  return () => {
-    if (urlHost === host) urlHost = null;
+  if (typeof window === 'undefined') return () => {};
+  const onCheck = (event: Event) => {
+    const detail = (event as CustomEvent<HostCheckDetail>).detail;
+    if (detail) detail.bound = true;
   };
+  const onRead = (event: Event) => {
+    const detail = (event as CustomEvent<HostReadDetail>).detail;
+    if (!detail || detail.handled) return;
+    detail.handled = true;
+    detail.target = host.read();
+  };
+  const onWrite = (event: Event) => {
+    const detail = (event as CustomEvent<HostWriteDetail>).detail;
+    if (!detail || detail.handled) return;
+    detail.handled = true;
+    host.write(detail.target, detail.opts);
+  };
+  window.addEventListener(MEMORY_ROOMS_HOST_CHECK_EVENT, onCheck);
+  window.addEventListener(MEMORY_ROOMS_HOST_READ_EVENT, onRead);
+  window.addEventListener(MEMORY_ROOMS_HOST_WRITE_EVENT, onWrite);
+  return () => {
+    window.removeEventListener(MEMORY_ROOMS_HOST_CHECK_EVENT, onCheck);
+    window.removeEventListener(MEMORY_ROOMS_HOST_READ_EVENT, onRead);
+    window.removeEventListener(MEMORY_ROOMS_HOST_WRITE_EVENT, onWrite);
+  };
+}
+
+function hasMemoryRoomsUrlHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const detail: HostCheckDetail = { bound: false };
+  window.dispatchEvent(new CustomEvent<HostCheckDetail>(MEMORY_ROOMS_HOST_CHECK_EVENT, { detail }));
+  return detail.bound;
 }
 
 /** True while a non-Memory-Rooms page (e.g. Studio or hosted route) owns the address bar. */
 export function memoryRoomsUrlIsHosted(): boolean {
   return (
-    urlHost !== null && typeof location !== 'undefined' && !isMemoryRoomsPath(location.pathname)
+    hasMemoryRoomsUrlHost() &&
+    typeof location !== 'undefined' &&
+    !isMemoryRoomsPath(location.pathname)
   );
 }
 
 /** The host's target when it is bound and `pathname` is the address bar's. */
 function hostTarget(pathname?: string): MemoryRoomsHashTarget | null {
-  if (!urlHost || typeof location === 'undefined') return null;
+  if (typeof window === 'undefined' || typeof location === 'undefined') return null;
   if (pathname !== undefined && pathname !== location.pathname) return null;
-  return urlHost.read();
+  const detail: HostReadDetail = { handled: false, target: null };
+  window.dispatchEvent(new CustomEvent<HostReadDetail>(MEMORY_ROOMS_HOST_READ_EVENT, { detail }));
+  return detail.handled ? detail.target : null;
+}
+
+function writeViaMemoryRoomsUrlHost(
+  target: MemoryRoomsHashTarget,
+  opts: { replace: boolean },
+): void {
+  if (typeof window === 'undefined') return;
+  const detail: HostWriteDetail = { target, opts, handled: false };
+  window.dispatchEvent(new CustomEvent<HostWriteDetail>(MEMORY_ROOMS_HOST_WRITE_EVENT, { detail }));
 }
 
 /** True when `target` is one room and nothing else — the shape a problem path can carry. */
@@ -232,7 +283,7 @@ export function writeMemoryRoomsHash(
 ): void {
   if (typeof location === 'undefined') return;
   if (!isMemoryRoomsPath(location.pathname)) {
-    urlHost?.write(target, { replace: opts?.replace !== false });
+    writeViaMemoryRoomsUrlHost(target, { replace: opts?.replace !== false });
     return;
   }
   const body = memoryRoomsHashBody(target);

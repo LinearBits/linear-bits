@@ -123,6 +123,7 @@ import {
   subscribeMemoryRoomCacheInvalidation,
 } from '@/platform/api/memoryRoomsApi';
 import { setContentProblemAccessAudience } from '@/platform/api/contentBodyCache';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CatalogProvider } from './CatalogProvider';
 import { setLiveTaxonomy } from '@/content/taxonomyLive';
 
@@ -140,6 +141,7 @@ function LiveCatalogSubscriber() {
 }
 
 function MountedMemoryRoomView() {
+  const runtime = useAppRuntime();
   const [invalidations, setInvalidations] = useState(0);
   useEffect(
     () =>
@@ -149,10 +151,10 @@ function MountedMemoryRoomView() {
       }),
     [],
   );
-  mocks.memoryRoomEvents.push(`render:${invalidations}:${memoryRoomCacheAudience()}`);
+  mocks.memoryRoomEvents.push(`render:${invalidations}:${memoryRoomCacheAudience(runtime)}`);
   return (
     <div data-testid="mounted-memory-room-view">
-      {invalidations}:{memoryRoomCacheAudience()}
+      {invalidations}:{memoryRoomCacheAudience(runtime)}
     </div>
   );
 }
@@ -225,10 +227,13 @@ describe('CatalogProvider bootstrap', () => {
       subscription_status: 'active',
     };
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const testRuntime = createTestRuntime();
     const rendered = render(
-      <CatalogProvider>
-        <MountedMemoryRoomView />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={testRuntime}>
+        <CatalogProvider>
+          <MountedMemoryRoomView />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
 
     expect(screen.getByTestId('mounted-memory-room-view').textContent).toContain('0:');
@@ -239,9 +244,11 @@ describe('CatalogProvider bootstrap', () => {
       subscription_status: 'none',
     };
     rendered.rerender(
-      <CatalogProvider>
-        <MountedMemoryRoomView />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={testRuntime}>
+        <CatalogProvider>
+          <MountedMemoryRoomView />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
 
     const view = screen.getByTestId('mounted-memory-room-view');
