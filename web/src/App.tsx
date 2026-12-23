@@ -53,6 +53,7 @@ import {
   useJobsPublicPage,
   useSidebarViewer,
 } from '@/shell/sidebarViewer';
+import { useCompanyPage } from '@/shell/companyPage';
 import { productModeForPathname } from '@/lib/navigation/productMode';
 import { setHeaderNavHidden, setUnifiedRailVisible } from './lib/chrome/unifiedRail';
 import {
@@ -316,6 +317,11 @@ function WelcomeDockGate() {
   );
 }
 
+/** Notices and tools of LinearBits, which a company's own customers never see. */
+function SiteOnly({ children }: { readonly children: ReactNode }) {
+  return useCompanyPage() ? null : children;
+}
+
 export function AppFrame() {
   const { route, hubPage, canvasVariant, activeItemId, problemFocused } = useWorkspaceNavigation();
   const accountBoundaryKey = useAccountBoundaryKey(route);
@@ -379,7 +385,8 @@ export function AppFrame() {
   // `/` renders the Tech Prep landing page for both guests and signed-in learners,
   // bringing its own chrome rather than wrapping it in the workspace rail.
   const ownChrome = immersiveStudyBoard || (route === 'home' && !onLandingAlias);
-  const showHeader = cmsSlug ? true : entry?.chrome !== 'none' && !ownChrome;
+  const companyPage = useCompanyPage();
+  const showHeader = cmsSlug ? true : entry?.chrome !== 'none' && !ownChrome && !companyPage;
   const mobile = useIsMobile();
   const { menuOpen, setMenuOpen } = useWorkspaceChrome();
   const menuOpenRef = useRef(menuOpen);
@@ -543,11 +550,13 @@ export function AppFrame() {
             </Suspense>
           </ErrorBoundary>
         ) : null}
-        <ErrorBoundary label="maintenance-banner" fallback={null}>
-          <Suspense fallback={null}>
-            <MaintenanceBanner belowHeader={showHeader} />
-          </Suspense>
-        </ErrorBoundary>
+        <SiteOnly>
+          <ErrorBoundary label="maintenance-banner" fallback={null}>
+            <Suspense fallback={null}>
+              <MaintenanceBanner belowHeader={showHeader} />
+            </Suspense>
+          </ErrorBoundary>
+        </SiteOnly>
         {showHeader && !isAdminRoute && auth?.userId && !auth.isAnonymous && !auth.loading ? (
           <ErrorBoundary label="billing-problem-banner" fallback={null}>
             <Suspense fallback={null}>
@@ -634,11 +643,13 @@ export function AppFrame() {
             </MainRegion>
           </div>
         </div>
-        <ErrorBoundary label="auth-dialog" fallback={null}>
-          <Suspense fallback={null}>
-            <AuthDialogHost />
-          </Suspense>
-        </ErrorBoundary>
+        <SiteOnly>
+          <ErrorBoundary label="auth-dialog" fallback={null}>
+            <Suspense fallback={null}>
+              <AuthDialogHost />
+            </Suspense>
+          </ErrorBoundary>
+        </SiteOnly>
         {HAS_EXTENSION_PACKS ? (
           <ErrorBoundary label="extension-hooks" fallback={null}>
             <Suspense fallback={null}>
@@ -646,7 +657,7 @@ export function AppFrame() {
             </Suspense>
           </ErrorBoundary>
         ) : null}
-        {isAdminRoute || !routePainted ? null : (
+        {isAdminRoute || companyPage || !routePainted ? null : (
           <FeatureGate flags={['interview_setup']}>
             <ErrorBoundary label="interview-setup" fallback={null}>
               <Suspense fallback={null}>
@@ -655,14 +666,16 @@ export function AppFrame() {
             </ErrorBoundary>
           </FeatureGate>
         )}
-        <SettingsDialogHost />
-        <ProblemSourceUnavailableDialogGate />
+        <SiteOnly>
+          <SettingsDialogHost />
+          <ProblemSourceUnavailableDialogGate />
+        </SiteOnly>
         {/* The learner overlays step aside for the admin console, which brings its
             own. Global search binds ⌘K on `window`, and so does the console's
             command palette — leaving both mounted opens two modal dialogs with two
             focus traps on one keypress, and picking a learner result navigates the
             operator out of the console. */}
-        {isAdminRoute ? null : (
+        {isAdminRoute || companyPage ? null : (
           <>
             <FeatureGate flags={['global_search']}>
               <GlobalSearchHost
@@ -702,19 +715,19 @@ export function AppFrame() {
           this must work. The interview console is the exception: its operator
           triages this queue in the Feedback module, and the floating launcher
           would sit on top of the console chrome. */}
-      {isAdminRoute ? null : (
+      {isAdminRoute || companyPage ? null : (
         <ErrorBoundary label="feedback" fallback={null}>
           <FeedbackFeatureHost />
         </ErrorBoundary>
       )}
-      {!isAdminRoute && auth?.userId && !auth.isAnonymous && !auth.loading ? (
+      {!isAdminRoute && !companyPage && auth?.userId && !auth.isAnonymous && !auth.loading ? (
         <ErrorBoundary label="ai-key-nudge" fallback={null}>
           <Suspense fallback={null}>
             <AiKeyNudgePopover />
           </Suspense>
         </ErrorBoundary>
       ) : null}
-      {creatorRecordingTools ? (
+      {creatorRecordingTools && !companyPage ? (
         <ErrorBoundary label="recording-tools" fallback={null}>
           <Suspense fallback={null}>
             {/* A query change (tab, filter) must not remount the overlay and wipe a take's marks. */}
@@ -780,8 +793,10 @@ export default function App() {
                 <div className="app-viewport">
                   {/* Inside the shell column, not fixed above it: as a flex row the banner
                   reserves its own height instead of covering the app header. */}
-                  <AccountStateBanners />
-                  <GuestMigrationRetryBanner />
+                  <SiteOnly>
+                    <AccountStateBanners />
+                    <GuestMigrationRetryBanner />
+                  </SiteOnly>
                   <WorkspaceProviderBridge>
                     <Suspense fallback={null}>
                       <ProductAnalyticsBridge />
@@ -794,7 +809,9 @@ export default function App() {
                           <RootCollabBridgeProvider toolkitPanelLoader={loadToolkitHub}>
                             <AppFrame />
                             <AppConfirmDialogHost />
-                            <BannerStack />
+                            <SiteOnly>
+                              <BannerStack />
+                            </SiteOnly>
                           </RootCollabBridgeProvider>
                         </NavRegistryHost>
                       </AppHeaderProvider>

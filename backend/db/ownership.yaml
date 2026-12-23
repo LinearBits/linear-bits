@@ -310,8 +310,12 @@ owners:
     - public.customer_consents
     - public.customer_contacts
     - public.customer_enquiries
+    - public.customer_page_visits
+    - public.customer_pages
     - public.customer_segment_members
     - public.delivered_goods_costs
+    - public.document_share_links
+    - public.document_share_opens
     - public.employee_changes
     - public.employee_documents
     - public.employee_loan_entries

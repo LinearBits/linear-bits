@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pushAppUrl } from '@/lib/navigation/appRoute';
+import { useCompanyPage } from './companyPage';
 import { useLearnMapPresence } from './learnMapPresence';
 import {
   isErpCanvasPath,
@@ -84,12 +85,19 @@ describe('global sidebar placement', () => {
 });
 
 describe('useErpPublicPage', () => {
-  it('keeps a company’s booking page outside ERP workspace chrome', () => {
-    window.history.replaceState(null, '', '/erp/book/abcdefghijkl');
-    const { result } = renderHook(() => useErpPublicPage('erp'));
-    expect(result.current).toBe(true);
-    act(() => pushAppUrl('/erp/bookings/online'));
-    expect(result.current).toBe(false);
+  it('keeps what a company shows its customers outside ERP workspace chrome', () => {
+    const { result } = renderHook(() => ({
+      page: useErpPublicPage('erp'),
+      company: useCompanyPage(),
+    }));
+    for (const path of ['/erp/book/abcdefghijkl', '/erp/shared', '/erp/my/abcdefghijkl/']) {
+      act(() => pushAppUrl(path));
+      expect(result.current).toEqual({ page: true, company: true });
+    }
+    for (const path of ['/erp/bookings/online', '/erp/sales/shared', '/erp/mystery', '/book/a']) {
+      act(() => pushAppUrl(path));
+      expect(result.current).toEqual({ page: false, company: false });
+    }
   });
 
   it('keeps the page behind the link in a campaign mail outside ERP workspace chrome', () => {
