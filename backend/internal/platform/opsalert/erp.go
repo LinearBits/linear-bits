@@ -66,7 +66,38 @@ func (w *Worker) checkERP(ctx context.Context) {
 	if !unread["oldest_event"] {
 		w.checkERPEventAge(ctx, time.Duration(ops.OldestEventSeconds*float64(time.Second)))
 	}
+	if !unread["backup"] {
+		w.checkERPBackup(ctx, ops.Backup)
+	}
 	w.checkERPAudit(ctx, ops.AuditRowsLost)
+}
+
+// checkERPBackup pages once a day while the newest good backup is too old.
+func (w *Worker) checkERPBackup(ctx context.Context, backup erpcontract.OperationsBackup) {
+	const key = "erp.backup_late"
+	if !backup.Late {
+		w.recoverIfFired(ctx, key, key, "The database has a recent backup again", "The newest good backup is within its limit.")
+		return
+	}
+	w.fired[key] = true
+	const daily = key + ".daily"
+	if w.notifier.FiredWithinEach(ctx, []string{daily}, erpItemRepage)[daily] {
+		return
+	}
+	newest := "No good backup has ever reported."
+	if backup.LastGoodAt != nil {
+		newest = fmt.Sprintf("The newest good backup is from %s; it should be less than %d hours old.", backup.LastGoodAt.UTC().Format("2 Jan 2006 15:04 UTC"), backup.LimitHours)
+	}
+	if backup.LastError != "" {
+		newest += " The last try failed: " + backup.LastError + "."
+	}
+	sent, _ := w.notifier.Notify(ctx, Event{
+		Key: key, Severity: SeverityCritical, Title: "The database backup is late",
+		Message: newest + " Check the backup job, then Admin → ERP Platform Ops → Health. This pages once a day until a good backup reports.",
+	})
+	if sent {
+		w.notifier.MarkFiredMany(ctx, []string{daily}, "paged in "+key)
+	}
 }
 
 type erpBacklogAlert struct{ key, title, what, advice, recovered string }

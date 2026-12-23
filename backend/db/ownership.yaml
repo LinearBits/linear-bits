@@ -291,6 +291,7 @@ owners:
   # ERP tables that live in public
   repo:linear-erp:
     - public.audit_logs_archive
+    - public.backup_runs
     - public.bank_rules
     - public.bank_sign_offs
     - public.bank_statement_matches

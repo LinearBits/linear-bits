@@ -37,7 +37,9 @@ an existing file. `up` stages the sibling sources into the Git-ignored `.release
 the image and prints `LinearBits answers at http://localhost:8080`. Sign in with the owner email.
 The first password is `PLATFORM_ADMIN_PASSWORD` in the settings file; change it after you sign in.
 `SELF_HOST_DIR` moves the settings and backups, and `APP_PORT` changes the port when you run `init`.
-The script also has `status`, `backup`, `verify`, `restore` and `reset-password` commands.
+The script also has `status`, `backup`, `verify`, `restore` and `reset-password` commands. The
+install backs itself up every night and checks each copy; see
+[Choose where backups go](SHOP-INSTALL.md#choose-where-backups-go).
 
 To update, run `backup` first, because a new version can change the database when it starts. Then
 delete the staged copy and run `up` again:

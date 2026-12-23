@@ -26,8 +26,28 @@ type OperationsSnapshot struct {
 	// AuditRowsLost counts, on this server since it started, the audit rows
 	// that could not be written.
 	AuditRowsLost int64 `json:"auditRowsLost"`
+	// Backup is the newest good backup that reported to this database.
+	Backup OperationsBackup `json:"backup"`
 	// Unavailable names the parts that could not be read; they are zero above.
 	Unavailable []string `json:"unavailable,omitempty"`
+}
+
+// OperationsBackup is how old the newest good backup is, and how the last try
+// ended. The backups run outside the app and report here.
+type OperationsBackup struct {
+	// LastGoodAt is nil when no good backup has ever reported.
+	LastGoodAt *time.Time `json:"lastGoodAt,omitempty"`
+	// ReadBack is set when that backup was restored to check it.
+	ReadBack  bool   `json:"readBack"`
+	SizeBytes int64  `json:"sizeBytes"`
+	Location  string `json:"location,omitempty"`
+	// LastError is why the last try failed; empty when it worked.
+	LastError string `json:"lastError,omitempty"`
+	// LimitHours is how old the newest good backup may be, and Late is set once
+	// it is older. A hosted server no backup has reported to is not late: its
+	// age is unknown.
+	LimitHours int  `json:"limitHours"`
+	Late       bool `json:"late"`
 }
 
 // OperationsBacklog is how many items wait, and the newest of them.

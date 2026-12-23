@@ -24,6 +24,10 @@ The script streams the dump, so it needs no disk space for it. It uploads to a s
 publishes the archive only after a size check. Old archives are deleted only after a new one is published. A
 failed dump or upload exits with a non-zero status and calls the failure heartbeat.
 
+After the main database's archive is published, the script adds a row to the `backup_runs` table of that
+database, so the app can show how old the newest backup is. If the row cannot be written, the backup still
+counts.
+
 Archives are named `<prefix>/linear-pad-<time>-<run id>.dump.age`.
 
 ## Configuration

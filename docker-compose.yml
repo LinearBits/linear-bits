@@ -5,8 +5,10 @@
 #   (`app`: Learn SPA + Go Pad API + embedded Linear ERP + embedded Hocuspocus)
 #   exposed on `http://localhost:8080` (configurable via APP_PORT).
 #
-# Optional compute service:
+# Optional services:
 #   - Piston code-execution sandbox: `docker compose --profile piston up -d`
+#   - Nightly backup of the database and uploads: `--profile backup`, which
+#     scripts/self-host/self-host.sh turns on for a shop
 
 services:
   postgres:
@@ -94,8 +96,33 @@ services:
       LINEAR_ML_PAD_BASE_URL: ${LINEAR_ML_PAD_BASE_URL:-}
       LINEAR_ML_PAD_API_KEY: ${LINEAR_ML_PAD_API_KEY:-}
       SENTRY_REQUIRED: ${SENTRY_REQUIRED:-false}
+      BACKUP_MAX_AGE_HOURS: ${BACKUP_MAX_AGE_HOURS:-}
     volumes:
       - app-uploads:/app/uploads
+
+  # Every night: the database and uploads into BACKUP_FOLDER, each copy restored
+  # into a scratch database before it counts (scripts/self-host/nightly-backup.sh).
+  backup:
+    profiles: ['backup']
+    image: pgvector/pgvector:pg18
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    entrypoint: ['bash', '/usr/local/bin/nightly-backup.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-linear_pad}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-linear_pad_local}
+      PGDATABASE: ${POSTGRES_DB:-linear_pad}
+      BACKUP_TIME: ${BACKUP_TIME:-02:30}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      BACKUP_LABEL: ${BACKUP_FOLDER:-./.backups}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - app-uploads:/uploads:ro
+      - ${BACKUP_FOLDER:-./.backups}:/backups
+      - ./scripts/self-host/nightly-backup.sh:/usr/local/bin/nightly-backup.sh:ro
 
   # Optional offline code execution sandbox — opt-in via `--profile piston`.
   piston:

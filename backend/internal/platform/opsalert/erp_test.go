@@ -98,6 +98,36 @@ func TestERPChecksEachSignal(t *testing.T) {
 	}
 }
 
+func TestERPBackupPagesOnceADayWhileLate(t *testing.T) {
+	w, erp, sink, clock := newERPWorker()
+	ctx := context.Background()
+	w.checkERP(ctx)
+	if len(sink.events) != 0 {
+		t.Fatalf("a server no backup reported to paged: %+v", sink.events)
+	}
+	made := clock.at.Add(-50 * time.Hour)
+	erp.ops.Backup = erpcontract.OperationsBackup{LastGoodAt: &made, LimitHours: 36, Late: true, LastError: "the disk is full"}
+	w.checkERP(ctx)
+	clock.at = clock.at.Add(time.Hour)
+	w.checkERP(ctx)
+	if got := sink.keys(); !slices.Equal(got, []string{"erp.backup_late"}) {
+		t.Fatalf("paged %v", got)
+	}
+	if msg := sink.events[0].Message; !strings.Contains(msg, "less than 36 hours old. The last try failed: the disk is full.") {
+		t.Fatalf("message = %s", msg)
+	}
+	clock.at = clock.at.Add(24 * time.Hour)
+	w.checkERP(ctx)
+	if got := sink.keys(); len(got) != 2 {
+		t.Fatalf("a day later: %v", got)
+	}
+	erp.ops.Backup = erpcontract.OperationsBackup{LastGoodAt: &clock.at, LimitHours: 36}
+	w.checkERP(ctx)
+	if last := sink.events[len(sink.events)-1]; last.Severity != SeverityRecovered {
+		t.Fatalf("after a new backup: %+v", last)
+	}
+}
+
 // A part that could not be read is unknown: it neither pages nor recovers.
 func TestERPUnreadPartKeepsItsState(t *testing.T) {
 	w, erp, sink, clock := newERPWorker()

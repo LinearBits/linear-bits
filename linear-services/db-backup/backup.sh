@@ -78,10 +78,14 @@ on_error() {
 }
 trap 'on_error $LINENO' ERR
 
-dump_database() {
+# with_database <url> <program> [arguments]: the URL never reaches an argument list.
+with_database() {
   # libpq treats PGDATABASE as a database name, not a connection URI.
-  DUMP_URL="$1" python3 - <<'PYTHON'
+  local database_url="$1"
+  shift
+  DUMP_URL="$database_url" python3 - "$@" <<'PYTHON'
 import os
+import sys
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 try:
@@ -103,16 +107,31 @@ except (KeyError, ValueError):
     raise SystemExit("Invalid PostgreSQL backup URL or unsupported connection option")
 for name in ("DATABASE_URL", "BACKUP_LEGACY_JOBS_DATABASE_URL"):
     os.environ.pop(name, None)
-# Note: dumps omit ownership/ACLs (--no-owner --no-acl). After restoring into
-# a fresh cluster, recreate roles/extensions and re-run database migrations /
-# role-grant bootstrap before pointing services at it.
-os.execvp("pg_dump", ["pg_dump", "--format=custom", "--no-owner", "--no-acl"])
+os.execvp(sys.argv[1], sys.argv[1:])
 PYTHON
+}
+
+# Dumps omit ownership/ACLs (--no-owner --no-acl). After restoring into a fresh
+# cluster, recreate roles/extensions and re-run database migrations / role-grant
+# bootstrap before pointing services at it.
+dump_database() {
+  with_database "$1" pg_dump --format=custom --no-owner --no-acl
+}
+
+# Tells the app how old the newest backup is. The archive is already safe, so a
+# database that cannot take the row only costs the warning, never the backup.
+report_backup() {
+  local name="$1" size="$2" started="$3"
+  with_database "$DATABASE_URL" psql -v ON_ERROR_STOP=1 -q -c "SET search_path TO public, kernel;
+    INSERT INTO backup_runs (source, started_at, finished_at, ok, read_back, size_bytes, location)
+    VALUES ('hosted', to_timestamp(${started}), now(), true, false, ${size}, '${name}')" >/dev/null \
+    || log "the app could not be told about this backup"
 }
 
 backup_database() {
   local database_url="$1" prefix="$2"
-  local key s3_uri size listing name pruned=0 kept=0
+  local key s3_uri size listing name started pruned=0 kept=0
+  started="$(date -u +%s)"
   key="${prefix}/linear-pad-${STAMP}-${RUN_ID}.dump.age"
   s3_uri="s3://${BACKUP_S3_BUCKET}/${key}"
   STAGING_URI="${s3_uri}.pending"
@@ -134,6 +153,7 @@ backup_database() {
   aws_s3 rm "$STAGING_URI" --only-show-errors || log "could not remove the staging upload"
   STAGING_UPLOAD=false
   log "uploaded ${size} bytes"
+  if [[ "$prefix" == "$PREFIX" ]]; then report_backup "${key##*/}" "$size" "$started"; fi
 
   # Never age out the sole backup: prune only after its replacement is published.
   listing="$(aws_s3 ls "s3://${BACKUP_S3_BUCKET}/${prefix}/")"

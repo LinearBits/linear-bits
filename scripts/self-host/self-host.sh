@@ -3,12 +3,15 @@
 #
 #   self-host.sh init <owner-email>   write the private settings file, once
 #   self-host.sh up                   start or update, and wait until it answers
-#   self-host.sh status               what runs, and whether it answers
-#   self-host.sh backup [directory]   database and uploads into one folder
+#   self-host.sh status               what runs, whether it answers, and the newest good backup
+#   self-host.sh backup [directory]   database and uploads into one folder, read back before it counts
 #   self-host.sh verify <backup>      restore a backup into a scratch database and count its rows
 #   self-host.sh restore <backup>     replace the live data with a backup
 #   self-host.sh reset-password <email>   one-hour link to choose a new password, without email
 #   self-host.sh rekey [--apply]      seal stored secrets again after APP_ENCRYPTION_KEY was replaced
+#
+# It also backs up by itself every night: BACKUP_FOLDER, BACKUP_TIME and
+# BACKUP_KEEP in the settings file choose where, when and how many copies stay.
 #
 # SELF_HOST_DIR holds the settings and backups (default: ~/linearbits).
 # LINEARBITS_IMAGE runs a published image instead of building this checkout.
@@ -18,6 +21,7 @@ umask 077
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 home="${SELF_HOST_DIR:-$HOME/linearbits}"
 env_file="$home/.env"
+backup_marker=.linearbits-backups
 
 die() { printf 'self-host: %s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
@@ -33,6 +37,20 @@ need() {
 
 setting() { sed -n "s/^$1=//p" "$env_file" | tail -n 1; }
 
+# Where the nightly backup goes: the owner's BACKUP_FOLDER, else beside the settings.
+backup_folder() {
+  local folder
+  folder="$(setting BACKUP_FOLDER)"
+  printf '%s' "${folder:-$home/backups}"
+}
+
+# The nightly backup runs unless BACKUP_TIME says off.
+profiles() {
+  local list="${COMPOSE_PROFILES:-$(setting COMPOSE_PROFILES)}"
+  [ "$(setting BACKUP_TIME)" = off ] || list="backup${list:+,$list}"
+  printf '%s' "$list"
+}
+
 compose() {
   local files=(-f "$root/docker-compose.yml")
   [ -z "$(setting LINEARBITS_IMAGE)" ] || files+=(-f "$root/scripts/self-host/docker-compose.image.yml")
@@ -43,7 +61,7 @@ compose() {
     ${XDG_RUNTIME_DIR:+XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"} \
     ${DOCKER_TLS_VERIFY:+DOCKER_TLS_VERIFY="$DOCKER_TLS_VERIFY"} \
     ${DOCKER_CERT_PATH:+DOCKER_CERT_PATH="$DOCKER_CERT_PATH"} \
-    ${COMPOSE_PROFILES:+COMPOSE_PROFILES="$COMPOSE_PROFILES"} \
+    COMPOSE_PROFILES="$(profiles)" BACKUP_FOLDER="$(backup_folder)" TZ="$(shop_time_zone)" \
     docker compose --project-name "$(setting COMPOSE_PROJECT_NAME)" --env-file "$env_file" "${files[@]}" "$@"
 }
 
@@ -57,6 +75,22 @@ require_settings() {
   need docker openssl
   need_compose
   [ -f "$env_file" ] || die "no settings yet: run 'self-host.sh init <owner-email>' first"
+}
+
+# The computer's own time zone, so that BACKUP_TIME means the shop's time.
+time_zone() {
+  local link
+  link="$(readlink /etc/localtime 2>/dev/null || true)"
+  case "$link" in
+    */zoneinfo/*) printf '%s' "${link##*/zoneinfo/}" ;;
+    *) cat /etc/timezone 2>/dev/null || printf UTC ;;
+  esac
+}
+
+shop_time_zone() {
+  local zone
+  zone="$(setting TZ)"
+  printf '%s' "${zone:-$(time_zone)}"
 }
 
 # Every key the production image refuses to start without. Encrypted rows and
@@ -99,6 +133,11 @@ cmd_init() {
     echo "APP_PORT=$port"
     echo "POSTGRES_PORT=${POSTGRES_PORT:-55432}"
     echo "LINEARBITS_IMAGE=${LINEARBITS_IMAGE:-}"
+    echo "# The nightly backup: a full path, best on another disk; a time, or off; copies kept."
+    echo "BACKUP_FOLDER=${BACKUP_FOLDER:-$home/backups}"
+    echo "BACKUP_TIME=${BACKUP_TIME:-02:30}"
+    echo "BACKUP_KEEP=${BACKUP_KEEP:-14}"
+    echo "TZ=${TZ:-$(time_zone)}"
     echo "POSTGRES_PASSWORD=$(hex 24)"
     echo "APP_DB_PASSWORD=$(hex 24)"
     echo "RLS_BYPASS_DB_PASSWORD=$(hex 24)"
@@ -157,10 +196,35 @@ require_shared_folder() {
     || die "Docker cannot read $root: move the shop folder into your home folder, or share it in Docker's file sharing settings"
 }
 
+# The marker tells the nightly backup that this is the owner's folder, not the
+# empty one Docker makes when the disk is not plugged in.
+prepare_backup_folder() {
+  local folder
+  [ "$(setting BACKUP_TIME)" != off ] || return 0
+  folder="$(backup_folder)"
+  case "$folder" in
+    /*) ;;
+    *) die "BACKUP_FOLDER in $env_file must be a full path, starting with /" ;;
+  esac
+  if [ ! -e "$folder/$backup_marker" ]; then
+    [ "$folder" = "$home/backups" ] || [ -d "${folder%/*}/" ] \
+      || die "the backup folder $folder cannot be made: ${folder%/*} is not there. Plug the disk in, or change BACKUP_FOLDER in $env_file"
+    mkdir -p "$folder" && : >"$folder/$backup_marker" \
+      || die "the backup folder $folder cannot be written to"
+  fi
+}
+
+# A disk plugged in after the service started is only seen after a restart.
+reach_backup_folder() {
+  [ "$(setting BACKUP_TIME)" != off ] || return 0
+  compose exec -T backup test -f "/backups/$backup_marker" 2>/dev/null || compose restart backup
+}
+
 cmd_up() {
   require_settings
   need curl
   require_shared_folder
+  prepare_backup_folder
   if [ -n "$(setting LINEARBITS_IMAGE)" ]; then
     compose up -d --no-build
   else
@@ -172,6 +236,7 @@ cmd_up() {
     compose up -d --build
   fi
   wait_until_up
+  reach_backup_folder
 }
 
 cmd_status() {
@@ -179,6 +244,21 @@ cmd_status() {
   need curl
   compose ps
   if answers; then say "The app answers."; else die "the app does not answer"; fi
+  newest_backup
+}
+
+newest_backup() {
+  local age
+  age="$(pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$(db_name)" -qAt -F ' ' <<'SQL' || true
+SET search_path TO public, kernel;
+SELECT floor(extract(epoch FROM now() - finished_at) / 3600), location FROM backup_runs WHERE ok ORDER BY finished_at DESC LIMIT 1;
+SQL
+)"
+  if [ -z "$age" ]; then
+    say "No good backup has been made yet."
+  else
+    say "The newest good backup is ${age%% *} hours old: ${age#* }"
+  fi
 }
 
 pg() { compose exec -T postgres "$@"; }
@@ -187,8 +267,9 @@ db_name() { pg printenv POSTGRES_DB | tr -d '\r'; }
 
 cmd_backup() {
   require_settings
-  local parent="${1:-$home/backups}" stamp avail_kb
+  local parent="${1:-$(backup_folder)}" stamp avail_kb started
   stamp="$(date +%Y%m%d-%H%M%S)"
+  started="$(date +%s)"
   target="$parent/$stamp"
   mkdir -p "$parent"
   [ ! -e "$target" ] || die "$target already exists"
@@ -200,16 +281,33 @@ cmd_backup() {
     esac
   fi
   mkdir "$target.partial"
-  remove_partial() { rm -rf "$target.partial"; }
+  scratch="verify_$(date +%s)_$$"
+  remove_partial() { rm -rf "$target.partial"; drop_scratch || true; }
   undo=remove_partial
   pg pg_dump -U "$(db_user)" -d "$(db_name)" -Fc >"$target.partial/database.dump"
   pg pg_restore --list <"$target.partial/database.dump" >/dev/null || die "the dump cannot be read back"
   compose run --rm --no-deps -T --entrypoint tar app -C /app/uploads -cf - . >"$target.partial/uploads.tar"
   (cd "$target.partial" && openssl dgst -sha256 -r database.dump uploads.tar >checksums.txt)
+  check_backup "$target.partial"
+  restore_into "$target.partial" "$scratch"
   mv "$target.partial" "$target"
-  say "Backup written to $target"
+  record_backup "$started" "$(cat "$target"/* | wc -c | tr -d ' ')" "$target"
+  say "Backup written to $target. It reads back, and holds:"
+  count_rows "$scratch"
   say "Copy that folder, and $env_file, to another device."
 }
+
+# The app warns when the newest good backup is too old, so it has to hear of this one.
+record_backup() {
+  pg psql -v ON_ERROR_STOP=1 -v started="$1" -v size="$2" -v location="$3" -U "$(db_user)" -d "$(db_name)" -q <<'SQL' \
+    || say "The backup is good, but the app could not be told about it." >&2
+SET search_path TO public, kernel;
+INSERT INTO backup_runs (source, started_at, finished_at, ok, read_back, size_bytes, location)
+VALUES ('manual', to_timestamp(:'started'::bigint), now(), true, true, :'size'::bigint, :'location');
+SQL
+}
+
+drop_scratch() { pg dropdb -U "$(db_user)" --if-exists "$scratch" >/dev/null 2>&1; }
 
 # Normalizes both raw hex (`openssl dgst -sha256 -r`) and legacy
 # `SHA2-256(file)= hash` / `SHA256(file)= hash` lines for macOS/Linux portability.
@@ -263,7 +361,6 @@ cmd_verify() {
   [ -n "$backup" ] || die "usage: self-host.sh verify <backup>"
   check_backup "$backup"
   scratch="verify_$(date +%s)_$$"
-  drop_scratch() { pg dropdb -U "$(db_user)" --if-exists "$scratch" >/dev/null 2>&1; }
   undo=drop_scratch
   restore_into "$backup" "$scratch"
   say "The backup restores. It holds:"
@@ -310,7 +407,16 @@ cmd_restore() {
   undo=''
   compose up -d --no-build app
   wait_until_up
+  keep_backup_history || true
   say "Restored. The data from before is kept in the database $old."
+}
+
+# The restored data only knows the backups made before it.
+keep_backup_history() {
+  local tables='SET search_path TO public, kernel'
+  pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$old" -qAt -c "$tables" -c 'COPY backup_runs TO STDOUT' 2>/dev/null \
+    | pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$live" -q -c "$tables" -c 'CREATE TEMP TABLE kept (LIKE backup_runs)' \
+      -c 'COPY kept FROM STDIN' -c 'INSERT INTO backup_runs SELECT * FROM kept ON CONFLICT DO NOTHING' 2>/dev/null
 }
 
 in_uploads() {
@@ -373,5 +479,5 @@ command="${1:-}"
 case "$command" in
   init | up | status | backup | verify | restore | rekey) "cmd_$command" "$@" ;;
   reset-password) cmd_reset_password "$@" ;;
-  *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
