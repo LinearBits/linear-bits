@@ -47,6 +47,7 @@ import {
   useSidebarViewer,
 } from '@/shell/sidebarViewer';
 import { useCompanyPage } from '@/shell/companyPage';
+import { SiteOnly } from '@/shell/SiteOnly';
 import { productModeForPathname } from '@/lib/navigation/productMode';
 import { lazy, Suspense } from 'react';
 import { useAppDrawerBehavior } from './shell/useAppDrawerBehavior';
@@ -132,11 +133,6 @@ const ProductAnalyticsBridge = lazy(() =>
     default: m.ProductAnalyticsBridge,
   })),
 );
-
-/** Notices and tools of LinearBits, which a company's own customers never see. */
-function SiteOnly({ children }: { readonly children: ReactNode }) {
-  return useCompanyPage() ? null : children;
-}
 
 export function AppFrame() {
   const { route, hubPage, canvasVariant, activeItemId, problemFocused } = useWorkspaceNavigation();
