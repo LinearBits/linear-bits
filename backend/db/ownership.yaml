@@ -329,6 +329,8 @@ owners:
     - public.record_attachments
     - public.recurring_invoice_runs
     - public.recurring_invoices
+    - public.report_schedule_runs
+    - public.report_schedules
     - public.revenue_schedule_lines
     - public.sales_deliveries
     - public.seed_metadata
