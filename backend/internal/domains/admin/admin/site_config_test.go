@@ -203,8 +203,7 @@ func TestPublicSiteConfigReminderAvailabilityComesFromMailService(t *testing.T) 
 				"learningReminders": map[string]any{"available": !tc.want},
 				"internalSecret":    "must-not-leak",
 			}
-			h := &Handler{}
-			h.SetMailStatus(tc.mail)
+			h := NewHandler(nil, nil, nil, nil, nil, WithMailStatus(tc.mail))
 			view := h.publicSiteConfigView(stored)
 			raw, err := json.Marshal(view)
 			if err != nil {

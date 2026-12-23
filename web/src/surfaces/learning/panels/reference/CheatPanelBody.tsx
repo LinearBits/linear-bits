@@ -1,4 +1,4 @@
-import { Check, Copy, ScrollText } from 'lucide-react';
+import { CheckIcon, CopyIcon, ScrollTextIcon } from 'lucide-react';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { Tooltip } from '@linearbits/design/components';
 import { patternsForTags } from '../../../../content/patterns';
@@ -31,7 +31,7 @@ export function CheatPanelBody() {
   if (cards.length === 0) {
     return (
       <EmptyState
-        icon={<ScrollText className="h-5 w-5" />}
+        icon={<ScrollTextIcon className="h-5 w-5" />}
         title="No cheat sheet"
         hint="This problem's tags have no pattern card yet."
       />
@@ -45,11 +45,12 @@ export function CheatPanelBody() {
           <strong className="block">{item.title}</strong>
         </div>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void onCopy()}
           className="inline-flex shrink-0 items-center gap-1 rounded-md border border-edge px-2 py-1 text-[length:var(--fs-2xs)] font-medium text-ink2 transition hover:border-accent hover:text-ink"
         >
-          {copied ? <Check className="h-3 w-3 text-good" /> : <Copy className="h-3 w-3" />}
+          {copied ? <CheckIcon className="h-3 w-3 text-good" /> : <CopyIcon className="h-3 w-3" />}
           {copied ? 'Copied' : 'Copy cheat sheet'}
         </button>
       </div>
@@ -62,6 +63,7 @@ export function CheatPanelBody() {
               {getPatternLesson(c.id) ? (
                 <Tooltip label={canOpen ? `Open ${c.title} lesson` : undefined}>
                   <button
+                    tabIndex={!canOpen ? -1 : 0}
                     type="button"
                     onClick={(event) => {
                       if (!canOpen) {

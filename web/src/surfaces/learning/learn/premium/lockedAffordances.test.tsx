@@ -150,7 +150,9 @@ describe('LockedAffordance', () => {
     withAccess(
       PLAN_LOCK,
       <LockedAffordance label="Run">
-        <button type="button">Run</button>
+        <button tabIndex={0} type="button">
+          Run
+        </button>
       </LockedAffordance>,
     );
     expect(screen.getByText('Run')).toBeTruthy();
@@ -164,7 +166,7 @@ describe('LockedAffordance', () => {
     withAccess(
       PLAN_LOCK,
       <LockedAffordance label="Run">
-        <button type="button" onClick={run}>
+        <button tabIndex={0} type="button" onClick={run}>
           Run
         </button>
       </LockedAffordance>,
@@ -183,7 +185,9 @@ describe('LockedAffordance', () => {
     withAccess(
       TOKEN_LOCK,
       <LockedAffordance label="Run">
-        <button type="button">Run</button>
+        <button tabIndex={0} type="button">
+          Run
+        </button>
       </LockedAffordance>,
     );
     expect(
@@ -200,7 +204,9 @@ describe('LockedAffordance', () => {
     withAccess(
       PLAN_LOCK,
       <LockedAffordance label="Run">
-        <button type="button">Run</button>
+        <button tabIndex={0} type="button">
+          Run
+        </button>
       </LockedAffordance>,
       open,
     );
@@ -217,7 +223,9 @@ describe('LockedAffordance', () => {
     withAccess(
       PLAN_LOCK,
       <LockedAffordance label="Run">
-        <button type="button">Run</button>
+        <button tabIndex={0} type="button">
+          Run
+        </button>
       </LockedAffordance>,
       open,
     );
@@ -230,7 +238,9 @@ describe('LockedAffordance', () => {
     withAccess(
       SIGN_IN_LOCK,
       <LockedAffordance label="Run">
-        <button type="button">Run</button>
+        <button tabIndex={0} type="button">
+          Run
+        </button>
       </LockedAffordance>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Run starts with a free account' }));
@@ -245,7 +255,9 @@ describe('LockedAffordance', () => {
     withAccess(
       TOKEN_LOCK,
       <LockedAffordance label="Run">
-        <button type="button">Run</button>
+        <button tabIndex={0} type="button">
+          Run
+        </button>
       </LockedAffordance>,
     );
     expect(screen.getByRole('button', { name: 'Open Run for 1 token — 12 left' })).toBeTruthy();
@@ -258,7 +270,9 @@ describe('LockedAffordance', () => {
     withAccess(
       PLAN_LOCK,
       <LockedAffordance label="Run">
-        <button type="button">Run</button>
+        <button tabIndex={0} type="button">
+          Run
+        </button>
       </LockedAffordance>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Run starts with a free account' }));
@@ -271,7 +285,7 @@ describe('LockedAffordance', () => {
     withAccess(
       { state: 'open' },
       <LockedAffordance label="Run">
-        <button type="button" onClick={run}>
+        <button tabIndex={0} type="button" onClick={run}>
           Run
         </button>
       </LockedAffordance>,

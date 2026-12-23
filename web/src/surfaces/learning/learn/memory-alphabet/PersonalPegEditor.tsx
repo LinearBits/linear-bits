@@ -1,5 +1,12 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Check, ChevronDown, Link2, Pencil, Sparkles, Undo2 } from 'lucide-react';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  Link2Icon,
+  PencilIcon,
+  SparklesIcon,
+  Undo2Icon,
+} from 'lucide-react';
 import {
   encodeMemoryAlphabetPersonal,
   MEMORY_ALPHABET_PERSONAL_LIMITS,
@@ -178,15 +185,20 @@ export function PersonalPegEditor({
   return (
     <div className="peg-personal" lang={locale.language}>
       <button
+        tabIndex={0}
         type="button"
         className="peg-personal__toggle"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={`${formId}-picture`}
       >
-        <Pencil size={16} aria-hidden />
+        <PencilIcon size={16} aria-hidden />
         <span>{custom ? words.edit : words.custom}</span>
-        <ChevronDown size={16} aria-hidden className={open ? 'peg-personal__chevron--open' : ''} />
+        <ChevronDownIcon
+          size={16}
+          aria-hidden
+          className={open ? 'peg-personal__chevron--open' : ''}
+        />
       </button>
       {open && (
         <form id={`${formId}-picture`} className="peg-personal__form" onSubmit={submit}>
@@ -220,6 +232,7 @@ export function PersonalPegEditor({
           <div className="peg-personal__emoji-options" aria-label={words.emoji}>
             {EMOJI_CHOICES.map((value) => (
               <button
+                tabIndex={0}
                 key={value}
                 type="button"
                 onClick={() => setEmoji(value)}
@@ -246,8 +259,8 @@ export function PersonalPegEditor({
               {error}
             </p>
           )}
-          <button className="peg-personal__primary" type="submit">
-            <Check size={16} aria-hidden />
+          <button tabIndex={0} className="peg-personal__primary" type="submit">
+            <CheckIcon size={16} aria-hidden />
             {words.use}
           </button>
         </form>
@@ -309,7 +322,7 @@ function HookEditor({
   return (
     <form className="peg-hook" onSubmit={submit}>
       <h3>
-        <Link2 size={17} aria-hidden />
+        <Link2Icon size={17} aria-hidden />
         {words.hook}
       </h3>
       <p className="peg-personal__hint">{words.hookHint}</p>
@@ -349,6 +362,7 @@ function HookEditor({
         required
       />
       <button
+        tabIndex={0}
         type="button"
         className="peg-personal__suggest"
         disabled={!text.trim()}
@@ -357,16 +371,17 @@ function HookEditor({
           setNotice('');
         }}
       >
-        <Sparkles size={15} aria-hidden />
+        <SparklesIcon size={15} aria-hidden />
         {words.idea}
       </button>
       <div className="peg-hook__actions">
-        <button type="submit" className="peg-personal__primary">
-          <Check size={16} aria-hidden />
+        <button tabIndex={0} type="submit" className="peg-personal__primary">
+          <CheckIcon size={16} aria-hidden />
           {words.apply}
         </button>
         {hook && onClearHook && (
           <button
+            tabIndex={0}
             type="button"
             className="peg-personal__text-button"
             onClick={() => {
@@ -383,6 +398,7 @@ function HookEditor({
       </div>
       {removed && (
         <button
+          tabIndex={0}
           type="button"
           className="peg-personal__text-button"
           onClick={() => {
@@ -393,7 +409,7 @@ function HookEditor({
             setNotice(words.kept);
           }}
         >
-          <Undo2 size={15} aria-hidden />
+          <Undo2Icon size={15} aria-hidden />
           {words.undo}
         </button>
       )}

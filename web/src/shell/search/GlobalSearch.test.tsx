@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetClientSearchIndex, searchClient } from '@/content/search/clientIndex';
+import { searchClient } from '@/content/search/clientIndex';
 import { searchServer } from '@/platform/api/searchApi';
 import { trackForCategory } from '@/content/browse';
 import {
@@ -230,14 +230,15 @@ describe('GlobalSearchDialog', () => {
     vi.mocked(searchClient).mockClear();
     // Problem docs index off the live catalog — seed it so problem hits exist.
     setLiveCatalog(staticCatalog, 'static');
-    resetClientSearchIndex();
     localStorage.clear();
   });
 
   it('returns keyboard focus to the opener after typing and dismissing search', () => {
     const content = (open: boolean) => (
       <>
-        <button type="button">Open workspace navigation</button>
+        <button tabIndex={0} type="button">
+          Open workspace navigation
+        </button>
         <GlobalSearchDialog open={open} onClose={mocks.onClose} workspaceExtras={false} />
       </>
     );
@@ -266,7 +267,7 @@ describe('GlobalSearchDialog', () => {
     render(<GlobalSearchDialog open onClose={mocks.onClose} workspaceExtras={false} />);
     await typeQuery('zqxwv');
     const results = within(screen.getByRole('listbox', { name: 'Search results' }));
-    expect(results.getByText('No matching results')).toBeTruthy();
+    expect(await results.findByText('No matching results')).toBeTruthy();
     expect(results.getByText('Try a problem name, a topic, or an action.')).toBeTruthy();
 
     await typeQuery('Two Sum');
@@ -689,7 +690,7 @@ describe('GlobalSearchDialog', () => {
         expect(workspaceNav.enterPlans).not.toHaveBeenCalled();
         await act(async () => finishRequest());
 
-        expect(workspaceNav.enterPlans).toHaveBeenCalledOnce();
+        await waitFor(() => expect(workspaceNav.enterPlans).toHaveBeenCalledOnce());
         expect(takeKeepPlansHash()).toBe(true);
         expect(window.location.hash).toBe('#plan/plan-1');
       },

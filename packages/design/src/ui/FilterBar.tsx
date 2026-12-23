@@ -3,7 +3,7 @@
  * `Property | operator | Value` chips, keyboard-navigable suggestions, and
  * IME-safe free-text search.
  */
-import { Filter, Search, X } from 'lucide-react';
+import { FilterIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from './cn';
 import { isImeComposing } from './imeComposing';
@@ -277,7 +277,7 @@ export function FilterBar({
           RADIUS_CTRL,
         )}
       >
-        <Search className="size-3.5 shrink-0 text-ink3" aria-hidden="true" strokeWidth={1.75} />
+        <SearchIcon className="size-3.5 shrink-0 text-ink3" aria-hidden="true" strokeWidth={1.75} />
 
         {value.conditions.map((cond) => {
           const prop = propByKey.get(cond.property);
@@ -296,6 +296,7 @@ export function FilterBar({
               </span>
               <span className="truncate px-1.5 py-0.5 font-medium text-ink">{optLabel}</span>
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Remove ${prop?.label ?? cond.property} filter`}
                 onClick={() => removeCondition(cond.id)}
@@ -304,7 +305,7 @@ export function FilterBar({
                   'grid size-5 shrink-0 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
                 )}
               >
-                <X className="size-3" aria-hidden="true" />
+                <XIcon className="size-3" aria-hidden="true" />
               </button>
             </span>
           );
@@ -355,6 +356,7 @@ export function FilterBar({
         <div className="ms-auto flex shrink-0 items-center gap-1">
           {properties.length > 0 && draft.stage === 'idle' ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setOpen((prev) => !prev);
@@ -366,12 +368,13 @@ export function FilterBar({
                 'inline-flex h-5 items-center gap-1 rounded-[4px] px-1.5 text-xs font-medium text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
               )}
             >
-              <Filter className="size-3" aria-hidden="true" />
+              <FilterIcon className="size-3" aria-hidden="true" />
               <span className="hidden sm:inline">Filter</span>
             </button>
           ) : null}
           {hasFilters ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setDraft({ stage: 'idle' });
@@ -384,7 +387,7 @@ export function FilterBar({
                 'grid size-5 place-items-center rounded-[4px] text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
               )}
             >
-              <X className="size-3" aria-hidden="true" />
+              <XIcon className="size-3" aria-hidden="true" />
             </button>
           ) : null}
           {actions}
@@ -405,6 +408,7 @@ export function FilterBar({
             </div>
             {suggestions.map((item, idx) => (
               <button
+                tabIndex={0}
                 key={item.id}
                 id={`${listId}-opt-${idx}`}
                 type="button"

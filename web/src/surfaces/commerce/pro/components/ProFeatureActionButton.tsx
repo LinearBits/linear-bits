@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRightIcon } from 'lucide-react';
 import { Button } from '@linearbits/design';
 import { useAppLink } from '@/hooks/useAppLink';
 import { cn } from '@/lib/utils/cn';
@@ -32,7 +32,7 @@ export function ProFeatureActionButton({
     <Button asChild variant={variant} size={size} className={classes}>
       <a {...link(action.href)} {...name}>
         {action.label}
-        <ArrowUpRight className="size-3.5" aria-hidden />
+        <ArrowUpRightIcon className="size-3.5" aria-hidden />
       </a>
     </Button>
   );

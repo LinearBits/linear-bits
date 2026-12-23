@@ -56,7 +56,7 @@ type Handler struct {
 	// captures rations attached screenshots separately from the text budget the
 	// transport limiter applies — see capture_budget.go.
 	captures *captureBudget
-	// ml serves the inbox's neardup duplicate suggestions (ml.go); nil until SetMLPredictor.
+	// ml serves the inbox's neardup duplicate suggestions (ml.go); nil unless WithMLPredictor configures one.
 	ml            *mlSuggester
 	aiMu          sync.RWMutex
 	aiProfiles    any
@@ -112,11 +112,11 @@ func (h *Handler) notifyInBackground(ctx context.Context, item Item, failure str
 	})
 }
 
-func NewHandler(repo Store, auth Authenticator, notifier Notifier) *Handler {
+func NewHandler(repo Store, auth Authenticator, notifier Notifier, opts ...HandlerOption) *Handler {
 	if notifier == nil {
 		notifier = logNotifier{}
 	}
-	return &Handler{
+	h := &Handler{
 		repo:          repo,
 		auth:          auth,
 		notifier:      notifier,
@@ -124,9 +124,13 @@ func NewHandler(repo Store, auth Authenticator, notifier Notifier) *Handler {
 		aiTriageCache: cache.NewTTLCache[string, TriageSuggestion](mlCacheEntries),
 		notifySlots:   make(chan struct{}, maxConcurrentNotify),
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
-
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
 
 func (h *Handler) Register(mux httproute.Router) {
 	// A feedback report may carry a viewport capture (migration 197). The stored
@@ -262,13 +266,13 @@ func (h *Handler) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		h.notifyInBackground(r.Context(), item, "feedback: notify failed")
 	}
 
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"ok":         true,
-		"id":         item.ID,
-		"reference":  item.Reference,
-		"status":     item.Status,
-		"createdAt":  item.CreatedAt,
-		"isInternal": item.IsInternal,
+	httputil.WriteJSON(w, http.StatusCreated, feedbackCreatedResponse{
+		OK:         true,
+		ID:         item.ID,
+		Reference:  item.Reference,
+		Status:     item.Status,
+		CreatedAt:  item.CreatedAt,
+		IsInternal: item.IsInternal,
 	})
 }
 
@@ -294,5 +298,5 @@ func (h *Handler) handleListMine(w http.ResponseWriter, r *http.Request) {
 	for _, it := range items {
 		rows = append(rows, it.publicView())
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	httputil.WriteJSON(w, http.StatusOK, feedbackRowsResponse{Rows: rows})
 }

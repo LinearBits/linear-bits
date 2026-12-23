@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -23,7 +23,7 @@ type OTPChallenge struct {
 	CreatedAt           time.Time
 }
 
-func otpChallengeFromReserveRow(row postgres.ReserveAuthOTPChallengeRow) OTPChallenge {
+func otpChallengeFromReserveRow(row sqlcgen.ReserveAuthOTPChallengeRow) OTPChallenge {
 	challenge := OTPChallenge{
 		ID: row.ID, PhoneE164: row.PhoneE164, Channel: row.Channel,
 		ProviderChallengeID: row.ProviderChallengeID, Attempts: int(row.Attempts),
@@ -36,7 +36,7 @@ func otpChallengeFromReserveRow(row postgres.ReserveAuthOTPChallengeRow) OTPChal
 	return challenge
 }
 
-func otpChallengeFromBeginRow(row postgres.BeginAuthOTPVerificationRow) OTPChallenge {
+func otpChallengeFromBeginRow(row sqlcgen.BeginAuthOTPVerificationRow) OTPChallenge {
 	challenge := OTPChallenge{
 		ID: row.ID, PhoneE164: row.PhoneE164, Channel: row.Channel,
 		ProviderChallengeID: row.ProviderChallengeID, Attempts: int(row.Attempts),
@@ -72,11 +72,11 @@ func (r *CredentialStore) ReserveOTPChallenge(ctx context.Context, profileID, ph
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, authAdvisoryLockKey("otp-session", hex.EncodeToString(bindingHash))); err != nil {
 		return nil, err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 	if err := q.PruneAuthOTPChallenges(ctx); err != nil {
 		return nil, fmt.Errorf("prune OTP challenges: %w", err)
 	}
-	row, err := q.ReserveAuthOTPChallenge(ctx, postgres.ReserveAuthOTPChallengeParams{
+	row, err := q.ReserveAuthOTPChallenge(ctx, sqlcgen.ReserveAuthOTPChallengeParams{
 		ProfileID: uid, PhoneE164: phone, Channel: channel, SessionBindingHash: bindingHash,
 		ExpiresAt: pgtype.Timestamptz{Time: expiresAt, Valid: true},
 	})
@@ -98,7 +98,7 @@ func (r *CredentialStore) ActivateOTPChallenge(ctx context.Context, challengeID,
 	if err != nil {
 		return ErrOTPChallengeUnavailable
 	}
-	n, err := r.db.Q.ActivateAuthOTPChallenge(ctx, postgres.ActivateAuthOTPChallengeParams{
+	n, err := sqlcgen.New(r.db.Pool()).ActivateAuthOTPChallenge(ctx, sqlcgen.ActivateAuthOTPChallengeParams{
 		ID: id, ProviderChallengeID: providerID,
 	})
 	if err != nil {
@@ -116,7 +116,7 @@ func (r *CredentialStore) CancelOTPChallenge(ctx context.Context, challengeID st
 		// A malformed id cannot name a live challenge, so there is nothing to cancel.
 		return nil //nolint:nilerr
 	}
-	return r.db.Q.CancelAuthOTPChallenge(ctx, id)
+	return sqlcgen.New(r.db.Pool()).CancelAuthOTPChallenge(ctx, id)
 }
 
 func (r *CredentialStore) BeginOTPVerification(ctx context.Context, challengeID, profileID string, bindingHash []byte, maxAttempts int) (*OTPChallenge, error) {
@@ -134,7 +134,7 @@ func (r *CredentialStore) BeginOTPVerification(ctx context.Context, challengeID,
 			return nil, ErrOTPChallengeUnavailable
 		}
 	}
-	row, err := r.db.Q.BeginAuthOTPVerification(ctx, postgres.BeginAuthOTPVerificationParams{
+	row, err := sqlcgen.New(r.db.Pool()).BeginAuthOTPVerification(ctx, sqlcgen.BeginAuthOTPVerificationParams{
 		ID: id, ProfileID: uid, SessionBindingHash: bindingHash, MaxAttempts: int32(maxAttempts),
 	})
 	if database.IsNoRows(err) {
@@ -159,7 +159,7 @@ func (r *CredentialStore) CompleteOTPAuthentication(ctx context.Context, challen
 		return nil, false, err
 	}
 	defer tx.Rollback(ctx)
-	row, err := postgres.New(tx).ConsumeAuthOTPChallenge(ctx, id)
+	row, err := sqlcgen.New(tx).ConsumeAuthOTPChallenge(ctx, id)
 	if database.IsNoRows(err) {
 		return nil, false, ErrOTPChallengeUnavailable
 	}

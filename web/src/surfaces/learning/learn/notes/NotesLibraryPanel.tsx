@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Archive, ArchiveRestore, NotebookPen, Trash2 } from 'lucide-react';
+import { ArchiveIcon, ArchiveRestoreIcon, NotebookPenIcon, Trash2Icon } from 'lucide-react';
 import { EmptyStatePresentational, TimestampInfo } from '@linearbits/design';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { CompanyInterviewTags } from '@/surfaces/learning/learn/problems/company-tags';
@@ -260,7 +260,7 @@ export function NotesLibraryPanel({
       {bare ? null : (
         <div className="learning-command__section-title">
           <span role="heading" aria-level={2}>
-            <NotebookPen /> Your notes
+            <NotebookPenIcon /> Your notes
           </span>
           <p>
             {rows.length === 0
@@ -285,6 +285,7 @@ export function NotesLibraryPanel({
           />
           {archivedCount > 0 || showArchived ? (
             <button
+              tabIndex={0}
               type="button"
               className="learning-notes__filter"
               aria-pressed={showArchived}
@@ -294,7 +295,7 @@ export function NotesLibraryPanel({
                 setShowArchived((prev) => !prev);
               }}
             >
-              <Archive aria-hidden="true" />
+              <ArchiveIcon aria-hidden="true" />
               Archived
               <span className="learning-notes__filter-count">{archivedCount}</span>
             </button>
@@ -312,7 +313,7 @@ export function NotesLibraryPanel({
         rows.length === 0 ? (
           <EmptyStatePresentational
             compact
-            icon={NotebookPen}
+            icon={NotebookPenIcon}
             title="No problem notes yet"
             description="Open any problem, write a note in the Notes panel, and it will wait for you here."
             className="learning-saved-hint mt-2"
@@ -337,6 +338,7 @@ export function NotesLibraryPanel({
               >
                 <div className="learning-notes__row">
                   <button
+                    tabIndex={0}
                     type="button"
                     className="learning-notes__open"
                     onClick={() => onOpenProblem(row.itemId)}
@@ -382,6 +384,7 @@ export function NotesLibraryPanel({
                         </p>
                         <div className="learning-notes__actions">
                           <button
+                            tabIndex={0}
                             type="button"
                             aria-label={`Keep my edit of the note for ${row.title}`}
                             onClick={() => commitEdit(row.itemId)}
@@ -389,6 +392,7 @@ export function NotesLibraryPanel({
                             Keep mine
                           </button>
                           <button
+                            tabIndex={0}
                             type="button"
                             aria-label={`Use the newer note for ${row.title}`}
                             onClick={() => cancelEdit(row.itemId)}
@@ -400,6 +404,7 @@ export function NotesLibraryPanel({
                     ) : (
                       <div className="learning-notes__actions">
                         <button
+                          tabIndex={0}
                           type="button"
                           aria-label={`Save note for ${row.title}`}
                           onClick={() => saveEdit(row.itemId)}
@@ -407,6 +412,7 @@ export function NotesLibraryPanel({
                           Save
                         </button>
                         <button
+                          tabIndex={0}
                           type="button"
                           aria-label={`Cancel editing note for ${row.title}`}
                           onClick={() => cancelEdit(row.itemId)}
@@ -421,6 +427,7 @@ export function NotesLibraryPanel({
                     <p className="learning-notes__body">{row.body}</p>
                     <div className="learning-notes__actions">
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-label={`Edit note for ${row.title}`}
                         onClick={() => startEdit(row)}
@@ -430,6 +437,7 @@ export function NotesLibraryPanel({
                       {/* Archive only tidies this list: the note still shows on its
                           problem, and Restore brings it back here. */}
                       <button
+                        tabIndex={0}
                         type="button"
                         className="learning-notes__archive"
                         aria-label={`${row.archived ? 'Restore' : 'Archive'} note for ${row.title}`}
@@ -439,11 +447,11 @@ export function NotesLibraryPanel({
                       >
                         {row.archived ? (
                           <>
-                            <ArchiveRestore aria-hidden="true" /> Restore
+                            <ArchiveRestoreIcon aria-hidden="true" /> Restore
                           </>
                         ) : (
                           <>
-                            <Archive aria-hidden="true" /> Archive
+                            <ArchiveIcon aria-hidden="true" /> Archive
                           </>
                         )}
                       </button>
@@ -452,6 +460,7 @@ export function NotesLibraryPanel({
                       {confirmingId === row.itemId ? (
                         <>
                           <button
+                            tabIndex={0}
                             type="button"
                             className="learning-notes__delete"
                             aria-label={`Confirm deleting note for ${row.title}`}
@@ -460,9 +469,10 @@ export function NotesLibraryPanel({
                               setConfirmingId(null);
                             }}
                           >
-                            <Trash2 aria-hidden="true" /> Confirm delete
+                            <Trash2Icon aria-hidden="true" /> Confirm delete
                           </button>
                           <button
+                            tabIndex={0}
                             type="button"
                             aria-label={`Keep note for ${row.title}`}
                             onClick={() => setConfirmingId(null)}
@@ -472,12 +482,13 @@ export function NotesLibraryPanel({
                         </>
                       ) : (
                         <button
+                          tabIndex={0}
                           type="button"
                           className="learning-notes__delete"
                           aria-label={`Delete note for ${row.title}`}
                           onClick={() => setConfirmingId(row.itemId)}
                         >
-                          <Trash2 aria-hidden="true" /> Delete
+                          <Trash2Icon aria-hidden="true" /> Delete
                         </button>
                       )}
                     </div>

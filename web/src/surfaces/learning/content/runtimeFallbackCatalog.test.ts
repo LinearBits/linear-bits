@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { staticCatalog } from '@/content/staticCatalog';
 import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   currentFallbackCatalog,
   loadEnrichedFallbackCatalog,
@@ -12,7 +13,8 @@ import {
  * paid navigation, lesson bodies, checkpoints, or quest banks.
  */
 describe('runtimeFallbackCatalog', () => {
-  const items = runtimeFallbackCatalog().items;
+  const runtime = createTestRuntime();
+  const items = runtimeFallbackCatalog(runtime).items;
 
   it('resolves problem titles via pluginMeta instead of falling back to the slug', () => {
     const problems = items.filter((item) => item.kind === 'problem' && item.pluginId);
@@ -39,9 +41,9 @@ describe('runtimeFallbackCatalog', () => {
   });
 
   it('keeps the enriched fallback inside the same public boundary', async () => {
-    const enriched = await loadEnrichedFallbackCatalog();
+    const enriched = await loadEnrichedFallbackCatalog(runtime);
     expect(enriched).toBe(staticCatalog);
-    expect(currentFallbackCatalog()).toBe(staticCatalog);
+    expect(currentFallbackCatalog(runtime)).toBe(staticCatalog);
     expect(enriched.items.map((item) => item.id).sort()).toEqual(
       [...FREE_PRACTICE_ITEM_IDS].sort(),
     );

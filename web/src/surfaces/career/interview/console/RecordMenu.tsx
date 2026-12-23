@@ -4,8 +4,11 @@
  * beat timeline underneath, so markers, notes, and audio share one clock.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Circle, Download, Flag, Mic, Pause, Play, Square, Trash2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { CircleIcon, FlagIcon, MicIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { chromeText } from '@/shell/chromeUi';
@@ -13,6 +16,7 @@ import { realtimeIdentityEpoch } from '@/surfaces/collaboration/collab/realtimeI
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { StudioMetaLabel } from '@/shell/studioPrimitives';
 import { ConsolePopover } from './overlays';
+import { RECORD_MENU_ACTION, RecordMenuTakesSection } from './RecordMenuTakesSection';
 import { useFeatureEnabled } from './consoleConfig';
 import { useClockTick } from './TransportClock';
 import {
@@ -26,7 +30,6 @@ import {
 import { useStudioSessionActions, useStudioSessionData } from './StudioSessionProvider';
 import {
   clearRecorderError,
-  discardTake,
   discardTakeIfEndedAt,
   disposeAudioRecorder,
   fmtRecClock,
@@ -37,7 +40,6 @@ import {
   setRecorderDevice,
   startAudioRecording,
   stopAudioRecording,
-  takeFilename,
   useRecorderDeviceId,
   useRecorderElapsedSec,
   useRecorderError,
@@ -48,40 +50,22 @@ import {
 import {
   deleteTake,
   discardFailedTake,
-  ensureFailedTakeUrl,
-  ensureTakeUrl,
   getFailedRecordingTakes,
-  loadMoreRecordingTakes,
   recordingLibrarySupported,
   retryFailedTake,
   saveTake,
   setRecordingScope,
-  setTakePlaybackActive,
-  triggerDownload,
   useRecordingLibraryHasMore,
   useFailedRecordingTakes,
   useSavedTakes,
 } from './recording/recordingLibrary';
 
-/** Compact timestamp for a saved take, e.g. "Jul 15, 2:14 PM". */
-function fmtTakeTime(ms: number): string {
-  try {
-    return new Date(ms).toLocaleString([], {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
-}
-
 /** Rooms whose host confirmed telling the candidate before the first take. */
-const consentConfirmedRooms = new Set<string>();
+const CONSENT_CONFIRMED_ROOMS_TOKEN = createRuntimeToken<Set<string>>(
+  'career/record-consent-confirmed-rooms',
+);
 
-const ACTION =
-  'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-theme border border-border bg-secondary font-medium text-ink2 transition-colors hover:bg-muted hover:text-ink disabled:opacity-40';
+const ACTION = RECORD_MENU_ACTION;
 
 /**
  * Subscribes to the level itself rather than taking it as a prop: the level
@@ -112,65 +96,6 @@ function LevelMeter({ active }: { active: boolean }) {
   );
 }
 
-function SavedTakeAudio({
-  id,
-  url,
-  onStart,
-  onStop,
-}: {
-  id: string;
-  url: string;
-  onStart: (audio: HTMLAudioElement) => void;
-  onStop: (audio: HTMLAudioElement) => void;
-}) {
-  const activeAudio = useRef<HTMLAudioElement | null>(null);
-  useEffect(
-    () => () => {
-      setTakePlaybackActive(id, false);
-      if (activeAudio.current) onStop(activeAudio.current);
-    },
-    [id, onStop],
-  );
-  const stop = (audio: HTMLAudioElement) => {
-    setTakePlaybackActive(id, false);
-    if (activeAudio.current === audio) activeAudio.current = null;
-    onStop(audio);
-  };
-  if (!url) {
-    return (
-      <button
-        type="button"
-        onClick={() => void ensureTakeUrl(id)}
-        className={cn(ACTION, 'w-full', chromeText.xs)}
-      >
-        Load audio
-      </button>
-    );
-  }
-  return (
-    <audio
-      controls
-      src={url}
-      className="h-8 w-full"
-      preload="none"
-      onPlay={(event) => {
-        activeAudio.current = event.currentTarget;
-        onStart(event.currentTarget);
-        setTakePlaybackActive(id, true);
-      }}
-      onPause={(event) => stop(event.currentTarget)}
-      onEnded={(event) => stop(event.currentTarget)}
-    />
-  );
-}
-
-function FailedTakeAudio({ id, url }: { id: string; url: string }) {
-  useEffect(() => {
-    if (!url) ensureFailedTakeUrl(id);
-  }, [id, url]);
-  return <audio controls src={url || undefined} className="h-8 w-full" preload="metadata" />;
-}
-
 /**
  * The ticking take/beat clock as a leaf: reading `elapsedSec` (or the beat tick)
  * in RecordMenu re-rendered the whole menu, saved-takes list included, per tick.
@@ -184,6 +109,7 @@ function RecElapsedClock({ source }: { source: 'audio' | 'beats' }) {
 }
 
 export function RecordMenu() {
+  const runtime = useAppRuntime();
   const rec = {
     status: useRecorderStatus(),
     take: useRecorderTake(),
@@ -210,7 +136,6 @@ export function RecordMenu() {
   const onSavedStop = useCallback((audio: HTMLAudioElement) => {
     if (activeSavedAudio.current === audio) activeSavedAudio.current = null;
   }, []);
-  const [mics, setMics] = useState<{ deviceId: string; label: string }[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [consentPending, setConsentPending] = useState(false);
 
@@ -228,8 +153,8 @@ export function RecordMenu() {
   }, [liveRoom, patchRuntime, audioActive]);
   const startMic = () => {
     setConsentPending(false);
-    clearRecorderError();
-    void startAudioRecording().then((ok) => ok && setOpen(false));
+    clearRecorderError(runtime);
+    void startAudioRecording(runtime).then((ok) => ok && setOpen(false));
   };
   const anyRecording = audioActive || beatsRecording;
   const beatsOnly = beatsRecording && !audioActive;
@@ -245,7 +170,7 @@ export function RecordMenu() {
   const recordingScopeKey = sessionId ? `${identityEpoch}\u0000${sessionId}` : null;
   const recordingScopeKeyRef = useRef(recordingScopeKey);
   recordingScopeKeyRef.current = recordingScopeKey;
-  const libraryReady = libraryEnabled && recordingLibrarySupported();
+  const libraryReady = libraryEnabled && recordingLibrarySupported(runtime);
   const currentSaved = !!rec.take && savedTakes.some((t) => t.createdAt === rec.take!.endedAt);
   const currentFailed =
     !!rec.take &&
@@ -255,20 +180,22 @@ export function RecordMenu() {
   const showLastTake = !!rec.take && !audioActive && !currentSaved && !currentFailed;
   const recordingBudgetBlocked = failedTakes.length > 0 || rec.take != null;
 
-  useEffect(() => {
-    if (!open || !audioEnabled) return;
-    let current = true;
-    void listMicrophones()
-      .then((list) => {
-        if (current) setMics(list);
-      })
-      .catch(() => {
-        if (current) setMics([]);
-      });
-    return () => {
-      current = false;
-    };
-  }, [open, audioEnabled]);
+  const micsQuery = useQuery<{ deviceId: string; label: string }[]>(
+    {
+      queryKey: ['audio-microphones'],
+      enabled: open && audioEnabled,
+      staleTime: 0,
+      queryFn: async () => {
+        try {
+          return await listMicrophones();
+        } catch {
+          return [];
+        }
+      },
+    },
+    runtime.queryClient,
+  );
+  const mics = micsQuery.data ?? [];
 
   // Point the library at the live session (or clear it) so saved takes are
   // scoped per interview. Scope only: prep → live flips `sessionId` from null
@@ -276,13 +203,13 @@ export function RecordMenu() {
   useEffect(() => {
     setLibraryError(null);
     setOpen(false);
-    setRecordingScope(libraryReady && sessionId ? { sessionId, identityEpoch } : null);
-  }, [identityEpoch, libraryReady, sessionId]);
+    setRecordingScope(libraryReady && sessionId ? { sessionId, identityEpoch } : null, runtime);
+  }, [identityEpoch, libraryReady, runtime, sessionId]);
 
   // The recorder belongs to one identity: tear it down when the account
   // changes or the transport unmounts, never on a session or library flip.
-  useEffect(() => () => disposeAudioRecorder(), [identityEpoch]);
-  useEffect(() => () => setRecordingScope(null), []);
+  useEffect(() => () => disposeAudioRecorder(runtime), [identityEpoch, runtime]);
+  useEffect(() => () => setRecordingScope(null, runtime), [runtime]);
 
   // Persist each finished take once (best-effort — the blob-URL take remains as
   // a fallback until it lands in the library).
@@ -293,22 +220,25 @@ export function RecordMenu() {
     if (savedEndedAtRef.current === t.endedAt) return;
     savedEndedAtRef.current = t.endedAt;
     let activeScope = true;
-    void saveTake({
-      sessionId,
-      identityEpoch,
-      blob: t.blob,
-      mimeType: t.mimeType,
-      sizeBytes: t.sizeBytes,
-      durationSec: t.durationSec,
-      beatOffsetSec: t.beatOffsetSec,
-      createdAt: t.endedAt,
-    }).then((saved) => {
+    void saveTake(
+      {
+        sessionId,
+        identityEpoch,
+        blob: t.blob,
+        mimeType: t.mimeType,
+        sizeBytes: t.sizeBytes,
+        durationSec: t.durationSec,
+        beatOffsetSec: t.beatOffsetSec,
+        createdAt: t.endedAt,
+      },
+      runtime,
+    ).then((saved) => {
       if (!activeScope) return;
       if (saved) {
-        discardTakeIfEndedAt(t.endedAt);
+        discardTakeIfEndedAt(t.endedAt, runtime);
         return;
       }
-      const retained = getFailedRecordingTakes().some(
+      const retained = getFailedRecordingTakes(runtime).some(
         (take) => take.sessionId === sessionId && take.createdAt === t.endedAt,
       );
       setLibraryError(
@@ -321,22 +251,22 @@ export function RecordMenu() {
     return () => {
       activeScope = false;
     };
-  }, [rec.take, identityEpoch, libraryReady, sessionId]);
+  }, [rec.take, identityEpoch, libraryReady, runtime, sessionId]);
 
   const dropMarker = () => {
-    const markers = getTimelineEvents().filter((e) => e.kind === 'marker').length;
-    recordEvent('marker', `Marker ${markers + 1}`);
+    const markers = getTimelineEvents(runtime).filter((e) => e.kind === 'marker').length;
+    recordEvent('marker', `Marker ${markers + 1}`, undefined, runtime);
   };
 
   const stopAll = () => {
-    if (audioActive) stopAudioRecording();
-    else if (beatsRecording) stopRecording();
+    if (audioActive) stopAudioRecording(runtime);
+    else if (beatsRecording) stopRecording(runtime);
   };
 
   const removeSavedTake = async (id: string) => {
     const actionScope = recordingScopeKey;
     setLibraryError(null);
-    const deleted = await deleteTake(id);
+    const deleted = await deleteTake(id, runtime);
     if (recordingScopeKeyRef.current !== actionScope) return;
     if (!deleted) {
       setLibraryError('Could not delete this saved take. Try again.');
@@ -347,10 +277,10 @@ export function RecordMenu() {
     const actionScope = recordingScopeKey;
     setLibraryError(null);
     const failed = failedTakes.find((take) => take.id === id);
-    const retried = await retryFailedTake(id);
+    const retried = await retryFailedTake(id, runtime);
     if (recordingScopeKeyRef.current !== actionScope) return;
     if (retried) {
-      if (failed) discardTakeIfEndedAt(failed.createdAt);
+      if (failed) discardTakeIfEndedAt(failed.createdAt, runtime);
       return;
     }
     setLibraryError('This take still could not be saved. Download a copy before leaving.');
@@ -358,14 +288,15 @@ export function RecordMenu() {
 
   const discardUnsavedTake = (id: string) => {
     const failed = failedTakes.find((take) => take.id === id);
-    discardFailedTake(id);
-    if (failed) discardTakeIfEndedAt(failed.createdAt);
+    discardFailedTake(id, runtime);
+    if (failed) discardTakeIfEndedAt(failed.createdAt, runtime);
     setLibraryError(null);
   };
 
   return (
     <div className="relative flex shrink-0 items-center gap-1">
       <button
+        tabIndex={0}
         type="button"
         data-testid="studio-record-button"
         aria-label={
@@ -388,7 +319,7 @@ export function RecordMenu() {
           rec.status === 'paused' && 'border-warn/50 text-warn',
         )}
       >
-        <Circle
+        <CircleIcon
           className={cn(
             'h-2.5 w-2.5',
             anyRecording && 'fill-current',
@@ -407,12 +338,13 @@ export function RecordMenu() {
       {anyRecording ? (
         <Tooltip label="Drop a marker">
           <button
+            tabIndex={0}
             type="button"
             aria-label="Drop a timeline marker"
             onClick={dropMarker}
             className="grid h-7 w-7 place-items-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
           >
-            <Flag className="h-3 w-3" />
+            <FlagIcon className="h-3 w-3" />
           </button>
         </Tooltip>
       ) : null}
@@ -454,33 +386,41 @@ export function RecordMenu() {
               <div className="flex items-center gap-1.5">
                 {rec.status === 'recording' ? (
                   <button
+                    tabIndex={0}
                     type="button"
-                    onClick={pauseAudioRecording}
+                    onClick={() => pauseAudioRecording(runtime)}
                     className={cn(ACTION, chromeText.xs)}
                   >
-                    <Pause className="h-3.5 w-3.5" /> Pause
+                    <PauseIcon className="h-3.5 w-3.5" /> Pause
                   </button>
                 ) : (
                   <button
+                    tabIndex={0}
                     type="button"
-                    onClick={resumeAudioRecording}
+                    onClick={() => resumeAudioRecording(runtime)}
                     className={cn(ACTION, chromeText.xs)}
                   >
-                    <Play className="h-3.5 w-3.5" /> Resume
+                    <PlayIcon className="h-3.5 w-3.5" /> Resume
                   </button>
                 )}
-                <button type="button" onClick={dropMarker} className={cn(ACTION, chromeText.xs)}>
-                  <Flag className="h-3.5 w-3.5" /> Marker
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={dropMarker}
+                  className={cn(ACTION, chromeText.xs)}
+                >
+                  <FlagIcon className="h-3.5 w-3.5" /> Marker
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
-                  onClick={stopAudioRecording}
+                  onClick={() => stopAudioRecording(runtime)}
                   className={cn(
                     'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-theme bg-bad font-medium text-bad-foreground transition-opacity hover:opacity-90',
                     chromeText.xs,
                   )}
                 >
-                  <Square className="h-3 w-3 fill-current" /> Stop
+                  <SquareIcon className="h-3 w-3 fill-current" /> Stop
                 </button>
               </div>
             </>
@@ -491,7 +431,7 @@ export function RecordMenu() {
                   {mics.length > 0 ? (
                     <select
                       value={rec.deviceId ?? ''}
-                      onChange={(e) => setRecorderDevice(e.target.value || null)}
+                      onChange={(e) => setRecorderDevice(e.target.value || null, runtime)}
                       aria-label="Microphone"
                       className={cn(
                         'h-8 w-full rounded-theme border border-border bg-secondary px-2 text-ink outline-none focus:border-[var(--focus-ring)]',
@@ -507,10 +447,14 @@ export function RecordMenu() {
                     </select>
                   ) : null}
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       if (recordingBudgetBlocked) return;
-                      if (liveRoom && !consentConfirmedRooms.has(liveRoom)) {
+                      if (
+                        liveRoom &&
+                        !runtime.get(CONSENT_CONFIRMED_ROOMS_TOKEN, () => new Set()).has(liveRoom)
+                      ) {
                         setConsentPending(true);
                         return;
                       }
@@ -522,7 +466,7 @@ export function RecordMenu() {
                       chromeText.sm,
                     )}
                   >
-                    <Mic className="h-3.5 w-3.5" />
+                    <MicIcon className="h-3.5 w-3.5" />
                     {rec.status === 'requesting'
                       ? 'Requesting microphone…'
                       : failedTakes.length > 0
@@ -548,9 +492,13 @@ export function RecordMenu() {
                       </p>
                       <span className="flex gap-1.5">
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={() => {
-                            if (liveRoom) consentConfirmedRooms.add(liveRoom);
+                            if (liveRoom)
+                              runtime
+                                .get(CONSENT_CONFIRMED_ROOMS_TOKEN, () => new Set())
+                                .add(liveRoom);
                             startMic();
                           }}
                           className="rounded-theme border border-warn/50 px-2 py-0.5 font-semibold"
@@ -558,6 +506,7 @@ export function RecordMenu() {
                           I’ve told them — record
                         </button>
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={() => setConsentPending(false)}
                           className="rounded-theme px-2 py-0.5 text-ink2"
@@ -573,6 +522,7 @@ export function RecordMenu() {
                   as two different actions for one thing. */}
               {!beatsRecording ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => {
                     startRecording();
@@ -580,7 +530,7 @@ export function RecordMenu() {
                   }}
                   className={cn(ACTION, 'w-full', chromeText.xs)}
                 >
-                  <Flag className="h-3.5 w-3.5" />
+                  <FlagIcon className="h-3.5 w-3.5" />
                   Beats only — no audio
                 </button>
               ) : null}
@@ -592,8 +542,13 @@ export function RecordMenu() {
           )}
 
           {beatsOnly ? (
-            <button type="button" onClick={stopAll} className={cn(ACTION, 'w-full', chromeText.xs)}>
-              <Square className="h-3 w-3" /> Stop the beat timeline
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={stopAll}
+              className={cn(ACTION, 'w-full', chromeText.xs)}
+            >
+              <SquareIcon className="h-3 w-3" /> Stop the beat timeline
             </button>
           ) : null}
 
@@ -615,189 +570,21 @@ export function RecordMenu() {
             </p>
           ) : null}
 
-          {showLastTake && rec.take ? (
-            <div className="flex flex-col gap-1.5 rounded-theme border border-border bg-muted/40 p-2">
-              <div className="flex items-center justify-between gap-2">
-                <StudioMetaLabel>Last take</StudioMetaLabel>
-                <span className={cn('font-mono text-muted-foreground', chromeText['2xs'])}>
-                  {fmtRecClock(rec.take.durationSec)} ·{' '}
-                  {(rec.take.sizeBytes / 1_000_000).toFixed(1)}MB
-                </span>
-              </div>
-              <audio controls src={rec.take.url} className="h-8 w-full" preload="metadata" />
-              <div className="flex items-center gap-1.5">
-                <a
-                  href={rec.take.url}
-                  download={takeFilename(brief?.candidate, rec.take.mimeType, rec.take.endedAt)}
-                  className={cn(ACTION, chromeText.xs)}
-                >
-                  <Download className="h-3.5 w-3.5" /> Download
-                </a>
-                <Tooltip label="Discard take">
-                  <button
-                    type="button"
-                    onClick={discardTake}
-                    aria-label="Discard take"
-                    className={cn(
-                      'grid h-8 w-9 shrink-0 place-items-center rounded-theme border border-border bg-secondary text-muted-foreground transition-colors hover:bg-badbg hover:text-bad',
-                    )}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </Tooltip>
-              </div>
-            </div>
-          ) : null}
-
-          {failedTakes.length > 0 ? (
-            <div className="flex flex-col gap-1.5" data-testid="studio-failed-recordings">
-              <p
-                role="alert"
-                className={cn('rounded-theme bg-badbg px-2 py-1.5 text-bad', chromeText.xs)}
-              >
-                {libraryError ??
-                  'A finished take is not saved. Retry, download a copy, or discard it before closing this tab.'}
-              </p>
-              {failedTakes.map((take) => (
-                <div
-                  key={take.id}
-                  className="flex flex-col gap-1.5 rounded-theme border border-bad/40 bg-badbg/40 p-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <StudioMetaLabel>Unsaved take</StudioMetaLabel>
-                    <span className={cn('font-mono text-muted-foreground', chromeText['2xs'])}>
-                      {fmtRecClock(take.durationSec)} · {(take.sizeBytes / 1_000_000).toFixed(1)}MB
-                    </span>
-                  </div>
-                  <FailedTakeAudio id={take.id} url={take.url} />
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => void retryTake(take.id)}
-                      className={cn(ACTION, chromeText.xs)}
-                    >
-                      Retry save
-                    </button>
-                    <a
-                      href={take.url || undefined}
-                      download={takeFilename(undefined, take.mimeType, take.createdAt)}
-                      onClick={(event) => {
-                        if (take.url) return;
-                        event.preventDefault();
-                        const url = ensureFailedTakeUrl(take.id);
-                        if (url) {
-                          triggerDownload(
-                            url,
-                            takeFilename(undefined, take.mimeType, take.createdAt),
-                          );
-                        }
-                      }}
-                      className={cn(ACTION, chromeText.xs)}
-                    >
-                      <Download className="h-3.5 w-3.5" /> Download
-                    </a>
-                    <Tooltip label="Discard unsaved take">
-                      <button
-                        type="button"
-                        onClick={() => discardUnsavedTake(take.id)}
-                        aria-label="Discard unsaved take"
-                        className="grid h-8 w-9 shrink-0 place-items-center rounded-theme border border-border bg-secondary text-muted-foreground transition-colors hover:bg-badbg hover:text-bad"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </Tooltip>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {libraryReady && savedTakes.length > 0 ? (
-            <div className="flex flex-col gap-1.5" data-testid="studio-recording-library">
-              <div className="flex items-center justify-between gap-2">
-                <StudioMetaLabel>Saved takes</StudioMetaLabel>
-                <span className={cn('text-muted-foreground', chromeText['2xs'])}>
-                  {savedTakes.length}
-                </span>
-              </div>
-              {libraryError && failedTakes.length === 0 ? (
-                <p
-                  role="alert"
-                  className={cn('rounded-theme bg-badbg px-2 py-1.5 text-bad', chromeText.xs)}
-                >
-                  {libraryError}
-                </p>
-              ) : null}
-              <ul className="nowheel flex max-h-56 flex-col gap-1.5 overflow-auto">
-                {savedTakes.map((t) => (
-                  <li
-                    key={t.id}
-                    className="flex flex-col gap-1 rounded-theme border border-border bg-muted/40 p-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={cn('truncate text-ink2', chromeText['2xs'])}>
-                        {fmtTakeTime(t.createdAt)}
-                      </span>
-                      <span
-                        className={cn(
-                          'shrink-0 font-mono text-muted-foreground',
-                          chromeText['2xs'],
-                        )}
-                      >
-                        {fmtRecClock(t.durationSec)} · {(t.sizeBytes / 1_000_000).toFixed(1)}MB
-                      </span>
-                    </div>
-                    <SavedTakeAudio
-                      id={t.id}
-                      url={t.url}
-                      onStart={onSavedStart}
-                      onStop={onSavedStop}
-                    />
-                    <div className="flex items-center gap-1.5">
-                      {/* The object URL is materialized lazily. href="" resolves
-                          to the current page, so an anchor rendered before it
-                          lands would navigate the SPA away — until then the
-                          click loads the Blob and downloads it itself. */}
-                      <a
-                        href={t.url || undefined}
-                        download={takeFilename(brief?.candidate, t.mimeType, t.createdAt)}
-                        onClick={(event) => {
-                          if (t.url) return;
-                          event.preventDefault();
-                          const filename = takeFilename(brief?.candidate, t.mimeType, t.createdAt);
-                          void ensureTakeUrl(t.id).then((url) => {
-                            if (url) triggerDownload(url, filename);
-                          });
-                        }}
-                        className={cn(ACTION, chromeText.xs)}
-                      >
-                        <Download className="h-3.5 w-3.5" /> Download
-                      </a>
-                      <Tooltip label="Delete take">
-                        <button
-                          type="button"
-                          onClick={() => void removeSavedTake(t.id)}
-                          aria-label="Delete take"
-                          className="grid h-8 w-9 shrink-0 place-items-center rounded-theme border border-border bg-secondary text-muted-foreground transition-colors hover:bg-badbg hover:text-bad"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </Tooltip>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {hasMoreSavedTakes ? (
-                <button
-                  type="button"
-                  onClick={() => void loadMoreRecordingTakes()}
-                  className={cn(ACTION, 'w-full', chromeText.xs)}
-                >
-                  Load 20 more
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+          <RecordMenuTakesSection
+            showLastTake={showLastTake}
+            lastTake={rec.take}
+            candidateName={brief?.candidate}
+            failedTakes={failedTakes}
+            libraryError={libraryError}
+            libraryReady={libraryReady}
+            savedTakes={savedTakes}
+            hasMoreSavedTakes={hasMoreSavedTakes}
+            onRetryTake={(id) => void retryTake(id)}
+            onDiscardUnsavedTake={discardUnsavedTake}
+            onRemoveSavedTake={(id) => void removeSavedTake(id)}
+            onSavedStart={onSavedStart}
+            onSavedStop={onSavedStop}
+          />
         </div>
       </ConsolePopover>
     </div>

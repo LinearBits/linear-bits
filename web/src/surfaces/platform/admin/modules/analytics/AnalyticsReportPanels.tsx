@@ -1,17 +1,17 @@
 import { useState, type ReactNode } from 'react';
 import {
-  AlertTriangle,
-  BarChart3,
-  CalendarRange,
-  Hourglass,
-  Mail,
-  MailCheck,
-  MailX,
-  MessageSquareText,
-  Send,
-  Tags,
-  Target,
-  Users,
+  AlertTriangleIcon,
+  BarChart3Icon,
+  CalendarRangeIcon,
+  HourglassIcon,
+  MailIcon,
+  MailCheckIcon,
+  MailXIcon,
+  MessageSquareTextIcon,
+  SendIcon,
+  TagsIcon,
+  TargetIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { profileCanAccessModule } from '@linearbits/shared/permissions';
 import { cn } from '@admin/lib/cn';
@@ -71,7 +71,7 @@ function OpenInFeedback({ id }: { id: string }) {
   if (!useCanOpenFeedback()) return null;
   return (
     <FeedbackLink id={id} className={btnCls}>
-      <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+      <MessageSquareTextIcon className="h-3.5 w-3.5" aria-hidden="true" />
       Open in Feedback
     </FeedbackLink>
   );
@@ -125,7 +125,7 @@ export function FeedbackPanel({
         <Metric
           label="Reports"
           value={summary.total}
-          icon={MessageSquareText}
+          icon={MessageSquareTextIcon}
           compare={[summary.total, summary.previousTotal]}
           goodWhen="down"
           trend={report.daily.map((day) => day.feedback)}
@@ -133,18 +133,18 @@ export function FeedbackPanel({
         <Metric
           label="Critical reports"
           value={summary.critical}
-          icon={AlertTriangle}
+          icon={AlertTriangleIcon}
           tone="warn"
           alarm={summary.critical > 0}
         />
         <Metric
           label="Unresolved reports"
           value={summary.unresolved}
-          icon={Hourglass}
+          icon={HourglassIcon}
           tone="warn"
           ring={{ value: summary.unresolved, max: summary.total, label: 'Unresolved' }}
         />
-        <Metric label="Tagged themes" value={summary.themes.length} icon={Tags} tone="info" />
+        <Metric label="Tagged themes" value={summary.themes.length} icon={TagsIcon} tone="info" />
       </MetricGrid>
       <Section title="Feedback categories">
         <ReportTable
@@ -189,7 +189,7 @@ export function FeedbackPanel({
           detail={{
             title: (row: SignalRow) => row.topic,
             subtitle: (row: SignalRow) => `${row.kind} · ${row.feature || 'No feature'}`,
-            icon: MessageSquareText,
+            icon: MessageSquareTextIcon,
             badges: (row: SignalRow) =>
               row.potentiallyCritical ? (
                 <span
@@ -235,7 +235,7 @@ export function FeedbackPanel({
           detail={{
             title: (row: IssueRow) => row.reference,
             subtitle: (row: IssueRow) => row.target || 'Feedback issue',
-            icon: AlertTriangle,
+            icon: AlertTriangleIcon,
             badges: (row: IssueRow) => (
               <span className={consoleChrome.badge}>{words(row.status)}</span>
             ),
@@ -277,7 +277,7 @@ export function FeedbackPanel({
           detail={{
             title: (row: ActionRow) => row.issue,
             subtitle: (row: ActionRow) => `${row.category} · ${row.priority} priority`,
-            icon: Target,
+            icon: TargetIcon,
             render: (row: ActionRow) => (
               <>
                 <AdminDetailSection
@@ -331,22 +331,22 @@ export function EmailPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Email-eligible accounts"
           value={eligible}
-          icon={Users}
+          icon={UsersIcon}
           detail="Verified, non-test accounts with an email address"
         />
         <Metric
           label="Optional email subscribers"
           value={categories.reduce((sum, row) => sum + row.subscribers, 0)}
-          icon={MailCheck}
+          icon={MailCheckIcon}
           tone="good"
           bars={categories.map((row) => row.subscribers)}
           detail="Category subscriptions; one account may be counted more than once"
         />
-        <Metric label="Delivered emails" value={delivered} icon={Send} tone="info" />
+        <Metric label="Delivered emails" value={delivered} icon={SendIcon} tone="info" />
         <Metric
           label="Delivery failures"
           value={failed}
-          icon={MailX}
+          icon={MailXIcon}
           tone="bad"
           ring={{ value: failed, max: delivered + failed, label: 'Failure rate' }}
           detail="Dead-lettered optional messages in this period"
@@ -390,7 +390,7 @@ export function EmailPanel({ report }: { report: EngagementReport }) {
           detail={{
             title: name,
             subtitle: () => 'Optional email category',
-            icon: Mail,
+            icon: MailIcon,
             fields: (row) => [
               { label: 'Net subscription change', value: row.optIns - row.optOuts },
               { label: 'Failure rate', value: pct(row.failed, row.delivered + row.failed) },
@@ -420,6 +420,7 @@ export function CloudsPanel({
   const [measure, setMeasure] = useState<'users' | 'interactions'>('users');
   const option = (value: typeof measure, label: string) => (
     <button
+      tabIndex={0}
       type="button"
       aria-pressed={measure === value}
       className={cn(
@@ -497,7 +498,7 @@ export function ReportWindow({ report }: { report: EngagementReport }) {
   const definitions = Object.entries(report.definitions ?? {});
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink3">
-      <CalendarRange className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+      <CalendarRangeIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
       <span className="font-semibold text-ink">
         {day(report.window.from)} through {through(report.window.to)} UTC
       </span>
@@ -512,7 +513,7 @@ export function ReportWindow({ report }: { report: EngagementReport }) {
       ) : null}
       <InfoButton
         label="About these numbers"
-        icon={BarChart3}
+        icon={BarChart3Icon}
         info={{
           title: 'About these numbers',
           summary:

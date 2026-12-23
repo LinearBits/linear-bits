@@ -1,13 +1,13 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
-  Ban,
-  CreditCard,
-  Eye,
-  KeyRound,
-  RotateCcw,
-  ServerCog,
-  ShieldOff,
-  Sparkles,
+  BanIcon,
+  CreditCardIcon,
+  EyeIcon,
+  KeyRoundIcon,
+  RotateCcwIcon,
+  ServerCogIcon,
+  ShieldOffIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { type AdminUserDetail } from '@linearbits/shared/api/adminUsersApi';
 import { resolveAdminRole, type AdminRole } from '@linearbits/shared/permissions';
@@ -18,6 +18,7 @@ import { GuardedLink } from '@admin/shell/navigationGuard';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAuth } from '@admin/shell/adminAuth';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { publishAuthChanged } from '@/shell/auth/authBroadcast';
 import {
   useAdminPermission,
@@ -61,6 +62,7 @@ export function UserAccountOpsPanel(props: UserAccountOpsProps) {
 }
 
 function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
+  const runtime = useAppRuntime();
   const canEditUsers = useAdminPermission('users', 'edit');
   const actorRole = useAdminRole();
   const canAccountOps = useIsPlatformOwner();
@@ -180,7 +182,7 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
             Plans, credits, and Stripe operations live in Revenue.
           </p>
           <GuardedLink className={btnCls} to={`/admin/billing?open=${encodeURIComponent(user.id)}`}>
-            <CreditCard className="h-3.5 w-3.5" /> Open billing
+            <CreditCardIcon className="h-3.5 w-3.5" /> Open billing
           </GuardedLink>
         </div>
       ) : null}
@@ -194,7 +196,7 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
               className={btnCls}
               to={`/admin/erp?tab=users&q=${encodeURIComponent(user.email)}`}
             >
-              <ServerCog className="h-3.5 w-3.5" /> Open in ERP Ops
+              <ServerCogIcon className="h-3.5 w-3.5" /> Open in ERP Ops
             </GuardedLink>
           </div>
           <Suspense fallback={null}>
@@ -220,6 +222,7 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
               type="button"
               className={btnCls}
               disabled={xpBusy || higherRole}
+              tabIndex={xpBusy || higherRole ? -1 : 0}
               {...(higherRole ? { title: 'Target outranks your role' } : {})}
               onClick={() => {
                 const n = parsedXp();
@@ -232,12 +235,13 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
                 }
               }}
             >
-              <Sparkles className="h-3.5 w-3.5" /> +XP
+              <SparklesIcon className="h-3.5 w-3.5" /> +XP
             </button>
             <button
               type="button"
               className={btnCls}
               disabled={xpBusy || higherRole}
+              tabIndex={xpBusy || higherRole ? -1 : 0}
               {...(higherRole ? { title: 'Target outranks your role' } : {})}
               onClick={() => {
                 const n = parsedXp();
@@ -253,15 +257,21 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
                 type="button"
                 className={btnCls}
                 disabled={Boolean(resetBlockedReason)}
+                tabIndex={0}
                 {...(resetBlockedReason ? { title: resetBlockedReason } : {})}
                 onClick={() => setResetOpen(true)}
               >
-                <KeyRound className="h-3.5 w-3.5" /> Send password reset
+                <KeyRoundIcon className="h-3.5 w-3.5" /> Send password reset
               </button>
             ) : null}
             {canAccountOps && !isSelf && !targetRole && !suspended ? (
-              <button type="button" className={btnCls} onClick={() => setImpOpen(true)}>
-                <Eye className="h-3.5 w-3.5" /> View as user
+              <button
+                tabIndex={0}
+                type="button"
+                className={btnCls}
+                onClick={() => setImpOpen(true)}
+              >
+                <EyeIcon className="h-3.5 w-3.5" /> View as user
               </button>
             ) : null}
           </div>
@@ -285,10 +295,15 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
                   : cn(dangerCls, 'w-full justify-center')
               }
               disabled={isSelf || higherRole || user.is_anonymous || !statusReason.trim()}
+              tabIndex={0}
               {...(blockedReason ? { title: blockedReason } : {})}
               onClick={() => setStatusOpen(true)}
             >
-              {suspended ? <RotateCcw className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
+              {suspended ? (
+                <RotateCcwIcon className="h-3.5 w-3.5" />
+              ) : (
+                <BanIcon className="h-3.5 w-3.5" />
+              )}
               {suspended ? 'Reactivate account' : 'Suspend account'}
             </button>
             <p className="text-[10px] text-ink3">
@@ -300,10 +315,11 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
                 type="button"
                 className={cn(dangerCls, 'w-full justify-center')}
                 disabled={isSelf || user.is_anonymous}
+                tabIndex={isSelf || user.is_anonymous ? -1 : 0}
                 {...(user.is_anonymous ? { title: 'Account is anonymized' } : {})}
                 onClick={() => setAnonOpen(true)}
               >
-                <ShieldOff className="h-3.5 w-3.5" /> Anonymize (GDPR)
+                <ShieldOffIcon className="h-3.5 w-3.5" /> Anonymize (GDPR)
               </button>
             ) : null}
             {isSelf ? (
@@ -435,7 +451,7 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
           // The session cookie now points at the impersonated user; re-read it
           // so the gate swaps to the screen that owns the exit action instead
           // of leaving a stale admin console that 403s on every request.
-          publishAuthChanged();
+          publishAuthChanged(runtime);
           await refreshProfile();
           if (!mountedRef.current) return;
           toast('Now viewing as this user', 'good');

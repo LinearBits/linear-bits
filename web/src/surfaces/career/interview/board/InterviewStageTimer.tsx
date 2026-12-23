@@ -3,23 +3,25 @@
  * session sees the same countdown (wall-clock `endsAt`, host-side tick).
  */
 import { useEffect, useRef, useState } from 'react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  AlertCircle,
-  ArrowDown,
-  ArrowUp,
-  CheckCircle2,
-  Clock,
-  FastForward,
-  ListChecks,
-  Pause,
-  Pencil,
-  Play,
-  Plus,
-  Rewind,
-  RotateCcw,
-  Trash2,
-  Volume2,
-  VolumeX,
+  AlertCircleIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CheckCircle2Icon,
+  ClockIcon,
+  FastForwardIcon,
+  ListChecksIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  PlusIcon,
+  RewindIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+  Volume2Icon,
+  VolumeXIcon,
 } from 'lucide-react';
 import { formatClock, newId } from '../toolkit/shared';
 import {
@@ -72,10 +74,10 @@ function playStageChime(final: boolean): void {
  * view, or the retro dock): every copy sees the same stage change, and only
  * the first one chimes for it.
  */
-let lastChime = '';
-function chimeOnce(key: string, final: boolean): void {
-  if (key === lastChime) return;
-  lastChime = key;
+const LAST_CHIME_TOKEN = createRuntimeToken<{ key: string }>('career/stage-timer-last-chime');
+function chimeOnce(store: { key: string }, key: string, final: boolean): void {
+  if (key === store.key) return;
+  store.key = key;
   playStageChime(final);
 }
 
@@ -163,6 +165,7 @@ export function InterviewStageTimer() {
 
   const currentStage = state.stages[state.idx] ?? state.stages[0]!;
 
+  const runtime = useAppRuntime();
   // Chime on stage changes (every client, local preference).
   const prevIdx = useRef(state.idx);
   const prevFinished = useRef(state.finished);
@@ -170,9 +173,15 @@ export function InterviewStageTimer() {
     const changed = prevIdx.current !== state.idx || (!prevFinished.current && state.finished);
     prevIdx.current = state.idx;
     prevFinished.current = state.finished;
-    if (changed && soundEnabled)
-      chimeOnce(`${state.idx}:${state.finished}:${state.stageStartedAt ?? ''}`, state.finished);
-  }, [state.idx, state.finished, state.stageStartedAt, soundEnabled]);
+    if (changed && soundEnabled) {
+      const store = runtime.get(LAST_CHIME_TOKEN, () => ({ key: '' }));
+      chimeOnce(
+        store,
+        `${state.idx}:${state.finished}:${state.stageStartedAt ?? ''}`,
+        state.finished,
+      );
+    }
+  }, [runtime, state.idx, state.finished, state.stageStartedAt, soundEnabled]);
 
   const toggleSound = () => {
     const next = !soundEnabled;
@@ -237,7 +246,7 @@ export function InterviewStageTimer() {
         {embedded ? null : (
           <div className="interview-stage-timer__title-group">
             <div className="interview-stage-timer__badge">
-              <Clock size={14} /> Stage timer
+              <ClockIcon size={14} /> Stage timer
             </div>
             <h3>Structured technical interview runbook</h3>
             <p>
@@ -274,11 +283,12 @@ export function InterviewStageTimer() {
                 </select>
               </label>
               <Btn aria-pressed={editing} onClick={() => setEditing((value) => !value)}>
-                <Pencil size={14} /> {editing ? 'Done editing' : 'Edit stages'}
+                <PencilIcon size={14} /> {editing ? 'Done editing' : 'Edit stages'}
               </Btn>
             </>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             className="interview-stage-timer__sound-btn"
             onClick={toggleSound}
@@ -287,7 +297,7 @@ export function InterviewStageTimer() {
             }
             title={soundEnabled ? 'Sound alerts on' : 'Sound alerts muted'}
           >
-            {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            {soundEnabled ? <Volume2Icon size={16} /> : <VolumeXIcon size={16} />}
           </button>
         </div>
       </header>
@@ -312,28 +322,31 @@ export function InterviewStageTimer() {
           {canControl ? (
             <div className="interview-stage-timer__controls">
               <button
+                tabIndex={state.finished && !state.running ? -1 : 0}
                 type="button"
                 className={`interview-stage-timer__primary-btn ${state.running ? 'is-running' : ''}`}
                 onClick={() => dispatch({ type: state.running ? 'pause' : 'start' })}
                 aria-label={state.running ? 'Pause timer' : 'Start timer'}
                 disabled={state.finished && !state.running}
               >
-                {state.running ? <Pause size={18} /> : <Play size={18} />}
+                {state.running ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
                 <span>{state.running ? 'Pause' : 'Start Stage'}</span>
               </button>
 
               <button
+                tabIndex={0}
                 type="button"
                 className="interview-stage-timer__action-btn"
                 onClick={() => dispatch({ type: 'reset' })}
                 aria-label="Reset current stage timer"
                 title="Reset stage"
               >
-                <RotateCcw size={16} />
+                <RotateCcwIcon size={16} />
                 <span>Reset</span>
               </button>
 
               <button
+                tabIndex={0}
                 type="button"
                 className="interview-stage-timer__action-btn"
                 onClick={() => dispatch({ type: 'prev' })}
@@ -341,11 +354,12 @@ export function InterviewStageTimer() {
                 aria-label="Back to previous stage"
                 title="Previous stage"
               >
-                <Rewind size={16} />
+                <RewindIcon size={16} />
                 <span>Previous</span>
               </button>
 
               <button
+                tabIndex={state.finished ? -1 : 0}
                 type="button"
                 className="interview-stage-timer__action-btn"
                 onClick={() => dispatch({ type: 'next' })}
@@ -353,12 +367,13 @@ export function InterviewStageTimer() {
                 aria-label="Advance to next stage"
                 title="Skip to next stage"
               >
-                <FastForward size={16} />
+                <FastForwardIcon size={16} />
                 <span>Next Stage</span>
               </button>
 
               <div className="interview-stage-timer__quick-add flex items-center gap-1.5">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="interview-stage-timer__pill-btn rounded-full border border-edge bg-panel2 px-2.5 py-1 font-mono text-xs font-semibold text-ink2 shadow-theme-xs transition-all active:scale-95 hover:bg-panel hover:text-ink"
                   onClick={() => dispatch({ type: 'addMinutes', minutes: -1 })}
@@ -367,6 +382,7 @@ export function InterviewStageTimer() {
                   −1m
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="interview-stage-timer__pill-btn rounded-full border border-edge bg-panel2 px-2.5 py-1 font-mono text-xs font-semibold text-ink2 shadow-theme-xs transition-all active:scale-95 hover:bg-panel hover:text-ink"
                   onClick={() => dispatch({ type: 'addMinutes', minutes: 1 })}
@@ -375,6 +391,7 @@ export function InterviewStageTimer() {
                   +1m
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="interview-stage-timer__pill-btn rounded-full border border-edge bg-panel2 px-2.5 py-1 font-mono text-xs font-semibold text-ink2 shadow-theme-xs transition-all active:scale-95 hover:bg-panel hover:text-ink"
                   onClick={() => dispatch({ type: 'addMinutes', minutes: 5 })}
@@ -385,7 +402,7 @@ export function InterviewStageTimer() {
               </div>
               {state.finished || state.log.length > 0 ? (
                 <Btn variant="ghost" size="sm" onClick={() => dispatch({ type: 'restartSession' })}>
-                  <ListChecks size={14} /> Restart schedule
+                  <ListChecksIcon size={14} /> Restart schedule
                 </Btn>
               ) : null}
             </div>
@@ -426,7 +443,7 @@ export function InterviewStageTimer() {
                       disabled={index === 0}
                       onClick={() => dispatch({ type: 'moveStage', id: stage.id, direction: 'up' })}
                     >
-                      <ArrowUp size={13} />
+                      <ArrowUpIcon size={13} />
                     </Btn>
                     <Btn
                       size="sm"
@@ -437,7 +454,7 @@ export function InterviewStageTimer() {
                         dispatch({ type: 'moveStage', id: stage.id, direction: 'down' })
                       }
                     >
-                      <ArrowDown size={13} />
+                      <ArrowDownIcon size={13} />
                     </Btn>
                     <Btn
                       size="sm"
@@ -447,7 +464,7 @@ export function InterviewStageTimer() {
                       disabled={state.stages.length <= 1}
                       onClick={() => dispatch({ type: 'removeStage', id: stage.id })}
                     >
-                      <Trash2 size={13} />
+                      <Trash2Icon size={13} />
                     </Btn>
                   </span>
                 </div>
@@ -473,7 +490,7 @@ export function InterviewStageTimer() {
                   onChange={(event) => setNewStageMinutes(event.target.value)}
                 />
                 <Btn size="sm" variant="primary" onClick={addStage} disabled={!newStageName.trim()}>
-                  <Plus size={13} /> Add
+                  <PlusIcon size={13} /> Add
                 </Btn>
               </div>
             </div>
@@ -484,6 +501,7 @@ export function InterviewStageTimer() {
                 const isCurrent = idx === state.idx && !state.finished;
                 return (
                   <button
+                    tabIndex={!canControl ? -1 : 0}
                     key={stage.id}
                     type="button"
                     role="tab"
@@ -494,11 +512,11 @@ export function InterviewStageTimer() {
                   >
                     <div className="interview-stage-timer__stage-item-icon">
                       {isDone ? (
-                        <CheckCircle2 size={16} />
+                        <CheckCircle2Icon size={16} />
                       ) : isCurrent ? (
-                        <Clock size={16} />
+                        <ClockIcon size={16} />
                       ) : (
-                        <AlertCircle size={16} />
+                        <AlertCircleIcon size={16} />
                       )}
                     </div>
                     <div className="interview-stage-timer__stage-item-info">

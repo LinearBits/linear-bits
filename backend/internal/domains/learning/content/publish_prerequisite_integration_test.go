@@ -64,13 +64,13 @@ insert into public.items (
 	}
 
 	repo := NewRepository(database.NewDB(pool))
-	if _, err := repo.SetItemPublished(ctx, prerequisiteItem, true); err != nil {
+	if _, err := repo.UpdateItemPublished(ctx, prerequisiteItem, true); err != nil {
 		t.Fatalf("publish prerequisite: %v", err)
 	}
-	if _, err := repo.SetItemPublished(ctx, dependentItem, true); err != nil {
+	if _, err := repo.UpdateItemPublished(ctx, dependentItem, true); err != nil {
 		t.Fatalf("publish cross-course dependent: %v", err)
 	}
-	if _, err := repo.SetItemPublished(ctx, dependentItem, false); err != nil {
+	if _, err := repo.UpdateItemPublished(ctx, dependentItem, false); err != nil {
 		t.Fatalf("unpublish dependent: %v", err)
 	}
 	if ok, err := repo.ArchiveCourse(ctx, prerequisiteCourse); err != nil || !ok {
@@ -79,7 +79,7 @@ insert into public.items (
 	if item, err := repo.PublicContentItemByID(ctx, prerequisiteItem); err != nil || item != nil {
 		t.Fatalf("archived prerequisite visible: item=%+v err=%v", item, err)
 	}
-	if _, err := repo.SetItemPublished(ctx, dependentItem, true); err == nil {
+	if _, err := repo.UpdateItemPublished(ctx, dependentItem, true); err == nil {
 		t.Fatal("published dependent with unavailable prerequisite")
 	}
 }

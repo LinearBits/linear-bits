@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { InterviewRuntime, SessionMeta } from '@/lib/session';
 import { defaultInterviewRuntime, interviewSession } from '@/lib/session';
 import {
@@ -87,10 +88,15 @@ describe('endInterview', () => {
   // flush that followed the leave replaced the canvas again — without the
   // snapshot. The pending board goes first, then the read, then the snapshot.
   it('flushes the pending whiteboard before reading the canvas for the snapshot', async () => {
+    const runtime = createTestRuntime();
     const order: string[] = [];
-    const unregister = registerInterviewBoardFlush(async () => {
-      order.push('flush');
-    });
+    const unregister = registerInterviewBoardFlush(
+      async () => {
+        order.push('flush');
+      },
+      undefined,
+      runtime,
+    );
     vi.mocked(getInterviewSession).mockImplementation(async () => {
       order.push('read');
       return { ok: true, status: 200, data: { id: 'sess-1', canvas: { elements: [] } } } as never;
@@ -110,6 +116,7 @@ describe('endInterview', () => {
         setLocked: vi.fn(),
         leaveSession: vi.fn(),
         codeSnapshot: { language: 'go', source: 'package main' },
+        runtime,
       });
     } finally {
       unregister();

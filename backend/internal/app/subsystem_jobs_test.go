@@ -13,7 +13,7 @@ func TestOpenJobsSubsystemWithoutRegisteredProvider(t *testing.T) {
 	defer restore()
 
 	t.Run("auto mode degrades gracefully when no provider is compiled", func(t *testing.T) {
-		b, err := openJobsSubsystem(nil, config.Config{JobsEnabledMode: "auto"}, nil, nil, nil, nil, nil, nil, nil)
+		b, err := openJobsSubsystem(nil, config.Config{JobsEnabledMode: "auto"}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -23,7 +23,7 @@ func TestOpenJobsSubsystemWithoutRegisteredProvider(t *testing.T) {
 	})
 
 	t.Run("true mode fails closed with ErrNotCompiled", func(t *testing.T) {
-		b, err := openJobsSubsystem(nil, config.Config{JobsEnabledMode: "true"}, nil, nil, nil, nil, nil, nil, nil)
+		b, err := openJobsSubsystem(nil, config.Config{JobsEnabledMode: "true"}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 		if !errors.Is(err, jobcontract.ErrNotCompiled) {
 			t.Fatalf("err = %v, want jobcontract.ErrNotCompiled", err)
 		}
@@ -33,7 +33,7 @@ func TestOpenJobsSubsystemWithoutRegisteredProvider(t *testing.T) {
 	})
 
 	t.Run("false mode stays off without error", func(t *testing.T) {
-		b, err := openJobsSubsystem(nil, config.Config{JobsEnabledMode: "false"}, nil, nil, nil, nil, nil, nil, nil)
+		b, err := openJobsSubsystem(nil, config.Config{JobsEnabledMode: "false"}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}

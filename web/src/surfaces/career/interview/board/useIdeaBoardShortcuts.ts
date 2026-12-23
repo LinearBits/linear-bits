@@ -28,6 +28,7 @@ import type { IdeaNodeSide } from './ideaNodeTypes';
 import { nodeKind } from './ideaNodeKinds';
 import { LOCK_META_KEY, isLocked, pinnedNotes } from './ideaBoardNavigation';
 import { requestBoardPresentation } from './ideaBoardPresentation';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { dropTypedStart, hasTypedStart, queueTypedStart } from './ideaTypedStart';
 import {
   BOARD_SHORTCUT_KEYS,
@@ -106,6 +107,7 @@ export interface IdeaBoardShortcutsContext {
 }
 
 export function useIdeaBoardShortcuts(context: IdeaBoardShortcutsContext) {
+  const runtime = useAppRuntime();
   const {
     active,
     presentingRef,
@@ -167,8 +169,8 @@ export function useIdeaBoardShortcuts(context: IdeaBoardShortcutsContext) {
   // must not turn up in that card's next editing session.
   useEffect(() => {
     if (!inlineEditId) return;
-    return () => dropTypedStart(inlineEditId);
-  }, [inlineEditId]);
+    return () => dropTypedStart(inlineEditId, runtime);
+  }, [inlineEditId, runtime]);
 
   const handleStageKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (presentingRef.current) return;
@@ -250,7 +252,7 @@ export function useIdeaBoardShortcuts(context: IdeaBoardShortcutsContext) {
       if (note && nodeKind(note.kind).edit === 'inline' && density !== 'mini') {
         if (TYPE_TO_EDIT_KINDS.has(note.kind)) {
           event.preventDefault();
-          queueTypedStart(note.id, event.key);
+          queueTypedStart(note.id, event.key, runtime);
         }
         setInlineEditId(note.id);
       }
@@ -264,10 +266,10 @@ export function useIdeaBoardShortcuts(context: IdeaBoardShortcutsContext) {
       !event.ctrlKey &&
       selectedId?.kind === 'note' &&
       inlineEditId === selectedId.id &&
-      hasTypedStart(selectedId.id)
+      hasTypedStart(selectedId.id, runtime)
     ) {
       event.preventDefault();
-      queueTypedStart(selectedId.id, event.key);
+      queueTypedStart(selectedId.id, event.key, runtime);
     }
   };
 

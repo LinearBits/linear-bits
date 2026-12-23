@@ -3,6 +3,7 @@ package learning
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"sync"
 	"time"
 
@@ -58,13 +59,10 @@ func closeLeaseConn(ctx context.Context, conn *pgxpool.Conn) {
 }
 
 func (r *Repository) LearningAIProblemRevision(ctx context.Context, problemID string) (string, error) {
-	var updatedAt time.Time
-	err := r.db.Pool().QueryRow(ctx, `
-select updated_at from public.problems where id = $1 and archived_at is null`, problemID).Scan(&updatedAt)
-	if err != nil {
-		return "", err
+	if r.catalog == nil {
+		return "", errors.New("learning catalog port not configured")
 	}
-	return updatedAt.UTC().Format(time.RFC3339Nano), nil
+	return r.catalog.ProblemRevision(ctx, problemID)
 }
 
 func (r *Repository) LookupLearningAIReply(

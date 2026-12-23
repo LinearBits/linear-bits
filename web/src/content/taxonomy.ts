@@ -1,7 +1,13 @@
 import { useMemo } from 'react';
 import { canonicalBrowseTrackId } from './browseTrackAliases';
 import type { BrowseCategory, BrowseTrack, TrackId } from './taxonomy.data';
-import { getLiveCategories, getLiveTracks, useLiveTaxonomy } from './taxonomyLive';
+import {
+  getLiveCategories,
+  getLiveCategoriesById,
+  getLiveTracks,
+  getLiveTracksById,
+  useLiveTaxonomy,
+} from './taxonomyLive';
 
 export type { TrackId, BrowseCategory, BrowseTrack } from './taxonomy.data';
 
@@ -25,33 +31,8 @@ export function categoryIdFromBrowseTopic(topicId: string): string | undefined {
   return isBrowseTopicId(normalized) ? normalized.slice(BROWSE_TOPIC_PREFIX.length) : undefined;
 }
 
-// setLiveTaxonomy always installs fresh arrays and never mutates them in place,
-// so the source array's identity is an exact invalidation key for these indexes.
-let categoryMapSource: readonly BrowseCategory[] | null = null;
-let categoryMap = new Map<string, BrowseCategory>();
-let trackMapSource: readonly BrowseTrack[] | null = null;
-let trackMap = new Map<string, BrowseTrack>();
-
-function categoryByIdMap(): Map<string, BrowseCategory> {
-  const live = getLiveCategories();
-  if (live !== categoryMapSource) {
-    categoryMapSource = live;
-    categoryMap = new Map(live.map((c) => [c.id, c]));
-  }
-  return categoryMap;
-}
-
-function trackByIdMap(): Map<string, BrowseTrack> {
-  const live = getLiveTracks();
-  if (live !== trackMapSource) {
-    trackMapSource = live;
-    trackMap = new Map(live.map((t) => [t.id, t]));
-  }
-  return trackMap;
-}
-
 export function getCategoryById(id: string): BrowseCategory | undefined {
-  return categoryByIdMap().get(normalizeId(id));
+  return getLiveCategoriesById().get(normalizeId(id));
 }
 
 export function getAllCategories(): BrowseCategory[] {
@@ -86,13 +67,13 @@ function contentTracksOf(tracks: BrowseTrack[]): BrowseTrack[] {
 }
 
 export function getTrackById(id: TrackId | string): BrowseTrack | undefined {
-  return trackByIdMap().get(canonicalBrowseTrackId(normalizeId(id)));
+  return getLiveTracksById().get(canonicalBrowseTrackId(normalizeId(id)));
 }
 
 export function getCategoriesForTrack(trackId: TrackId | string): BrowseCategory[] {
   const track = getTrackById(trackId);
   if (!track) return [];
-  const byId = categoryByIdMap();
+  const byId = getLiveCategoriesById();
   return track.categoryIds
     .map((cid) => byId.get(cid))
     .filter((c): c is BrowseCategory => c != null);
@@ -119,12 +100,17 @@ export const CATEGORY_UNLOCK_EDGES: ReadonlyArray<readonly [string, string]> = [
   ['dynamic-programming', 'design'],
 ] as const;
 
-const categoryPrereqsById = new Map<string, string[]>();
-for (const [from, to] of CATEGORY_UNLOCK_EDGES) {
-  const list = categoryPrereqsById.get(to) ?? [];
-  list.push(from);
-  categoryPrereqsById.set(to, list);
+function buildCategoryPrereqsById(): ReadonlyMap<string, readonly string[]> {
+  const byId = new Map<string, string[]>();
+  for (const [from, to] of CATEGORY_UNLOCK_EDGES) {
+    const list = byId.get(to) ?? [];
+    list.push(from);
+    byId.set(to, list);
+  }
+  return byId;
 }
+
+const categoryPrereqsById = buildCategoryPrereqsById();
 
 /**
  * Build an item-id → prerequisite-item-ids adjacency list from catalog items.

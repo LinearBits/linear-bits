@@ -96,6 +96,7 @@ export function RunInputPane({
     >
       <div className="tal-run__pane-head">
         <button
+          tabIndex={0}
           type="button"
           className="tal-run__pane-head-toggle"
           aria-label={open ? 'Collapse the input pane' : 'Expand the input pane'}
@@ -118,6 +119,7 @@ export function RunInputPane({
             />
             <Tooltip label="Delete this testcase" side="bottom">
               <button
+                tabIndex={0}
                 type="button"
                 className="tal-run__icon-btn"
                 aria-label={`Delete ${saved.name || 'this testcase'}`}
@@ -142,6 +144,7 @@ export function RunInputPane({
           {outcome ? (
             <div className="tal-run__expected-peek">
               <button
+                tabIndex={0}
                 type="button"
                 className="tal-run__expected-peek-btn"
                 aria-label={`Expected — show ${outcome.label.toLowerCase()}`}

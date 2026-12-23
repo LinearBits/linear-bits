@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -51,12 +52,12 @@ func TestRegister(t *testing.T) {
 // after the Jobs cutover, so querying it here would turn every signed-in search
 // into a 500.
 func TestSearchSQLDoesNotQueryJobsSchema(t *testing.T) {
-	sqlText, ok := buildSearchSQL("")
-	if !ok {
-		t.Fatal("buildSearchSQL returned no query for empty scope")
+	body, err := os.ReadFile("repository.go")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if strings.Contains(sqlText, "linear_job.") {
-		t.Fatal("searchSQL references linear_job.*, which this service no longer owns")
+	if strings.Contains(string(body), "linear_job.") {
+		t.Fatal("search repository references linear_job.*, which this service no longer owns")
 	}
 }
 

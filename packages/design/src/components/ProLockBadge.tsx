@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Coins, Lock } from 'lucide-react';
+import { CoinsIcon, LockIcon } from 'lucide-react';
 import { cn } from '../ui/cn';
 import './pro-lock-badge.css';
 
@@ -26,7 +26,7 @@ export function ProLockBadge({
   kind = 'lock',
   className,
 }: Readonly<{ kind?: 'lock' | 'token'; className?: string }>) {
-  const Glyph = kind === 'token' ? Coins : Lock;
+  const Glyph = kind === 'token' ? CoinsIcon : LockIcon;
   return (
     <Glyph
       className={cn('pro-lock-badge', className)}

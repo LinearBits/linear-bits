@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, MessageSquareText, Sparkles } from 'lucide-react';
+import { ArrowRightIcon, MessageSquareTextIcon, SparklesIcon } from 'lucide-react';
 export interface TechSkillHoverInfo {
   id: string;
   name: string;
@@ -80,7 +80,7 @@ export function TechSkillHoverTrigger({
           {topBullet ? (
             <span className="mt-2 block rounded border border-edge bg-panel2 px-2 py-1.5 text-2xs leading-snug text-ink2">
               <span className="mb-0.5 flex items-center gap-1 font-semibold text-ink">
-                <Sparkles className="h-2.5 w-2.5 text-accent" aria-hidden />
+                <SparklesIcon className="h-2.5 w-2.5 text-accent" aria-hidden />
                 Strong resume cue
               </span>
               {topBullet}
@@ -89,12 +89,13 @@ export function TechSkillHoverTrigger({
 
           <span className="mt-2 flex items-center justify-between gap-2 pt-1 text-2xs">
             <span className="inline-flex items-center gap-1 font-mono text-ink3">
-              <MessageSquareText className="h-3 w-3" aria-hidden />
+              <MessageSquareTextIcon className="h-3 w-3" aria-hidden />
               {qCount} Qs{curatedCount > 0 ? ` (${curatedCount} curated)` : ''}
             </span>
             <span className="inline-flex items-center gap-2">
               {onOpenQuestions ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => onOpenQuestions(skill.id)}
                   className="font-medium text-accent hover:underline"
@@ -104,12 +105,13 @@ export function TechSkillHoverTrigger({
               ) : null}
               {onNavigate ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => onNavigate(skill.id)}
                   className="inline-flex items-center gap-0.5 font-medium text-ink hover:underline"
                 >
                   Open
-                  <ArrowRight className="h-2.5 w-2.5" aria-hidden />
+                  <ArrowRightIcon className="h-2.5 w-2.5" aria-hidden />
                 </button>
               ) : href ? (
                 <a
@@ -117,7 +119,7 @@ export function TechSkillHoverTrigger({
                   className="inline-flex items-center gap-0.5 font-medium text-ink hover:underline"
                 >
                   Open
-                  <ArrowRight className="h-2.5 w-2.5" aria-hidden />
+                  <ArrowRightIcon className="h-2.5 w-2.5" aria-hidden />
                 </a>
               ) : null}
             </span>

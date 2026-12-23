@@ -9,21 +9,9 @@
  * the hands-on game. A locked problem shows only its title, chips and a lock.
  */
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
-import {
-  BookOpenText,
-  ChevronLeft,
-  ChevronRight,
-  CircleCheck,
-  Clock,
-  EyeOff,
-  LogIn,
-  NotebookPen,
-  Sparkles,
-  Timer,
-} from 'lucide-react';
+import { BookOpenTextIcon, CircleCheckIcon, LogInIcon, SparklesIcon } from 'lucide-react';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
-import type { ProblemBrief, ProblemBriefPoint } from '@/content/problemBriefs';
 import type { Item } from '@/content/types';
 import { useProblemBrief } from '@/surfaces/learning/sync/useProblemBrief';
 import { useCatalogItemAccess } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -37,7 +25,6 @@ import {
 } from '@/surfaces/learning/panels/problem/problemStudioMemory';
 import { lockedLine, useAppEntityAccess } from './appEntities/appEntityAccess';
 import { candidatePolicy } from './ideaBoardViewer';
-import type { IdeaNote } from './ideaBoardDocument';
 import { useSharedNoteMeta } from './ideaCardBodyKit';
 import { IdeaNotesEditor } from './ideaCardNotesEditor';
 import {
@@ -50,8 +37,6 @@ import {
 import {
   ATTEMPT_MINUTES_MAX,
   ATTEMPT_MINUTES_MIN,
-  briefPointHiddenWhenBlind,
-  caseValueText,
   isProblemView,
   PROBLEM_LEVEL_LABEL,
   PROBLEM_LEVEL_TONE,
@@ -66,251 +51,15 @@ import {
   type ProblemView,
 } from './ideaProblemNode';
 import type { IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
-import { SpreadRow, problemStudioUrl, problemTitle, solutionAllowed } from './ideaProblemSpread';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { SpreadRow, problemStudioUrl, problemTitle, solutionAllowedOf } from './ideaProblemSpread';
 import { problemActions, setSolved } from './ideaProblemActions';
+import { BriefFace, CasesFace, PageFace, ProblemNotes } from './IdeaProblemFaces';
 import './idea-node-problem.css';
 
 const NO_INPUTS = [] as const;
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
-
-// ---- notes ------------------------------------------------------------------
-
-function ProblemNotes({ note, board }: Pick<IdeaNodeBodyProps, 'note' | 'board'>) {
-  const notes = note.body.trim();
-  return notes ? (
-    <p className="idea-problem__notes">
-      <NotebookPen size={11} aria-hidden />
-      <span>{notes}</span>
-    </p>
-  ) : (
-    <p className="idea-problem__notes idea-problem__notes--empty">
-      {board.canEdit ? 'Double-click or press Enter to add team notes' : 'No team notes yet.'}
-    </p>
-  );
-}
-
-// ---- brief ------------------------------------------------------------------
-
-function constraintItems(point: ProblemBriefPoint): string[] {
-  if (point.items?.length) return point.items.map((item) => item.trim()).filter(Boolean);
-  return point.text
-    .split(/\s*[·|]\s*|\n+/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
-function BriefPoints({ points, blind }: { points: readonly ProblemBriefPoint[]; blind: boolean }) {
-  const shown = points.filter((point) => !(blind && briefPointHiddenWhenBlind(point.kind)));
-  if (!shown.length) return null;
-  return (
-    <ol className="idea-problem__points" aria-label="Problem brief">
-      {shown.map((point, index) => (
-        <li key={`${point.kind}:${index}`} className="idea-problem__point" data-kind={point.kind}>
-          <span className="idea-problem__point-label">{point.label}</span>
-          {point.kind === 'constraints' ? (
-            <ul className="idea-problem__bounds" aria-label="Input bounds">
-              {constraintItems(point).map((item, chip) => (
-                <li key={`${chip}:${item}`}>
-                  <code>{item}</code>
-                </li>
-              ))}
-            </ul>
-          ) : point.code || point.kind === 'equation' ? (
-            <code className="idea-problem__point-code">{point.text}</code>
-          ) : (
-            <p className="idea-problem__point-text">{point.text}</p>
-          )}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function ProblemFacts({ item, note, blind }: { item: Item; note: IdeaNote; blind: boolean }) {
-  const tags = item.tags;
-  const minutes = item.estimatedMinutes;
-  // `timedMinutes` alone is the chosen length; `timedAt` says an attempt is running.
-  const timed =
-    note.status === 'working' && isNumber(note.meta.timedAt)
-      ? problemAttemptMinutes(note, problemLevel(item.difficulty))
-      : null;
-  if (!blind && !tags.length && !minutes && timed === null) return null;
-  return (
-    <ul className="idea-problem__facts" aria-label="Problem facts">
-      {blind ? (
-        <li className="idea-problem__fact">
-          <EyeOff size={10} aria-hidden /> Pattern hidden
-        </li>
-      ) : (
-        tags.slice(0, 3).map((tag) => (
-          <li key={tag} className="idea-problem__tag">
-            #{tag}
-          </li>
-        ))
-      )}
-      {minutes ? (
-        <li className="idea-problem__fact" title="Estimated time">
-          <Clock size={10} aria-hidden /> {minutes} min
-        </li>
-      ) : null}
-      {timed !== null ? (
-        <li className="idea-problem__fact idea-problem__fact--live">
-          <Timer size={10} aria-hidden /> Timed · {timed} min
-        </li>
-      ) : null}
-    </ul>
-  );
-}
-
-function BriefFace({
-  item,
-  note,
-  brief,
-  blind,
-}: {
-  item: Item;
-  note: IdeaNote;
-  brief: ProblemBrief | null | undefined;
-  blind: boolean;
-}) {
-  const points = brief?.points ?? [];
-  const blurb = problemBlurb(item);
-  return (
-    <div className="idea-problem__face idea-problem__face--brief">
-      {points.length ? (
-        <BriefPoints points={points} blind={blind} />
-      ) : blurb ? (
-        <p className="idea-problem__statement">{blurb}</p>
-      ) : brief === undefined ? (
-        <p className="idea-problem__statement idea-problem__statement--empty" role="status">
-          Loading the brief…
-        </p>
-      ) : (
-        <p className="idea-problem__statement idea-problem__statement--empty">No brief yet.</p>
-      )}
-      <ProblemFacts item={item} note={note} blind={blind} />
-    </div>
-  );
-}
-
-// ---- page -------------------------------------------------------------------
-
-/**
- * The problem page's first column on one sheet: who reports it, the brief,
- * the test cases and the team's notes, top to bottom.
- */
-function PageFace({
-  item,
-  note,
-  board,
-  brief,
-  blind,
-}: {
-  item: Item;
-  note: IdeaNote;
-  board: IdeaNodeBodyProps['board'];
-  brief: ProblemBrief | null | undefined;
-  blind: boolean;
-}) {
-  const { shown, more } = useMemo(() => problemCompanies(item), [item]);
-  return (
-    <div className="idea-problem__face idea-problem__face--page" data-testid="idea-problem-page">
-      {shown.length ? (
-        <p className="idea-problem__reported">
-          <span>Community-reported at</span>
-          {shown.map((company) => (
-            <span key={company.id} className="idea-problem__company">
-              <CompanyAvatar company={company} size="sm" />
-              {company.name}
-            </span>
-          ))}
-          {more ? <span className="idea-problem__company">+{more}</span> : null}
-        </p>
-      ) : null}
-      <section className="idea-problem__sheet" aria-label="Brief">
-        <h4 className="idea-problem__sheet-head">Brief</h4>
-        <BriefFace item={item} note={note} brief={brief} blind={blind} />
-      </section>
-      <section className="idea-problem__sheet" aria-label="Test cases">
-        <h4 className="idea-problem__sheet-head">Test cases</h4>
-        <CasesFace note={note} board={board} brief={brief} />
-      </section>
-      <section className="idea-problem__sheet idea-problem__sheet--notes" aria-label="Team notes">
-        <h4 className="idea-problem__sheet-head">Team notes</h4>
-        <ProblemNotes note={note} board={board} />
-      </section>
-    </div>
-  );
-}
-
-// ---- cases ------------------------------------------------------------------
-
-function CasesFace({
-  note,
-  board,
-  brief,
-}: {
-  note: IdeaNote;
-  board: IdeaNodeBodyProps['board'];
-  brief: ProblemBrief | null | undefined;
-}) {
-  const cases = brief?.cases ?? [];
-  const [wanted, setCase] = useSharedNoteMeta(note, board, 'case', 0, isNumber);
-  if (!cases.length) {
-    return (
-      <p className="idea-problem__statement idea-problem__statement--empty" role="status">
-        {brief === undefined ? 'Loading the cases…' : 'No test cases on this problem yet.'}
-      </p>
-    );
-  }
-  const index = Math.max(0, Math.min(cases.length - 1, Math.round(wanted)));
-  const current = cases[index]!;
-  const step = (delta: number) => setCase((index + delta + cases.length) % cases.length);
-  return (
-    <div className="idea-problem__face idea-problem__face--cases" data-testid="idea-problem-cases">
-      <div className="idea-problem__case-nav">
-        <span className="idea-problem__case-label">{current.label || `Example ${index + 1}`}</span>
-        <span className="idea-problem__case-count">
-          {index + 1} of {cases.length}
-        </span>
-        <button
-          type="button"
-          aria-label="Previous case"
-          disabled={cases.length < 2}
-          onClick={() => step(-1)}
-        >
-          <ChevronLeft size={12} aria-hidden />
-        </button>
-        <button
-          type="button"
-          aria-label="Next case"
-          disabled={cases.length < 2}
-          onClick={() => step(1)}
-        >
-          <ChevronRight size={12} aria-hidden />
-        </button>
-      </div>
-      <dl className="idea-problem__io">
-        <div className="idea-problem__io-cell">
-          <dt>Input</dt>
-          <dd>
-            <pre>{caseValueText(current.input)}</pre>
-          </dd>
-        </div>
-        <div className="idea-problem__io-cell idea-problem__io-cell--out">
-          <dt>Output</dt>
-          <dd>
-            <pre>{caseValueText(current.output)}</pre>
-          </dd>
-        </div>
-      </dl>
-      {current.note?.trim() ? (
-        <p className="idea-problem__case-note">{current.note.trim()}</p>
-      ) : null}
-    </div>
-  );
-}
 
 // ---- the spread row ---------------------------------------------------------
 
@@ -322,16 +71,18 @@ function CasesFace({
  */
 
 function ProblemFace({ item, ...props }: IdeaNodeBodyProps & { item: Item }) {
+  const runtime = useAppRuntime();
   const { note, board, env, far, onStage = true } = props;
   const access = useAppEntityAccess({ type: 'catalog', itemId: item.id });
   const practice = mergeCatalogItemAccess(usePracticeAccess(), useCatalogItemAccess(item.id));
   const allowSolution = practice.state === 'open';
   useEffect(() => {
-    solutionAllowed.set(note.id, allowSolution);
+    const allowed = solutionAllowedOf(runtime)!;
+    allowed.set(note.id, allowSolution);
     return () => {
-      solutionAllowed.delete(note.id);
+      allowed.delete(note.id);
     };
-  }, [note.id, allowSolution]);
+  }, [note.id, allowSolution, runtime]);
   // Load once the card is first seen up close, then keep it: zooming out or
   // panning away must not drop the brief and refetch it on the way back.
   const visible = !far && onStage;
@@ -359,7 +110,7 @@ function ProblemFace({ item, ...props }: IdeaNodeBodyProps & { item: Item }) {
   const caseCount = brief?.cases.length ?? 0;
 
   if (!access.read) {
-    const Icon = access.reason === 'sign-in' ? LogIn : Sparkles;
+    const Icon = access.reason === 'sign-in' ? LogInIcon : SparklesIcon;
     return (
       <div className="idea-problem__face">
         <p className="idea-problem__locked" data-lock={access.reason}>
@@ -492,7 +243,7 @@ function ProblemBadge({ note }: IdeaNodeBodyProps) {
           className="idea-node__chip idea-node__chip--good idea-problem__solved"
           title={solvedAt ? `Solved ${solvedAt.toLocaleString()}` : 'Solved'}
         >
-          <CircleCheck size={10} aria-hidden /> {solved}
+          <CircleCheckIcon size={10} aria-hidden /> {solved}
         </span>
       ) : null}
       {level ? (
@@ -631,7 +382,7 @@ function ProblemSettings(props: IdeaNodeBodyProps) {
 export const PROBLEM_NODE: IdeaNodeKindModule = {
   kind: 'problem',
   label: 'Problem',
-  icon: BookOpenText,
+  icon: BookOpenTextIcon,
   size: { width: 360, height: 300 },
   minSize: { width: 240, height: 150 },
   Body: ProblemBody,

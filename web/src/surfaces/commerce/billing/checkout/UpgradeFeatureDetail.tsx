@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useAppLink } from '@/hooks/useAppLink';
 import {
@@ -38,7 +38,7 @@ export function UpgradeFeatureDetail({
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink2">
         {feature.details.map(({ title }) => (
           <li key={title} className="flex items-center gap-1.5">
-            <Check className="size-3 shrink-0 text-accent" aria-hidden />
+            <CheckIcon className="size-3 shrink-0 text-accent" aria-hidden />
             {title}
           </li>
         ))}

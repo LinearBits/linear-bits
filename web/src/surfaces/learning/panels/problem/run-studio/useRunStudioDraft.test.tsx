@@ -1,9 +1,13 @@
 /**
  * @vitest-environment happy-dom
  */
+import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
   flushPersistedDraftWritesForTests,
@@ -106,11 +110,17 @@ function pushDraftKey(itemId: string, value: string | null, methodKey = 'go') {
   });
 }
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
 describe('useRunStudioDraft server sync', () => {
   beforeEach(() => {
+    runtime = createTestRuntime();
     localStorage.clear();
     resetCodeDraftsForTests();
-    resetGuestMigrationGate();
+    resetGuestMigrationGate(runtime);
     clearTemporaryRunStoresForTests();
     auth.current = { profile: { id: 'acct-1' }, identityEpoch: 1 };
   });
@@ -260,20 +270,22 @@ describe('useRunStudioDraft server sync', () => {
         clear: vi.fn(),
       },
     };
-    const view = renderHook(() =>
-      useRunStudioDraft({
-        itemId: 'guest-sign-in',
-        methodKey: 'go',
-        reference: REFERENCE,
-        lang: 'go',
-        inputId: 'example-1',
-        setInputId: vi.fn(),
-        testCases,
-        sideEffectsRef,
-        setTimerRunning: vi.fn(),
-        setTimerSec: vi.fn(),
-        canSave,
-      }),
+    const view = renderHook(
+      () =>
+        useRunStudioDraft({
+          itemId: 'guest-sign-in',
+          methodKey: 'go',
+          reference: REFERENCE,
+          lang: 'go',
+          inputId: 'example-1',
+          setInputId: vi.fn(),
+          testCases,
+          sideEffectsRef,
+          setTimerRunning: vi.fn(),
+          setTimerSec: vi.fn(),
+          canSave,
+        }),
+      { wrapper },
     );
     act(() => {
       view.result.current.onCodeChange('guest solution');
@@ -281,7 +293,7 @@ describe('useRunStudioDraft server sync', () => {
     });
 
     // Signed in to an existing account; Pro access resolves a moment later.
-    markPendingGuestMigration();
+    markPendingGuestMigration(runtime);
     auth.current = { profile: { id: 'acct-pro' }, isAnonymous: false, identityEpoch: 2 };
     view.rerender();
     expect(view.result.current.draft).toBe('guest solution');

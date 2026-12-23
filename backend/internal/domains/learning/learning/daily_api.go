@@ -327,16 +327,16 @@ func (h *Handler) handleCompleteDailyChallenge(w http.ResponseWriter, r *http.Re
 		return
 	}
 	state := buildDailyState(day, itemID, completions)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"date":        state.Date,
-		"itemId":      state.ItemID,
-		"completed":   true,
-		"alreadyDone": !created,
-		"streak":      state.Streak,
-		"bestStreak":  state.BestStreak,
-		"totalDays":   state.TotalDays,
-		"completedAt": state.CompletedAt,
-		"history":     state.History,
+	httputil.WriteJSON(w, http.StatusOK, dailyCompleteResponse{
+		Date:        state.Date,
+		ItemID:      state.ItemID,
+		Completed:   true,
+		AlreadyDone: !created,
+		Streak:      state.Streak,
+		BestStreak:  state.BestStreak,
+		TotalDays:   state.TotalDays,
+		CompletedAt: state.CompletedAt,
+		History:     state.History,
 	})
 }
 

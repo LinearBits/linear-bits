@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ArrowRight, ChevronDown } from 'lucide-react';
+import { ArrowRightIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { useAvailableInterviewTools, type InterviewTool } from './interviewToolkit';
@@ -29,6 +29,7 @@ function ToolTile({
   const Icon = tool.icon;
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={() => onSelect(tool.id)}
       className={cn(
@@ -61,7 +62,7 @@ function ToolTile({
           {tool.subtitle}
         </span>
       </span>
-      <ArrowRight
+      <ArrowRightIcon
         aria-hidden="true"
         className="relative size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary rtl:-scale-x-100"
       />
@@ -109,6 +110,7 @@ export function InterviewToolkitGrid({
             </span>
           </p>
           <button
+            tabIndex={0}
             type="button"
             onClick={toggleFold}
             aria-expanded={!folded}
@@ -116,7 +118,7 @@ export function InterviewToolkitGrid({
             aria-label={folded ? 'Expand interview tools' : 'Collapse interview tools'}
             className="grid size-5 place-items-center rounded text-ink3 hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
           >
-            <ChevronDown
+            <ChevronDownIcon
               className={cn(
                 'size-3 transition-transform motion-reduce:transition-none',
                 folded && '-rotate-90',

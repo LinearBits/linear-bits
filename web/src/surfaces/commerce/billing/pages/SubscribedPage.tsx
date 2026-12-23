@@ -1,7 +1,8 @@
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import { ContentMark } from '@/components/shared/ContentMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { learnErrors } from '@/lib/errors/learnErrors';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { effectivePlanId as planFromProfile, planHeldDuringOutage } from '@/platform';
@@ -31,6 +32,7 @@ function nextConfirmedAction(): 'resume' | 'onboarding' | 'learn' {
 
 export function SubscribedPage() {
   useDocumentTitle(copy.title);
+  const runtime = useAppRuntime();
   const phase = usePlanCheckoutReturn('subscribed');
   const { profile } = useAuth();
   const { effectivePlanId } = useEntitlements();
@@ -96,7 +98,7 @@ export function SubscribedPage() {
               <h1>{heading}</h1>
               {phase === 'checking' ? (
                 <p className="subscribed-page__status">
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  <Loader2Icon className="h-5 w-5 animate-spin" aria-hidden="true" />
                   {body}
                 </p>
               ) : (
@@ -106,11 +108,12 @@ export function SubscribedPage() {
             <div className="subscribed-page__actions">
               {showConfirmedActions ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="subscribed-page__cta"
                   onClick={() => {
                     if (next === 'resume') {
-                      resumePendingPremiumAction(navigateToAppUrl);
+                      resumePendingPremiumAction(navigateToAppUrl, runtime);
                       return;
                     }
                     if (next === 'onboarding') {
@@ -129,6 +132,7 @@ export function SubscribedPage() {
               ) : null}
               {phase === 'idle' && !signedIn ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="subscribed-page__cta"
                   onClick={() => openAuthDialog({ tab: 'login', source: 'subscribed' })}
@@ -138,6 +142,7 @@ export function SubscribedPage() {
               ) : null}
               {phase === 'unconfirmed' ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="subscribed-page__cta"
                   onClick={() => void shared?.refresh?.()}
@@ -147,6 +152,7 @@ export function SubscribedPage() {
               ) : null}
               {phase === 'unconfirmed' || (phase === 'idle' && signedIn && !alreadyPaid) ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="subscribed-page__cta subscribed-page__cta--ghost"
                   onClick={enterProfile}

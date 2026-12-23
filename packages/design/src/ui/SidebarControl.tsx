@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { PanelLeftDashed } from 'lucide-react';
+import { PanelLeftDashedIcon } from 'lucide-react';
 import { chromeText } from './chromeTypography';
 import { cn } from './cn';
 import { focusRing, RADIUS_CTRL } from './typography';
@@ -447,6 +447,7 @@ export function SidebarControlMenu({
           const suppressedHere = autoCollapsed && option.value === 'open';
           return (
             <button
+              tabIndex={0}
               key={option.value}
               type="button"
               role="menuitemradio"
@@ -482,6 +483,7 @@ export function SidebarControlMenu({
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         data-sidebar-control=""
@@ -502,7 +504,7 @@ export function SidebarControlMenu({
           className,
         )}
       >
-        <PanelLeftDashed aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.65} />
+        <PanelLeftDashedIcon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.65} />
         {showLabel && (
           <span className={cn(chromeText.xs, 'truncate font-medium')}>{activeLabel}</span>
         )}

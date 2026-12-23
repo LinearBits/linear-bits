@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { ArrowUpRight, Brain, GraduationCap, Route, Sparkles } from 'lucide-react';
+import {
+  ArrowUpRightIcon,
+  BrainIcon,
+  GraduationCapIcon,
+  RouteIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { getPatternLesson, normalizePatternLessonId } from '@/content/patternLessons';
 import { patternsForTags } from '@/content/patterns';
@@ -35,7 +41,7 @@ function PatternCards() {
   if (cards.length === 0) {
     return (
       <EmptyState
-        icon={<GraduationCap className="h-5 w-5" />}
+        icon={<GraduationCapIcon className="h-5 w-5" />}
         title="No pattern yet"
         hint="This problem's tags have no pattern playbook."
       />
@@ -46,11 +52,11 @@ function PatternCards() {
     <div className="pattern-library nowheel ws-scroll nodrag">
       <header className="pattern-library__header">
         <span className="pattern-library__icon" aria-hidden>
-          <Brain />
+          <BrainIcon />
         </span>
         <div>
           <span className="pattern-library__eyebrow">
-            <Sparkles aria-hidden />
+            <SparklesIcon aria-hidden />
             Pattern intelligence
           </span>
           <h2>{cards.length === 1 ? 'Your pattern playbook' : 'Your pattern stack'}</h2>
@@ -75,13 +81,14 @@ function PatternCards() {
                 side="left"
               >
                 <button
+                  tabIndex={0}
                   type="button"
                   className="pattern-library__open"
                   onClick={() => actions?.openPatternLesson?.(normalizePatternLessonId(card.id))}
                   disabled={!canOpen || !hasLesson(card.id)}
                   aria-label={`Open lesson: ${card.title}`}
                 >
-                  <ArrowUpRight aria-hidden />
+                  <ArrowUpRightIcon aria-hidden />
                 </button>
               </Tooltip>
             </header>
@@ -89,7 +96,7 @@ function PatternCards() {
             <p className="pattern-library__idea">{card.idea}</p>
 
             <div className="pattern-library__use">
-              <Route aria-hidden />
+              <RouteIcon aria-hidden />
               <span>
                 <strong>Reach for it when</strong>
                 {card.whenToUse}
@@ -99,6 +106,7 @@ function PatternCards() {
             <footer>
               <span>{card.realWorld}</span>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => actions?.openPatternLesson?.(normalizePatternLessonId(card.id))}
                 // Mirrors the guard on the card above: a pattern with no lesson
@@ -107,7 +115,7 @@ function PatternCards() {
                 disabled={!canOpen || !hasLesson(card.id)}
               >
                 Open playbook
-                <ArrowUpRight aria-hidden />
+                <ArrowUpRightIcon aria-hidden />
               </button>
             </footer>
           </article>

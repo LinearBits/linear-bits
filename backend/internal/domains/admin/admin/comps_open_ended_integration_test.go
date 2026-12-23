@@ -56,9 +56,9 @@ values
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
-		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"}})
-	h.SetMailStatus(&compTestMail{})
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
+		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"}},
+		admin.WithMailStatus(&compTestMail{}))
 	h.Register(mux)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/comps", strings.NewReader(`{"email":"`+targetEmail+`","duration":"week"}`))

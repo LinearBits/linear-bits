@@ -15,14 +15,11 @@ export interface ScratchNoteBlock {
   props: Record<string, unknown>;
 }
 
-let blockSeq = 0;
-
 function blockId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `block-${crypto.randomUUID()}`;
   }
-  blockSeq += 1;
-  return `block-${Date.now().toString(36)}-${blockSeq}`;
+  return `block-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function block(type: string, content: string, props: Record<string, unknown> = {}) {

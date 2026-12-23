@@ -3,7 +3,9 @@
  * tab: two cards for the same lesson load it once. A card subscribes with
  * `useAppEntity`; `refreshAppEntity` drops the cached face and loads it again.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -23,126 +25,152 @@ const LOADING: AppEntityState = { status: 'loading' };
 const MISSING: AppEntityState = { status: 'missing' };
 const ERROR: AppEntityState = { status: 'error' };
 
-const states = new Map<string, AppEntityState>();
-const inflight = new Map<string, Promise<void>>();
-const reloadQueued = new Set<string>();
-/**
- * The live-catalog generation each face was built against. Lessons, courses,
- * dojos and scenes read the catalog: a face loaded off the boot catalog said
- * "no longer exists" (or left a scene ungated) until each card was refreshed.
- */
-const builtAt = new Map<string, number>();
-const listeners = new Set<() => void>();
-/**
- * Faces carry the viewer's own progress and access, so they belong to one
- * signed-in identity: another one (a sign-out in this tab) starts empty, and a
- * load that was on its way for the previous one is dropped when it lands.
- */
-let viewer: string | null = null;
-let generation = 0;
+interface AppEntityStore {
+  states: Map<string, AppEntityState>;
+  inflight: Map<string, Promise<void>>;
+  reloadQueued: Set<string>;
+  builtAt: Map<string, number>;
+  listeners: Set<() => void>;
+  viewer: string | null;
+  generation: number;
+}
 
+const APP_ENTITY_STORE_TOKEN = createRuntimeToken<AppEntityStore>('career/app-entity-store');
 const keyOf = (type: string, id: string) => `${type}:${id}`;
 
-function emit(): void {
-  for (const listener of listeners) listener();
+function emit(store: AppEntityStore): void {
+  for (const listener of store.listeners) listener();
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+function clearStore(store: AppEntityStore): void {
+  store.generation += 1;
+  store.states.clear();
+  store.inflight.clear();
+  store.reloadQueued.clear();
+  store.builtAt.clear();
+  emit(store);
 }
 
-/**
- * Start loading `type:id` unless it is cached or already on its way. `again`
- * reloads a cached face in place: it stays up until the new one lands, and a
- * failed reload keeps it.
- */
-function loadAppEntity(type: AppEntityType | string, id: string, again = false): Promise<void> {
+function storeOf(runtime: AppRuntime): AppEntityStore {
+  return runtime.get(APP_ENTITY_STORE_TOKEN, (rt) => {
+    const store: AppEntityStore = {
+      states: new Map(),
+      inflight: new Map(),
+      reloadQueued: new Set(),
+      builtAt: new Map(),
+      listeners: new Set(),
+      viewer: null,
+      generation: 0,
+    };
+    const clear = () => clearStore(store);
+    const offSession = registerAccountSessionReset(() => {
+      store.viewer = null;
+      clear();
+    });
+    registerContentAudienceCacheClearer(clear);
+    rt.onAccountReset(() => {
+      offSession();
+      store.viewer = null;
+      clear();
+    });
+    return store;
+  });
+}
+
+function loadAppEntity(
+  runtime: AppRuntime,
+  type: AppEntityType | string,
+  id: string,
+  again = false,
+): Promise<void> {
+  const store = storeOf(runtime);
   const key = keyOf(type, id);
-  const running = inflight.get(key);
+  const running = store.inflight.get(key);
   if (running) {
     // A reload asked for mid-load runs once after it: that load may have read the old state.
-    if (again && !reloadQueued.has(key)) {
-      reloadQueued.add(key);
+    if (again && !store.reloadQueued.has(key)) {
+      store.reloadQueued.add(key);
       void running.then(() => {
-        if (reloadQueued.delete(key) && states.has(key)) void loadAppEntity(type, id, true);
+        if (store.reloadQueued.delete(key) && store.states.has(key)) {
+          void loadAppEntity(runtime, type, id, true);
+        }
       });
     }
     return running;
   }
-  const current = states.get(key);
+  const current = store.states.get(key);
   const catalogGen = getCatalogGeneration();
-  const stale = current !== undefined && current !== LOADING && builtAt.get(key) !== catalogGen;
+  const stale =
+    current !== undefined && current !== LOADING && store.builtAt.get(key) !== catalogGen;
   if (!again && !stale && current && current !== LOADING) return Promise.resolve();
   const adapter = appEntityAdapter(type);
   if (!adapter || !id) {
-    states.set(key, MISSING);
-    builtAt.set(key, catalogGen);
-    emit();
+    store.states.set(key, MISSING);
+    store.builtAt.set(key, catalogGen);
+    emit(store);
     return Promise.resolve();
   }
   const inPlace = (again || stale) && current?.status === 'ready';
-  if (!inPlace) states.set(key, LOADING);
-  const started = generation;
+  if (!inPlace) store.states.set(key, LOADING);
+  const started = store.generation;
   const task = adapter
-    .load(id)
+    .load(id, runtime)
     .then(
       (entity) => {
-        if (started !== generation) return;
-        states.set(key, entity ? { status: 'ready', entity } : MISSING);
-        builtAt.set(key, catalogGen);
+        if (started !== store.generation) return;
+        store.states.set(key, entity ? { status: 'ready', entity } : MISSING);
+        store.builtAt.set(key, catalogGen);
       },
       () => {
-        if (started !== generation) return;
-        if (!inPlace) states.set(key, ERROR);
-        builtAt.set(key, catalogGen);
+        if (started !== store.generation) return;
+        if (!inPlace) store.states.set(key, ERROR);
+        store.builtAt.set(key, catalogGen);
       },
     )
     .finally(() => {
-      if (inflight.get(key) === task) inflight.delete(key);
-      emit();
+      if (store.inflight.get(key) === task) store.inflight.delete(key);
+      emit(store);
       // The catalog moved while this load read the old one.
-      if (started === generation && states.has(key) && catalogGen !== getCatalogGeneration()) {
-        void loadAppEntity(type, id);
+      if (
+        started === store.generation &&
+        store.states.has(key) &&
+        catalogGen !== getCatalogGeneration()
+      ) {
+        void loadAppEntity(runtime, type, id);
       }
     });
-  inflight.set(key, task);
+  store.inflight.set(key, task);
   return task;
 }
 
 /** Forget the cached face and load it again (the card's Refresh action). */
-export function refreshAppEntity(type: AppEntityType | string, id: string): Promise<void> {
+export function refreshAppEntity(
+  type: AppEntityType | string,
+  id: string,
+  runtime?: AppRuntime,
+): Promise<void> {
+  if (!runtime) return Promise.resolve();
+  const store = storeOf(runtime);
   const key = keyOf(type, id);
-  if (!inflight.has(key)) states.delete(key);
-  return loadAppEntity(type, id);
+  if (!store.inflight.has(key)) store.states.delete(key);
+  return loadAppEntity(runtime, type, id);
 }
 
-export function peekAppEntity(type: AppEntityType | string, id: string): AppEntityState {
-  return states.get(keyOf(type, id)) ?? LOADING;
+export function peekAppEntity(
+  type: AppEntityType | string,
+  id: string,
+  runtime?: AppRuntime,
+): AppEntityState {
+  return runtime ? (storeOf(runtime).states.get(keyOf(type, id)) ?? LOADING) : LOADING;
 }
-
-function clearAppEntityCache(): void {
-  generation += 1;
-  states.clear();
-  inflight.clear();
-  reloadQueued.clear();
-  builtAt.clear();
-  emit();
-}
-
-registerAccountSessionReset(() => {
-  viewer = null;
-  clearAppEntityCache();
-});
-registerContentAudienceCacheClearer(clearAppEntityCache);
 
 /** The signed-in identity the cached faces are for ('' when signed out). */
-function setAppEntityViewer(next: string): void {
-  if (viewer === next) return;
-  const first = viewer === null;
-  viewer = next;
+function setAppEntityViewer(store: AppEntityStore, next: string): void {
+  if (store.viewer === next) return;
+  const first = store.viewer === null;
+  store.viewer = next;
   if (first) return;
-  clearAppEntityCache();
+  clearStore(store);
 }
 
 /**
@@ -154,14 +182,15 @@ export function useAppEntity(
   id: string,
   enabled = true,
 ): AppEntityState {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   // Unknown while sign-in is still resolving: loading then would fetch the
   // faces once signed out and again for the account a moment later.
   const signedIn = auth?.loading ? null : (auth?.profile?.id ?? '');
   // Before the load below: a different viewer's faces go first.
   useEffect(() => {
-    if (signedIn !== null) setAppEntityViewer(signedIn);
-  }, [signedIn]);
+    if (signedIn !== null) setAppEntityViewer(storeOf(runtime), signedIn);
+  }, [runtime, signedIn]);
   // A new live catalog re-checks faces built against the old one.
   const catalogGen = useSyncExternalStore(
     subscribeCatalog,
@@ -169,30 +198,39 @@ export function useAppEntity(
     getCatalogGeneration,
   );
   useEffect(() => {
-    if (signedIn !== null && enabled && type && id) void loadAppEntity(type, id);
-  }, [type, id, enabled, signedIn, catalogGen]);
+    if (signedIn !== null && enabled && type && id) void loadAppEntity(runtime, type, id);
+  }, [runtime, type, id, enabled, signedIn, catalogGen]);
   // A face built from this device's own state (Dojo progress) follows it.
   useEffect(() => {
     const watch = type && id && enabled && signedIn !== null ? appEntityAdapter(type)?.watch : null;
     if (!watch) return;
     return watch(() => {
-      if (states.has(keyOf(type, id))) void loadAppEntity(type, id, true);
+      if (storeOf(runtime).states.has(keyOf(type, id))) void loadAppEntity(runtime, type, id, true);
     });
-  }, [type, id, enabled, signedIn]);
+  }, [runtime, type, id, enabled, signedIn]);
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
   // Until the effect above forgets them, faces cached for someone else never paint.
-  const read = () =>
-    signedIn === null || (viewer !== null && viewer !== signedIn)
+  const read = useCallback(() => {
+    const store = storeOf(runtime);
+    return signedIn === null || (store.viewer !== null && store.viewer !== signedIn)
       ? LOADING
-      : peekAppEntity(type, id);
+      : peekAppEntity(type, id, runtime);
+  }, [runtime, signedIn, type, id]);
   return useSyncExternalStore(subscribe, read, () => LOADING);
 }
 
-export function resetAppEntityCacheForTests(): void {
-  viewer = null;
-  generation += 1;
-  states.clear();
-  inflight.clear();
-  reloadQueued.clear();
-  builtAt.clear();
-  emit();
+export function resetAppEntityCacheForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = storeOf(runtime);
+  store.viewer = null;
+  clearStore(store);
 }

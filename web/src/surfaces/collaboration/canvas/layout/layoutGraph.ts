@@ -69,8 +69,6 @@ async function layoutGraphDagre(
   });
 }
 
-let cachedElkInstance: { layout: (graph: any) => Promise<any> } | null = null;
-
 /** ELK layered layout — better for dense graphs; async because elkjs returns a Promise. */
 async function layoutGraphElk(
   nodes: PanelFlowNode[],
@@ -79,11 +77,8 @@ async function layoutGraphElk(
 ): Promise<PanelFlowNode[]> {
   if (nodes.length === 0) return nodes;
   // Dynamic import keeps ~425 KiB gzip elkjs off the default canvas-open graph.
-  if (!cachedElkInstance) {
-    const { default: ELK } = await import('elkjs/lib/elk.bundled.js');
-    cachedElkInstance = new ELK();
-  }
-  const elk = cachedElkInstance;
+  const { default: ELK } = await import('elkjs/lib/elk.bundled.js');
+  const elk = new ELK();
   const graph = {
     id: 'root',
     layoutOptions: {

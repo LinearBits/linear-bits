@@ -3,45 +3,152 @@ package engagement
 import (
 	"context"
 	"fmt"
+	"time"
 )
 
 func (h *Handler) queryEngagementUserInsights(ctx context.Context, w engagementWindow, out *engagementOverview) error {
-	err := h.db.Pool().QueryRow(ctx, `
-with current_active as (
-  select e.profile_id from public.product_engagement_events e where e.created_at >= $1 and e.created_at < $2
-  union select d.profile_id from public.learning_activity_days d where d.first_at >= $1 and d.first_at < $2
-), previous_active as (
-  select e.profile_id from public.product_engagement_events e where e.created_at >= $3 and e.created_at < $1
-  union select d.profile_id from public.learning_activity_days d where d.first_at >= $3 and d.first_at < $1
-), recent_active as (
-  select e.profile_id from public.product_engagement_events e where e.created_at >= $2::timestamptz - interval '30 days' and e.created_at < $2
-  union select d.profile_id from public.learning_activity_days d where d.first_at >= $2::timestamptz - interval '30 days' and d.first_at < $2
-)
-select
-  (select count(*)::int from current_active c join previous_active a on a.profile_id=c.profile_id
-     join public.profiles p on p.id=c.profile_id where not p.is_anonymous and not p.is_test),
-  (select count(*)::int from public.profiles p where not p.is_anonymous and not p.is_test
-     and p.created_at < $2::timestamptz - interval '30 days'
-     and not exists (select 1 from recent_active a where a.profile_id=p.id)),
-  (select count(*)::int from (
-    select d.profile_id from public.learning_activity_days d
-    join public.profiles p on p.id=d.profile_id
-    where not p.is_anonymous and not p.is_test and d.kind='run'
-      and d.first_at >= $1 and d.first_at < $2
-    group by d.profile_id having count(distinct d.day) >= 2
-  ) consistent),
-  (select count(*)::int from public.profiles p
-    where not p.is_anonymous and not p.is_test and p.created_at >= $1 and p.created_at < $2
-      and (exists (select 1 from public.product_engagement_events e where e.profile_id=p.id
-        and e.created_at >= p.created_at + interval '1 day' and e.created_at < $2)
-        or exists (select 1 from public.learning_activity_days d where d.profile_id=p.id
-        and d.first_at >= p.created_at + interval '1 day' and d.first_at < $2)))
-`, w.From, w.To, w.PreviousFrom).Scan(
-		&out.RetainedUsers, &out.InactiveUsers30D, &out.ConsistentPracticeUsers, &out.SignupReturners,
-	)
-	if err != nil {
-		return fmt.Errorf("engagement user insights: %w", err)
+	if err := h.requirePort("learning", h.ports.Learning != nil); err != nil {
+		return err
 	}
+	if err := h.requirePort("profiles", h.ports.Profiles != nil); err != nil {
+		return err
+	}
+	recentCutoff := w.To.Add(-30 * 24 * time.Hour)
+	minAt := w.PreviousFrom
+	if recentCutoff.Before(minAt) {
+		minAt = recentCutoff
+	}
+
+	rows, err := h.db.Pool().Query(ctx, `
+select e.profile_id::text, e.created_at
+from public.product_engagement_events e
+where e.created_at >= $1 and e.created_at < $2`, minAt, w.To)
+	if err != nil {
+		return fmt.Errorf("engagement user insights events: %w", err)
+	}
+	currActive := map[string]bool{}
+	prevActive := map[string]bool{}
+	recentActive := map[string]bool{}
+	for rows.Next() {
+		var pid string
+		var at time.Time
+		if err = rows.Scan(&pid, &at); err != nil {
+			break
+		}
+		if !at.Before(w.From) {
+			currActive[pid] = true
+		} else if !at.Before(w.PreviousFrom) {
+			prevActive[pid] = true
+		}
+		if !at.Before(recentCutoff) {
+			recentActive[pid] = true
+		}
+	}
+	if err == nil {
+		err = rows.Err()
+	}
+	rows.Close()
+	if err != nil {
+		return fmt.Errorf("engagement user insights events: %w", err)
+	}
+
+	activity, err := h.ports.Learning.ActivityDaysInRange(ctx, minAt, w.To)
+	if err != nil {
+		return fmt.Errorf("engagement user insights activity: %w", err)
+	}
+	runDays := map[string]map[string]bool{}
+	for _, d := range activity {
+		if !d.FirstAt.Before(w.From) {
+			currActive[d.ProfileID] = true
+			if d.Kind == "run" {
+				if runDays[d.ProfileID] == nil {
+					runDays[d.ProfileID] = map[string]bool{}
+				}
+				runDays[d.ProfileID][d.Day] = true
+			}
+		} else if !d.FirstAt.Before(w.PreviousFrom) {
+			prevActive[d.ProfileID] = true
+		}
+		if !d.FirstAt.Before(recentCutoff) {
+			recentActive[d.ProfileID] = true
+		}
+	}
+
+	meta, err := h.loadProfileMetaMap(ctx, currActive, prevActive, recentActive)
+	if err != nil {
+		return fmt.Errorf("engagement user insights profiles: %w", err)
+	}
+	for pid := range currActive {
+		if !prevActive[pid] {
+			continue
+		}
+		if m, ok := meta[pid]; ok && !m.IsAnonymous && !m.IsTest {
+			out.RetainedUsers++
+		}
+	}
+	for pid, days := range runDays {
+		if len(days) < 2 {
+			continue
+		}
+		if m, ok := meta[pid]; ok && !m.IsAnonymous && !m.IsTest {
+			out.ConsistentPracticeUsers++
+		}
+	}
+
+	inactive, err := h.ports.Profiles.CountInactiveBefore(ctx, recentCutoff, toKeys(recentActive))
+	if err != nil {
+		return fmt.Errorf("engagement inactive users: %w", err)
+	}
+	out.InactiveUsers30D = inactive
+
+	newProfiles, err := h.ports.Profiles.ListNewProfiles(ctx, w.From, w.To)
+	if err != nil {
+		return fmt.Errorf("engagement signup returners: %w", err)
+	}
+	if len(newProfiles) > 0 {
+		ids := make([]string, len(newProfiles))
+		afterTimes := make([]time.Time, len(newProfiles))
+		for i, p := range newProfiles {
+			ids[i] = p.ID
+			afterTimes[i] = p.CreatedAt.Add(24 * time.Hour)
+		}
+		returned := map[string]bool{}
+		evRows, err := h.db.Pool().Query(ctx, `
+select distinct u.profile_id::text
+from unnest($1::uuid[], $2::timestamptz[]) as u(profile_id, after_at)
+where exists (
+  select 1 from public.product_engagement_events e
+  where e.profile_id = u.profile_id
+    and e.created_at >= u.after_at
+    and e.created_at < $3
+)`, ids, afterTimes, w.To)
+		if err != nil {
+			return fmt.Errorf("engagement signup returner events: %w", err)
+		}
+		for evRows.Next() {
+			var id string
+			if err = evRows.Scan(&id); err != nil {
+				break
+			}
+			returned[id] = true
+		}
+		if err == nil {
+			err = evRows.Err()
+		}
+		evRows.Close()
+		if err != nil {
+			return fmt.Errorf("engagement signup returner events: %w", err)
+		}
+		actReturned, err := h.ports.Learning.ActivityProfileIDsAfter(ctx, ids, afterTimes, w.To)
+		if err != nil {
+			return fmt.Errorf("engagement signup returner activity: %w", err)
+		}
+		for id := range actReturned {
+			returned[id] = true
+		}
+		out.SignupReturners = len(returned)
+	}
+
 	if out.ConsentedActiveUsers > 0 {
 		out.SessionsPerConsentedUser = float64(out.Sessions) / float64(out.ConsentedActiveUsers)
 		out.LoginsPerConsentedUser = float64(out.Logins) / float64(out.ConsentedActiveUsers)

@@ -28,6 +28,7 @@ export function DashboardTopicReviewsWidget({
             </span>
           </p>
           <button
+            tabIndex={0}
             type="button"
             className="lw-btn"
             onClick={() => onNavigate(prepRunHref({ kind: 'due' }))}
@@ -43,7 +44,12 @@ export function DashboardTopicReviewsWidget({
       id="topic-reviews"
       title="Interview topics"
       action={
-        <button type="button" className="lw-inline-link" onClick={() => onNavigate(prepHomeHref())}>
+        <button
+          tabIndex={0}
+          type="button"
+          className="lw-inline-link"
+          onClick={() => onNavigate(prepHomeHref())}
+        >
           Practice
         </button>
       }

@@ -43,6 +43,39 @@ export function isNarrationSupported(): boolean {
   return speechApi() !== null;
 }
 
+function startSpokenLine(
+  speech: Speech,
+  line: string,
+  setSpeaking: (speaking: boolean) => void,
+  onFinished: () => void,
+): () => void {
+  const utterance = new speech.Utterance(line);
+  utterance.rate = SPEECH_RATE;
+  // `cancel()` fires `end` on the utterance it kills. Without this latch the
+  // cleanup would report a stopped line as a finished one, and a caller that
+  // advances on completion would take one more step on its way out.
+  let live = true;
+  const settle = (finished: boolean) => {
+    if (!live) return;
+    live = false;
+    setSpeaking(false);
+    if (finished) onFinished();
+  };
+  utterance.onend = () => settle(true);
+  utterance.onerror = () => settle(false);
+
+  speech.synth.cancel();
+  setSpeaking(true);
+  speech.synth.speak(utterance);
+
+  // Disabled, changed line, unmounted — all three stop mid-word rather than
+  // let the queue finish reading a line nobody is looking at any more.
+  return () => {
+    settle(false);
+    speech.synth.cancel();
+  };
+}
+
 /**
  * Speaks one line while `enabled`, and says when it finished.
  *
@@ -74,32 +107,7 @@ export function useSpokenLine({
     if (!speak || !line) return;
     const speech = speechApi();
     if (!speech) return;
-
-    const utterance = new speech.Utterance(line);
-    utterance.rate = SPEECH_RATE;
-    // `cancel()` fires `end` on the utterance it kills. Without this latch the
-    // cleanup would report a stopped line as a finished one, and a caller that
-    // advances on completion would take one more step on its way out.
-    let live = true;
-    const settle = (finished: boolean) => {
-      if (!live) return;
-      live = false;
-      setSpeaking(false);
-      if (finished) onSpokenRef.current?.();
-    };
-    utterance.onend = () => settle(true);
-    utterance.onerror = () => settle(false);
-
-    speech.synth.cancel();
-    setSpeaking(true);
-    speech.synth.speak(utterance);
-
-    // Disabled, changed line, unmounted — all three stop mid-word rather than
-    // let the queue finish reading a line nobody is looking at any more.
-    return () => {
-      settle(false);
-      speech.synth.cancel();
-    };
+    return startSpokenLine(speech, line, setSpeaking, () => onSpokenRef.current?.());
   }, [speak, line]);
 
   return { speaking };

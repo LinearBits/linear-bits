@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { GeneratedProblemMemoryIndexEntry } from '@/content/_generated/problemMemoryIndex';
 import { ensureMemoryRoomMirrorsLoaded } from '@/shell/config/loadMemoryRoomOverrides';
 import {
@@ -333,11 +334,12 @@ export async function loadProblemStudioMemory(
 }
 
 export function useProblemStudioMemory(item: Item, enabled = true): ProblemStudioMemoryState {
+  const runtime = useAppRuntime();
   const authReady = useAuthOptional()?.loading !== true;
   const reading = enabled && authReady;
   useEffect(() => {
-    if (reading) ensureMemoryRoomMirrorsLoaded();
-  }, [reading]);
+    if (reading) ensureMemoryRoomMirrorsLoaded(runtime);
+  }, [reading, runtime]);
   // An index already in memory answers before auth settles; a load waits for it.
   const index = useAccountQuery(problemMemoryIndexQuery, { enabled: reading });
   // A failed index load settles as uncovered instead of holding the Scene Book

@@ -36,7 +36,7 @@ func newMockAuthStore() *mockAuthStore {
 	}
 }
 
-func (m *mockAuthStore) SetAdmin(_ context.Context, email string) (bool, error) {
+func (m *mockAuthStore) PromoteAdmin(_ context.Context, email string) (bool, error) {
 	m.adminSet = append(m.adminSet, email)
 	return true, nil
 }

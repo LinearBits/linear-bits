@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 
+import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { EMPTY_SHARED_RAIL, publishRailSnapshot } from './board/railSnapshot';
 import { useSendToBoard } from './useSendToBoard';
 
@@ -25,7 +29,13 @@ vi.mock('./console/studioStore', () => ({
 const EVENT = 'linear-pad:push-question-to-board';
 
 describe('useSendToBoard', () => {
+  let runtime: AppRuntime;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+  );
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     vi.clearAllMocks();
     mocks.collab = { isHost: true, isCollaborating: true, room: 'ROOM' };
   });
@@ -45,7 +55,12 @@ describe('useSendToBoard', () => {
     window.removeEventListener(EVENT, onPush);
 
     expect(pushed).toEqual([{ text: 'Why?', category: 'Design' }]);
-    expect(mocks.recordEvent).toHaveBeenCalledWith('question', 'Why?');
+    expect(mocks.recordEvent).toHaveBeenCalledWith(
+      'question',
+      'Why?',
+      undefined,
+      expect.anything(),
+    );
     expect(mocks.setActiveCue).toHaveBeenCalledWith(expect.objectContaining({ text: 'Why?' }));
   });
 
@@ -76,20 +91,23 @@ describe('useSendToBoard', () => {
   it('lets a guest the open board takes cards from (a study board editor) send', () => {
     mocks.collab = { isHost: false, isCollaborating: true, room: 'ROOM' };
     act(() =>
-      publishRailSnapshot({
-        tools: new Set(),
-        shared: EMPTY_SHARED_RAIL,
-        sharedLayer: true,
-        present: true,
-        canEdit: true,
-        available: true,
-      }),
+      publishRailSnapshot(
+        {
+          tools: new Set(),
+          shared: EMPTY_SHARED_RAIL,
+          sharedLayer: true,
+          present: true,
+          canEdit: true,
+          available: true,
+        },
+        runtime,
+      ),
     );
     const onPush = (event: Event) => {
       (event as CustomEvent<{ added?: number }>).detail.added = 1;
     };
     window.addEventListener(EVENT, onPush);
-    const { result } = renderHook(() => useSendToBoard());
+    const { result } = renderHook(() => useSendToBoard(), { wrapper });
     expect(result.current.canSend).toBe(true);
     let outcome: ReturnType<typeof result.current.pushQuestion> | undefined;
     act(() => {
@@ -97,18 +115,26 @@ describe('useSendToBoard', () => {
     });
     window.removeEventListener(EVENT, onPush);
     expect(outcome?.added).toBe(1);
-    expect(mocks.recordEvent).toHaveBeenCalledWith('question', 'Why?');
+    expect(mocks.recordEvent).toHaveBeenCalledWith(
+      'question',
+      'Why?',
+      undefined,
+      expect.anything(),
+    );
 
     // A read-only guest, or one the rail is hidden from, still cannot.
     act(() =>
-      publishRailSnapshot({
-        tools: new Set(),
-        shared: EMPTY_SHARED_RAIL,
-        sharedLayer: true,
-        present: true,
-        canEdit: false,
-        available: true,
-      }),
+      publishRailSnapshot(
+        {
+          tools: new Set(),
+          shared: EMPTY_SHARED_RAIL,
+          sharedLayer: true,
+          present: true,
+          canEdit: false,
+          available: true,
+        },
+        runtime,
+      ),
     );
     expect(renderHook(() => useSendToBoard()).result.current.canSend).toBe(false);
     act(() =>

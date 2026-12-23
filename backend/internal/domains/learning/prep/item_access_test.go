@@ -43,8 +43,7 @@ func (g lockedPrepGate) ItemsLockedForProfileIDs(
 
 func TestPrepCreateRejectsForgedLockedItemIDs(t *testing.T) {
 	store := &prepTestStore{}
-	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}})
-	h.SetItemAccessGate(lockedPrepGate{"paid": true})
+	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}}, WithItemAccessGate(lockedPrepGate{"paid": true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -60,8 +59,7 @@ func TestPrepCreateKeepsPublishedTemplateItemsLocked(t *testing.T) {
 	store := &prepTestStore{templates: []PlanTemplate{{
 		ID: "pro-plan", Title: "Pro plan", ItemIDs: []string{"paid-a", "paid-b"},
 	}}}
-	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner"}})
-	h.SetItemAccessGate(lockedPrepGate{"paid-a": true, "paid-b": true})
+	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner"}}, WithItemAccessGate(lockedPrepGate{"paid-a": true, "paid-b": true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -95,8 +93,7 @@ func TestPrepCreateFailsClosedOnIncompleteGateAndNonCanonicalID(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &prepTestStore{}
-			h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}})
-			h.SetItemAccessGate(tc.gate)
+			h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}}, WithItemAccessGate(tc.gate))
 			mux := http.NewServeMux()
 			h.Register(mux)
 			rec := httptest.NewRecorder()
@@ -120,8 +117,7 @@ func TestPrepTemplatesKeepLockedMembership(t *testing.T) {
 		ID: "mixed", ItemIDs: []string{"free", "paid"},
 		Stats: PlanTemplateStats{ItemCount: 2, ResolvedCount: 2, EstimatedMinutes: 40, Easy: 1, Hard: 1},
 	}}}
-	h := NewHandler(store, prepDenyAuth{})
-	h.SetItemAccessGate(lockedPrepGate{"paid": true})
+	h := NewHandler(store, prepDenyAuth{}, WithItemAccessGate(lockedPrepGate{"paid": true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -178,8 +174,7 @@ func TestPrepReadAndUpdateKeepDowngradedItemsLockedWithoutDeletingProgress(t *te
 			{ItemID: "paid", Position: 1, Completed: true},
 		},
 	}}
-	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}})
-	h.SetItemAccessGate(lockedPrepGate{"paid": true})
+	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}}, WithItemAccessGate(lockedPrepGate{"paid": true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -241,8 +236,7 @@ func TestPrepPlanAnswers503WhenTheItemGateCannotDecide(t *testing.T) {
 		ID: "11111111-1111-4111-8111-111111111111", OwnerProfileID: "owner", Origin: "template",
 		Items: []PrepPlanItem{{ItemID: "two-sum", Position: 0}},
 	}}
-	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner"}})
-	h.SetItemAccessGate(outagePrepGate{})
+	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner"}}, WithItemAccessGate(outagePrepGate{}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	path := "/api/prep-plans/" + store.plan.ID

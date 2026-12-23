@@ -239,6 +239,7 @@ export function PaintedAreaSystemDesign({ spec }: { spec: DesignDiagramSpec }) {
       <div className="paint-system__tabs" role="tablist" aria-label="Diagram variants">
         {spec.pages.map((page, index) => (
           <button
+            tabIndex={0}
             key={page.tab}
             type="button"
             role="tab"

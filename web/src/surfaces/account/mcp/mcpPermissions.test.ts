@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildClientSetups } from './mcpPermissions';
+import { buildClientSetups, permissionChoices } from './mcpPermissions';
 
 const MCP_URL = 'https://linearbits.com/api/mcp';
 
@@ -31,5 +31,12 @@ describe('buildClientSetups', () => {
     ]) {
       expect(JSON.stringify(withToken.find((s) => s.id === id)), id).toContain('lb_pat_x');
     }
+  });
+
+  it('supports profile:read and makes erp:write imply erp:read', () => {
+    const res = permissionChoices('profile:read erp:write');
+    expect(res).not.toBeNull();
+    expect(res?.choices.map((c) => c.scope)).toEqual(['profile:read', 'erp:read', 'erp:write']);
+    expect(res?.unavailable).toEqual([]);
   });
 });

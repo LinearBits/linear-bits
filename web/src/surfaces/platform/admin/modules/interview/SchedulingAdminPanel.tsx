@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarClock, CalendarRange, Clock } from 'lucide-react';
+import { CalendarClockIcon, CalendarRangeIcon, ClockIcon } from 'lucide-react';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { AvailabilityPanel } from './AvailabilityPanel';
@@ -12,7 +12,7 @@ const SCHEDULING_TABS: readonly AdminTabOption<SchedulingTab>[] = [
   {
     id: 'bookings',
     label: 'Bookings',
-    icon: CalendarClock,
+    icon: CalendarClockIcon,
     info: {
       summary:
         'Reservations made through public booking links, with the selected booking’s lifecycle controls beside the list.',
@@ -28,7 +28,7 @@ const SCHEDULING_TABS: readonly AdminTabOption<SchedulingTab>[] = [
   {
     id: 'event-types',
     label: 'Event types',
-    icon: CalendarRange,
+    icon: CalendarRangeIcon,
     info: {
       summary:
         'The bookable meeting templates — title, owner, duration, buffers, minimum notice, booking window and time zone — that public links offer.',
@@ -43,7 +43,7 @@ const SCHEDULING_TABS: readonly AdminTabOption<SchedulingTab>[] = [
   {
     id: 'availability',
     label: 'Availability',
-    icon: Clock,
+    icon: ClockIcon,
     info: {
       summary:
         'One owner’s weekly time blocks and date overrides — the hours their event types can be booked in.',

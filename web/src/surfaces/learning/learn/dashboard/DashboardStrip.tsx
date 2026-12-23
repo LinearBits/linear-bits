@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Flame } from 'lucide-react';
+import { FlameIcon } from 'lucide-react';
 import { ProgressRingSvg, SegmentedBarSvg } from '@linearbits/design/ui/feedback';
 import { clamp } from '@/lib/utils/clamp';
 import { interviewCountdown } from './interviewCountdown';
@@ -152,6 +152,7 @@ export function DashboardStrip({
       <div className="learn-strip__rail">
         {daysToInterview == null ? (
           <button
+            tabIndex={0}
             type="button"
             className="learn-strip__chip learn-strip__chip--action"
             onClick={onRequestPlanOpen}
@@ -174,7 +175,7 @@ export function DashboardStrip({
 
         {streak > 0 ? (
           <div className="learn-strip__chip" data-hot="true">
-            <Flame aria-hidden="true" />
+            <FlameIcon aria-hidden="true" />
             <span className="learn-strip__chip-count">{streak}</span>
             <span className="learn-strip__chip-label">day{streak === 1 ? '' : 's'} in a row</span>
           </div>

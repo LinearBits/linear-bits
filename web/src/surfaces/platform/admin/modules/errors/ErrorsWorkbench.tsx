@@ -1,4 +1,4 @@
-import { Bug, Bell, RotateCcw, Layers } from 'lucide-react';
+import { BugIcon, BellIcon, RotateCcwIcon, LayersIcon } from 'lucide-react';
 import {
   PageContainer,
   PageSectionDescription,
@@ -15,7 +15,7 @@ export function ErrorsWorkbench() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-studio">
       <ModuleHeader
-        icon={Bug}
+        icon={BugIcon}
         title="Error reporting"
         subtitle="Capture, investigate, resolve"
         accent="#f87171"
@@ -25,17 +25,17 @@ export function ErrorsWorkbench() {
           <section className="grid gap-3 md:grid-cols-3" aria-label="Error reporting workflow">
             {[
               {
-                icon: Layers,
+                icon: LayersIcon,
                 title: 'One inbox',
                 text: 'Browser crashes and backend failures, searchable by message, location, and release.',
               },
               {
-                icon: RotateCcw,
+                icon: RotateCcwIcon,
                 title: 'Recurrence stays visible',
                 text: 'Resolved groups reopen when a new report arrives. Muted groups stay muted.',
               },
               {
-                icon: Bell,
+                icon: BellIcon,
                 title: 'Operational alerts',
                 text: 'Review delivery and acknowledge alerts in System → Alerts.',
               },

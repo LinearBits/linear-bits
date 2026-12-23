@@ -148,8 +148,7 @@ values
 
 	db := database.NewDB(pool)
 	mailer := &platformReportIntegrationMailer{}
-	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, platformReportIntegrationAuth{})
-	handler.SetPlatformReportMailer(mailer)
+	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, platformReportIntegrationAuth{}, WithPlatformReportMailer(mailer))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	windowStart := time.Now().UTC().Add(-5 * time.Minute)
@@ -283,13 +282,13 @@ returning run_id, id`, runStatus, recipient, deliveryStatus, attempts, leaseExpi
 	if _, err := pool.Exec(ctx, `delete from public.admin_platform_report_runs where id=$1`, legacyRunID); err != nil {
 		t.Fatal(err)
 	}
-	handler.SetPlatformReportMailer(nil)
+	handler.platformReportMail = nil
 	unconfigured := getView()
 	if unconfigured.DeliveryConfigured || !unconfigured.AutomaticDeliveryEnabled || unconfigured.NextScheduledAt != nil {
 		t.Fatalf("unconfigured daily report view = configured=%v automatic=%v next=%v",
 			unconfigured.DeliveryConfigured, unconfigured.AutomaticDeliveryEnabled, unconfigured.NextScheduledAt)
 	}
-	handler.SetPlatformReportMailer(mailer)
+	handler.platformReportMail = mailer
 	t.Setenv("APP_ENV", "development")
 	recorder, scheduledConfig := putConfig(
 		initial.UpdatedAt, true, "00:00", "UTC",
@@ -461,7 +460,7 @@ select status, delivered_count from public.admin_platform_report_runs where id=$
 	}
 
 	retryMailer := &platformReportIntegrationMailer{failRemaining: 1}
-	handler.SetPlatformReportMailer(retryMailer)
+	handler.platformReportMail = retryMailer
 	retry := request(http.MethodPost, "/api/admin/platform-reports/daily/send", nil, "platform-report-retry")
 	if retry.Code != http.StatusAccepted {
 		t.Fatalf("retrying manual daily report status=%d body=%s", retry.Code, retry.Body.String())

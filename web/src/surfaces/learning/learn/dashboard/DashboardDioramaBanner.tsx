@@ -1,4 +1,4 @@
-import { Compass, DoorOpen, Play } from 'lucide-react';
+import { CompassIcon, DoorOpenIcon, PlayIcon } from 'lucide-react';
 import { MEMORY_DIORAMA_ASSETS } from '@/lib/memory/memoryDioramaCatalog';
 import './dashboard-diorama.css';
 
@@ -55,7 +55,7 @@ export function DashboardDioramaBanner({
                 className="dash-diorama__btn is-primary"
                 onClick={onOpenMemoryHub}
               >
-                <Compass size={14} aria-hidden="true" />
+                <CompassIcon size={14} aria-hidden="true" />
                 <span>Explore 10 Palace Wings</span>
               </button>
             ) : null}
@@ -66,7 +66,7 @@ export function DashboardDioramaBanner({
                 className="dash-diorama__btn"
                 onClick={onOpenDaily}
               >
-                <Play size={14} aria-hidden="true" />
+                <PlayIcon size={14} aria-hidden="true" />
                 <span>Continue today’s focus</span>
               </button>
             ) : memoryEnabled ? (
@@ -76,7 +76,7 @@ export function DashboardDioramaBanner({
                 className="dash-diorama__btn"
                 onClick={onOpenMemoryHouse}
               >
-                <DoorOpen size={14} aria-hidden="true" />
+                <DoorOpenIcon size={14} aria-hidden="true" />
                 <span>Open Memory House</span>
               </button>
             ) : null}

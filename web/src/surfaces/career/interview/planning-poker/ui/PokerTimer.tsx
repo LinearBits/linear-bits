@@ -5,7 +5,7 @@
  * auto-reveals when it hits zero.
  */
 import { useEffect, useState } from 'react';
-import { Timer } from 'lucide-react';
+import { TimerIcon } from 'lucide-react';
 import { CountdownRing, usePrefersReducedMotion } from '../chrome';
 
 const DEFAULT_WINDOW = 60;
@@ -41,7 +41,7 @@ export function PokerTimer({
   if (remaining <= 0) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-red-300/45 bg-red-50/85 px-3 py-1 text-xs font-black text-red-700 dark:border-red-400/25 dark:bg-red-500/10 dark:text-red-200">
-        <Timer className="h-3.5 w-3.5" />
+        <TimerIcon className="h-3.5 w-3.5" />
         {label}
       </span>
     );

@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pushAppUrl } from '@/lib/navigation/appRoute';
@@ -144,19 +146,22 @@ describe('useSidebarCarriesMap', () => {
   }
 
   it("is true only while Learn's map is mounted on a Learn route", () => {
-    const { result } = renderHook(() => useSidebarCarriesMap());
+    const runtime = createTestRuntime();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(RuntimeProvider, { runtime, children });
+    const { result } = renderHook(() => useSidebarCarriesMap(), { wrapper });
     expect(result.current).toBe(false);
 
-    const map = render(createElement(MapCopy));
+    const map = render(createElement(MapCopy), { wrapper });
     expect(result.current).toBe(true);
 
     nav.route = 'jobs';
-    const { result: onJobs } = renderHook(() => useSidebarCarriesMap());
+    const { result: onJobs } = renderHook(() => useSidebarCarriesMap(), { wrapper });
     expect(onJobs.current).toBe(false);
 
     map.unmount();
     nav.route = 'learn';
-    const { result: afterUnmount } = renderHook(() => useSidebarCarriesMap());
+    const { result: afterUnmount } = renderHook(() => useSidebarCarriesMap(), { wrapper });
     expect(afterUnmount.current).toBe(false);
   });
 

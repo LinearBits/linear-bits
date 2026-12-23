@@ -25,13 +25,13 @@ func TestAIModelUpdateKeepsTheKeyThatWasVerified(t *testing.T) {
 	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
 	firstKey := "sk-original-1234567890"
 	secondKey := "sk-replaced-1234567890"
-	if err := repo.SetAIProviderForProfile(ctx, aiModelProfileID, "openai", firstKey, "gpt-4o", false); err != nil {
+	if err := repo.SaveAIProviderForProfile(ctx, aiModelProfileID, "openai", firstKey, "gpt-4o", false); err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.UpdateAIProviderModelForProfile(ctx, aiModelProfileID, "openai", "gpt-4.1", firstKey); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.SetAIProviderForProfile(ctx, aiModelProfileID, "openai", secondKey, "gpt-4o", false); err != nil {
+	if err := repo.SaveAIProviderForProfile(ctx, aiModelProfileID, "openai", secondKey, "gpt-4o", false); err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.UpdateAIProviderModelForProfile(ctx, aiModelProfileID, "openai", "gpt-4.2", firstKey); !errors.Is(err, errAIProviderChanged) {

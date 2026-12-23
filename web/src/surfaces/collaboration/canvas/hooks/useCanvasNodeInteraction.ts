@@ -29,6 +29,7 @@ import {
   relayoutHostSlots,
   unparentOnHostDelete,
 } from '../layout/layoutSlots';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { setLayoutDropTarget } from '../layout/layoutDropState';
 import { CONSOLE_COL_EPS, consoleDropSlot } from '../consoleColumnTarget';
 import type { PanelFlowNode, PanelNodeData } from '../nodes';
@@ -92,6 +93,7 @@ export function useCanvasNodeInteraction({
   workspaceSession,
   collab,
 }: UseCanvasNodeInteractionOptions) {
+  const runtime = useAppRuntime();
   const updateNodeInternals = useBoardUpdateNodeInternals();
   // Remember which docked column a console panel started in: a drop over a card
   // in another column moves the panel there; drawing and code stay home.
@@ -178,14 +180,14 @@ export function useCanvasNodeInteraction({
   useEffect(() => {
     const probe = createAnimationFrameScheduler(() => {
       const point = slotProbePoint.current;
-      if (point) setLayoutDropTarget(findLayoutSlotAtPoint(point.x, point.y));
+      if (point) setLayoutDropTarget(runtime, findLayoutSlotAtPoint(point.x, point.y));
     });
     slotProbe.current = probe;
     return () => {
       probe.cancel();
       slotProbe.current = null;
     };
-  }, []);
+  }, [runtime]);
 
   const onNodeDragStart = useCallback<OnNodeDrag<PanelFlowNode>>((_e, node) => {
     dragStartColXRef.current = node.position?.x ?? null;
@@ -252,7 +254,7 @@ export function useCanvasNodeInteraction({
       // Drop the pending probe first: a frame queued by the last pointermove
       // would otherwise land after this and re-raise a target on a finished drag.
       slotProbePoint.current = null;
-      setLayoutDropTarget(null);
+      setLayoutDropTarget(runtime, null);
       setConsoleDropCell(null);
       setAlignGuides(null);
       if (lock || mode !== 'visualize') return;
@@ -336,6 +338,7 @@ export function useCanvasNodeInteraction({
       });
     },
     [
+      runtime,
       lock,
       mode,
       collab.role,

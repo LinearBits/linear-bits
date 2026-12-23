@@ -1,6 +1,7 @@
-import { lazy, Suspense, type ComponentType } from 'react';
+import { lazy, Suspense, useMemo, type ComponentType } from 'react';
 import { resolvePanelKind } from '@/core/panelAliases';
 import { loadInterviewPanelBodies } from '@/core/panelNodeBodyTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useInterviewVisibility } from '@/surfaces/learning/learn/studio/visibility/useInterviewVisibility';
 import { TabBody } from './shared/TabBody';
 import { isInterviewPanelKind } from './interviewPanelKinds';
@@ -66,15 +67,6 @@ const LazyDeferredLearnPanelBody = lazy(async () => {
   return { default: DeferredLearnPanelBody };
 });
 
-const LazyInterviewPanelBody = lazy(async () => {
-  const bodies = await loadInterviewPanelBodies();
-  function InterviewPanelBody({ kind }: { kind: string }) {
-    const Body = bodies[kind];
-    return Body ? <Body /> : <TabBody kind={kind} />;
-  }
-  return { default: InterviewPanelBody };
-});
-
 const LazyCollabEditorPanelBody = lazy(() =>
   import('@/surfaces/learning/learn/studio/CollabCodeStudio').then((module) => ({
     default: module.CollabEditorPanelBody,
@@ -84,6 +76,19 @@ const LazyCollabEditorPanelBody = lazy(() =>
 const deferredLearnKindSet = new Set<string>(DEFERRED_LEARN_PANEL_KIND_KEYS);
 
 export function PanelBody({ kind }: { kind: string }) {
+  const runtime = useAppRuntime();
+  const LazyInterviewPanelBody = useMemo(
+    () =>
+      lazy(async () => {
+        const bodies = await loadInterviewPanelBodies(runtime);
+        function InterviewPanelBody({ kind: interviewKind }: { kind: string }) {
+          const Body = bodies[interviewKind];
+          return Body ? <Body /> : <TabBody kind={interviewKind} />;
+        }
+        return { default: InterviewPanelBody };
+      }),
+    [runtime],
+  );
   const resolved = resolvePanelKind(kind) || kind;
   const visibility = useInterviewVisibility(resolved);
   if (visibility === 'hidden') return null;

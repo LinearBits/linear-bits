@@ -1,5 +1,7 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type { ModuleAccess } from '@linearbits/sdk';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ExtensionNavItem } from './contributions';
 import { HAS_EXTENSION_PACKS } from './presence';
 
@@ -12,24 +14,31 @@ export interface LoadedExtensionNavItem {
 }
 
 const EMPTY_NAV_ITEMS: readonly LoadedExtensionNavItem[] = Object.freeze([]);
-let snapshot: readonly LoadedExtensionNavItem[] = EMPTY_NAV_ITEMS;
-let loadStarted = false;
-const listeners = new Set<() => void>();
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+interface ExtensionNavState {
+  snapshot: readonly LoadedExtensionNavItem[];
+  loadStarted: boolean;
+  listeners: Set<() => void>;
 }
 
-function getSnapshot(): readonly LoadedExtensionNavItem[] {
-  return snapshot;
+const EXTENSION_NAV_TOKEN = createRuntimeToken<ExtensionNavState>('lib/extensions/navStore');
+
+function navState(runtime: AppRuntime): ExtensionNavState {
+  return runtime.get(EXTENSION_NAV_TOKEN, () => ({
+    snapshot: EMPTY_NAV_ITEMS,
+    loadStarted: false,
+    listeners: new Set(),
+  }));
 }
 
-export function publishExtensionNavItems(items: readonly LoadedExtensionNavItem[]): void {
-  snapshot = Object.freeze([...items]);
-  for (const listener of listeners) listener();
+export function publishExtensionNavItems(
+  items: readonly LoadedExtensionNavItem[],
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const state = navState(runtime);
+  state.snapshot = Object.freeze([...items]);
+  for (const listener of [...state.listeners]) listener();
 }
 
 /**
@@ -37,17 +46,30 @@ export function publishExtensionNavItems(items: readonly LoadedExtensionNavItem[
  * statically pulling `installedPacks` onto the cold HTML-splash import graph.
  */
 export function useLoadedExtensionNavItems(): readonly LoadedExtensionNavItem[] {
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const state = navState(runtime);
+      state.listeners.add(listener);
+      return () => {
+        state.listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const getSnapshot = useCallback(() => navState(runtime).snapshot, [runtime]);
   const items = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   useEffect(() => {
-    if (!HAS_EXTENSION_PACKS || loadStarted) return;
-    loadStarted = true;
+    const state = navState(runtime);
+    if (!HAS_EXTENSION_PACKS || state.loadStarted) return;
+    state.loadStarted = true;
     void import('./contributions')
       .then(({ getGatedExtensionNavItems }) => {
-        publishExtensionNavItems(getGatedExtensionNavItems());
+        publishExtensionNavItems(getGatedExtensionNavItems(), runtime);
       })
       .catch(() => {
-        loadStarted = false;
+        state.loadStarted = false;
       });
-  }, []);
+  }, [runtime]);
   return items;
 }

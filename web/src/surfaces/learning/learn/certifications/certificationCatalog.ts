@@ -3,12 +3,13 @@ import {
   pullCertificationRules,
   type ApiCertificationRuleCatalog,
 } from '@/platform/api/contentApi';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
   CERTIFICATION_RULES,
   type CertificationDefinition,
   type CertificationRequirement,
 } from '@/store/persistence/certifications';
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 
 const REQUIREMENT_KINDS = new Set<CertificationRequirement['kind']>([
   'problems_solved',
@@ -56,25 +57,24 @@ export function normalizeCatalog(
   return defs.length > 0 ? defs : null;
 }
 
+const certificationRulesQuery = accountQuery<CertificationDefinition[] | null>(
+  ['learning', 'certification-rules'],
+  async () => {
+    const result = await pullCertificationRules();
+    if (!result.ok || !result.data) return null;
+    return normalizeCatalog(result.data);
+  },
+  { staleTime: Infinity },
+);
+
 /** Server rules when reachable, else the embedded catalog — never a blank page. */
 export function useCertificationRules(options?: {
   enabled?: boolean | undefined;
 }): CertificationDefinition[] {
   const enabled = options?.enabled ?? true;
-  const [rules, setRules] = useState<CertificationDefinition[]>(() => [...CERTIFICATION_RULES]);
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true;
-    void pullCertificationRules().then((result) => {
-      if (!live || !result.ok || !result.data) return;
-      const normalized = normalizeCatalog(result.data);
-      if (normalized) setRules(normalized);
-    });
-    return () => {
-      live = false;
-    };
-  }, [enabled]);
-  return rules;
+  const fallback = useMemo(() => [...CERTIFICATION_RULES], []);
+  const { data } = useAccountQuery(certificationRulesQuery, { enabled });
+  return enabled && data ? data : fallback;
 }
 
 export type CertificationTier = 'foundations' | 'practitioner' | 'master' | 'default';

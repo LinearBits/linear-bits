@@ -1,6 +1,6 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Check, Link } from 'lucide-react';
+import { CopyIcon, CheckIcon, LinkIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
@@ -89,6 +89,7 @@ export function ShareUrlPopover({
     <div className="project-share relative">
       <Tooltip label="Share canvas URL">
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           onClick={toggle}
@@ -100,7 +101,7 @@ export function ShareUrlPopover({
             dense ? 'h-7 w-7 justify-center px-0 py-0' : 'px-2 py-1',
           )}
         >
-          <Link className="h-3.5 w-3.5" />
+          <LinkIcon className="h-3.5 w-3.5" />
           {!dense && <span className={chromeText.sm}>Share</span>}
         </button>
       </Tooltip>
@@ -137,6 +138,7 @@ export function ShareUrlPopover({
                   className="project-share__input mb-2 w-full truncate rounded-xl border border-edge bg-panel2 px-2.5 py-1.5 font-mono text-[length:var(--fs-2xs)] text-ink outline-none focus:border-accent cursor-pointer"
                 />
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => void copy(url)}
                   className={cn(
@@ -147,7 +149,11 @@ export function ShareUrlPopover({
                     chromeText.sm,
                   )}
                 >
-                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? (
+                    <CheckIcon className="h-3.5 w-3.5" />
+                  ) : (
+                    <CopyIcon className="h-3.5 w-3.5" />
+                  )}
                   {copied ? 'Copied' : 'Copy link'}
                 </button>
               </div>
@@ -167,6 +173,7 @@ export function ShareUrlPopover({
                     className="project-share__input mb-2 w-full truncate rounded-xl border border-edge bg-panel2 px-2.5 py-1.5 font-mono text-[length:var(--fs-2xs)] text-ink outline-none focus:border-accent cursor-pointer"
                   />
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => void copyEmbed()}
                     className={cn(
@@ -178,9 +185,9 @@ export function ShareUrlPopover({
                     )}
                   >
                     {embedCopied ? (
-                      <Check className="h-3.5 w-3.5" />
+                      <CheckIcon className="h-3.5 w-3.5" />
                     ) : (
-                      <Copy className="h-3.5 w-3.5" />
+                      <CopyIcon className="h-3.5 w-3.5" />
                     )}
                     {embedCopied ? 'Copied embed' : 'Copy embed link'}
                   </button>

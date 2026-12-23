@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { History } from 'lucide-react';
+import { HistoryIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { formatDateTime } from '@admin/lib/format';
@@ -57,7 +57,7 @@ export function AccessRoleHistory({
           id="role-history-title"
           className="flex items-center gap-1.5 text-xs font-semibold text-ink"
         >
-          <History className="h-3.5 w-3.5 text-ink3" aria-hidden="true" /> Role history
+          <HistoryIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" /> Role history
         </h3>
         {email ? (
           <Link

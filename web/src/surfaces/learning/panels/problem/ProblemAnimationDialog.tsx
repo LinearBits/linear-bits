@@ -9,15 +9,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Film,
-  Layers,
-  X,
-} from 'lucide-react';
+import { FilmIcon, LayersIcon, XIcon } from 'lucide-react';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
 import { staticCatalog, type Item } from '@/content';
@@ -46,18 +38,14 @@ import {
   usePagerScopeDeps,
 } from '@/store/study/pagerItems';
 import { carryCurrentStage } from '@/store/study/studioStageCarry';
-import {
-  pagerFillPercent,
-  resolveStudioPagerNeighbors,
-  unitLabel,
-  type StudioPagerDirection,
-} from '@/hooks/useProblemPager';
+import { resolveStudioPagerNeighbors, type StudioPagerDirection } from '@/hooks/useProblemPager';
 import { CompactSegmentedTabs, type CompactSegmentedTab } from '@/shell/CompactSegmentedTabs';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { ensureReactFlowCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { listProblemAnimations, type ProblemAnimationMeta } from '@/content/problemAnimations';
 import { useSelectedAlternativeVariant } from './useSelectedAlternativeVariant';
+import { ProblemAnimationPager } from './ProblemAnimationPager';
 import { ProblemAnimationPlayer } from './ProblemAnimationPlayer';
 import './ProblemAnimationDialog.css';
 
@@ -337,7 +325,7 @@ function ProblemAnimationDialogAllowed({
         label: anim.variant?.trim() || anim.title,
         meta: 'Animation',
         color: 'var(--accent)',
-        Icon: Film,
+        Icon: FilmIcon,
       })),
     [animations],
   );
@@ -352,8 +340,6 @@ function ProblemAnimationDialogAllowed({
   const referenceReplay = active.id === animations[0]?.id;
   const selectedMethodMatchesReplay = active.id === matchingAnimation?.id;
   const showPager = Boolean(pager && pager.index != null && pager.total > 1);
-  const pagerUnit = pager ? unitLabel(pager.kind) : 'problem';
-  const pagerFill = pager && pager.index != null ? pagerFillPercent(pager.index, pager.total) : 0;
 
   const panel = (
     <div
@@ -363,6 +349,7 @@ function ProblemAnimationDialogAllowed({
       onPointerDown={(event) => event.stopPropagation()}
     >
       <button
+        tabIndex={0}
         type="button"
         className="problem-animation-dialog__backdrop"
         aria-label="Close animation dialog"
@@ -382,100 +369,19 @@ function ProblemAnimationDialogAllowed({
         </h2>
         <header className="problem-animation-dialog__header">
           {showPager && pager ? (
-            <nav
-              ref={pagerRef}
-              aria-label={pager.kind === 'problem' ? 'Problem pagination' : 'Lesson pagination'}
-              className="problem-animation-dialog__pager"
-            >
-              <button
-                type="button"
-                className="problem-animation-dialog__pager-btn"
-                aria-label={
-                  pager.first
-                    ? `First ${pagerUnit}: ${pager.first.title}`
-                    : `Already at first ${pagerUnit}`
-                }
-                title={
-                  pager.first
-                    ? `First ${pagerUnit}: ${pager.first.title}`
-                    : `Already at first ${pagerUnit}`
-                }
-                disabled={!pager.first}
-                onClick={() => stepProblem(pager.first)}
-              >
-                <ChevronsLeft aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="problem-animation-dialog__pager-btn"
-                aria-label={
-                  pager.prev ? `Previous: ${pager.prev.title} (←)` : `No previous ${pagerUnit}`
-                }
-                title={
-                  pager.prev ? `Previous: ${pager.prev.title} (←)` : `No previous ${pagerUnit}`
-                }
-                disabled={!pager.prev}
-                onClick={() => stepProblem(pager.prev)}
-              >
-                <ChevronLeft aria-hidden />
-              </button>
-              <span
-                className="problem-animation-dialog__pager-folio"
-                aria-live="polite"
-                aria-current="page"
-                title={
-                  practiceScoped ? `${item.title} · stepping through your practice set` : item.title
-                }
-              >
-                <span className="problem-animation-dialog__pager-label">
-                  {practiceScoped ? (
-                    <span className="problem-animation-dialog__pager-scope">Practice</span>
-                  ) : null}
-                  <span className="problem-animation-dialog__pager-index">{pager.index}</span>
-                  <span className="problem-animation-dialog__pager-sep">of</span>
-                  <span className="problem-animation-dialog__pager-total">{pager.total}</span>
-                </span>
-                <span className="problem-animation-dialog__pager-rail" aria-hidden>
-                  <span
-                    className="problem-animation-dialog__pager-rail-fill"
-                    style={{ width: `${pagerFill}%` }}
-                  />
-                </span>
-              </span>
-              <button
-                type="button"
-                className="problem-animation-dialog__pager-btn"
-                aria-label={pager.next ? `Next: ${pager.next.title} (→)` : `No next ${pagerUnit}`}
-                title={pager.next ? `Next: ${pager.next.title} (→)` : `No next ${pagerUnit}`}
-                disabled={!pager.next}
-                onClick={() => stepProblem(pager.next)}
-              >
-                <ChevronRight aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="problem-animation-dialog__pager-btn"
-                aria-label={
-                  pager.last
-                    ? `Last ${pagerUnit}: ${pager.last.title}`
-                    : `Already at last ${pagerUnit}`
-                }
-                title={
-                  pager.last
-                    ? `Last ${pagerUnit}: ${pager.last.title}`
-                    : `Already at last ${pagerUnit}`
-                }
-                disabled={!pager.last}
-                onClick={() => stepProblem(pager.last)}
-              >
-                <ChevronsRight aria-hidden />
-              </button>
-            </nav>
+            <ProblemAnimationPager
+              pagerRef={pagerRef}
+              pager={pager}
+              itemTitle={item.title}
+              practiceScoped={practiceScoped}
+              onStep={stepProblem}
+            />
           ) : null}
           <div ref={setHeadSlot} className="problem-animation-dialog__head" />
           <div className="problem-animation-dialog__actions">
             {boardOn ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="problem-animation-dialog__canvas-pin flex items-center gap-1.5 rounded-lg border border-edge/60 bg-panel/80 px-2.5 py-1 text-xs font-semibold text-ink2 transition-colors hover:border-accent/60 hover:bg-accent/15 hover:text-ink shadow-sm"
                 aria-label={`Pin Animation to Collaborative Canvas${canvasPlan.locked ? PRO_LOCK_SR_SUFFIX : ''}`}
@@ -506,18 +412,19 @@ function ProblemAnimationDialogAllowed({
                 }}
               >
                 <ProLockGlyph locked={canvasPlan.locked}>
-                  <Layers className="h-3.5 w-3.5" aria-hidden />
+                  <LayersIcon className="h-3.5 w-3.5" aria-hidden />
                 </ProLockGlyph>
                 <span className="hidden sm:inline">Pin to Board</span>
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className="problem-animation-dialog__close"
               aria-label="Close"
               onClick={onClose}
             >
-              <X aria-hidden />
+              <XIcon aria-hidden />
             </button>
           </div>
         </header>

@@ -1,5 +1,12 @@
 import { useMemo, useState, type KeyboardEvent } from 'react';
-import { ArrowLeft, LayoutGrid, List, Play, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  LayoutGridIcon,
+  ListIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { CourseCard, CourseGlyph, CourseRow, pathOf } from './CourseCards';
 import { MaterialMeter, ProgressRing, SegmentedProgress, StatePill } from './courseVisuals';
@@ -138,8 +145,8 @@ export function CourseTopicsPage({
       <div className="course-syllabus__inner">
         <header className="syllabus-hero">
           <div className="syllabus-hero__nav">
-            <button type="button" className="courses-link" onClick={onBack}>
-              <ArrowLeft size={14} aria-hidden="true" />
+            <button tabIndex={0} type="button" className="courses-link" onClick={onBack}>
+              <ArrowLeftIcon size={14} aria-hidden="true" />
               {backLabel}
             </button>
             <CourseSearch
@@ -186,11 +193,16 @@ export function CourseTopicsPage({
           />
           <div className="syllabus-hero__actions">
             {step ? (
-              <button type="button" className="courses-btn courses-btn--primary" onClick={openStep}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="courses-btn courses-btn--primary"
+                onClick={openStep}
+              >
                 {step === course.review ? (
-                  <RotateCcw size={14} aria-hidden="true" />
+                  <RotateCcwIcon size={14} aria-hidden="true" />
                 ) : (
-                  <Play size={14} aria-hidden="true" />
+                  <PlayIcon size={14} aria-hidden="true" />
                 )}
                 <span>
                   {step === course.review
@@ -203,7 +215,7 @@ export function CourseTopicsPage({
               </button>
             ) : course.state === 'completed' ? (
               <span className="syllabus-hero__done">
-                <Sparkles size={14} aria-hidden="true" />
+                <SparklesIcon size={14} aria-hidden="true" />
                 Course complete
               </span>
             ) : null}
@@ -217,6 +229,7 @@ export function CourseTopicsPage({
           <div className="courses-chips" role="group" aria-label="Progress">
             {STATE_FILTERS.map((filter) => (
               <button
+                tabIndex={0}
                 key={filter.id}
                 type="button"
                 className="courses-chip"
@@ -242,22 +255,24 @@ export function CourseTopicsPage({
             </label>
             <div className="courses-segment" role="group" aria-label="Layout">
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={layout === 'grid'}
                 aria-label="Card view"
                 title="Card view"
                 onClick={() => setLayout('grid')}
               >
-                <LayoutGrid size={14} aria-hidden="true" />
+                <LayoutGridIcon size={14} aria-hidden="true" />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={layout === 'list'}
                 aria-label="List view"
                 title="List view"
                 onClick={() => setLayout('list')}
               >
-                <List size={14} aria-hidden="true" />
+                <ListIcon size={14} aria-hidden="true" />
               </button>
             </div>
           </div>

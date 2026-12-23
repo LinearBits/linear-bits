@@ -4,7 +4,7 @@
  * Click adds it beside what's on screen; drag drops it where it lands, or onto
  * a card to connect it there. Hidden on a page with no board.
  */
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { writeToolCardsDrag, type PushNoteDetail } from '../board/boardPushEvents';
 import { useBoardPush } from '../board/boardPushFeedback';
 import { useRailSnapshot } from '../board/railSnapshot';
@@ -50,7 +50,7 @@ export function ToBoardButton({
       }}
       onClick={() => push(notes())}
     >
-      {landed ? <Check size={12} aria-hidden /> : <Icon size={12} aria-hidden />}
+      {landed ? <CheckIcon size={12} aria-hidden /> : <Icon size={12} aria-hidden />}
       {feedback ? <span role="status">{feedback}</span> : null}
     </Btn>
   );

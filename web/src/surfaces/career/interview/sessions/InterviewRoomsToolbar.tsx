@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Archive, RefreshCw, Search } from 'lucide-react';
+import { ArchiveIcon, RefreshCwIcon, SearchIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { Button } from '@/components/shared/formControls';
 import { cn } from '@/lib/utils/cn';
@@ -58,6 +58,7 @@ export function InterviewRoomsToolbar({
         >
           {BOARD_TYPE_TABS.map(([kind, label]) => (
             <button
+              tabIndex={0}
               key={kind}
               type="button"
               aria-pressed={boardFilter === kind}
@@ -76,6 +77,7 @@ export function InterviewRoomsToolbar({
         {/* Shown while the archive has rows (or its size is unknown). */}
         {archivedView || archivedCount === null || archivedCount > 0 ? (
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={archivedView}
             onClick={onToggleArchivedView}
@@ -87,7 +89,7 @@ export function InterviewRoomsToolbar({
                 : 'border-edge text-ink3 hover:text-ink',
             )}
           >
-            <Archive aria-hidden className="h-3.5 w-3.5" />
+            <ArchiveIcon aria-hidden className="h-3.5 w-3.5" />
             Archived
             {archivedCount !== null ? (
               <span className="tabular-nums text-ink3">{archivedCount}</span>
@@ -97,7 +99,7 @@ export function InterviewRoomsToolbar({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-56">
-          <Search
+          <SearchIcon
             aria-hidden
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3"
           />
@@ -125,7 +127,7 @@ export function InterviewRoomsToolbar({
             loading={busy}
             aria-label="Refresh boards"
           >
-            {busy ? null : <RefreshCw className="h-4 w-4" />}
+            {busy ? null : <RefreshCwIcon className="h-4 w-4" />}
           </Button>
         </Tooltip>
         {showClearFilters ? (

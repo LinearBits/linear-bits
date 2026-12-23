@@ -1,5 +1,5 @@
 /** Keyboard reference sheet (More → Keyboard shortcuts): the board's keys, for host and guest alike. */
-import { Keyboard } from 'lucide-react';
+import { KeyboardIcon } from 'lucide-react';
 import { KeyboardShortcut } from '@linearbits/design/ui/ChromePolish';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -15,7 +15,7 @@ export function ShortcutsSheet() {
     <ConsoleSheet
       open={open}
       onClose={() => setStudioOverlay(null)}
-      icon={Keyboard}
+      icon={KeyboardIcon}
       title="Keyboard shortcuts"
       description="Work the board without leaving the keyboard"
       width="w-[min(94vw,22rem)]"

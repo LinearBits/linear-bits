@@ -5,13 +5,13 @@
  */
 import { useState } from 'react';
 import {
-  ChevronDown,
-  ChevronUp,
-  Eye,
-  HelpCircle,
-  MessageSquare,
-  ShieldCheck,
-  X,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  EyeIcon,
+  HelpCircleIcon,
+  MessageSquareIcon,
+  ShieldCheckIcon,
+  XIcon,
 } from 'lucide-react';
 import { DisableInteraction } from '@linearbits/design/ui/DisableInteraction';
 import { cn } from '@/lib/utils/cn';
@@ -114,7 +114,7 @@ export function HandPanel({
     return (
       <section className="flex flex-col items-center gap-2 rounded-2xl border border-white/60 bg-white/75 p-3.5 text-center shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5">
         <span className="grid size-8 place-items-center rounded-full bg-slate-100 text-slate-500 shadow-theme-xs dark:bg-white/10 dark:text-slate-300">
-          <Eye className="size-4" />
+          <EyeIcon className="size-4" />
         </span>
         <div className="flex flex-col gap-0.5">
           <span className="text-xs font-bold text-ink">Spectator Mode</span>
@@ -169,6 +169,7 @@ export function HandPanel({
             const special = isSpecialCard(face);
             return (
               <button
+                tabIndex={countingDown ? -1 : 0}
                 key={face}
                 type="button"
                 aria-pressed={selected}
@@ -194,12 +195,13 @@ export function HandPanel({
         <div className="mt-2.5 flex flex-col gap-2 rounded-xl border border-white/60 bg-white/60 p-2 dark:border-white/10 dark:bg-white/5">
           <div className="flex items-center justify-between gap-1.5">
             <span className="flex items-center gap-1 text-[length:var(--fs-2xs)] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheckIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               Confidence
             </span>
             <div className="flex items-center gap-1">
               {(['high', 'med', 'low'] as const).map((conf) => (
                 <button
+                  tabIndex={0}
                   key={conf}
                   type="button"
                   onClick={() => onSetConfidence?.(conf)}
@@ -222,17 +224,22 @@ export function HandPanel({
 
           <div className="flex flex-col gap-1">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setNoteOpen((v) => !v)}
               className="flex items-center justify-between text-[length:var(--fs-2xs)] font-bold text-slate-500 hover:text-cyan-700 dark:text-slate-400 dark:hover:text-cyan-300"
             >
               <span className="flex items-center gap-1">
-                <MessageSquare className="h-3 w-3" />
+                <MessageSquareIcon className="h-3 w-3" />
                 {myNote
                   ? 'Reasoning added · shown on reveal'
                   : 'Reasoning (optional) · shown on reveal'}
               </span>
-              {noteOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              {noteOpen ? (
+                <ChevronUpIcon className="h-3 w-3" />
+              ) : (
+                <ChevronDownIcon className="h-3 w-3" />
+              )}
             </button>
             {noteOpen ? (
               <input
@@ -254,12 +261,13 @@ export function HandPanel({
               {t.poker.deck}
             </span>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setShowMatrix((v) => !v)}
               className="inline-flex items-center gap-1 text-[length:var(--fs-2xs)] font-black text-cyan-700 hover:text-cyan-800 dark:text-cyan-300 dark:hover:text-cyan-200"
               title="T-Shirt to Story Points Reference Matrix"
             >
-              <HelpCircle className="h-3 w-3" />
+              <HelpCircleIcon className="h-3 w-3" />
               Sizing Matrix
             </button>
           </div>
@@ -271,11 +279,12 @@ export function HandPanel({
                   T-Shirt ⇄ Points Guide
                 </span>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => setShowMatrix(false)}
                   className="rounded p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <XIcon className="h-3.5 w-3.5" />
                 </button>
               </div>
               <div className="flex flex-col gap-1 text-xs">
@@ -301,6 +310,7 @@ export function HandPanel({
               const active = deckId === id;
               return (
                 <button
+                  tabIndex={!isHost ? -1 : 0}
                   key={id}
                   type="button"
                   disabled={!isHost}

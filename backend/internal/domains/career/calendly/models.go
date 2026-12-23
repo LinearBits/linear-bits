@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -252,31 +252,31 @@ func mapEventTypeFields(
 	}
 }
 
-func etFromCreate(r postgres.CreateCalendlyEventTypeRow) EventType {
+func etFromCreate(r sqlcgen.CreateCalendlyEventTypeRow) EventType {
 	return mapEventTypeFields(r.ID, r.OwnerProfileID, r.PublicToken, r.LinkEnabled, r.Status, r.Title, r.Description, r.DurationMinutes, r.BufferBeforeMin, r.BufferAfterMin, r.MinNoticeMin, r.MaxAdvanceDays, r.Timezone, r.Location, r.Color, r.Kind, r.JobID, r.ApplicationID, r.JobTitle, r.JobCompany, r.CreatedAt, r.UpdatedAt)
 }
 
-func etFromGet(r postgres.GetCalendlyEventTypeRow) EventType {
+func etFromGet(r sqlcgen.GetCalendlyEventTypeRow) EventType {
 	return mapEventTypeFields(r.ID, r.OwnerProfileID, r.PublicToken, r.LinkEnabled, r.Status, r.Title, r.Description, r.DurationMinutes, r.BufferBeforeMin, r.BufferAfterMin, r.MinNoticeMin, r.MaxAdvanceDays, r.Timezone, r.Location, r.Color, r.Kind, r.JobID, r.ApplicationID, r.JobTitle, r.JobCompany, r.CreatedAt, r.UpdatedAt)
 }
 
-func etFromGetByID(r postgres.GetCalendlyEventTypeByIDRow) EventType {
+func etFromGetByID(r sqlcgen.GetCalendlyEventTypeByIDRow) EventType {
 	return mapEventTypeFields(r.ID, r.OwnerProfileID, r.PublicToken, r.LinkEnabled, r.Status, r.Title, r.Description, r.DurationMinutes, r.BufferBeforeMin, r.BufferAfterMin, r.MinNoticeMin, r.MaxAdvanceDays, r.Timezone, r.Location, r.Color, r.Kind, r.JobID, r.ApplicationID, r.JobTitle, r.JobCompany, r.CreatedAt, r.UpdatedAt)
 }
 
-func etFromGetByToken(r postgres.GetCalendlyEventTypeByTokenRow) EventType {
+func etFromGetByToken(r sqlcgen.GetCalendlyEventTypeByTokenRow) EventType {
 	return mapEventTypeFields(r.ID, r.OwnerProfileID, r.PublicToken, r.LinkEnabled, r.Status, r.Title, r.Description, r.DurationMinutes, r.BufferBeforeMin, r.BufferAfterMin, r.MinNoticeMin, r.MaxAdvanceDays, r.Timezone, r.Location, r.Color, r.Kind, r.JobID, r.ApplicationID, r.JobTitle, r.JobCompany, r.CreatedAt, r.UpdatedAt)
 }
 
-func etFromUpdate(r postgres.UpdateCalendlyEventTypeRow) EventType {
+func etFromUpdate(r sqlcgen.UpdateCalendlyEventTypeRow) EventType {
 	return mapEventTypeFields(r.ID, r.OwnerProfileID, r.PublicToken, r.LinkEnabled, r.Status, r.Title, r.Description, r.DurationMinutes, r.BufferBeforeMin, r.BufferAfterMin, r.MinNoticeMin, r.MaxAdvanceDays, r.Timezone, r.Location, r.Color, r.Kind, r.JobID, r.ApplicationID, r.JobTitle, r.JobCompany, r.CreatedAt, r.UpdatedAt)
 }
 
-func etFromRotate(r postgres.RotateCalendlyEventTypeTokenRow) EventType {
+func etFromRotate(r sqlcgen.RotateCalendlyEventTypeTokenRow) EventType {
 	return mapEventTypeFields(r.ID, r.OwnerProfileID, r.PublicToken, r.LinkEnabled, r.Status, r.Title, r.Description, r.DurationMinutes, r.BufferBeforeMin, r.BufferAfterMin, r.MinNoticeMin, r.MaxAdvanceDays, r.Timezone, r.Location, r.Color, r.Kind, r.JobID, r.ApplicationID, r.JobTitle, r.JobCompany, r.CreatedAt, r.UpdatedAt)
 }
 
-func etFromList(r postgres.ListCalendlyEventTypesRow) EventType {
+func etFromList(r sqlcgen.ListCalendlyEventTypesRow) EventType {
 	return mapEventTypeFields(r.ID, r.OwnerProfileID, r.PublicToken, r.LinkEnabled, r.Status, r.Title, r.Description, r.DurationMinutes, r.BufferBeforeMin, r.BufferAfterMin, r.MinNoticeMin, r.MaxAdvanceDays, r.Timezone, r.Location, r.Color, r.Kind, r.JobID, r.ApplicationID, r.JobTitle, r.JobCompany, r.CreatedAt, r.UpdatedAt)
 }
 
@@ -309,27 +309,27 @@ func mapBookingFields(
 	}
 }
 
-func bkFromCreate(r postgres.CreateCalendlyBookingRow) Booking {
+func bkFromCreate(r sqlcgen.CreateCalendlyBookingRow) Booking {
 	return mapBookingFields(r.ID, r.EventTypeID, r.OwnerProfileID, r.BookerProfileID, r.StartsAt, r.EndsAt, r.InviteeName, r.InviteeEmail, r.InviteePhone, r.InviteeNotes, r.InviteeTimezone, r.Status, r.ManageToken, r.JobID, r.ApplicationID, r.InterviewSessionID, r.CreatedAt, r.UpdatedAt)
 }
 
-func bkFromGet(r postgres.GetCalendlyBookingRow) Booking {
+func bkFromGet(r sqlcgen.GetCalendlyBookingRow) Booking {
 	return mapBookingFields(r.ID, r.EventTypeID, r.OwnerProfileID, r.BookerProfileID, r.StartsAt, r.EndsAt, r.InviteeName, r.InviteeEmail, r.InviteePhone, r.InviteeNotes, r.InviteeTimezone, r.Status, r.ManageToken, r.JobID, r.ApplicationID, r.InterviewSessionID, r.CreatedAt, r.UpdatedAt)
 }
 
-func bkFromGetByToken(r postgres.GetCalendlyBookingByTokenRow) Booking {
+func bkFromGetByToken(r sqlcgen.GetCalendlyBookingByTokenRow) Booking {
 	return mapBookingFields(r.ID, r.EventTypeID, r.OwnerProfileID, r.BookerProfileID, r.StartsAt, r.EndsAt, r.InviteeName, r.InviteeEmail, r.InviteePhone, r.InviteeNotes, r.InviteeTimezone, r.Status, r.ManageToken, r.JobID, r.ApplicationID, r.InterviewSessionID, r.CreatedAt, r.UpdatedAt)
 }
 
-func bkFromReschedule(r postgres.RescheduleCalendlyBookingByTokenRow) Booking {
+func bkFromReschedule(r sqlcgen.RescheduleCalendlyBookingByTokenRow) Booking {
 	return mapBookingFields(r.ID, r.EventTypeID, r.OwnerProfileID, r.BookerProfileID, r.StartsAt, r.EndsAt, r.InviteeName, r.InviteeEmail, r.InviteePhone, r.InviteeNotes, r.InviteeTimezone, r.Status, r.ManageToken, r.JobID, r.ApplicationID, r.InterviewSessionID, r.CreatedAt, r.UpdatedAt)
 }
 
-func bkFromList(r postgres.ListCalendlyBookingsForOwnerRow) Booking {
+func bkFromList(r sqlcgen.ListCalendlyBookingsForOwnerRow) Booking {
 	return mapBookingFields(r.ID, r.EventTypeID, r.OwnerProfileID, r.BookerProfileID, r.StartsAt, r.EndsAt, r.InviteeName, r.InviteeEmail, r.InviteePhone, r.InviteeNotes, r.InviteeTimezone, r.Status, r.ManageToken, r.JobID, r.ApplicationID, r.InterviewSessionID, r.CreatedAt, r.UpdatedAt)
 }
 
-func bkFromUpcoming(r postgres.ListCalendlyUpcomingBookingsRow) Booking {
+func bkFromUpcoming(r sqlcgen.ListCalendlyUpcomingBookingsRow) Booking {
 	return mapBookingFields(r.ID, r.EventTypeID, r.OwnerProfileID, r.BookerProfileID, r.StartsAt, r.EndsAt, r.InviteeName, r.InviteeEmail, r.InviteePhone, r.InviteeNotes, r.InviteeTimezone, r.Status, r.ManageToken, r.JobID, r.ApplicationID, r.InterviewSessionID, r.CreatedAt, r.UpdatedAt)
 }
 

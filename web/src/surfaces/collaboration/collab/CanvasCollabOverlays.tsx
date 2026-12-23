@@ -5,7 +5,7 @@ import {
   useBoardStore,
   type BoardStoreState,
 } from '@/surfaces/collaboration/board';
-import { Radio, X } from 'lucide-react';
+import { RadioIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { useCanvasCollab, useCanvasPresence, type PeerPresence } from './CanvasCollabProvider';
@@ -404,7 +404,7 @@ const RadarPing = memo(function RadarPing({ ping }: { ping: CanvasPing }) {
           borderColor: `color-mix(in srgb, ${ping.color} 50%, white)`,
         }}
       >
-        <Radio className="h-3 w-3 animate-pulse" />
+        <RadioIcon className="h-3 w-3 animate-pulse" />
         <span>{ping.name}</span>
         {ping.text ? <span className="opacity-90 font-normal">· {ping.text}</span> : null}
       </div>
@@ -470,6 +470,7 @@ const ActiveFollowBanner = memo(function ActiveFollowBanner({
         Following <strong className="font-semibold text-accent">{name}</strong>
       </span>
       <button
+        tabIndex={0}
         type="button"
         onClick={onStop}
         aria-label="Stop following"
@@ -478,7 +479,7 @@ const ActiveFollowBanner = memo(function ActiveFollowBanner({
           chromeText.tight,
         )}
       >
-        <X className="h-3 w-3" />
+        <XIcon className="h-3 w-3" />
         <span>Stop</span>
         <kbd className="opacity-60 text-[length:var(--fs-2xs)] ml-0.5">Esc</kbd>
       </button>

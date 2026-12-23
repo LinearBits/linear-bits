@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react';
-import { Type } from 'lucide-react';
+import { TypeIcon } from 'lucide-react';
 import type { BlockPlugin } from '../../blockRegistry';
 import { BLOCK_TYPES } from '../../constants';
 import { EditableContent } from '../../EditableContent';
@@ -24,7 +24,7 @@ export const ParagraphPlugin: BlockPlugin = {
   type: BLOCK_TYPES.PARAGRAPH,
   label: 'Text',
   desc: 'Just start writing with plain text.',
-  icon: Type,
+  icon: TypeIcon,
   category: 'Basic',
   Renderer: ParagraphRenderer,
   createInitialData: () => ({}),

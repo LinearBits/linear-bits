@@ -1,4 +1,5 @@
 import * as Y from 'yjs';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { base64ToUint8Array, uint8ArrayToBase64 } from '../board/localIdeaBoardDoc';
 import {
   boardLocalOwner,
@@ -9,17 +10,8 @@ import { readStudyBoard, type StudyBoardSnapshot } from './studyBoardDocument';
 
 /** A guest's desk; an account's is this key tagged with its id (`boardLocalOwner`). */
 export const LOCAL_STUDY_BOARD_STORAGE_KEY = 'linear-pad:study-board:solo';
-
-let localDocInstance: Y.Doc | null = null;
-/** Where the desk in memory came from and saves to: its owner's key, fixed when it loaded. */
-let localDocKey: string | null = null;
-/** Whose desk is in memory (`boardLocalOwner` when it loaded). */
-let localDocOwner: string | null = null;
-let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-/** Another tab's save folded in here: saved again, never on this tab's undo stack. */
 const OTHER_TAB_ORIGIN = Symbol('study-board-other-tab');
-let onOtherTabSave: ((event: StorageEvent) => void) | null = null;
-let flushListening = false;
+const LOCAL_STUDY_BOARD_SAVE_EVENT = 'linear-pad:local-study-board-save';
 
 export function studyBoardHasContent(board: StudyBoardSnapshot): boolean {
   return (
@@ -32,8 +24,6 @@ export function studyBoardHasContent(board: StudyBoardSnapshot): boolean {
     board.focusId.length > 0
   );
 }
-
-const LOCAL_STUDY_BOARD_SAVE_EVENT = 'linear-pad:local-study-board-save';
 
 function persistLocalDoc(doc: Y.Doc, key: string): void {
   if (typeof localStorage === 'undefined') return;
@@ -50,30 +40,6 @@ function persistLocalDoc(doc: Y.Doc, key: string): void {
   }
 }
 
-function scheduleSave(doc: Y.Doc, key: string): void {
-  if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
-  saveDebounceTimer = setTimeout(() => {
-    saveDebounceTimer = null;
-    persistLocalDoc(doc, key);
-  }, 400);
-}
-
-function flushPendingSave(): void {
-  if (!saveDebounceTimer || !localDocInstance || !localDocKey) return;
-  clearTimeout(saveDebounceTimer);
-  saveDebounceTimer = null;
-  persistLocalDoc(localDocInstance, localDocKey);
-}
-
-function listenForPageExit(): void {
-  if (flushListening || typeof window === 'undefined') return;
-  flushListening = true;
-  window.addEventListener('pagehide', flushPendingSave);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flushPendingSave();
-  });
-}
-
 function hasSavedLocalStudyBoard(key: string): boolean {
   if (typeof localStorage === 'undefined') return false;
   try {
@@ -84,109 +50,181 @@ function hasSavedLocalStudyBoard(key: string): boolean {
   }
 }
 
-/**
- * The device-local Shared Desk, used until a room document has synced: the
- * signed-in account's own (a desk another account left in memory is saved
- * where it was and dropped).
- */
-export function getLocalStudyBoardDoc(): Y.Doc {
-  const owner = boardLocalOwner();
-  if (localDocInstance && localDocOwner === owner) return localDocInstance;
-  // Saved where it came from first, so an account adopting it gets the last edits.
-  if (localDocInstance) releaseLocalStudyBoard();
-  const key = ownedStorageKey(LOCAL_STUDY_BOARD_STORAGE_KEY);
+interface LocalStudyBoardStore {
+  getDoc: () => Y.Doc;
+  exportToRemote: (remoteDoc: Y.Doc) => boolean;
+  reset: () => void;
+}
+
+const LOCAL_STUDY_BOARD_TOKEN = createRuntimeToken<LocalStudyBoardStore>(
+  'career/local-study-board-doc',
+);
+
+function createLocalStudyBoardStore(runtime: AppRuntime): LocalStudyBoardStore {
+  let localDocInstance: Y.Doc | null = null;
+  let localDocKey: string | null = null;
+  let localDocOwner: string | null = null;
+  let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let onOtherTabSave: ((event: StorageEvent) => void) | null = null;
+  let flushListening = false;
+
+  const scheduleSave = (doc: Y.Doc, key: string) => {
+    if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+    saveDebounceTimer = setTimeout(() => {
+      saveDebounceTimer = null;
+      persistLocalDoc(doc, key);
+    }, 400);
+  };
+
+  const flushPendingSave = () => {
+    if (!saveDebounceTimer || !localDocInstance || !localDocKey) return;
+    clearTimeout(saveDebounceTimer);
+    saveDebounceTimer = null;
+    persistLocalDoc(localDocInstance, localDocKey);
+  };
+
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') flushPendingSave();
+  };
+
+  const listenForPageExit = () => {
+    if (flushListening || typeof window === 'undefined') return;
+    flushListening = true;
+    window.addEventListener('pagehide', flushPendingSave);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  };
+
+  const dropLocalDoc = () => {
+    if (onOtherTabSave && typeof window !== 'undefined')
+      window.removeEventListener('storage', onOtherTabSave);
+    onOtherTabSave = null;
+    if (localDocInstance) {
+      localDocInstance.destroy();
+      localDocInstance = null;
+    }
+    localDocKey = null;
+    localDocOwner = null;
+  };
+
+  const release = () => {
+    flushPendingSave();
+    dropLocalDoc();
+  };
+
+  const getDoc = (): Y.Doc => {
+    const owner = boardLocalOwner();
+    if (localDocInstance && localDocOwner === owner) return localDocInstance;
+    if (localDocInstance) release();
+    const key = ownedStorageKey(LOCAL_STUDY_BOARD_STORAGE_KEY, runtime);
+    const doc = new Y.Doc();
+    localDocInstance = doc;
+    localDocKey = key;
+    localDocOwner = owner;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved) Y.applyUpdate(doc, base64ToUint8Array(saved));
+      } catch (err) {
+        console.warn('Failed to restore the solo study board from localStorage:', err);
+      }
+    }
+    if (typeof window !== 'undefined') {
+      onOtherTabSave = (event: StorageEvent) => {
+        if (event.key !== key || !event.newValue) return;
+        if (localDocInstance !== doc) return;
+        try {
+          Y.applyUpdate(doc, base64ToUint8Array(event.newValue), OTHER_TAB_ORIGIN);
+        } catch (err) {
+          console.warn('Failed to merge the solo study board from another tab:', err);
+        }
+      };
+      window.addEventListener('storage', onOtherTabSave);
+    }
+    doc.on('update', () => scheduleSave(doc, key));
+    listenForPageExit();
+    return doc;
+  };
+
+  const offOwner = onBoardLocalOwnerChange(() => {
+    if (!localDocInstance || localDocOwner === boardLocalOwner()) return false;
+    release();
+    return true;
+  }, runtime);
+
+  runtime.onAccountReset(() => {
+    offOwner();
+    if (flushListening && typeof window !== 'undefined') {
+      window.removeEventListener('pagehide', flushPendingSave);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      flushListening = false;
+    }
+    release();
+  });
+
+  return {
+    getDoc,
+    exportToRemote: (remoteDoc) => {
+      if (studyBoardHasContent(readStudyBoard(remoteDoc))) return false;
+      if (!localDocInstance || localDocOwner !== boardLocalOwner()) {
+        if (localDocInstance) release();
+        if (!hasSavedLocalStudyBoard(ownedStorageKey(LOCAL_STUDY_BOARD_STORAGE_KEY, runtime)))
+          return false;
+        getDoc();
+      }
+      if (!localDocInstance || !studyBoardHasContent(readStudyBoard(localDocInstance)))
+        return false;
+      try {
+        Y.applyUpdate(remoteDoc, Y.encodeStateAsUpdate(localDocInstance));
+        return studyBoardHasContent(readStudyBoard(remoteDoc));
+      } catch (err) {
+        console.error('Failed to export the solo study board to the room:', err);
+        return false;
+      }
+    },
+    reset: () => {
+      if (saveDebounceTimer) {
+        clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = null;
+      }
+      if (typeof localStorage !== 'undefined') {
+        try {
+          localStorage.removeItem(
+            localDocKey ?? ownedStorageKey(LOCAL_STUDY_BOARD_STORAGE_KEY, runtime),
+          );
+        } catch {
+          // Ignore a locked browser store.
+        }
+      }
+      dropLocalDoc();
+    },
+  };
+}
+
+function storeOf(runtime: AppRuntime): LocalStudyBoardStore {
+  return runtime.get(LOCAL_STUDY_BOARD_TOKEN, createLocalStudyBoardStore);
+}
+
+/** The device-local Shared Desk, used until a room document has synced. */
+export function getLocalStudyBoardDoc(runtime?: AppRuntime): Y.Doc {
+  if (runtime) return storeOf(runtime).getDoc();
   const doc = new Y.Doc();
-  localDocInstance = doc;
-  localDocKey = key;
-  localDocOwner = owner;
   if (typeof localStorage !== 'undefined') {
     try {
-      const saved = localStorage.getItem(key);
+      const saved = localStorage.getItem(ownedStorageKey(LOCAL_STUDY_BOARD_STORAGE_KEY));
       if (saved) Y.applyUpdate(doc, base64ToUint8Array(saved));
-    } catch (err) {
-      console.warn('Failed to restore the solo study board from localStorage:', err);
+    } catch {
+      // ignore
     }
   }
-  if (typeof window !== 'undefined') {
-    onOtherTabSave = (event: StorageEvent) => {
-      if (event.key !== key || !event.newValue) return;
-      if (localDocInstance !== doc) return;
-      try {
-        Y.applyUpdate(doc, base64ToUint8Array(event.newValue), OTHER_TAB_ORIGIN);
-      } catch (err) {
-        console.warn('Failed to merge the solo study board from another tab:', err);
-      }
-    };
-    window.addEventListener('storage', onOtherTabSave);
-  }
-  doc.on('update', () => scheduleSave(doc, key));
-  listenForPageExit();
   return doc;
 }
 
-/**
- * Copy the local Shared Desk into an empty room. A room that already has study
- * content keeps it; this never overwrites a group that started without us.
- */
-export function exportLocalStudyBoardToRemote(remoteDoc: Y.Doc): boolean {
-  if (studyBoardHasContent(readStudyBoard(remoteDoc))) return false;
-  // Only the signed-in account's own desk seeds its room: never one another
-  // account (or a guest before it) left in this browser's memory.
-  if (!localDocInstance || localDocOwner !== boardLocalOwner()) {
-    if (localDocInstance) releaseLocalStudyBoard();
-    if (!hasSavedLocalStudyBoard(ownedStorageKey(LOCAL_STUDY_BOARD_STORAGE_KEY))) return false;
-    getLocalStudyBoardDoc();
-  }
-  if (!localDocInstance || !studyBoardHasContent(readStudyBoard(localDocInstance))) return false;
-  try {
-    Y.applyUpdate(remoteDoc, Y.encodeStateAsUpdate(localDocInstance));
-    return studyBoardHasContent(readStudyBoard(remoteDoc));
-  } catch (err) {
-    console.error('Failed to export the solo study board to the room:', err);
-    return false;
-  }
-}
-
-/** Stop following another tab's saves and drop the desk in memory (storage stays). */
-function dropLocalDoc(): void {
-  if (onOtherTabSave && typeof window !== 'undefined')
-    window.removeEventListener('storage', onOtherTabSave);
-  onOtherTabSave = null;
-  if (localDocInstance) {
-    // A destroyed document saves nothing more: edits that still reach it
-    // (a desk not yet re-rendered) never land under its owner's key.
-    localDocInstance.destroy();
-    localDocInstance = null;
-  }
-  localDocKey = null;
-  localDocOwner = null;
-}
-
-/** Put the desk away: its pending save lands under its own owner's key, then it leaves memory. */
-function releaseLocalStudyBoard(): void {
-  flushPendingSave();
-  dropLocalDoc();
+/** Copy the local Shared Desk into an empty room. */
+export function exportLocalStudyBoardToRemote(remoteDoc: Y.Doc, runtime?: AppRuntime): boolean {
+  return runtime ? storeOf(runtime).exportToRemote(remoteDoc) : false;
 }
 
 /** Drop the in-memory desk and its saved copy. Tests use this between cases. */
-export function resetLocalStudyBoard(): void {
-  if (saveDebounceTimer) {
-    clearTimeout(saveDebounceTimer);
-    saveDebounceTimer = null;
-  }
-  if (typeof localStorage !== 'undefined') {
-    try {
-      localStorage.removeItem(localDocKey ?? ownedStorageKey(LOCAL_STUDY_BOARD_STORAGE_KEY));
-    } catch {
-      // Ignore a locked browser store.
-    }
-  }
-  dropLocalDoc();
+export function resetLocalStudyBoard(runtime?: AppRuntime): void {
+  runtime && storeOf(runtime).reset();
 }
-
-// Another account (or a guest after one): the last owner's desk leaves memory.
-onBoardLocalOwnerChange(() => {
-  if (!localDocInstance || localDocOwner === boardLocalOwner()) return false;
-  releaseLocalStudyBoard();
-  return true;
-});

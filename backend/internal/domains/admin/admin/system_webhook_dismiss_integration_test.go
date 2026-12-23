@@ -65,7 +65,7 @@ values ($1, 'invoice.paid', 'failed', 'HTTP 500: gone', now() - interval '2 days
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"}}).Register(mux)
 	dismiss := func(id string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()

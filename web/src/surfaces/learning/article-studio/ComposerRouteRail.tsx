@@ -1,5 +1,5 @@
 import { useRef, useState, type Ref } from 'react';
-import { DoorOpen, PanelRightClose, Search, X } from 'lucide-react';
+import { DoorOpenIcon, PanelRightCloseIcon, SearchIcon, XIcon } from 'lucide-react';
 import type { ArticleCastMember } from './articleDrafts';
 import type { ArticleSceneBlock } from './articleDocFormat';
 import { PANEL, ROOM_CHIP } from './composerStyles';
@@ -54,11 +54,12 @@ export function ComposerRouteRail({
           </h2>
         </div>
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={onAddRoom} className={ROOM_CHIP}>
-            <DoorOpen size={13} aria-hidden="true" />
+          <button tabIndex={0} type="button" onClick={onAddRoom} className={ROOM_CHIP}>
+            <DoorOpenIcon size={13} aria-hidden="true" />
             Add room
           </button>
           <button
+            tabIndex={0}
             type="button"
             ref={hideButtonRef}
             onClick={onHide}
@@ -66,13 +67,13 @@ export function ComposerRouteRail({
             title="Hide the memory route"
             className="inline-flex size-9 items-center justify-center rounded-md border border-edge text-ink3 hover:bg-panelup hover:text-ink pointer-coarse:size-11"
           >
-            <PanelRightClose size={15} aria-hidden="true" />
+            <PanelRightCloseIcon size={15} aria-hidden="true" />
           </button>
         </div>
       </div>
       {scenes.length || query ? (
         <div className="flex min-h-9 min-w-0 items-center gap-2 rounded-md border border-edge bg-bg px-2 text-ink2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 pointer-coarse:min-h-11">
-          <Search size={14} aria-hidden className="shrink-0" />
+          <SearchIcon size={14} aria-hidden className="shrink-0" />
           <input
             type="search"
             ref={search}
@@ -95,12 +96,13 @@ export function ComposerRouteRail({
           />
           {query ? (
             <button
+              tabIndex={0}
               type="button"
               aria-label="Clear route search"
               onClick={clear}
               className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-panel2 pointer-coarse:size-11"
             >
-              <X size={14} aria-hidden />
+              <XIcon size={14} aria-hidden />
             </button>
           ) : null}
         </div>
@@ -120,6 +122,7 @@ export function ComposerRouteRail({
             return (
               <li key={`${scene.locus}-${index}`}>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => onJumpToRoom(index)}
                   className="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-md border border-edge bg-bg p-2 text-start hover:border-edge2"

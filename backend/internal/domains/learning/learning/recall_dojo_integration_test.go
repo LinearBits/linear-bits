@@ -43,8 +43,8 @@ func TestRecallDojoPersistsOrderedCompletionWithoutProblemMastery(t *testing.T) 
 		t.Fatalf("stored result=%+v err=%v", row, err)
 	}
 	fresh := NewHandler(repo, h.auth)
-	fresh.SetEntitlementEngine(tokensPricedEngine())
-	fresh.SetRecallDojoProblemLoader(loader)
+	fresh.applyEntitlementEngine(tokensPricedEngine())
+	fresh.recallDojoProblems = loader
 	rec := callRecallDojo(t, fresh, http.MethodGet, "", nil)
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"completed":true`) {
 		t.Fatalf("completion did not restore: %s", rec.Body.String())

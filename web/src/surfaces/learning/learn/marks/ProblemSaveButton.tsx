@@ -1,5 +1,5 @@
 import { type MouseEvent } from 'react';
-import { Bookmark, BookmarkCheck } from 'lucide-react';
+import { BookmarkIcon, BookmarkCheckIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -50,6 +50,7 @@ export function ProblemSaveButton({
 
   const button = (
     <button
+      tabIndex={0}
       type="button"
       className={cn(
         masthead ? problemMastheadLabeledToolClasses(saved) : VARIANT_CLASS[variant],
@@ -66,7 +67,7 @@ export function ProblemSaveButton({
         toggleBookmark(itemId);
       }}
     >
-      {saved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
+      {saved ? <BookmarkCheckIcon aria-hidden /> : <BookmarkIcon aria-hidden />}
       {masthead ? <span className="orb-tool__caption">Save</span> : null}
       {rail ? (
         <span className="tal-run__dock-label" aria-hidden>

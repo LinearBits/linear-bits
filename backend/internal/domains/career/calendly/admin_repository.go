@@ -10,7 +10,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
 )
@@ -19,21 +19,19 @@ var _ adminSchedulingStore = (*Repository)(nil)
 
 const adminBookingSelect = `
 select b.id::text, b.event_type_id::text, et.title,
-       coalesce(b.owner_profile_id::text, ''), coalesce(p.display_name, ''), coalesce(p.email, ''),
+       coalesce(b.owner_profile_id::text, ''), '', '',
        b.appointment_start, b.appointment_end, b.invitee_name, b.invitee_email, b.invitee_timezone,
        b.status, coalesce(b.interview_session_id::text, ''), b.created_at, b.updated_at
 from crm_ops.appointments b
-join crm_ops.calendly_event_types et on et.id = b.event_type_id
-left join public.profiles p on p.id = b.owner_profile_id`
+join crm_ops.calendly_event_types et on et.id = b.event_type_id`
 
 const adminEventTypeSelect = `
 select et.id::text, coalesce(et.owner_profile_id::text, ''),
-       coalesce(p.display_name, ''), coalesce(p.email, ''),
+       '', '',
        et.link_enabled, et.status, et.title, et.description, et.duration_minutes,
        et.buffer_before_min, et.buffer_after_min, et.min_notice_min, et.max_advance_days,
        et.timezone, et.location, et.color, et.kind, et.created_at, et.updated_at
-from crm_ops.calendly_event_types et
-left join public.profiles p on p.id = et.owner_profile_id`
+from crm_ops.calendly_event_types et`
 
 type rowScanner interface{ Scan(...any) error }
 
@@ -73,7 +71,17 @@ func (r *Repository) ListAdminBookings(ctx context.Context, filter AdminBookingF
 	where := []string{"true"}
 	args := make([]any, 0, 8)
 	if q := adminLikeEscaper.Replace(strings.TrimSpace(filter.Query)); q != "" {
-		addAdminFilter(&where, &args, "(b.invitee_name ilike '%%' || $%d || '%%' or b.invitee_email ilike '%%' || $%d || '%%' or et.title ilike '%%' || $%d || '%%' or p.display_name ilike '%%' || $%d || '%%' or p.email ilike '%%' || $%d || '%%')", q)
+		ownerIDs, err := r.searchProfileIDs(ctx, r.db.Pool(), q)
+		if err != nil {
+			return nil, 0, err
+		}
+		if len(ownerIDs) > 0 {
+			addAdminFilter(&where, &args, "(b.invitee_name ilike '%%' || $%d || '%%' or b.invitee_email ilike '%%' || $%d || '%%' or et.title ilike '%%' || $%d || '%%' or b.owner_profile_id = any($%d::uuid[]))", q)
+			args = append(args, ownerIDs)
+			where[len(where)-1] = strings.Replace(where[len(where)-1], "$"+strconv.Itoa(len(args)-1)+"::uuid[]", "$"+strconv.Itoa(len(args))+"::uuid[]", 1)
+		} else {
+			addAdminFilter(&where, &args, "(b.invitee_name ilike '%%' || $%d || '%%' or b.invitee_email ilike '%%' || $%d || '%%' or et.title ilike '%%' || $%d || '%%')", q)
+		}
 	}
 	if filter.Status != "" {
 		addAdminFilter(&where, &args, "b.status = $%d", filter.Status)
@@ -92,7 +100,7 @@ func (r *Repository) ListAdminBookings(ctx context.Context, filter AdminBookingF
 	}
 	whereSQL := strings.Join(where, " and ")
 	var total int
-	countSQL := `select count(*) from crm_ops.appointments b join crm_ops.calendly_event_types et on et.id=b.event_type_id left join public.profiles p on p.id=b.owner_profile_id where ` + whereSQL
+	countSQL := `select count(*) from crm_ops.appointments b join crm_ops.calendly_event_types et on et.id=b.event_type_id where ` + whereSQL
 	if err := r.db.Pool().QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
@@ -114,6 +122,9 @@ func (r *Repository) ListAdminBookings(ctx context.Context, filter AdminBookingF
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	if err := r.hydrateAdminBookings(ctx, r.db.Pool(), out); err != nil {
+		return nil, 0, err
+	}
 	return out, total, nil
 }
 
@@ -128,6 +139,11 @@ func (r *Repository) GetAdminBooking(ctx context.Context, id string) (*AdminBook
 	if err != nil {
 		return nil, err
 	}
+	slice := []AdminBooking{b}
+	if err := r.hydrateAdminBookings(ctx, r.db.Pool(), slice); err != nil {
+		return nil, err
+	}
+	b = slice[0]
 	return &b, nil
 }
 
@@ -135,7 +151,17 @@ func (r *Repository) ListAdminEventTypes(ctx context.Context, filter AdminEventT
 	where := []string{"true"}
 	args := make([]any, 0, 4)
 	if q := adminLikeEscaper.Replace(strings.TrimSpace(filter.Query)); q != "" {
-		addAdminFilter(&where, &args, "(et.title ilike '%%' || $%d || '%%' or et.description ilike '%%' || $%d || '%%' or p.display_name ilike '%%' || $%d || '%%' or p.email ilike '%%' || $%d || '%%')", q)
+		ownerIDs, err := r.searchProfileIDs(ctx, r.db.Pool(), q)
+		if err != nil {
+			return nil, 0, err
+		}
+		if len(ownerIDs) > 0 {
+			addAdminFilter(&where, &args, "(et.title ilike '%%' || $%d || '%%' or et.description ilike '%%' || $%d || '%%' or et.owner_profile_id = any($%d::uuid[]))", q)
+			args = append(args, ownerIDs)
+			where[len(where)-1] = strings.Replace(where[len(where)-1], "$"+strconv.Itoa(len(args)-1)+"::uuid[]", "$"+strconv.Itoa(len(args))+"::uuid[]", 1)
+		} else {
+			addAdminFilter(&where, &args, "(et.title ilike '%%' || $%d || '%%' or et.description ilike '%%' || $%d || '%%')", q)
+		}
 	}
 	if filter.Status != "" {
 		addAdminFilter(&where, &args, "et.status = $%d", filter.Status)
@@ -145,7 +171,7 @@ func (r *Repository) ListAdminEventTypes(ctx context.Context, filter AdminEventT
 	}
 	whereSQL := strings.Join(where, " and ")
 	var total int
-	countSQL := `select count(*) from crm_ops.calendly_event_types et left join public.profiles p on p.id=et.owner_profile_id where ` + whereSQL
+	countSQL := `select count(*) from crm_ops.calendly_event_types et where ` + whereSQL
 	if err := r.db.Pool().QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
@@ -167,6 +193,9 @@ func (r *Repository) ListAdminEventTypes(ctx context.Context, filter AdminEventT
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	if err := r.hydrateAdminEventTypes(ctx, r.db.Pool(), out); err != nil {
+		return nil, 0, err
+	}
 	return out, total, nil
 }
 
@@ -184,14 +213,19 @@ func (r *Repository) AdminCreateEventType(ctx context.Context, actor *identityki
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	var ownerExists bool
-	if err := tx.QueryRow(ctx, "select exists(select 1 from public.profiles where id=$1)", ownerUUID).Scan(&ownerExists); err != nil {
+	ownerExists, err := r.profileExists(ctx, tx, ownerUUID)
+	if err != nil {
 		return nil, err
 	}
 	if !ownerExists {
 		return nil, errAdminNotFound
 	}
-	row, err := r.db.Q.WithTx(tx).CreateCalendlyEventType(ctx, postgres.CreateCalendlyEventTypeParams{
+	tenantID, err := r.tenantID(ctx, tx, ownerUUID)
+	if err != nil {
+		return nil, err
+	}
+	row, err := r.q.WithTx(tx).CreateCalendlyEventType(ctx, sqlcgen.CreateCalendlyEventTypeParams{
+		TenantID: tenantID,
 		OwnerID: ownerUUID, PublicToken: token, Title: in.Title, Description: in.Description,
 		DurationMinutes: int32(in.DurationMinutes), BufferBeforeMin: int32(in.BufferBeforeMin),
 		BufferAfterMin: int32(in.BufferAfterMin), MinNoticeMin: int32(in.MinNoticeMin),
@@ -203,15 +237,18 @@ func (r *Repository) AdminCreateEventType(ctx context.Context, actor *identityki
 		return nil, err
 	}
 	if linkEnabled != nil || status != nil {
-		_, err = r.db.Q.WithTx(tx).UpdateCalendlyEventType(ctx, postgres.UpdateCalendlyEventTypeParams{
+		_, err = r.q.WithTx(tx).UpdateCalendlyEventType(ctx, sqlcgen.UpdateCalendlyEventTypeParams{
 			LinkEnabled: nBool(linkEnabled), Status: nText(status), ID: optUUID(row.ID), OwnerID: ownerUUID,
 		})
 		if err != nil {
 			return nil, err
 		}
 	}
-	et, err := adminEventTypeForID(ctx, tx, row.ID, false)
+	et, err := r.adminEventTypeForID(ctx, tx, row.ID, false)
 	if err != nil {
+		return nil, err
+	}
+	if err := queueAvailabilitySync(ctx, tx, ownerID); err != nil {
 		return nil, err
 	}
 	after, _ := json.Marshal(et)
@@ -233,7 +270,7 @@ func (r *Repository) AdminUpdateEventType(ctx context.Context, actor *identityki
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	before, err := adminEventTypeForID(ctx, tx, id, true)
+	before, err := r.adminEventTypeForID(ctx, tx, id, true)
 	if database.IsNoRows(err) {
 		return nil, errAdminNotFound
 	}
@@ -247,7 +284,7 @@ func (r *Repository) AdminUpdateEventType(ctx context.Context, actor *identityki
 	if err != nil {
 		return nil, err
 	}
-	_, err = r.db.Q.WithTx(tx).UpdateCalendlyEventType(ctx, postgres.UpdateCalendlyEventTypeParams{
+	_, err = r.q.WithTx(tx).UpdateCalendlyEventType(ctx, sqlcgen.UpdateCalendlyEventTypeParams{
 		Title: nText(patch.Title), Description: nText(patch.Description), DurationMinutes: nInt(patch.DurationMinutes),
 		BufferBeforeMin: nInt(patch.BufferBeforeMin), BufferAfterMin: nInt(patch.BufferAfterMin),
 		MinNoticeMin: nInt(patch.MinNoticeMin), MaxAdvanceDays: nInt(patch.MaxAdvanceDays),
@@ -261,8 +298,11 @@ func (r *Repository) AdminUpdateEventType(ctx context.Context, actor *identityki
 	if err != nil {
 		return nil, err
 	}
-	after, err := adminEventTypeForID(ctx, tx, id, false)
+	after, err := r.adminEventTypeForID(ctx, tx, id, false)
 	if err != nil {
+		return nil, err
+	}
+	if err := queueEventTypeCalendarSync(ctx, tx, before.OwnerProfileID, after.ID, after.UpdatedAt, patch); err != nil {
 		return nil, err
 	}
 	beforeJSON, _ := json.Marshal(before)
@@ -276,7 +316,7 @@ func (r *Repository) AdminUpdateEventType(ctx context.Context, actor *identityki
 	return after, nil
 }
 
-func adminEventTypeForID(ctx context.Context, tx pgx.Tx, id string, lock bool) (*AdminEventType, error) {
+func (r *Repository) adminEventTypeForID(ctx context.Context, tx pgx.Tx, id string, lock bool) (*AdminEventType, error) {
 	query := adminEventTypeSelect + " where et.id = $1::uuid"
 	if lock {
 		query += " for update of et"
@@ -285,10 +325,15 @@ func adminEventTypeForID(ctx context.Context, tx pgx.Tx, id string, lock bool) (
 	if err != nil {
 		return nil, err
 	}
+	slice := []AdminEventType{et}
+	if err := r.hydrateAdminEventTypes(ctx, tx, slice); err != nil {
+		return nil, err
+	}
+	et = slice[0]
 	return &et, nil
 }
 
-func adminBookingForID(ctx context.Context, tx pgx.Tx, id string, lock bool) (*AdminBooking, error) {
+func (r *Repository) adminBookingForID(ctx context.Context, tx pgx.Tx, id string, lock bool) (*AdminBooking, error) {
 	query := adminBookingSelect + " where b.id = $1::uuid::text"
 	if lock {
 		query += " for update of b"
@@ -297,6 +342,11 @@ func adminBookingForID(ctx context.Context, tx pgx.Tx, id string, lock bool) (*A
 	if err != nil {
 		return nil, err
 	}
+	slice := []AdminBooking{b}
+	if err := r.hydrateAdminBookings(ctx, tx, slice); err != nil {
+		return nil, err
+	}
+	b = slice[0]
 	return &b, nil
 }
 
@@ -319,7 +369,7 @@ func (r *Repository) beginAdminBookingMutation(ctx context.Context, id string) (
 		tx.Rollback(ctx)
 		return nil, nil, err
 	}
-	before, err := adminBookingForID(ctx, tx, id, true)
+	before, err := r.adminBookingForID(ctx, tx, id, true)
 	if database.IsNoRows(err) {
 		tx.Rollback(ctx)
 		return nil, nil, errAdminNotFound
@@ -331,8 +381,8 @@ func (r *Repository) beginAdminBookingMutation(ctx context.Context, id string) (
 	return tx, before, nil
 }
 
-func scanAdminBookingReturning(ctx context.Context, tx pgx.Tx, id string) (*AdminBooking, error) {
-	return adminBookingForID(ctx, tx, id, false)
+func (r *Repository) scanAdminBookingReturning(ctx context.Context, tx pgx.Tx, id string) (*AdminBooking, error) {
+	return r.adminBookingForID(ctx, tx, id, false)
 }
 
 func (r *Repository) AdminCancelBooking(ctx context.Context, actor *identitykit.Profile, meta audit.RequestMeta, id, reason string) (*AdminBooking, error) {
@@ -361,14 +411,14 @@ func (r *Repository) adminCancelBooking(ctx context.Context, actor *identitykit.
 	if tag.RowsAffected() != 1 {
 		return nil, errAdminConflict
 	}
-	after, err := scanAdminBookingReturning(ctx, tx, id)
+	after, err := r.scanAdminBookingReturning(ctx, tx, id)
 	if err != nil {
 		return nil, err
 	}
 	if err := insertSchedulingAudit(ctx, tx, actor, meta, "cancel", id, "Canceled booking: "+reason, before, after); err != nil {
 		return nil, err
 	}
-	ended, err := endBookingInterviewTx(ctx, tx, id)
+	ended, err := r.endBookingInterviewTx(ctx, tx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +428,7 @@ func (r *Repository) adminCancelBooking(ctx context.Context, actor *identitykit.
 		if err != nil {
 			return nil, err
 		}
-		row, err := r.db.Q.WithTx(tx).GetCalendlyBooking(ctx, postgres.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
+		row, err := r.q.WithTx(tx).GetCalendlyBooking(ctx, sqlcgen.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
 		if err != nil {
 			return nil, err
 		}
@@ -415,7 +465,7 @@ func (r *Repository) AdminSetBookingStatus(ctx context.Context, actor *identityk
 	if tag.RowsAffected() != 1 {
 		return nil, errAdminConflict
 	}
-	after, err := scanAdminBookingReturning(ctx, tx, id)
+	after, err := r.scanAdminBookingReturning(ctx, tx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -464,10 +514,10 @@ func (r *Repository) adminRescheduleBooking(ctx context.Context, actor *identity
 	if tag.RowsAffected() != 1 {
 		return nil, errAdminConflict
 	}
-	if err := r.db.Q.WithTx(tx).DeleteCalendlyRemindersForBooking(ctx, bid); err != nil {
+	if err := r.q.WithTx(tx).DeleteCalendlyRemindersForBooking(ctx, bid); err != nil {
 		return nil, err
 	}
-	after, err := scanAdminBookingReturning(ctx, tx, id)
+	after, err := r.scanAdminBookingReturning(ctx, tx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -479,7 +529,7 @@ func (r *Repository) adminRescheduleBooking(ctx context.Context, actor *identity
 		if err != nil {
 			return nil, err
 		}
-		row, err := r.db.Q.WithTx(tx).GetCalendlyBooking(ctx, postgres.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
+		row, err := r.q.WithTx(tx).GetCalendlyBooking(ctx, sqlcgen.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
 		if err != nil {
 			return nil, err
 		}

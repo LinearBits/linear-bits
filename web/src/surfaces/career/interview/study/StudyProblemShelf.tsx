@@ -1,5 +1,5 @@
 import { memo, useId, useMemo, useState } from 'react';
-import { BookOpenText, Plus } from 'lucide-react';
+import { BookOpenTextIcon, PlusIcon } from 'lucide-react';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import type { StudyBoardApi } from './useStudyBoardDocument';
 import { studyBoardViewEqual } from './studyBoardViews';
@@ -66,11 +66,12 @@ function StudyProblemShelfView({ board, onDiscuss, onMakeCard }: StudyProblemShe
         </div>
         {board.canEdit ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setShowSearch((value) => !value)}
             aria-expanded={showSearch}
           >
-            <Plus size={15} /> Add
+            <PlusIcon size={15} /> Add
           </button>
         ) : null}
       </div>
@@ -85,6 +86,7 @@ function StudyProblemShelfView({ board, onDiscuss, onMakeCard }: StudyProblemShe
         <div className="study-problem-filters" role="group" aria-label="Filter problems by status">
           {FILTERS.map((option) => (
             <button
+              tabIndex={0}
               key={option.value}
               type="button"
               aria-pressed={filter === option.value}
@@ -125,7 +127,7 @@ function StudyProblemShelfView({ board, onDiscuss, onMakeCard }: StudyProblemShe
         <p className="study-workspace__hint">No problems have this status yet.</p>
       ) : (
         <StudyBoardEmpty
-          icon={BookOpenText}
+          icon={BookOpenTextIcon}
           title="Start with a problem"
           body="The catalog is already here. Add a suggested prompt, or search a pattern your group can solve together."
         />

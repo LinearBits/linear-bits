@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/react';
-import { Check, Copy } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CrossfadeIcon } from './CrossfadeIcon';
 
@@ -11,7 +11,7 @@ const layer = (c: HTMLElement, which: 'a' | 'b') =>
 
 describe('CrossfadeIcon', () => {
   it('shows icon a by default and stacks both in a fixed box', () => {
-    const { container } = render(<CrossfadeIcon a={Copy} b={Check} size={20} />);
+    const { container } = render(<CrossfadeIcon a={CopyIcon} b={CheckIcon} size={20} />);
     const root = container.firstElementChild as HTMLElement;
     expect(root.getAttribute('aria-hidden')).toBe('true');
     expect(root.style.width).toBe('20px');
@@ -26,9 +26,9 @@ describe('CrossfadeIcon', () => {
   });
 
   it('swaps with the boolean active and with show, show taking precedence', () => {
-    const { container, rerender } = render(<CrossfadeIcon a={Copy} b={Check} active />);
+    const { container, rerender } = render(<CrossfadeIcon a={CopyIcon} b={CheckIcon} active />);
     expect(layer(container, 'b').dataset.state).toBe('visible');
-    rerender(<CrossfadeIcon a={Copy} b={Check} active show="a" />);
+    rerender(<CrossfadeIcon a={CopyIcon} b={CheckIcon} active show="a" />);
     expect(layer(container, 'a').dataset.state).toBe('visible');
     expect(layer(container, 'b').dataset.state).toBe('hidden');
   });
@@ -43,7 +43,7 @@ describe('CrossfadeIcon', () => {
   });
 
   it('becomes an image when labelled', () => {
-    render(<CrossfadeIcon a={Copy} b={Check} label="Copied" active />);
+    render(<CrossfadeIcon a={CopyIcon} b={CheckIcon} label="Copied" active />);
     expect(screen.getByRole('img', { name: 'Copied' })).toBeTruthy();
   });
 });

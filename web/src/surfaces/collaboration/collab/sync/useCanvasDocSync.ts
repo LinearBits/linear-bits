@@ -373,6 +373,8 @@ export function useCanvasDocSync({
     readRemoteCanvas,
   );
   const appliedCanvasRev = useRef(0);
+  const mergedByRemoteRef = useRef<WeakMap<PanelFlowNode, PanelFlowNode> | null>(null);
+  if (!mergedByRemoteRef.current) mergedByRemoteRef.current = new WeakMap();
   useEffect(() => {
     if (!isCollaborating) {
       appliedCanvasRev.current = 0;
@@ -388,7 +390,9 @@ export function useCanvasDocSync({
     // frame: the host reconnected (or reloaded) and its counter restarted at 1.
     // Waiting for it to climb past the old rev froze the guest's board.
     appliedCanvasRev.current = remote.rev;
-    const merged = healConsoleChannels(mergeRemoteNodes(nodesRef.current, remote.nodes));
+    const merged = healConsoleChannels(
+      mergeRemoteNodes(nodesRef.current, remote.nodes, mergedByRemoteRef.current!),
+    );
     const mergedEdges = mergeRemoteEdges(edgesRef.current, remote.edges);
     markRemoteCanvasGraph(merged, mergedEdges);
     setNodes(merged);
@@ -416,7 +420,9 @@ export function useCanvasDocSync({
       }
       // First accepted remote observe counts as synced — unlock comment writes.
       seededYjsGraph.current = true;
-      const merged = healConsoleChannels(mergeRemoteNodes(local, live.nodes));
+      const merged = healConsoleChannels(
+        mergeRemoteNodes(local, live.nodes, mergedByRemoteRef.current!),
+      );
       // A remote update that lands mid-drag must not yank the node out from
       // under the pointer.
       const localById = new Map(local.map((n) => [n.id, n]));

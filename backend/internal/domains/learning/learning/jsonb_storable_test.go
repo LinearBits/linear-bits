@@ -77,7 +77,7 @@ func TestStorableJSONBAgainstPostgres(t *testing.T) {
 // Postgres text refuses NUL in operator text.
 func TestAdminTextDropsNUL(t *testing.T) {
 	problem := sceneCatalogProblem{ProblemID: "two-sum", Samples: []sceneSampleMetadata{{MotifIDs: []string{"pair"}}}}
-	body, err := normalizeMemorySceneWrite(problem, adminMemorySceneWriteRequest{
+	body, err := normalizeMemorySceneWrite(&sceneBookCache{}, problem, adminMemorySceneWriteRequest{
 		Title: "Hash\x00 map", Trigger: "two\x00 numbers", Story: "A story long\x00 enough.",
 		Reason: "fix\x00 typo", MotifIDs: []string{"pair"},
 	}, false)

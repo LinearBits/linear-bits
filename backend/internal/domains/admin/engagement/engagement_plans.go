@@ -3,93 +3,245 @@ package engagement
 import (
 	"context"
 	"fmt"
+	"sort"
+	"time"
 )
 
 func (h *Handler) queryEngagementPlans(ctx context.Context, w engagementWindow, out *engagementReport) error {
-	rows, err := h.db.Pool().Query(ctx, `
-with plans as (
-  select p.id,p.owner_profile_id,p.source_template_id,p.created_at,p.updated_at,
-         count(i.item_id)::int item_count,
-         count(i.item_id) filter (where i.completed)::int completed_items
-  from public.prep_plans p
-  join public.profiles owner on owner.id=p.owner_profile_id and not owner.is_test and not owner.is_anonymous
-  left join public.prep_plan_items i on i.plan_id=p.id
-  where p.source_template_id is not null and p.created_at < $2
-    and ($3='' or p.source_template_id=$3 or p.id::text=$3)
-  group by p.id
-), event_counts as (
-  select p.source_template_id,
-    count(*) filter (where e.name='plan_viewed')::int detail_views,
-    count(*) filter (where e.name='plan_run_started')::int run_starts,
-    count(*) filter (where e.name='plan_run_finished')::int run_finishes,
-    count(distinct (e.profile_id,e.plan_id,e.problem_id)) filter (where e.name='plan_item_completed')::int item_completions
-  from public.product_engagement_events e join plans p on p.id::text=e.plan_id
-  where e.created_at >= $1 and e.created_at < $2
-    and e.name in ('plan_viewed','plan_run_started','plan_run_finished','plan_item_completed')
-  group by p.source_template_id
-), template_views as (
-  select e.plan_id template_id,count(*)::int views,count(distinct e.profile_id)::int viewers
-  from public.product_engagement_events e join public.profiles p on p.id=e.profile_id
-  where not p.is_test and e.name='plan_template_viewed'
-    and e.created_at >= $1 and e.created_at < $2
-  group by e.plan_id
-), returners as (
-  select x.source_template_id,count(*)::int users from (
-    select p.source_template_id,e.profile_id
-    from public.product_engagement_events e join plans p on p.id::text=e.plan_id
-    where e.name='plan_run_started' and e.created_at >= $1 and e.created_at < $2
-    group by p.source_template_id,e.profile_id having count(distinct e.session_id)>1
-  ) x group by x.source_template_id
-), solves as (
-  select p.source_template_id,count(distinct (p.owner_profile_id,i.item_id))::int verified_problems
-  from plans p join public.prep_plan_items i on i.plan_id=p.id
-  join public.learning_run_challenges c on c.profile_id=p.owner_profile_id and c.problem_id=i.item_id
-    and c.consumed_at >= greatest(p.created_at,$1::timestamptz) and c.consumed_at < $2
-  group by p.source_template_id
-)
-select t.id,t.title,
-       coalesce(max(tv.views),0)::int,coalesce(max(tv.viewers),0)::int,
-       coalesce(max(ec.detail_views),0)::int,
-       count(distinct p.owner_profile_id) filter (where p.created_at >= $1 and p.created_at < $2)::int,
-       count(distinct p.owner_profile_id) filter (where p.updated_at >= $1 and p.updated_at < $2 and p.completed_items<p.item_count)::int,
-       count(*) filter (where p.item_count>0 and p.completed_items=p.item_count)::int,
-       coalesce(sum(p.completed_items),0)::int,
-       coalesce(max(s.verified_problems),0)::int,
-       coalesce(avg(case when p.item_count>0 then p.completed_items::float8/p.item_count*100 end),0)::float8,
-       count(distinct p.owner_profile_id) filter (where p.item_count>0 and p.completed_items<p.item_count
-         and p.updated_at < $2::timestamptz - interval '30 days'
-         and p.created_at < $2::timestamptz - interval '30 days')::int,
-       count(distinct p.owner_profile_id)::int,
-       coalesce(max(ec.run_starts),0)::int,coalesce(max(ec.run_finishes),0)::int,
-       coalesce(max(ec.item_completions),0)::int,coalesce(max(ret.users),0)::int
-from public.plan_templates t left join plans p on p.source_template_id=t.id
-left join event_counts ec on ec.source_template_id=t.id
-left join template_views tv on tv.template_id=t.id
-left join returners ret on ret.source_template_id=t.id
-left join solves s on s.source_template_id=t.id
-where t.published_at is not null and t.archived_at is null
-  and ($3='' or t.id=$3 or p.id::text=$3)
-group by t.id,t.title
-order by 6 desc,3 desc,1`, w.From, w.To, w.PlanID)
+	if err := h.requirePort("prep", h.ports.Prep != nil); err != nil {
+		return err
+	}
+	if err := h.requirePort("learning", h.ports.Learning != nil); err != nil {
+		return err
+	}
+	testIDs, testSet, err := h.loadTestProfileIDs(ctx)
+	if err != nil {
+		return fmt.Errorf("learning plans test profiles: %w", err)
+	}
+	templates, err := h.ports.Prep.ListPublishedTemplates(ctx)
+	if err != nil {
+		return fmt.Errorf("learning plans templates: %w", err)
+	}
+	rawPlans, err := h.ports.Prep.ListPrepPlans(ctx, w.To, w.PlanID)
 	if err != nil {
 		return fmt.Errorf("learning plans: %w", err)
 	}
-	for rows.Next() {
-		var x engagementPlan
-		if err = rows.Scan(&x.ID, &x.Title, &x.Views, &x.Viewers, &x.DetailViews, &x.Starts,
-			&x.ActiveFollowers, &x.Completions, &x.CompletedItems, &x.VerifiedPlanProblems, &x.AverageProgressPct,
-			&x.AbandonedFollowers, &x.Users, &x.RunStarts, &x.RunFinishes,
-			&x.ItemCompletionsInPeriod, &x.ReturningFollowers); err != nil {
+	ownerSet := map[string]bool{}
+	for _, p := range rawPlans {
+		ownerSet[p.OwnerProfileID] = true
+	}
+	meta, err := h.loadProfileMetaMap(ctx, ownerSet)
+	if err != nil {
+		return fmt.Errorf("learning plans profiles: %w", err)
+	}
+	trackedPlans := make([]PrepPlanRow, 0, len(rawPlans))
+	planByID := map[string]PrepPlanRow{}
+	hasPlanForTemplate := map[string]bool{}
+	for _, p := range rawPlans {
+		m, ok := meta[p.OwnerProfileID]
+		if !ok || m.IsTest || m.IsAnonymous {
+			continue
+		}
+		trackedPlans = append(trackedPlans, p)
+		planByID[p.ID] = p
+		hasPlanForTemplate[p.SourceTemplateID] = true
+	}
+
+	type evStats struct {
+		detailViews, runStarts, runFinishes int
+		completions                         map[string]bool
+	}
+	evByTemplate := map[string]*evStats{}
+	retByTemplate := map[string]map[string]map[string]bool{}
+	planIDs := make([]string, 0, len(trackedPlans))
+	for _, p := range trackedPlans {
+		planIDs = append(planIDs, p.ID)
+	}
+	if len(planIDs) > 0 {
+		rows, err := h.db.Pool().Query(ctx, `
+select e.plan_id, e.profile_id::text, e.session_id::text, e.name, e.problem_id
+from public.product_engagement_events e
+where e.plan_id = any($3::text[])
+  and e.created_at >= $1 and e.created_at < $2
+  and e.name in ('plan_viewed','plan_run_started','plan_run_finished','plan_item_completed')`,
+			w.From, w.To, planIDs)
+		if err != nil {
+			return fmt.Errorf("learning plans events: %w", err)
+		}
+		for rows.Next() {
+			var planID, profileID, sessionID, name, problemID string
+			if err = rows.Scan(&planID, &profileID, &sessionID, &name, &problemID); err != nil {
+				break
+			}
+			p, ok := planByID[planID]
+			if !ok {
+				continue
+			}
+			tid := p.SourceTemplateID
+			st := evByTemplate[tid]
+			if st == nil {
+				st = &evStats{completions: map[string]bool{}}
+				evByTemplate[tid] = st
+			}
+			switch name {
+			case "plan_viewed":
+				st.detailViews++
+			case "plan_run_started":
+				st.runStarts++
+				if retByTemplate[tid] == nil {
+					retByTemplate[tid] = map[string]map[string]bool{}
+				}
+				if retByTemplate[tid][profileID] == nil {
+					retByTemplate[tid][profileID] = map[string]bool{}
+				}
+				retByTemplate[tid][profileID][sessionID] = true
+			case "plan_run_finished":
+				st.runFinishes++
+			case "plan_item_completed":
+				st.completions[profileID+"\x00"+planID+"\x00"+problemID] = true
+			}
+		}
+		if err == nil {
+			err = rows.Err()
+		}
+		rows.Close()
+		if err != nil {
+			return fmt.Errorf("learning plans events: %w", err)
+		}
+	}
+
+	type tvStats struct {
+		views   int
+		viewers map[string]bool
+	}
+	tvByTemplate := map[string]*tvStats{}
+	tvRows, err := h.db.Pool().Query(ctx, `
+select e.plan_id, e.profile_id::text
+from public.product_engagement_events e
+where e.name='plan_template_viewed'
+  and e.created_at >= $1 and e.created_at < $2`, w.From, w.To)
+	if err != nil {
+		return fmt.Errorf("learning plans template views: %w", err)
+	}
+	for tvRows.Next() {
+		var tid, pid string
+		if err = tvRows.Scan(&tid, &pid); err != nil {
 			break
+		}
+		if testSet[pid] {
+			continue
+		}
+		tv := tvByTemplate[tid]
+		if tv == nil {
+			tv = &tvStats{viewers: map[string]bool{}}
+			tvByTemplate[tid] = tv
+		}
+		tv.views++
+		tv.viewers[pid] = true
+	}
+	if err == nil {
+		err = tvRows.Err()
+	}
+	tvRows.Close()
+	if err != nil {
+		return fmt.Errorf("learning plans template views: %w", err)
+	}
+
+	solveRows, err := h.ports.Learning.VerifiedSolves(ctx, testIDs, w.From, w.To, "")
+	if err != nil {
+		return fmt.Errorf("learning plans solves: %w", err)
+	}
+	type solveKey struct{ profileID, problemID string }
+	solveTimes := map[solveKey][]time.Time{}
+	for _, s := range solveRows {
+		k := solveKey{s.ProfileID, s.ProblemID}
+		solveTimes[k] = append(solveTimes[k], s.ConsumedAt)
+	}
+
+	abandonedCutoff := w.To.Add(-30 * 24 * time.Hour)
+	for _, tmpl := range templates {
+		if w.PlanID != "" && tmpl.ID != w.PlanID && !hasPlanForTemplate[tmpl.ID] {
+			continue
+		}
+		var x engagementPlan
+		x.ID = tmpl.ID
+		x.Title = tmpl.Title
+		if tv := tvByTemplate[tmpl.ID]; tv != nil {
+			x.Views = tv.views
+			x.Viewers = len(tv.viewers)
+		}
+		if st := evByTemplate[tmpl.ID]; st != nil {
+			x.DetailViews = st.detailViews
+			x.RunStarts = st.runStarts
+			x.RunFinishes = st.runFinishes
+			x.ItemCompletionsInPeriod = len(st.completions)
+		}
+		for _, sessSet := range retByTemplate[tmpl.ID] {
+			if len(sessSet) > 1 {
+				x.ReturningFollowers++
+			}
+		}
+
+		starters, activeFollowers, abandonedFollowers, users := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+		verified := map[solveKey]bool{}
+		progressSum := 0.0
+		progressCount := 0
+		for _, p := range trackedPlans {
+			if p.SourceTemplateID != tmpl.ID {
+				continue
+			}
+			users[p.OwnerProfileID] = true
+			if !p.CreatedAt.Before(w.From) && p.CreatedAt.Before(w.To) {
+				starters[p.OwnerProfileID] = true
+			}
+			if !p.UpdatedAt.Before(w.From) && p.UpdatedAt.Before(w.To) && p.CompletedItems < p.ItemCount {
+				activeFollowers[p.OwnerProfileID] = true
+			}
+			if p.ItemCount > 0 && p.CompletedItems == p.ItemCount {
+				x.Completions++
+			}
+			x.CompletedItems += p.CompletedItems
+			if p.ItemCount > 0 {
+				progressSum += float64(p.CompletedItems) / float64(p.ItemCount) * 100
+				progressCount++
+			}
+			if p.ItemCount > 0 && p.CompletedItems < p.ItemCount &&
+				p.UpdatedAt.Before(abandonedCutoff) && p.CreatedAt.Before(abandonedCutoff) {
+				abandonedFollowers[p.OwnerProfileID] = true
+			}
+			minSolved := w.From
+			if p.CreatedAt.After(minSolved) {
+				minSolved = p.CreatedAt
+			}
+			for _, itemID := range p.ItemIDs {
+				k := solveKey{p.OwnerProfileID, itemID}
+				for _, at := range solveTimes[k] {
+					if !at.Before(minSolved) && at.Before(w.To) {
+						verified[k] = true
+						break
+					}
+				}
+			}
+		}
+		x.Starts = len(starters)
+		x.ActiveFollowers = len(activeFollowers)
+		x.AbandonedFollowers = len(abandonedFollowers)
+		x.Users = len(users)
+		x.VerifiedPlanProblems = len(verified)
+		if progressCount > 0 {
+			x.AverageProgressPct = progressSum / float64(progressCount)
 		}
 		out.Plans = append(out.Plans, x)
 	}
-	if err == nil {
-		err = rows.Err()
-	}
-	rows.Close()
-	if err != nil {
-		return fmt.Errorf("learning plans: %w", err)
-	}
+	sort.Slice(out.Plans, func(i, j int) bool {
+		a, b := out.Plans[i], out.Plans[j]
+		if a.Starts != b.Starts {
+			return a.Starts > b.Starts
+		}
+		if a.Views != b.Views {
+			return a.Views > b.Views
+		}
+		return a.ID < b.ID
+	})
 	return nil
 }

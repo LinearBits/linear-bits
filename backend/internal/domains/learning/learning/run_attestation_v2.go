@@ -367,11 +367,11 @@ func (h *Handler) handleIssueRunChallenge(w http.ResponseWriter, r *http.Request
 		return
 	}
 	committed = !quota.Replayed
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"challenge":     challenge,
-		"expiresAt":     expiresAt.Format(time.RFC3339),
-		"policyVersion": runPolicyV2,
-		"quota":         quota.body(),
+	httputil.WriteJSON(w, http.StatusCreated, runChallengeV2Response{
+		Challenge:     challenge,
+		ExpiresAt:     expiresAt.Format(time.RFC3339),
+		PolicyVersion: runPolicyV2,
+		Quota:         quota.body(),
 	})
 }
 
@@ -450,11 +450,11 @@ func (h *Handler) handleVerifyRunV2(w http.ResponseWriter, r *http.Request) {
 		h.publishProblemVerified(claims.Sub, claims.ProblemID, claims.Language, claims.ContentVersion)
 		h.recordActivityDay(r.Context(), claims.Sub, ActivityRun)
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "problemId": claims.ProblemID, "contentVersion": claims.ContentVersion,
-		"policyVersion": claims.Policy, "language": claims.Language,
-		"sourceSha256": claims.SourceSHA256, "runPassed": true, "replayed": replayed,
-		"assisted": h.runPassAssisted(r.Context(), v2, p.ID, nonceHash[:]),
+	httputil.WriteJSON(w, http.StatusOK, verifyRunV2Response{
+		OK: true, ProblemID: claims.ProblemID, ContentVersion: claims.ContentVersion,
+		PolicyVersion: claims.Policy, Language: claims.Language,
+		SourceSHA256: claims.SourceSHA256, RunPassed: true, Replayed: replayed,
+		Assisted: h.runPassAssisted(r.Context(), v2, p.ID, nonceHash[:]),
 	})
 }
 

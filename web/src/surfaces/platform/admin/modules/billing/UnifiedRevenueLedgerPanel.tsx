@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, ErrorRetry, inputCls, Pager } from '@admin/shell/forms/adminFormUi';
@@ -145,12 +145,22 @@ export function UnifiedRevenueLedgerPanel() {
           }}
           className={cn(inputCls, 'min-h-8 min-w-0 flex-[1_1_13rem]')}
         />
-        <button type="button" className={btnCls} onClick={() => void load()} disabled={loading}>
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} aria-hidden="true" />
+        <button
+          tabIndex={loading ? -1 : 0}
+          type="button"
+          className={btnCls}
+          onClick={() => void load()}
+          disabled={loading}
+        >
+          <RefreshCwIcon
+            className={cn('h-3.5 w-3.5', loading && 'animate-spin')}
+            aria-hidden="true"
+          />
           Refresh
         </button>
         {source !== 'all' || q ? (
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             onClick={() => {

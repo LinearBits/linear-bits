@@ -54,7 +54,7 @@ type problemVerificationRequest struct {
 type problemVerificationStore interface {
 	ListVerifiedProblems(context.Context) ([]publicProblemVerification, error)
 	ProblemVerification(context.Context, string) (problemVerificationRecord, error)
-	SetProblemVerification(context.Context, string, problemVerificationRequest, memoryRoomAuditContext) (problemVerificationRecord, error)
+	SaveProblemVerification(context.Context, string, problemVerificationRequest, memoryRoomAuditContext) (problemVerificationRecord, error)
 }
 
 func (h *Handler) registerProblemVerificationRoutes(mux httproute.Router) {
@@ -89,7 +89,7 @@ func (h *Handler) handleListProblemVerifications(w http.ResponseWriter, r *http.
 	// reusing their own copy; a shared cache can still answer a reload with the
 	// pre-write list until its minute is up.
 	w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=60")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"verifications": rows})
+	httputil.WriteJSON(w, http.StatusOK, problemVerificationsResponse{Verifications: rows})
 }
 
 func problemVerificationItemID(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -171,7 +171,7 @@ func (h *Handler) handlePutProblemVerification(w http.ResponseWriter, r *http.Re
 	if !ok {
 		return
 	}
-	record, err := store.SetProblemVerification(r.Context(), itemID, body, memoryRoomAuditContextFor(actor, r))
+	record, err := store.SaveProblemVerification(r.Context(), itemID, body, memoryRoomAuditContextFor(actor, r))
 	if errors.Is(err, errProblemVerificationConflict) {
 		httputil.WriteErr(w, http.StatusConflict, err.Error())
 		return

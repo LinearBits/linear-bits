@@ -10,8 +10,17 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import { Archive, ArchiveRestore, Loader2, RefreshCw, Save, Trash2 } from 'lucide-react';
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SaveIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { cn } from '@admin/lib/cn';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 // `w-full` is part of the token: a select or input left at its intrinsic width
 // sat as a stub next to a full-width sibling in every filter panel in the
@@ -125,35 +134,48 @@ export function ActionBar({
     <div className="flex flex-wrap items-center gap-1.5 border-t border-border-default pt-2.5">
       {onSave ? (
         <button
+          tabIndex={saving || dirty === false ? -1 : 0}
           type="button"
           className={primaryBtnCls}
           disabled={saving || dirty === false}
           onClick={onSave}
         >
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <Save className="h-3.5 w-3.5" />
+            <SaveIcon className="h-3.5 w-3.5" />
           )}
           Save
         </button>
       ) : null}
       {onArchive ? (
-        <button type="button" className={btnCls} disabled={saving} onClick={onArchive}>
+        <button
+          tabIndex={saving ? -1 : 0}
+          type="button"
+          className={btnCls}
+          disabled={saving}
+          onClick={onArchive}
+        >
           {archived ? (
             <>
-              <ArchiveRestore className="h-3.5 w-3.5" /> Unarchive
+              <ArchiveRestoreIcon className="h-3.5 w-3.5" /> Unarchive
             </>
           ) : (
             <>
-              <Archive className="h-3.5 w-3.5" /> Archive
+              <ArchiveIcon className="h-3.5 w-3.5" /> Archive
             </>
           )}
         </button>
       ) : null}
       {onDelete ? (
-        <button type="button" className={dangerCls} disabled={saving} onClick={onDelete}>
-          <Trash2 className="h-3.5 w-3.5" /> Delete
+        <button
+          tabIndex={saving ? -1 : 0}
+          type="button"
+          className={dangerCls}
+          disabled={saving}
+          onClick={onDelete}
+        >
+          <Trash2Icon className="h-3.5 w-3.5" /> Delete
         </button>
       ) : null}
       {dirty ? <UnsavedPill /> : null}
@@ -214,6 +236,7 @@ export function Pager({
   return (
     <div className={className}>
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         disabled={disabled || page === 0}
@@ -224,6 +247,7 @@ export function Pager({
       </button>
       {children}
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         disabled={disabled || (page + 1) * pageSize >= total}
@@ -246,7 +270,7 @@ export function LoadingLine({
 }) {
   return (
     <Tag role="status" className="flex items-center gap-2 text-xs text-ink3">
-      <Loader2 className="h-3.5 w-3.5 animate-spin" /> {children}
+      <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> {children}
     </Tag>
   );
 }
@@ -271,8 +295,8 @@ export function ErrorRetry({
         className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-border-destructive bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] px-3 py-2 text-xs text-bad"
       >
         <span>{message}</span>
-        <button type="button" className={btnCls} onClick={onRetry}>
-          <RefreshCw className="h-3.5 w-3.5" /> Retry
+        <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
+          <RefreshCwIcon className="h-3.5 w-3.5" /> Retry
         </button>
       </div>
     );
@@ -280,8 +304,8 @@ export function ErrorRetry({
   return (
     <div role="alert" className="space-y-2">
       <p className="text-xs text-bad">{message}</p>
-      <button type="button" className={btnCls} onClick={onRetry}>
-        <RefreshCw className="h-3.5 w-3.5" /> Retry
+      <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
+        <RefreshCwIcon className="h-3.5 w-3.5" /> Retry
       </button>
     </div>
   );
@@ -301,8 +325,32 @@ export type AdminSaveScopeRef = (element: HTMLElement | null) => void;
 
 type SaveRegistration = { save: () => void; elements: Set<HTMLElement> };
 
-const saveRegistrations: SaveRegistration[] = [];
-let saveListener: ((event: KeyboardEvent) => void) | null = null;
+interface AdminFormUiState {
+  saveRegistrations: SaveRegistration[];
+  saveListener: ((event: KeyboardEvent) => void) | null;
+  unsavedChangeOwners: Map<string, number>;
+}
+
+const ADMIN_FORM_UI_TOKEN = createRuntimeToken<AdminFormUiState>('admin/formUi');
+
+function formUiState(runtime: AppRuntime): AdminFormUiState {
+  return runtime.get(ADMIN_FORM_UI_TOKEN, (rt) => {
+    const state: AdminFormUiState = {
+      saveRegistrations: [],
+      saveListener: null,
+      unsavedChangeOwners: new Map(),
+    };
+    rt.onAccountReset(() => {
+      state.unsavedChangeOwners.clear();
+      if (state.saveListener) {
+        window.removeEventListener('keydown', state.saveListener);
+        state.saveListener = null;
+      }
+      state.saveRegistrations.length = 0;
+    });
+    return state;
+  });
+}
 
 function ownsFocus(registration: SaveRegistration, active: Element | null): boolean {
   if (!active) return false;
@@ -315,12 +363,14 @@ function ownsFocus(registration: SaveRegistration, active: Element | null): bool
   return false;
 }
 
-function dispatchSaveShortcut(event: KeyboardEvent) {
+function dispatchSaveShortcut(state: AdminFormUiState, event: KeyboardEvent) {
   if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return;
   const active = document.activeElement;
   const owner =
-    [...saveRegistrations].reverse().find((registration) => ownsFocus(registration, active)) ??
-    saveRegistrations[saveRegistrations.length - 1];
+    [...state.saveRegistrations]
+      .reverse()
+      .find((registration) => ownsFocus(registration, active)) ??
+    state.saveRegistrations[state.saveRegistrations.length - 1];
   if (!owner) return;
   event.preventDefault();
   owner.save();
@@ -339,6 +389,7 @@ function dispatchSaveShortcut(event: KeyboardEvent) {
  * every registered form.
  */
 export function useAdminSaveShortcut(onSave: () => void, enabled: boolean): AdminSaveScopeRef {
+  const runtime = useAppRuntime();
   const saveRef = useRef(onSave);
   const elementsRef = useRef<Set<HTMLElement> | null>(null);
   elementsRef.current ??= new Set();
@@ -348,21 +399,22 @@ export function useAdminSaveShortcut(onSave: () => void, enabled: boolean): Admi
   }, [onSave]);
   useEffect(() => {
     if (!enabled) return;
+    const state = formUiState(runtime);
     const registration: SaveRegistration = { save: () => saveRef.current(), elements };
-    saveRegistrations.push(registration);
-    if (!saveListener) {
-      saveListener = dispatchSaveShortcut;
-      window.addEventListener('keydown', saveListener);
+    state.saveRegistrations.push(registration);
+    if (!state.saveListener) {
+      state.saveListener = (event) => dispatchSaveShortcut(state, event);
+      window.addEventListener('keydown', state.saveListener);
     }
     return () => {
-      const index = saveRegistrations.indexOf(registration);
-      if (index >= 0) saveRegistrations.splice(index, 1);
-      if (saveRegistrations.length === 0 && saveListener) {
-        window.removeEventListener('keydown', saveListener);
-        saveListener = null;
+      const index = state.saveRegistrations.indexOf(registration);
+      if (index >= 0) state.saveRegistrations.splice(index, 1);
+      if (state.saveRegistrations.length === 0 && state.saveListener) {
+        window.removeEventListener('keydown', state.saveListener);
+        state.saveListener = null;
       }
     };
-  }, [elements, enabled]);
+  }, [elements, enabled, runtime]);
   return useCallback(
     (element: HTMLElement | null) => {
       if (element) elements.add(element);
@@ -379,7 +431,6 @@ export function useAdminSaveShortcut(onSave: () => void, enabled: boolean): Admi
  * An owner that names no channel is module-level state that outlives every
  * panel, and is therefore never at risk from a layout change.
  */
-const adminUnsavedChangeOwners = new Map<string, number>();
 const MODULE_LEVEL_OWNER = '';
 
 const AdminPanelKindContext = createContext<string | undefined>(undefined);
@@ -394,31 +445,34 @@ export function AdminPanelKindProvider({ kind, children }: { kind: string; child
   return <AdminPanelKindContext.Provider value={kind}>{children}</AdminPanelKindContext.Provider>;
 }
 
-export function hasAdminUnsavedChanges() {
-  return adminUnsavedChangeOwners.size > 0;
+export function hasAdminUnsavedChanges(runtime: AppRuntime) {
+  return formUiState(runtime).unsavedChangeOwners.size > 0;
 }
 
 /** Which of `kinds` currently own unsaved edits, in the order given. */
-export function dirtyAdminPanelKinds(kinds: Iterable<string>): string[] {
-  return [...kinds].filter((kind) => adminUnsavedChangeOwners.has(kind));
+export function dirtyAdminPanelKinds(runtime: AppRuntime, kinds: Iterable<string>): string[] {
+  const { unsavedChangeOwners } = formUiState(runtime);
+  return [...kinds].filter((kind) => unsavedChangeOwners.has(kind));
 }
 
 export function useUnsavedChangesWarning(dirty: boolean, panelKind?: string) {
+  const runtime = useAppRuntime();
   const owningPanelKind = useContext(AdminPanelKindContext);
   const key = panelKind ?? owningPanelKind ?? MODULE_LEVEL_OWNER;
   useEffect(() => {
     if (!dirty) return;
-    adminUnsavedChangeOwners.set(key, (adminUnsavedChangeOwners.get(key) ?? 0) + 1);
+    const { unsavedChangeOwners } = formUiState(runtime);
+    unsavedChangeOwners.set(key, (unsavedChangeOwners.get(key) ?? 0) + 1);
     const handler = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = true;
     };
     window.addEventListener('beforeunload', handler);
     return () => {
-      const remaining = (adminUnsavedChangeOwners.get(key) ?? 1) - 1;
-      if (remaining > 0) adminUnsavedChangeOwners.set(key, remaining);
-      else adminUnsavedChangeOwners.delete(key);
+      const remaining = (unsavedChangeOwners.get(key) ?? 1) - 1;
+      if (remaining > 0) unsavedChangeOwners.set(key, remaining);
+      else unsavedChangeOwners.delete(key);
       window.removeEventListener('beforeunload', handler);
     };
-  }, [dirty, key]);
+  }, [dirty, key, runtime]);
 }

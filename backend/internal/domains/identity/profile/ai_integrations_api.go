@@ -66,15 +66,15 @@ type aiIntegrationConfigStore interface {
 type aiIntegrationStore interface {
 	ListAIProviderIntegrations(ctx context.Context, profileID string) ([]aikit.AIProviderIntegrationStatus, error)
 	GetAIProviderForProfile(ctx context.Context, profileID, provider string) (aikit.AIProviderCredential, bool, error)
-	SetAIProviderForProfile(ctx context.Context, profileID, provider, apiKey, model string, activate bool) error
+	SaveAIProviderForProfile(ctx context.Context, profileID, provider, apiKey, model string, activate bool) error
 	UpdateAIProviderModelForProfile(ctx context.Context, profileID, provider, model, checkedAPIKey string) error
-	SetActiveAIProviderForProfile(ctx context.Context, profileID, provider string) error
+	SaveActiveAIProviderForProfile(ctx context.Context, profileID, provider string) error
 	DeleteAIProviderForProfile(ctx context.Context, profileID, provider string) error
 }
 
 type aiFeatureRouteStore interface {
 	GetAIFeatureRoutesForProfile(ctx context.Context, profileID string) (map[string]aikit.AIFeatureRoute, error)
-	SetAIFeatureRoutesForProfile(ctx context.Context, profileID string, routes map[string]aikit.AIFeatureRoute) error
+	SaveAIFeatureRoutesForProfile(ctx context.Context, profileID string, routes map[string]aikit.AIFeatureRoute) error
 }
 
 type platformAISettingsStore interface {
@@ -100,6 +100,15 @@ type profileIntegrationsV2Response struct {
 	OpenAI        OpenAIKeyIntegrationStatus `json:"openai"`
 }
 
+type integrationCatalogResponse struct {
+	SchemaVersion         int                          `json:"schemaVersion"`
+	AIProviders           []aikit.AIProviderDefinition `json:"aiProviders"`
+	CustomPresets         []aikit.CustomEndpointPreset `json:"customPresets"`
+	LocalEndpointsAllowed bool                         `json:"localEndpointsAllowed"`
+	StorageProviders      []StorageProviderDefinition  `json:"storageProviders"`
+	DisabledProviders     []string                     `json:"disabledProviders"`
+}
+
 func (h *Handler) handleIntegrationCatalog(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=60")
 	disabledProviders := []string{}
@@ -108,13 +117,13 @@ func (h *Handler) handleIntegrationCatalog(w http.ResponseWriter, r *http.Reques
 			disabledProviders = settings.DisabledProviders
 		}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"schemaVersion":         2,
-		"aiProviders":           aikit.AIProviderCatalog(),
-		"customPresets":         aikit.CustomEndpointPresets(),
-		"localEndpointsAllowed": resumeopenai.LocalEndpointsAllowed(),
-		"storageProviders":      StorageProviderCatalog(),
-		"disabledProviders":     disabledProviders,
+	httputil.WriteJSON(w, http.StatusOK, integrationCatalogResponse{
+		SchemaVersion:         2,
+		AIProviders:           aikit.AIProviderCatalog(),
+		CustomPresets:         aikit.CustomEndpointPresets(),
+		LocalEndpointsAllowed: resumeopenai.LocalEndpointsAllowed(),
+		StorageProviders:      StorageProviderCatalog(),
+		DisabledProviders:     disabledProviders,
 	})
 }
 
@@ -373,7 +382,7 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 				Activate: body.Activate,
 			})
 		} else {
-			saveErr = store.SetAIProviderForProfile(r.Context(), p.ID, provider, body.APIKey, model, body.Activate)
+			saveErr = store.SaveAIProviderForProfile(r.Context(), p.ID, provider, body.APIKey, model, body.Activate)
 		}
 		if saveErr != nil {
 			if IsSecretsEncryptionUnavailable(saveErr) {
@@ -497,7 +506,7 @@ func (h *Handler) handleAIRuntime(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err := store.SetActiveAIProviderForProfile(r.Context(), p.ID, body.Provider); err != nil {
+	if err := store.SaveActiveAIProviderForProfile(r.Context(), p.ID, body.Provider); err != nil {
 		if errors.Is(err, errAIProviderNotConfigured) {
 			httputil.WriteErr(w, http.StatusUnprocessableEntity, "AI provider is not configured")
 			return
@@ -541,7 +550,7 @@ func (h *Handler) handleAIFeatureRoutes(w http.ResponseWriter, r *http.Request) 
 			}
 		}
 	}
-	if err := routeStore.SetAIFeatureRoutesForProfile(r.Context(), p.ID, body.Routes); err != nil {
+	if err := routeStore.SaveAIFeatureRoutesForProfile(r.Context(), p.ID, body.Routes); err != nil {
 		if errors.Is(err, errInvalidAIFeatureRoute) {
 			httputil.WriteErr(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), errInvalidAIFeatureRoute.Error()+": "))
 			return

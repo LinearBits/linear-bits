@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Loader2, RotateCcw } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { ArrowRightIcon, Loader2Icon, RotateCcwIcon } from 'lucide-react';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import {
   STUDY_BOARD_SIGN_IN_LABEL,
@@ -17,6 +18,7 @@ import {
 import { isYjsTransportEnabled } from '@/surfaces/collaboration/collab/yjs/yjsConfig';
 
 export function StudyBoardLaunchBridge() {
+  const runtime = useAppRuntime();
   const { startInterviewSession } = useCanvasCollab();
   const anonymousHost = useIsAnonymousHost();
   const { canUpgrade, planName, promptUpgrade } = useInterviewBoardLimitPrompt(
@@ -68,7 +70,7 @@ export function StudyBoardLaunchBridge() {
           title: nextTitle,
         });
         if (!room) throw new Error('Room unavailable');
-        clearStudyBoardRequest();
+        clearStudyBoardRequest(runtime);
         setTitle(null);
       } catch (err) {
         const limit = err instanceof Error && err.name === 'InterviewBoardLimitError';
@@ -87,7 +89,7 @@ export function StudyBoardLaunchBridge() {
         setLoading(false);
       }
     },
-    [startInterviewSession],
+    [runtime, startInterviewSession],
   );
 
   // Consume on mount and again whenever My interviews queues a request while
@@ -95,7 +97,7 @@ export function StudyBoardLaunchBridge() {
   useEffect(() => {
     const consume = () => {
       if (launching.current) return;
-      const next = takeStudyBoardRequest();
+      const next = takeStudyBoardRequest(runtime);
       if (!next) return;
       launching.current = true;
       setTitle(next);
@@ -104,13 +106,13 @@ export function StudyBoardLaunchBridge() {
       });
     };
     consume();
-    return subscribeStudyBoardRequest(consume);
-  }, [start]);
+    return subscribeStudyBoardRequest(consume, runtime);
+  }, [runtime, start]);
 
   const dismiss = useCallback(() => {
-    clearStudyBoardRequest();
+    clearStudyBoardRequest(runtime);
     setTitle(null);
-  }, []);
+  }, [runtime]);
   // The card covers the page: Esc is always a way back to the board behind it.
   const failed = !!title && !loading && !!error;
   useEffect(() => {
@@ -126,7 +128,7 @@ export function StudyBoardLaunchBridge() {
 
   if (!title) return null;
   const dismissButton = (
-    <button type="button" onClick={dismiss}>
+    <button tabIndex={0} type="button" onClick={dismiss}>
       Dismiss
     </button>
   );
@@ -139,27 +141,32 @@ export function StudyBoardLaunchBridge() {
         {error ? (
           retryable ? (
             <>
-              <button type="button" onClick={() => void start(title)} disabled={loading}>
-                <RotateCcw size={15} /> Try again <ArrowRight size={15} />
+              <button
+                tabIndex={loading ? -1 : 0}
+                type="button"
+                onClick={() => void start(title)}
+                disabled={loading}
+              >
+                <RotateCcwIcon size={15} /> Try again <ArrowRightIcon size={15} />
               </button>
               {dismissButton}
             </>
           ) : (
             <>
               {signInRequired ? (
-                <button type="button" onClick={openGoLiveSignIn}>
-                  {STUDY_BOARD_SIGN_IN_LABEL} <ArrowRight size={15} />
+                <button tabIndex={0} type="button" onClick={openGoLiveSignIn}>
+                  {STUDY_BOARD_SIGN_IN_LABEL} <ArrowRightIcon size={15} />
                 </button>
               ) : limitReached && canUpgrade ? (
-                <button type="button" onClick={() => promptUpgrade(error)}>
-                  Upgrade to {planName} <ArrowRight size={15} />
+                <button tabIndex={0} type="button" onClick={() => promptUpgrade(error)}>
+                  Upgrade to {planName} <ArrowRightIcon size={15} />
                 </button>
               ) : null}
               {dismissButton}
             </>
           )
         ) : (
-          <Loader2 size={18} className="animate-spin" aria-hidden />
+          <Loader2Icon size={18} className="animate-spin" aria-hidden />
         )}
       </div>
     </div>

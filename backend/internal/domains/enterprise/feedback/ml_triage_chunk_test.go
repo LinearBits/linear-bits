@@ -53,8 +53,10 @@ func TestMLTriageSplitsAPageIntoChunks(t *testing.T) {
 		ids[i] = fmt.Sprintf("bbbbbbbb-0000-4000-8000-%012d", i)
 		store.texts[ids[i]] = MLText{ID: ids[i], Subject: "Report", Message: fmt.Sprintf("Run button broken %d", i), Status: "new"}
 	}
-	h := newMLHandler(store, newFakePad(), supportOperator())
-	h.SetAIProvider(feedbackTriageProfiles{}, resumeopenai.NewServerClientWithModel("platform-key", "gpt-4o-mini"))
+	h := NewHandler(store, stubAuth{p: supportOperator()}, &capturingNotifier{},
+		WithMLPredictor(newFakePad()),
+		WithAIProvider(feedbackTriageProfiles{}, resumeopenai.NewServerClientWithModel("platform-key", "gpt-4o-mini")),
+	)
 
 	rr, body := postTriage(t, h, ids...)
 	if rr.Code != http.StatusOK || body["available"] != true {

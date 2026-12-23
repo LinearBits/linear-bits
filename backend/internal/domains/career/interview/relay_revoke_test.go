@@ -30,9 +30,9 @@ func TestEndLockAndKickHaveTheRelayRecheckTheBoardNow(t *testing.T) {
 			store := endedRoomStore(owner, room)
 			store.session.Status = "active"
 			h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner}})
-			h.SetRoomEjector(store)
+			WithRoomEjector(store)(h)
 			revoker := &recordingRevoker{}
-			h.SetDocumentRevoker(revoker)
+			WithDocumentRevoker(revoker)(h)
 			if rec := act(h); rec.Code != http.StatusOK {
 				t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 			}
@@ -87,9 +87,9 @@ func TestUpdateInterviewRoomRotateAndClearEjectGuestsAndRevokeOldDocument(t *tes
 				},
 			}
 			h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner}})
-			h.SetRoomEjector(store)
+			WithRoomEjector(store)(h)
 			revoker := &recordingRevoker{}
-			h.SetDocumentRevoker(revoker)
+			WithDocumentRevoker(revoker)(h)
 
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPatch, "/api/interviews/sess-1",

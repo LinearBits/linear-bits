@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { CompassIcon, Layers, Search, X } from 'lucide-react';
+import { CompassIcon, LayersIcon, SearchIcon, XIcon } from 'lucide-react';
 import { Button } from '@linearbits/design/ui/formControls';
 import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { cn } from '@admin/lib/cn';
@@ -154,6 +154,7 @@ export function CategoryMemoryRoomsGridPage() {
           const count = wing.floors.reduce((sum, f) => sum + f.doors.length, 0);
           return (
             <button
+              tabIndex={0}
               key={wing.id}
               type="button"
               onClick={() => {
@@ -162,7 +163,7 @@ export function CategoryMemoryRoomsGridPage() {
               className={cn('cat-mrooms-tab', isActive && 'is-active')}
               aria-current={isActive ? 'page' : undefined}
             >
-              <Layers className="w-3.5 h-3.5 shrink-0 opacity-70" />
+              <LayersIcon className="w-3.5 h-3.5 shrink-0 opacity-70" />
               <span>{wing.title}</span>
               <span className="cat-mrooms-tab__count">{count}</span>
             </button>
@@ -185,7 +186,7 @@ export function CategoryMemoryRoomsGridPage() {
       {/* Search and Filters Bar */}
       <div className={cn('cat-mrooms-controls', unknownCategory && 'hidden')}>
         <div className="cat-mrooms-search-box">
-          <Search className="w-4 h-4 text-ink3 shrink-0" />
+          <SearchIcon className="w-4 h-4 text-ink3 shrink-0" />
           <input
             type="search"
             value={searchQuery}
@@ -195,12 +196,13 @@ export function CategoryMemoryRoomsGridPage() {
           />
           {searchQuery ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setSearchQuery('')}
               className="text-ink3 hover:text-ink p-0.5"
               aria-label="Clear search"
             >
-              <X className="w-3.5 h-3.5" />
+              <XIcon className="w-3.5 h-3.5" />
             </button>
           ) : null}
         </div>
@@ -210,6 +212,7 @@ export function CategoryMemoryRoomsGridPage() {
           <div className="cat-mrooms-filter-pills" role="group" aria-label="Difficulty filter">
             {(['all', 'Easy', 'Medium', 'Hard'] as const).map((diff) => (
               <button
+                tabIndex={0}
                 key={diff}
                 type="button"
                 className={cn('cat-mrooms-pill', selectedDifficulty === diff && 'is-active')}
@@ -230,6 +233,7 @@ export function CategoryMemoryRoomsGridPage() {
             <span className="text-xs text-ink3 font-medium">Your recall</span>
             {STATE_FILTERS.map((option) => (
               <button
+                tabIndex={0}
                 key={option}
                 type="button"
                 className={cn('cat-mrooms-pill', selectedState === option && 'is-active')}
@@ -329,6 +333,7 @@ export function CategoryMemoryRoomsGridPage() {
           <p className="text-base font-semibold text-ink2">No memory rooms match your filters</p>
           <p className="text-sm mt-1">Try clearing your search query or filters.</p>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               setSearchQuery('');

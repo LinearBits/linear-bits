@@ -1,10 +1,10 @@
-import { Layers } from 'lucide-react';
+import { LayersIcon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const depthRooms = defineProFeature({
   id: 'depth-rooms',
   group: 'practice',
-  icon: Layers,
+  icon: LayersIcon,
   title: 'Depth Rooms',
   tagline: 'Go past the picture: see which line of code each part of a room stands for.',
   entitlement: { kind: 'flag', key: 'depth_rooms' },

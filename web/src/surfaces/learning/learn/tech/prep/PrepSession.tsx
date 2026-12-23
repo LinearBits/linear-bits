@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRightIcon, Loader2Icon } from 'lucide-react';
 import { ExpandingTextArea } from '@linearbits/design/ui/ExpandingTextArea';
 import { Button } from '@linearbits/design/ui/formControls';
 import { Meter } from '@linearbits/design/ui/feedback';
@@ -101,6 +101,7 @@ function QuestionStep({
           <RecallAnswer question={question} card={card} onGrade={onGrade} />
           {question.concept ? (
             <button
+              tabIndex={0}
               type="button"
               className="topic-link"
               onClick={() => onOpenConcept(question.skillId, question.concept!.id)}
@@ -190,6 +191,7 @@ function SessionSummary({
                 </span>
                 {question.concept ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="topic-link"
                     onClick={() => onOpenConcept(question.skillId, question.concept!.id)}
@@ -236,7 +238,7 @@ function sessionTitle(run: PrepRun, skillById: ReadonlyMap<string, TechSkillDef>
 function SessionLoading() {
   return (
     <div className="prep-session" role="status">
-      <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />
+      <Loader2Icon className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />
       <span className="sr-only">Loading questions</span>
     </div>
   );
@@ -321,7 +323,7 @@ function SessionQuestions({
             : 'Pick another level or add a topic.'}
         </p>
         <Button variant="primary" size="md" onClick={onExit}>
-          Choose topics <ArrowRight className="size-4" aria-hidden />
+          Choose topics <ArrowRightIcon className="size-4" aria-hidden />
         </Button>
       </div>
     );

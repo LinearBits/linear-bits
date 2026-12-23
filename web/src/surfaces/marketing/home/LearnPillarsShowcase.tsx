@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import {
-  ArrowRight,
-  BookOpen,
-  Brain,
-  Clapperboard,
-  Code2,
-  FlaskConical,
-  Play,
-  RotateCcw,
+  ArrowRightIcon,
+  BookOpenIcon,
+  BrainIcon,
+  ClapperboardIcon,
+  Code2Icon,
+  FlaskConicalIcon,
+  PlayIcon,
+  RotateCcwIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
@@ -65,7 +65,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="lb-tint-pill lb-tint-pill--violet text-[11px] font-semibold uppercase tracking-wide">
-                  <Brain className="size-3.5" aria-hidden="true" />
+                  <BrainIcon className="size-3.5" aria-hidden="true" />
                   Memory Language &amp; BigO City
                 </span>
                 <span className="text-xs text-foreground-lighter">
@@ -139,7 +139,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                   className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
                 >
                   Open BigO City
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                 </LandingLink>
               )}
               {viewer.canOpenMemoryRooms && (
@@ -166,7 +166,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="lb-tint-pill lb-tint-pill--sky text-[11px] font-semibold uppercase tracking-wide">
-                  <Clapperboard className="size-3.5" aria-hidden="true" />
+                  <ClapperboardIcon className="size-3.5" aria-hidden="true" />
                   Animation Hub
                 </span>
                 <span className="text-xs text-foreground-lighter">Step-by-step replays</span>
@@ -186,20 +186,22 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => setSortStep((prev) => (prev + 1) % SORT_STEPS.length)}
                       className="lb-btn lb-btn--primary lb-btn--sm"
                     >
-                      <Play className="size-3" aria-hidden="true" />
+                      <PlayIcon className="size-3" aria-hidden="true" />
                       Step animation
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label="Reset mini animation"
                       onClick={() => setSortStep(0)}
                       className="lb-btn lb-btn--ghost lb-btn--sm"
                     >
-                      <RotateCcw className="size-3" aria-hidden="true" />
+                      <RotateCcwIcon className="size-3" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -234,7 +236,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 Open Animation Hub
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
               <LandingLink
                 href="/learn/studio?item=two-sum-sorted&mode=visualize&focus=problem"
@@ -250,7 +252,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="lb-tint-pill lb-tint-pill--amber text-[11px] font-semibold uppercase tracking-wide">
-                  <FlaskConical className="size-3.5" aria-hidden="true" />
+                  <FlaskConicalIcon className="size-3.5" aria-hidden="true" />
                   Interactive Labs &amp; Experiments
                 </span>
                 <span className="text-xs text-foreground-lighter">Visual sandboxes</span>
@@ -282,7 +284,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 {viewer.canOpenExperiments ? 'Open Experiments Lab' : 'Open Mind Maps'}
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
               {viewer.canOpenDojo && (
                 <LandingLink
@@ -300,7 +302,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="lb-tint-pill lb-tint-pill--emerald text-[11px] font-semibold uppercase tracking-wide">
-                  <BookOpen className="size-3.5" aria-hidden="true" />
+                  <BookOpenIcon className="size-3.5" aria-hidden="true" />
                   Courses &amp; Code Studio
                 </span>
                 {problemCount > 0 && (
@@ -320,7 +322,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="flex items-start gap-2.5 rounded-lg border border-border-default bg-surface-75 p-3">
                   <span className="lb-tint-icon--sky grid size-7 shrink-0 place-items-center rounded-md border">
-                    <BookOpen className="size-3.5" aria-hidden="true" />
+                    <BookOpenIcon className="size-3.5" aria-hidden="true" />
                   </span>
                   <div>
                     <p className="text-xs font-semibold text-foreground">Courses &amp; Tracks</p>
@@ -331,7 +333,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                 </div>
                 <div className="flex items-start gap-2.5 rounded-lg border border-border-default bg-surface-75 p-3">
                   <span className="lb-tint-icon--emerald grid size-7 shrink-0 place-items-center rounded-md border">
-                    <Code2 className="size-3.5" aria-hidden="true" />
+                    <Code2Icon className="size-3.5" aria-hidden="true" />
                   </span>
                   <div>
                     <p className="text-xs font-semibold text-foreground">
@@ -351,7 +353,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 Browse Courses
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
               <LandingLink
                 href="/learn/studio"

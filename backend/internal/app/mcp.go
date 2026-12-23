@@ -19,6 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/itemalias"
@@ -28,11 +29,13 @@ import (
 )
 
 const (
+	profileRead    = hostmcp.ScopeProfileRead
 	learnRead      = hostmcp.ScopeLearnRead
 	learnWrite     = hostmcp.ScopeLearnWrite
 	workspaceRead  = hostmcp.ScopeWorkspaceRead
 	workspaceWrite = hostmcp.ScopeWorkspaceWrite
 	erpRead        = hostmcp.ScopeERPRead
+	erpWrite       = hostmcp.ScopeERPWrite
 )
 
 type mcpContentGate interface {
@@ -85,6 +88,12 @@ type platformMCP struct {
 	}
 	credentials interface {
 		List(context.Context, string) ([]credential.Credential, error)
+	}
+	profileSettings interface {
+		GetProfileSettings(context.Context, string) (json.RawMessage, error)
+	}
+	entitlements interface {
+		Resolve(context.Context, entitlementkit.ResolveOptions) (*entitlementkit.Resolved, error)
 	}
 	erp interface {
 		Available(context.Context) bool
@@ -337,7 +346,14 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 				}
 				items := []mcpWorkspace{}
 				for _, ws := range rows {
-					items = append(items, mcpWorkspace{ws.TenantID, ws.TenantName, ws.Role, localMCPPath(ws.LaunchPath)})
+					items = append(items, mcpWorkspace{
+						TenantID:         ws.TenantID,
+						Name:             ws.TenantName,
+						Role:             ws.Role,
+						Path:             localMCPPath(ws.LaunchPath),
+						DefaultCompanyID: ws.DefaultCompanyID,
+						Companies:        mapERPCompanies(ws.Companies),
+					})
 					if len(items) == mcpLimit(args) {
 						break
 					}
@@ -381,6 +397,8 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 		}
 	}
 
+	tools = append(tools, h.profileTools(ctx, p)...)
+	tools = append(tools, h.erpEntityTools(ctx, p)...)
 	tools = append(tools, h.extendedLearnAndWorkspaceTools(ctx, p)...)
 	tools = append(tools, h.connectorSearchAndFetchTools(ctx, p)...)
 	return tools
@@ -437,10 +455,12 @@ type mcpResults struct {
 	Results []mcpHit `json:"results"`
 }
 type mcpWorkspace struct {
-	TenantID string `json:"tenantId"`
-	Name     string `json:"name"`
-	Role     string `json:"role"`
-	Path     string `json:"path,omitempty"`
+	TenantID         string       `json:"tenantId"`
+	Name             string       `json:"name"`
+	Role             string       `json:"role"`
+	Path             string       `json:"path,omitempty"`
+	DefaultCompanyID string       `json:"defaultCompanyId,omitempty"`
+	Companies        []mcpCompany `json:"companies,omitempty"`
 }
 type courseChecklist struct {
 	CourseID  string                        `json:"courseId"`

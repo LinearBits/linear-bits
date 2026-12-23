@@ -40,11 +40,6 @@ type FreeSet interface {
 	RulesExtendToGuests(ctx context.Context) bool
 }
 
-// SetFreeSet installs the curated free-practice list.
-func (h *Handler) SetFreeSet(set FreeSet) {
-	h.freeSet = set
-}
-
 // freeSetActive reports whether the curated list governs this request.
 func (h *Handler) freeSetActive(ctx context.Context) bool {
 	return h.freeSet != nil && h.freeSet.Active(ctx)

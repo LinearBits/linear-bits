@@ -129,10 +129,6 @@ func (h *Handler) handleResourceExportAudit(w http.ResponseWriter, r *http.Reque
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	after, err := json.Marshal(entry)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
@@ -147,5 +143,5 @@ func (h *Handler) handleResourceExportAudit(w http.ResponseWriter, r *http.Reque
 			"audit failed; the export was not recorded", "resource", def.Name)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"ok": true})
+	httputil.WriteJSON(w, http.StatusCreated, okResponse{OK: true})
 }

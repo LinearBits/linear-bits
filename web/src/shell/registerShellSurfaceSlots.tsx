@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { registerScribbleHost } from '@/lib/memory/scribbleHost';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { LearningHubCanvas } from '@/shell/prefetchFrameChunks';
 import type { DataStructureMemoryHubCourseId } from '@/content/dataStructureMemoryHubSpecs';
 import type { Item } from '@/content/types';
@@ -290,15 +291,24 @@ registerSurfaceSlots({
   InterviewTabbedPanelNode: InterviewTabbedPanelNodeSlot,
 });
 
-registerScribbleHost({
-  loadRegistry: () =>
-    import('@/surfaces/learning/learn/studio/notebook/scribble/scribbleExplainers'),
-  loadLayout: async () => {
-    await import('@/surfaces/learning/learn/studio/notebook/scribble/scribble-explainer.css');
-    return import('@/surfaces/learning/learn/studio/notebook/scribble/ScribbleStepLayout');
-  },
-});
+export function registerShellSurfaceHosts(runtime: AppRuntime): void {
+  registerScribbleHost(
+    {
+      loadRegistry: () =>
+        import('@/surfaces/learning/learn/studio/notebook/scribble/scribbleExplainers'),
+      loadLayout: async () => {
+        await import('@/surfaces/learning/learn/studio/notebook/scribble/scribble-explainer.css');
+        return import('@/surfaces/learning/learn/studio/notebook/scribble/ScribbleStepLayout');
+      },
+    },
+    runtime,
+  );
 
-registerInterviewPanelBodiesLoader(() =>
-  import('@/surfaces/career/interview/interviewPanelBodies').then((m) => m.INTERVIEW_PANEL_BODIES),
-);
+  registerInterviewPanelBodiesLoader(
+    () =>
+      import('@/surfaces/career/interview/interviewPanelBodies').then(
+        (m) => m.INTERVIEW_PANEL_BODIES,
+      ),
+    runtime,
+  );
+}

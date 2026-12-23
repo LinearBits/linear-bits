@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/pgtext"
 	"github.com/jackc/pgx/v5"
@@ -54,6 +53,8 @@ type adminGrantRowsQuerier interface {
 func queryPriorAdminGrantsForReplace(
 	ctx context.Context,
 	q adminGrantRowsQuerier,
+	dbtx database.DBTX,
+	catalog CatalogSource,
 	pid pgtype.UUID,
 	p AdminCreateGrantParams,
 	replace bool,
@@ -69,16 +70,15 @@ func queryPriorAdminGrantsForReplace(
 	switch {
 	case p.EntitlementKey != "":
 		rows, err = q.Query(ctx, `
-select g.id::text, coalesce(g.entitlement_key, ''), coalesce(e.kind, '')
+select g.id::text, coalesce(g.entitlement_key, '')
 from billing.grants g
-left join billing.entitlements e on e.key = g.entitlement_key
 where g.profile_id = $1 and g.source_kind = $2 and g.entitlement_key = $3
   and g.revoked_at is null and (g.expires_at is null or g.expires_at > now())
 order by g.created_at, g.id
 for update of g`, pid, GrantAdmin, p.EntitlementKey)
 	case p.ContentRefType != "" && p.ContentRefID != "":
 		rows, err = q.Query(ctx, `
-select g.id::text, '', ''
+select g.id::text, ''
 from billing.grants g
 where g.profile_id = $1 and g.source_kind = $2
   and g.content_ref_type = $3 and g.content_ref_id = $4
@@ -92,15 +92,33 @@ for update of g`, pid, GrantAdmin, p.ContentRefType, p.ContentRefID)
 		return nil, err
 	}
 	defer rows.Close()
+	keys := make([]string, 0)
+	seen := make(map[string]bool)
 	for rows.Next() {
 		var prior lockedAdminGrant
-		if err := rows.Scan(&prior.ID, &prior.EntitlementKey, &prior.EntitlementKind); err != nil {
+		if err := rows.Scan(&prior.ID, &prior.EntitlementKey); err != nil {
 			return nil, err
+		}
+		if prior.EntitlementKey != "" && !seen[prior.EntitlementKey] {
+			seen[prior.EntitlementKey] = true
+			keys = append(keys, prior.EntitlementKey)
 		}
 		replaced = append(replaced, prior)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	if len(keys) > 0 {
+		if catalog == nil {
+			return nil, ErrCatalogSourceUnavailable
+		}
+		kinds, err := catalog.EntitlementKinds(ctx, dbtx, keys)
+		if err != nil {
+			return nil, err
+		}
+		for i := range replaced {
+			replaced[i].EntitlementKind = kinds[replaced[i].EntitlementKey]
+		}
 	}
 	return replaced, nil
 }
@@ -115,13 +133,18 @@ func validateAdminGrantActor(id string) error {
 	return nil
 }
 
-func lockAdminGrantProfile(ctx context.Context, tx pgx.Tx, pid pgtype.UUID) error {
-	var exists int
-	err := tx.QueryRow(ctx, `select 1 from public.profiles where id = $1 for update`, pid).Scan(&exists)
-	if database.IsNoRows(err) {
+func (e *Engine) lockAdminGrantProfile(ctx context.Context, tx pgx.Tx, pid pgtype.UUID) error {
+	if e == nil || e.profileLocker == nil {
+		return ErrProfileLockerUnavailable
+	}
+	exists, err := e.profileLocker.LockProfileForUpdate(ctx, tx, pid)
+	if err != nil {
+		return err
+	}
+	if !exists {
 		return fmt.Errorf("%w: profile does not exist", ErrAdminGrantInvalid)
 	}
-	return err
+	return nil
 }
 
 // findAdminGrantByOperationRef returns the grant an earlier request with the
@@ -206,7 +229,7 @@ func (e *Engine) AdminCreateGrantWithAudit(
 	if err != nil {
 		return AdminGrantMutation{}, fmt.Errorf("%w: profile id", ErrAdminGrantInvalid)
 	}
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return AdminGrantMutation{}, fmt.Errorf("engine unavailable")
 	}
 
@@ -215,7 +238,7 @@ func (e *Engine) AdminCreateGrantWithAudit(
 		return AdminGrantMutation{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	if err := lockAdminGrantProfile(ctx, tx, pid); err != nil {
+	if err := e.lockAdminGrantProfile(ctx, tx, pid); err != nil {
 		return AdminGrantMutation{}, err
 	}
 	// The profile row is locked, so two requests carrying one key for this
@@ -234,12 +257,16 @@ func (e *Engine) AdminCreateGrantWithAudit(
 
 	entitlementKind := ""
 	if p.EntitlementKey != "" {
-		err = tx.QueryRow(ctx, `select kind from billing.entitlements where key = $1`, p.EntitlementKey).Scan(&entitlementKind)
-		if database.IsNoRows(err) {
-			return AdminGrantMutation{}, fmt.Errorf("%w: unknown entitlement", ErrAdminGrantInvalid)
+		if e.catalogSource == nil {
+			return AdminGrantMutation{}, ErrCatalogSourceUnavailable
 		}
+		var found bool
+		entitlementKind, found, err = e.catalogSource.EntitlementKind(ctx, tx, p.EntitlementKey)
 		if err != nil {
 			return AdminGrantMutation{}, err
+		}
+		if !found {
+			return AdminGrantMutation{}, fmt.Errorf("%w: unknown entitlement", ErrAdminGrantInvalid)
 		}
 		if entitlementKind == "meter" && p.MeterAmount == nil {
 			return AdminGrantMutation{}, fmt.Errorf("%w: meter entitlement requires amount", ErrAdminGrantInvalid)
@@ -250,7 +277,7 @@ func (e *Engine) AdminCreateGrantWithAudit(
 	}
 
 	replace := p.Replace || (p.EntitlementKey != "" && p.MeterAmount == nil)
-	replaced, err := queryPriorAdminGrantsForReplace(ctx, tx, pid, p, replace)
+	replaced, err := queryPriorAdminGrantsForReplace(ctx, tx, tx, e.catalogSource, pid, p, replace)
 	if err != nil {
 		return AdminGrantMutation{}, err
 	}
@@ -322,7 +349,7 @@ func (e *Engine) AdminRevokeGrant(
 	grantID, actorProfileID, reason string,
 	audit AdminGrantAudit,
 ) (AdminGrantMutation, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return AdminGrantMutation{}, fmt.Errorf("engine unavailable")
 	}
 	grantID = strings.TrimSpace(grantID)
@@ -357,7 +384,7 @@ func (e *Engine) AdminRevokeGrant(
 	if err != nil {
 		return AdminGrantMutation{}, err
 	}
-	if err := lockAdminGrantProfile(ctx, tx, pid); err != nil {
+	if err := e.lockAdminGrantProfile(ctx, tx, pid); err != nil {
 		return AdminGrantMutation{}, err
 	}
 
@@ -365,19 +392,27 @@ func (e *Engine) AdminRevokeGrant(
 	var expiresAt, revokedAt *time.Time
 	err = tx.QueryRow(ctx, `
 select g.source_kind, coalesce(g.entitlement_key, ''), coalesce(g.content_ref_type, ''),
-       coalesce(g.content_ref_id, ''), coalesce(e.kind, ''), g.expires_at, g.revoked_at
+       coalesce(g.content_ref_id, ''), g.expires_at, g.revoked_at
 from billing.grants g
-left join billing.entitlements e on e.key = g.entitlement_key
 where g.id = $1
 for update of g`, gid).Scan(
 		&sourceKind, &entitlementKey, &contentRefType, &contentRefID,
-		&entitlementKind, &expiresAt, &revokedAt,
+		&expiresAt, &revokedAt,
 	)
 	if database.IsNoRows(err) {
 		return AdminGrantMutation{}, ErrAdminGrantNotFound
 	}
 	if err != nil {
 		return AdminGrantMutation{}, err
+	}
+	if entitlementKey != "" {
+		if e.catalogSource == nil {
+			return AdminGrantMutation{}, ErrCatalogSourceUnavailable
+		}
+		entitlementKind, _, err = e.catalogSource.EntitlementKind(ctx, tx, entitlementKey)
+		if err != nil {
+			return AdminGrantMutation{}, err
+		}
 	}
 	if sourceKind != GrantAdmin {
 		return AdminGrantMutation{}, ErrAdminGrantWrongSource
@@ -417,153 +452,4 @@ where id = $1`, gid, reason, actorProfileID, revokedAtNow); err != nil {
 	}
 	e.InvalidateResolveCache(profileID)
 	return mutation, nil
-}
-
-// expiredMeterGrant is an admin meter grant past its expires_at whose credit
-// has not been taken back.
-type expiredMeterGrant struct{ id, meterKey string }
-
-func expiredAdminMeterGrants(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKeys []string) ([]expiredMeterGrant, error) {
-	rows, err := q.Query(ctx, `
-select g.id::text, g.entitlement_key from billing.grants g
-where g.profile_id = $1 and g.entitlement_key = any($2::text[]) and g.source_kind = $3
-  and g.revoked_at is null and g.expires_at <= now()
-  and exists (
-    select 1 from billing.meter_ledger l
-    where l.profile_id = g.profile_id and l.meter_key = g.entitlement_key
-      and l.reason = 'admin_grant' and l.ref_id = 'admin-grant:' || g.id::text and l.delta > 0)
-  and not exists (
-    select 1 from billing.meter_ledger l
-    where l.profile_id = g.profile_id and l.meter_key = g.entitlement_key
-      and l.reason = 'admin_grant_revoke' and l.ref_id = 'admin-grant:' || g.id::text)`,
-		pid, meterKeys, GrantAdmin)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (expiredMeterGrant, error) {
-		var g expiredMeterGrant
-		err := row.Scan(&g.id, &g.meterKey)
-		return g, err
-	})
-}
-
-// reverseExpiredAdminMeterGrants takes back, once, what is left of each expired
-// grant: the reversal a revoke makes, which the grant row's expiry alone never
-// did. The allowance paths run it before they claim or spend, so an expired
-// credit is never spent.
-func (e *Engine) reverseExpiredAdminMeterGrants(ctx context.Context, pid pgtype.UUID, expired []expiredMeterGrant) error {
-	for _, g := range expired {
-		if err := e.reverseExpiredAdminMeterGrant(ctx, pid, g.meterKey, g.id); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (e *Engine) reverseExpiredAdminMeterGrant(ctx context.Context, pid pgtype.UUID, meterKey, grantID string) error {
-	tx, err := e.db.Pool().Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-	// Locked so a concurrent revoke and this reversal run in turn; the
-	// reversal's own ledger ref makes the loser a no-op.
-	var locked int
-	err = tx.QueryRow(ctx, `
-select 1 from billing.grants where id = $1::uuid and revoked_at is null for update`, grantID).Scan(&locked)
-	if database.IsNoRows(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if _, err := reverseAdminMeterGrantTx(ctx, tx, pid, lockedAdminGrant{
-		ID: grantID, EntitlementKey: meterKey, EntitlementKind: "meter", UnspentOnly: true,
-	}); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-func reverseAdminMeterGrantTx(
-	ctx context.Context,
-	tx pgx.Tx,
-	pid pgtype.UUID,
-	grant lockedAdminGrant,
-) (int, error) {
-	if grant.EntitlementKind != "meter" {
-		return 0, nil
-	}
-	ref := adminGrantOperationRef(grant.ID)
-	var granted int32
-	if err := tx.QueryRow(ctx, `
-select coalesce(sum(delta) filter (where delta > 0), 0)::int
-from billing.meter_ledger
-where profile_id = $1 and meter_key = $2 and reason = 'admin_grant' and ref_id = $3`,
-		pid, grant.EntitlementKey, ref).Scan(&granted); err != nil {
-		return 0, err
-	}
-	if granted <= 0 {
-		return 0, ErrAdminGrantLegacyMeter
-	}
-	var alreadyReversed bool
-	if err := tx.QueryRow(ctx, `
-select exists (
-  select 1 from billing.meter_ledger
-  where profile_id = $1 and meter_key = $2
-    and reason = 'admin_grant_revoke' and ref_id = $3
-)`, pid, grant.EntitlementKey, ref).Scan(&alreadyReversed); err != nil {
-		return 0, err
-	}
-	if alreadyReversed {
-		return 0, nil
-	}
-	var balance int32
-	if err := tx.QueryRow(ctx, `
-select balance from billing.meter_balances
-where profile_id = $1 and meter_key = $2
-for update`, pid, grant.EntitlementKey).Scan(&balance); err != nil {
-		return 0, err
-	}
-	clawback := int(granted)
-	if grant.UnspentOnly {
-		// Spends carry no source, so an expiring grant is taken to be spent
-		// first (it is the credit that runs out). Taking back the whole grant
-		// charged a member twice for what they had already spent from it: on a
-		// rolling-over wallet (learn_tokens) it ate their own allowance.
-		// Each grant counts the spends since its own credit, so two overlapping
-		// grants can both claim one spend, and a spend landing between the expiry
-		// and this reversal (the allowance and wallet paths run it before they
-		// spend) counts too: the error only ever leaves the member more, never
-		// less.
-		var spent int64
-		if err := tx.QueryRow(ctx, `
-select coalesce(-sum(l.delta), 0)::bigint
-from billing.meter_ledger l
-join billing.meter_ledger c
-  on c.profile_id = l.profile_id and c.meter_key = l.meter_key
- and c.reason = 'admin_grant' and c.ref_id = $3 and c.delta > 0
-where l.profile_id = $1 and l.meter_key = $2
-  and l.delta < 0 and l.id > c.id
-  and l.reason <> all($4::text[])`,
-			pid, grant.EntitlementKey, ref, nonSpendDebitReasons).Scan(&spent); err != nil {
-			return 0, err
-		}
-		clawback = int(max(int64(granted)-spent, 0))
-	}
-	if clawback > int(balance) {
-		clawback = int(balance)
-	}
-	if clawback < 0 {
-		clawback = 0
-	}
-	_, ok, err := adjustOnTxWithGrant(ctx, tx, pid, grant.EntitlementKey, -clawback,
-		"admin_grant_revoke", ref, "", 0)
-	if err != nil {
-		return 0, err
-	}
-	if !ok {
-		return 0, fmt.Errorf("meter reversal would make balance negative")
-	}
-	return clawback, nil
 }

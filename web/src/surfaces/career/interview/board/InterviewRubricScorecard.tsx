@@ -1,5 +1,13 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Award, Check, ClipboardCopy, Download, RotateCcw, Save, Sparkles } from 'lucide-react';
+import {
+  AwardIcon,
+  CheckIcon,
+  ClipboardCopyIcon,
+  DownloadIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import {
   DEFAULT_RUBRIC_TEMPLATE_ID,
   RUBRIC_TEMPLATES,
@@ -142,7 +150,7 @@ export function InterviewRubricScorecard() {
         {embedded ? null : (
           <div className="interview-rubric-scorecard__title-group">
             <div className="interview-rubric-scorecard__badge">
-              <Award size={14} /> Scorecard
+              <AwardIcon size={14} /> Scorecard
             </div>
             <h3>Structured candidate evaluation</h3>
             <p>Standardized, evidence-based assessment rubric across core hiring competencies</p>
@@ -156,39 +164,42 @@ export function InterviewRubricScorecard() {
               role="alert"
               title="This browser's storage is full or blocked: copy your notes before closing the tab"
             >
-              <Save size={12} aria-hidden /> Not saved on this device
+              <SaveIcon size={12} aria-hidden /> Not saved on this device
             </span>
           ) : savedAt ? (
             <span className="tk-note" title="Autosaved on this device">
-              <Save size={12} aria-hidden /> Saved
+              <SaveIcon size={12} aria-hidden /> Saved
             </span>
           ) : null}
           <PinToRailButton tool="rubric" />
           <button
+            tabIndex={0}
             type="button"
             className="interview-rubric-scorecard__btn"
             onClick={resetScorecard}
             title="Reset all criteria and notes"
             aria-live="polite"
           >
-            <RotateCcw size={15} /> {resetArmed ? 'Reset all scores?' : 'Reset'}
+            <RotateCcwIcon size={15} /> {resetArmed ? 'Reset all scores?' : 'Reset'}
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="interview-rubric-scorecard__btn"
             onClick={downloadDebrief}
             aria-label="Download markdown debrief"
             title="Download as .md"
           >
-            <Download size={15} /> Download
+            <DownloadIcon size={15} /> Download
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="interview-rubric-scorecard__btn is-primary"
             onClick={copyDebrief}
             aria-label="Copy markdown summary to clipboard"
           >
-            {copied ? <Check size={15} /> : <ClipboardCopy size={15} />}
+            {copied ? <CheckIcon size={15} /> : <ClipboardCopyIcon size={15} />}
             <span>{copied ? 'Copied debrief!' : 'Copy debrief'}</span>
           </button>
         </div>
@@ -267,6 +278,7 @@ export function InterviewRubricScorecard() {
                       const isSelected = currentScore === level.score;
                       return (
                         <button
+                          tabIndex={0}
                           key={level.score}
                           type="button"
                           role="radio"
@@ -314,7 +326,7 @@ export function InterviewRubricScorecard() {
               <div
                 className={`interview-rubric-scorecard__recommendation-badge ${recommendation.variant}`}
               >
-                <Sparkles size={14} />
+                <SparklesIcon size={14} />
                 <span>{recommendation.label}</span>
               </div>
             </div>

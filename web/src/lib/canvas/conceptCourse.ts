@@ -9,10 +9,10 @@ import {
  * The Go & OpenRTB concept courses were removed; this stays as the seam for any
  * future concept course (empty ⇒ every course uses the standard algorithm viz).
  */
-const CONCEPT_COURSE_IDS: ReadonlySet<string> = new Set<string>();
+const CONCEPT_COURSE_IDS: readonly string[] = Object.freeze([]);
 
 export function isConceptCourse(item: Readonly<{ courseId: string }>): boolean {
-  return CONCEPT_COURSE_IDS.has(item.courseId.trim().toLowerCase());
+  return CONCEPT_COURSE_IDS.includes(item.courseId.trim().toLowerCase());
 }
 
 /**
@@ -20,10 +20,10 @@ export function isConceptCourse(item: Readonly<{ courseId: string }>): boolean {
  * (walkthrough + memory hook + key points + code) instead of an animated
  * walkthrough. Empty since the recall-first Go Course was removed.
  */
-const TEXT_ONLY_COURSE_IDS: ReadonlySet<string> = new Set<string>();
+const TEXT_ONLY_COURSE_IDS: readonly string[] = Object.freeze([]);
 
 export function isTextOnlyCourse(courseId?: string): boolean {
-  return !!courseId && TEXT_ONLY_COURSE_IDS.has(courseId.trim().toLowerCase());
+  return !!courseId && TEXT_ONLY_COURSE_IDS.includes(courseId.trim().toLowerCase());
 }
 
 /** Widen the saved overview split once for concept courses still on the algo default. */

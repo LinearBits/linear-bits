@@ -111,10 +111,10 @@ func (s *sceneAdminTestStore) ReorderMemorySceneDisplay(
 	return nil
 }
 
-// SetDefaultMemoryScene is likewise a simplified fake; the atomic
+// SaveDefaultMemoryScene is likewise a simplified fake; the atomic
 // clear-then-set behavior is covered against Postgres in
 // TestMemorySceneSetDefaultClearsPreviousDefaultAtomically.
-func (s *sceneAdminTestStore) SetDefaultMemoryScene(
+func (s *sceneAdminTestStore) SaveDefaultMemoryScene(
 	_ context.Context,
 	topicID string,
 	problemID string,
@@ -214,10 +214,15 @@ func (s *sceneAdminTestStore) UpdateMemoryScene(
 	return after, nil
 }
 
-func sceneAdminTestMux(p *identitykit.Profile, store *sceneAdminTestStore) *http.ServeMux {
+func sceneAdminTestHandlerMux(p *identitykit.Profile, store *sceneAdminTestStore) (*Handler, *http.ServeMux) {
 	h := NewHandler(store, coachingTestAuth{profile: p})
 	mux := http.NewServeMux()
 	h.Register(mux)
+	return h, mux
+}
+
+func sceneAdminTestMux(p *identitykit.Profile, store *sceneAdminTestStore) *http.ServeMux {
+	_, mux := sceneAdminTestHandlerMux(p, store)
 	return mux
 }
 
@@ -246,8 +251,21 @@ func serveSceneAdminJSON(
 	return rec
 }
 
+func testSceneBook(t *testing.T) *sceneBookCache {
+	t.Helper()
+	var book sceneBookCache
+	if err := book.load(); err != nil {
+		t.Fatal(err)
+	}
+	return &book
+}
+
 func firstSceneProblemWithSamples() sceneCatalogProblem {
-	for _, problem := range sceneProblems {
+	var book sceneBookCache
+	if err := book.load(); err != nil {
+		panic(err)
+	}
+	for _, problem := range book.problems {
 		if len(problem.Samples) > 0 {
 			return problem
 		}
@@ -256,9 +274,7 @@ func firstSceneProblemWithSamples() sceneCatalogProblem {
 }
 
 func TestAdminMemorySceneViewGrantListsWithoutAllowingWrites(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	store := &sceneAdminTestStore{}
 	viewer := &identitykit.Profile{
 		ID:           "11111111-1111-4111-8111-111111111111",
@@ -284,9 +300,7 @@ func TestAdminMemorySceneViewGrantListsWithoutAllowingWrites(t *testing.T) {
 }
 
 func TestAdminMemorySceneListIncludesRetirementsAndLearnerPayloadFiltersThem(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	book := testSceneBook(t)
 	problem := firstSceneProblemWithSamples()
 	retiredSample := problem.Samples[0]
 	deletedAt := time.Date(2026, 8, 16, 12, 0, 0, 0, time.UTC)
@@ -318,8 +332,8 @@ func TestAdminMemorySceneListIncludesRetirementsAndLearnerPayloadFiltersThem(t *
 	if err := json.Unmarshal(list.Body.Bytes(), &listed); err != nil {
 		t.Fatal(err)
 	}
-	if listed.Totals.Problems != len(sceneProblems) || listed.Totals.Deleted != 1 {
-		t.Fatalf("totals=%+v problems=%d", listed.Totals, len(sceneProblems))
+	if listed.Totals.Problems != len(book.problems) || listed.Totals.Deleted != 1 {
+		t.Fatalf("totals=%+v problems=%d", listed.Totals, len(book.problems))
 	}
 	var found *adminMemorySceneProblem
 	for i := range listed.Problems {
@@ -372,9 +386,7 @@ func TestAdminMemorySceneListIncludesRetirementsAndLearnerPayloadFiltersThem(t *
 }
 
 func TestMemorySceneMutationsRequireFullAdminAndPreserveAuditContext(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	problem := firstSceneProblemWithSamples()
 	sceneID := problem.Samples[0].ID
 	path := "/api/admin/memory-scenes/" + problem.ProblemID + "/" + sceneID
@@ -485,10 +497,8 @@ func TestActiveSceneEntriesKeepsUnselectedSampleButRejectsSelectedFrontOverride(
 }
 
 func TestRemovedFrontDefaultIsNotReportedToLearnersOrAdmins(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
-	problem, ok := sceneProblemByID["binary-search"]
+	book := testSceneBook(t)
+	problem, ok := book.problemByID["binary-search"]
 	if !ok || !isRemovedIllustration(problem.ProblemID, platformFrontSceneID) {
 		t.Fatal("binary-search must have a removed front illustration")
 	}
@@ -496,7 +506,7 @@ func TestRemovedFrontDefaultIsNotReportedToLearnersOrAdmins(t *testing.T) {
 		TopicID: problem.TopicID, ProblemID: problem.ProblemID,
 		SceneID: platformFrontSceneID, IsDefault: true, Version: 1,
 	}}}
-	adminProblems, _, _ := adminMemorySceneProblems(state)
+	adminProblems, _, _ := adminMemorySceneProblems(book, state)
 	found := false
 	for _, row := range adminProblems {
 		if row.ProblemID != problem.ProblemID {
@@ -526,31 +536,26 @@ func TestRemovedFrontDefaultIsNotReportedToLearnersOrAdmins(t *testing.T) {
 }
 
 func TestAdminMemorySceneCreateAndEditValidateAssetsAndPermissions(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	problem := firstSceneProblemWithSamples()
 	if len(problem.Samples[0].MotifIDs) == 0 {
 		t.Fatal("scene fixture needs a motif")
 	}
 	asset := adminMemorySceneAsset{Src: "/catalog/learn-scenes/admin-test.webp", Label: "Admin test"}
-	previousAssets, previousBySrc := sceneAssets, sceneAssetBySrc
-	sceneAssets = []adminMemorySceneAsset{asset}
-	sceneAssetBySrc = map[string]adminMemorySceneAsset{asset.Src: asset}
-	t.Cleanup(func() {
-		sceneAssets, sceneAssetBySrc = previousAssets, previousBySrc
-	})
 	store := &sceneAdminTestStore{}
 	body := map[string]any{
 		"id": "admin-cafe", "title": "Admin Café", "trigger": "Look before storing",
 		"story":  "The clerk checks the partner shelf before filing the current card.",
-		"artSrc": sceneAssets[0].Src, "motifIds": []string{problem.Samples[0].MotifIDs[0]},
+		"artSrc": asset.Src, "motifIds": []string{problem.Samples[0].MotifIDs[0]},
 		"reason": "Add a clearer production association",
 	}
-	editorMux := sceneAdminTestMux(&identitykit.Profile{
+	editorHandler, editorMux := sceneAdminTestHandlerMux(&identitykit.Profile{
 		ID: "11111111-1111-4111-8111-111111111111", Email: "editor@example.com",
 		AdminRole: "editor",
 	}, store)
+	_ = editorHandler.sceneBook.load()
+	editorHandler.sceneBook.assets = []adminMemorySceneAsset{asset}
+	editorHandler.sceneBook.assetBySrc = map[string]adminMemorySceneAsset{asset.Src: asset}
 	denied := serveSceneAdminJSON(
 		editorMux, http.MethodPost, "/api/admin/memory-scenes/"+problem.ProblemID, body,
 	)
@@ -558,10 +563,13 @@ func TestAdminMemorySceneCreateAndEditValidateAssetsAndPermissions(t *testing.T)
 		t.Fatalf("editor create status=%d calls=%d", denied.Code, store.createCalls)
 	}
 
-	adminMux := sceneAdminTestMux(&identitykit.Profile{
+	adminHandler, adminMux := sceneAdminTestHandlerMux(&identitykit.Profile{
 		ID: "22222222-2222-4222-8222-222222222222", Email: "admin@example.com",
 		IsAdmin: true, AdminRole: "owner",
 	}, store)
+	_ = adminHandler.sceneBook.load()
+	adminHandler.sceneBook.assets = []adminMemorySceneAsset{asset}
+	adminHandler.sceneBook.assetBySrc = map[string]adminMemorySceneAsset{asset.Src: asset}
 	created := serveSceneAdminJSON(
 		adminMux, http.MethodPost, "/api/admin/memory-scenes/"+problem.ProblemID, body,
 	)
@@ -574,7 +582,7 @@ func TestAdminMemorySceneCreateAndEditValidateAssetsAndPermissions(t *testing.T)
 	patch := map[string]any{
 		"expectedVersion": 0, "title": "Sharper Café", "trigger": "Need then look",
 		"story":  "The clerk names the missing partner, checks the shelf, and stores only on a miss.",
-		"artSrc": sceneAssets[0].Src, "motifIds": problem.Samples[0].MotifIDs,
+		"artSrc": asset.Src, "motifIds": problem.Samples[0].MotifIDs,
 		"reason": "Clarify the learner story",
 	}
 	edited := serveSceneAdminJSON(
@@ -630,9 +638,7 @@ func TestActiveSceneEntriesMergesOverridesAndAdminCreatedScenes(t *testing.T) {
 }
 
 func TestTransitionAdminMemorySceneAllows500UTF8RunesAndRejectsUnknownProblem(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	sceneAssets := firstSceneProblemWithSamples()
 	store := &sceneAdminTestStore{}
 	mux := sceneAdminTestMux(&identitykit.Profile{

@@ -2,6 +2,8 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   addToIdeaBoard,
   IDEA_BOARD_INBOX_KEY,
@@ -47,12 +49,15 @@ import { publishPlanScope, readPlanScope } from '@/store/study/planRunSignal';
 
 const vaulted = (accountId: string, key: string) => `linear-pad:account-vault:${accountId}:${key}`;
 
+let runtime: AppRuntime;
+
 describe('accountCleanupGate', () => {
   beforeEach(() => {
+    runtime = createTestRuntime();
     localStorage.clear();
     sessionStorage.clear();
-    clearTemporaryCodeDrafts();
-    resetAccountCleanupGateForTests();
+    clearTemporaryCodeDrafts(runtime);
+    resetAccountCleanupGateForTests(runtime);
     resetMemorizationGateForTests();
   });
 
@@ -88,7 +93,7 @@ describe('accountCleanupGate', () => {
     // Sign-out on a marketing route: the sync hooks never mounted, so the
     // cleanup cannot run now — but the stale account state survives the tab,
     // so the marker must too.
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
     expect(localStorage.getItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP)).toBe('1');
     expect(consumePendingAccountCleanup()).toBe(true);
     expect(localStorage.getItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP)).toBeNull();
@@ -139,7 +144,7 @@ describe('accountCleanupGate', () => {
       '{"config":{"brief":{"candidate":"Ada"}}}',
     );
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
 
     expect(isMemorizationAllowed()).toBe(false);
     expect(localStorage.getItem(noteKey)).toBeNull();
@@ -165,7 +170,7 @@ describe('accountCleanupGate', () => {
     localStorage.setItem(STORAGE_KEYS.TYPEALONG_WEAKKEYS, '{"x":3}');
     localStorage.setItem(STORAGE_KEYS.TYPEALONG_PREFS, '{"sound":false}');
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
 
     expect(localStorage.getItem(bestKey)).toBeNull();
     expect(localStorage.getItem(historyKey)).toBeNull();
@@ -177,19 +182,19 @@ describe('accountCleanupGate', () => {
     const key = STORAGE_KEYS.RUN_RECALL_DRAFT('private-problem', 'go');
     scheduleDraftJsonWrite(key, 'private solution');
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
     flushPersistedDraftWritesForTests();
 
     expect(localStorage.getItem(key)).toBeNull();
   });
 
   it('clears a Free Code Studio draft before another account can read it', () => {
-    saveTemporaryCodeDraft('two-sum-sorted:go', 'private Free attempt');
-    expect(loadTemporaryCodeDraft('two-sum-sorted:go')).toBe('private Free attempt');
+    saveTemporaryCodeDraft('two-sum-sorted:go', 'private Free attempt', runtime);
+    expect(loadTemporaryCodeDraft('two-sum-sorted:go', runtime)).toBe('private Free attempt');
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
 
-    expect(loadTemporaryCodeDraft('two-sum-sorted:go')).toBe('');
+    expect(loadTemporaryCodeDraft('two-sum-sorted:go', runtime)).toBe('');
   });
 
   it("removes City Decoder progress so the next account can't import it", () => {
@@ -197,7 +202,7 @@ describe('accountCleanupGate', () => {
     const key = STORAGE_KEYS.MEMORY_LANGUAGE_PROGRESS;
     localStorage.setItem(key, '{"version":"v2.2","completedQuestionIds":["q1"]}');
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
 
     expect(localStorage.getItem(key)).toBeNull();
   });
@@ -212,7 +217,7 @@ describe('accountCleanupGate', () => {
       ]),
     );
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
 
     expect(localStorage.getItem(STORAGE_KEYS.PENDING_UNLOAD_FLUSHES)).toBeNull();
   });
@@ -231,7 +236,7 @@ describe('accountCleanupGate', () => {
     expect(localStorage.getItem(STORAGE_KEYS.PENDING_UNLOAD_FLUSHES)).toBe(stash);
 
     // The option is per call: an ordinary sign-out still drops the stash.
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
     expect(localStorage.getItem(STORAGE_KEYS.PENDING_UNLOAD_FLUSHES)).toBeNull();
   });
 
@@ -246,7 +251,7 @@ describe('accountCleanupGate', () => {
       },
     });
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
 
     expect(sessionStorage.getItem(STORAGE_KEYS.INTERVIEW_STUDIO_LAUNCH)).toBeNull();
   });
@@ -492,8 +497,8 @@ describe('accountCleanupGate', () => {
 
   it('runs a registered cleanup immediately instead of deferring', () => {
     const cleanup = vi.fn();
-    registerAccountCleanup(cleanup);
-    requestAccountCleanup();
+    registerAccountCleanup(cleanup, undefined, runtime);
+    requestAccountCleanup(undefined, runtime);
     expect(cleanup).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP)).toBeNull();
     expect(consumePendingAccountCleanup()).toBe(false);
@@ -502,33 +507,33 @@ describe('accountCleanupGate', () => {
   it('prepares writes without resetting until cleanup is confirmed', async () => {
     const cleanup = vi.fn();
     const prepare = vi.fn();
-    registerAccountCleanup(cleanup, prepare);
+    registerAccountCleanup(cleanup, prepare, runtime);
 
-    await prepareAccountCleanup();
+    await prepareAccountCleanup(runtime);
     expect(prepare).toHaveBeenCalledTimes(1);
     expect(cleanup).not.toHaveBeenCalled();
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
     expect(cleanup).toHaveBeenCalledTimes(1);
   });
 
   it('clears account learner state end-to-end through the gate', () => {
-    // The registration itself happens at useLearningSync module load; here it is
+    // The registration itself happens at useLearningSync init; here it is
     // re-registered explicitly because the reset in beforeEach cleared the slot.
-    registerAccountCleanup(resetAccountLocalState);
+    registerAccountCleanup(resetAccountLocalState, undefined, runtime);
     setMemorizationAllowed(true);
     const store = getDojoProgressStore('backtrack');
     store.write({ levels: { 'bt-01': { completed: true, bestMoves: 4, stars: 3 } } });
-    saveTemporaryCodeDraft('two-sum-sorted:go', 'private Free attempt');
+    saveTemporaryCodeDraft('two-sum-sorted:go', 'private Free attempt', runtime);
     expect(Object.keys(store.read().levels)).toHaveLength(1);
     const ownerQueue = STORAGE_KEYS.LEARNING_EVENTS('profile-1');
     localStorage.setItem(ownerQueue, '[{"private":"owner"}]');
 
-    requestAccountCleanup({ accountId: 'profile-1' });
+    requestAccountCleanup({ accountId: 'profile-1' }, runtime);
 
     expect(isMemorizationAllowed()).toBe(false);
     expect(Object.keys(store.read().levels)).toHaveLength(0);
-    expect(loadTemporaryCodeDraft('two-sum-sorted:go')).toBe('');
+    expect(loadTemporaryCodeDraft('two-sum-sorted:go', runtime)).toBe('');
     expect(localStorage.getItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP)).toBeNull();
   });
 

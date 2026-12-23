@@ -6,7 +6,7 @@
  * activate() (stage as host / suggest as guest); a star pins favorites.
  */
 import { useEffect, useRef } from 'react';
-import { Info } from 'lucide-react';
+import { InfoIcon } from 'lucide-react';
 import { PageGrid } from '@linearbits/sdk/ui';
 import { EmptyState, focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
@@ -231,6 +231,7 @@ function GridCard({
         </span>
         {onInfo ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={onInfo}
             aria-label={t.picker.showHowToPlay}
@@ -239,7 +240,7 @@ function GridCard({
               'grid h-8 w-8 shrink-0 touch-manipulation place-items-center rounded-lg text-ink3 transition hover:bg-panelup hover:text-ink motion-reduce:transition-none',
             )}
           >
-            <Info aria-hidden="true" className="h-3.5 w-3.5" />
+            <InfoIcon aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         ) : null}
         <FavoriteStarButton favorite={favorite} onToggle={onToggleFavorite} labels={t.hub} />

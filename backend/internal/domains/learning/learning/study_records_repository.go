@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -54,7 +54,7 @@ func (r *Repository) ListEnrollments(ctx context.Context, ownerID string, limit 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListEnrollments(ctx, postgres.ListEnrollmentsParams{
+	rows, err := r.q.ListEnrollments(ctx, sqlcgen.ListEnrollmentsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxEnrollments),
 	})
@@ -94,7 +94,7 @@ func (r *Repository) ListReads(ctx context.Context, ownerID string, limit int) (
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.queries().ListLessonReads(ctx, postgres.ListLessonReadsParams{
+	rows, err := r.queries().ListLessonReads(ctx, sqlcgen.ListLessonReadsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxReadsPush),
 	})
@@ -113,13 +113,17 @@ func (r *Repository) UpsertReads(ctx context.Context, ownerID string, items []Le
 	if err != nil {
 		return nil, err
 	}
+	readMeta, err := r.loadReadItemMeta(ctx, items)
+	if err != nil {
+		return nil, err
+	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	out, err := upsertReadRows(ctx, tx, uid, items)
+	out, err := upsertReadRows(ctx, tx, uid, items, readMeta)
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +139,7 @@ func (r *Repository) DeleteRead(ctx context.Context, ownerID, itemID string, del
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.DeleteLessonRead(ctx, postgres.DeleteLessonReadParams{
+	n, err := r.q.DeleteLessonRead(ctx, sqlcgen.DeleteLessonReadParams{
 		ProfileID: uid,
 		ItemID:    itemID,
 		DeletedAt: pgTime(deletedAt),
@@ -151,7 +155,7 @@ func (r *Repository) ListAssessments(ctx context.Context, ownerID string, limit 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.queries().ListAssessmentResults(ctx, postgres.ListAssessmentResultsParams{
+	rows, err := r.queries().ListAssessmentResults(ctx, sqlcgen.ListAssessmentResultsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxAssessmentsPush),
 	})
@@ -176,11 +180,11 @@ func (r *Repository) listCompletedRecallProblemIDs(ctx context.Context, ownerID 
 	if err != nil {
 		return nil, err
 	}
-	loadRecallDojoCatalog()
+	r.recallDojos.load()
 	rows, err := r.reader().Query(ctx, `
 		select checkpoint_id from public.assessment_results
 		where profile_id = $1 and checkpoint_id = any($2)
-		  and best_pct = 100 and passed_at is not null`, uid, recallDojoCheckpointIDs)
+		  and best_pct = 100 and passed_at is not null`, uid, r.recallDojos.checkpointIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +195,7 @@ func (r *Repository) listCompletedRecallProblemIDs(ctx context.Context, ownerID 
 		if err := rows.Scan(&key); err != nil {
 			return nil, err
 		}
-		if id, ok := recallDojoByAssessment[key]; ok {
+		if id, ok := r.recallDojos.byAssessment[key]; ok {
 			completed = append(completed, id)
 		}
 	}
@@ -249,33 +253,16 @@ where profile_id = $1 and checkpoint_id = $2`,
 func (r *Repository) PrepPlanForAssessment(
 	ctx context.Context, ownerID, planID string,
 ) (timedAssessmentPlan, bool, error) {
-	ownerUUID, err := database.ParseUUID(ownerID)
-	if err != nil {
-		return timedAssessmentPlan{}, false, err
-	}
-	planUUID, err := database.ParseUUID(planID)
-	if err != nil {
-		return timedAssessmentPlan{}, false, nil //nolint:nilerr // a malformed id cannot name an owned plan
-	}
-	header, err := r.db.Q.GetPrepPlanHeader(ctx, postgres.GetPrepPlanHeaderParams{
-		ID: planUUID, OwnerProfileID: ownerUUID,
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
+	if r.prepPlans == nil {
 		return timedAssessmentPlan{}, false, nil
 	}
-	if err != nil {
+	createdAt, itemIDs, ok, err := r.prepPlans.PrepPlanForAssessment(ctx, ownerID, planID)
+	if err != nil || !ok {
 		return timedAssessmentPlan{}, false, err
 	}
-	rows, err := r.db.Q.ListPrepPlanItems(ctx, planUUID)
-	if err != nil {
-		return timedAssessmentPlan{}, false, err
-	}
-	plan := timedAssessmentPlan{ItemIDs: make([]string, 0, len(rows))}
-	if header.CreatedAt.Valid {
-		plan.CreatedAt = header.CreatedAt.Time.UTC()
-	}
-	for _, row := range rows {
-		plan.ItemIDs = append(plan.ItemIDs, row.ItemID)
+	plan := timedAssessmentPlan{
+		ItemIDs:   itemIDs,
+		CreatedAt: createdAt,
 	}
 	if plan.EvidenceIDs, err = r.assessmentEvidenceIDs(ctx, plan.ItemIDs); err != nil {
 		return timedAssessmentPlan{}, false, err
@@ -291,28 +278,10 @@ func (r *Repository) assessmentEvidenceIDs(ctx context.Context, itemIDs []string
 	if len(itemIDs) == 0 {
 		return nil, nil
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-select req.id, alias.id
-from unnest($1::text[]) as req(id)
-join lateral (
-  select nullif(i.problem_id, '') as id from public.items i where i.id = req.id
-  union
-  select i.id from public.items i where i.problem_id = req.id and i.archived_at is null
-) alias on alias.id is not null and alias.id <> req.id
-order by req.id, alias.id`, itemIDs)
-	if err != nil {
-		return nil, err
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
 	}
-	defer rows.Close()
-	out := map[string][]string{}
-	for rows.Next() {
-		var itemID, alias string
-		if err := rows.Scan(&itemID, &alias); err != nil {
-			return nil, err
-		}
-		out[itemID] = append(out[itemID], alias)
-	}
-	return out, rows.Err()
+	return r.catalog.ProblemAliasIDsByItems(ctx, itemIDs)
 }
 
 // WithCheckpointGradeLock serializes server-side checkpoint grading for one
@@ -404,7 +373,7 @@ func (r *Repository) ListActivity(ctx context.Context, ownerID string, limit int
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListActivityDays(ctx, postgres.ListActivityDaysParams{
+	rows, err := r.q.ListActivityDays(ctx, sqlcgen.ListActivityDaysParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxActivityDays),
 	})

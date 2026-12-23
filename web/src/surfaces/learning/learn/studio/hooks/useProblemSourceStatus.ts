@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { skipToken, useQuery } from '@tanstack/react-query';
+import { queryClient } from '@/platform/api/query/queryClient';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import {
   getProblemSourceAvailability,
   resolveProblemSourceAvailability,
@@ -18,50 +21,35 @@ export type ProblemSourceStatus = ProblemSourceAvailability | 'failed';
 
 /** Bump `retryKey` to probe again after `failed`. */
 export function useProblemSourceStatus(itemId: string, retryKey = 0): ProblemSourceStatus {
-  const [resolved, setResolved] = useState<{ itemId: string; status: ProblemSourceStatus }>(() => ({
-    itemId,
-    status: getProblemSourceAvailability(itemId),
-  }));
-  const status =
-    resolved.itemId === itemId ? resolved.status : getProblemSourceAvailability(itemId);
+  const runtime = useAppRuntime();
+  const identity = useAccountIdentity();
+  const cached = getProblemSourceAvailability(itemId, runtime);
+  const shouldProbe = cached === 'unknown' && Boolean(itemId.trim());
 
-  useEffect(() => {
-    let cancelled = false;
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    let retryDelay = INITIAL_RETRY_DELAY_MS;
-    let attempts = 0;
-    const cached = getProblemSourceAvailability(itemId);
-    setResolved((current) =>
-      current.itemId === itemId && current.status === cached ? current : { itemId, status: cached },
-    );
-    if (cached !== 'unknown' || !itemId.trim()) return;
+  const query = useQuery<ProblemSourceStatus>(
+    {
+      queryKey: [identity, 'learning', 'problem-source-status', itemId, retryKey],
+      queryFn: shouldProbe
+        ? async () => {
+            await resolveProblemSourceAvailability(itemId, runtime);
+            const confirmed = getProblemSourceAvailability(itemId, runtime);
+            if (confirmed === 'unknown') {
+              throw new Error('problem-source-unknown');
+            }
+            return confirmed;
+          }
+        : skipToken,
+      retry: MAX_PROBE_ATTEMPTS - 1,
+      retryDelay: (attemptIndex) =>
+        Math.min(INITIAL_RETRY_DELAY_MS * 2 ** attemptIndex, MAX_RETRY_DELAY_MS),
+      staleTime: Infinity,
+      gcTime: 0,
+    },
+    queryClient,
+  );
 
-    const resolve = async () => {
-      attempts += 1;
-      await resolveProblemSourceAvailability(itemId);
-      if (cancelled) return;
-
-      const confirmed = getProblemSourceAvailability(itemId);
-      const next: ProblemSourceStatus =
-        confirmed === 'unknown' && attempts >= MAX_PROBE_ATTEMPTS ? 'failed' : confirmed;
-      setResolved((current) =>
-        current.itemId === itemId && current.status === next ? current : { itemId, status: next },
-      );
-      if (next !== 'unknown') return;
-
-      retryTimer = setTimeout(() => {
-        retryTimer = null;
-        retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY_MS);
-        void resolve();
-      }, retryDelay);
-    };
-
-    void resolve();
-    return () => {
-      cancelled = true;
-      if (retryTimer !== null) clearTimeout(retryTimer);
-    };
-  }, [itemId, retryKey]);
-
-  return status;
+  if (!shouldProbe) return cached;
+  if (query.data) return query.data;
+  if (query.isError) return 'failed';
+  return cached;
 }

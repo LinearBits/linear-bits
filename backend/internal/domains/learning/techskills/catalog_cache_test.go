@@ -32,8 +32,7 @@ func (s *countingCatalogStore) Catalog(context.Context) (*Catalog, error) {
 func TestPublicReadsShareOneSnapshotUntilAnAdminWrite(t *testing.T) {
 	store := &countingCatalogStore{}
 	store.name.Store("Go")
-	h := NewHandler(store, roleAuth{role: identitykit.RoleEditor})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Tech: true})
+	h := NewHandler(store, roleAuth{role: identitykit.RoleEditor}, WithFeatureGate(featureflags.StaticGate{featureflags.Tech: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 

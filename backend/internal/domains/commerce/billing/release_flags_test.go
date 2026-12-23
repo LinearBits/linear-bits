@@ -28,7 +28,7 @@ const flagRefusalBody = "billing checkout temporarily unavailable"
 // alone carries no information, so the discriminators have to do the work.
 func newFlagGateMux(gate featureflags.StaticGate) *http.ServeMux {
 	h := NewHandler(nil, addonTestAuth{}, config.Config{})
-	h.SetFeatureGate(gate)
+	WithFeatureGate(gate)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -115,8 +115,8 @@ func TestBillingFlagOnLetsTheRouteRefuseOnItsOwnTerms(t *testing.T) {
 // drives a signed-in Pro portal open through to a Stripe session.)
 func TestBillingFlagLeavesRecoveryRoutesOpen(t *testing.T) {
 	h := NewHandler(noopBillingStore{}, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, config.Config{})
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Billing: false})
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
+	WithFeatureGate(featureflags.StaticGate{featureflags.Billing: false})(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -138,7 +138,7 @@ func TestBillingFlagLeavesRecoveryRoutesOpen(t *testing.T) {
 	// Signed-out callers still get 401 here rather than the flag refusal: the
 	// removal path has no gate to reach in front of auth.
 	anon := NewHandler(noopBillingStore{}, addonTestAuth{}, config.Config{})
-	anon.SetFeatureGate(featureflags.StaticGate{featureflags.Billing: false})
+	WithFeatureGate(featureflags.StaticGate{featureflags.Billing: false})(anon)
 	anonMux := http.NewServeMux()
 	anon.Register(anonMux)
 	rec := httptest.NewRecorder()
@@ -302,8 +302,8 @@ func newPortalFreezeMuxForPlan(t *testing.T, billingOn bool, planID string) *htt
 		StripeSecretKey: "sk_test", StripeWebhookSecret: "whsec_test", AppURL: "https://app.test",
 		StripePortalConfigurationStandard: "bpc_standard", StripePortalConfigurationAccess: "bpc_access",
 	})
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{regionalProPlan()}))
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Billing: billingOn})
+	WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{regionalProPlan()}))(h)
+	WithFeatureGate(featureflags.StaticGate{featureflags.Billing: billingOn})(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -420,10 +420,10 @@ func TestPortalFallsBackToFrozenTwinWhenProCatalogIsIncomplete(t *testing.T) {
 				StripeSecretKey: "sk_test", StripeWebhookSecret: "whsec_test", AppURL: "https://app.test",
 				StripePortalConfigurationStandard: "bpc_standard",
 			})
-			h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{plan}))
-			h.SetFeatureGate(featureflags.StaticGate{featureflags.Billing: true})
+			WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{plan}))(h)
+			WithFeatureGate(featureflags.StaticGate{featureflags.Billing: true})(h)
 			sink := &capturingAlertSink{}
-			h.SetAlertSink(sink)
+			WithAlertSink(sink)(h)
 			mux := http.NewServeMux()
 			h.Register(mux)
 

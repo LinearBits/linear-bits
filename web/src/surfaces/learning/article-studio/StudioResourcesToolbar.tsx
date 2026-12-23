@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Archive, Library, Plus } from 'lucide-react';
+import { ArchiveIcon, LibraryIcon, PlusIcon } from 'lucide-react';
 import { RESOURCE_LANES, type ResourceLaneId } from './freeResources';
 import { formatCount } from './format';
 import type { ResourceSync } from './resourceDraft';
@@ -50,6 +50,7 @@ export function StudioResourcesToolbar({
       </label>
       <div className="yt-library-filters" role="group" aria-label="Resource shelves">
         <button
+          tabIndex={0}
           type="button"
           className={`yt-library-filter ${lane === 'all' ? 'is-active' : ''}`}
           aria-pressed={lane === 'all'}
@@ -60,6 +61,7 @@ export function StudioResourcesToolbar({
         </button>
         {RESOURCE_LANES.map((item) => (
           <button
+            tabIndex={0}
             key={item.id}
             type="button"
             className={`yt-library-filter ${lane === item.id ? 'is-active' : ''}`}
@@ -71,6 +73,7 @@ export function StudioResourcesToolbar({
           </button>
         ))}
         <button
+          tabIndex={0}
           type="button"
           className={`yt-library-filter yt-library-filter-github ${githubOnly ? 'is-active' : ''}`}
           aria-pressed={githubOnly}
@@ -82,13 +85,14 @@ export function StudioResourcesToolbar({
         </button>
         {archivedCount > 0 || showArchived ? (
           <button
+            tabIndex={0}
             type="button"
             className={`yt-library-filter ${showArchived ? 'is-active' : ''}`}
             aria-pressed={showArchived}
             onClick={onToggleArchived}
             data-testid="yt-resources-filter-archived"
           >
-            <Archive size={12} aria-hidden="true" />
+            <ArchiveIcon size={12} aria-hidden="true" />
             Archived
             <small>{formatCount(archivedCount)}</small>
           </button>
@@ -116,7 +120,7 @@ export function StudioResourcesMast({
     <header className="yt-library-mast">
       <div>
         <p className="yt-library-kicker">
-          <Library size={14} aria-hidden="true" />
+          <LibraryIcon size={14} aria-hidden="true" />
           {member ? 'Private workspace' : 'Production library'}
         </p>
         <h2 ref={headingRef} tabIndex={-1}>
@@ -133,6 +137,7 @@ export function StudioResourcesMast({
           {syncLabel}
         </p>
         <button
+          tabIndex={0}
           type="button"
           className="yt-btn yt-btn-accent"
           onClick={onAdd}
@@ -140,7 +145,7 @@ export function StudioResourcesMast({
           title="Add a link (N)"
           data-testid="yt-resources-add"
         >
-          <Plus size={14} aria-hidden="true" />
+          <PlusIcon size={14} aria-hidden="true" />
           Add a link
         </button>
       </div>

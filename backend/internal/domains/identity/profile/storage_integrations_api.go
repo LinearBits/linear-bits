@@ -31,7 +31,7 @@ type storageIntegrationStore interface {
 	GetStorageIntegration(ctx context.Context, profileID, provider string) (storedStorageIntegration, bool, error)
 	ReplaceStorageOAuthIntegration(ctx context.Context, profileID string, integration storedStorageIntegration, activate bool) (oauthCredentialPayload, bool, error)
 	RefreshStorageOAuthCredential(ctx context.Context, profileID, provider string, force bool) (storedStorageIntegration, oauthCredentialPayload, error)
-	SetActiveStorageIntegration(ctx context.Context, profileID, provider string) error
+	SaveActiveStorageIntegration(ctx context.Context, profileID, provider string) error
 	SaveStorageOAuthState(ctx context.Context, stateHash []byte, state storageOAuthState) error
 	ConsumeStorageOAuthState(ctx context.Context, stateHash []byte, provider string) (storageOAuthState, bool, error)
 }
@@ -110,9 +110,9 @@ func (h *Handler) handleStorageOAuthStart(w http.ResponseWriter, r *http.Request
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"authorizationUrl": storageAuthorizationURL(config, state, verifier),
-		"expiresAt":        expiresAt,
+	httputil.WriteJSON(w, http.StatusCreated, storageOAuthStartResponse{
+		AuthorizationURL: storageAuthorizationURL(config, state, verifier),
+		ExpiresAt:        expiresAt,
 	})
 }
 
@@ -369,7 +369,7 @@ func (h *Handler) handleStorageRuntime(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "unsupported storage provider")
 		return
 	}
-	if err := store.SetActiveStorageIntegration(r.Context(), p.ID, body.Provider); err != nil {
+	if err := store.SaveActiveStorageIntegration(r.Context(), p.ID, body.Provider); err != nil {
 		if errors.Is(err, errStorageIntegrationNotConfigured) {
 			httputil.WriteErr(w, http.StatusUnprocessableEntity, "storage provider is not configured")
 			return
@@ -458,5 +458,16 @@ func (h *Handler) handleTestStorageIntegration(w http.ResponseWriter, r *http.Re
 		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "provider": provider, "testedAt": time.Now().UTC()})
+	httputil.WriteJSON(w, http.StatusOK, storageTestResponse{OK: true, Provider: provider, TestedAt: time.Now().UTC()})
+}
+
+type storageOAuthStartResponse struct {
+	AuthorizationURL string    `json:"authorizationUrl"`
+	ExpiresAt        time.Time `json:"expiresAt"`
+}
+
+type storageTestResponse struct {
+	OK       bool      `json:"ok"`
+	Provider string    `json:"provider"`
+	TestedAt time.Time `json:"testedAt"`
 }

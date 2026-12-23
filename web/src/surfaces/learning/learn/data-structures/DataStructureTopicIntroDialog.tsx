@@ -1,7 +1,7 @@
 import './DataStructureTopicIntroDialog.css';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { PauseIcon, PlayIcon } from 'lucide-react';
 import { ContentMark } from '@/components/shared/ContentMark';
 import { useMemoryRoomZoom } from '@/lib/memory/useMemoryRoomZoom';
 import { MemoryRoomDialogShell } from '@/surfaces/learning/learn/memory-room/MemoryRoomDialogShell';
@@ -39,6 +39,7 @@ export function DataStructureTopicIntroDialog({
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const videoPlayGenRef = useRef(0);
   const suppressedCourseRef = useRef<string | null>(null);
   if (suppressed) suppressedCourseRef.current = courseId;
   else if (suppressedCourseRef.current !== courseId) suppressedCourseRef.current = null;
@@ -172,13 +173,13 @@ export function DataStructureTopicIntroDialog({
     if (!open || !playVideo) return;
     const video = videoRef.current;
     if (!video) return;
-    let current = true;
+    const gen = ++videoPlayGenRef.current;
     video.muted = true;
     void video.play().catch(() => {
-      if (current) setPlaying(false);
+      if (videoPlayGenRef.current === gen) setPlaying(false);
     });
     return () => {
-      current = false;
+      videoPlayGenRef.current += 1;
     };
   }, [open, playVideo, media?.videoUrl]);
 
@@ -225,6 +226,7 @@ export function DataStructureTopicIntroDialog({
         <div className="data-structure-topic-intro__media">
           {canPlayVideo ? (
             <button
+              tabIndex={0}
               type="button"
               className="data-structure-topic-intro__media-toggle"
               aria-label={playing ? `Pause ${mediaLabel}` : `Play ${mediaLabel}`}
@@ -258,7 +260,7 @@ export function DataStructureTopicIntroDialog({
                 data-state={playing ? 'playing' : 'idle'}
                 aria-hidden
               >
-                {playing ? <Pause /> : <Play />}
+                {playing ? <PauseIcon /> : <PlayIcon />}
               </span>
             </button>
           ) : imageFailed ? (
@@ -275,6 +277,7 @@ export function DataStructureTopicIntroDialog({
           {canPlayVideo || imageFailed ? null : <ContentMark />}
           {canRetry ? (
             <button
+              tabIndex={0}
               type="button"
               className="data-structure-topic-intro__retry"
               onClick={retryMedia}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Check, CodeXml, DoorOpen } from 'lucide-react';
+import { ArrowUpRightIcon, CheckIcon, CodeXmlIcon, DoorOpenIcon } from 'lucide-react';
 import {
   WALK_CELLS,
   WALK_TARGET,
@@ -57,7 +57,7 @@ function EmbedRoomHeader({ children }: { children?: ReactNode }) {
     <header className="lb-embed-header">
       <div className="lb-embed-brand">
         <span className="lb-embed-brand-mark" aria-hidden="true">
-          <DoorOpen size={16} />
+          <DoorOpenIcon size={16} />
         </span>
         <span>
           <strong>BigO City</strong>
@@ -125,7 +125,7 @@ export function EmbedRoomPage({ slug }: EmbedRoomProps) {
             rel="noopener noreferrer"
             className="lb-embed-cta-link"
           >
-            Explore the memory rooms on LinearBits <ArrowUpRight size={15} aria-hidden="true" />
+            Explore the memory rooms on LinearBits <ArrowUpRightIcon size={15} aria-hidden="true" />
           </a>
         </footer>
       </div>
@@ -136,15 +136,16 @@ export function EmbedRoomPage({ slug }: EmbedRoomProps) {
     <div className="lb-embed-container" data-testid="embed-room-container">
       <EmbedRoomHeader>
         <button
+          tabIndex={0}
           type="button"
           onClick={copyEmbedSnippet}
           className="lb-embed-snippet-btn"
           aria-label="Copy embed iframe"
         >
           {copied ? (
-            <Check size={15} aria-hidden="true" />
+            <CheckIcon size={15} aria-hidden="true" />
           ) : (
-            <CodeXml size={16} aria-hidden="true" />
+            <CodeXmlIcon size={16} aria-hidden="true" />
           )}
           <span>{copied ? 'Iframe Copied' : 'Embed in Blog'}</span>
         </button>
@@ -189,6 +190,7 @@ export function EmbedRoomPage({ slug }: EmbedRoomProps) {
 
         <div className="lb-embed-controls">
           <button
+            tabIndex={0}
             type="button"
             onClick={handlePrev}
             className="lb-embed-btn"
@@ -197,6 +199,7 @@ export function EmbedRoomPage({ slug }: EmbedRoomProps) {
             ← Previous
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={handleNext}
             className="lb-embed-btn"
@@ -221,7 +224,7 @@ export function EmbedRoomPage({ slug }: EmbedRoomProps) {
           rel="noopener noreferrer"
           className="lb-embed-cta-link"
         >
-          Open the full room in BigO City <ArrowUpRight size={15} aria-hidden="true" />
+          Open the full room in BigO City <ArrowUpRightIcon size={15} aria-hidden="true" />
         </a>
       </footer>
     </div>

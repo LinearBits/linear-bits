@@ -210,8 +210,8 @@ func (h *Handler) handlePostSubmission(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"submission": stored.withoutCode(),
+	httputil.WriteJSON(w, http.StatusCreated, submissionResponse{
+		Submission: stored.withoutCode(),
 	})
 }
 
@@ -308,5 +308,5 @@ func (h *Handler) handleGetSubmission(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"submission": stored})
+	httputil.WriteJSON(w, http.StatusOK, submissionResponse{Submission: stored})
 }

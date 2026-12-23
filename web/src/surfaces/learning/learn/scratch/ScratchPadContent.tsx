@@ -1,6 +1,8 @@
 import { useLayoutEffect } from 'react';
-import { NotebookPen } from 'lucide-react';
+import { NotebookPenIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { readCurrentPage, replaceAppUrl, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { searchWithParams } from '@/lib/navigation/overlayRoute';
 import { plural } from '@/lib/utils/plural';
@@ -42,14 +44,17 @@ export function ScratchPadContent() {
  * marks filter (`?tag=` shows Tags, `?q=` Bookmarks) that would otherwise be
  * restored into a view nobody can see.
  */
-function requestedView(restoreFilters: boolean): {
+function requestedView(
+  restoreFilters: boolean,
+  runtime: AppRuntime,
+): {
   view: ScratchViewKey | null;
   explicit: boolean;
   fromParam: boolean;
 } {
   const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
   const param = params.get('view');
-  const requested = takeScratchViewRequest();
+  const requested = takeScratchViewRequest(runtime);
   if (requested) return { view: requested, explicit: true, fromParam: param !== null };
   const named = SCRATCH_VIEW_KEYS.find((key) => key === param) ?? null;
   if (named) return { view: named, explicit: true, fromParam: true };
@@ -69,7 +74,7 @@ function ScratchPadMasthead({ accountSyncReady }: { accountSyncReady: boolean })
     <div {...tourAnchor(TOUR_ANCHORS.scratchTotals)}>
       <WorkspacePageHeader
         containerSize="large"
-        icon={<NotebookPen className="h-4 w-4" aria-hidden />}
+        icon={<NotebookPenIcon className="h-4 w-4" aria-hidden />}
         title="My Scratch"
         subtitle={
           accountSyncReady
@@ -99,6 +104,7 @@ function ScratchPadMasthead({ accountSyncReady }: { accountSyncReady: boolean })
 }
 
 function ScratchPadContentInner() {
+  const runtime = useAppRuntime();
   const { openProblem, enterBrowse, enterMemoryRooms } = useWorkspaceNavigation();
   useCollabSurfaceRegistration({
     surface: 'scratch',
@@ -112,7 +118,7 @@ function ScratchPadContentInner() {
   useLayoutEffect(() => {
     const openRequestedView = (restoreFilters: boolean) => {
       if (readCurrentPage() !== 'scratch') return;
-      const { view, fromParam, explicit } = requestedView(restoreFilters);
+      const { view, fromParam, explicit } = requestedView(restoreFilters, runtime);
       // An explicit ask brings the view to pane 1; a restored filter only makes
       // sure its view is on screen somewhere.
       if (view && (explicit || !getColumnScratchIds().includes(scratchViewId(view)))) {
@@ -132,7 +138,7 @@ function ScratchPadContentInner() {
       unsubscribe();
       window.removeEventListener('popstate', restoreView);
     };
-  }, []);
+  }, [runtime]);
 
   return (
     <div className={`scratch-page__inner ${studioFocus ? 'scratch-page__inner--focus' : ''}`}>

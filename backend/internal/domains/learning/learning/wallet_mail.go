@@ -15,7 +15,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/safe"
-	"github.com/jackc/pgx/v5"
 )
 
 // The one wallet lifecycle email: "you are out of tokens for this month."
@@ -57,10 +56,6 @@ type WalletMailer interface {
 	Available() bool
 	SendNotification(ctx context.Context, to string, data WalletMail) error
 }
-
-// SetWalletMailer wires the wallet-empty notice. Called once during app
-// wiring, alongside SetEntitlementEngine.
-func (h *Handler) SetWalletMailer(m WalletMailer) { h.walletMailer = m }
 
 // WaitNotifications blocks until every wallet mail and activity day started so
 // far has been handed to the provider or written. Shutdown calls it under its drain budget.
@@ -177,46 +172,29 @@ func (h *Handler) walletMailRecipient(ctx context.Context, profileID string) (em
 func (r *Repository) WalletMailRecipient(
 	ctx context.Context, profileID string,
 ) (string, string, bool, error) {
+	if r.profiles == nil || r.authIdentities == nil || r.dripPrefs == nil {
+		return "", "", false, errors.New("learning wallet mail ownership ports not configured")
+	}
+	prof, err := r.profiles.WalletProfileByID(ctx, profileID)
+	if err != nil || prof == nil {
+		return "", "", false, err
+	}
+	email := strings.TrimSpace(prof.Email)
+	if prof.IsAnonymous || prof.AccountStatus != "active" || email == "" {
+		return "", "", false, nil
+	}
+	if prof.EmailVerifiedAt == nil {
+		verified, err := r.authIdentities.HasVerifiedEmailIdentity(ctx, profileID, email)
+		if err != nil || !verified {
+			return "", "", false, err
+		}
+	}
 	var raw [32]byte
 	if _, err := rand.Read(raw[:]); err != nil {
 		return "", "", false, err
 	}
-	var email, token string
-	err := r.db.Pool().QueryRow(ctx, `
-with recipient as (
-  select p.id, btrim(p.email) as email
-  from public.profiles p
-  where p.id = $1::uuid
-    and not p.is_anonymous
-    and p.account_status = 'active'
-    and nullif(btrim(p.email), '') is not null
-    and (
-      p.email_verified_at is not null
-      or exists (
-        select 1
-        from public.auth_identities i
-        where i.profile_id = p.id
-          and i.email_verified
-          and lower(btrim(i.email)) = lower(btrim(p.email))
-      )
-    )
-    and not exists (
-      select 1 from public.learning_drip_preferences dp
-      where dp.profile_id = p.id and dp.opted_out_at is not null
-    )
-), token as (
-  insert into public.learning_drip_preferences (profile_id, unsubscribe_token)
-  select id, $2 from recipient
-  on conflict (profile_id) do update set profile_id = excluded.profile_id
-  returning unsubscribe_token
-)
-select r.email, t.unsubscribe_token from recipient r cross join token t`,
-		profileID, hex.EncodeToString(raw[:]),
-	).Scan(&email, &token)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", "", false, nil
-	}
-	if err != nil {
+	token, ok, err := r.dripPrefs.EnsureUnsubscribeToken(ctx, profileID, hex.EncodeToString(raw[:]))
+	if err != nil || !ok {
 		return "", "", false, err
 	}
 	return email, token, true, nil

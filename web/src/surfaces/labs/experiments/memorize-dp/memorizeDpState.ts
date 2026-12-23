@@ -11,6 +11,8 @@
  * hub's `MEMORY_HUB_STATE(id)` namespace: the key is an on-disk contract, and
  * moving it would silently orphan every deck a learner has already saved.
  */
+import { type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
   algorithmMemoryDeck,
@@ -26,7 +28,9 @@ export type MemorizeDpState = AlgorithmMemoryState;
 
 export { MAX_NOTES };
 
-const deck = algorithmMemoryDeck(STORAGE_KEYS.MEMORIZE_DP_STATE, 'dp');
+function dpDeck(runtime: AppRuntime) {
+  return algorithmMemoryDeck(runtime, STORAGE_KEYS.MEMORIZE_DP_STATE, 'dp');
+}
 
 export function createEmptyMemorizeDpState(): MemorizeDpState {
   return createEmptyAlgorithmMemoryState();
@@ -36,29 +40,31 @@ export function hydrateMemorizeDpState(value: unknown): MemorizeDpState {
   return hydrateAlgorithmMemoryState(value);
 }
 
-export function readMemorizeDpState(): MemorizeDpState {
-  return deck.read();
+export function readMemorizeDpState(runtime: AppRuntime): MemorizeDpState {
+  return dpDeck(runtime).read();
 }
 
-export function writeMemorizeDpState(value: unknown): MemorizeDpState {
-  return deck.write(value);
+export function writeMemorizeDpState(runtime: AppRuntime, value: unknown): MemorizeDpState {
+  return dpDeck(runtime).write(value);
 }
 
 export function useMemorizeDpState(): MemorizeDpState {
-  return deck.use();
+  const runtime = useAppRuntime();
+  return dpDeck(runtime).use();
 }
 
-export function setMemorizeDpLastCard(cardId: string | null): MemorizeDpState {
-  return deck.setLastCard(cardId);
+export function setMemorizeDpLastCard(runtime: AppRuntime, cardId: string | null): MemorizeDpState {
+  return dpDeck(runtime).setLastCard(cardId);
 }
 
 export function addMemorizeDpNote(
+  runtime: AppRuntime,
   input: Pick<MemorizeDpNote, 'title' | 'body'>,
   createdAt = Date.now(),
 ): MemorizeDpState {
-  return deck.addNote(input, createdAt);
+  return dpDeck(runtime).addNote(input, createdAt);
 }
 
-export function removeMemorizeDpNote(noteId: string): MemorizeDpState {
-  return deck.removeNote(noteId);
+export function removeMemorizeDpNote(runtime: AppRuntime, noteId: string): MemorizeDpState {
+  return dpDeck(runtime).removeNote(noteId);
 }

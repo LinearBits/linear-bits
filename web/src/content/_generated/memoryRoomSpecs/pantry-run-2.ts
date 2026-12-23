@@ -558,23 +558,23 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "id": "prep-arrays-find-duplicate-and-missing",
     "setting": "pantry-run",
     "kit": "byte-switches",
-    "settingLine": "Deep galley pantry with a low worktable on the walkable route, far shelves, and eight toggle levers on a pale birch right-wall board.",
+    "settingLine": "Sunlit whitewashed linear pantry with a cedar team-shirt sorting bench showing expected plaques [1,2,3,4,5] above delivered jerseys [3,1,3,4,5], a brass toggle split rail routing survivor bowls 3 and 2, a neutral one-stripe Easy jute rug, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap door on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "byte-switches",
       "performers": [
-        "dex"
+        "bruno"
       ],
-      "action": "Dex flips one plain bit lever; a two-channel gate separates the unmatched 3 and 2 after equal expected and actual values cancel.",
-      "face": "working focus: one finger on a lever, arm along the row, head still, eyes on that lever, brows level, lips pressed; other hand free."
+      "action": "Bruno pulls the brass toggle split rail routing unlabeled survivors 3 and 2 into opposite bowls while glancing back at the doubled delivered 3 jersey.",
+      "face": "steady strength: feet wide, chin level, warm focused certainty eyeing survivor 3 beside the doubled jersey"
     },
     "support": [],
     "cast": [
-      "dex"
+      "bruno"
     ],
     "witness": null,
     "nullMarker": null,
-    "data": "Back expected cubbies read [1,2,3,4], with no jar in the 3 cubby. Front actual jars read [1,2,2,4], both 2 jars visible. The left candidate bowl holds 3; the right holds 2. Scanning the actual jars confirms [duplicate, missing] = [2,3].",
+    "data": "Expected template plaques [1,2,3,4,5], delivered jerseys [3,1,3,4,5] (two 3s, zero 2), two brass survivor bowls holding tokens 3 and 2. Strict minimal-text rule: raw numerals 1,2,3,4,5 only (plus canonical UNO tee).",
     "modifiers": [
       {
         "name": "partitioning",
@@ -582,8 +582,8 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       }
     ],
     "props": [],
-    "turn": "one set bit splits pairs",
-    "oddity": "The plain lever rocks the table gate; matched 1, one 2, and 4 cancel across the rows while a wooden 3 and glass 2 remain in opposite bowls.",
+    "turn": "XOR split, verify duplicate",
+    "oddity": "unlabeled survivors 3 and 2 drop into opposite bowls after matching pairs cancel, requiring Bruno to verify which sits doubled on the bench",
     "tone": {
       "register": "steady craft",
       "intensity": "focused",
@@ -592,45 +592,40 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "Build a second n-slot counting tray to find the duplicate and missing value; it spends O(n) auxiliary space instead of O(1).",
+    "trap": "one near-right flank boarded door stands ajar with tiny russet Destiny holding two phantom 2 tags beside an empty 3 hook (swapped answer wrong turn)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "the deep galley pantry with two four-position number rows and eight plain toggles on the wall",
-      "who": "Dex, the wild-haired wizard, holds one unlit lever with his eyes on it",
-      "impossible": "one lever rocks a two-channel gate and leaves 3 and 2 in opposite bowls beneath matching expected and actual rows",
-      "means": "XOR [1,2,3,4] with [1,2,2,4] to get 2^3; its lowest set bit splits odd and even numbers, leaving candidate 3 in the odd bucket and 2 in the even bucket; scan the actual array to confirm 2 occurs twice and return [2,3]"
+      "room": "sunlit pantry with shirt bench showing expected 1..5, delivered [3,1,3,4,5], brass split rail, and bowls 3 and 2",
+      "who": "Bruno rocks the brass toggle split rail separating 3 and 2",
+      "impossible": "matching pairs cancel leaving unlabeled survivors until checked against the doubled delivered 3",
+      "means": "xorAll = XOR(1..n)^XOR(nums); split by rightBit=xorAll&-xorAll into x,y; scan nums for x -> (x,y) else (y,x); O(n) time, O(1) space"
     }
   },
   {
     "id": "prep-arrays-find-majority-element",
     "setting": "pantry-run",
     "kit": "magnifying-glass",
-    "settingLine": "A greengrocer's deep back pantry: seven fruit bins run along a whitewashed wall beneath a low stone ceiling, with a walkable aisle from the near rug to the far shelves.",
+    "settingLine": "Sunlit whitewashed linear pantry workshop with one waist-high cedar ballot table holding seven felt tokens [2,2,1,1,1,2,2], a central hammered brass pair-discard bowl, a far brass survivor bowl holding lone pink 2, a neutral one-stripe Easy jute rug, a continuous green moss aisle to a far sunlit archway, and an ajar boarded trap door on the near right flank.",
     "anchor": {
       "owner": null,
       "beacon": "magnifying-glass",
       "performers": [
-        "prof-quest"
+        "tya"
       ],
-      "action": "At the first cancellation in [2,2,1,1,1,2,2], a red 2 vote and green 1 vote crush together under the lens; candidate 2 keeps one vote after count falls from 2 to 1. The guaranteed majority of the full array is 2.",
-      "face": "Detail fascination: Quest leans over the dinner-plate lens, head craned, lids wide, mouth slightly open, brush paused, weight forward."
+      "action": "Tya drops exactly one opposing pair — one pink felt 2 and one blue felt 1 — together into the central brass discard bowl while one lone pink 2 sits safe in the far brass survivor bowl.",
+      "face": "bright crisp focus: brows level, big dark eyes locked on the falling opposing pair, small closed-mouth smile"
     },
     "support": [],
     "cast": [
-      "prof-quest",
-      "link"
+      "tya"
     ],
-    "witness": {
-      "human": "link",
-      "doing": "Link stands one pace inside the entry with an empty crate on his hip, turning toward the vote-token collision.",
-      "face": "wince: shoulders raised, teeth showing, head turned to the cancellation, body flinching back"
-    },
+    "witness": null,
     "nullMarker": null,
-    "data": "Seven fixed bin fronts read [2,2,1,1,1,2,2] left to right. Red apples stand for 2 and green apples for 1; each of the first three open bins still contains its apple, with four closed bins ahead. After reading [2,2,1], candidate 2 has count 1; four of the seven input values are 2, so the guaranteed final majority is 2.",
+    "data": "Seven felt ballot tokens in a straight row [2,2,1,1,1,2,2] (pink 2s and blue 1s), one central brass pair-discard bowl receiving one pink 2 and one blue 1, and one far brass survivor bowl holding pink 2. Strict minimal-text painting rule: raw numerals 1 and 2 only.",
     "modifiers": [],
     "props": [
       {
@@ -638,8 +633,8 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "first two processed bins open and full, third current bin open and full, four future bins closed; one lid boundary at Quest's hip between bins three and four"
       }
     ],
-    "turn": "rivals cancel, survivor is majority",
-    "oddity": "Under the lens, a separate red 2 vote token and green 1 vote token crush to dust while all seven source apples remain in their bins; one red vote peg survives beside the candidate 2 medallion.",
+    "turn": "rivals cancel, majority survives",
+    "oddity": "opposing pink 2 and blue 1 ballots destroy each other in matched pairs with zero tally sheet, yet lone pink 2 still emerges safe in the far survivor bowl",
     "tone": {
       "register": "comic chaos",
       "intensity": "theatrical",
@@ -648,17 +643,17 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "One human-height boarded doorway stands ajar at the near entry flank, tiny Destiny peeking behind its leaf; a cabinet of hanging counting tags inside shows a valid frequency-map route that spends O(n) extra space instead of the O(1) vote.",
+    "trap": "one near-right flank boarded door stands ajar with tiny russet Destiny (tousled auburn hair, short rough charcoal horns, amber eyes, one small fang, ragged charcoal vest and trousers, thin arrow-tipped tail) peeking from darkness; a wall cabinet of counting tags tallies every value separately (O(n) extra-space wrong turn)",
     "rug": {
       "color": "green",
       "stripes": 1,
       "difficulty": "Easy"
     },
     "probe": {
-      "room": "the deep greengrocer's pantry with seven numbered fruit bins and a green one-stripe rug",
-      "who": "Prof. Quest holds a plate-sized clear lens over colliding vote tokens, brush paused; Link winces with an empty crate",
-      "impossible": "opposing 2 and 1 vote tokens crush away while their source apples stay in full bins and one red vote peg remains",
-      "means": "When the count is zero, choose the current value; add one for a match, subtract one for a rival. At this third input the 2 vote count falls from 2 to 1. The problem guarantees a majority, so the final candidate is 2 without a verification pass."
+      "room": "sunlit whitewashed pantry with a seven-token ballot table, central discard bowl, and far survivor bowl",
+      "who": "Tya drops one opposing pink 2 and blue 1 pair into the discard bowl",
+      "impossible": "matched opposing pairs vanish without any tally sheet while the true majority pink 2 remains in the far bowl",
+      "means": "count,cand=0,0; separate ifs: if count==0 cand=v; if v==cand count++ else count--; return cand (add 2nd verify pass if >n/2 not guaranteed); O(n) time, O(1) space"
     }
   },
   {

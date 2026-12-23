@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  FlaskConical,
-  LayoutGrid,
-  Menu,
-  X,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  FlaskConicalIcon,
+  LayoutGridIcon,
+  MenuIcon,
+  XIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
@@ -53,7 +53,7 @@ const PROJECTS: readonly ProjectItem[] = [
     id: 'hub',
     label: 'All Experiments',
     meta: countLabel(LABS.length, 'project'),
-    Icon: LayoutGrid,
+    Icon: LayoutGridIcon,
   },
   ...LABS.map((lab) => ({
     id: lab.id,
@@ -96,6 +96,7 @@ function ProjectLinks({
         const active = activeId === id;
         return (
           <button
+            tabIndex={0}
             key={id}
             ref={active ? activeItemRef : undefined}
             type="button"
@@ -196,20 +197,21 @@ export function ExperimentProjectSidebar({
       >
         <header className="experiment-project-sidebar__header">
           <span className="experiment-project-sidebar__brand-icon" aria-hidden="true">
-            <FlaskConical size={16} strokeWidth={1.7} />
+            <FlaskConicalIcon size={16} strokeWidth={1.7} />
           </span>
           <span className="experiment-project-sidebar__brand-copy">
             <small>Experiment Project</small>
             <strong>Canvas index</strong>
           </span>
           <button
+            tabIndex={0}
             type="button"
             className="experiment-project-sidebar__collapse"
             aria-label={isCollapsed ? 'Expand experiment projects' : 'Collapse experiment projects'}
             aria-expanded={!isCollapsed}
             onClick={toggleCollapsed}
           >
-            {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+            {isCollapsed ? <ChevronRightIcon size={14} /> : <ChevronLeftIcon size={14} />}
           </button>
         </header>
 
@@ -222,6 +224,7 @@ export function ExperimentProjectSidebar({
       </aside>
 
       <button
+        tabIndex={0}
         type="button"
         className="experiment-project-sidebar__mobile-trigger"
         aria-label="Open experiment projects"
@@ -230,12 +233,13 @@ export function ExperimentProjectSidebar({
         aria-expanded={mobileOpen}
         onClick={() => setMobileOpen(true)}
       >
-        <Menu size={17} />
+        <MenuIcon size={17} />
       </button>
 
       {mobileOpen ? (
         <div className="experiment-project-sidebar__overlay">
           <button
+            tabIndex={0}
             type="button"
             className="experiment-project-sidebar__backdrop"
             aria-label="Close experiment projects"
@@ -251,20 +255,21 @@ export function ExperimentProjectSidebar({
           >
             <header className="experiment-project-sidebar__drawer-header">
               <span className="experiment-project-sidebar__brand-icon" aria-hidden="true">
-                <FlaskConical size={17} strokeWidth={1.7} />
+                <FlaskConicalIcon size={17} strokeWidth={1.7} />
               </span>
               <span className="experiment-project-sidebar__brand-copy">
                 <small>Experiment Project</small>
                 <strong>Choose a canvas</strong>
               </span>
               <button
+                tabIndex={0}
                 type="button"
                 className="experiment-project-sidebar__drawer-close"
                 data-experiment-drawer-close
                 aria-label="Close experiment projects"
                 onClick={() => setMobileOpen(false)}
               >
-                <X size={16} />
+                <XIcon size={16} />
               </button>
             </header>
             <ProjectLinks

@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronRight, ChevronDown, Copy, Calculator } from 'lucide-react';
+import { ChevronRightIcon, ChevronDownIcon, CopyIcon, CalculatorIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -170,6 +170,7 @@ export const CodeBlock = ({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Language: ${selectedLang.label}`}
                 className="flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium text-slate-300 hover:text-white hover:bg-slate-700 rounded-md transition-all"
@@ -179,7 +180,7 @@ export const CodeBlock = ({
                   style={{ backgroundColor: selectedLang.color }}
                 />
                 {selectedLang.label}
-                <ChevronDown className="w-3 h-3" />
+                <ChevronDownIcon className="w-3 h-3" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="max-h-60 overflow-auto w-44">
@@ -199,6 +200,7 @@ export const CodeBlock = ({
 
           {/* Line numbers toggle */}
           <button
+            tabIndex={0}
             type="button"
             aria-label={showLineNumbers ? 'Hide line numbers' : 'Show line numbers'}
             aria-pressed={showLineNumbers}
@@ -215,6 +217,7 @@ export const CodeBlock = ({
 
           {/* Copy button with state */}
           <button
+            tabIndex={0}
             type="button"
             aria-label={copied ? 'Copied' : 'Copy code'}
             onClick={handleCopy}
@@ -225,7 +228,7 @@ export const CodeBlock = ({
             }`}
             title={copied ? 'Copied!' : 'Copy code'}
           >
-            <Copy className="w-3 h-3" />
+            <CopyIcon className="w-3 h-3" />
             {copied && <span>✓</span>}
           </button>
         </div>
@@ -361,6 +364,7 @@ export const CalloutBlock = ({
       <div className="absolute end-2 top-2 opacity-0 group-hover/callout:opacity-100 transition-opacity flex gap-0.5 bg-white/90 dark:bg-black/60 p-0.5 rounded-md backdrop-blur-sm shadow-sm">
         {CALLOUT_TYPES.map((c) => (
           <button
+            tabIndex={0}
             key={c.id}
             type="button"
             onClick={() =>
@@ -398,6 +402,7 @@ export const ToggleBlock = ({
     <div className="py-1.5">
       <div className="flex items-center gap-2 group/toggle">
         <button
+          tabIndex={0}
           type="button"
           aria-label={isOpen ? 'Collapse toggle' : 'Expand toggle'}
           aria-expanded={isOpen}
@@ -405,7 +410,7 @@ export const ToggleBlock = ({
           onClick={() => onUpdate({ props: { ...block.props, isOpen: !isOpen } })}
           contentEditable={false}
         >
-          <ChevronRight
+          <ChevronRightIcon
             className={`w-4 h-4 transition-transform duration-150 ${isOpen ? 'rotate-90' : ''}`}
           />
         </button>
@@ -495,7 +500,7 @@ export const MathBlock = ({ block, onUpdate }: BlockComponentProps) => {
         contentEditable={false}
       >
         <div className="flex items-center gap-2 mb-2">
-          <Calculator className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+          <CalculatorIcon className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
           <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
             Math Equation
           </span>

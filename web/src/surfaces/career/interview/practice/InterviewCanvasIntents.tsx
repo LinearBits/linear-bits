@@ -17,6 +17,7 @@ import {
   reopenInterviewSession,
   type InterviewSummary,
 } from '@/platform/api/interviewApi';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { exitPractice, setDebriefMode } from '../console/studioStore';
 import { docFromSessionBoard, sessionBoardOf } from '../board/ideaBoardSessionCopy';
 import { setRoomBoardSnapshot } from '../board/localIdeaBoardDoc';
@@ -32,6 +33,7 @@ import { retainDebriefSession } from '@/store/interview/debriefSession';
 import { canRejoinEndedRoom } from '@/hooks/interviewSession';
 
 export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: boolean }) {
+  const runtime = useAppRuntime();
   const { resumeInterviewSession, setSessionIdentity, isCollaborating } = useCanvasCollab();
   const toast = useToast();
   const startedRef = useRef(false);
@@ -90,7 +92,7 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
         const reviewOffline =
           purpose === 'interview' && ended && !(await canRejoinEndedRoom(row.id, next.roomCode));
         // Hand the read to StudioSessionProvider so binding the id does not refetch it.
-        if (full && purpose === 'interview') seedStudioSession(full);
+        if (full && purpose === 'interview') seedStudioSession(full, runtime);
         if (reviewOffline) {
           retainDebriefSession(row.id);
         } else {
@@ -105,7 +107,7 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
         if (purpose === 'interview' && ended) {
           // The debrief shows the board as the interview left it (saved in the session).
           const saved = sessionBoardOf(full?.canvas);
-          if (saved) setRoomBoardSnapshot(docFromSessionBoard(saved));
+          if (saved) setRoomBoardSnapshot(docFromSessionBoard(saved), runtime);
           setDebriefMode(true);
         }
       } catch {
@@ -117,7 +119,7 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
         startedRef.current = false;
       }
     },
-    [resumeInterviewSession, setSessionIdentity, toast],
+    [resumeInterviewSession, runtime, setSessionIdentity, toast],
   );
 
   useEffect(() => {

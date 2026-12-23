@@ -192,7 +192,11 @@ import { DojoDialogHost } from './DojoDialogHost';
 function AccentProbe() {
   const { accentId, setAccent } = useDojoShell();
   return (
-    <button type="button" onClick={() => setAccent(accentId === 'violet' ? 'mint' : 'violet')}>
+    <button
+      tabIndex={0}
+      type="button"
+      onClick={() => setAccent(accentId === 'violet' ? 'mint' : 'violet')}
+    >
       Accent {accentId}
     </button>
   );
@@ -527,7 +531,9 @@ describe('DojoDialogHost', () => {
   it('restores focus to the exact per-problem game launcher after closing', () => {
     render(
       <>
-        <button type="button">Launch Binary Search game</button>
+        <button tabIndex={0} type="button">
+          Launch Binary Search game
+        </button>
         <DojoDialogHost />
       </>,
     );

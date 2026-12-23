@@ -23,7 +23,7 @@ export default defineRoute({
       key: 'pricing',
       title: pageTitle('Pricing'),
       description:
-        'Learn with free problems, Python solutions, Memory Rooms, and recall. Pro adds hosted code execution, learning saved to your account, AI coaching, and Jobs tools.',
+        'Learn with free problems, Python solutions, Memory Rooms, and recall. Pro adds hosted code execution, cloud sync, AI coaching, and Jobs tools.',
       summary: `Plan comparison and prices. ${LEARNING_ACCESS_CLAIM}`,
       changefreq: 'monthly',
       priority: 0.8,

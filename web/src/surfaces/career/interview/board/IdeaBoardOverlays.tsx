@@ -1,22 +1,11 @@
-import {
-  lazy,
-  Suspense,
-  type Dispatch,
-  type MutableRefObject,
-  type RefObject,
-  type SetStateAction,
-} from 'react';
-import type * as Y from 'yjs';
+import { lazy, Suspense } from 'react';
 import { countLabel } from '@/lib/utils/plural';
-import type { IdeaLayoutDirection } from '@/lib/canvas/ideaBoardLayout';
-import type { CanvasCollabApi } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { BoardShareStatus } from './BoardShareStatus';
 import { IdeaAppEntityPeekHost } from './IdeaAppEntityPeek';
 import { IdeaBoardAudience } from './IdeaBoardAudience';
 import { IdeaBoardCollabOverlay } from './IdeaBoardCollab';
-import { type IdeaMenuTarget } from './IdeaBoardContextMenu';
 import { IdeaBoardOverlayContextMenu } from './IdeaBoardOverlayContextMenu';
-import { IdeaBoardLibrary, type IdeaLibraryTab } from './IdeaBoardLibrary';
+import { IdeaBoardLibrary } from './IdeaBoardLibrary';
 import { IdeaBoardNavControls } from './IdeaBoardNavControls';
 import { IdeaBoardOutlinePanel } from './IdeaBoardOutlinePanel';
 import { IdeaBoardPageTabs } from './IdeaBoardPageTabs';
@@ -25,54 +14,26 @@ import { IdeaBoardPinTray } from './IdeaBoardPinTray';
 import { IdeaBoardFollowBridge } from './IdeaBoardPresence';
 import { IdeaBoardPresenter } from './IdeaBoardPresenter';
 import { IdeaBoardRunBar } from './IdeaBoardRunBar';
-import { IdeaBoardSettingsDialog, type BoardSettingsTab } from './IdeaBoardSettingsDialog';
+import { IdeaBoardSettingsDialog } from './IdeaBoardSettingsDialog';
 import { IdeaBoardSlideSorter } from './IdeaBoardSlideSorter';
 import { IdeaBoardTemplateGallery } from './IdeaBoardTemplateGallery';
 import { buildIdeaBoardDockExtras } from './IdeaBoardDockTabs';
 import { IdeaBoardToolRail } from './IdeaBoardToolRail';
-import { IdeaRadialMenu, type IdeaRadialCategory } from './IdeaRadialMenu';
+import { IdeaRadialMenu } from './IdeaRadialMenu';
 import { RichNoteDialog } from './RichNoteDialog';
 import type { BoardToolkitTool } from './boardToolkitBridge';
-import type { BoardAppearance } from './ideaBoardAppearance';
 import { visibleRect } from './ideaBoardCamera';
-import type { IdeaClipboard } from './ideaBoardClipboard';
-import type { IdeaNote, IdeaSection } from './ideaBoardDocument';
-import { boundsOf, type Point, type Rect } from './ideaBoardGeometry';
+import type { IdeaSection } from './ideaBoardDocument';
+import { boundsOf } from './ideaBoardGeometry';
 import { PIN_META_KEY, nextOpen } from './ideaBoardNavigation';
-import {
-  applyBoardPreset,
-  blueprintBounds,
-  hasBoardEditAccess,
-  type BoardPreset,
-} from './ideaBoardPresets';
-import {
-  MAX_ZOOM,
-  MIN_ZOOM,
-  kindLabel,
-  noteSize,
-  type Selection,
-  type Viewport,
-} from './ideaBoardSurfaceModel';
-import { type IdeaCatalogItem } from './ideaNodeCatalog';
-import type { IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
-import type { BoardAudience } from './useBoardAudience';
-import type { BoardFullWindow } from './useBoardFullWindow';
-import type { HoverPeekHandle } from './useHoverPeek';
-import type { BoardCamera } from './useIdeaBoardCamera';
-import type { IdeaBoardDeckApi } from './useIdeaBoardDeck';
-import type { IdeaBoardApi } from './useIdeaBoardDocument';
-import type { useIdeaBoardShareLink } from './useIdeaBoardIntake';
-import type { useIdeaBoardPlacement } from './useIdeaBoardPlacement';
-import type { BoardPresentation } from './useIdeaBoardPresentation';
-import type { IdeaBoardRun } from './useIdeaBoardRun';
+import { applyBoardPreset, blueprintBounds, hasBoardEditAccess } from './ideaBoardPresets';
+import { MAX_ZOOM, MIN_ZOOM, kindLabel, noteSize } from './ideaBoardSurfaceModel';
+import type { IdeaBoardOverlaysProps } from './ideaBoardOverlaysTypes';
 import { useStableCallbacks } from './useStableCallbacks';
 
 const SimilarityTreeControls = lazy(() => import('./SimilarityTreeControls'));
 // Only boards holding a reference solution load the access probe.
 const IdeaReferenceAccessProbe = lazy(() => import('./IdeaReferenceAccessProbe'));
-
-type Placement = ReturnType<typeof useIdeaBoardPlacement>;
-type PendingShare = ReturnType<typeof useIdeaBoardShareLink>['pendingShare'];
 
 /** Drawers, dialogs, chrome bars, presenter/audience surfaces, radial & context menus. */
 export function IdeaBoardOverlays({
@@ -181,125 +142,7 @@ export function IdeaBoardOverlays({
   dropToolResults,
   onOpenTool,
   onSwitchToTools,
-}: {
-  active: boolean;
-  board: IdeaBoardApi;
-  viewerBoard: IdeaBoardApi;
-  boardTitle: string;
-  collab: CanvasCollabApi;
-  nodeEnv: IdeaNodeEnv;
-  nodeBodyProps: (note: IdeaNote) => IdeaNodeBodyProps;
-  appearance: BoardAppearance;
-  setAppearance: (patch: Partial<BoardAppearance>) => void;
-  viewport: Viewport;
-  viewportRef: MutableRefObject<Viewport>;
-  setViewport: Dispatch<SetStateAction<Viewport>>;
-  stageRef: RefObject<HTMLDivElement | null>;
-  camera: BoardCamera;
-  fullWindow: BoardFullWindow;
-  followingRef: MutableRefObject<boolean>;
-  toolRailShared: boolean;
-  debriefBoard: Y.Doc | null;
-  hideInterviewTools: boolean;
-  hideRoomNames: boolean;
-  editAccess: boolean;
-  similarityTab: boolean;
-  isProblemCanvas: boolean;
-  featuredPresetIds: readonly string[];
-  notesById: ReadonlyMap<string, IdeaNote>;
-  allNotesById: ReadonlyMap<string, IdeaNote>;
-  shownRects: ReadonlyMap<string, Rect>;
-  selectedId: Selection | null;
-  setSelectedId: Dispatch<SetStateAction<Selection | null>>;
-  multi: readonly string[];
-  multiSections: readonly string[];
-  selectNote: (id: string) => void;
-  selectNotes: (ids: string[]) => void;
-  selectLink: (id: string) => void;
-  jumpTo: (id: string) => void;
-  readingOrder: () => string[];
-  selectedNoteIds: () => string[];
-  inlineEditId: string | null;
-  setInlineEditId: Dispatch<SetStateAction<string | null>>;
-  editingId: string | null;
-  setEditingId: Dispatch<SetStateAction<string | null>>;
-  editing: IdeaNote | undefined;
-  setRenamingId: Dispatch<SetStateAction<string | null>>;
-  libraryTab: IdeaLibraryTab | null;
-  setLibraryTab: Dispatch<SetStateAction<IdeaLibraryTab | null>>;
-  openLibrary: (tab: IdeaLibraryTab) => void;
-  outlineOpen: boolean;
-  setOutlineOpen: Dispatch<SetStateAction<boolean>>;
-  setBottomInset: Dispatch<SetStateAction<number>>;
-  settingsTab: BoardSettingsTab | null;
-  setSettingsTab: Dispatch<SetStateAction<BoardSettingsTab | null>>;
-  openSettings: (tab?: BoardSettingsTab) => void;
-  galleryOpen: boolean;
-  setGalleryOpen: Dispatch<SetStateAction<boolean>>;
-  galleryPresets: readonly BoardPreset[];
-  paletteOpen: boolean;
-  setPaletteOpen: Dispatch<SetStateAction<boolean>>;
-  paletteItems: readonly IdeaCatalogItem[];
-  slidesOpen: boolean;
-  setSlidesOpen: Dispatch<SetStateAction<boolean>>;
-  radial: {
-    x: number;
-    y: number;
-    title: string;
-    categories: IdeaRadialCategory[];
-  } | null;
-  setRadial: Dispatch<
-    SetStateAction<{
-      x: number;
-      y: number;
-      title: string;
-      categories: IdeaRadialCategory[];
-    } | null>
-  >;
-  menu: { position: Point; target: IdeaMenuTarget } | null;
-  setMenu: Dispatch<SetStateAction<{ position: Point; target: IdeaMenuTarget } | null>>;
-  pendingSource: string | null;
-  pendingShare: PendingShare;
-  acceptShare: () => void;
-  dismissShare: () => void;
-  notice: string | null;
-  notify: (message: string) => void;
-  hasReferenceCards: boolean;
-  importedProblemSetIds: readonly string[];
-  onImportProblem: (id: string) => Promise<boolean>;
-  onRemoveProblem: (id: string) => void;
-  addNote: Placement['addNote'];
-  addCatalogItem: Placement['addCatalogItem'];
-  addAnimationCard: Placement['addAnimationCard'];
-  duplicateNote: Placement['duplicateNote'];
-  moveNoteToSection: Placement['moveNoteToSection'];
-  pasteClip: Placement['pasteClip'];
-  clipboardRef: MutableRefObject<IdeaClipboard | null>;
-  connect: (id: string) => void;
-  autoLayout: (direction: IdeaLayoutDirection) => Promise<void>;
-  spreadOverlaps: () => void;
-  selectAll: () => void;
-  removeEmptySections: () => void;
-  clearBoard: () => void;
-  revealTarget: (target: IdeaMenuTarget) => void;
-  run: IdeaBoardRun;
-  deck: IdeaBoardDeckApi;
-  presentation: BoardPresentation;
-  audience: BoardAudience;
-  presentPeek: HoverPeekHandle;
-  exportPeek: HoverPeekHandle;
-  focusPeek: HoverPeekHandle;
-  sharePeek: HoverPeekHandle;
-  zoomTo: (zoom: number) => void;
-  fit: () => void;
-  titleOf: (id: string) => string;
-  pointerWorld: () => Point | null;
-  centerWorld: () => Point;
-  openSearchHit: (note: IdeaNote) => void;
-  dropToolResults: Placement['dropToolResults'];
-  onOpenTool?: ((tool: BoardToolkitTool, options?: { fullView?: boolean }) => void) | undefined;
-  onSwitchToTools?: (() => void) | undefined;
-}) {
+}: IdeaBoardOverlaysProps) {
   // The page tabs, collab overlay and tool rail stay put while the camera moves.
   const chrome = useStableCallbacks({
     getDockExtras: () =>
@@ -630,13 +473,19 @@ export function IdeaBoardOverlays({
             {countLabel(pendingShare.links.length, 'link')}) here?
           </span>
           <button
+            tabIndex={0}
             type="button"
             className="idea-board__pill-btn idea-board__pill-btn--accent"
             onClick={acceptShare}
           >
             Add it
           </button>
-          <button type="button" className="idea-board__pill-btn" onClick={dismissShare}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="idea-board__pill-btn"
+            onClick={dismissShare}
+          >
             Dismiss
           </button>
         </div>

@@ -1,8 +1,16 @@
 import { loadMemoryRoomAnnotations } from './loadMemoryRoomAnnotations';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformFetchResult } from '@/platform';
 import { setMemoryRoomOverrides, type MemoryRoomOverride } from '@/lib/memory/memoryRoomOverrides';
 
 type OverridesResponse = { overrides: MemoryRoomOverride[] };
+
+interface MemoryRoomMirrorsState {
+  started: boolean;
+}
+
+const MEMORY_ROOM_MIRRORS_TOKEN =
+  createRuntimeToken<MemoryRoomMirrorsState>('shell/memoryRoomMirrors');
 
 /**
  * Fetch the public memory-room-override mirror once and seed the shared
@@ -13,24 +21,25 @@ type OverridesResponse = { overrides: MemoryRoomOverride[] };
  * mode here is swallowed and simply leaves rooms un-overridden — the safe
  * default. `setMemoryRoomOverrides` re-derives `hidden` from `publishStatus`.
  */
-export async function loadMemoryRoomOverrides(): Promise<void> {
+export async function loadMemoryRoomOverrides(runtime?: AppRuntime): Promise<void> {
   try {
     const res = await platformFetchResult<OverridesResponse>('/api/memory-room-overrides');
     if (!res.ok || !res.data) return;
     const rows = Array.isArray(res.data.overrides) ? res.data.overrides : [];
-    setMemoryRoomOverrides(rows);
+    setMemoryRoomOverrides(rows, runtime);
   } catch {
     // Network/parse failure: leave the map exactly as it was (empty on first
     // boot) — rooms render un-overridden, which is the safe default.
   }
 }
 
-let memoryRoomMirrorsStarted = false;
-
 /** Load override/annotation mirrors only when a Memory Rooms surface mounts. */
-export function ensureMemoryRoomMirrorsLoaded(): void {
-  if (memoryRoomMirrorsStarted) return;
-  memoryRoomMirrorsStarted = true;
-  void loadMemoryRoomOverrides();
-  void loadMemoryRoomAnnotations();
+export function ensureMemoryRoomMirrorsLoaded(runtime?: AppRuntime): void {
+  if (runtime) {
+    const state = runtime.get(MEMORY_ROOM_MIRRORS_TOKEN, () => ({ started: false }));
+    if (state.started) return;
+    state.started = true;
+  }
+  void loadMemoryRoomOverrides(runtime);
+  void loadMemoryRoomAnnotations(runtime);
 }

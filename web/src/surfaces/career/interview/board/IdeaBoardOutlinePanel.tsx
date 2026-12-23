@@ -6,6 +6,7 @@
  * Height is resizable and remembered per browser.
  */
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -16,19 +17,17 @@ import {
   type PointerEvent,
   type SetStateAction,
 } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Clock3,
-  Copy,
-  Download,
-  Spline,
-  X,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CopyIcon,
+  DownloadIcon,
+  XIcon,
 } from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
-import type { IdeaNote, IdeaSection, IdeaStatus } from './ideaBoardDocument';
+import type { IdeaNote, IdeaStatus } from './ideaBoardDocument';
 import { downloadBoardMarkdown } from './ideaBoardExport';
 import { boardMarkdown } from './ideaBoardShare';
 import {
@@ -38,10 +37,15 @@ import {
   metricInputs,
   rollupMetric,
 } from './ideaMetricNode';
-import { cardSummary, nodeKind } from './ideaNodeKinds';
+import { cardSummary } from './ideaNodeKinds';
 import { groupNotesBySection } from './ideaBoardPresentation';
 import { cardLabel, readingOrder, sectionProgress } from './ideaSectionActions';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
+import {
+  IdeaBoardOutlineBody,
+  type OutlineGroup,
+  type ShownOutlineGroup,
+} from './IdeaBoardOutlineBody';
 import './idea-board-chrome.css';
 
 export const OUTLINE_HEIGHT_KEY = 'linear-pad:idea-board-outline-height';
@@ -59,11 +63,6 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'done', label: 'Done' },
   { value: 'voted', label: 'Voted' },
 ];
-const STATUS_LABEL: Record<IdeaStatus, string> = {
-  open: 'Open',
-  working: 'Working',
-  done: 'Done',
-};
 /** Keys the panel's own controls act on; the board's shortcuts must not see them. */
 const PANEL_KEYS = new Set([
   'ArrowUp',
@@ -77,7 +76,6 @@ const PANEL_KEYS = new Set([
   'End',
 ]);
 
-const summarize = cardSummary;
 const sizeOf = (note: IdeaNote) => ({ width: note.width ?? 260, height: note.height ?? 176 });
 
 function maxHeight(): number {
@@ -108,28 +106,8 @@ function noteMinutes(note: IdeaNote): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-interface Group {
-  id: string;
-  section: IdeaSection | null;
-  title: string;
-  notes: IdeaNote[];
-}
-
-interface OutlineRow {
-  note: IdeaNote;
-  label: string;
-  minutes: number;
-  links: { in: number; out: number } | undefined;
-  metric: { text: string; goal: string } | undefined;
-}
-
-interface ShownGroup {
-  group: Group;
-  done: number;
-  total: number;
-  minutes: number;
-  rows: OutlineRow[];
-}
+type Group = OutlineGroup;
+type ShownGroup = ShownOutlineGroup;
 
 export interface IdeaBoardOutlinePanelProps {
   open: boolean;
@@ -188,6 +166,8 @@ function OutlinePanel({
   onHeightChange,
   view,
 }: Omit<IdeaBoardOutlinePanelProps, 'open'> & { view: OutlineView }) {
+  const runtime = useAppRuntime();
+  const summarize = useCallback((note: IdeaNote) => cardSummary(note, runtime), [runtime]);
   const ids = useId();
   const { tab, setTab, filter, setFilter, folded, setFolded, minimised, setMinimised } = view;
   const [height, setHeight] = useState(readHeight);
@@ -268,7 +248,7 @@ function OutlinePanel({
   const markdown = useMemo(
     () =>
       tab === 'markdown' ? boardMarkdown({ notes, sections, links }, { title, summarize }) : '',
-    [tab, notes, sections, links, title],
+    [tab, notes, sections, links, title, summarize],
   );
 
   // Rows only change with the board, the filter or the rollups — not on every render.
@@ -295,7 +275,7 @@ function OutlinePanel({
           })),
         };
       });
-  }, [groups, filter, linkCounts, metrics]);
+  }, [groups, filter, linkCounts, metrics, summarize]);
 
   // When the selection changes (not on every board edit), unfold its section
   // and scroll its row into view.
@@ -427,6 +407,7 @@ function OutlinePanel({
         <div className="idea-chrome-tabs" role="tablist" aria-label="Outline view">
           {(['outline', 'markdown'] as const).map((value) => (
             <button
+              tabIndex={0}
               key={value}
               type="button"
               role="tab"
@@ -446,6 +427,7 @@ function OutlinePanel({
           <div className="idea-chrome-chips" role="group" aria-label="Filter cards">
             {FILTERS.map((option) => (
               <button
+                tabIndex={0}
                 key={option.value}
                 type="button"
                 className="idea-chrome-chip"
@@ -460,16 +442,22 @@ function OutlinePanel({
           </div>
         ) : (
           <div className="idea-chrome-outline__md-actions">
-            <button type="button" className="idea-chrome-chip" onClick={() => void copyMarkdown()}>
-              {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
+            <button
+              tabIndex={0}
+              type="button"
+              className="idea-chrome-chip"
+              onClick={() => void copyMarkdown()}
+            >
+              {copied ? <CheckIcon size={13} aria-hidden /> : <CopyIcon size={13} aria-hidden />}
               {copied ? 'Copied' : 'Copy'}
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="idea-chrome-chip"
               onClick={() => downloadBoardMarkdown(title || 'board', markdown)}
             >
-              <Download size={13} aria-hidden />
+              <DownloadIcon size={13} aria-hidden />
               Download
             </button>
           </div>
@@ -480,140 +468,42 @@ function OutlinePanel({
           {totalMinutes ? ` · ${totalMinutes} min` : ''}
         </span>
         <button
+          tabIndex={0}
           type="button"
           className="idea-chrome-icon-btn"
           aria-label={minimised ? 'Expand outline' : 'Minimize outline'}
           aria-expanded={!minimised}
           onClick={() => setMinimised((value) => !value)}
         >
-          {minimised ? <ChevronUp size={15} aria-hidden /> : <ChevronDown size={15} aria-hidden />}
+          {minimised ? (
+            <ChevronUpIcon size={15} aria-hidden />
+          ) : (
+            <ChevronDownIcon size={15} aria-hidden />
+          )}
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="idea-chrome-icon-btn"
           aria-label="Close outline"
           onClick={onClose}
         >
-          <X size={15} aria-hidden />
+          <XIcon size={15} aria-hidden />
         </button>
       </div>
       {minimised ? null : tab === 'outline' ? (
-        <div
-          ref={listRef}
-          className="idea-chrome-outline__body"
-          role="tabpanel"
-          id={`${ids}-panel-outline`}
-          aria-labelledby={`${ids}-tab-outline`}
-          onKeyDown={moveFocus}
-        >
-          {shownGroups.length ? (
-            shownGroups.map(({ group, done, total, minutes, rows }) => {
-              const isFolded = folded.has(group.id);
-              return (
-                <div key={group.id} className="idea-chrome-outline__group">
-                  <button
-                    type="button"
-                    className="idea-chrome-outline__group-head"
-                    aria-expanded={!isFolded}
-                    data-outline-nav
-                    data-color={group.section?.color}
-                    onClick={() => toggleGroup(group.id)}
-                  >
-                    {isFolded ? (
-                      <ChevronRight size={13} aria-hidden />
-                    ) : (
-                      <ChevronDown size={13} aria-hidden />
-                    )}
-                    <span className="idea-chrome-outline__swatch" aria-hidden />
-                    <strong>{group.title}</strong>
-                    {group.section?.label ? (
-                      <span className="idea-chrome-outline__tag">{group.section.label}</span>
-                    ) : null}
-                    <small>
-                      {done}/{total} done
-                      {minutes ? ` · ${minutes} min` : ''}
-                    </small>
-                  </button>
-                  {isFolded ? null : rows.length ? (
-                    <ul>
-                      {rows.map(({ note, label, minutes: minutesValue, links, metric }) => {
-                        const kind = nodeKind(note.kind);
-                        const Icon = kind.icon;
-                        const linkTotal = links ? links.in + links.out : 0;
-                        return (
-                          <li key={note.id}>
-                            <button
-                              type="button"
-                              className="idea-chrome-outline__row"
-                              data-outline-row={note.id}
-                              data-outline-nav
-                              aria-current={note.id === selectedId ? 'true' : undefined}
-                              onClick={() => onReveal(note.id)}
-                            >
-                              <span className="idea-chrome-outline__kind" title={kind.label}>
-                                <Icon size={13} aria-hidden />
-                                <span className="sr-only">{kind.label}</span>
-                              </span>
-                              <span
-                                className="idea-chrome-dot"
-                                data-status={note.status}
-                                title={STATUS_LABEL[note.status]}
-                              >
-                                <span className="sr-only">{STATUS_LABEL[note.status]}</span>
-                              </span>
-                              <span className="idea-chrome-outline__title">{label}</span>
-                              {note.assignee ? (
-                                <span className="idea-chrome-outline__owner">@{note.assignee}</span>
-                              ) : null}
-                              {metric ? (
-                                <span
-                                  className="idea-chrome-outline__metric"
-                                  title={metric.goal || undefined}
-                                >
-                                  {metric.text}
-                                </span>
-                              ) : null}
-                              {minutesValue ? (
-                                <span className="idea-chrome-outline__meta">
-                                  <Clock3 size={11} aria-hidden />
-                                  {minutesValue} min
-                                </span>
-                              ) : null}
-                              {linkTotal ? (
-                                <span
-                                  className="idea-chrome-outline__meta"
-                                  title={`${links?.in ?? 0} in · ${links?.out ?? 0} out`}
-                                >
-                                  <Spline size={11} aria-hidden />
-                                  {linkTotal}
-                                  <span className="sr-only">
-                                    {linkTotal === 1 ? ' link' : ' links'}
-                                  </span>
-                                </span>
-                              ) : null}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <p className="idea-chrome-outline__empty">No cards yet.</p>
-                  )}
-                </div>
-              );
-            })
-          ) : (
-            <p className="idea-chrome-outline__empty">
-              {!board.notes.length
-                ? 'The board is empty. Add a card or start from a template.'
-                : filter === 'voted'
-                  ? 'No cards have votes yet.'
-                  : filter === 'all'
-                    ? 'No cards on this page.'
-                    : `No ${STATUS_LABEL[filter].toLowerCase()} cards.`}
-            </p>
-          )}
-        </div>
+        <IdeaBoardOutlineBody
+          listRef={listRef}
+          ids={ids}
+          shownGroups={shownGroups}
+          folded={folded}
+          selectedId={selectedId}
+          noteCount={board.notes.length}
+          filter={filter}
+          onToggleGroup={toggleGroup}
+          onReveal={onReveal}
+          onMoveFocus={moveFocus}
+        />
       ) : (
         <div
           className="idea-chrome-outline__body"

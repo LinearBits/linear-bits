@@ -1,4 +1,4 @@
-import { Crown } from 'lucide-react';
+import { CrownIcon } from 'lucide-react';
 import { Button, PageContainer, WorkspacePageHeader } from '@linearbits/design';
 import { useAppLink } from '@/hooks/useAppLink';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
@@ -45,7 +45,7 @@ export function ProHubPage() {
     <div className="h-full min-h-0 overflow-y-auto overscroll-contain bg-studio">
       <WorkspacePageHeader
         containerSize="default"
-        icon={<Crown className="size-4" aria-hidden />}
+        icon={<CrownIcon className="size-4" aria-hidden />}
         title={`${plan.planName} features`}
         subtitle={subtitle(plan)}
         actions={

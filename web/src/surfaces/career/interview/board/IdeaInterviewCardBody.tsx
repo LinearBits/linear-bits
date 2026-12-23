@@ -8,7 +8,7 @@
  * move it by its header.
  */
 import { Suspense, useState } from 'react';
-import { ArrowUpRight, Eye, EyeOff, MessagesSquare } from 'lucide-react';
+import { ArrowUpRightIcon, EyeIcon, EyeOffIcon, MessagesSquareIcon } from 'lucide-react';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import type { IdeaNote } from './ideaBoardDocument';
 import { useConsoleConfig } from '../console/consoleConfig';
@@ -75,7 +75,7 @@ function IdeaInterviewCardBody({ note, far, onStage = true }: IdeaNodeBodyProps)
       farLabel
     ) : (
       <div className="idea-interview idea-interview--notice" data-panel={panel.id}>
-        <EyeOff size={18} aria-hidden="true" />
+        <EyeOffIcon size={18} aria-hidden="true" />
         <p>Interviewer only</p>
         <span>{panel.label} stays private to the host.</span>
       </div>
@@ -92,6 +92,7 @@ function IdeaInterviewCardBody({ note, far, onStage = true }: IdeaNodeBodyProps)
         <p>Used to start this room</p>
         <span>The live brief and agenda are on Agenda &amp; clock.</span>
         <button
+          tabIndex={0}
           type="button"
           className="idea-interview__jump nodrag"
           onClick={() => requestInterviewPanel('brief')}
@@ -177,7 +178,7 @@ function interviewActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActi
   actions.push({
     id: 'toggle-reveal-candidate',
     label: isRevealed ? 'Hide from candidate' : 'Reveal to candidate',
-    icon: isRevealed ? EyeOff : Eye,
+    icon: isRevealed ? EyeOffIcon : EyeIcon,
     group: 'share',
     primary: true,
     active: isRevealed,
@@ -189,7 +190,7 @@ function interviewActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActi
     actions.push({
       id: 'interview-notes-tool',
       label: 'Open session notes',
-      icon: ArrowUpRight,
+      icon: ArrowUpRightIcon,
       group: 'app',
       run: () => env.openTool('notes'),
     });
@@ -198,7 +199,7 @@ function interviewActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActi
     actions.push({
       id: 'interview-timer-tool',
       label: 'Open stage timer',
-      icon: ArrowUpRight,
+      icon: ArrowUpRightIcon,
       group: 'app',
       run: () => env.openTool('timer'),
     });
@@ -257,7 +258,7 @@ function InterviewSettings({ note, board, env }: IdeaNodeBodyProps) {
 export const INTERVIEW_NODE: IdeaNodeKindModule = {
   kind: 'interview',
   label: 'Interview',
-  icon: MessagesSquare,
+  icon: MessagesSquareIcon,
   size: { width: 420, height: 500 },
   minSize: { width: 300, height: 220 },
   Body: IdeaInterviewCardBody,

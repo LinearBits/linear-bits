@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
-import { Sparkles } from 'lucide-react';
+import { SparklesIcon } from 'lucide-react';
 import { Button } from '@linearbits/design';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { focusRing } from '@linearbits/design/ui/typography';
@@ -115,7 +115,7 @@ export function ProPerksShowcase({ className }: { className?: string }) {
               className="pointer-coarse:min-h-11"
               onClick={() => upgrade.open({ source: 'perks-showcase', planId: 'pro' })}
             >
-              <Sparkles className="size-3.5" aria-hidden />
+              <SparklesIcon className="size-3.5" aria-hidden />
               Upgrade to Pro
             </Button>
           ) : null}

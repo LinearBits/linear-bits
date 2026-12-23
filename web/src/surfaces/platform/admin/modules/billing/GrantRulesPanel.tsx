@@ -8,7 +8,7 @@
  * and says to create the new rule and delete this one instead.
  */
 import { useState } from 'react';
-import { Gift, Plus, Trash2 } from 'lucide-react';
+import { GiftIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { createAdminGrantRule, deleteAdminGrantRule } from '@linearbits/shared/billing/adminApi';
 import { type BillingGrantRule } from '@linearbits/shared/billing/types';
 import { btnCls, dangerCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
@@ -96,7 +96,7 @@ export function GrantRulesPanel({ model }: { model: BillingCatalogModel }) {
       <Panel title="Grant rules" dirty={dirty} onFocus={() => setFocusedKind('grant-rules')}>
         <CatalogList
           label="Grant rules"
-          icon={Gift}
+          icon={GiftIcon}
           rows={grantRules}
           selectedKey={selectedId == null ? null : String(selectedId)}
           getKey={(row) => String(row.id)}
@@ -114,6 +114,7 @@ export function GrantRulesPanel({ model }: { model: BillingCatalogModel }) {
           }}
         />
         <button
+          tabIndex={busy ? -1 : 0}
           type="button"
           className={btnCls}
           disabled={busy}
@@ -124,7 +125,7 @@ export function GrantRulesPanel({ model }: { model: BillingCatalogModel }) {
             });
           }}
         >
-          <Plus className="h-3.5 w-3.5" /> New grant rule
+          <PlusIcon className="h-3.5 w-3.5" /> New grant rule
         </button>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
           <Field
@@ -199,6 +200,7 @@ export function GrantRulesPanel({ model }: { model: BillingCatalogModel }) {
         ) : null}
         <div className="flex flex-wrap gap-2">
           <button
+            tabIndex={busy || !valid ? -1 : 0}
             type="button"
             className={primaryBtnCls}
             disabled={busy || !valid}
@@ -207,12 +209,13 @@ export function GrantRulesPanel({ model }: { model: BillingCatalogModel }) {
             Save grant rule
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={dangerCls}
             disabled={busy || selectedId == null}
             onClick={() => setPendingDelete(selectedId)}
           >
-            <Trash2 className="h-3.5 w-3.5" /> Delete selected
+            <Trash2Icon className="h-3.5 w-3.5" /> Delete selected
           </button>
         </div>
       </Panel>

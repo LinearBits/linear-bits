@@ -1,22 +1,22 @@
 import { useCallback, useEffect } from 'react';
 import type { Node } from '@xyflow/react';
 import {
-  Crosshair,
-  ChevronsDownUp,
-  Trash2,
-  Palette,
-  Maximize,
-  Maximize2,
-  LayoutDashboard,
-  LayoutGrid,
-  Lock,
-  PanelLeft,
-  PanelRight,
-  Plus,
-  BookOpen,
-  Sparkles,
-  Film,
-  GitMerge,
+  CrosshairIcon,
+  ChevronsDownUpIcon,
+  Trash2Icon,
+  PaletteIcon,
+  MaximizeIcon,
+  Maximize2Icon,
+  LayoutDashboardIcon,
+  LayoutGridIcon,
+  LockIcon,
+  PanelLeftIcon,
+  PanelRightIcon,
+  PlusIcon,
+  BookOpenIcon,
+  SparklesIcon,
+  FilmIcon,
+  GitMergeIcon,
 } from 'lucide-react';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { FIT_VIEW_DURATION_MS } from '../ui/canvasTokens';
@@ -112,7 +112,7 @@ export function useCanvasStageMenus({
       };
       const focusItem: MenuItem = {
         label: 'Focus',
-        icon: <Crosshair className="h-4 w-4" />,
+        icon: <CrosshairIcon className="h-4 w-4" />,
         onClick: () => focusNode(node.id),
       };
       if (!canModify) {
@@ -129,33 +129,33 @@ export function useCanvasStageMenus({
             : [
                 {
                   label: 'Snap to left half',
-                  icon: <PanelLeft className="h-4 w-4" />,
+                  icon: <PanelLeftIcon className="h-4 w-4" />,
                   onClick: () => snapTo('left'),
                 },
                 {
                   label: 'Snap to right half',
-                  icon: <PanelRight className="h-4 w-4" />,
+                  icon: <PanelRightIcon className="h-4 w-4" />,
                   onClick: () => snapTo('right'),
                 },
                 {
                   label: 'Fill view',
-                  icon: <Maximize2 className="h-4 w-4" />,
+                  icon: <Maximize2Icon className="h-4 w-4" />,
                   onClick: () => snapTo('maximize'),
                 },
               ]),
           {
             label: 'Recolor',
-            icon: <Palette className="h-4 w-4" />,
+            icon: <PaletteIcon className="h-4 w-4" />,
             onClick: () => recolorNode(node.id),
           },
           {
             label: d.collapsed ? 'Restore' : 'Minimize',
-            icon: <ChevronsDownUp className="h-4 w-4" />,
+            icon: <ChevronsDownUpIcon className="h-4 w-4" />,
             onClick: () => minimizeNode(node.id),
           },
           {
             label: d.locked ? 'Unlock panel' : 'Lock panel',
-            icon: <Lock className="h-4 w-4" />,
+            icon: <LockIcon className="h-4 w-4" />,
             onClick: () => toggleNodeLock(node.id),
           },
           ...(d.locked
@@ -163,7 +163,7 @@ export function useCanvasStageMenus({
             : [
                 {
                   label: 'Remove panel',
-                  icon: <Trash2 className="h-4 w-4" />,
+                  icon: <Trash2Icon className="h-4 w-4" />,
                   danger: true,
                   onClick: () => removeNode(node.id),
                 },
@@ -171,7 +171,7 @@ export function useCanvasStageMenus({
                   ? [
                       {
                         label: 'Remove, keep connections',
-                        icon: <GitMerge className="h-4 w-4" />,
+                        icon: <GitMergeIcon className="h-4 w-4" />,
                         danger: true,
                         onClick: () => removeNodeKeepingFlow(node.id),
                       },
@@ -213,7 +213,7 @@ export function useCanvasStageMenus({
             ? [
                 {
                   label: 'Add Asset (Problem, Scene, Animation…)',
-                  icon: <Plus className="h-4 w-4 text-accent" />,
+                  icon: <PlusIcon className="h-4 w-4 text-accent" />,
                   onClick: () => openAddAssetModal(flowPos),
                 },
               ]
@@ -222,7 +222,7 @@ export function useCanvasStageMenus({
             ? [
                 {
                   label: 'Add Problem Card',
-                  icon: <BookOpen className="h-4 w-4" />,
+                  icon: <BookOpenIcon className="h-4 w-4" />,
                   onClick: () => addProblem('two-sum', flowPos),
                 },
               ]
@@ -231,7 +231,7 @@ export function useCanvasStageMenus({
             ? [
                 {
                   label: 'Add Memory Palace Scene',
-                  icon: <Sparkles className="h-4 w-4" />,
+                  icon: <SparklesIcon className="h-4 w-4" />,
                   onClick: () => addScene('linear-search', flowPos),
                 },
               ]
@@ -240,7 +240,7 @@ export function useCanvasStageMenus({
             ? [
                 {
                   label: 'Add Algorithm Animation',
-                  icon: <Film className="h-4 w-4" />,
+                  icon: <FilmIcon className="h-4 w-4" />,
                   onClick: () => addAnimation('two-sum', flowPos),
                 },
               ]
@@ -250,7 +250,7 @@ export function useCanvasStageMenus({
             : [
                 {
                   label: 'Fit view',
-                  icon: <Maximize className="h-4 w-4" />,
+                  icon: <MaximizeIcon className="h-4 w-4" />,
                   onClick: () =>
                     fitView({ padding: FIT_PADDING_VIEW, duration: FIT_VIEW_DURATION_MS }),
                 },
@@ -259,7 +259,7 @@ export function useCanvasStageMenus({
             ? [
                 {
                   label: 'Tidy layout',
-                  icon: <LayoutGrid className="h-4 w-4" />,
+                  icon: <LayoutGridIcon className="h-4 w-4" />,
                   onClick: () => reset(),
                 },
               ]
@@ -269,13 +269,13 @@ export function useCanvasStageMenus({
             : [
                 {
                   label: 'Fill canvas with panels',
-                  icon: <LayoutDashboard className="h-4 w-4" />,
+                  icon: <LayoutDashboardIcon className="h-4 w-4" />,
                   onClick: () => onFillCanvas(),
                 },
               ]),
           {
             label: lock ? 'Unlock canvas' : 'Lock canvas',
-            icon: <Lock className="h-4 w-4" />,
+            icon: <LockIcon className="h-4 w-4" />,
             onClick: () => setLock((l) => !l),
           },
         ],

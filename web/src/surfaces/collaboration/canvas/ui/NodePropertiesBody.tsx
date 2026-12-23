@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Circle, Lock, Type, Unlock } from 'lucide-react';
+import { CircleIcon, LockIcon, TypeIcon, UnlockIcon } from 'lucide-react';
 import { useBoardStore, useBoard } from '@/surfaces/collaboration/board';
 import { cn } from '@/lib/utils/cn';
 import { PANEL_TITLE_MAX } from '@/store/canvas-layout';
@@ -98,6 +98,7 @@ function PanelSwatches({
         const active = value === color;
         return (
           <button
+            tabIndex={readOnly ? -1 : 0}
             key={color}
             type="button"
             disabled={readOnly}
@@ -252,7 +253,7 @@ export function NodePropertiesBody() {
               chromeText.xs,
             )}
           >
-            <Lock aria-hidden className="size-3" />
+            <LockIcon aria-hidden className="size-3" />
             {data.locked ? 'Locked' : 'Read only'}
           </span>
         ) : null}
@@ -285,7 +286,13 @@ export function NodePropertiesBody() {
           size="sm"
           aria-pressed={!!data.locked}
           title={data.locked ? 'Unlock panel' : 'Lock panel — no moving, resizing, or deleting'}
-          icon={data.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+          icon={
+            data.locked ? (
+              <UnlockIcon className="h-3.5 w-3.5" />
+            ) : (
+              <LockIcon className="h-3.5 w-3.5" />
+            )
+          }
           disabled={!canToggleLock}
           onClick={toggleLock}
         >
@@ -335,7 +342,7 @@ export function NodePropertiesBody() {
         <InsGrid>
           <DraftNumberField
             key={`${node.id}-opacity`}
-            icon={<Circle />}
+            icon={<CircleIcon />}
             min={20}
             max={100}
             step={5}
@@ -382,6 +389,7 @@ export function NodePropertiesBody() {
             const active = (style.fill ?? undefined) === f.v;
             return (
               <button
+                tabIndex={readOnly ? -1 : 0}
                 key={f.label}
                 type="button"
                 disabled={readOnly}
@@ -467,7 +475,7 @@ function PanelTitleField({
   const value = editing ? draft : title;
   return (
     <InsField
-      icon={<Type />}
+      icon={<TypeIcon />}
       value={value}
       readOnly={readOnly}
       title="Panel title"

@@ -67,7 +67,7 @@ describe('ProblemTree', () => {
           label="Cases"
           leaf={
             <div role="tablist" aria-orientation="vertical">
-              <button type="button" role="tab" aria-selected>
+              <button tabIndex={0} type="button" role="tab" aria-selected>
                 Case 1
               </button>
               <input aria-label="Note" />

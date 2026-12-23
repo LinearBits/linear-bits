@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { BookOpenText, LayoutTemplate, Link2, StickyNote } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { BookOpenTextIcon, LayoutTemplateIcon, Link2Icon, StickyNoteIcon } from 'lucide-react';
 import type { Catalog } from '@/content/catalog';
 import { isLiveCatalogReady } from '@/content/catalogStore';
 import { collabLiveStatus } from '@/surfaces/collaboration/collab/collabLiveStatus';
@@ -168,9 +169,15 @@ export function BoardSlidesPeek({
 
 /** The Export preview, likewise memoised on the board's content. */
 export function BoardMarkdownPeek({ title, board }: { title: string; board: IdeaBoardApi }) {
+  const runtime = useAppRuntime();
   const markdown = useMemo(
-    () => boardMarkdown(board.exportable, { title, summarize: cardSummary, pages: board.pages }),
-    [title, board.exportable, board.pages],
+    () =>
+      boardMarkdown(board.exportable, {
+        title,
+        summarize: (note) => cardSummary(note, runtime),
+        pages: board.pages,
+      }),
+    [title, board.exportable, board.pages, runtime],
   );
   return <MarkdownPeek markdown={markdown} />;
 }
@@ -193,7 +200,7 @@ export function IdeaBoardLoadingState({
 }) {
   return (
     <div className="idea-board__empty" role="status">
-      <StickyNote size={27} />
+      <StickyNoteIcon size={27} />
       {isStudyCanvas && !awaitingRoom ? (
         <h2>Opening your study canvas…</h2>
       ) : (
@@ -203,7 +210,7 @@ export function IdeaBoardLoadingState({
         </>
       )}
       {retry ? (
-        <button type="button" onClick={onRetry}>
+        <button tabIndex={0} type="button" onClick={onRetry}>
           Retry connection
         </button>
       ) : null}
@@ -247,7 +254,7 @@ export function IdeaBoardEmptyState({
         <IdeaBoardStarterCards mode={mode} allow={catalogFor} onAdd={onAddCatalogItem} />
       ) : null}
       <div className="idea-board__empty">
-        <BookOpenText size={27} />
+        <BookOpenTextIcon size={27} />
         {problemItemId && isSolo ? (
           isLiveCatalogReady() && !catalog.getItem(problemItemId) ? (
             <>
@@ -263,6 +270,7 @@ export function IdeaBoardEmptyState({
             <h2>{emptyBoardCopy.title}</h2>
             <p>{emptyBoardCopy.description}</p>
             <button
+              tabIndex={0}
               type="button"
               onClick={() =>
                 emptyBoardCopy.action === 'problem'
@@ -275,11 +283,11 @@ export function IdeaBoardEmptyState({
               }
             >
               {emptyBoardCopy.action === 'problem' ? (
-                <BookOpenText size={16} />
+                <BookOpenTextIcon size={16} />
               ) : emptyBoardCopy.action === 'video' || emptyBoardCopy.action === 'note' ? (
-                <StickyNote size={16} />
+                <StickyNoteIcon size={16} />
               ) : (
-                <LayoutTemplate size={16} />
+                <LayoutTemplateIcon size={16} />
               )}{' '}
               {emptyBoardCopy.action === 'problem'
                 ? 'Import a problem'
@@ -316,8 +324,8 @@ export function IdeaBoardConnectHint({
   if (pendingSource) {
     return (
       <div className="idea-board__connect-hint" role="status">
-        <Link2 size={15} /> Choose another card to connect.{' '}
-        <button type="button" onClick={onClearPending}>
+        <Link2Icon size={15} /> Choose another card to connect.{' '}
+        <button tabIndex={0} type="button" onClick={onClearPending}>
           Cancel
         </button>
       </div>
@@ -326,8 +334,8 @@ export function IdeaBoardConnectHint({
   if (connectMode) {
     return (
       <div className="idea-board__connect-hint" role="status">
-        <Link2 size={15} /> Connect mode — click a card to start a link.{' '}
-        <button type="button" onClick={onDoneConnect}>
+        <Link2Icon size={15} /> Connect mode — click a card to start a link.{' '}
+        <button tabIndex={0} type="button" onClick={onDoneConnect}>
           Done
         </button>
       </div>

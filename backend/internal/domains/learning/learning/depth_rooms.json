@@ -469,6 +469,14 @@
        "scenario": "Stop after the forward sweep and claim both ends are finished.",
        "consequence": "A small jar can remain inside the row instead of reaching the left fence."
       }
+     },
+     "worked_trace": {
+      "input": "[5,2,8,1,9,3]",
+      "three_stages": [
+       "Start [5,2,8,1,9,3] with left=0, right=5 and swapped=false.",
+       "The forward pass gives [2,5,1,8,3,9]; the backward pass brings 1 to the left.",
+       "Fences shrink; later passes yield [1,2,3,5,8,9], and a quiet pass exits."
+      ]
      }
     }
    },
@@ -1410,6 +1418,14 @@
        "scenario": "Measure the original unsorted rail as if matching values were already adjacent.",
        "consequence": "The repeated ones and twos would be split into separate runs and undercounted."
       }
+     },
+     "worked_trace": {
+      "input": "a=[2,1,3,1,2,1]",
+      "three_stages": [
+       "Copy the original rail; sorting the copy gives [1,1,1,2,2,3].",
+       "Measure equal runs [1,1,1], [2,2], and [3] with lengths 3,2,1.",
+       "Write one map entry per run and return {1:3,2:2,3:1}."
+      ]
      }
     }
    },
@@ -1754,6 +1770,14 @@
        "scenario": "Use a max heap while filling output from left to right.",
        "consequence": "The output begins with the largest shoe and is descending."
       }
+     },
+     "worked_trace": {
+      "input": "[5,2,8,1,9,3]",
+      "three_stages": [
+       "Input [5,2,8,1,9,3] is copied into an auxiliary min-heap of six shoes.",
+       "Pop 1 into the first empty output slot; five shoes remain in the heap.",
+       "Repeated pops fill [1,2,3,5,8,9], with no duplicate insertion."
+      ]
      }
     }
    },
@@ -12404,6 +12428,14 @@
        "scenario": "Insert before equal cards instead of after them.",
        "consequence": "Equal recipes reverse their original relative order, breaking stable insertion."
       }
+     },
+     "worked_trace": {
+      "input": "[5,2,8,1,5,3]",
+      "three_stages": [
+       "Input [5,2,8,1,5,3] reaches a sorted prefix [1,2,5,8] before the later 5.",
+       "Binary search uses <= and chooses the slot after the earlier 5; the 8 shifts right.",
+       "The later 5 enters after the older 5; final order is [1,2,3,5,5,8]."
+      ]
      }
     }
    },
@@ -13433,6 +13465,14 @@
        "scenario": "Admit the repeated letter before removing its old copy.",
        "consequence": "The measured window contains a duplicate and can overstate the valid length."
       }
+     },
+     "worked_trace": {
+      "input": "s=\"abcabcbb\"",
+      "three_stages": [
+       "Before right=3, frame abc and set {a,b,c} have best=3.",
+       "The arriving a waits; the old a leaves and left advances to 1.",
+       "The frame bca is valid at length 3; the final answer remains 3."
+      ]
      }
     }
    },
@@ -13573,8 +13613,8 @@
      "grammar": "v3.1",
      "cueCodeLanguage": "go",
      "verification": "authored",
-     "status": "verified",
-     "plateAlignment": "aligned",
+     "status": "needs-review",
+     "plateAlignment": "unknown",
      "turn": "Leo slides one three-cubby tray right, admitting one meal and leaving one behind",
      "characters": [
       {
@@ -13652,19 +13692,80 @@
       "means": "Every neighboring fixed-width window shares k-1 entries; nextSum = oldSum + entering - leaving.",
       "identity": "{{scene.title}} — fixed sliding window; the sunlit family meal pantry with a fixed-width breakfast tray on a cubby rail"
      },
-     "publicationState": "published",
+     "publicationState": "test",
      "temporal_mode": "kinetic-vector",
-     "style_mode": "grounded-physical",
+     "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "The tray's remembered weight changes although its middle meals are never weighed again.",
-      "constraint_question": "Why does the tray need only one arriving weight and one departing weight?",
-      "invariant_rule": "Every neighboring fixed-width window shares k-1 entries; nextSum = oldSum + entering - leaving.",
-      "code_mapping": "sum += values[i] - values[i-k]",
+      "visual_paradox": "The brass scale jumps accurately to 12 the instant Leo slides the three-slot tray one notch right, yet he only touches the entering 7 and leaving 1 — the middle 2 is never lifted.",
+      "constraint_question": "Why does updating only the two edges keep the window sum exact, and why must best start at the first window sum rather than 0?",
+      "invariant_rule": "Consecutive windows of width k share k-1 middle values. After seeding sum = values[0..k-1] and best = sum, each step right >= k maintains exact sum via sum += values[right] - values[right-k] and updates best = max(best, sum).",
+      "code_mapping": "sum += values[right] - values[right-k]; if sum > best { best = sum }",
       "counterfactual": {
-       "scenario": "What if Leo kept adding entrants without subtracting the meal left behind?",
-       "consequence": "The remembered total would include more than k meals and cease to represent a valid window."
+       "scenario": "What if Leo subtracted values[right-k+1] instead of values[right-k]?",
+       "consequence": "He would drop a middle element still inside the window instead of the departed left edge, corrupting every subsequent sum."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "values = [2, 1, 5, 1, 3, 2, 7, 1], k = 3",
+      "three_stages": [
+       "Seed [2,1,5]: sum=8, best=8. right=3: 8 + 1 - 2 = 7 (best=8). right=4: 7 + 3 - 1 = 9 (best=9).",
+       "right=5: 9 + 2 - 5 = 6 (best=9). right=6 ([3,2,7]): 6 + 7 - 1 = 12 -> best=12.",
+       "right=7 ([2,7,1]): 12 + 1 - 3 = 10 (best=12). Return best = 12."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "seed-best-from-first-window",
+       "question": "Should `best` be initialized to `0` or to the first window `sum`?",
+       "visual_cue": "The overhead brass balance starts pinned to the first weighed tray `[2,1,5] = 8`, never resting at `0`.",
+       "rule": "Initialize `best = sum` (the first complete window) so all-negative inputs like `[-5,-2,-8], k=2` return `-7` instead of `0`.",
+       "bug_prevented": "Wrongly returning `0` on arrays whose windows are all negative."
+      },
+      {
+       "id": "exact-leaving-index",
+       "question": "Which index leaves when `right` enters?",
+       "visual_cue": "At tray width `3`, entering parcel `7` (index 6) pushes out parcel `1` sitting exactly `3` cubbies left (index 3).",
+       "rule": "Subtract `values[right - k]` (NOT `right - k + 1` and NOT `right - k - 1`) starting at `right = k`.",
+       "bug_prevented": "Off-by-one window drift summing `k+1` or wrong elements."
+      },
+      {
+       "id": "why-not-nested-k-loop",
+       "question": "Why is this O(n) instead of O(n·k)?",
+       "visual_cue": "Middle parcel `2` stays glued inside the frame — only one arrival and one departure happen per step.",
+       "rule": "Reusing the previous sum cuts each slide from `k` additions down to 2 O(1) operations.",
+       "bug_prevented": "Nested O(n·k) recomputation hiding behind Destiny's ajar door."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "All negative values: values = [-5, -2, -8, -1], k = 2",
+       "trace": "Seed [-5,-2] -> sum=-7, best=-7. Slide [-2,-8] -> -10. Slide [-8,-1] -> -9. Returns -7.",
+       "lesson": "Initializing `best = sum` avoids falsely returning `0`."
+      },
+      {
+       "case": "Full array window: k == len(values), e.g. [4, 1, 3], k = 3",
+       "trace": "Seed sum=8, best=8; slide loop `for right := 3; right < 3` runs 0 times. Returns 8.",
+       "lesson": "The `right := k` loop exits cleanly with zero slides."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "Why does `best` start at the first window `sum` instead of `0`?",
+       "a": "So all-negative arrays return the least-negative window (e.g. `-7`) instead of `0`."
+      },
+      {
+       "q": "When `right` enters (`right >= k`), which exact element leaves?",
+       "a": "`values[right - k]` — keeping exactly `k` items inside the rigid frame."
+      },
+      {
+       "q": "Why is sliding O(n) instead of O(n·k)?",
+       "a": "The `k-1` middle elements stay inside and are never re-added."
+      },
+      {
+       "q": "What wrong turn hides behind Destiny's ajar door?",
+       "a": "Re-summing all `k` meals inside a nested loop on every slide (`O(n·k)` time)."
+      }
+     ]
     }
    },
    "second": {
@@ -13775,6 +13876,14 @@
        "scenario": "Subtract the prefix before end-k instead of at end-k.",
        "consequence": "The scale includes one extra cubby and no longer measures exactly k values."
       }
+     },
+     "worked_trace": {
+      "input": "values=[2,1,5,1,3,2,7,1], k=3",
+      "three_stages": [
+       "Input [2,1,5,1,3,2,7,1] produces prefix [0,2,3,8,9,12,14,21,22].",
+       "The length-three window ending at index 6 has total 21-9=12.",
+       "The maximum exact-three total is 12."
+      ]
      }
     }
    },
@@ -14119,6 +14228,14 @@
        "scenario": "Take from the right run on equal values.",
        "consequence": "Equal pages from the right can pass earlier equal pages from the left, losing stability."
       }
+     },
+     "worked_trace": {
+      "input": "[5,2,8,1,9,3]",
+      "three_stages": [
+       "Input [5,2,8,1,9,3] resolves to sorted halves [2,5,8] and [1,3,9].",
+       "The shared buffer receives 1,2,3,5,8,9 by front comparison, taking left on ties.",
+       "Copy the buffer interval back; result is [1,2,3,5,8,9]."
+      ]
      }
     }
    },
@@ -14501,8 +14618,8 @@
      "grammar": "v3.1",
      "cueCodeLanguage": "go",
      "verification": "authored",
-     "status": "verified",
-     "plateAlignment": "aligned",
+     "status": "needs-review",
+     "plateAlignment": "unknown",
      "turn": "Bruno finds a doubled soccer shirt and an absent star shirt by canceling matching team motifs on his brass rail",
      "characters": [
       {
@@ -14580,19 +14697,80 @@
       "means": "XOR the expected and actual rows, partition by one differing bit, then scan to identify the duplicate before returning duplicate and missing",
       "identity": "{{scene.title}} — XOR cancellation, distinguishing-bit partition, duplicate verification; the family team-shirt sorting bench with expected motif plaques, delivered jerseys, and a brass toggle rail"
      },
-     "publicationState": "published",
+     "publicationState": "test",
      "temporal_mode": "three-zone-depth",
      "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "the template includes one star but the delivery has two soccer shirts and no star shirt; Bruno holds the two unmatched tokens after pair cancellation",
-      "constraint_question": "Which shirt identity was delivered twice, and which never arrived?",
-      "invariant_rule": "Expected XOR actual leaves duplicate XOR missing; a set bit partitions them and a scan identifies the delivered duplicate.",
-      "code_mapping": "rightBit:=xorAll & -xorAll; x,y:=0,0; for i:=1;i<=len(nums);i++ { if i&rightBit!=0 { x^=i } else { y^=i } }; for _,v:=range nums { if v&rightBit!=0 { x^=v } else { y^=v } }",
+      "visual_paradox": "Two delivered `3` jerseys and zero `2` jerseys leave tokens `3` and `2` sitting completely unlabeled in opposite trays after XOR cancellation — so Bruno cannot tell which is duplicate until he glances back at the delivered row.",
+      "constraint_question": "Why does `xorAll & -xorAll` guarantee splitting `dup` and `missing` into opposite trays, and why is the final scan over `nums` mandatory?",
+      "invariant_rule": "Because dup != missing, `xorAll = dup ^ missing != 0`, so its lowest set bit `xorAll & -xorAll` is 1 in one and 0 in the other. Bucketing both 1..n and nums by that bit cancels all normal numbers within their own bucket, leaving `{x, y} = {dup, missing}`; one membership scan identifies which is duplicate.",
+      "code_mapping": "rightBit := xorAll & -xorAll; /* XOR 1..n & nums into x, y */; for _, v := range nums { if v == x { return x, y } }; return y, x",
       "counterfactual": {
-       "scenario": "Bruno returns the first XOR survivor without checking delivered shirts.",
-       "consequence": "The duplicate and missing values can be returned in the wrong order."
+       "scenario": "What if Bruno returned `(x, y)` blindly without checking whether `x` appears in `nums`?",
+       "consequence": "Whenever the missing number happens to have the split bit set instead of the duplicate, he would return `(missing, duplicate)` — completely backwards."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "nums = [3, 1, 3, 4, 5] (n = 5, expected 1..5)",
+      "three_stages": [
+       "XOR 1..5 ^ nums: 1,4,5 cancel, two 3s cancel leaving one 3 and one 2 -> xorAll = 3 ^ 2 = 1 (binary 001).",
+       "rightBit = 1 & -1 = 1. Bit-1 bucket (1,3,5 ^ 3,1,3,5) -> x = 3. Bit-0 bucket (2,4 ^ 4) -> y = 2.",
+       "Check x=3 in nums -> FOUND! Return (duplicate=3, missing=2)."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "odd-vs-even-counts",
+       "question": "Why does XORing `1..n` with `nums` leave `dup ^ missing`?",
+       "visual_cue": "Normal values (`1, 4, 5`) pair up twice and vanish; duplicate `3` appears 3 times (one leftover!) and missing `2` appears 1 time (one leftover!).",
+       "rule": "XOR cancels pairs (`a ^ a = 0`), leaving only odd-count values: `dup` (3 total) and `missing` (1 total).",
+       "bug_prevented": "Confusing XOR sum with arithmetic sum overflow bugs."
+      },
+      {
+       "id": "lowest-set-bit-partition",
+       "question": "How does `rightBit := xorAll & -xorAll` separate `x` and `y`?",
+       "visual_cue": "The brass toggle split rail physically routes odd/bit-set token `3` left and bit-clear token `2` right into separate bowls.",
+       "rule": "Two's-complement `xorAll & -xorAll` keeps the single lowest `1`-bit where `dup` and `missing` differ, guaranteeing they land in different buckets.",
+       "bug_prevented": "Trying to divide or mask with an arbitrary bit that might be `0` in `xorAll`."
+      },
+      {
+       "id": "verify-duplicate-order",
+       "question": "Why run a final `for _, v := range nums { if v == x { return x, y } }` loop?",
+       "visual_cue": "Two bare survivor tokens (`3` and `2`) look symmetric until Bruno points at the doubled `3` jersey sitting on the delivered bench.",
+       "rule": "XOR is symmetric (`d ^ m == m ^ d`), so membership testing determines exact `(duplicate, missing)` return order.",
+       "bug_prevented": "Returning `(2, 3)` swapped backwards (Destiny's trap door)."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "Minimum size: nums = [1, 1] (n = 2)",
+       "trace": "xorAll = (1^2)^(1^1) = 2 (binary 10). rightBit=2. Buckets give x=2, y=1. Check 2 in [1,1] -> false -> returns (1, 2).",
+       "lesson": "Notice `x = 2` is missing here, proving why the final membership scan is essential!"
+      },
+      {
+       "case": "Swapped bucket case: nums = [2, 2] (n = 2)",
+       "trace": "xorAll = (1^2)^(2^2) = 1. x=1, y=2. 1 not in [2,2] -> returns (2, 1).",
+       "lesson": "Works identically whether duplicate is larger or smaller than missing."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "After XORing `1..n` and `nums`, how many times was `dup` vs `missing` XORed in total?",
+       "a": "`dup` 3 times (stays once), `missing` 1 time (stays once), every other value 2 times (cancels to 0)."
+      },
+      {
+       "q": "What does `xorAll & -xorAll` isolate?",
+       "a": "The rightmost set bit of `dup ^ missing`, guaranteed to be 1 in one survivor and 0 in the other."
+      },
+      {
+       "q": "Why can't you just `return x, y` without scanning `nums`?",
+       "a": "XOR cannot tell which survivor was duplicated vs. missing — e.g. `[1,1]` lands missing `2` in `x`!"
+      },
+      {
+       "q": "What wrong turn hides behind Destiny's ajar door?",
+       "a": "Returning `(missing, duplicate)` backwards (or allocating an O(n) seen set instead of O(1) XOR)."
+      }
+     ]
     }
    },
    "second": {
@@ -14703,6 +14881,14 @@
        "scenario": "Build count cubbies only through n-1.",
        "consequence": "The expected value n has no place to be counted, so its absence or duplication cannot be read."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[3,1,3,4,5]",
+      "three_stages": [
+       "Cubbies for expected values 1 through 5 start at zero.",
+       "Scanning delivered 3,1,3,4,5 produces counts [1,0,2,1,1].",
+       "The count-two cubby is 3 and the count-zero cubby is 2; result (3,2)."
+      ]
      }
     }
    },
@@ -14930,6 +15116,14 @@
        "scenario": "Mark a token before checking whether its cubby is occupied.",
        "consequence": "A first arrival appears repeated immediately and can be returned incorrectly."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[4,2,3,5,3,1]",
+      "three_stages": [
+       "The separate seen rack starts empty before reading [4,2,3,5,3,1].",
+       "Tokens 4,2,3,5 fill four cubbies; the fifth token is another 3.",
+       "The occupied 3 cubby triggers return 3 before that token is stored."
+      ]
      }
     }
    },
@@ -14955,8 +15149,8 @@
      "grammar": "v3.1",
      "cueCodeLanguage": "go",
      "verification": "authored",
-     "status": "verified",
-     "plateAlignment": "aligned",
+     "status": "needs-review",
+     "plateAlignment": "unknown",
      "turn": "Tya slides the shorter jam jar past one brass window while the other sorted row waits under its fixed window",
      "characters": [
       {
@@ -15034,19 +15228,80 @@
       "means": "compare the two sorted heads, advance the smaller head, and append equality once while advancing both pointers",
       "identity": "{{scene.title}} — sorted two-pointer intersection with matched-copy multiplicity; the sunlit jam pantry with two already size-sorted jar rails and a shared matching tray"
      },
-     "publicationState": "published",
+     "publicationState": "test",
      "temporal_mode": "before-after-echo",
      "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "Tya discards a shorter jar without checking every later jar, while matched jars leave both rows together",
-      "constraint_question": "Which jars are present in both sorted pantry rows?",
-      "invariant_rule": "If sorted heads differ, the smaller cannot match a later item in the other row; equality emits one copy and consumes both.",
-      "code_mapping": "if a[i]<b[j] { i++ } else { j++ }",
+      "visual_paradox": "Tya tosses jar 1 aside after peeking at only ONE jar (2) in the other row — and emits exactly ONE 2 and ONE 3 even though 2 appears twice in row a and 3 appears twice in row b.",
+      "constraint_question": "Why can Tya safely discard 1 without scanning row b, and why must BOTH pointers advance on a tie?",
+      "invariant_rule": "Both rails are sorted non-decreasing: if a[i] < b[j], then a[i] < b[k] for all k >= j so a[i] has zero matches; if a[i] == b[j], emit once and advance BOTH pointers to match duplicates 1-for-1 (min multiplicity).",
+      "code_mapping": "if a[i]==b[j] { out=append(out,a[i]); i++; j++ } else if a[i]<b[j] { i++ } else { j++ }",
       "counterfactual": {
-       "scenario": "Tya advances the larger head first when the two jars differ.",
-       "consequence": "A smaller valid match can be skipped forever."
+       "scenario": "What if Tya advanced only `i` (leaving `j` pinned on `2`) after matching `2 == 2`?",
+       "consequence": "The second `2` in row a would match the SAME single `2` in row b again, wrongly emitting `[2, 2, 3, 5]` instead of `[2, 3, 5]`."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "a = [1, 2, 2, 3, 5]; b = [2, 3, 3, 5, 6]",
+      "three_stages": [
+       "i=0(1)<j=0(2) -> i=1. i=1(2)==j=0(2) -> emit 2, i=2,j=1. i=2(2)<j=1(3) -> i=3.",
+       "i=3(3)==j=1(3) -> emit 3, i=4,j=2. i=4(5)>j=2(3) -> j=3.",
+       "i=4(5)==j=3(5) -> emit 5, i=5,j=4. i<len(a) false -> stop! Return [2, 3, 5]."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "advance-both-on-match",
+       "question": "When `a[i] == b[j]`, do I advance one pointer or BOTH?",
+       "visual_cue": "On a match, both brass windows click forward together — row a's extra `2` then meets row b's `3` and drops unmatched.",
+       "rule": "Advance BOTH `i++` and `j++` so each copy matches at most once, yielding `min(countA, countB)` copies.",
+       "bug_prevented": "Double-matching one element from row b against duplicates in row a."
+      },
+      {
+       "id": "stop-with-and-not-or",
+       "question": "Why `i < len(a) && j < len(b)` instead of `||`?",
+       "visual_cue": "When rail a runs past `5`, trailing jar `6` in rail b has nothing left to pair with.",
+       "rule": "Once either array ends, no further intersection is possible; `||` would index out of bounds.",
+       "bug_prevented": "Out-of-bounds crash or extra trailing elements."
+      },
+      {
+       "id": "sorted-replaces-hash-map",
+       "question": "Why no hash frequency map here?",
+       "visual_cue": "Two parallel sorted shelves replace Destiny's cluttered O(n) key cabinet behind the ajar door.",
+       "rule": "Sorted order gives O(m+n) time and O(1) auxiliary space (only the output slice allocates).",
+       "bug_prevented": "Allocating an unnecessary O(min(m,n)) frequency map when inputs are already sorted."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "Shared duplicates in BOTH: a = [2, 2, 3], b = [2, 2, 2]",
+       "trace": "Matches (0,0)->2, (1,1)->2; then `a` ends at `i=2(3)>j=2(2)->j=3`, loop stops -> `[2, 2]`.",
+       "lesson": "Advancing both gives exact `min(2, 3) = 2` copies of `2`."
+      },
+      {
+       "case": "Disjoint rails: a = [1, 2], b = [3, 4]",
+       "trace": "`1<3 -> i=1`, `2<3 -> i=2` -> stops cleanly, returns empty `[]`.",
+       "lesson": "Initialize `out := []int{}` (non-nil empty slice in Go)."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "Why is discarding `a[i]` when `a[i] < b[j]` safe without checking later `b`?",
+       "a": "Because `b` is sorted ascending, every future `b[k]` (`k >= j`) is `>= b[j] > a[i]`."
+      },
+      {
+       "q": "Why must BOTH `i` and `j` advance on `a[i] == b[j]`?",
+       "a": "So one element in `b` cannot match two duplicates in `a` (multiplicity = `min(countA, countB)`)."
+      },
+      {
+       "q": "Why `i < len(a) && j < len(b)` instead of `||`?",
+       "a": "No match exists once either sorted rail is exhausted."
+      },
+      {
+       "q": "What wrong turn hides behind Destiny's ajar door?",
+       "a": "Building an O(n) frequency map cabinet (or nested O(m·n) loop) when both rails are already sorted."
+      }
+     ]
     }
    },
    "second": {
@@ -15157,6 +15412,14 @@
        "scenario": "Do not spend a tally after outputting a matching jar.",
        "consequence": "One second-row jar can be reused to justify too many copies in the intersection."
       }
+     },
+     "worked_trace": {
+      "input": "a=[1,2,2,3,5]; b=[2,3,3,5,6]",
+      "three_stages": [
+       "Second row [2,3,3,5,6] fills the count cabinet as 2:1, 3:2, 5:1, 6:1.",
+       "First row 1 is skipped, then its first 2 is emitted and count[2] becomes zero.",
+       "The second 2 is skipped; 3 and 5 are emitted for result [2,3,5]."
+      ]
      }
     }
    },
@@ -15265,15 +15528,76 @@
      "temporal_mode": "before-after-echo",
      "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "opposing ballots disappear in pairs, yet one candidate still survives without a full frequency table",
-      "constraint_question": "Which ballot color survives after every opposing pair is removed?",
-      "invariant_rule": "Removing unequal pairs preserves a guaranteed strict majority; zero balance permits a new candidate, and the final candidate is that majority.",
-      "code_mapping": "if v==cand { count++ } else { count-- }",
+      "visual_paradox": "Opposing pink 2 and blue 1 ballots keep destroying each other in equal pairs into the brass bowl with no tally sheet anywhere — yet the true majority (pink 2) still emerges alone in the far survivor bowl.",
+      "constraint_question": "Why can deleting opposing votes never erase the majority, and why must `cand = v` run right BEFORE the `if v == cand` check?",
+      "invariant_rule": "Whenever a strict majority (> n/2) exists, canceling any two distinct elements reduces the majority count by at most 1 and total count by 2, keeping the majority strictly dominant. Setting `cand = v` when `count == 0` ensures the new candidate starts with `count = 1`.",
+      "code_mapping": "if count == 0 { cand = v }; if v == cand { count++ } else { count-- }",
       "counterfactual": {
-       "scenario": "Tya keeps a stale candidate even after the balance reaches zero.",
-       "consequence": "A new group cannot then be represented correctly."
+       "scenario": "What if Tya wrote `else if v == cand` (skipping the vote increment when adopting a new candidate)?",
+       "consequence": "The brand-new candidate would stay at `count = 0` instead of `1`, immediately letting the next single token steal candidacy without canceling it."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "nums = [2, 2, 1, 1, 1, 2, 2]",
+      "three_stages": [
+       "v=2 (count 0->cand=2, 1); v=2 (count=2); v=1 (rival cancels -> count=1).",
+       "v=1 (count=0); v=1 (count 0->cand=1, 1); v=2 (rival cancels -> count=0).",
+       "v=2 (count 0->cand=2, 1). Loop ends -> return cand = 2."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "reset-candidate-at-zero",
+       "question": "Why use two separate `if` statements (`if count == 0` then `if v == cand`), NOT `if ... else if`?",
+       "visual_cue": "When the central discard bowl empties the tally, the very next ballot claims the stand with its own first vote (`count = 1`).",
+       "rule": "Setting `cand = v` must fall straight into `if v == cand { count++ }` so the adopting token counts itself (`0 -> 1`).",
+       "bug_prevented": "Writing `else if v == cand` and leaving every newly adopted candidate stuck at `count = 0`."
+      },
+      {
+       "id": "pairwise-cancel-preserves-majority",
+       "question": "Why is canceling one `2` with one `1` mathematically safe?",
+       "visual_cue": "Tya drops strictly equal pairs (one pink `2`, one blue `1`) into the discard bowl — never two `2`s together.",
+       "rule": "A strict majority (`> n/2`) has more votes than ALL rivals combined, so even worst-case 1-for-1 pairing leaves at least one majority vote standing.",
+       "bug_prevented": "Thinking you need a full O(n) hash map tally (Destiny's trap door)."
+      },
+      {
+       "id": "no-second-pass-when-guaranteed",
+       "question": "Do I need a second pass to count `cand`?",
+       "visual_cue": "Because `[2,2,1,1,1,2,2]` guarantees four `2`s out of seven, the far bowl directly yields `2` without re-walking the row.",
+       "rule": "When the contract guarantees a `> n/2` majority, return `cand` directly in one O(n) pass; if NOT guaranteed, add a second O(n) verification count.",
+       "bug_prevented": "Silently returning a fake survivor on arrays like `[1,2,3]` in follow-up interviews."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "Single element: nums = [9]",
+       "trace": "`count == 0` sets `cand = 9`; `9 == 9` increments `count = 1`. Returns `9`.",
+       "lesson": "Two sequential `if` blocks handle length-1 inputs automatically."
+      },
+      {
+       "case": "Follow-up without majority guarantee: nums = [1, 2, 3]",
+       "trace": "One-pass Boyer–Moore returns `3` blindly (`count = 1`), even though `3` appears only 1/3 times.",
+       "lesson": "Mention in interviews: add a second pass `count(cand) > len(nums)/2` when majority is not guaranteed."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "Why MUST `if count == 0` and `if v == cand` be two separate `if`s?",
+       "a": "So the newly adopted candidate counts its own vote (`count` becomes `1`, not `0`)."
+      },
+      {
+       "q": "Why can't canceling pairs erase a strict `> n/2` majority?",
+       "a": "Each pair removes at most one majority vote and one rival; the majority strictly outnumbers all rivals combined."
+      },
+      {
+       "q": "What space does Boyer–Moore use vs. Destiny's trap door?",
+       "a": "O(1) space (just `cand` and `count`) vs. Destiny's O(n) frequency-map cabinet behind the ajar door."
+      },
+      {
+       "q": "What changes if the problem does NOT guarantee a majority exists?",
+       "a": "Add a second O(n) pass verifying that `cand` actually appears more than `n/2` times."
+      }
+     ]
     }
    },
    "second": {
@@ -15384,6 +15708,14 @@
        "scenario": "Ring the bell at exactly half the ballots.",
        "consequence": "A tied candidate is accepted even though a strict majority requires more than half."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[2,2,1,1,1,2,2]",
+      "three_stages": [
+       "The seven-ballot row is [2,2,1,1,1,2,2] with an empty count cabinet.",
+       "After six arrivals both candidates have three tallies.",
+       "The final 2 raises its tally to four, above half of seven; result 2."
+      ]
      }
     }
    },
@@ -15611,6 +15943,14 @@
        "scenario": "Check only the immediately following stone.",
        "consequence": "A longer permitted jump to a safe stone is missed and a reachable start can be called blocked."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[2,3,0,1,4]",
+      "three_stages": [
+       "For [2,3,0,1,4], reachable[4] starts true.",
+       "Working backward yields reachable[3]=true and reachable[2]=false.",
+       "Index 1 can reach 4 and index 0 can reach 1, giving [true,true,false,true,true] and return true."
+      ]
      }
     }
    },
@@ -15838,6 +16178,14 @@
        "scenario": "Measure products only from the first tile.",
        "consequence": "A best contiguous run beginning later in the bakery row is never compared."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[2,-5,3,-2,0,4]",
+      "three_stages": [
+       "Input tiles are [2,-5,3,-2,0,4]; a run starts at 2 with product one.",
+       "Extending its first four adjacent tiles gives 2×-5×3×-2=60.",
+       "The zero tile kills runs crossing it; the largest product remains 60."
+      ]
      }
     }
    },
@@ -15946,15 +16294,76 @@
      "temporal_mode": "three-zone-depth",
      "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "a tall price tag before the low basket cannot be paired with that basket, while a later tag can",
-      "constraint_question": "When should the family buy and later sell one crate for the largest gain?",
-      "invariant_rule": "At every day the cheapest previously seen buy maximizes today’s legal sale profit; the best stores the largest one-trade difference.",
-      "code_mapping": "if p-minP>best { best=p-minP }",
+      "visual_paradox": "A rock-bottom price tag `1` hangs visibly cheaper than `2`, yet the heavy brass buy basket stays paired with `2` and later `8` (clasp `6`) instead of pairing `1` with `8`.",
+      "constraint_question": "Why can the basket at `1` NOT lift the clasp to `7` using tag `8`?",
+      "invariant_rule": "Buy must strictly precede sell. Walking left-to-right, minP is always the minimum price in prices[0..i], so p - minP is the maximum legal profit ending on day i; best tracks the largest such difference (floored at 0).",
+      "code_mapping": "if p < minP { minP = p }; if p - minP > best { best = p - minP }",
       "counterfactual": {
-       "scenario": "Ness chooses a tall price tag before the cheap basket as its sale day.",
-       "consequence": "The trade would run backward in time."
+       "scenario": "What if you computed max(prices) - min(prices) globally across the whole array?",
+       "consequence": "You would pick `8 - 1 = 7`, illegally selling on day 2 after buying on future day 4."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "prices = [5, 2, 8, 4, 1, 3]",
+      "three_stages": [
+       "Day 0 (5): minP=5, best=0. Day 1 (2): minP=2, best=0.",
+       "Day 2 (8): 8-2=6 -> best=6 (clasp locks 6). Day 3 (4): 4-2=2 <= 6 -> best=6.",
+       "Day 4 (1): minP drops to 1, 1-1=0 -> best stays 6! Day 5 (3): 3-1=2 <= 6 -> return 6."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "time-direction-no-backward-sell",
+       "question": "Why can't I just return `max(prices) - min(prices)`?",
+       "visual_cue": "Cheaper tag `1` sits farther right (later in time) than tall tag `8`, so it cannot reach backward across the rail.",
+       "rule": "Only `sell_day >= buy_day` is legal; tracking `minP` left-to-right enforces time order automatically.",
+       "bug_prevented": "Global max-minus-min bug returning `7` (`8 - 1`) backward in time."
+      },
+      {
+       "id": "update-minp-and-best-init",
+       "question": "How must `minP` and `best` be initialized?",
+       "visual_cue": "The buy basket waits empty until the first real tag (`5`) arrives; the profit clasp starts resting at `0`.",
+       "rule": "Initialize `minP = +infinity` (max int) and `best = 0` — never `minP = 0` (no positive price beats 0) and never `best = -infinity`.",
+       "bug_prevented": "Returning `p - 0 = p` if `minP` starts at `0`, or returning a negative loss on falling markets."
+      },
+      {
+       "id": "minp-drop-does-not-erase-best",
+       "question": "When `minP` updates to `1` on day 4, does `best` reset?",
+       "visual_cue": "The hanging brass clasp stays locked at `6` from the earlier `2 -> 8` trade even while the later `1` sits low on the right.",
+       "rule": "`best` is strictly monotonic (never decreases); a new cheaper `minP` only helps future days (`p = 3` gives `3 - 1 = 2 < 6`).",
+       "bug_prevented": "Overwriting `best` when `minP` moves to a later trough."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "Strictly decreasing: prices = [9, 7, 4, 1]",
+       "trace": "Every day lowers `minP`, so `p - minP == 0` every time. `best` stays `0` -> returns `0`.",
+       "lesson": "Initializing `best = 0` guarantees you never return a negative loss."
+      },
+      {
+       "case": "Empty or single day: [] or [5]",
+       "trace": "Loop runs 0 or 1 times; `best` stays `0` -> returns `0`.",
+       "lesson": "No special-case length guard is needed because `best = 0` covers both."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "Why isn't the answer `8 - 1 = 7` for `[5, 2, 8, 4, 1, 3]`?",
+       "a": "Day `1` (`8`) precedes day `4` (`1`); you cannot sell before buying, so the best legal trade is `8 - 2 = 6`."
+      },
+      {
+       "q": "What must `minP` and `best` be initialized to?",
+       "a": "`minP = +INF` (max int) and `best = 0` (never `minP = 0`)."
+      },
+      {
+       "q": "Does updating `minP` to `1` on day 4 reset `best`?",
+       "a": "No — `best` stays locked at `6` and only increases if a later day beats it (`3 - 1 = 2 < 6`)."
+      },
+      {
+       "q": "What wrong turn hides behind Destiny's ajar door?",
+       "a": "Checking every `(buy, sell)` pair in nested loops for O(n²) time instead of one O(n) pass tracking `minP` and `best`."
+      }
+     ]
     }
    },
    "second": {
@@ -16065,6 +16474,14 @@
        "scenario": "Allow a sale tag before its buy day.",
        "consequence": "The market can report a profit from a chronologically impossible trade."
       }
+     },
+     "worked_trace": {
+      "input": "prices=[5,2,8,4,1,3]",
+      "three_stages": [
+       "Price row is [5,2,8,4,1,3] and best starts at zero.",
+       "The buy at index 1 price 2 pairs with later index 2 price 8 for gain 6.",
+       "All later pairs are checked; maximum one-trade gain is 6."
+      ]
      }
     }
    },
@@ -16292,6 +16709,14 @@
        "scenario": "Stop expanding at a neighbor of equal height.",
        "consequence": "An equal-height bar that could support the same roof is omitted and the area is understated."
       }
+     },
+     "worked_trace": {
+      "input": "heights=[2,1,2]",
+      "three_stages": [
+       "Crate heights [2,1,2] place the limiting height-one bar in the middle.",
+       "Expanding from center 1 includes both height-two neighbors, spanning width three.",
+       "Area 1×3=3 is the largest rectangle for this sample."
+      ]
      }
     }
    },
@@ -16317,8 +16742,8 @@
      "grammar": "v3.1",
      "cueCodeLanguage": "go",
      "verification": "authored",
-     "status": "verified",
-     "plateAlignment": "aligned",
+     "status": "needs-review",
+     "plateAlignment": "unknown",
      "turn": "Ben slides a four-basket picnic frame along nine numbered baskets; the old edge leaves, 20 enters, and the best latch reads 24",
      "characters": [
       {
@@ -16396,19 +16821,80 @@
       "means": "sum the first k items, slide by adding the new right item and subtracting the old left item, and return the maximum window sum",
       "identity": "{{scene.title}} — fixed-width sliding sum with outgoing subtraction and incoming addition; the family picnic fruit row with a rigid basket frame, hanging weight cup, and peak latch"
      },
-     "publicationState": "published",
+     "publicationState": "test",
      "temporal_mode": "kinetic-vector",
      "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "the frame’s total updates after only its two edge baskets change, while a heavier earlier group remains remembered",
-      "constraint_question": "Which fixed-size adjacent fruit group weighs the most?",
-      "invariant_rule": "A window of exactly k items updates by adding the entering right item and subtracting the leaving left item; only complete windows compete.",
-      "code_mapping": "for i:=k;i<len(nums);i++ { sum+=nums[i]-nums[i-k]",
+      "visual_paradox": "The brass peak latch shoots from 18 straight to 24 the instant heavy basket 20 slides inside — even though 0 sits empty inside the frame and middle baskets 3, 1, 0 are never re-weighed.",
+      "constraint_question": "Why must we check `len(nums) < k` before summing, and why do we subtract `nums[i-k]` even when a `0` sits inside the frame?",
+      "invariant_rule": "A valid window contains exactly k contiguous slots (zero counts as a slot!). After guarding len(nums) < k and seeding [0..k-1], every slide i >= k keeps exact width k via sum += nums[i] - nums[i-k].",
+      "code_mapping": "if len(nums)<k { return 0 }; ... for i:=k; i<len(nums); i++ { sum+=nums[i]-nums[i-k]; if sum>best { best=sum } }",
       "counterfactual": {
-       "scenario": "Ben admits a new basket without releasing the old left basket.",
-       "consequence": "The frame grows beyond k and its sum is invalid."
+       "scenario": "What if Ben skipped zero basket `0` when counting the window width?",
+       "consequence": "The rigid frame would stretch to five physical baskets (`[2,3,1,0,20]`), violating the exact k-contiguous-elements contract."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "nums = [1, 4, 2, 10, 2, 3, 1, 0, 20], k = 4",
+      "three_stages": [
+       "len>=4 -> seed [1,4,2,10]: sum=17, best=17. i=4: 17+2-1=18 (best=18). i=5: 18+3-4=17 (best=18).",
+       "i=6: 17+1-2=16 (best=18). i=7: 16+0-10=6 (best=18).",
+       "i=8 ([3,1,0,20]): 6+20-2=24 -> best=24. Return 24."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "short-array-guard",
+       "question": "What protects the loop if `len(nums) < k`?",
+       "visual_cue": "Behind Destiny's ajar door waits a tiny short row with fewer than 4 baskets — the 4-slot frame overhangs off the edge.",
+       "rule": "Guard `if len(nums) < k { return 0 }` before indexing `nums[0..k-1]` to prevent out-of-bounds panics.",
+       "bug_prevented": "Index-out-of-range crash when input is shorter than `k`."
+      },
+      {
+       "id": "zero-occupies-a-slot",
+       "question": "Does a `0` inside the window get skipped like in Move Zeros?",
+       "visual_cue": "Empty basket `0` sits physically inside the rigid 4-slot frame right beside `3`, `1`, and `20`, consuming one of the four slots.",
+       "rule": "Every element — including `0` — counts toward the rigid window width `k`; never skip zeros when indexing `i - k`.",
+       "bug_prevented": "Confusing fixed-window width with non-zero count."
+      },
+      {
+       "id": "best-seeded-from-first-k",
+       "question": "Why seed `best = sum` instead of `best = 0`?",
+       "visual_cue": "The brass peak latch starts hanging on the first complete frame `[1,4,2,10] = 17`, never dropped to zero.",
+       "rule": "Starting `best = sum` guarantees correct results even when all window sums are negative.",
+       "bug_prevented": "Returning `0` on all-negative inputs."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "Too short: nums = [5, 2], k = 4",
+       "trace": "`len(nums) < k` (2 < 4) fires immediately and returns `0`.",
+       "lesson": "Explicit guard prevents panic before the seed loop."
+      },
+      {
+       "case": "Heavy tail win: [1, 4, 2, 10, 2, 3, 1, 0, 20], k = 4",
+       "trace": "Middle drops to `sum = 6` at `i = 7`, then `i = 8` spikes to `24` (6 + 20 - 2).",
+       "lesson": "Never stop early when `sum` dips — a big value at the tail can still win!"
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "What guard differentiates this problem from a blind `sum(values[:k])`?",
+       "a": "`if len(nums) < k { return 0 }` before accessing `nums[0..k-1]`."
+      },
+      {
+       "q": "Does the `0` basket consume one of the `k = 4` frame slots?",
+       "a": "Yes — `3, 1, 0, 20` is 4 contiguous slots, totaling `24`."
+      },
+      {
+       "q": "Why didn't the window stop when the sum dropped down to `6`?",
+       "a": "The final basket `20` can still lift the sum to a new best (`24`); you must traverse all `n` baskets."
+      },
+      {
+       "q": "What sits behind Destiny's ajar door?",
+       "a": "A too-short row of fewer than `k` baskets where no complete 4-slot frame can fit (`return 0`)."
+      }
+     ]
     }
    },
    "second": {
@@ -16519,6 +17005,14 @@
        "scenario": "Weigh only the first length-k frame.",
        "consequence": "A heavier later frame is never considered."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[1,4,2,10,2,3,1,0,20]; k=4",
+      "three_stages": [
+       "Input [1,4,2,10,2,3,1,0,20] has k=4; each frame covers four positions.",
+       "Earlier window sums are 17,18,17,16,6; the final [3,1,0,20] sums to 24.",
+       "The best latch finishes at 24 and the function returns 24."
+      ]
      }
     }
    },
@@ -16544,8 +17038,8 @@
      "grammar": "v3.1",
      "cueCodeLanguage": "go",
      "verification": "authored",
-     "status": "verified",
-     "plateAlignment": "aligned",
+     "status": "needs-review",
+     "plateAlignment": "unknown",
      "turn": "Link places the tallest comic from a sorted box into the far-right empty cubby of a partly filled sorted shelf",
      "characters": [
       {
@@ -16623,19 +17117,80 @@
       "means": "compare both source tails, write the larger to the destination tail, and stop once the second array is exhausted",
       "identity": "{{scene.title}} — in-place merge from the destination tail; the family comic shelf with three sorted books, four empty cubbies, and a second sorted box"
      },
-     "publicationState": "published",
+     "publicationState": "test",
      "temporal_mode": "before-after-echo",
      "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "the largest book goes into the far-right hole first without disturbing the unread sorted books at the shelf’s left",
-      "constraint_question": "How can both sorted comic rows fit without overwriting unread books?",
-      "invariant_rule": "The greater unread source tail belongs in the rightmost output vacancy; once b is exhausted, leftover a books are already placed.",
-      "code_mapping": "for j>=0 { if i>=0 && a[i]>b[j] { a[k]=a[i]; i-- } else { a[k]=b[j]; j-- }; k-- }",
+      "visual_paradox": "Comic 9 drops straight into the rightmost empty cubby while smaller unread books 3, 5, and 8 sit undisturbed on the left — and Link stops the moment supply box b empties, never sweeping leftover books in a.",
+      "constraint_question": "Why must Link merge from the RIGHT end instead of left, and why is `for j >= 0` sufficient when `i` hits `-1` first?",
+      "invariant_rule": "The empty buffer sits at the back of `a`, guaranteeing `k >= i` at every step so writing `a[k]` never overwrites an unread `a[i]`. Stopping at `j < 0` leaves any remaining `a[0..i]` already in their exact final positions; checking `i >= 0` drains remaining `b[0..j]` when `a` finishes first.",
+      "code_mapping": "for j >= 0 { if i >= 0 && a[i] > b[j] { a[k] = a[i]; i-- } else { a[k] = b[j]; j-- }; k-- }",
       "counterfactual": {
-       "scenario": "Link starts filling at the leftmost destination cubby.",
-       "consequence": "An original unread book is overwritten before comparison."
+       "scenario": "What if Link omitted `i >= 0` when `a`'s last book `3` finished before `b`'s smallest book `1`?",
+       "consequence": "The next iteration would index `a[-1]` and panic/crash instead of falling into the `else` branch to place `b[0] = 1`."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "a = [3, 5, 8, 0, 0, 0, 0], m = 3; b = [1, 4, 6, 9], n = 4",
+      "three_stages": [
+       "Start i=2(8), j=3(9), k=6: 9>8 -> a[6]=9, j=2, k=5. Next 8>6 -> a[5]=8, i=1, k=4.",
+       "6>5 -> a[4]=6, j=1, k=3. 5>4 -> a[3]=5, i=0, k=2. 4>3 -> a[2]=4, j=0, k=1.",
+       "3>1 -> a[1]=3, i=-1, k=0. Next i<0 -> else picks b[0]=1 -> a[0]=1, j=-1. Stop: [1,3,4,5,6,8,9]."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "backward-protects-unread-a",
+       "question": "Why fill from `k = m+n-1` downward instead of `k = 0` upward?",
+       "visual_cue": "Four empty placeholder cubbies sit at the RIGHT tail — merging forward would smash directly into unread book `3`.",
+       "rule": "Because `k - i == j + 1 >= 1` while `j >= 0`, `k` is always strictly right of `i`, so writing `a[k]` can never overwrite unread `a[i]`.",
+       "bug_prevented": "Forward merge overwriting unread elements of `a` (or wasting O(m+n) extra space)."
+      },
+      {
+       "id": "loop-only-while-j-nonnegative",
+       "question": "Why is the loop `for j >= 0` instead of `for i >= 0 && j >= 0`?",
+       "visual_cue": "Once supply box `b` is empty, leftover small books in `a` are already sitting in the exact leftmost cubbies.",
+       "rule": "Only `b` needs moving into `a`; stopping at `i < 0` would strand uncopied `b[0..j]` books in the box.",
+       "bug_prevented": "Forgetting remaining elements of `b` when `a` finishes first (like `b[0]=1` in this exact trace!)."
+      },
+      {
+       "id": "guard-i-nonnegative",
+       "question": "Why check `i >= 0` inside `if i >= 0 && a[i] > b[j]`?",
+       "visual_cue": "At the final step `a[0]=3` moves to cubby 1 (`i` drops to `-1`), leaving `b[0]=1` still waiting in the box.",
+       "rule": "Short-circuit `i >= 0` stops `a[-1]` out-of-bounds access and cleanly drops remaining `b[j]` into `a[k]`.",
+       "bug_prevented": "Index `-1` crash when `m == 0` or all elements of `a` exceed `b`'s head."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "Empty a: a = [0, 0], m = 0; b = [1, 2], n = 2",
+       "trace": "`i = -1, j = 1, k = 1`. Both steps fail `i >= 0`, placing `b[1]=2` then `b[0]=1` -> `[1, 2]`.",
+       "lesson": "`for j >= 0` + `i >= 0` guard handles `m = 0` with zero special cases."
+      },
+      {
+       "case": "Empty b: a = [3, 5], m = 2; b = [], n = 0",
+       "trace": "`j = -1` -> loop runs 0 times; `a` stays `[3, 5]`.",
+       "lesson": "No extra cleanup loop needed."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "Why merge backward from `k = m+n-1` instead of forward from `0`?",
+       "a": "The vacant slots sit at the back, keeping `k > i` while `j >= 0` so unread `a[i]` is never overwritten."
+      },
+      {
+       "q": "Why does the loop condition check `j >= 0` and NOT `i >= 0`?",
+       "a": "If `b` empties first, leftover `a[0..i]` are already in place; if `a` empties first, `b` must still finish copying."
+      },
+      {
+       "q": "What happens at `k=0` in `[3,5,8,0,0,0,0]` + `[1,4,6,9]` if you forget `i >= 0`?",
+       "a": "`i` is `-1` when placing `b[0]=1`, crashing on `a[-1]`."
+      },
+      {
+       "q": "What wrong turn hides behind Destiny's ajar door?",
+       "a": "Forward-merging into a brand-new O(m+n) array or clobbering unread books at the left end of `a`."
+      }
+     ]
     }
    },
    "second": {
@@ -16746,6 +17301,14 @@
        "scenario": "Drain one source completely before reading the other front.",
        "consequence": "A smaller comic waiting in the other source can appear after a larger comic."
       }
+     },
+     "worked_trace": {
+      "input": "a=[3,5,8,0,0,0,0], m=3; b=[1,4,6,9], n=4",
+      "three_stages": [
+       "Source a holds [3,5,8] plus four spare slots; source b holds [1,4,6,9].",
+       "The front comparisons fill the buffer as [1,3,4,5,6,8,9].",
+       "Copying seven buffer values gives a=[1,3,4,5,6,8,9]."
+      ]
      }
     }
    },
@@ -16854,15 +17417,76 @@
      "temporal_mode": "before-after-echo",
      "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "every colored marble keeps its original relative order although gaps vanish and all cork plugs finish at the back",
-      "constraint_question": "How can colored marbles keep their order while cork plugs collect at the back?",
-      "invariant_rule": "The read cursor scans original values; w advances only for a nonzero write, and every suffix position after w becomes zero.",
-      "code_mapping": "nums[w]=v; w++ } }",
+      "visual_paradox": "Every colored marble (3,5,1,2) keeps its exact original left-to-right order inside the compact front run while dull zero plugs fill the back of the same tray — even though no spare tray exists.",
+      "constraint_question": "Why does the second pass still have to plug zeros into the tail after every non-zero marble has been packed at the front?",
+      "invariant_rule": "Pass 1 overwrites nums[0..w-1] with all non-zeros in original order (leaving stale copies in nums[w..n-1]); Pass 2 overwrites nums[w..n-1] with 0 so no duplicate non-zeros remain.",
+      "code_mapping": "for _, v := range nums { if v != 0 { nums[w] = v; w++ } }; for i := w; i < len(nums); i++ { nums[i] = 0 }",
       "counterfactual": {
-       "scenario": "H swaps an arbitrary cork plug with a later marble.",
-       "consequence": "Colored marbles can reverse their original order."
+       "scenario": "What if H stopped right after Pass 1 and forgot the zero-fill loop?",
+       "consequence": "Stale marbles 1, 0, 2 would remain sitting in the tail, yielding corrupted [3,5,1,2,1,0,2] instead of [3,5,1,2,0,0,0]."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "nums = [0, 3, 0, 5, 1, 0, 2]",
+      "three_stages": [
+       "Scan v=0 (skip), v=3 -> nums[0]=3, w=1; v=0 (skip), v=5 -> nums[1]=5, w=2.",
+       "Scan v=1 -> nums[2]=1, w=3; v=0 (skip), v=2 -> nums[3]=2, w=4 (tail slots 4..6 hold stale values!).",
+       "Zero-fill i=4,5,6 -> nums[4]=nums[5]=nums[6]=0; final [3, 5, 1, 2, 0, 0, 0]."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "write-only-nonzero",
+       "question": "When does write pointer `w` advance?",
+       "visual_cue": "The brass divider clicks forward only when a colored marble lands — dull cork zero plugs never move it.",
+       "rule": "Increment `w` strictly inside `if v != 0` so zeros are skipped and non-zero relative order stays intact.",
+       "bug_prevented": "Advancing `w` on zeros or shifting elements with nested loops (O(n²))."
+      },
+      {
+       "id": "why-second-loop-backfills-zero",
+       "question": "Why do I need a second loop `for i := w; i < len(nums); i++`?",
+       "visual_cue": "Copying marble `2` forward leaves stale ghosts behind the brass divider until cork `0` plugs cap the tail.",
+       "rule": "Because Pass 1 overwrites (rather than swaps), `nums[w..n-1]` still hold old values; Pass 2 must overwrite every tail slot with `0`.",
+       "bug_prevented": "Returning `[3,5,1,2,1,0,2]` with leftover duplicate marbles in the tail."
+      },
+      {
+       "id": "safe-overwrite-invariant",
+       "question": "Can writing `nums[w] = v` ever clobber an unread non-zero element?",
+       "visual_cue": "The brass write divider always trails at or behind H's reading hand (`w <= readIndex`).",
+       "rule": "Every slot `< readIndex` was already read, and `w <= readIndex` always holds, so writing at `w` never destroys unread data.",
+       "bug_prevented": "Fearfully allocating an O(n) extra array (Destiny's trap door)."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "All zeros: nums = [0, 0, 0]",
+       "trace": "Pass 1 never triggers `v != 0`, so `w` stays 0. Pass 2 fills i=0,1,2 with 0 -> `[0, 0, 0]`.",
+       "lesson": "Starting `w = 0` handles all-zero arrays cleanly without special casing."
+      },
+      {
+       "case": "No zeros: nums = [4, 1, 7]",
+       "trace": "Pass 1 writes each element in place and ends at `w = 3 == len(nums)`. Pass 2 executes 0 times -> `[4, 1, 7]`.",
+       "lesson": "Loop bound `i := w; i < len(nums)` skips zero-fill cleanly when there are no zeros."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "What advances the sliding brass divider `w`?",
+       "a": "Only `v != 0` — write `nums[w] = v` and increment `w`; zeros are skipped."
+      },
+      {
+       "q": "Why can't Pass 1 alone finish the problem?",
+       "a": "Pass 1 copies (doesn't swap), leaving stale values in `[w..n-1]`; Pass 2 overwrites `[w..n-1]` with `0`."
+      },
+      {
+       "q": "Why can writing `nums[w] = v` never erase an unread element?",
+       "a": "`w <= readIndex` holds at every step, so `w` only overwrites already-inspected slots."
+      },
+      {
+       "q": "What wrong turn hides behind Destiny's ajar door?",
+       "a": "Allocating a second O(n) array of non-zeros and copying it back instead of compacting in O(1) space."
+      }
+     ]
     }
    },
    "second": {
@@ -16973,6 +17597,14 @@
        "scenario": "Copy zero plugs into the nonzero buffer.",
        "consequence": "The zeros stay between live marbles and the compact order is lost."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[0,3,0,5,1,0,2]",
+      "three_stages": [
+       "Scan seven source slots; append 3,5,1,2 to the auxiliary tray, leaving the source unchanged.",
+       "Copy the four auxiliary values into source slots 0 through 3; the last three source slots remain stale.",
+       "Fill source slots 4,5,6 with zero; final source is [3,5,1,2,0,0,0]."
+      ]
      }
     }
    },
@@ -17200,6 +17832,14 @@
        "scenario": "Sort the entire flower row after swapping the pivot.",
        "consequence": "The fixed prefix changes and the result can skip the immediately next arrangement."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[1,3,5,4,2]",
+      "three_stages": [
+       "The rightmost ascent in [1,3,5,4,2] is 3<5 at index 1.",
+       "The rightmost value greater than 3 is 4; swap to form [1,4,5,3,2].",
+       "Sort the suffix [5,3,2] into [2,3,5], producing [1,4,2,3,5]."
+      ]
      }
     }
    },
@@ -17308,15 +17948,76 @@
      "temporal_mode": "before-after-echo",
      "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "many repeated cups stay in the row while only one of each adjacent pattern joins a short valid front prefix",
-      "constraint_question": "How many different cup patterns fit in the valid front of one shelf?",
-      "invariant_rule": "Equal values are adjacent; nums[i]!=nums[i-1] marks a new distinct value to write at w, and only the first w positions are valid.",
-      "code_mapping": "if nums[i]!=nums[i-1] { nums[w]=nums[i]; w++ }",
+      "visual_paradox": "A wooden stop stamped 4 drops cleanly across the eight-cup shelf, sealing four unique cups (1,2,3,5) in front while four leftover cups remain untouched behind it — with no cup thrown away and no hash set in sight.",
+      "constraint_question": "Why does Ness only compare each cup with its immediate left neighbor instead of checking a seen cabinet, and why must the stop say 4 instead of 3?",
+      "invariant_rule": "Because nums is sorted, identical values are always adjacent. After guarding len==0, slot 0 is always unique (w=1); every transition nums[i] != nums[i-1] copies one new distinct value into nums[w] and increments w, so w equals the final unique prefix length.",
+      "code_mapping": "if len(nums)==0 { return 0 }; w:=1; for i:=1; i<len(nums); i++ { if nums[i]!=nums[i-1] { nums[w]=nums[i]; w++ } }; return w",
       "counterfactual": {
-       "scenario": "Ness treats every repeated rose as a new group.",
-       "consequence": "The returned prefix repeats values and its length is too large."
+       "scenario": "What if the input array were unsorted, like [3, 1, 3, 2]?",
+       "consequence": "Comparing only nums[i] != nums[i-1] would treat the second 3 as distinct and fail to deduplicate."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "nums = [1, 1, 2, 3, 3, 3, 5, 5]",
+      "three_stages": [
+       "len>0 -> w=1. i=1 (1==1 skip); i=2 (2!=1) -> nums[1]=2, w=2; i=3 (3!=2) -> nums[2]=3, w=3.",
+       "i=4 (3==3 skip); i=5 (3==3 skip); i=6 (5!=3) -> nums[3]=5, w=4.",
+       "i=7 (5==5 skip). Loop ends -> prefix [1,2,3,5], stale tail ignored, return w = 4."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "empty-guard-before-w1",
+       "question": "Why guard `if len(nums) == 0 { return 0 }` before `w := 1`?",
+       "visual_cue": "Destiny reaches into an empty rail behind the ajar hatch where no first cup exists to seed slot 0.",
+       "rule": "Without the guard, an empty slice would skip the loop and wrongly return `w = 1`.",
+       "bug_prevented": "Returning `1` instead of `0` on empty input `[]`."
+      },
+      {
+       "id": "compare-adjacent-sorted",
+       "question": "Why compare `nums[i] != nums[i-1]` instead of using a hash set?",
+       "visual_cue": "Every matching cup group stands physically glued side-by-side along the sorted shelf — zero key cabinet needed.",
+       "rule": "Sorted order puts all duplicates adjacent, letting one O(1)-space neighbor check replace an O(n) set.",
+       "bug_prevented": "Wasting O(n) space on a seen set or forgetting that `nums[i] != nums[w-1]` / `nums[i-1]` only works on sorted input."
+      },
+      {
+       "id": "write-at-w-return-w",
+       "question": "Should I return `w` or `w - 1`, and do I delete the tail?",
+       "visual_cue": "The ratcheted wooden prefix stop drops AFTER the fourth cup and is stamped `4`, leaving the four stale tail cups physically on the shelf.",
+       "rule": "Because `w` points one past the last written unique index (0-based), `w` IS the count `k` to return; ignore slots `>= w`.",
+       "bug_prevented": "Off-by-one returning `w - 1` (`3`) or wasting O(n²) shifting/deleting tail elements."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "Empty slice: nums = []",
+       "trace": "Initial guard `len(nums) == 0` triggers immediately and returns `0`.",
+       "lesson": "Always check empty input before initializing `w = 1`."
+      },
+      {
+       "case": "All identical: nums = [7, 7, 7]",
+       "trace": "`w = 1`. Both `i = 1` and `i = 2` see `7 == 7` and skip. Returns `w = 1`, prefix `[7]`.",
+       "lesson": "Slot 0 seeds the single unique element cleanly."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "Why do both `w` and `i` start at `1` instead of `0`?",
+       "a": "After guarding `len == 0`, index `0` is always the first unique element, so the first write slot for a new value is `1`."
+      },
+      {
+       "q": "Why is no hash cabinet needed here (unlike Two Sum)?",
+       "a": "The input is sorted, so duplicates are always adjacent — compare `nums[i] != nums[i-1]` in O(1) space."
+      },
+      {
+       "q": "Why does the ratcheted wooden stop read `4` instead of `3`?",
+       "a": "`w` points to the next write slot (index 4), which equals the count `k = 4` of unique prefix elements `[1,2,3,5]`."
+      },
+      {
+       "q": "What wrong turns hide behind Destiny's ajar hatch?",
+       "a": "Reaching into an empty rail with no `len == 0` guard, or physically deleting/shifting duplicate cups left in O(n²) time."
+      }
+     ]
     }
    },
    "second": {
@@ -17427,6 +18128,14 @@
        "scenario": "Write a cup before checking the seen ledger.",
        "consequence": "A repeated cup takes another front slot and the reported unique prefix is too long."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[1,1,2,3,3,3,5,5]",
+      "three_stages": [
+       "Initialize seen={} and write=0 beside the eight sorted cups.",
+       "First occurrences 1,2,3,5 fill source slots 0 through 3; duplicates leave write unchanged.",
+       "The seen cabinet has four patterns and the method returns 4 with prefix [1,2,3,5]."
+      ]
      }
     }
    },
@@ -17533,17 +18242,78 @@
      },
      "publicationState": "published",
      "temporal_mode": "kinetic-vector",
-     "style_mode": "grounded-physical",
+     "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "Two distant end cards exchange places while all middle cards stay fixed.",
-      "constraint_question": "Why do only the two outer positions need attention before the clips step inward?",
-      "invariant_rule": "After each swap, the outside prefix and suffix already equal the reversed output; the untouched middle shrinks from both ends.",
-      "code_mapping": "nums[l], nums[r] = nums[r], nums[l]",
+      "visual_paradox": "Five cards sit reversed (5,4,3,2,1) directly above their unchanged engraved slots (1,2,3,4,5) with zero spare rack and center card 3 never lifted.",
+      "constraint_question": "Why must the clips stop at the center instead of walking all the way across the rack?",
+      "invariant_rule": "Before each iteration, slots < i and slots > j already hold their final reversed values; swapping i and j once and stopping at i >= j reverses nums in place in O(n) time and O(1) extra space.",
+      "code_mapping": "for i, j := 0, len(nums)-1; i < j; i, j = i+1, j-1 { nums[i], nums[j] = nums[j], nums[i] }",
       "counterfactual": {
-       "scenario": "What if Tya moved both clips inward without swapping their cards?",
-       "consequence": "The outside positions would keep their original occupants and the reversal invariant would fail."
+       "scenario": "What if the loop kept going until i reached len(nums)-1 instead of stopping at i < j?",
+       "consequence": "After crossing the middle, every pair would swap a second time and undo the reversal back to [1,2,3,4,5]."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "nums = [1, 2, 3, 4, 5]",
+      "three_stages": [
+       "Start: i=0 (1), j=4 (5). Since 0 < 4, swap -> [5, 2, 3, 4, 1], step i=1, j=3.",
+       "Inner: i=1 (2), j=3 (4). Since 1 < 3, swap -> [5, 4, 3, 2, 1], step i=2, j=2.",
+       "Stop: i=2, j=2 -> condition i < j is false; center 3 stays untouched; return nothing (in-place)."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "simultaneous-swap",
+       "question": "How do I swap both cards without losing one value?",
+       "visual_cue": "The single crossing ribbon lifts both cards at the same instant instead of parking one on a spare shelf.",
+       "rule": "Use simultaneous tuple swap `nums[i], nums[j] = nums[j], nums[i]` (or one temp variable) — never sequential overwrite.",
+       "bug_prevented": "Overwriting `nums[i] = nums[j]` first and ending up with mirrored duplicates `[5,4,3,4,5]`."
+      },
+      {
+       "id": "strict-loop-guard",
+       "question": "Why `i < j` instead of `i <= len(nums)-1`?",
+       "visual_cue": "Center card 3 sits unmoved above engraved 3 while the two brass clips halt facing each other.",
+       "rule": "Stop once `i >= j`: crossing the midpoint swaps pairs twice and restores the original array; odd center needs no self-swap.",
+       "bug_prevented": "Double-swapping back to the original order."
+      },
+      {
+       "id": "in-place-void-return",
+       "question": "Should I allocate a second list or return `nums`?",
+       "visual_cue": "There is only ONE cedar rack in the bright room; the copied duplicate rack sits hidden behind Destiny's ajar door.",
+       "rule": "Mutate `nums` in place using O(1) extra space and return nothing (`void` / `None`).",
+       "bug_prevented": "Allocating an O(n) copy array or returning a new slice instead of mutating in place."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "Even length: nums = [1, 2, 3, 4]",
+       "trace": "i=0,j=3 -> [4,2,3,1]; i=1,j=2 -> [4,3,2,1]; next step i=2,j=1 (2 < 1 false) -> stop cleanly.",
+       "lesson": "Strict `i < j` handles both even (pointers cross) and odd (pointers meet) lengths identically."
+      },
+      {
+       "case": "Empty or single element: [] or [7]",
+       "trace": "For [], i=0,j=-1 (0 < -1 false). For [7], i=0,j=0 (0 < 0 false). Zero swaps executed.",
+       "lesson": "No explicit empty-array guard is required because `i < j` already guards zero- and one-element inputs."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "Why are small original numerals engraved under the rack?",
+       "a": "They prove the rack mutated in place (no second output array) — live `[5,4,3,2,1]` sits above original `[1,2,3,4,5]`."
+      },
+      {
+       "q": "What happens if you keep swapping past `i == j`?",
+       "a": "Every pair swaps a second time and restores the original `[1,2,3,4,5]`, so loop strictly while `i < j`."
+      },
+      {
+       "q": "How do both cards trade places with zero spare shelf?",
+       "a": "Simultaneous swap: `nums[i], nums[j] = nums[j], nums[i]`, then `i++` and `j--`."
+      },
+      {
+       "q": "What wrong turn hides behind Destiny's ajar door?",
+       "a": "Copying elements in reverse into a second rack, wasting O(n) extra space instead of O(1)."
+      }
+     ]
     }
    },
    "second": {
@@ -17654,6 +18424,14 @@
        "scenario": "Copy each photo into its original index on the second rack.",
        "consequence": "Copying the rack back leaves the row unchanged."
       }
+     },
+     "worked_trace": {
+      "input": "[1,2,3,4,5]",
+      "three_stages": [
+       "Original rack is [1,2,3,4,5]; allocate five empty mirror slots.",
+       "Cards 1 through 5 land at mirror positions 4 through 0, completing [5,4,3,2,1].",
+       "Copy all five mirror slots back; the original rack now reads [5,4,3,2,1]."
+      ]
      }
     }
    },
@@ -17881,6 +18659,14 @@
        "scenario": "Use k directly as an array offset without reducing it modulo n.",
        "consequence": "A large shift can target a slot beyond the temporary row."
       }
+     },
+     "worked_trace": {
+      "input": "[1,2,3,4,5,6,7], k=3",
+      "three_stages": [
+       "n=7 and k=3; the source begins [1,2,3,4,5,6,7].",
+       "Jar 1 moves from slot 0 to slot 3 and jar 5 from slot 4 to slot 0; all seven offset placements fill [5,6,7,1,2,3,4].",
+       "Copy seven auxiliary slots back to the source to complete the right rotation."
+      ]
      }
     }
    },
@@ -18225,6 +19011,14 @@
        "scenario": "Release a task before n full intervening slots have passed.",
        "consequence": "The same laundry type is scheduled again too soon and violates its cooldown."
       }
+     },
+     "worked_trace": {
+      "input": "tasks=[A,A,A,B,B,B], cooldown=2",
+      "three_stages": [
+       "The heap starts with counts A=3 and B=3; the cooling queue is empty.",
+       "A runs at 1 and B at 2; neither can return by slot 3, so slot 3 is idle.",
+       "Repeat A,B,idle,A,B; all six jobs finish at time 8 with two idle intervals."
+      ]
      }
     }
    },
@@ -18452,6 +19246,14 @@
        "scenario": "Use the taller post as the water height.",
        "consequence": "The shorter wall spills first, so the computed area exceeds what the two posts can hold."
       }
+     },
+     "worked_trace": {
+      "input": "heights=[1,8,6,2,5,4,8,3]",
+      "three_stages": [
+       "Eight posts have heights [1,8,6,2,5,4,8,3]; choose left indices one by one.",
+       "At pair (1,6), width=5 and min(8,8)=8, giving area=40.",
+       "The best cup remains 40 after the final pair; return 40."
+      ]
      }
     }
    },
@@ -18679,6 +19481,14 @@
        "scenario": "Use the higher stored wall rail above a basin.",
        "consequence": "Water spills over the lower side, so the basin is counted too full."
       }
+     },
+     "worked_trace": {
+      "input": "heights=[4,2,0,3,2,5]",
+      "three_stages": [
+       "Scan left to right to store leftMax=[4,4,4,4,4,5].",
+       "Scan right to left to store rightMax=[5,5,5,5,5,5].",
+       "Take min(leftMax,rightMax)-height at each of six blocks: [0,2,4,1,2,0], sum=9."
+      ]
      }
     }
    },
@@ -18704,8 +19514,8 @@
      "grammar": "v3.1",
      "cueCodeLanguage": "go",
      "verification": "authored",
-     "status": "verified",
-     "plateAlignment": "aligned",
+     "status": "needs-review",
+     "plateAlignment": "unknown",
      "turn": "The stored 2 tag lifts toward arriving 7 and taps Quest's magnifying lens before 7 is hung",
      "characters": [
       {
@@ -18783,19 +19593,80 @@
       "means": "For each value v at index i, check seen[target-v] first; return the earlier index and i on a match, otherwise store seen[v]=i.",
       "identity": "{{scene.title}} — hash map lookup; the sunlit timber hall with an unordered number-tag tray and brass key cabinet"
      },
-     "publicationState": "published",
+     "publicationState": "test",
      "temporal_mode": "three-zone-depth",
-     "style_mode": "grounded-physical",
+     "style_mode": "hybrid-lore",
      "causal_inference": {
-      "visual_paradox": "Stored tag 2 lifts without a scan to meet arriving 7 while 11 and 15 stay still.",
-      "constraint_question": "Why does only the 2 hook move, and why is 7 not yet stored?",
-      "invariant_rule": "Before each index i, seen contains only earlier values; check target-v first, return distinct indices on a match, otherwise store v at i.",
+      "visual_paradox": "Stored wooden value tag 2 leaps straight up off its lattice hook on a taut twine cord to meet arriving tag 7 behind Prof. Quest's magnifying glass, while hooks 11 and 15 hang stone-still and arriving 7's empty hook stays bolted behind a closed brass flip-latch.",
+      "constraint_question": "Why does only hook 2 lift for arriving 7, why is each index tucked inside the pouch under its value tag, and why is 7 barred from its empty hook?",
+      "invariant_rule": "Before checking index i, seen maps only previously visited values to their zero-based indices (value -> index). Query complement target - v BEFORE inserting v so distinct indices (j < i) are guaranteed, then return [j, i] or store seen[v] = i on a miss.",
       "code_mapping": "if j, ok := seen[target-v]; ok { return []int{j, i} }; seen[v] = i",
       "counterfactual": {
-       "scenario": "What if Quest hung the current tag before looking for its complement?",
-       "consequence": "When target equals twice the current value, the tag could match itself and return the same index twice."
+       "scenario": "What if Quest opened the brass flip-latch and hung arriving v before checking target - v?",
+       "consequence": "When target equals 2 * v (e.g., [3, 2, 4], target = 6), the arriving tag would answer its own brand-new hook and wrongly return [0, 0]."
       }
-     }
+     },
+     "worked_trace": {
+      "input": "nums = [11, 2, 15, 7], target = 9",
+      "three_stages": [
+       "i=0 (v=11, need 9-11=-2): miss -> hang 11 with pouch 0. i=1 (v=2, need 9-2=7): miss -> hang 2 with pouch 1.",
+       "i=2 (v=15, need 9-15=-6): miss -> hang 15 with pouch 2; seen = {11:0, 2:1, 15:2}.",
+       "i=3 (v=7, need 9-7=2): HIT pouch j=1 while right hook stays latched -> clasp [1, 3] and return immediately."
+      ]
+     },
+     "extra_inferences": [
+      {
+       "id": "key-vs-value-direction",
+       "question": "Do I write `seen[v] = i` or `seen[i] = v`?",
+       "visual_cue": "Large wooden value tags (11, 2, 15) hang on the hook shafts; smaller grey index pouches (0, 1, 2) dangle underneath.",
+       "rule": "Key by what you look up (complement value `target - v`); store what you return (zero-based index `i`).",
+       "bug_prevented": "Inverting map key and value (`seen[i] = v`), breaking complement lookup."
+      },
+      {
+       "id": "check-before-insert",
+       "question": "Why check `seen[target - v]` before executing `seen[v] = i`?",
+       "visual_cue": "The empty right-hand arrival hook sits locked behind a closed hinged brass flip-latch while Quest checks through the lens.",
+       "rule": "Lookup first prevents self-pairing (`j < i`) and lets valid duplicates like `[3, 3], target = 6` match before overwriting.",
+       "bug_prevented": "Self-pairing bug returning `[0, 0]` on `[3, 2, 4], target = 6`."
+      },
+      {
+       "id": "indices-not-values-order",
+       "question": "What goes inside the returned pair, and in what order?",
+       "visual_cue": "Earlier hook 2's pouch `1` threads the left clasp ring and arriving 7's brass plate `3` threads the right ring to form `[1,3]`.",
+       "rule": "Return `[seen[target - v], i]` (earlier index `j` first, current index `i` second) — never raw values `[2, 7]` or reversed `[3, 1]`.",
+       "bug_prevented": "Returning values instead of indices or swapping return order."
+      }
+     ],
+     "edge_case_probes": [
+      {
+       "case": "Duplicate valid pair: nums = [3, 3], target = 6",
+       "trace": "i=0 misses -> hangs 3:0. i=1 checks 6-3=3 in {3:0} -> HIT before overwrite, returns [0, 1].",
+       "lesson": "Check-before-insert also protects the earlier duplicate index from being overwritten."
+      },
+      {
+       "case": "Half-target trap: nums = [3, 2, 4], target = 6",
+       "trace": "i=0 hangs 3:0 (latch stops self-match). i=1 hangs 2:1. i=2 checks 6-4=2 -> HIT, returns [1, 2].",
+       "lesson": "The closed flip-latch keeps an element from ever matching itself."
+      }
+     ],
+     "recall_probe": [
+      {
+       "q": "What sits on the hook shaft vs. inside the dangling grey pouch?",
+       "a": "Wooden value tag (`11, 2, 15`) on the shaft (key); smaller zero-based index (`0, 1, 2`) inside the pouch (value) -> `seen[v] = i`."
+      },
+      {
+       "q": "Why is the empty right hook sealed behind a brass flip-latch?",
+       "a": "Always check `seen[target - v]` BEFORE inserting `seen[v] = i` (prevents self-pairing and keeps `[3, 3]` working)."
+      },
+      {
+       "q": "What order threads the `[1,3]` brass clasp, and what waits in the far archway?",
+       "a": "Earlier stored pouch `1` left, current plate `3` right (`[j, i]`). The empty sunlit velvet tray encodes `return nil` / `None`."
+      },
+      {
+       "q": "Why is there a cabinet here when Two Sum II has none?",
+       "a": "This tray is unsorted, so preserving original indices uses O(n) cabinet space for O(n) expected time (brute force hides behind Destiny's door: O(n²) time, O(1) space)."
+      }
+     ]
     }
    },
    "second": {
@@ -18910,6 +19781,14 @@
        "scenario": "Let the right clamp start at the left clamp.",
        "consequence": "The algorithm could pair a parcel with itself and violate the distinct-index requirement."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[11,2,15,7], target=9",
+      "three_stages": [
+       "Left index 0 tests later 2,15,7; none sums with 11 to 9.",
+       "Left index 1 fixes value 2; the inner scan tests index 2 value 15, then index 3 value 7.",
+       "At left=1 and right=3, 2+7=9, so return [1,3]."
+      ]
      }
     }
    },
@@ -24032,6 +24911,14 @@
        "scenario": "Pop the largest count whenever the heap exceeds capacity.",
        "consequence": "Value 1 with three occurrences could be discarded in favor of value 3 with one."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[1,1,1,2,2,3], k=2",
+      "three_stages": [
+       "The frequency map records 1→3, 2→2, 3→1.",
+       "Offering all three distinct candidates to a capacity-two min-heap ejects 3×1; root 2×2 and child 1×3 survive.",
+       "Sorting the survivors by descending count returns [1,2]."
+      ]
      }
     }
    },
@@ -34329,6 +35216,14 @@
        "scenario": "Admit prefix[end-1] into the set before testing end.",
        "consequence": "A one-element divisible span could be accepted even though the problem requires at least two elements."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[23,2,4,6,7], k=6",
+      "three_stages": [
+       "Precompute prefix remainders [0,5,1,5,5,0].",
+       "At end=2, admit prefix[0]=0 and compare prefix[2]=1; no match.",
+       "At end=3, admit prefix[1]=5; prefix[3]=5 matches across two positions, so [2,4] returns true."
+      ]
      }
     }
    },
@@ -34572,6 +35467,14 @@
        "scenario": "Allow right to equal left.",
        "consequence": "An empty span could be counted when k=0, contrary to the problem's nonempty requirement."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[1,1,1], k=2",
+      "three_stages": [
+       "Build prefix array [0,1,2,3] from the three bags.",
+       "Boundary pair (0,2) gives 2-0=2 for input span 0..1.",
+       "Boundary pair (1,3) gives 3-1=2 for span 1..2; total count is 2."
+      ]
      }
     }
    },
@@ -34802,6 +35705,14 @@
        "scenario": "File the incoming value before checking the complement.",
        "consequence": "A zero value could be reused as both second and third from the same index."
       }
+     },
+     "worked_trace": {
+      "input": "nums=[-1,0,1,2,-1,-4]",
+      "three_stages": [
+       "Sorting gives [-4,-1,-1,0,1,2]; first=1 fixes -1 and opens an empty previous set.",
+       "At third=5 (2), previous contains -1 from third=2, so second=-(-1)-2=-1 and the triple [-1,-1,2] is found before 2 is inserted.",
+       "The earlier [-1,0,1] and this [-1,-1,2] pass found once; the second -1 anchor is skipped and final sorting returns [[-1,-1,2],[-1,0,1]]."
+      ]
      }
     }
    },
@@ -47228,6 +48139,14 @@
        "scenario": "Run countStartingAt only from root 10.",
        "consequence": "The valid paths 5→3 and -3→11 would both be missed."
       }
+     },
+     "worked_trace": {
+      "input": "root=[10,5,-3,3,2,null,11], k=8",
+      "three_stages": [
+       "Starting at root 10 gives remaining -2 and no matching downward endpoint.",
+       "Restarting at node 5 gives remaining 3; child 3 reduces it to zero and adds one path.",
+       "Restarting at node -3 gives remaining 11; child 11 reduces it to zero and adds the second path."
+      ]
      }
     }
    },
@@ -48778,6 +49697,14 @@
        "scenario": "What if Bruno put a heavier suitcase into the left partition?",
        "consequence": "The pivot could no longer be in its final sorted position and recursive work on each side would not repair the cross-boundary error."
       }
+     },
+     "worked_trace": {
+      "input": "[5,2,8,1,9,3]",
+      "three_stages": [
+       "Pop [0,5] and fix tail pivot 3; strict comparisons move 2 and 1 left.",
+       "Final pivot swap gives [2,1,3,5,9,8], with 3 fixed at index 2.",
+       "Push right [3,5] then left [0,1]; later partitions yield [1,2,3,5,8,9]."
+      ]
      }
     }
    },
@@ -48889,6 +49816,14 @@
        "scenario": "Recurse over the finished equal band.",
        "consequence": "A row of duplicate suitcases is processed repeatedly instead of stopping after one partition."
       }
+     },
+     "worked_trace": {
+      "input": "[2,7,1,5,5,3,5]",
+      "three_stages": [
+       "The middle suitcase is 5 in [2,7,1,5,5,3,5].",
+       "Partition bands are less [2,1,3], equal [5,5,5], greater [7].",
+       "Sorting outer bands gives [1,2,3,5,5,5,7]."
+      ]
      }
     }
    },
@@ -49128,6 +50063,14 @@
        "scenario": "Leave the maximum marker at the old left index after the minimum swap.",
        "consequence": "The right swap can move the wrong vegetable and leave the maximum unsorted."
       }
+     },
+     "worked_trace": {
+      "input": "[9,2,8,1,5,3]",
+      "three_stages": [
+       "Input [9,2,8,1,5,3] has minIndex=3 and maxIndex=0.",
+       "After the minimum swap the row is [1,2,8,9,5,3], so maxIndex must become 3.",
+       "After the right swap the row is [1,2,8,3,5,9]; later passes give [1,2,3,5,8,9]."
+      ]
      }
     }
    },
@@ -49621,6 +50564,14 @@
        "scenario": "Search the whole shelf, including the fixed jar.",
        "consequence": "The same index or an earlier jar can be returned as its own partner."
       }
+     },
+     "worked_trace": {
+      "input": "numbers=[2,4,7,11,15,18], target=9",
+      "three_stages": [
+       "left=0 fixes jar 2; complement=7; later jars [4,7,11,15,18] remain.",
+       "middle=11 is hot, so high=3 closes 11,15,18; middle=7 lowers high to 2; middle=4 is cold, so low=2.",
+       "Lower bound ends at index 2 with value 7, so equality returns one-based positions [1,3]."
+      ]
      }
     }
    },

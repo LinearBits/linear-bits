@@ -5,8 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -36,9 +34,11 @@ func (h *Handler) interviewBoardLimit(ctx context.Context, ownerID string) (*int
 	return &allowance.Limit, nil
 }
 
-// SetEntitlementEngine wires the booking_links usage limit (migration 300).
+// WithEntitlementEngine wires the booking_links usage limit (migration 300).
 // Without an engine scheduling is unlimited, as it was before the meter.
-func (h *Handler) SetEntitlementEngine(e BookingAllowances) { h.engine = e }
+func WithEntitlementEngine(e BookingAllowances) HandlerOption {
+	return func(h *Handler) { h.engine = e }
+}
 
 // BookingAllowances is the slice of the commerce entitlement engine this handler meters
 // against; internal/app passes the engine.
@@ -112,8 +112,6 @@ type bookingLinkCapper interface {
 	UpdateEventTypeWithinLimit(ctx context.Context, id, ownerID string, patch EventTypePatch, limit int) (*EventType, bool, error)
 }
 
-var _ bookingLinkCapper = (*Repository)(nil)
-
 func (h *Handler) createEventType(ctx context.Context, ownerID string, in EventTypeInput, limit int) (*EventType, error) {
 	if capper, ok := h.repo.(bookingLinkCapper); ok && limit >= 0 {
 		return capper.CreateEventTypeWithinLimit(ctx, ownerID, in, limit)
@@ -126,70 +124,4 @@ func (h *Handler) updateEventType(ctx context.Context, id, ownerID string, patch
 		return capper.UpdateEventTypeWithinLimit(ctx, id, ownerID, patch, limit)
 	}
 	return h.repo.UpdateEventType(ctx, id, ownerID, patch)
-}
-
-// CreateEventTypeWithinLimit creates an event type unless the owner already
-// holds limit active ones (ErrBookingLinkLimit).
-func (r *Repository) CreateEventTypeWithinLimit(ctx context.Context, ownerID string, in EventTypeInput, limit int) (*EventType, error) {
-	var et *EventType
-	err := r.withBookingLinkSlot(ctx, ownerID, "", limit, func(q *postgres.Queries) error {
-		var err error
-		et, err = createEventType(ctx, q, ownerID, in)
-		return err
-	})
-	return et, err
-}
-
-// UpdateEventTypeWithinLimit applies a patch that activates event type id
-// unless the owner already holds limit other active ones (ErrBookingLinkLimit).
-func (r *Repository) UpdateEventTypeWithinLimit(ctx context.Context, id, ownerID string, patch EventTypePatch, limit int) (*EventType, bool, error) {
-	var (
-		et    *EventType
-		found bool
-	)
-	err := r.withBookingLinkSlot(ctx, ownerID, id, limit, func(q *postgres.Queries) error {
-		var err error
-		et, found, err = updateEventType(ctx, q, id, ownerID, patch)
-		return err
-	})
-	return et, found, err
-}
-
-// withBookingLinkSlot runs write in one transaction holding the owner's
-// booking-link lock, after checking that one more active link fits limit.
-// activating names an event type that is not counted against itself (and
-// changes nothing the cap cares about if it is already active).
-func (r *Repository) withBookingLinkSlot(ctx context.Context, ownerID, activating string, limit int, write func(q *postgres.Queries) error) error {
-	ownerUUID, err := database.ParseUUID(ownerID)
-	if err != nil {
-		return err
-	}
-	activatingUUID, _ := database.ResourceUUID(activating)
-	tx, err := r.db.Pool().Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx,
-		"select pg_advisory_xact_lock(hashtextextended('calendly_booking_links:' || $1::uuid::text, 0))",
-		ownerUUID); err != nil {
-		return err
-	}
-	var (
-		active        int
-		alreadyActive bool
-	)
-	if err := tx.QueryRow(ctx, `
-select count(*)::int, coalesce(bool_or(id = $2::uuid), false)
-from crm_ops.calendly_event_types
-where owner_profile_id = $1::uuid and status = 'active'`, ownerUUID, activatingUUID).Scan(&active, &alreadyActive); err != nil {
-		return err
-	}
-	if !alreadyActive && active >= limit {
-		return ErrBookingLinkLimit
-	}
-	if err := write(r.db.Q.WithTx(tx)); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
 }

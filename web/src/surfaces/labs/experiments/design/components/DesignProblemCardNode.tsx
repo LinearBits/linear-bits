@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import {
-  Activity,
-  ChevronLeft,
-  ChevronRight,
-  GitBranch,
-  Grid3X3,
-  Layers3,
-  Paintbrush,
-  Pause,
-  Play,
-  RotateCcw,
-  Scale,
-  Server,
-  Shuffle,
+  ActivityIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  GitBranchIcon,
+  Grid3X3Icon,
+  Layers3Icon,
+  PaintbrushIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  ScaleIcon,
+  ServerIcon,
+  ShuffleIcon,
 } from 'lucide-react';
 import type { DesignProblem } from '@/content/designProblems';
 import { getDesignAnimation } from '@linear-anim/animations/src/imported/prepSimulators/designDiagrams/animations/registry';
@@ -28,14 +28,14 @@ type DesignProblemCardData = {
 export type DesignProblemFlowNode = Node<DesignProblemCardData, 'design-problem-card'>;
 
 const ILLUSTRATION_ICONS = {
-  interval: Paintbrush,
-  tree: GitBranch,
-  grid: Grid3X3,
-  balance: Scale,
-  cycle: Shuffle,
-  stream: Activity,
-  server: Server,
-  snapshot: Layers3,
+  interval: PaintbrushIcon,
+  tree: GitBranchIcon,
+  grid: Grid3X3Icon,
+  balance: ScaleIcon,
+  cycle: ShuffleIcon,
+  stream: ActivityIcon,
+  server: ServerIcon,
+  snapshot: Layers3Icon,
 } as const;
 
 const CARD_STEPS = [0, 1, 2, 3, 4, 5] as const;
@@ -128,6 +128,7 @@ export function DesignProblemCardNode({ data }: NodeProps<DesignProblemFlowNode>
         </span>
         <div className="design-problem-card__controls nodrag">
           <button
+            tabIndex={0}
             type="button"
             className="design-problem-card__btn-icon nodrag"
             onClick={handlePrevStep}
@@ -135,10 +136,11 @@ export function DesignProblemCardNode({ data }: NodeProps<DesignProblemFlowNode>
             title="Previous step"
             aria-label={`Previous step for ${problem.title}`}
           >
-            <ChevronLeft size={13} />
+            <ChevronLeftIcon size={13} />
           </button>
 
           <button
+            tabIndex={0}
             type="button"
             className={`design-problem-card__btn-primary nodrag${running ? ' is-active' : ''}`}
             onClick={handlePlayToggle}
@@ -152,20 +154,21 @@ export function DesignProblemCardNode({ data }: NodeProps<DesignProblemFlowNode>
           >
             {running ? (
               <>
-                <Pause size={12} /> Pause
+                <PauseIcon size={12} /> Pause
               </>
             ) : isCompleted ? (
               <>
-                <RotateCcw size={12} /> Replay
+                <RotateCcwIcon size={12} /> Replay
               </>
             ) : (
               <>
-                <Play size={12} /> Run
+                <PlayIcon size={12} /> Run
               </>
             )}
           </button>
 
           <button
+            tabIndex={0}
             type="button"
             className="design-problem-card__btn-icon nodrag"
             onClick={handleNextStep}
@@ -173,7 +176,7 @@ export function DesignProblemCardNode({ data }: NodeProps<DesignProblemFlowNode>
             title="Next step"
             aria-label={`Next step for ${problem.title}`}
           >
-            <ChevronRight size={13} />
+            <ChevronRightIcon size={13} />
           </button>
         </div>
       </header>
@@ -198,6 +201,7 @@ export function DesignProblemCardNode({ data }: NodeProps<DesignProblemFlowNode>
         <div className="design-problem-card__stepper" role="group" aria-label="Step scrubber">
           {CARD_STEPS.map((s) => (
             <button
+              tabIndex={0}
               key={s}
               type="button"
               className={`design-problem-card__pip${s === step ? ' is-active' : ''}${s < step ? ' is-visited' : ''}`}

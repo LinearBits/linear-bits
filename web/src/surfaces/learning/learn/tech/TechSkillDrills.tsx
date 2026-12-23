@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Lock } from 'lucide-react';
+import { LockIcon } from 'lucide-react';
 import { track } from '@/lib/analytics/track';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
@@ -34,6 +34,7 @@ export function TechPlanPending({ controller }: { controller: TechPrepController
       {controller.planCheckFailed ? "Couldn't confirm your plan. " : 'Checking your plan…'}
       {controller.planCheckFailed ? (
         <button
+          tabIndex={0}
           type="button"
           className="font-semibold text-accent hover:underline"
           onClick={() => void controller.recheckPlan()}
@@ -70,13 +71,13 @@ export function TechProUpgradeBanner({
     <div className="tech-pro-gate" role="region" aria-label={title}>
       <div className="tech-pro-gate__copy">
         <span className="tech-pro-gate__badge">
-          <Lock className="h-3 w-3" aria-hidden />
+          <LockIcon className="h-3 w-3" aria-hidden />
           Pro
         </span>
         <p className="text-sm font-semibold text-ink">{title}</p>
         <p className="mt-0.5 text-xs text-ink3">{detail}</p>
       </div>
-      <button type="button" className="tech-pro-gate__cta" onClick={openUpgrade}>
+      <button tabIndex={0} type="button" className="tech-pro-gate__cta" onClick={openUpgrade}>
         {signedIn ? 'Upgrade to Pro →' : 'Sign in & unlock Pro →'}
       </button>
     </div>

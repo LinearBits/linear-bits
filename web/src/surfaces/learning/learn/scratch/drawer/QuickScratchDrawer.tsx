@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef } from 'react';
-import { X, Maximize2, NotebookPen } from 'lucide-react';
+import { XIcon, Maximize2Icon, NotebookPenIcon } from 'lucide-react';
 import {
   useQuickScratchState,
   closeQuickScratch,
@@ -93,7 +93,7 @@ export function QuickScratchDrawer() {
         <div className="flex items-center justify-between border-b border-edge/60 bg-panel px-4 py-2.5">
           <div className="flex items-center gap-2">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/15 text-accent">
-              <NotebookPen aria-hidden="true" className="h-4 w-4" />
+              <NotebookPenIcon aria-hidden="true" className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -109,6 +109,7 @@ export function QuickScratchDrawer() {
 
           <div className="flex items-center gap-1.5">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 closeQuickScratch();
@@ -118,16 +119,17 @@ export function QuickScratchDrawer() {
               aria-label="Open the full Scratch page"
               className="flex items-center gap-1 rounded-md border border-edge/60 bg-panel px-2.5 py-1 text-xs font-medium text-ink2 transition-colors hover:border-accent hover:text-ink"
             >
-              <Maximize2 aria-hidden="true" className="h-3 w-3" />
+              <Maximize2Icon aria-hidden="true" className="h-3 w-3" />
               <span className="hidden sm:inline">Scratch page</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={closeQuickScratch}
               aria-label="Close Scratchpad drawer"
               className="rounded-md p-1.5 text-ink3 transition-colors hover:bg-edge hover:text-ink"
             >
-              <X aria-hidden="true" className="h-4 w-4" />
+              <XIcon aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
         </div>

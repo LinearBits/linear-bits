@@ -52,7 +52,7 @@ func TestAdminExtensionsRequiresOwnerAndReturnsModuleStatus(t *testing.T) {
 		}},
 		flags: featureflags.NewService(nil),
 	}
-	ownerHandler.SetExtensionModulesInspector(func(context.Context) []ExtensionModuleStatus {
+	ownerHandler.extInspector = func(context.Context) []ExtensionModuleStatus {
 		return []ExtensionModuleStatus{
 			{
 				Name:          "study-journal",
@@ -64,13 +64,13 @@ func TestAdminExtensionsRequiresOwnerAndReturnsModuleStatus(t *testing.T) {
 				Requires:      []string{"learning"},
 			},
 		}
-	})
-	ownerHandler.SetCoreModulesInspector(func() []CoreModuleStatus {
+	}
+	ownerHandler.coreInspector = func() []CoreModuleStatus {
 		return []CoreModuleStatus{
 			{Name: "learning", Category: "Learning", Mounted: true, FeatureGated: true, RequiredBy: []string{"study-journal"}},
 			{Name: "reminders", Category: "Engagement", Optional: true, RequiredBy: []string{}},
 		}
-	})
+	}
 	ownerMux := http.NewServeMux()
 	ownerHandler.registerExtensionOpsRoutes(ownerMux)
 

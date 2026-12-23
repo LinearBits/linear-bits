@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ListPlus, Plus, X } from 'lucide-react';
+import { CheckIcon, ListPlusIcon, PlusIcon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { useEnsureStudyListsSynced, useSyncedStudyLists } from '@/hooks/useStudyListsSync';
 import { canonicalItemId } from '@/lib/content/itemAliases';
@@ -129,12 +129,13 @@ function ProblemListPickerDialog({
           Save to study list
         </h2>
         <button
+          tabIndex={0}
           type="button"
           onClick={onClose}
           aria-label="Close list picker"
           className="rounded p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
         >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
 
@@ -146,6 +147,7 @@ function ProblemListPickerDialog({
             return (
               <li key={list.id}>
                 <button
+                  tabIndex={0}
                   type="button"
                   role="menuitemcheckbox"
                   aria-checked={checked}
@@ -165,7 +167,7 @@ function ProblemListPickerDialog({
                         : 'border-edge bg-studio',
                     )}
                   >
-                    {checked ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
+                    {checked ? <CheckIcon className="h-3 w-3" aria-hidden="true" /> : null}
                   </span>
                   <span
                     className="h-2 w-2 shrink-0 rounded-full"
@@ -202,11 +204,12 @@ function ProblemListPickerDialog({
             className="min-w-0 flex-1 rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-xs text-ink outline-none placeholder:text-ink3 focus:border-accent"
           />
           <button
+            tabIndex={0}
             type="submit"
             disabled={!newTitle.trim() || busy}
             className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-accent-contrast transition hover:opacity-90 disabled:opacity-40"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Add
           </button>
         </div>
@@ -218,6 +221,7 @@ function ProblemListPickerDialog({
         <div className="flex items-center gap-1.5" role="radiogroup" aria-label="List color">
           {STUDY_LIST_COLORS.map((swatch) => (
             <button
+              tabIndex={0}
               key={swatch.id}
               type="button"
               role="radio"
@@ -278,6 +282,7 @@ export function ProblemListPickerPopover({
 
   const trigger = (
     <button
+      tabIndex={0}
       ref={triggerRef}
       type="button"
       className={cn(triggerClass, 'nodrag nowheel', className)}
@@ -290,7 +295,7 @@ export function ProblemListPickerPopover({
         setOpen((prev) => !prev);
       }}
     >
-      <ListPlus aria-hidden="true" />
+      <ListPlusIcon aria-hidden="true" />
       {variant === 'masthead' ? (
         <span className="orb-tool__caption">{inCount > 0 ? `Lists (${inCount})` : 'List'}</span>
       ) : null}

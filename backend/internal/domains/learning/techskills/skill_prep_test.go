@@ -153,8 +153,7 @@ func TestEvaluateSkillAnswerScoresRubricAndStar(t *testing.T) {
 }
 
 func TestSkillPrepEndpointsRespectTechFlag(t *testing.T) {
-	h := NewHandler(nil, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Tech: false})
+	h := NewHandler(nil, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Tech: false}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 

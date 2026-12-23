@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Check, Code2, Copy } from 'lucide-react';
+import { CheckIcon, Code2Icon, CopyIcon } from 'lucide-react';
 import { writeClipboardText } from '@/platform/clipboard';
 import { Btn, Hint } from '@/components/shared/formControls';
 import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
@@ -7,6 +7,7 @@ import { problemSourceLookupId } from '@/lib/run/problemSourceAvailability';
 import { nodeIconGlyph } from '@linearbits/design/ui/typography';
 import { useCanvasStatic } from '@/surfaces/collaboration/canvas/CanvasContext';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestStudioStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import { COPY_FEEDBACK_MS } from '@/lib/utils/copyFeedback';
 import { problemContentIdForItem } from '@/content/catalog';
@@ -21,6 +22,7 @@ import { useSolutionViewGate } from '../problem/run-studio/useSolutionViewGate';
 import { invalidateRunRecallAttempt } from '@/store/study/runRecallAttempt';
 import { useTransientValue } from '@/hooks/useTransientValue';
 export function CopyPanelBody() {
+  const runtime = useAppRuntime();
   const { item, plugin } = useCanvasStatic();
   const runnerProblemId = problemSourceLookupId(item);
   const solutionView = useSolutionViewGate(null);
@@ -95,7 +97,7 @@ export function CopyPanelBody() {
           proSolutionLanguages={proSolutionLanguages}
         />
         <span className="source-file-pill inline-flex min-w-0 items-center gap-1.5 rounded-md border border-edge bg-panel/70 px-2 py-1 font-mono text-[length:var(--fs-2xs)] text-ink2">
-          <Code2 className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <Code2Icon className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span className="truncate">{file}</span>
         </span>
         <span className="flex-1" />
@@ -106,9 +108,9 @@ export function CopyPanelBody() {
           onClick={() => void copy()}
           icon={
             status === 'copied' ? (
-              <Check className={nodeIconGlyph} />
+              <CheckIcon className={nodeIconGlyph} />
             ) : (
-              <Copy className={nodeIconGlyph} />
+              <CopyIcon className={nodeIconGlyph} />
             )
           }
         >
@@ -119,7 +121,12 @@ export function CopyPanelBody() {
       {!code && sourceUnreachable && (
         <p role="status" className="text-[length:var(--fs-sm)] text-ink3">
           The solution couldn’t load — the content service is unreachable.{' '}
-          <button type="button" className="font-semibold text-ink underline" onClick={retrySource}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="font-semibold text-ink underline"
+            onClick={retrySource}
+          >
             Try again
           </button>
         </p>
@@ -137,7 +144,7 @@ export function CopyPanelBody() {
           fill
           codeShape
           className="source-panel-code min-h-0 flex-1"
-          onOpenRunPage={() => requestStudioStage('run')}
+          onOpenRunPage={() => requestStudioStage(runtime, 'run')}
         />
       </div>
     </div>

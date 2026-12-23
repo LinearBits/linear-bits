@@ -1,3 +1,4 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { SampleInput } from '@/core/types';
 import { getPackProblemSummary } from '@/core/pluginMetaSummary';
 import type { ApiContentProblem } from '@/lib/content/apiTypes';
@@ -28,7 +29,13 @@ function isHardContentLock(locked: boolean | undefined, unlock: UnlockHint): boo
   return locked === true && !isReadTierUnlock(unlock);
 }
 
-let modulePromise: Promise<[ProblemBriefModule, PublicBriefLookupModule] | null> | null = null;
+interface ProblemBriefModulesState {
+  promise: Promise<[ProblemBriefModule, PublicBriefLookupModule] | null> | null;
+}
+
+const PROBLEM_BRIEF_MODULES_TOKEN = createRuntimeToken<ProblemBriefModulesState>(
+  'content/loadProblemBrief/modules',
+);
 
 async function loadStatement(
   item: Item,
@@ -42,30 +49,40 @@ async function loadStatement(
   }
 }
 
-function loadProblemBriefModules(): Promise<[ProblemBriefModule, PublicBriefLookupModule] | null> {
-  if (!modulePromise) {
-    modulePromise = Promise.all([
-      import('./runtimeProblemBriefs'),
-      import('./readTierPublicBriefLookup'),
-    ])
-      .then((modules) => {
-        modules[0].installPublicBriefLookup(modules[1].publicBriefFor);
-        return modules;
-      })
-      .catch(() => {
-        modulePromise = null;
-        return null;
-      });
+function importProblemBriefModules(
+  runtime?: AppRuntime,
+): Promise<[ProblemBriefModule, PublicBriefLookupModule] | null> {
+  return Promise.all([import('./runtimeProblemBriefs'), import('./readTierPublicBriefLookup')])
+    .then((modules) => {
+      if (runtime) modules[0].installPublicBriefLookup(modules[1].publicBriefFor, runtime);
+      return modules;
+    })
+    .catch(() => null);
+}
+
+function loadProblemBriefModules(
+  runtime?: AppRuntime,
+): Promise<[ProblemBriefModule, PublicBriefLookupModule] | null> {
+  if (!runtime) return importProblemBriefModules();
+  const state = runtime.get(PROBLEM_BRIEF_MODULES_TOKEN, () => ({ promise: null }));
+  if (!state.promise) {
+    state.promise = importProblemBriefModules(runtime).then((modules) => {
+      if (!modules) state.promise = null;
+      return modules;
+    });
   }
-  return modulePromise;
+  return state.promise;
 }
 
 /** The brief module, once this item's public-brief shards are in memory. */
-async function loadProblemBriefModule(item: Item): Promise<ProblemBriefModule | null> {
-  const modules = await loadProblemBriefModules();
+async function loadProblemBriefModule(
+  item: Item,
+  runtime?: AppRuntime,
+): Promise<ProblemBriefModule | null> {
+  const modules = await loadProblemBriefModules(runtime);
   if (!modules) return null;
   try {
-    await modules[1].loadPublicBriefShardsFor(item);
+    await modules[1].loadPublicBriefShardsFor(item, runtime);
   } catch {
     return null;
   }
@@ -77,14 +94,14 @@ async function loadProblemBriefModule(item: Item): Promise<ProblemBriefModule | 
  * reads only shards already in memory, so a caller that builds a brief without
  * `loadProblemBrief` (the Dojo seed rebuild) loads them here first.
  */
-export async function preloadPublicProblemBrief(item: Item): Promise<void> {
-  await loadProblemBriefModule(item);
+export async function preloadPublicProblemBrief(item: Item, runtime?: AppRuntime): Promise<void> {
+  await loadProblemBriefModule(item, runtime);
 }
 
 /** {@link preloadPublicProblemBrief} for every item, for catalog-wide `briefFor` readers. */
-export async function preloadAllPublicProblemBriefs(): Promise<void> {
-  const modules = await loadProblemBriefModules();
-  await modules?.[1].loadAllPublicBriefShards();
+export async function preloadAllPublicProblemBriefs(runtime?: AppRuntime): Promise<void> {
+  const modules = await loadProblemBriefModules(runtime);
+  await modules?.[1].loadAllPublicBriefShards(runtime);
 }
 
 /** A pack problem's authored brief; the pack registry loads only for pack problems. */
@@ -116,6 +133,7 @@ export async function loadProblemBrief(
   loadProblem: ProblemBriefProblemLoader,
   inputs: readonly SampleInput[] = [],
   options: LoadProblemBriefOptions = {},
+  runtime?: AppRuntime,
 ): Promise<ProblemBrief | null> {
   if (isHardContentLock(item.locked, item.unlock)) return null;
   const packBrief = loadPackBrief(problemContentIdForItem(item));
@@ -124,7 +142,7 @@ export async function loadProblemBrief(
   const [problem, authored, module] = await Promise.all([
     loadStatement(item, loadProblem),
     packBrief,
-    packBrief.then((brief) => (brief ? null : loadProblemBriefModule(item))),
+    packBrief.then((brief) => (brief ? null : loadProblemBriefModule(item, runtime))),
   ]);
   if (isHardContentLock(problem?.locked, problem?.unlock)) return null;
   if (authored) {
@@ -153,6 +171,11 @@ export async function loadProblemBrief(
   // a read-tier example would reveal the exact content the server withheld.
   const briefInputs = withholdRestricted ? [] : inputs;
   return (
-    module?.briefFor(item, briefInputs, runtimeContentForBrief(problem, withholdRestricted)) ?? null
+    module?.briefFor(
+      item,
+      briefInputs,
+      runtimeContentForBrief(problem, withholdRestricted),
+      runtime,
+    ) ?? null
   );
 }

@@ -46,7 +46,7 @@ func (failingFreezeActivityStore) ListActivityDays(context.Context, string, time
 
 func TestStreakFreezeSummaryDoesNotInventZeroOnReadFailure(t *testing.T) {
 	h := NewHandler(&commercialLearningFakeStore{}, freeAuth())
-	h.SetActivityDayStore(failingFreezeActivityStore{})
+	h.activityDays = failingFreezeActivityStore{}
 	rec := httptest.NewRecorder()
 	h.handleListStreakFreezes(rec, httptest.NewRequest("GET", "/api/learning/streak-freezes", nil))
 	if rec.Code != 500 {
@@ -70,7 +70,7 @@ func TestStreakFreezeRefusesAStudiedDayWithoutSpending(t *testing.T) {
 	days := newZonedActivityDays()
 	store := &commercialLearningFakeStore{}
 	h := NewHandler(store, freeAuth())
-	h.SetActivityDayStore(days)
+	h.activityDays = days
 	// 03:00 UTC on the 15th is still 20:00 on the 14th for this learner.
 	now := time.Date(2026, time.December, 15, 3, 0, 0, 0, time.UTC)
 	h.now = func() time.Time { return now }
@@ -106,7 +106,7 @@ func TestStreakFreezeRefusesAStudiedDayWithoutSpending(t *testing.T) {
 func TestStreakFreezeDoesNotSpendWhenActivityCannotBeRead(t *testing.T) {
 	store := &commercialLearningFakeStore{}
 	h := NewHandler(store, freeAuth())
-	h.SetActivityDayStore(failingFreezeActivityStore{})
+	h.activityDays = failingFreezeActivityStore{}
 	rec := httptest.NewRecorder()
 	h.handleUseStreakFreeze(rec, httptest.NewRequest("POST", "/api/learning/streak-freezes", nil))
 	if rec.Code != 503 || len(store.freezes) != 0 {

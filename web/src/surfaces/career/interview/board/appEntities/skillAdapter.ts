@@ -3,7 +3,8 @@
  * catalog comes from `/api/tech-skills` on first use (the client dedupes
  * pulls for 30 s) and is public, so the card shows the summary.
  */
-import { Cpu } from 'lucide-react';
+import { CpuIcon } from 'lucide-react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { pagePath } from '@/lib/navigation/appRoute';
 import type { ApiTechSkillCatalog } from '@/platform/api/contentApi';
 import type { AppEntityAdapter } from './appEntityTypes';
@@ -11,21 +12,23 @@ import { pageTail, rankByText } from './appEntityText';
 
 type Skill = ApiTechSkillCatalog['skills'][number];
 
-let catalog: Promise<ApiTechSkillCatalog> | null = null;
+const TECH_SKILLS_QUERY_KEY = ['career', 'tech-skills'] as const;
 
-/** The KB, pulled once per tab; a failed pull is retried on the next ask. */
-function loadSkills(): Promise<ApiTechSkillCatalog> {
-  catalog ??= import('@/platform/api/contentApi')
-    .then(({ pullTechSkills }) => pullTechSkills())
-    .then((result) => {
-      if (!result.ok || !result.data) throw new Error('tech skills unavailable');
-      return result.data;
-    })
-    .catch((error: unknown) => {
-      catalog = null;
-      throw error;
-    });
-  return catalog;
+/** Fetch the public tech-skills KB (memoized per runtime queryClient for 30s). */
+async function fetchSkills(): Promise<ApiTechSkillCatalog> {
+  const { pullTechSkills } = await import('@/platform/api/contentApi');
+  const result = await pullTechSkills();
+  if (!result.ok || !result.data) throw new Error('tech skills unavailable');
+  return result.data;
+}
+
+async function loadSkills(runtime?: AppRuntime): Promise<ApiTechSkillCatalog> {
+  if (!runtime) return fetchSkills();
+  return runtime.queryClient.fetchQuery({
+    queryKey: TECH_SKILLS_QUERY_KEY,
+    queryFn: fetchSkills,
+    staleTime: 30_000,
+  });
 }
 
 const skillRoot = () => pagePath('tech');
@@ -33,10 +36,10 @@ const skillRoot = () => pagePath('tech');
 export const skillAdapter: AppEntityAdapter = {
   type: 'skill',
   label: 'Tech skill',
-  icon: Cpu,
+  icon: CpuIcon,
   color: 'sky',
-  load: async (id) => {
-    const data = await loadSkills();
+  load: async (id, runtime) => {
+    const data = await loadSkills(runtime);
     const skill = data.skills.find((entry) => entry.id === id);
     if (!skill) return null;
     const categories = new Map(data.categories.map((category) => [category.id, category.title]));
@@ -57,8 +60,8 @@ export const skillAdapter: AppEntityAdapter = {
     };
   },
   href: (id) => `${skillRoot()}/${encodeURIComponent(id)}`,
-  search: async (query, limit) => {
-    const data = await loadSkills();
+  search: async (query, limit, runtime) => {
+    const data = await loadSkills(runtime);
     const categories = new Map(data.categories.map((category) => [category.id, category.title]));
     return rankByText(
       data.skills,
@@ -75,6 +78,6 @@ export const skillAdapter: AppEntityAdapter = {
   parseUrl: (url) => pageTail(url, skillRoot()),
 };
 
-export function resetSkillCacheForTests(): void {
-  catalog = null;
+export function resetSkillCacheForTests(runtime?: AppRuntime): void {
+  runtime?.queryClient.removeQueries({ queryKey: TECH_SKILLS_QUERY_KEY });
 }

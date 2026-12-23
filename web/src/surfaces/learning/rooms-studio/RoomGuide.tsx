@@ -1,22 +1,22 @@
 import type { ReactNode, RefObject } from 'react';
 import {
-  AlertTriangle,
-  ArrowRight,
-  Box,
-  DoorOpen,
-  Ear,
-  Eye,
-  Footprints,
-  Hand,
-  LayoutGrid,
-  Lightbulb,
-  ListChecks,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Rows3,
-  Sparkles,
-  Target,
-  Trophy,
+  AlertTriangleIcon,
+  ArrowRightIcon,
+  BoxIcon,
+  DoorOpenIcon,
+  EarIcon,
+  EyeIcon,
+  FootprintsIcon,
+  HandIcon,
+  LayoutGridIcon,
+  LightbulbIcon,
+  ListChecksIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  Rows3Icon,
+  SparklesIcon,
+  TargetIcon,
+  TrophyIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { Room } from '@linearbits/rooms-3d/rooms';
@@ -27,8 +27,8 @@ import { StudioSegments, type SegmentOption } from './StudioViewOptions';
 import type { GuideLayout } from './studioView';
 
 const GUIDE_LAYOUTS: readonly SegmentOption<GuideLayout>[] = [
-  { value: 'cards', label: 'Cards', icon: LayoutGrid },
-  { value: 'column', label: 'Single column', icon: Rows3 },
+  { value: 'cards', label: 'Cards', icon: LayoutGridIcon },
+  { value: 'column', label: 'Single column', icon: Rows3Icon },
 ];
 
 /** The guide's control row: the room index toggle and title, the save state while the index is hidden, and the layout. */
@@ -49,11 +49,12 @@ export function GuideBar({
   readonly layout: GuideLayout;
   readonly onLayoutChange: (layout: GuideLayout) => void;
 }) {
-  const IndexIcon = showIndex ? PanelLeftClose : PanelLeftOpen;
+  const IndexIcon = showIndex ? PanelLeftCloseIcon : PanelLeftOpenIcon;
   return (
     <div className="rooms-studio__guide-bar" role="group" aria-label="Guide view">
       <div className="rooms-studio__guide-bar-start">
         <button
+          tabIndex={0}
           type="button"
           className="rooms-studio__icon-button"
           aria-pressed={showIndex}
@@ -88,17 +89,17 @@ interface Cue {
 /** The three scene cues a learner meets walking in: shared by the Quest clues and the guide. */
 export function sceneCues(scene: Room['scene']): readonly Cue[] {
   return [
-    { id: 'entry', icon: DoorOpen, label: 'At the doorway', text: scene?.entryCue },
-    { id: 'tableau', icon: Eye, label: 'In the room', text: scene?.heroTableau },
-    { id: 'sound', icon: Ear, label: 'Listen', text: scene?.soundCue },
+    { id: 'entry', icon: DoorOpenIcon, label: 'At the doorway', text: scene?.entryCue },
+    { id: 'tableau', icon: EyeIcon, label: 'In the room', text: scene?.heroTableau },
+    { id: 'sound', icon: EarIcon, label: 'Listen', text: scene?.soundCue },
   ];
 }
 
 function senseCues(room: Room): readonly Cue[] {
   return [
-    { id: 'sight', icon: Eye, label: 'See', text: room.sensory.sight },
-    { id: 'sound', icon: Ear, label: 'Hear', text: room.sensory.sound },
-    { id: 'touch', icon: Hand, label: 'Feel', text: room.sensory.touch },
+    { id: 'sight', icon: EyeIcon, label: 'See', text: room.sensory.sight },
+    { id: 'sound', icon: EarIcon, label: 'Hear', text: room.sensory.sound },
+    { id: 'touch', icon: HandIcon, label: 'Feel', text: room.sensory.touch },
   ];
 }
 
@@ -161,19 +162,19 @@ export function RoomGuide({
     <div className="rooms-studio__deck">
       <GuideCard
         className="rooms-studio__memory-card"
-        icon={Sparkles}
+        icon={SparklesIcon}
         eyebrow="The memory object"
         title={room.anchor}
       >
         <p>{room.metaphor}</p>
         <div className="rooms-studio__recall">
           <strong>
-            <Lightbulb size={13} aria-hidden="true" /> Recall cue
+            <LightbulbIcon size={13} aria-hidden="true" /> Recall cue
           </strong>
           <p>{room.recallCue}</p>
         </div>
       </GuideCard>
-      <GuideCard className="rooms-studio__guide-card" icon={Target} eyebrow="Use this when">
+      <GuideCard className="rooms-studio__guide-card" icon={TargetIcon} eyebrow="Use this when">
         <p>{room.useWhen}</p>
         <dl>
           <div className="rooms-studio__complexity">
@@ -184,7 +185,7 @@ export function RoomGuide({
             </div>
           </div>
           <div className="rooms-studio__pitfall">
-            <AlertTriangle size={16} aria-hidden="true" />
+            <AlertTriangleIcon size={16} aria-hidden="true" />
             <div>
               <dt>Watch for</dt>
               <dd>{room.pitfall}</dd>
@@ -194,7 +195,7 @@ export function RoomGuide({
       </GuideCard>
       <GuideCard
         className="rooms-studio__sense-card"
-        icon={Eye}
+        icon={EyeIcon}
         eyebrow="Make it memorable"
         title="Sense the room"
       >
@@ -202,7 +203,7 @@ export function RoomGuide({
       </GuideCard>
       <GuideCard
         className="rooms-studio__prep-card"
-        icon={ListChecks}
+        icon={ListChecksIcon}
         eyebrow="Build the pattern"
         title="Preparation"
       >
@@ -222,7 +223,7 @@ export function RoomGuide({
       </GuideCard>
       <GuideCard
         className="rooms-studio__code-card"
-        icon={Box}
+        icon={BoxIcon}
         eyebrow="Shape of the solution"
         title={room.title}
       >
@@ -239,7 +240,7 @@ export function RoomGuide({
       {room.scene ? (
         <GuideCard
           className="rooms-studio__scene-card"
-          icon={DoorOpen}
+          icon={DoorOpenIcon}
           eyebrow="Scene cues"
           title="What you walk into"
         >
@@ -247,12 +248,12 @@ export function RoomGuide({
           <ul className="rooms-studio__props" aria-label="Signature props">
             {room.scene.signatureProps.map((prop) => (
               <li key={prop}>
-                <Sparkles size={12} aria-hidden="true" /> {prop}
+                <SparklesIcon size={12} aria-hidden="true" /> {prop}
               </li>
             ))}
           </ul>
           <p className="rooms-studio__mastery">
-            <Trophy size={14} aria-hidden="true" />
+            <TrophyIcon size={14} aria-hidden="true" />
             <span>
               <strong>When mastered</strong> {room.scene.masteryEffect}
             </span>
@@ -261,7 +262,7 @@ export function RoomGuide({
       ) : null}
       <GuideCard
         className={`rooms-studio__walk-card${room.scene ? '' : ' rooms-studio__walk-card--wide'}`}
-        icon={Footprints}
+        icon={FootprintsIcon}
         eyebrow="Walk on"
         title={next ? walkHeading(next.room) : 'End of the route'}
       >
@@ -272,18 +273,19 @@ export function RoomGuide({
         <div className="rooms-studio__walk-actions">
           {next ? (
             <button
+              tabIndex={!nextOpen ? -1 : 0}
               type="button"
               disabled={!nextOpen}
               title={nextOpen ? undefined : 'Name this pattern first'}
               onClick={() => onWalkOn(next)}
             >
               Step into {next.room}{' '}
-              <ArrowRight size={14} className="rooms-studio__flip" aria-hidden="true" />
+              <ArrowRightIcon size={14} className="rooms-studio__flip" aria-hidden="true" />
             </button>
           ) : (
-            <button type="button" onClick={onRestart}>
+            <button tabIndex={0} type="button" onClick={onRestart}>
               Walk the route again{' '}
-              <ArrowRight size={14} className="rooms-studio__flip" aria-hidden="true" />
+              <ArrowRightIcon size={14} className="rooms-studio__flip" aria-hidden="true" />
             </button>
           )}
           <span className="rooms-studio__num">

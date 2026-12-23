@@ -1,14 +1,14 @@
 import { consoleChrome } from '@admin/shell/console';
 import { memo } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
-  GripVertical,
-  Loader2,
-  MapPin,
-  RotateCcw,
-  Save,
-  Star,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  GripVerticalIcon,
+  Loader2Icon,
+  MapPinIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  StarIcon,
 } from 'lucide-react';
 import { DndContext, closestCenter, type DragEndEvent, type useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -117,13 +117,14 @@ export const ProblemRoomsCard = memo(function ProblemRoomsCard({
           ))}
           {canDelete ? (
             <button
+              tabIndex={saving ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={saving}
               aria-label={`Reset memory rooms for ${problem.title}`}
               onClick={() => onResetRequest(problem)}
             >
-              <RotateCcw className="h-3.5 w-3.5" /> Reset to defaults
+              <RotateCcwIcon className="h-3.5 w-3.5" /> Reset to defaults
             </button>
           ) : null}
         </div>
@@ -184,16 +185,18 @@ export const ProblemRoomsCard = memo(function ProblemRoomsCard({
         <div className="flex items-end gap-2">
           {dirty || draft.reason.trim() ? (
             <button
+              tabIndex={saving ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={saving}
               aria-label={`Discard memory room edits for ${problem.title}`}
               onClick={() => onDiscard(problem.itemId)}
             >
-              <RotateCcw className="h-3.5 w-3.5" /> Discard edits
+              <RotateCcwIcon className="h-3.5 w-3.5" /> Discard edits
             </button>
           ) : null}
           <button
+            tabIndex={saveDisabled ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={saveDisabled}
@@ -201,9 +204,9 @@ export const ProblemRoomsCard = memo(function ProblemRoomsCard({
             onClick={() => void onSave(problem)}
           >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Save className="h-3.5 w-3.5" />
+              <SaveIcon className="h-3.5 w-3.5" />
             )}
             {dirty ? 'Save changes*' : 'Rooms saved'}
           </button>
@@ -280,7 +283,7 @@ function RoomCard({
       <div className="flex items-center gap-1 border-b border-[color:color-mix(in_srgb,var(--border)_60%,transparent)] px-1.5 py-1">
         {canEdit ? (
           <SortableGrip className="grid h-6 w-4 shrink-0 cursor-grab place-items-center text-ink3">
-            <GripVertical className="h-3.5 w-3.5" />
+            <GripVerticalIcon className="h-3.5 w-3.5" />
           </SortableGrip>
         ) : null}
         <span className="w-4 shrink-0 text-center font-mono text-[10px] text-ink3">
@@ -288,22 +291,24 @@ function RoomCard({
         </span>
         <span className="min-w-0 flex-1 truncate text-[10px] font-semibold text-ink2">{label}</span>
         <button
+          tabIndex={0}
           type="button"
           className="grid h-5 w-5 shrink-0 place-items-center rounded text-ink3 hover:text-accent disabled:opacity-30"
           disabled={index === 0 || controlsDisabled}
           aria-label={`Move ${label} up`}
           onClick={() => onMove(-1)}
         >
-          <ArrowUp className="h-3 w-3" />
+          <ArrowUpIcon className="h-3 w-3" />
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="grid h-5 w-5 shrink-0 place-items-center rounded text-ink3 hover:text-accent disabled:opacity-30"
           disabled={index === count - 1 || controlsDisabled}
           aria-label={`Move ${label} down`}
           onClick={() => onMove(1)}
         >
-          <ArrowDown className="h-3 w-3" />
+          <ArrowDownIcon className="h-3 w-3" />
         </button>
       </div>
       <RoomArt src={room.imageUrl} label={label} />
@@ -317,6 +322,7 @@ function RoomCard({
           {/* The dots are the one part of a decode nobody can derive, so the
               tool that authors them opens straight off the plate it edits. */}
           <button
+            tabIndex={saving ? -1 : 0}
             type="button"
             className="grid h-7 w-7 place-items-center rounded-lg border border-edge text-ink3 hover:border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] hover:text-accent disabled:opacity-30"
             disabled={saving}
@@ -324,9 +330,10 @@ function RoomCard({
             aria-label={`Place dots on ${label} for ${problem.title}`}
             onClick={onPlaceDots}
           >
-            <MapPin className="h-3.5 w-3.5" />
+            <MapPinIcon className="h-3.5 w-3.5" />
           </button>
           <button
+            tabIndex={controlsDisabled || !published ? -1 : 0}
             type="button"
             className={cn(
               'grid h-7 w-7 place-items-center rounded-lg border border-edge text-ink3 disabled:opacity-30',
@@ -338,7 +345,7 @@ function RoomCard({
             aria-label={`Set ${label} as default for ${problem.title}`}
             onClick={onSetDefault}
           >
-            <Star className={cn('h-3.5 w-3.5', draft.isDefault && 'fill-current')} />
+            <StarIcon className={cn('h-3.5 w-3.5', draft.isDefault && 'fill-current')} />
           </button>
         </div>
       </div>
@@ -357,6 +364,7 @@ function RoomCard({
             const active = draft.publishStatus === value;
             return (
               <button
+                tabIndex={controlsDisabled || active ? -1 : 0}
                 key={value}
                 type="button"
                 aria-pressed={active}

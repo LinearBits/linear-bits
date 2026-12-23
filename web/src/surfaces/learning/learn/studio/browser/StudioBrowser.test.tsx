@@ -1149,7 +1149,9 @@ describe('StudioGallery library features', () => {
     render(
       <>
         <div role="dialog" aria-modal="false" aria-label="Cookie preferences">
-          <button type="button">Accept</button>
+          <button tabIndex={0} type="button">
+            Accept
+          </button>
         </div>
         <StudioGallery query="" />
       </>,
@@ -1166,7 +1168,7 @@ describe('StudioGallery library features', () => {
     render(
       <>
         <div role="menu">
-          <button type="button" role="menuitem">
+          <button tabIndex={0} type="button" role="menuitem">
             Rename
           </button>
         </div>

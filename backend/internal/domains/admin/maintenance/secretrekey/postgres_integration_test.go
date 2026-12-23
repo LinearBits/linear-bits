@@ -58,7 +58,7 @@ func TestMigratedPostgresProfileFirstLockOrder(t *testing.T) {
 		rekeyTx, record, rekeyBackendPID := beginProfileRekey(t, ctx, pool, store, Cursor{}, profileID)
 		liveResult := make(chan error, 1)
 		go func() {
-			liveResult <- repository.SetAIProviderForProfile(
+			liveResult <- repository.SaveAIProviderForProfile(
 				ctx,
 				profileID,
 				"openai",
@@ -224,7 +224,7 @@ func TestPostgresRunnerPreservesDivergentAIThroughMigratedTrigger(t *testing.T) 
 		t.Fatal(err)
 	}
 	for _, summary := range first {
-		if isAIApplyTarget(summary.Target) || summary.Target == TargetGoogleCalendar {
+		if isAIApplyTarget(summary.Target) || summary.Target == TargetCalendarConnections {
 			continue
 		}
 		if summary.Scanned != 1 || summary.Reencrypted != 1 || summary.Unchanged != 0 {
@@ -267,7 +267,7 @@ func TestPostgresRunnerPreservesDivergentAIThroughMigratedTrigger(t *testing.T) 
 		t.Fatal(err)
 	}
 	for _, summary := range second {
-		if isAIApplyTarget(summary.Target) || summary.Target == TargetGoogleCalendar {
+		if isAIApplyTarget(summary.Target) || summary.Target == TargetCalendarConnections {
 			continue
 		}
 		if summary.Scanned != 1 || summary.Reencrypted != 0 || summary.Unchanged != 1 {
@@ -406,7 +406,7 @@ func TestPostgresRunnerRotatesProductionCiphertextShapes(t *testing.T) {
 	defaultPasswordOld := encryptScopedTestCiphertext(t, oldKey, defaultPasswordPlaintext, defaultPasswordScope)
 	siteOld := encryptScopedTestCiphertext(t, oldKey, sitePasswordPlaintext, siteScope)
 	googlePlaintext := `{"accessToken":"opaque","refreshToken":"opaque"}`
-	googleScope := googleCalendarCredentialScope(profileID)
+	googleScope := calendarCredentialScope(profileID, "google")
 	googleOld := encryptScopedTestCiphertext(t, oldKey, googlePlaintext, googleScope)
 
 	t.Setenv("SECRETS_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(newKey))
@@ -432,7 +432,7 @@ func TestPostgresRunnerRotatesProductionCiphertextShapes(t *testing.T) {
 		{ProfileID: profileID, Provider: siteKey, Encrypted: siteOld},
 	})
 	googleTable := pgx.Identifier{schema, "calendly_calendar_connections"}.Sanitize()
-	if _, err := pool.Exec(ctx, "insert into "+googleTable+" (profile_id, credentials_enc) values ($1, $2)", profileID, googleOld); err != nil {
+	if _, err := pool.Exec(ctx, "insert into "+googleTable+" (profile_id, provider, credentials_enc) values ($1, 'google', $2)", profileID, googleOld); err != nil {
 		t.Fatal(err)
 	}
 
@@ -813,8 +813,10 @@ func openRekeyIntegrationSchema(t *testing.T) (context.Context, *pgxpool.Pool, s
 			unique (profile_id, site_key)
 		);
 		create table %s (
-			profile_id uuid primary key,
-			credentials_enc bytea not null
+			profile_id uuid not null,
+			provider text not null,
+			credentials_enc bytea not null,
+			primary key (profile_id, provider)
 		)
 	`, profiles, ai, storage, aiApplySettings, siteAccounts, googleCalendar)); err != nil {
 		t.Fatal(err)

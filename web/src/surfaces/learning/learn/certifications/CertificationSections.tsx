@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import {
-  ArrowUpRight,
-  BadgeCheck,
-  Check,
-  FileCheck2,
-  Fingerprint,
-  ShieldCheck,
-  Sparkles,
+  ArrowUpRightIcon,
+  BadgeCheckIcon,
+  CheckIcon,
+  FileCheck2Icon,
+  FingerprintIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import type { Credential } from '@linearbits/shared/api/credentialsApi';
 import {
@@ -57,7 +57,7 @@ export function Spotlight({
     >
       <div className="cert-spotlight__copy">
         <p className="cert-spotlight__eyebrow">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
           {state === 'ready' ? 'Ready to claim' : 'Up next'}
         </p>
         <h2 id="cert-spotlight-title" className="cert-spotlight__title">
@@ -74,21 +74,27 @@ export function Spotlight({
         </p>
         <div className="cert-spotlight__actions">
           {state === 'ready' ? (
-            <button type="button" className="cert-card__cta" onClick={jump}>
-              <BadgeCheck className="h-4 w-4" aria-hidden />
+            <button tabIndex={0} type="button" className="cert-card__cta" onClick={jump}>
+              <BadgeCheckIcon className="h-4 w-4" aria-hidden />
               {claimedKnown ? 'Go to claim' : 'Open track'}
             </button>
           ) : step ? (
             <button
+              tabIndex={0}
               type="button"
               className="cert-card__cta"
               onClick={continueForRequirement(step.requirement.requirement.kind, nav)}
             >
               Continue
-              <ArrowUpRight className="h-4 w-4" aria-hidden />
+              <ArrowUpRightIcon className="h-4 w-4" aria-hidden />
             </button>
           ) : null}
-          <button type="button" className="cert-card__cta cert-card__cta--ghost" onClick={jump}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="cert-card__cta cert-card__cta--ghost"
+            onClick={jump}
+          >
             See all requirements
           </button>
         </div>
@@ -98,6 +104,7 @@ export function Spotlight({
           {sortedUnmet.map((req) => (
             <li key={req.label}>
               <button
+                tabIndex={0}
                 type="button"
                 className="cert-chip"
                 onClick={continueForRequirement(req.requirement.kind, nav)}
@@ -175,7 +182,7 @@ export function CompareTable({
                           <span className="cert-compare__na">—</span>
                         ) : (
                           <>
-                            {met ? <Check className="h-3.5 w-3.5" aria-label="met" /> : null}
+                            {met ? <CheckIcon className="h-3.5 w-3.5" aria-label="met" /> : null}
                             {target}
                           </>
                         )}
@@ -195,17 +202,17 @@ export function CompareTable({
 export function HowItWorks({ attestationEnabled }: { attestationEnabled: boolean }) {
   const steps = [
     {
-      icon: <FileCheck2 className="h-5 w-5" aria-hidden />,
+      icon: <FileCheck2Icon className="h-5 w-5" aria-hidden />,
       title: 'Evidence is server-owned',
       body: 'Signed-in progress and claims use the same recorded runs, course completions, streaks, and reviews.',
     },
     {
-      icon: <Fingerprint className="h-5 w-5" aria-hidden />,
+      icon: <FingerprintIcon className="h-5 w-5" aria-hidden />,
       title: 'Awards are signed',
       body: 'Each award carries a signed statement of the evidence hash, the rules version and the issue date. Rules never change in place: a new version is a new rule set.',
     },
     {
-      icon: <ShieldCheck className="h-5 w-5" aria-hidden />,
+      icon: <ShieldCheckIcon className="h-5 w-5" aria-hidden />,
       title: 'Anyone can verify',
       body: attestationEnabled
         ? 'Your share link opens a public verify page that checks the signature and current status without a sign-in. Revoked awards say so.'

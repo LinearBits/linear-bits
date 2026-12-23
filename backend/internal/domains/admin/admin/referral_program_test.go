@@ -426,12 +426,12 @@ func TestGrowthReferralRoutesAreOwnerOnly(t *testing.T) {
 	owner := accessMux(identitykit.RoleOwner, "owner@linearbits.com")
 	for _, route := range growthReferralRoutes {
 		// No database behind the mux: the owner clears the gate and is told so.
-		if rec := serveGrowthReferral(owner, route.method, route.path, route.body); rec.Code != http.StatusServiceUnavailable {
-			t.Errorf("owner: %s %s = %d, want 503 past the gate; body=%s", route.method, route.path, rec.Code, rec.Body.String())
+		if rec := serveGrowthReferral(owner, route.method, route.path, route.body); rec.Code != http.StatusInternalServerError {
+			t.Errorf("owner: %s %s = %d, want 500 past the gate; body=%s", route.method, route.path, rec.Code, rec.Body.String())
 		}
 	}
 	unauthenticated := http.NewServeMux()
-	NewHandler(nil, nil, nil, nil, nil).Register(unauthenticated)
+	NewHandler(closedTestDB(), nil, nil, nil, nil).Register(unauthenticated)
 	for _, route := range growthReferralRoutes {
 		if rec := serveGrowthReferral(unauthenticated, route.method, route.path, route.body); rec.Code != http.StatusUnauthorized {
 			t.Errorf("signed out: %s %s = %d, want 401", route.method, route.path, rec.Code)
@@ -463,7 +463,7 @@ func TestGrowthReferralRoutesValidateBeforeTheDatabase(t *testing.T) {
 func TestReferralVisitIsPublicAndSilent(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, nil, nil).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, nil, nil).Register(mux)
 	for _, tc := range []struct {
 		body string
 		want int

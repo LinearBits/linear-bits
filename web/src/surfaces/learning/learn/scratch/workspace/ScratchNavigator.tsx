@@ -1,23 +1,6 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
-import {
-  Archive,
-  ArchiveRestore,
-  Columns2,
-  MoreHorizontal,
-  Pin,
-  Search,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { SearchIcon, SparklesIcon } from 'lucide-react';
 import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 import {
   archiveScratch,
@@ -33,188 +16,23 @@ import {
   useMultiScratches,
   type ScratchItem,
 } from '@/store/persistence/multiScratchStore';
-import type { ScratchType } from '@/store/persistence/scratchTemplates';
 import {
   SCRATCH_VIEW_KEYS,
   scratchViewId,
   type ScratchViewKey,
 } from '@/store/persistence/scratchViews';
 import { useWrittenNoteCount } from '@/store/persistence/notes';
-import { DEFAULT_SCRATCH_NOTE_ID } from '../scratchNote';
 import { useScratchRoomRows } from '../ScratchRoomsPanel';
 import { SCRATCH_VIEW_META } from '../views/scratchViewMeta';
 import { ScratchNewMenu } from './ScratchNewMenu';
 import { ScratchTabContextMenu, type TabContextMenuPosition } from './ScratchTabContextMenu';
-import { SCRATCH_TYPE_LABEL, ScratchTypeIcon } from './scratchTabs';
 import {
   useScratchActions,
   useScratchFocusedPane,
   useScratchMarksState,
 } from './scratchWorkspaceContext';
-
-/** Archived pads leave every other filter and stay readable under Archived. */
-type TypeFilter = 'all' | 'archived' | ScratchType;
-
-const TYPE_ORDER: readonly ScratchType[] = ['markdown', 'code', 'whiteboard'];
-const TYPE_FILTERS: readonly { key: TypeFilter; label: string; none: string }[] = [
-  { key: 'all', label: 'All', none: 'No pads yet.' },
-  { key: 'code', label: 'Code', none: 'No code pads yet.' },
-  { key: 'whiteboard', label: 'Boards', none: 'No whiteboards yet.' },
-  { key: 'markdown', label: 'Notes', none: 'No note pads yet.' },
-];
-
-function matchesQuery(scratch: ScratchItem, needle: string): boolean {
-  if (!needle) return true;
-  return (
-    scratch.title.toLowerCase().includes(needle) ||
-    scratch.type.includes(needle) ||
-    scratch.tags.some((tag) => tag.toLowerCase().includes(needle)) ||
-    Boolean(scratch.problemTitle?.toLowerCase().includes(needle)) ||
-    Boolean(scratch.lesson?.lessonTitle?.toLowerCase().includes(needle))
-  );
-}
-
-/** Roving focus across every row in the navigator, library and pads alike. */
-function focusSiblingItem(from: HTMLElement, key: string): boolean {
-  const root = from.closest('[data-scratch-nav]');
-  if (!root) return false;
-  const tabs = Array.from(root.querySelectorAll<HTMLElement>('[data-nav-item]'));
-  const index = tabs.indexOf(from);
-  if (index === -1 || tabs.length === 0) return false;
-  const last = tabs.length - 1;
-  const next =
-    key === 'ArrowDown'
-      ? index === last
-        ? 0
-        : index + 1
-      : key === 'ArrowUp'
-        ? index === 0
-          ? last
-          : index - 1
-        : key === 'Home'
-          ? 0
-          : key === 'End'
-            ? last
-            : -1;
-  if (next === -1) return false;
-  tabs[next]?.focus();
-  return true;
-}
-
-function PaneBadge({ pane }: { pane: number }) {
-  return (
-    <>
-      <span
-        className={`scratch-nav__pane scratch-nav__pane--${pane + 1}`}
-        title={`In pane ${pane + 1}`}
-        aria-hidden="true"
-      >
-        {pane + 1}
-      </span>
-      <span className="sr-only">, in pane {pane + 1}</span>
-    </>
-  );
-}
-
-function NavRow({
-  domId,
-  name,
-  label,
-  editor,
-  icon,
-  meta,
-  pane,
-  selected,
-  multiPane,
-  tabIndex,
-  onOpen,
-  onOpenToSide,
-  onKeyDown,
-  onContextMenu,
-  onDoubleClick,
-  actions,
-  title,
-}: {
-  /** Unique per navigator: the page and the drawer can both be mounted. */
-  domId: string;
-  /** The plain name, for the row's action labels. */
-  name: string;
-  label: ReactNode;
-  /** Replaces the tab while the learner renames it. */
-  editor?: ReactNode | undefined;
-  icon: ReactNode;
-  meta?: ReactNode;
-  pane: number;
-  selected: boolean;
-  multiPane: boolean;
-  tabIndex: number;
-  onOpen: () => void;
-  onOpenToSide: () => void;
-  onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
-  onContextMenu?: (event: React.MouseEvent) => void;
-  onDoubleClick?: (() => void) | undefined;
-  actions?: ReactNode;
-  title?: string;
-}) {
-  return (
-    <li
-      className="scratch-nav__row"
-      data-selected={selected ? 'true' : undefined}
-      data-open={pane !== -1 ? 'true' : undefined}
-      onContextMenu={onContextMenu}
-    >
-      {editor ? (
-        <span className="scratch-nav__tab scratch-nav__tab--editing">
-          {icon}
-          {editor}
-        </span>
-      ) : (
-        <button
-          type="button"
-          id={domId}
-          data-nav-item
-          aria-current={selected ? 'true' : undefined}
-          tabIndex={tabIndex}
-          className="scratch-nav__tab"
-          title={title}
-          onClick={onOpen}
-          onDoubleClick={onDoubleClick}
-          onKeyDown={(event) => {
-            if (
-              !event.altKey &&
-              ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) &&
-              focusSiblingItem(event.currentTarget, event.key)
-            ) {
-              event.preventDefault();
-              return;
-            }
-            onKeyDown?.(event);
-          }}
-        >
-          {icon}
-          <span className="scratch-nav__label">{label}</span>
-          {meta}
-          {multiPane && pane !== -1 ? <PaneBadge pane={pane} /> : null}
-        </button>
-      )}
-      {/* The row's own actions follow it in Tab order only while it is the
-          roving row; elsewhere they stay one click away. */}
-      <span className="scratch-nav__actions">
-        <button
-          type="button"
-          className="scratch-nav__action"
-          aria-label={`Open ${name} to the side`}
-          title="Open to the side"
-          tabIndex={tabIndex}
-          onClick={onOpenToSide}
-        >
-          <Columns2 aria-hidden="true" />
-        </button>
-        {actions}
-      </span>
-    </li>
-  );
-}
+import { NavRow, TYPE_FILTERS, TYPE_ORDER, matchesQuery, type TypeFilter } from './ScratchNavRow';
+import { ScratchNavPadGroups } from './ScratchNavPadGroups';
 
 /**
  * The workspace's switcher: every library view (bookmarks, tags, problem
@@ -313,9 +131,6 @@ export function ScratchNavigator({
     }
     return counts;
   }, [scratches, needle]);
-  // Pads borrow problem and lesson titles, so a misspelled title is the
-  // likelier miss. Counted across every type: the type chips are a view, not
-  // what the box found.
   const visible = useMemo(
     () =>
       scratches.filter(
@@ -326,8 +141,6 @@ export function ScratchNavigator({
       ),
     [scratches, typeFilter, needle],
   );
-  // "All" groups by type so a kind of pad is one glance away; the groups keep
-  // the learner's own order inside them.
   const groups = useMemo(
     () =>
       typeFilter === 'all'
@@ -338,17 +151,12 @@ export function ScratchNavigator({
         : [{ type: typeFilter, items: visible }],
     [visible, typeFilter],
   );
-  // Visible order, for roving focus and for the neighbour after a delete.
   const ordered = useMemo(() => groups.flatMap((group) => group.items), [groups]);
-  /** The pads a pad moves among: its own group, as listed. */
   const siblingsOf = (scratch: ScratchItem) =>
     groups.find((group) => group.items.some((item) => item.id === scratch.id))?.items ?? [];
 
-  // One tab in the navigator takes Tab focus: the focused pane's, or the first
-  // one listed while a filter hides it.
   const visibleTabIds = [...views.map(scratchViewId), ...ordered.map((scratch) => scratch.id)];
   const selectedDomId = `${id}-tab-${selectedId}`;
-  // A pad opened from elsewhere (a problem page, a lesson) may sit below the fold.
   useEffect(() => {
     document.getElementById(selectedDomId)?.scrollIntoView?.({ block: 'nearest' });
   }, [selectedDomId]);
@@ -356,8 +164,6 @@ export function ScratchNavigator({
   const tabIndexFor = (tabId: string) => (tabId === rovingId ? 0 : -1);
 
   const tabDomId = (tabId: string) => `${id}-tab-${tabId}`;
-  // After a rename or a delete the focused element is gone; keep the keyboard
-  // in the list instead of dropping it on the page.
   const focusTabSoon = (tabId: string | undefined) => {
     if (!tabId) return;
     window.requestAnimationFrame(() => document.getElementById(tabDomId(tabId))?.focus());
@@ -387,7 +193,6 @@ export function ScratchNavigator({
     const neighbour = siblings[direction === 'up' ? at - 1 : at + 1];
     if (at === -1 || !neighbour) return false;
     const target = getMultiScratches().findIndex((item) => item.id === neighbour.id);
-    // React moves the row's node, and a moved focused node drops focus.
     const moved = target !== -1 && reorderScratch(scratch.id, target);
     if (moved) focusTabSoon(scratch.id);
     return moved;
@@ -433,14 +238,13 @@ export function ScratchNavigator({
   };
 
   const closeOptions = (refocus = false) => {
-    const open = contextMenu;
+    const openMenu = contextMenu;
     setContextMenu(null);
-    if (!refocus || !open) return;
-    // The row may be gone (deleted) — then its neighbour takes the focus.
-    const stillListed = getMultiScratches().some((item) => item.id === open.scratch.id);
-    if (stillListed) focusTabSoon(open.scratch.id);
+    if (!refocus || !openMenu) return;
+    const stillListed = getMultiScratches().some((item) => item.id === openMenu.scratch.id);
+    if (stillListed) focusTabSoon(openMenu.scratch.id);
     else {
-      const at = ordered.findIndex((item) => item.id === open.scratch.id);
+      const at = ordered.findIndex((item) => item.id === openMenu.scratch.id);
       focusTabSoon((ordered[at + 1] ?? ordered[at - 1])?.id);
     }
   };
@@ -465,7 +269,7 @@ export function ScratchNavigator({
     <nav id={id} className="scratch-nav" aria-label="Scratch navigator" data-scratch-nav>
       <div className="scratch-nav__top">
         <label className="scratch-nav__search">
-          <Search aria-hidden="true" />
+          <SearchIcon aria-hidden="true" />
           <input
             ref={searchRef}
             type="search"
@@ -539,18 +343,20 @@ export function ScratchNavigator({
               Pads
             </p>
             <button
+              tabIndex={0}
               type="button"
               className="scratch-nav__import"
               onClick={openImport}
               title="Import code from a coding site, GitHub, or the clipboard (⌘I)"
             >
-              <Sparkles aria-hidden="true" />
+              <SparklesIcon aria-hidden="true" />
               Import Code
             </button>
           </div>
           <div className="scratch-nav__types" role="group" aria-label="Show scratch types">
             {TYPE_FILTERS.map(({ key, label }) => (
               <button
+                tabIndex={0}
                 key={key}
                 type="button"
                 className="scratch-nav__type"
@@ -563,6 +369,7 @@ export function ScratchNavigator({
             ))}
             {typeCounts.archived > 0 || typeFilter === 'archived' ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="scratch-nav__type"
                 aria-pressed={typeFilter === 'archived'}
@@ -584,6 +391,7 @@ export function ScratchNavigator({
                   : (TYPE_FILTERS.find((f) => f.key === typeFilter)?.none ?? 'No pads yet.')}
               {needle || typeFilter !== 'all' ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => {
                     setQuery('');
@@ -595,172 +403,32 @@ export function ScratchNavigator({
               ) : null}
             </p>
           ) : (
-            groups.map((group) => {
-              const groupId = `${id}-group-${group.type}`;
-              return (
-                <div key={group.type} className="scratch-nav__group">
-                  {typeFilter === 'all' ? (
-                    <p className="scratch-nav__subheading" id={groupId}>
-                      {SCRATCH_TYPE_LABEL[group.type as ScratchType]}
-                    </p>
-                  ) : null}
-                  <ul
-                    className="scratch-nav__list"
-                    {...(typeFilter === 'all'
-                      ? { 'aria-labelledby': groupId }
-                      : { 'aria-label': 'Scratches' })}
-                  >
-                    {group.items.map((scratch) => {
-                      const pane = columnIds.indexOf(scratch.id);
-                      const deletable =
-                        scratches.length > 1 && scratch.id !== DEFAULT_SCRATCH_NOTE_ID;
-                      // My Notes is the synced pad note; the last working pad stays.
-                      const archivable =
-                        scratch.id !== DEFAULT_SCRATCH_NOTE_ID &&
-                        (scratch.archived || workingCount > 1);
-                      const subtitle = scratch.lesson?.lessonTitle ?? scratch.problemTitle;
-                      return (
-                        <NavRow
-                          key={scratch.id}
-                          domId={tabDomId(scratch.id)}
-                          title={
-                            compact
-                              ? scratch.title
-                              : `${scratch.title} — double-click or F2 to rename, right-click for more`
-                          }
-                          icon={
-                            <ScratchTypeIcon type={scratch.type} className="scratch-nav__icon" />
-                          }
-                          name={scratch.title}
-                          editor={
-                            editingId === scratch.id ? (
-                              <input
-                                type="text"
-                                autoFocus
-                                aria-label={`Rename ${scratch.title}`}
-                                defaultValue={scratch.title}
-                                className="scratch-nav__rename"
-                                onKeyDown={(event) => {
-                                  event.stopPropagation();
-                                  if (event.key === 'Enter') {
-                                    commitRename(scratch, event.currentTarget.value, true);
-                                  } else if (event.key === 'Escape') {
-                                    renameSettledRef.current = true;
-                                    endRename(scratch.id, true);
-                                  }
-                                }}
-                                onBlur={(event) =>
-                                  commitRename(scratch, event.currentTarget.value, false)
-                                }
-                              />
-                            ) : undefined
-                          }
-                          label={
-                            <>
-                              <span className="scratch-nav__name">{scratch.title}</span>
-                              {subtitle && subtitle !== scratch.title ? (
-                                <span className="scratch-nav__sub">{subtitle}</span>
-                              ) : null}
-                            </>
-                          }
-                          meta={
-                            scratch.pinned ? (
-                              <Pin className="scratch-nav__pin" aria-label="Pinned" />
-                            ) : null
-                          }
-                          pane={pane}
-                          selected={scratch.id === selectedId}
-                          multiPane={multiPane}
-                          tabIndex={tabIndexFor(scratch.id)}
-                          onOpen={() => open(scratch.id)}
-                          onOpenToSide={() => openToSide(scratch.id)}
-                          // In the overlay the first click already closes the
-                          // navigator; a second would land on the pane below.
-                          onDoubleClick={compact ? undefined : () => startRename(scratch.id)}
-                          onContextMenu={(event) => {
-                            event.preventDefault();
-                            openOptions(scratch, event.currentTarget as HTMLElement, {
-                              x: event.clientX,
-                              y: event.clientY,
-                            });
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'F2') {
-                              event.preventDefault();
-                              startRename(scratch.id);
-                            } else if (
-                              event.key === 'ContextMenu' ||
-                              (event.shiftKey && event.key === 'F10')
-                            ) {
-                              event.preventDefault();
-                              openOptions(scratch, event.currentTarget);
-                            } else if (
-                              event.altKey &&
-                              (event.key === 'ArrowUp' || event.key === 'ArrowDown')
-                            ) {
-                              event.preventDefault();
-                              movePad(scratch, event.key === 'ArrowUp' ? 'up' : 'down');
-                            }
-                          }}
-                          actions={
-                            <>
-                              <button
-                                type="button"
-                                className="scratch-nav__action"
-                                aria-label={`Options for ${scratch.title}`}
-                                aria-haspopup="menu"
-                                aria-expanded={contextMenu?.scratch.id === scratch.id}
-                                title="More"
-                                tabIndex={tabIndexFor(scratch.id)}
-                                onClick={(event) => {
-                                  if (contextMenu?.scratch.id === scratch.id) closeOptions(false);
-                                  else openOptions(scratch, event.currentTarget);
-                                }}
-                              >
-                                <MoreHorizontal aria-hidden="true" />
-                              </button>
-                              {archivable ? (
-                                <button
-                                  type="button"
-                                  className="scratch-nav__action"
-                                  aria-label={`${scratch.archived ? 'Restore' : 'Archive'} ${scratch.title}`}
-                                  title={
-                                    scratch.archived
-                                      ? 'Restore from the archive'
-                                      : 'Archive for reference'
-                                  }
-                                  tabIndex={tabIndexFor(scratch.id)}
-                                  onClick={() => toggleArchived(scratch)}
-                                  data-testid={`archive-scratch-${scratch.id}`}
-                                >
-                                  {scratch.archived ? (
-                                    <ArchiveRestore aria-hidden="true" />
-                                  ) : (
-                                    <Archive aria-hidden="true" />
-                                  )}
-                                </button>
-                              ) : null}
-                              {deletable ? (
-                                <button
-                                  type="button"
-                                  className="scratch-nav__action scratch-nav__action--danger"
-                                  aria-label={`Delete ${scratch.title}`}
-                                  title="Delete scratch"
-                                  tabIndex={tabIndexFor(scratch.id)}
-                                  onClick={() => void removePad(scratch)}
-                                >
-                                  <X aria-hidden="true" />
-                                </button>
-                              ) : null}
-                            </>
-                          }
-                        />
-                      );
-                    })}
-                  </ul>
-                </div>
-              );
-            })
+            <ScratchNavPadGroups
+              id={id}
+              compact={compact}
+              typeFilter={typeFilter}
+              groups={groups}
+              totalScratches={scratches.length}
+              workingCount={workingCount}
+              columnIds={columnIds}
+              selectedId={selectedId}
+              multiPane={multiPane}
+              editingId={editingId}
+              renameSettledRef={renameSettledRef}
+              contextMenuScratchId={contextMenu?.scratch.id}
+              tabDomId={tabDomId}
+              tabIndexFor={tabIndexFor}
+              onOpen={open}
+              onOpenToSide={openToSide}
+              onStartRename={startRename}
+              onEndRename={endRename}
+              onCommitRename={commitRename}
+              onMovePad={movePad}
+              onOpenOptions={openOptions}
+              onCloseOptions={closeOptions}
+              onToggleArchived={toggleArchived}
+              onRemovePad={(scratch) => void removePad(scratch)}
+            />
           )}
         </section>
       </div>
@@ -768,6 +436,7 @@ export function ScratchNavigator({
       <footer className="scratch-nav__foot">
         {recoverableLegacyCount > 0 ? (
           <button
+            tabIndex={0}
             type="button"
             className="scratch-nav__recover"
             onClick={() => void handleRecoverLegacy()}

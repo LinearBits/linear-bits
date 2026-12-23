@@ -1,4 +1,4 @@
-import { Activity, Sliders } from 'lucide-react';
+import { ActivityIcon, SlidersIcon } from 'lucide-react';
 import { formatDecimal } from './format';
 import type { SimulatorSpec } from './simulatorStack';
 
@@ -20,10 +20,11 @@ export function SimulatorParamControls({
       {spec.presets.length > 0 && !compact ? (
         <div className="as-sim__presets" role="group" aria-label="Simulator presets">
           <span className="as-sim__presets-label">
-            <Activity size={12} aria-hidden="true" /> Scenarios:
+            <ActivityIcon size={12} aria-hidden="true" /> Scenarios:
           </span>
           {spec.presets.map((preset) => (
             <button
+              tabIndex={0}
               key={preset.id}
               type="button"
               className="as-sim__preset-chip"
@@ -43,7 +44,7 @@ export function SimulatorParamControls({
             <label key={param.key} className="as-sim__control">
               <span className="as-sim__control-head">
                 <span>
-                  <Sliders size={11} aria-hidden="true" /> {param.label}
+                  <SlidersIcon size={11} aria-hidden="true" /> {param.label}
                 </span>
                 <strong>
                   {formatDecimal(val, Number.isInteger(param.step) ? 0 : 2)}

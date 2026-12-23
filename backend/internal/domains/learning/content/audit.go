@@ -55,7 +55,7 @@ type transactionalContentAuditStore interface {
 }
 
 type transactionalPublishAuditStore interface {
-	SetItemPublishedWithAudit(context.Context, *identitykit.Profile, *http.Request, string, bool) (*ContentItem, error)
+	UpdateItemPublishedWithAudit(context.Context, *identitykit.Profile, *http.Request, string, bool) (*ContentItem, error)
 }
 
 func contentAuditSummary(action, resource, recordID, title string) string {
@@ -111,9 +111,6 @@ func (r *Repository) RecordAdminAudit(
 	req *http.Request,
 	action, resource, recordID, summary string,
 ) {
-	if r == nil || r.db == nil {
-		return
-	}
 	audit.Record(ctx, r.db.Pool(), actor, req, action, resource, recordID, summary)
 }
 
@@ -141,7 +138,7 @@ func (r *Repository) DeleteContentWithAudit(
 		}
 		return false, err
 	}
-	if err := refuseLiveChildren(ctx, tx, resource, recordID); err != nil {
+	if err := refuseLiveChildren(ctx, tx, r.hasLearnerRows, resource, recordID); err != nil {
 		return false, err
 	}
 	deleteQuery := fmt.Sprintf("delete from %s where id = $1", table)
@@ -170,7 +167,7 @@ func (r *Repository) DeleteContentWithAudit(
 	return true, nil
 }
 
-func (r *Repository) SetItemPublishedWithAudit(
+func (r *Repository) UpdateItemPublishedWithAudit(
 	ctx context.Context,
 	actor *identitykit.Profile,
 	req *http.Request,

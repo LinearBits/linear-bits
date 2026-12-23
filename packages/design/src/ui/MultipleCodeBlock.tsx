@@ -7,7 +7,7 @@
  *
  * Adapted from Supabase packages/ui-patterns/src/MultipleCodeBlock (Apache-2.0).
  */
-import { Check, Copy } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 import {
   forwardRef,
   useEffect,
@@ -188,6 +188,7 @@ export const MultipleCodeBlock = forwardRef<HTMLDivElement, MultipleCodeBlockPro
             })}
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={handleCopy}
             aria-label={
@@ -200,9 +201,9 @@ export const MultipleCodeBlock = forwardRef<HTMLDivElement, MultipleCodeBlockPro
             )}
           >
             {copied ? (
-              <Check className="size-3 text-good" aria-hidden="true" />
+              <CheckIcon className="size-3 text-good" aria-hidden="true" />
             ) : (
-              <Copy className="size-3" aria-hidden="true" />
+              <CopyIcon className="size-3" aria-hidden="true" />
             )}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>

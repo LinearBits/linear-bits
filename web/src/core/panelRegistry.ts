@@ -1,3 +1,4 @@
+import { randomId } from '@linearbits/shared';
 import type { CanvasMode } from './types';
 import { initialBuildModeFor, resolvePanelKind } from './panelAliases';
 import type { PanelConfigEntry } from './panelExtensionTypes';
@@ -270,18 +271,25 @@ export const panelsConfig: readonly PanelConfigEntry[] = [
   ...PANEL_EXTENSION_CONFIGS,
 ];
 
-const byId = new Map<string, PanelConfigEntry>();
-for (const p of panelsConfig) {
-  const id = normalizePanelId(p.id);
-  if (!id) continue;
-  if (byId.has(id)) {
-    if (import.meta.env.DEV) {
-      console.warn(`[panelRegistry] Duplicate panel id "${p.id}" kept only first occurrence`);
+function buildPanelConfigById(): ReadonlyMap<string, PanelConfigEntry> {
+  const entries: [string, PanelConfigEntry][] = [];
+  const seen = new Set<string>();
+  for (const p of panelsConfig) {
+    const id = normalizePanelId(p.id);
+    if (!id) continue;
+    if (seen.has(id)) {
+      if (import.meta.env.DEV) {
+        console.warn(`[panelRegistry] Duplicate panel id "${p.id}" kept only first occurrence`);
+      }
+      continue;
     }
-    continue;
+    seen.add(id);
+    entries.push([id, p]);
   }
-  byId.set(id, p);
+  return new Map(entries);
 }
+
+const byId = buildPanelConfigById();
 
 const panelConfigs = Array.from(byId.values());
 
@@ -307,16 +315,13 @@ export const SIDEBAR_ONLY_PANELS = new Set(
   panelConfigs.filter((p) => p.sidebarOnly).map((p) => p.id),
 );
 
-let panelCounter = 0;
-
 /** Factory for dynamically spawned panels (drag-from-sidebar). */
 export function createPanelByType(kind: string, position: { x: number; y: number }) {
   const rawKind = normalizePanelId(kind) || 'panel';
   const panelKind = resolvePanelKind(rawKind) || rawKind;
   const buildMode = initialBuildModeFor(rawKind);
-  panelCounter += 1;
   return {
-    id: `${panelKind}-${panelCounter}-${Date.now().toString(36)}`,
+    id: `${panelKind}-${randomId().slice(0, 8)}-${Date.now().toString(36)}`,
     type: 'panel' as const,
     position: safePosition(position),
     data: {

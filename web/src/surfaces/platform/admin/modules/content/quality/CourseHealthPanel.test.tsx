@@ -8,7 +8,6 @@ import { type ApiContentCourse, type ApiContentItem } from '@linearbits/shared/a
 import { AdminDetailHost } from '@admin/shell/detail/AdminDetailHost';
 import { ToastProvider } from '@admin/shell/ToastProvider';
 import { CourseHealthPanel } from './CourseHealthPanel';
-import { invalidateAdminCatalogPull } from '../contentSelection';
 
 const permission = vi.hoisted(() => ({ canEdit: true }));
 
@@ -73,7 +72,6 @@ describe('CourseHealthPanel', () => {
 
   afterEach(() => {
     cleanup();
-    invalidateAdminCatalogPull();
     vi.clearAllMocks();
   });
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Check, Share2 } from 'lucide-react';
+import { CheckIcon, Share2Icon } from 'lucide-react';
 import { copyText } from '@linearbits/shared/browser/clipboard';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { track } from '@/lib/analytics/track';
@@ -172,12 +172,13 @@ export function SharePageButton({
       onClick={showSocialOptions ? () => setSocialMenuOpen((open) => !open) : () => void share()}
       aria-label={typeof label === 'string' ? label : undefined}
       aria-live="polite"
+      tabIndex={0}
       {...(showSocialOptions ? { 'aria-expanded': socialMenuOpen, 'aria-controls': menuId } : {})}
     >
       {state === 'copied' || state === 'caption_copied' ? (
-        <Check aria-hidden="true" className="share-page-button__icon" />
+        <CheckIcon aria-hidden="true" className="share-page-button__icon" />
       ) : (
-        <Share2 aria-hidden="true" className="share-page-button__icon" />
+        <Share2Icon aria-hidden="true" className="share-page-button__icon" />
       )}
       <span className="share-page-button__label">{label}</span>
     </button>
@@ -216,6 +217,7 @@ export function SharePageButton({
         >
           {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 closeMenu();
@@ -248,6 +250,7 @@ export function SharePageButton({
             Facebook
           </a>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               closeMenu();
@@ -257,6 +260,7 @@ export function SharePageButton({
             Copy for Instagram
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               closeMenu();

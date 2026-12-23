@@ -139,7 +139,7 @@ func TestLearningAIFinalizationSurvivesRequestCancellation(t *testing.T) {
 			gateway := NewSafeLearningAIGateway(
 				&cancelingLearningAIProvider{cancel: cancel, text: tc.text}, 20,
 			)
-			gateway.SetSafetyStore(store)
+			gateway.safetyStore = store
 			request := quotaTestRequest("owner-finalize", "request-finalize")
 			request.Mode = "socratic_hint"
 			request.HintLevel = 1
@@ -164,7 +164,7 @@ func TestLearningAIAtomicFinalizeFailureReleasesReservationForRetry(t *testing.T
 		finalizeErr:                errors.New("finalize unavailable"),
 	}
 	gateway := NewSafeLearningAIGateway(&learningAIProviderStub{text: "What is the first pointer?"}, 1)
-	gateway.SetSafetyStore(store)
+	gateway.safetyStore = store
 	req := quotaTestRequest("owner-atomic", "hint-atomic-1")
 	req.Mode = "socratic_hint"
 	req.HintLevel = 1
@@ -191,9 +191,9 @@ func TestLearningAIAtomicFinalizeFailureReleasesReservationForRetry(t *testing.T
 func TestLearningAIInMemoryQuotaUsesTheCurrentOwnersLimit(t *testing.T) {
 	gateway := NewSafeLearningAIGateway(&learningAIProviderStub{}, 20)
 	limits := map[string]int{"owner-a": 1, "owner-b": 3}
-	gateway.SetLimitResolver(func(_ context.Context, req LearningAIRequest) (int, error) {
+	gateway.limitResolver = func(_ context.Context, req LearningAIRequest) (int, error) {
 		return limits[req.OwnerID], nil
-	})
+	}
 
 	if response, err := gateway.Generate(context.Background(), quotaTestRequest("owner-a", "a-1")); err != nil || response.QuotaRemaining != 0 {
 		t.Fatalf("owner-a first request = %+v, %v", response, err)
@@ -216,7 +216,7 @@ func TestLearningAIInMemoryQuotaUsesTheCurrentOwnersLimit(t *testing.T) {
 func TestLearningAIInMemoryQuotaHonorsZeroAndResolverErrors(t *testing.T) {
 	provider := &learningAIProviderStub{}
 	gateway := NewSafeLearningAIGateway(provider, 20)
-	gateway.SetLimitResolver(func(context.Context, LearningAIRequest) (int, error) { return 0, nil })
+	gateway.limitResolver = func(context.Context, LearningAIRequest) (int, error) { return 0, nil }
 
 	response, err := gateway.Generate(context.Background(), quotaTestRequest("owner-0", "request-1"))
 	if err != nil {
@@ -227,9 +227,9 @@ func TestLearningAIInMemoryQuotaHonorsZeroAndResolverErrors(t *testing.T) {
 	}
 
 	gateway = NewSafeLearningAIGateway(provider, 20)
-	gateway.SetLimitResolver(func(context.Context, LearningAIRequest) (int, error) {
+	gateway.limitResolver = func(context.Context, LearningAIRequest) (int, error) {
 		return 0, ErrAIQuotaUnavailable
-	})
+	}
 	request := quotaTestRequest("owner-error", "request-2")
 	request.OptIn = false
 	if _, err := gateway.Generate(context.Background(), request); !errors.Is(err, ErrAIQuotaUnavailable) {
@@ -239,8 +239,8 @@ func TestLearningAIInMemoryQuotaHonorsZeroAndResolverErrors(t *testing.T) {
 
 func TestLearningAIFallbackReadsMeterBalance(t *testing.T) {
 	gateway := NewSafeLearningAIGateway(&learningAIProviderStub{}, 20)
-	gateway.SetLimitResolver(func(context.Context, LearningAIRequest) (int, error) { return 20, nil })
-	gateway.SetMeterRemaining(func(context.Context, LearningAIRequest) (int, error) { return 7, nil })
+	gateway.limitResolver = func(context.Context, LearningAIRequest) (int, error) { return 20, nil }
+	gateway.meterRemaining = func(context.Context, LearningAIRequest) (int, error) { return 7, nil }
 
 	request := quotaTestRequest("owner-metered", "request-1")
 	request.OptIn = false
@@ -255,14 +255,14 @@ func TestLearningAIFallbackReadsMeterBalance(t *testing.T) {
 
 func TestClearingEntitlementEngineClearsGatewayHooks(t *testing.T) {
 	handler := NewHandler(nil, nil)
-	handler.aiGateway.SetLimitResolver(func(context.Context, LearningAIRequest) (int, error) { return 1, nil })
-	handler.aiGateway.SetMeterSpender(func(context.Context, string, string, int) (int, bool, error) {
+	handler.aiGateway.limitResolver = func(context.Context, LearningAIRequest) (int, error) { return 1, nil }
+	handler.aiGateway.meterSpender = func(context.Context, string, string, int) (int, bool, error) {
 		return 0, false, nil
-	})
-	handler.aiGateway.SetMeterRefunder(func(context.Context, string, string) error { return nil })
-	handler.aiGateway.SetMeterRemaining(func(context.Context, LearningAIRequest) (int, error) { return 0, nil })
+	}
+	handler.aiGateway.meterRefunder = func(context.Context, string, string) error { return nil }
+	handler.aiGateway.meterRemaining = func(context.Context, LearningAIRequest) (int, error) { return 0, nil }
 
-	handler.SetEntitlementEngine(nil)
+	handler.applyEntitlementEngine(nil)
 	if handler.aiGateway.limitResolver != nil ||
 		handler.aiGateway.meterSpender != nil ||
 		handler.aiGateway.meterRefunder != nil ||
@@ -274,7 +274,7 @@ func TestClearingEntitlementEngineClearsGatewayHooks(t *testing.T) {
 func TestLearningAIUnlimitedStillEnforcesRequestAndHintGuards(t *testing.T) {
 	provider := &learningAIProviderStub{}
 	gateway := NewSafeLearningAIGateway(provider, 20)
-	gateway.SetLimitResolver(func(context.Context, LearningAIRequest) (int, error) { return -1, nil })
+	gateway.limitResolver = func(context.Context, LearningAIRequest) (int, error) { return -1, nil }
 
 	skipped := quotaTestRequest("owner-u", "hint-skipped")
 	skipped.Mode = "socratic_hint"
@@ -296,10 +296,10 @@ func TestLearningAIUnlimitedStillEnforcesRequestAndHintGuards(t *testing.T) {
 func TestLearningAIMeteredFailuresDoNotBurnRequestOrHintState(t *testing.T) {
 	provider := &learningAIProviderStub{}
 	gateway := NewSafeLearningAIGateway(provider, 20)
-	gateway.SetLimitResolver(func(context.Context, LearningAIRequest) (int, error) { return 1, nil })
+	gateway.limitResolver = func(context.Context, LearningAIRequest) (int, error) { return 1, nil }
 
 	calls := 0
-	gateway.SetMeterSpender(func(context.Context, string, string, int) (int, bool, error) {
+	gateway.meterSpender = func(context.Context, string, string, int) (int, bool, error) {
 		calls++
 		switch calls {
 		case 1:
@@ -309,8 +309,8 @@ func TestLearningAIMeteredFailuresDoNotBurnRequestOrHintState(t *testing.T) {
 		default:
 			return 0, true, nil
 		}
-	})
-	gateway.SetMeterRefunder(func(context.Context, string, string) error { return nil })
+	}
+	gateway.meterRefunder = func(context.Context, string, string) error { return nil }
 
 	request := quotaTestRequest("owner-metered", "hint-1")
 	request.Mode = "socratic_hint"
@@ -380,7 +380,7 @@ func TestLearningAIMeteredFallbackDoesNotSerializeExternalSpends(t *testing.T) {
 func TestLearningAIHintCommitFailureReleasesReservation(t *testing.T) {
 	store := &finalizeContextSafetyStore{commitErr: errors.New("hint store full")}
 	gateway := NewSafeLearningAIGateway(&learningAIProviderStub{text: "What is the first pointer?"}, 1)
-	gateway.SetSafetyStore(store)
+	gateway.safetyStore = store
 	req := quotaTestRequest("owner-commit", "hint-commit-1")
 	req.Mode = "socratic_hint"
 	req.HintLevel = 1
@@ -402,7 +402,7 @@ func TestLearningAIHintCommitFailureReleasesReservation(t *testing.T) {
 func TestLearningAIAuditFailureReleasesReservationBeforeHintCommit(t *testing.T) {
 	store := &finalizeContextSafetyStore{recordErr: errors.New("audit unavailable")}
 	gateway := NewSafeLearningAIGateway(&learningAIProviderStub{text: "What is the first pointer?"}, 1)
-	gateway.SetSafetyStore(store)
+	gateway.safetyStore = store
 	req := quotaTestRequest("owner-audit", "hint-audit-1")
 	req.Mode = "socratic_hint"
 	req.HintLevel = 1
@@ -453,13 +453,13 @@ func TestLearningAIProviderFailureRefundsQuotaAndClearsRequest(t *testing.T) {
 
 func TestLearningAIDeniedReserveDoesNotLatchRequestID(t *testing.T) {
 	gateway := NewSafeLearningAIGateway(&learningAIProviderStub{}, 20)
-	gateway.SetLimitResolver(func(context.Context, LearningAIRequest) (int, error) { return 0, nil })
+	gateway.limitResolver = func(context.Context, LearningAIRequest) (int, error) { return 0, nil }
 	req := quotaTestRequest("owner-denied", "denied-1")
 	remaining, ok, err := gateway.reserve(context.Background(), req, nil)
 	if err != nil || ok || remaining != 0 {
 		t.Fatalf("denied reserve remaining=%d ok=%v err=%v", remaining, ok, err)
 	}
-	gateway.SetLimitResolver(func(context.Context, LearningAIRequest) (int, error) { return 1, nil })
+	gateway.limitResolver = func(context.Context, LearningAIRequest) (int, error) { return 1, nil }
 	remaining, ok, err = gateway.reserve(context.Background(), req, nil)
 	if err != nil || !ok || remaining != 0 {
 		t.Fatalf("retry after denied reserve remaining=%d ok=%v err=%v", remaining, ok, err)
@@ -468,12 +468,12 @@ func TestLearningAIDeniedReserveDoesNotLatchRequestID(t *testing.T) {
 
 func TestLearningAIConcurrentOwnerLimitsRemainIsolated(t *testing.T) {
 	gateway := NewSafeLearningAIGateway(nil, 20)
-	gateway.SetLimitResolver(func(_ context.Context, req LearningAIRequest) (int, error) {
+	gateway.limitResolver = func(_ context.Context, req LearningAIRequest) (int, error) {
 		if req.OwnerID == "small" {
 			return 2, nil
 		}
 		return 40, nil
-	})
+	}
 
 	var wg sync.WaitGroup
 	allowed := map[string]int{}

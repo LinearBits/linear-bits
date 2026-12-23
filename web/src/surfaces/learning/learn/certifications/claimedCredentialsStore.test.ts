@@ -12,7 +12,10 @@ vi.mock('@linearbits/shared/api/credentialsApi', () => ({
     }),
 }));
 
+import { createElement, type ReactNode } from 'react';
 import { renderHook } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import {
   loadClaimedCredentials,
   recordClaimedCredential,
@@ -36,18 +39,22 @@ function award(subjectId: string): Credential {
 }
 
 describe('claimedCredentialsStore', () => {
+  const runtime = createTestRuntime();
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(RuntimeProvider, { runtime, children });
+
   afterEach(() => {
-    resetClaimedCredentialsForTests();
+    resetClaimedCredentialsForTests(runtime);
   });
 
   it('keeps a claim issued while an older list read was still out', async () => {
-    const load = loadClaimedCredentials('learner-1', { force: true });
-    recordClaimedCredential('learner-1', award('dsa-foundations'));
+    const load = loadClaimedCredentials(runtime, 'learner-1', { force: true });
+    recordClaimedCredential(runtime, 'learner-1', award('dsa-foundations'));
     // The list was read before the claim committed, so it does not carry it.
     list.resolve?.({ ok: true, data: [award('dsa-practitioner')] });
     await load;
 
-    const { result } = renderHook(() => useClaimedCredentials('learner-1'));
+    const { result } = renderHook(() => useClaimedCredentials('learner-1'), { wrapper });
     expect(result.current.phase).toBe('ready');
     expect(Object.keys(result.current.byId).sort()).toEqual([
       'dsa-foundations',
@@ -56,13 +63,16 @@ describe('claimedCredentialsStore', () => {
   });
 
   it('keeps a revoked award available for display outside the active award index', async () => {
-    const load = loadClaimedCredentials('learner-1', { force: true });
+    const load = loadClaimedCredentials(runtime, 'learner-1', { force: true });
     list.resolve?.({ ok: true, data: [award('dsa-foundations'), award('dsa-practitioner')] });
     await load;
 
-    recordClaimedCredential('learner-1', { ...award('dsa-foundations'), status: 'revoked' });
+    recordClaimedCredential(runtime, 'learner-1', {
+      ...award('dsa-foundations'),
+      status: 'revoked',
+    });
 
-    const { result } = renderHook(() => useClaimedCredentials('learner-1'));
+    const { result } = renderHook(() => useClaimedCredentials('learner-1'), { wrapper });
     expect(Object.keys(result.current.byId)).toEqual(['dsa-practitioner']);
     expect(result.current.credentials).toContainEqual({
       ...award('dsa-foundations'),

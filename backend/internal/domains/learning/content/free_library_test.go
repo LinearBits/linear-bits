@@ -40,15 +40,14 @@ func freeLibraryEngine() *entitlement.Engine {
 // paywall locks: every id it keeps opens for an anonymous visitor, and every
 // kind of wall (plan, offer, legacy item row, Pro course) drops its id.
 func TestFreeLibraryItemIDsListsOnlyProblemsOpenToGuests(t *testing.T) {
-	h := NewHandler(&stubStore{courses: freeLibraryCourses()}, stubAuth{})
-	h.SetEntitlementEngine(freeLibraryEngine())
+	h := NewHandler(&stubStore{courses: freeLibraryCourses()}, stubAuth{}, WithEntitlementEngine(freeLibraryEngine()))
 	curated := []string{
 		"free-a", "plan-walled", "offer-walled", "item-walled", "lesson", "unknown-id",
 		"in-pro-course", "curated-in-pro-course", "free-b", "free-a",
 	}
 	// The free set lifts the Pro-course wall for its own members only, so the
 	// placement it does not name stays Pro.
-	h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"free-a", "curated-in-pro-course", "free-b"}, tasteCount: 10})
+	h.freeSet = &stubFreeSet{active: true, ids: []string{"free-a", "curated-in-pro-course", "free-b"}, tasteCount: 10}
 
 	got, ok := h.FreeLibraryItemIDs(t.Context(), curated)
 	if !ok {
@@ -76,8 +75,7 @@ func TestFreeLibraryItemIDsReportsUnreadableSources(t *testing.T) {
 	if _, ok := noEngine.FreeLibraryItemIDs(t.Context(), []string{"free-a"}); ok {
 		t.Fatal("no paywall registry must not read as an all-free list")
 	}
-	failing := NewHandler(&failingCatalogStore{&stubStore{}}, stubAuth{})
-	failing.SetEntitlementEngine(freeLibraryEngine())
+	failing := NewHandler(&failingCatalogStore{&stubStore{}}, stubAuth{}, WithEntitlementEngine(freeLibraryEngine()))
 	if _, ok := failing.FreeLibraryItemIDs(t.Context(), []string{"free-a"}); ok {
 		t.Fatal("an unreadable catalog must not read as an empty free list")
 	}

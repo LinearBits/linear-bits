@@ -1,4 +1,4 @@
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2Icon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -46,6 +46,7 @@ export function OpenDojoButton({
   return (
     <Tooltip label={lockedTip}>
       <button
+        tabIndex={0}
         type="button"
         aria-label={lockedTip}
         data-plan-locked={gamesLocked ? '' : undefined}
@@ -59,7 +60,7 @@ export function OpenDojoButton({
         )}
       >
         <ProLockGlyph locked={gamesLocked}>
-          <Gamepad2
+          <Gamepad2Icon
             className={cn('shrink-0', iconOnly ? 'h-[1.15rem] w-[1.15rem]' : 'h-3.5 w-3.5')}
             aria-hidden
           />

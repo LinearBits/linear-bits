@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 )
@@ -73,7 +72,7 @@ func (e *Engine) claimAllowances(
 	ctx context.Context, ownerID string, wanted []allowanceClaim, alsoBalances []string,
 	alongside ...database.Read,
 ) (map[string]int, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return nil, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(ownerID)
@@ -91,16 +90,16 @@ func (e *Engine) claimAllowances(
 		balances map[string]int
 	)
 	standing := []database.Read{
-		func(q postgres.DBTX) (err error) {
+		func(q database.DBTX) (err error) {
 			claims, err = periodClaimsMany(ctx, q, pid, keys, refs)
 			return err
 		},
-		func(q postgres.DBTX) (err error) {
+		func(q database.DBTX) (err error) {
 			balances, err = meterBalances(ctx, q, pid, append(slices.Clone(keys), alsoBalances...))
 			return err
 		},
 	}
-	reads := append([]database.Read{func(q postgres.DBTX) (err error) {
+	reads := append([]database.Read{func(q database.DBTX) (err error) {
 		expired, err = expiredAdminMeterGrants(ctx, q, pid, keys)
 		return err
 	}}, standing...)
@@ -185,7 +184,7 @@ func (e *Engine) AllowanceFor(ctx context.Context, opts entitlementkit.ResolveOp
 	ref, resetsAt := AllowancePeriodRef(a.Period, now)
 	a.ResetsAt = resetsAt
 	// Without a ledger (an in-memory catalog) there is no balance to report.
-	if opts.ProfileID == "" || (a.Limit == 0 && e.db == nil) {
+	if opts.ProfileID == "" || (a.Limit == 0 && !e.hasLedger) {
 		return a, true, nil
 	}
 	balances, err := e.claimAllowances(ctx, opts.ProfileID, []allowanceClaim{{meterKey: meterKey, periodRef: ref, limit: a.Limit}}, nil)
@@ -259,7 +258,7 @@ func (e *Engine) allowancesAlongside(
 		a.Limit = max(limit, 0)
 		ref, resetsAt := AllowancePeriodRef(a.Period, now)
 		a.ResetsAt = resetsAt
-		if opts.ProfileID == "" || (a.Limit == 0 && e.db == nil) {
+		if opts.ProfileID == "" || (a.Limit == 0 && !e.hasLedger) {
 			out[meterKey] = a
 			continue
 		}
@@ -328,7 +327,7 @@ func (e *Engine) SpendAllowance(ctx context.Context, opts entitlementkit.Resolve
 	}
 	ref, resetsAt := AllowancePeriodRef(a.Period, now)
 	a.ResetsAt = resetsAt
-	if opts.ProfileID == "" || (a.Limit == 0 && e.db == nil) {
+	if opts.ProfileID == "" || (a.Limit == 0 && !e.hasLedger) {
 		return a, false, true, nil
 	}
 	if err := e.ClaimAllowance(ctx, opts.ProfileID, meterKey, ref, a.Limit); err != nil {
@@ -381,7 +380,7 @@ func (e *Engine) AllowanceOffered(ctx context.Context, opts entitlementkit.Resol
 	if a.Unlimited || a.Limit > 0 {
 		return true, nil
 	}
-	if opts.ProfileID == "" || e.db == nil {
+	if opts.ProfileID == "" || !e.hasLedger {
 		return false, nil
 	}
 	bal, err := e.Balance(ctx, opts.ProfileID, meterKey, 0)

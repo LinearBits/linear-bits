@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CalendarDays,
-  CalendarRange,
-  ExternalLink,
-  MessageCircle,
-  MessagesSquare,
-  Orbit,
-  SmilePlus,
-  Trash2,
-  TrendingUp,
+  CalendarDaysIcon,
+  CalendarRangeIcon,
+  ExternalLinkIcon,
+  MessageCircleIcon,
+  MessagesSquareIcon,
+  OrbitIcon,
+  SmilePlusIcon,
+  Trash2Icon,
+  TrendingUpIcon,
 } from 'lucide-react';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
@@ -91,16 +91,16 @@ function TopEntityActions({ row }: { row: TopEntity }) {
   return (
     <>
       <Link to={entityCommentsHref(row.entityType, row.entityId)} className={btnCls}>
-        <MessagesSquare className="h-3.5 w-3.5" aria-hidden="true" />
+        <MessagesSquareIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Comments
       </Link>
       <Link to={entityReactionsHref(row.entityType, row.entityId)} className={btnCls}>
-        <SmilePlus className="h-3.5 w-3.5" aria-hidden="true" />
+        <SmilePlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Reactions
       </Link>
       {learnerHref ? (
         <a href={learnerHref} target="_blank" rel="noreferrer" className={btnCls}>
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Open in app
         </a>
       ) : null}
@@ -197,7 +197,7 @@ export function CommunityOverviewPanel({
                 label="Total"
                 value={data.comments.total.toLocaleString()}
                 sub={`${data.comments.live.toLocaleString()} live · ${data.comments.deleted.toLocaleString()} removed`}
-                icon={MessagesSquare}
+                icon={MessagesSquareIcon}
                 to="/admin/community?tab=comments&status=all"
                 info={{
                   summary: 'Every learner comment ever posted, live and removed.',
@@ -208,7 +208,7 @@ export function CommunityOverviewPanel({
                 label="Live"
                 value={data.comments.live.toLocaleString()}
                 sub="Visible to learners"
-                icon={MessageCircle}
+                icon={MessageCircleIcon}
                 tone="good"
                 ring={{ value: data.comments.live, max: data.comments.total, label: 'Live share' }}
                 to="/admin/community?tab=comments"
@@ -217,7 +217,7 @@ export function CommunityOverviewPanel({
                 label="Removed"
                 value={data.comments.deleted.toLocaleString()}
                 sub="By moderators or their authors"
-                icon={Trash2}
+                icon={Trash2Icon}
                 tone="warn"
                 ring={{
                   value: data.comments.deleted,
@@ -233,7 +233,7 @@ export function CommunityOverviewPanel({
               <StatCard
                 label="Last 7 days"
                 value={data.comments.last7d.toLocaleString()}
-                icon={CalendarDays}
+                icon={CalendarDaysIcon}
                 tone="info"
                 delta={{
                   value: data.comments.last7d - weeklyPace(data.comments.last30d),
@@ -248,7 +248,7 @@ export function CommunityOverviewPanel({
                 label="Last 30 days"
                 value={data.comments.last30d.toLocaleString()}
                 sub={`≈ ${weeklyPace(data.comments.last30d).toLocaleString()} a week`}
-                icon={CalendarRange}
+                icon={CalendarRangeIcon}
                 tone="info"
               />
             </div>
@@ -260,7 +260,7 @@ export function CommunityOverviewPanel({
                 label="Orbit shells"
                 value={data.reactions.orbitTotal.toLocaleString()}
                 sub="Locks in · over the top · hard to picture"
-                icon={Orbit}
+                icon={OrbitIcon}
                 to="/admin/community?tab=reactions"
                 info={{
                   summary:
@@ -272,7 +272,7 @@ export function CommunityOverviewPanel({
                 label="Orbit, last 7 days"
                 value={data.reactions.orbitLast7d.toLocaleString()}
                 sub={`${percentOf(data.reactions.orbitLast7d, data.reactions.orbitTotal)} of all time`}
-                icon={TrendingUp}
+                icon={TrendingUpIcon}
                 tone="info"
                 ring={{
                   value: data.reactions.orbitLast7d,
@@ -284,7 +284,7 @@ export function CommunityOverviewPanel({
                 label="Content reactions"
                 value={data.reactions.contentTotal.toLocaleString()}
                 sub="Scenes, animations and games"
-                icon={SmilePlus}
+                icon={SmilePlusIcon}
                 tone="good"
                 to="/admin/community?tab=reactions&view=content"
               />
@@ -292,7 +292,7 @@ export function CommunityOverviewPanel({
                 label="Content, last 7 days"
                 value={data.reactions.contentLast7d.toLocaleString()}
                 sub={`${percentOf(data.reactions.contentLast7d, data.reactions.contentTotal)} of all time`}
-                icon={TrendingUp}
+                icon={TrendingUpIcon}
                 tone="good"
                 ring={{
                   value: data.reactions.contentLast7d,
@@ -343,7 +343,7 @@ export function CommunityOverviewPanel({
                 detail={{
                   title: (row) => `${entityLabel(row.entityType)} · ${row.entityId}`,
                   subtitle: () => 'Most discussed, last 30 days',
-                  icon: MessagesSquare,
+                  icon: MessagesSquareIcon,
                   badges: (row) => (
                     <span className={consoleChrome.badge}>
                       {(row.comments + row.reactions).toLocaleString()} total

@@ -15,7 +15,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -33,13 +33,13 @@ func TestEngagementReportAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	var eventID, sessionID string
 	err = pool.QueryRow(ctx, `select gen_random_uuid()::text, gen_random_uuid()::text`).Scan(&eventID, &sessionID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: profileID}}
+	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: profileID}, ports: testOwnershipPorts(pool)}
 	input, _ := json.Marshal(engagementEventInput{
 		ID: eventID, SessionID: sessionID, Name: "explanation_requested", Feature: "code_explanation",
 		Action: "open", ProblemID: "admin-smoke-problem", Pattern: "arrays",
@@ -201,7 +201,7 @@ returning id::text`, severity).Scan(&id)
 	}()
 	now := time.Now().UTC()
 	window := engagementWindow{From: now.Add(-7 * 24 * time.Hour), To: now, PreviousFrom: now.Add(-14 * 24 * time.Hour), ProblemID: "admin-feedback-smoke"}
-	h := &Handler{db: database.NewDB(pool)}
+	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	analysis, err := h.queryFeedbackAnalysis(ctx, window)
 	if err != nil {
 		t.Fatal(err)
@@ -245,7 +245,7 @@ func TestProductUpdatePreparationAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	_, err = pool.Exec(ctx, `
 insert into public.learning_engagement_email_preferences
   (profile_id, product_updates, unsubscribe_token)
@@ -258,7 +258,7 @@ values ($1::uuid, true, gen_random_uuid()::text)`, profileID)
 		defer done()
 		_, _ = pool.Exec(cleanupCtx, `delete from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID)
 	}()
-	h := &Handler{db: database.NewDB(pool), productUpdateDeliveryReady: true}
+	h := &Handler{db: database.NewDB(pool), productUpdateDeliveryReady: true, ports: testOwnershipPorts(pool)}
 	view, err := h.productUpdateView(ctx)
 	if err != nil || view.EligibleRecipients < 1 {
 		t.Fatalf("eligible recipients=%d error=%v", view.EligibleRecipients, err)

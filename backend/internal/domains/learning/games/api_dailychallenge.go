@@ -175,8 +175,21 @@ func (h *Handler) handleDailyScore(w http.ResponseWriter, r *http.Request) {
 	}
 	// practice: a replay after the day's first scored play. It is graded, but
 	// leaderboard_score stays the first play's score.
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"date": attempt.Date, "score": score, "correct": correct, "rounds": dailyChallengeRounds,
-		"practice": !result.Counted, "leaderboard_score": result.Standing,
+	httputil.WriteJSON(w, http.StatusOK, dailySubmitResponse{
+		Date:             attempt.Date,
+		Score:            score,
+		Correct:          correct,
+		Rounds:           dailyChallengeRounds,
+		Practice:         !result.Counted,
+		LeaderboardScore: result.Standing,
 	})
+}
+
+type dailySubmitResponse struct {
+	Date             string `json:"date"`
+	Score            int    `json:"score"`
+	Correct          int    `json:"correct"`
+	Rounds           int    `json:"rounds"`
+	Practice         bool   `json:"practice"`
+	LeaderboardScore int    `json:"leaderboard_score"`
 }

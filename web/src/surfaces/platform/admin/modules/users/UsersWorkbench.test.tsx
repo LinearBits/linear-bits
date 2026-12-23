@@ -3,7 +3,26 @@
  */
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { type Profile } from '@linearbits/shared/api/types';
 import { getAdminUser, listAdminUsers, patchAdminUser } from '@linearbits/shared/api/adminUsersApi';
 import { ToastProvider } from '@admin/shell/ToastProvider';
@@ -187,7 +206,11 @@ describe('UsersWorkbench', () => {
     vi.mocked(recordConsoleExport).mockResolvedValue(undefined);
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
+  });
 
   it('renders semantic page tabs and an accounts table', async () => {
     renderUsers();
@@ -381,7 +404,7 @@ describe('UsersWorkbench', () => {
 
     const nameInput = await profilePanel.findByLabelText('Display name');
     fireEvent.change(nameInput, { target: { value: 'Grace H' } });
-    expect(hasAdminUnsavedChanges()).toBe(true);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
     fireEvent.click(accessLink);
     expect(await screen.findByRole('dialog', { name: /unsaved/i })).toBeTruthy();
   });
@@ -465,9 +488,9 @@ describe('UsersWorkbench', () => {
     expect(nameInput.value).toBe('Grace');
 
     fireEvent.change(nameInput, { target: { value: 'Grace H' } });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
     fireEvent.change(nameInput, { target: { value: 'Grace' } });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('follows the record when a mutation renames the user underneath the field', async () => {
@@ -496,7 +519,7 @@ describe('UsersWorkbench', () => {
         'Anonymized user',
       ),
     );
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('guards a user switch before unmounting an unsaved profile draft', async () => {
@@ -507,7 +530,7 @@ describe('UsersWorkbench', () => {
     const profilePanel = within(screen.getByTestId('panel-profile'));
     const nameInput = await profilePanel.findByLabelText('Display name');
     fireEvent.change(nameInput, { target: { value: 'Ada Lovelace' } });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
 
     fireEvent.click(getProfileButton('admin@linearbits.com'));
     let dialog = await screen.findByRole('dialog');
@@ -883,7 +906,7 @@ describe('UsersWorkbench', () => {
     const profilePanel = within(screen.getByTestId('panel-profile'));
     const nameInput = await profilePanel.findByLabelText('Display name');
     fireEvent.change(nameInput, { target: { value: 'Grace Hopper' } });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     let dialog = await screen.findByRole('dialog');
@@ -905,7 +928,7 @@ describe('UsersWorkbench', () => {
     await waitFor(() =>
       expect((profilePanel.getByLabelText('Display name') as HTMLInputElement).value).toBe('Grace'),
     );
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('separates an empty account list from a filter miss and clears the filter in place', async () => {

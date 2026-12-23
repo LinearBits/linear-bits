@@ -38,9 +38,9 @@ func memoryRoomBookMuxWithItemGateAndEngine(
 	auth memoryRoomBookAuth, gate MemoryRoomItemGate, engine *entitlement.Engine,
 ) *http.ServeMux {
 	h := NewHandler(nil, auth)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true})
-	h.SetMemoryRoomItemGate(gate)
-	h.SetEntitlementEngine(engine)
+	h.flags = featureflags.StaticGate{featureflags.Scenes: true}
+	h.memoryRoomItems = gate
+	h.applyEntitlementEngine(engine)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -138,8 +138,8 @@ func TestMemoryRoomGrantDoorDoesNotWidenTheProOrUnwiredPaths(t *testing.T) {
 		ID: "11111111-1111-4111-8111-111111111111", PlanID: "free",
 	}}
 	h := NewHandler(nil, freeAuth)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true})
-	h.SetEntitlementEngine(scenesDeniedEngine())
+	h.flags = featureflags.StaticGate{featureflags.Scenes: true}
+	h.applyEntitlementEngine(scenesDeniedEngine())
 	mux := http.NewServeMux()
 	h.Register(mux)
 	if rec := requestMemoryRoom(mux, "valid-palindrome-core"); rec.Code != http.StatusPaymentRequired {

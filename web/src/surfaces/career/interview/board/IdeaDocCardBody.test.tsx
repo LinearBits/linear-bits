@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { blocksFromJson } from '@linearbits/block-editor/serialize';
 import { IDEA_PAGE_LIMIT, type IdeaNote } from './ideaBoardDocument';
@@ -348,11 +350,16 @@ describe('IdeaDocCardBody — editing', () => {
   });
 
   it('consumes queued type-to-edit characters on mount', async () => {
+    const runtime = createTestRuntime();
     const board = makeBoard();
     const note = makeNote({ blocksJson: '' });
-    queueTypedStart(note.id, 'H');
-    queueTypedStart(note.id, 'i');
-    render(<IdeaDocCardBody {...makeProps({ note, board, editing: true })} />);
+    queueTypedStart(note.id, 'H', runtime);
+    queueTypedStart(note.id, 'i', runtime);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaDocCardBody {...makeProps({ note, board, editing: true })} />
+      </RuntimeProvider>,
+    );
     await screen.findByTestId('block-editor');
     expect(board.updateNoteBlocks).toHaveBeenCalledWith(
       note.id,

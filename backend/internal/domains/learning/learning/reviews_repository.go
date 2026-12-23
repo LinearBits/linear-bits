@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -29,7 +29,7 @@ limit $2`, uid, lim)
 	defer rows.Close()
 	out := make([]ReviewCardDTO, 0, lim)
 	for rows.Next() {
-		var row postgres.ListReviewScheduleRow
+		var row sqlcgen.ListReviewScheduleRow
 		if err := rows.Scan(
 			&row.ProblemID, &row.Due, &row.IntervalDays, &row.Reps, &row.Fsrs, &row.UpdatedAt,
 		); err != nil {
@@ -47,7 +47,7 @@ func (r *Repository) ListReviewsPage(
 	if err != nil {
 		return nil, err
 	}
-	params := postgres.ListReviewSchedulePageParams{
+	params := sqlcgen.ListReviewSchedulePageParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxReviewsPush),
 	}
@@ -56,7 +56,7 @@ func (r *Repository) ListReviewsPage(
 		params.CursorAt = pgTime(cursor.At)
 		params.CursorID = cursor.ID
 	}
-	rows, err := r.db.Q.ListReviewSchedulePage(ctx, params)
+	rows, err := r.q.ListReviewSchedulePage(ctx, params)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +89,7 @@ limit $3`, uid, before.UTC(), lim)
 	defer rows.Close()
 	out := make([]ReviewCardDTO, 0, lim)
 	for rows.Next() {
-		var row postgres.ListReviewScheduleRow
+		var row sqlcgen.ListReviewScheduleRow
 		if err := rows.Scan(
 			&row.ProblemID, &row.Due, &row.IntervalDays, &row.Reps, &row.Fsrs, &row.UpdatedAt,
 		); err != nil {
@@ -105,7 +105,7 @@ func (r *Repository) ListDueReviews(ctx context.Context, ownerID string, at time
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListDueReviews(ctx, postgres.ListDueReviewsParams{
+	rows, err := r.q.ListDueReviews(ctx, sqlcgen.ListDueReviewsParams{
 		ProfileID: uid,
 		At:        pgTime(at),
 		Lim:       boundedRepositoryLimit(limit, maxReviewsPush),
@@ -166,7 +166,7 @@ func (r *Repository) ListReviewsByIDs(ctx context.Context, ownerID string, probl
 }
 
 // listReviewsByIDs reads the stored review cards for ids on conn.
-func listReviewsByIDs(ctx context.Context, conn postgres.DBTX, uid pgtype.UUID, ids []string) ([]ReviewCardDTO, error) {
+func listReviewsByIDs(ctx context.Context, conn database.DBTX, uid pgtype.UUID, ids []string) ([]ReviewCardDTO, error) {
 	query := `select problem_id, due, interval_days, reps, fsrs, updated_at 
 	          from public.review_schedule 
 	          where profile_id = $1 and problem_id = any($2)`
@@ -177,7 +177,7 @@ func listReviewsByIDs(ctx context.Context, conn postgres.DBTX, uid pgtype.UUID, 
 	defer rows.Close()
 	var out []ReviewCardDTO
 	for rows.Next() {
-		var i postgres.ListReviewScheduleRow
+		var i sqlcgen.ListReviewScheduleRow
 		if err := rows.Scan(
 			&i.ProblemID, &i.Due, &i.IntervalDays, &i.Reps, &i.Fsrs, &i.UpdatedAt,
 		); err != nil {

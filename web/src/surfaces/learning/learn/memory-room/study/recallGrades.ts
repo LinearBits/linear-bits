@@ -10,6 +10,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { canonicalItemId } from '@/lib/content/itemAliases';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 // Storage goes through `@/store/persistence/storage`, not bare `localStorage`:
@@ -38,7 +40,7 @@ export type MemoryRoomRecallAttempt = Readonly<{
 
 export type MemoryRoomRecallLog = Readonly<Record<string, readonly MemoryRoomRecallAttempt[]>>;
 type RecallLog = MemoryRoomRecallLog;
-let temporaryLog: RecallLog = {};
+const TEMPORARY_RECALL_LOG_KEY = `${MEMORY_ROOM_RECALL_LOG_KEY}:session`;
 
 /**
  * An attempt as stored: `u` is when it was last written (epoch millis). A
@@ -51,29 +53,79 @@ type StoredRecallLog = Readonly<Record<string, readonly StoredRecallAttempt[]>>;
 
 /** Attempts kept per room — enough for a streak, small enough to never matter. */
 const MAX_ATTEMPTS = 20;
+const RECALL_LOG_EVENT = 'linearbits:recall-log-changed';
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
+function readRawTemporaryLog(): string | null {
+  try {
+    return typeof sessionStorage === 'undefined'
+      ? null
+      : sessionStorage.getItem(TEMPORARY_RECALL_LOG_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function parseRecallLog(raw: string | null): RecallLog {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    const log: Record<string, readonly MemoryRoomRecallAttempt[]> = {};
+    for (const [rawItemId, attempts] of Object.entries(parsed)) {
+      if (!Array.isArray(attempts)) continue;
+      const clean = attempts.filter(isAttempt).map(({ at, grades }) => ({ at, grades }));
+      if (!clean.length) continue;
+      const itemId = canonicalItemId(rawItemId);
+      const held = log[itemId];
+      log[itemId] = held ? foldAttempts(held, clean) : clean;
+    }
+    return log;
+  } catch {
+    return {};
+  }
+}
+
+function writeTemporaryLog(log: RecallLog): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(TEMPORARY_RECALL_LOG_KEY, JSON.stringify(log));
+    }
+  } catch {
+    // Private mode or blocked sessionStorage: ignore gracefully.
+  }
+}
+
+function clearTemporaryLog(): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(TEMPORARY_RECALL_LOG_KEY);
+    }
+  } catch {
+    // Nothing to clear.
+  }
+}
 
 function emit() {
-  for (const listener of listeners) listener();
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(RECALL_LOG_EVENT));
 }
 
 onAccountStateCleared(() => {
-  temporaryLog = {};
+  clearTemporaryLog();
   emit();
 });
 
-function onStorageEvent(event: StorageEvent) {
-  if (event.key === MEMORY_ROOM_RECALL_LOG_KEY || event.key === null) emit();
-}
-
-function subscribe(listener: Listener) {
-  if (listeners.size === 0) window.addEventListener('storage', onStorageEvent);
-  listeners.add(listener);
+function subscribe(listener: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  const onEvent = () => listener();
+  const onStorageEvent = (event: StorageEvent) => {
+    if (event.key === MEMORY_ROOM_RECALL_LOG_KEY || event.key === null) listener();
+  };
+  window.addEventListener(RECALL_LOG_EVENT, onEvent);
+  window.addEventListener('storage', onStorageEvent);
   return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener('storage', onStorageEvent);
+    window.removeEventListener(RECALL_LOG_EVENT, onEvent);
+    window.removeEventListener('storage', onStorageEvent);
   };
 }
 
@@ -145,7 +197,6 @@ function writeLog(log: StoredRecallLog): void {
   } catch {
     // Private mode or a full store: the attempt simply does not persist.
   }
-  cacheRaw = undefined;
   emit();
 }
 
@@ -164,8 +215,9 @@ export function recordRecallAttempt(
 ): void {
   const itemId = canonicalItemId(rawItemId);
   if (!savePersonalization) {
+    const temporaryLog = parseRecallLog(readRawTemporaryLog());
     const others = (temporaryLog[itemId] ?? []).filter((held) => held.at !== attempt.at);
-    temporaryLog = { ...temporaryLog, [itemId]: [...others, attempt].slice(-MAX_ATTEMPTS) };
+    writeTemporaryLog({ ...temporaryLog, [itemId]: [...others, attempt].slice(-MAX_ATTEMPTS) });
     emit();
     return;
   }
@@ -187,11 +239,11 @@ export function removeRecallAttempt(
 ): void {
   const itemId = canonicalItemId(rawItemId);
   if (!savePersonalization) {
-    const next = { ...temporaryLog };
+    const next = { ...parseRecallLog(readRawTemporaryLog()) };
     const attempts = (next[itemId] ?? []).filter((attempt) => attempt.at !== at);
     if (attempts.length) next[itemId] = attempts;
     else delete next[itemId];
-    temporaryLog = next;
+    writeTemporaryLog(next);
     emit();
     return;
   }
@@ -225,42 +277,70 @@ export function recallStreak(attempts: readonly MemoryRoomRecallAttempt[]): numb
 
 const EMPTY_ATTEMPTS: readonly MemoryRoomRecallAttempt[] = [];
 
-export function useRecallAttempts(rawItemId: string): readonly MemoryRoomRecallAttempt[] {
-  const { canSave } = usePersonalizationAccess();
-  const itemId = canonicalItemId(rawItemId);
-  const read = useCallback(() => {
-    // useSyncExternalStore compares snapshots by identity; serialize so an
-    // unchanged log yields an unchanged reference.
-    return recallAttemptsCache(itemId);
-  }, [itemId]);
-  const attempts = useSyncExternalStore(subscribe, read, () => EMPTY_ATTEMPTS);
-  const temporary = useSyncExternalStore(
-    subscribe,
-    () => temporaryLog[itemId] ?? EMPTY_ATTEMPTS,
-    () => EMPTY_ATTEMPTS,
-  );
-  return canSave ? attempts : temporary;
+const EMPTY_LOG: RecallLog = {};
+
+interface RecallLogCacheState {
+  cacheRaw: string | null | undefined;
+  cacheParsed: RecallLog;
+  tempRaw: string | null | undefined;
+  tempParsed: RecallLog;
 }
 
-/**
- * Identity-stable snapshots: getSnapshot must return the same reference until
- * the store actually changes or React loops re-rendering.
- */
-let cacheRaw: string | null | undefined = undefined;
-let cacheParsed: RecallLog = {};
-function recallLogCache(): RecallLog {
+const RECALL_LOG_TOKEN = createRuntimeToken<RecallLogCacheState>('learning/memory-room/recallLog');
+
+function cacheStateOf(runtime: AppRuntime): RecallLogCacheState {
+  return runtime.get(RECALL_LOG_TOKEN, (rt) => {
+    const state: RecallLogCacheState = {
+      cacheRaw: undefined,
+      cacheParsed: EMPTY_LOG,
+      tempRaw: undefined,
+      tempParsed: EMPTY_LOG,
+    };
+    rt.onAccountReset(() => {
+      state.cacheRaw = undefined;
+      state.cacheParsed = EMPTY_LOG;
+      state.tempRaw = undefined;
+      state.tempParsed = EMPTY_LOG;
+      clearTemporaryLog();
+      emit();
+    });
+    return state;
+  });
+}
+
+function recallLogCache(runtime: AppRuntime): RecallLog {
+  const state = cacheStateOf(runtime);
   let raw: string | null = null;
   try {
     raw = readStorageText(MEMORY_ROOM_RECALL_LOG_KEY);
   } catch {
     raw = null;
   }
-  if (raw !== cacheRaw) {
-    cacheRaw = raw;
-    cacheParsed = keepUnchangedRooms(cacheParsed, { ...readLog() }, sameAttempt);
+  if (raw !== state.cacheRaw) {
+    state.cacheRaw = raw;
+    state.cacheParsed = keepUnchangedRooms(
+      state.cacheParsed,
+      { ...parseRecallLog(raw) },
+      sameAttempt,
+    );
   }
-  return cacheParsed;
+  return state.cacheParsed;
 }
+
+function temporaryRecallLogCache(runtime: AppRuntime): RecallLog {
+  const state = cacheStateOf(runtime);
+  const raw = readRawTemporaryLog();
+  if (raw !== state.tempRaw) {
+    state.tempRaw = raw;
+    state.tempParsed = keepUnchangedRooms(
+      state.tempParsed,
+      { ...parseRecallLog(raw) },
+      sameAttempt,
+    );
+  }
+  return state.tempParsed;
+}
+
 function sameAttempt(held: MemoryRoomRecallAttempt, fresh: MemoryRoomRecallAttempt): boolean {
   return (
     held.at === fresh.at &&
@@ -268,16 +348,28 @@ function sameAttempt(held: MemoryRoomRecallAttempt, fresh: MemoryRoomRecallAttem
     held.grades.every((grade, index) => grade === fresh.grades[index])
   );
 }
-function recallAttemptsCache(itemId: string): readonly MemoryRoomRecallAttempt[] {
-  return recallLogCache()[itemId] ?? EMPTY_ATTEMPTS;
-}
 
-const EMPTY_LOG: RecallLog = {};
+export function useRecallAttempts(rawItemId: string): readonly MemoryRoomRecallAttempt[] {
+  const runtime = useAppRuntime();
+  const { canSave } = usePersonalizationAccess();
+  const itemId = canonicalItemId(rawItemId);
+  const read = useCallback(
+    () =>
+      (canSave ? recallLogCache(runtime)[itemId] : temporaryRecallLogCache(runtime)[itemId]) ??
+      EMPTY_ATTEMPTS,
+    [canSave, itemId, runtime],
+  );
+  return useSyncExternalStore(subscribe, read, () => EMPTY_ATTEMPTS);
+}
 
 /** Every room's attempts as one reactive snapshot — the due queue reads this. */
 export function useRecallLog(): MemoryRoomRecallLog {
+  const runtime = useAppRuntime();
   const { canSave } = usePersonalizationAccess();
-  const read = useCallback(() => (canSave ? recallLogCache() : temporaryLog), [canSave]);
+  const read = useCallback(
+    () => (canSave ? recallLogCache(runtime) : temporaryRecallLogCache(runtime)),
+    [canSave, runtime],
+  );
   return useSyncExternalStore(subscribe, read, () => EMPTY_LOG);
 }
 
@@ -299,7 +391,6 @@ export function applyRecallLogFromSync(
     } catch {
       // Nothing to clear.
     }
-    cacheRaw = undefined;
     emit();
     return;
   }
@@ -313,8 +404,6 @@ export function resetMemoryRoomRecallLogForTests(): void {
   } catch {
     // Nothing to clear.
   }
-  cacheRaw = undefined;
-  cacheParsed = {};
-  temporaryLog = {};
+  clearTemporaryLog();
   emit();
 }

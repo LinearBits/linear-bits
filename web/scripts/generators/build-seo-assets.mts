@@ -16,11 +16,15 @@
  *
  * Run: `npm run build-seo-assets`  (check: `--check`).
  */
+import { existsSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emit, parseArgs } from '../lib/generated.mjs';
+import { PALACES as STUDIO_3D_PALACES } from '@linearbits/rooms-3d/rooms';
 import { buildPublicProblemPreviews } from '@/content/publicProblemPreviewAuthoring';
 import { publicProblemSlug } from '@/content/publicProblemSlugs';
+import { CATEGORIES, TRACKS } from '@/content/taxonomy.data';
+import type { Course } from '@/content/types';
 import { MEMORY_LANGUAGE_CHAPTERS } from '@/content/_generated/memoryLanguageChapters';
 import { memoryLanguageChapterPath } from '@/lib/memory/memoryLanguageSeo';
 import {
@@ -46,6 +50,20 @@ import {
   courseBoardDescription,
   courseBoardTitle,
 } from '@/surfaces/learning/learn/map/learnMapSeo';
+import {
+  assignHomeTracks,
+  topicsByTrack,
+} from '@/surfaces/learning/learn/courses/coursesDashboardModel';
+import { DOJO_TAB_SEO } from '@/surfaces/learning/dojo/dojoSeo';
+import {
+  CODE_TO_PATTERN_DESCRIPTION,
+  CODE_TO_PATTERN_PATH,
+  CODE_TO_PATTERN_TITLE,
+} from '@/surfaces/learning/learn/memory/codeToPatternSeo';
+import {
+  memoryWorldDescription,
+  memoryWorldPath,
+} from '@/surfaces/learning/learn/memory/memoryWorldsSeo';
 import { buildCatalogWithPacks } from '@/plugins/authoringCatalog.testSupport';
 import { ALL_ARTICLES, ARTICLE_SERIES } from '@/surfaces/learning/article-studio/catalog';
 import { canonicalItemId } from '@/content/catalog';
@@ -60,7 +78,7 @@ import { READ_TIER_PUBLIC_BRIEFS } from '@/content/_generated/readTierPublicBrie
 import { PUBLIC_STATEMENTS } from '../lib/publicStatements.mts';
 import { buildMindMapsSeo, mindMapPath } from '@/surfaces/learning/learn/mind-maps/mindMapsSeo';
 import { MIND_MAP_ATLAS_TABS } from '@/surfaces/learning/learn/mind-maps/mindMapAtlasData';
-import { buildSeoRouteShells } from './lib/buildSeoAssetsCatalogShells.mts';
+import { buildSeoRouteShells, type TrackCourseEntry } from './lib/buildSeoAssetsCatalogShells.mts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(here, '..', '..', 'public');
@@ -129,6 +147,49 @@ const PUBLIC_PROBLEM_PREVIEWS = buildPublicProblemPreviews();
  * or crawler visit found nothing that named it. See Learn infra flaw audit
  * item 13.
  */
+function buildTrackCourses(): TrackCourseEntry[] {
+  const contentTracks = TRACKS.filter((track) => track.id !== 'interview-prep');
+  const existingCourseIds = new Set(learnerCatalog.courses.map((course) => course.id));
+  const home = assignHomeTracks(learnerCatalog.courses, contentTracks, CATEGORIES);
+  const grouped = topicsByTrack(learnerCatalog.courses, contentTracks, CATEGORIES, home);
+  const entries: TrackCourseEntry[] = [];
+  for (const track of contentTracks) {
+    if (existingCourseIds.has(track.id)) continue;
+    const topics = grouped.get(track.id) ?? [];
+    if (topics.length < 2) continue;
+    const course: Course = {
+      id: track.id,
+      title: track.title,
+      summary: track.summary,
+      icon: track.icon,
+      topics: topics.map((topic) => ({
+        id: topic.id,
+        title: topic.title,
+        courseId: track.id,
+        items: topic.topics.flatMap((section) => section.items),
+      })),
+    };
+    entries.push({ course, topics });
+  }
+  return entries;
+}
+
+const TRACK_COURSES = buildTrackCourses();
+
+function trackRoutes(): SeoRoute[] {
+  return TRACK_COURSES.map(({ course }) => ({
+    key: 'learn-map',
+    path: `/learn/map/${course.id}`,
+    title: courseBoardTitle(course),
+    description: courseBoardDescription(course),
+    summary: course.summary ?? `${course.title} course track.`,
+    changefreq: 'weekly',
+    priority: 0.7,
+    section: 'learn',
+    flags: ['learn'],
+  }));
+}
+
 function courseRoutes(): SeoRoute[] {
   return learnerCatalog.courses.map((course) => ({
     key: 'learn-map',
@@ -141,6 +202,57 @@ function courseRoutes(): SeoRoute[] {
     section: 'learn',
     flags: ['learn'],
   }));
+}
+
+function memoryWorldRoutes(): SeoRoute[] {
+  const route = seoRoute('learn-memory');
+  const flags = route.flags ?? [];
+  return STUDIO_3D_PALACES.map((palace) => ({
+    key: 'learn-memory',
+    path: memoryWorldPath(palace.id),
+    title: pageTitle(palace.name),
+    description: memoryWorldDescription(palace),
+    summary: `${palace.tagline}: ${palace.description}`,
+    changefreq: 'monthly',
+    priority: 0.7,
+    section: 'learn',
+    flags,
+  }));
+}
+
+function codeToPatternRoute(): SeoRoute {
+  const route = seoRoute('learn-memory');
+  return {
+    key: 'learn-memory',
+    path: CODE_TO_PATTERN_PATH,
+    title: CODE_TO_PATTERN_TITLE,
+    description: CODE_TO_PATTERN_DESCRIPTION,
+    summary:
+      'Paste a code snippet to identify likely algorithm patterns and matching Memory Rooms.',
+    changefreq: 'monthly',
+    priority: 0.6,
+    section: 'learn',
+    flags: route.flags ?? [],
+  };
+}
+
+function dojoTabRoutes(): SeoRoute[] {
+  const route = seoRoute('learn-dojo');
+  const flags = route.flags ?? [];
+  return (['duel', 'quiz'] as const).map((tab) => {
+    const meta = DOJO_TAB_SEO[tab];
+    return {
+      key: 'learn-dojo',
+      path: meta.path,
+      title: meta.title,
+      description: meta.description,
+      summary: meta.summary,
+      changefreq: 'monthly',
+      priority: 0.6,
+      section: 'learn',
+      flags,
+    };
+  });
 }
 
 function memoryHubSectionRoutes(): SeoRoute[] {
@@ -251,12 +363,35 @@ function mindMapRoutes(): SeoRoute[] {
 }
 
 export const CONTENT_ROUTES: readonly SeoRoute[] = [
+  ...trackRoutes(),
   ...courseRoutes(),
   ...memoryHubSectionRoutes(),
+  ...memoryWorldRoutes(),
+  codeToPatternRoute(),
+  ...dojoTabRoutes(),
   ...memoryLanguageChapterRoutes(),
   ...articleRoutes(),
   ...mindMapRoutes(),
 ].filter(isRouteShipped);
+
+/** Standalone static HTML documents under public/ (served directly, no SPA shell). */
+const STATIC_HTML_ROUTES: readonly SeoRoute[] = existsSync(
+  join(publicDir, 'capture-extension.html'),
+)
+  ? [
+      {
+        key: 'home',
+        path: '/capture-extension.html',
+        title: 'LinearBits Creators for Chrome',
+        description:
+          'Annotate websites with off-camera drawing controls, highlights, window arrangement, and a floating teleprompter for screen recordings.',
+        summary: 'Chrome extension for recording websites with off-camera annotation controls.',
+        changefreq: 'monthly',
+        priority: 0.5,
+        section: 'product',
+      },
+    ]
+  : [];
 
 /** Statement pages merged into Studio `?item=&focus=problem`; no separate sitemap rows remain. */
 export const STATEMENT_ROUTES: readonly SeoRoute[] = [];
@@ -265,8 +400,9 @@ const ALL_INDEXABLE_ROUTES: readonly SeoRoute[] = [
   ...SEO_ROUTES,
   ...CONTENT_ROUTES,
   ...STATEMENT_ROUTES,
+  ...STATIC_HTML_ROUTES,
 ];
-const LLMS_ROUTES: readonly SeoRoute[] = [...SEO_ROUTES, ...CONTENT_ROUTES];
+const LLMS_ROUTES: readonly SeoRoute[] = [...SEO_ROUTES, ...CONTENT_ROUTES, ...STATIC_HTML_ROUTES];
 
 function llmsCourses(): LlmsCourse[] {
   return learnerCatalog.courses.map((course) => ({
@@ -426,9 +562,11 @@ async function emitSeoAssets(): Promise<void> {
     indexHtmlPath,
     migrationsDir,
     learnerCatalog,
+    trackCourses: TRACK_COURSES,
     publicProblemPreviews: PUBLIC_PROBLEM_PREVIEWS,
     statementRoutes: STATEMENT_ROUTES,
     allIndexableRoutes: ALL_INDEXABLE_ROUTES,
+    standaloneHtmlPaths: STATIC_HTML_ROUTES.map((route) => route.path),
   });
   const briefKeys = new Map(
     Object.entries(READ_TIER_PUBLIC_BRIEFS).map(([key, brief]) => [brief, key]),

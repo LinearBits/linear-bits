@@ -13,7 +13,7 @@ func (h *Handler) StartWorkers(_ context.Context, run func(name string, fn func(
 		return
 	}
 	repo, ok := h.repo.(*Repository)
-	if !ok || repo == nil || repo.db == nil {
+	if !ok || repo == nil {
 		if h.repo != nil && !ok {
 			slog.Warn("clienterror: crash-report retention sweeper not started: the handler's store is not the Postgres repository")
 		}

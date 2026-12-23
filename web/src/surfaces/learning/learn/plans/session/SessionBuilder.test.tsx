@@ -24,7 +24,12 @@ vi.mock('./SessionPreview', () => ({
     onSaveAsPlan: () => void;
     saveLocked?: boolean;
   }) => (
-    <button type="button" onClick={onSaveAsPlan} data-save-locked={saveLocked ? '' : undefined}>
+    <button
+      tabIndex={0}
+      type="button"
+      onClick={onSaveAsPlan}
+      data-save-locked={saveLocked ? '' : undefined}
+    >
       Save session
     </button>
   ),

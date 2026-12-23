@@ -1,5 +1,14 @@
 import { useCallback, useState } from 'react';
-import { Activity, Bell, Gauge, Mail, RefreshCw, ServerCog, Sparkles, Webhook } from 'lucide-react';
+import {
+  ActivityIcon,
+  BellIcon,
+  GaugeIcon,
+  MailIcon,
+  RefreshCwIcon,
+  ServerCogIcon,
+  SparklesIcon,
+  WebhookIcon,
+} from 'lucide-react';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
@@ -18,7 +27,7 @@ const SYSTEM_TABS: readonly AdminTabOption<SystemTab>[] = [
   {
     id: 'overview',
     label: 'Overview',
-    icon: Gauge,
+    icon: GaugeIcon,
     info: {
       summary:
         'What the background machinery last wrote: migration state against this binary, the mail and booking outbox backlog, the problem-stats refresh, platform report runs, seed checksums and the latest ops alerts.',
@@ -33,7 +42,7 @@ const SYSTEM_TABS: readonly AdminTabOption<SystemTab>[] = [
   {
     id: 'mail',
     label: 'Mail',
-    icon: Mail,
+    icon: MailIcon,
     info: {
       summary:
         'The transactional mail outbox, newest first, with a 7-day count per status and the provider sends per day.',
@@ -48,7 +57,7 @@ const SYSTEM_TABS: readonly AdminTabOption<SystemTab>[] = [
   {
     id: 'webhooks',
     label: 'Webhooks',
-    icon: Webhook,
+    icon: WebhookIcon,
     info: {
       summary:
         'Webhook receipts per provider — Stripe here, Resend where this database still carries them — with a 7-day count per status.',
@@ -63,7 +72,7 @@ const SYSTEM_TABS: readonly AdminTabOption<SystemTab>[] = [
   {
     id: 'alerts',
     label: 'Alerts',
-    icon: Bell,
+    icon: BellIcon,
     info: {
       summary:
         'Ops alerts (ops_alert_events): one row per alert key, overwritten on every firing — 5xx spikes, failing probes, a Stripe backlog.',
@@ -78,7 +87,7 @@ const SYSTEM_TABS: readonly AdminTabOption<SystemTab>[] = [
   {
     id: 'spend',
     label: 'AI spend',
-    icon: Sparkles,
+    icon: SparklesIcon,
     info: {
       summary:
         'What AI calls cost over the last 7, 30 or 90 days, by feature, by model and by UTC day.',
@@ -120,7 +129,7 @@ export function SystemWorkbench() {
       data-admin-workbench="system"
     >
       <ModuleHeader
-        icon={Activity}
+        icon={ActivityIcon}
         title="System"
         subtitle="Mail, webhooks, workers, alerts and AI spend"
         accent="#2dd4bf"
@@ -136,11 +145,11 @@ export function SystemWorkbench() {
         actions={
           <div className="flex items-center gap-2">
             <GuardedLink to="/admin/erp?tab=health" className={btnCls}>
-              <ServerCog className="h-3.5 w-3.5" aria-hidden="true" />
+              <ServerCogIcon className="h-3.5 w-3.5" aria-hidden="true" />
               ERP health
             </GuardedLink>
-            <button type="button" className={btnCls} onClick={refresh}>
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <button tabIndex={0} type="button" className={btnCls} onClick={refresh}>
+              <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Refresh
             </button>
           </div>

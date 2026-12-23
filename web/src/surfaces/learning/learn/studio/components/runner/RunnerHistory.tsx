@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ChevronDown, History, Trash2 } from 'lucide-react';
+import { ChevronDownIcon, HistoryIcon, Trash2Icon } from 'lucide-react';
 import {
   formatRunClock,
   formatRunDuration,
@@ -28,16 +28,17 @@ export function RunHistoryList({
   return (
     <section className="lesson-runner__history" aria-label="Recent runs">
       <button
+        tabIndex={0}
         type="button"
         className="lesson-runner__history-toggle"
         aria-expanded={showHistory}
         aria-controls={historyId}
         onClick={() => setShowHistory((open) => !open)}
       >
-        <History aria-hidden />
+        <HistoryIcon aria-hidden />
         Recent runs
         <em>{history.length}</em>
-        <ChevronDown aria-hidden data-open={showHistory} />
+        <ChevronDownIcon aria-hidden data-open={showHistory} />
       </button>
       {showHistory ? (
         <div id={historyId} className="lesson-runner__history-body">
@@ -45,6 +46,7 @@ export function RunHistoryList({
             {history.map((entry) => (
               <li key={entry.id}>
                 <button
+                  tabIndex={0}
                   type="button"
                   data-tone={outcomeTone(entry.outcome)}
                   aria-current={replayId === entry.id}
@@ -68,12 +70,13 @@ export function RunHistoryList({
             ))}
           </ol>
           <button
+            tabIndex={0}
             type="button"
             className="lesson-runner__mini"
             onClick={onClear}
             title="Forget recent runs"
           >
-            <Trash2 aria-hidden />
+            <Trash2Icon aria-hidden />
             Clear history
           </button>
         </div>

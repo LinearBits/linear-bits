@@ -121,6 +121,7 @@ export function ExtraEditor({ value, error, onChange, readOnly = false }: ExtraE
         <div className="flex gap-1" role="group" aria-label="Extra editor mode">
           {(['fields', 'json'] as const).map((tab) => (
             <button
+              tabIndex={0}
               key={tab}
               type="button"
               aria-pressed={mode === tab}

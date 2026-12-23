@@ -1,5 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Blocks, ChevronDown, CircleX, Keyboard, Search, Shield } from 'lucide-react';
+import {
+  ArrowUpRightIcon,
+  BlocksIcon,
+  ChevronDownIcon,
+  CircleXIcon,
+  KeyboardIcon,
+  SearchIcon,
+  ShieldIcon,
+} from 'lucide-react';
 import { EmptyState, ProgressRingSvg } from '@linearbits/design/ui/feedback';
 import type { CoursePackNavigation, LinearPadPluginPack } from '@linearbits/sdk/plugin';
 import { moduleHomePath, type ModuleAccess, type PlatformModule } from '@linearbits/sdk';
@@ -244,7 +252,7 @@ export default function ExtensionsCatalogView({
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 space-y-1">
           <div className="inline-flex items-center gap-1.5 text-[length:var(--fs-tight,11px)] font-semibold uppercase tracking-wider text-ink3">
-            <Blocks className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <BlocksIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>Platform Modules &amp; Course Packs</span>
           </div>
           {compact ? (
@@ -272,18 +280,24 @@ export default function ExtensionsCatalogView({
           ) : null}
           {!compact ? <CatalogDensityToggle density={viewMode} onChange={setDensity} /> : null}
           {compact ? (
-            <button type="button" onClick={() => goTo('/ext')} className={CATALOG_ACTION}>
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => goTo('/ext')}
+              className={CATALOG_ACTION}
+            >
               <span>Open Extensions Hub</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null}
           {services.viewer.staff ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => goTo('/admin/extensions')}
               className={CATALOG_ACTION}
             >
-              <Shield className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <ShieldIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               <span>Admin Inspector</span>
             </button>
           ) : null}
@@ -292,7 +306,7 @@ export default function ExtensionsCatalogView({
 
       {visibleItems.length > 1 ? (
         <div className="relative">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-ink3"
             aria-hidden="true"
           />
@@ -307,6 +321,7 @@ export default function ExtensionsCatalogView({
           />
           {query ? (
             <button
+              tabIndex={0}
               type="button"
               className="absolute end-0 top-0 grid size-9 place-items-center rounded-lg text-ink3 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
               aria-label="Clear pack search"
@@ -315,7 +330,7 @@ export default function ExtensionsCatalogView({
                 searchRef.current?.focus();
               }}
             >
-              <CircleX className="size-4" aria-hidden="true" />
+              <CircleXIcon className="size-4" aria-hidden="true" />
             </button>
           ) : null}
           {query.trim() && filtered.length > 0 ? (
@@ -351,6 +366,7 @@ export default function ExtensionsCatalogView({
                     </h2>
                     {canCollapseCategories ? (
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => toggleCategory(category)}
                         aria-expanded={!isCollapsed}
@@ -358,7 +374,7 @@ export default function ExtensionsCatalogView({
                         className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[length:var(--fs-2xs)] font-medium tabular-nums text-ink3 hover:bg-panel2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       >
                         <span>{items.length}</span>
-                        <ChevronDown
+                        <ChevronDownIcon
                           className={`size-3 transition-transform motion-reduce:transition-none ${isCollapsed ? '-rotate-90' : ''}`}
                           aria-hidden="true"
                         />
@@ -448,7 +464,7 @@ export default function ExtensionsCatalogView({
 
                             {shortcuts.length > 0 ? (
                               <div className="flex flex-wrap items-center gap-1 text-[length:var(--fs-tight,11px)] text-ink3">
-                                <Keyboard className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                <KeyboardIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
                                 {shortcuts.map((sc) => (
                                   <kbd
                                     key={sc.id}
@@ -465,23 +481,25 @@ export default function ExtensionsCatalogView({
                             <div className="flex flex-wrap gap-1.5 border-t border-edge/60 pt-2">
                               {canOpenCourse && item.courseNav ? (
                                 <button
+                                  tabIndex={0}
                                   type="button"
                                   onClick={() => goTo(`/learn/map/${item.courseNav!.courseId}`)}
                                   className={CATALOG_ACTION}
                                 >
                                   <span>Open Course</span>
-                                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                                  <ArrowUpRightIcon className="h-3 w-3" aria-hidden="true" />
                                 </button>
                               ) : null}
                               {openablePages.map((page) => (
                                 <button
+                                  tabIndex={0}
                                   key={page.id}
                                   type="button"
                                   onClick={() => goTo(page.href)}
                                   className={CATALOG_ACTION}
                                 >
                                   <span>Open {page.title}</span>
-                                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                                  <ArrowUpRightIcon className="h-3 w-3" aria-hidden="true" />
                                 </button>
                               ))}
                             </div>

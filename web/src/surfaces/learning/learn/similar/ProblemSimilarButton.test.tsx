@@ -38,7 +38,7 @@ const loadStub = () =>
     default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
       open ? (
         <div role="dialog" aria-label="Similar stub">
-          <button type="button" onClick={onClose}>
+          <button tabIndex={0} type="button" onClick={onClose}>
             Close similar stub
           </button>
         </div>

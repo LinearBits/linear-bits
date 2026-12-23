@@ -18,6 +18,7 @@ export function FloorTabs({
     <div className="rooms-studio__floor-tabs" role="group" aria-label={label}>
       {palace.floors.map((floor) => (
         <button
+          tabIndex={0}
           key={floor.id}
           type="button"
           aria-pressed={floor.id === floorId}
@@ -57,6 +58,7 @@ export function RouteStrip({
                 : 'open';
         return (
           <button
+            tabIndex={locked ? -1 : 0}
             key={item.id}
             type="button"
             className="rooms-studio__route-step"
@@ -119,6 +121,7 @@ export function FloorMap({
         const label = `${target.room}: ${roomCue(palace, target, unlockedOrder)}`;
         return (
           <button
+            tabIndex={0}
             key={index}
             type="button"
             className="rooms-studio__map-room"

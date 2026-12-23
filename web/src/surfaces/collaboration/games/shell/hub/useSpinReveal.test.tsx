@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSpinReveal } from './useSpinReveal';
 
 const playCue = vi.hoisted(() => vi.fn());
-vi.mock('../../lib/utils/audio', () => ({ playCue }));
+vi.mock('../../lib/utils/audio', () => ({ usePlayCue: () => playCue }));
 
 describe('useSpinReveal', () => {
   afterEach(() => {

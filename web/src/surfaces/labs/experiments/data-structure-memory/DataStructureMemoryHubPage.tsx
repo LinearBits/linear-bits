@@ -8,35 +8,26 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { countLabel } from '@/lib/utils/plural';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpenCheck,
-  ChevronLeft,
-  ChevronRight,
-  PenLine,
-  Plus,
-  Sparkles,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SparklesIcon,
 } from 'lucide-react';
-import {
-  PersonalMemoryCard as SharedPersonalMemoryCard,
-  paddedIndex,
-} from '../hub/PersonalMemoryCard';
+import { paddedIndex } from '../hub/PersonalMemoryCard';
 import {
   dataStructureMemoryHubSpec,
-  type DataStructureMemoryFamilySpec,
   type DataStructureMemoryHubId,
 } from '@/content/dataStructureMemoryHubSpecs';
 import { useCatalog } from '@/content/catalogLive';
 import { preloadAllPublicProblemBriefs } from '@/content/loadProblemBrief';
-import type { MasteryBand } from '@/lib/mastery/proficiency';
 import { useMasteryPort } from '@/store/study';
-import type {
-  BuiltDataStructureMemoryHub,
-  DataStructureMemoryHubCard,
-} from '@/surfaces/learning/learn/memory-scenes/buildDataStructureMemoryHub';
+import type { BuiltDataStructureMemoryHub } from '@/surfaces/learning/learn/memory-scenes/buildDataStructureMemoryHub';
 import {
   addDataStructureMemoryHubNote,
   MAX_NOTES,
@@ -49,16 +40,19 @@ import {
   useDataStructureMemoryHubState,
   type DataStructureMemoryHubNote,
   type DataStructureMemoryRecallLevel,
-  type DataStructureMemoryRecallMark,
 } from './dataStructureMemoryHubState';
 import { MemoryGuideRail, type MemoryGuideStepId } from './MemoryGuideRail';
-import { PencilRing } from './PencilRing';
 import { DataStructureCabinGalleryButton } from '@/surfaces/learning/learn/memory-scenes/DataStructureCabinGallery';
-import { DataStructureMemoryScene } from '@/surfaces/learning/learn/memory-scenes/DataStructureMemoryScene';
+import { resolveDataStructureMemorySceneModel } from '@/surfaces/learning/learn/memory-scenes/dataStructureMemoryVisualRegistry';
 import {
-  resolveDataStructureMemorySceneModel,
-  type DataStructureMemorySceneModel,
-} from '@/surfaces/learning/learn/memory-scenes/dataStructureMemoryVisualRegistry';
+  DataStructureNoteComposer,
+  DataStructureStoryCard,
+  PersonalMemoryCard,
+  ProblemMemoryCard,
+  noteCard,
+  problemCard,
+  type MemoryDeckCard,
+} from './DataStructureMemoryCards';
 import '../memorize-dp/MemorizeDpPage.css';
 import './DataStructureMemoryHubPage.css';
 
@@ -68,303 +62,11 @@ type DataStructureMemoryHubPageProps = {
   onOpenProblem: (itemId: string) => void;
 };
 
-type MemoryDeckCard =
-  | { kind: 'problem'; id: string; problem: DataStructureMemoryHubCard }
-  | { kind: 'note'; id: string; note: DataStructureMemoryHubNote };
-
 type SwipeOrigin = {
   pointerId: number;
   x: number;
   y: number;
 };
-
-function problemCard(problem: DataStructureMemoryHubCard): MemoryDeckCard {
-  return { kind: 'problem', id: problem.id, problem };
-}
-
-function noteCard(note: DataStructureMemoryHubNote): MemoryDeckCard {
-  return { kind: 'note', id: `note:${note.id}`, note };
-}
-
-const RECALL_LABELS: Record<DataStructureMemoryRecallLevel, string> = {
-  'needs-work': 'Needs work',
-  learning: 'Learning',
-  solid: 'Solid',
-};
-
-function recallLabel(mark: DataStructureMemoryRecallMark | undefined): string {
-  return mark ? RECALL_LABELS[mark.level] : 'Not checked';
-}
-
-function ProblemMemoryCard({
-  card,
-  family,
-  familyPosition,
-  sceneKind,
-  sceneModel,
-  guideEnabled,
-  guideStep,
-  masteryBand,
-  proficiency,
-  recallMark,
-  position,
-  total,
-  onRate,
-  onOpenProblem,
-}: {
-  card: Extract<MemoryDeckCard, { kind: 'problem' }>;
-  family: DataStructureMemoryFamilySpec;
-  familyPosition: number;
-  sceneKind: Parameters<typeof DataStructureMemoryScene>[0]['kind'];
-  sceneModel: DataStructureMemorySceneModel;
-  guideEnabled: boolean;
-  guideStep: MemoryGuideStepId;
-  masteryBand: MasteryBand;
-  proficiency: number;
-  recallMark: DataStructureMemoryRecallMark | undefined;
-  position: number;
-  total: number;
-  onRate: (level: DataStructureMemoryRecallLevel) => void;
-  onOpenProblem: (itemId: string) => void;
-}) {
-  const { problem } = card;
-  const sceneAccent = `var(--dp-${family.accent})`;
-
-  return (
-    <article
-      className="dp-hub-card dp-hub-card--problem"
-      data-data-structure-memory-card={problem.id}
-    >
-      <header className="dp-hub-card__header">
-        <div>
-          <span>
-            {paddedIndex(position)} / {paddedIndex(total)}
-          </span>
-          <p>{family.title}</p>
-        </div>
-        <div
-          className="dp-hub-card__district"
-          data-accent={family.accent}
-          aria-label={`${family.title} district`}
-        >
-          {familyPosition}
-        </div>
-      </header>
-
-      <div className="dp-hub-card__hero">
-        <figure className="dp-hub-card__scene">
-          <DataStructureMemoryScene
-            kind={sceneKind}
-            title={problem.title}
-            accent={sceneAccent}
-            model={sceneModel}
-            guided={guideEnabled && guideStep === 'anchor'}
-          />
-          <figcaption>{problem.anchor}</figcaption>
-        </figure>
-        <div className="dp-hub-card__recognition">
-          <div
-            className="data-memory-guide-target data-memory-guide-target--cue"
-            data-guide-active={guideEnabled && guideStep === 'cue' ? 'true' : undefined}
-            data-guide-target="cue"
-          >
-            <PencilRing active={guideEnabled && guideStep === 'cue'} accent={sceneAccent} />
-            <span>See this</span>
-            <h2>{problem.title}</h2>
-            <p>{problem.recognitionCue}</p>
-          </div>
-          <div className="data-memory-card-signals" aria-label={`${problem.title} memory status`}>
-            <span data-recall={recallMark?.level ?? 'new'}>Canvas · {recallLabel(recallMark)}</span>
-            <span>
-              Learn · {masteryBand} · {Math.round(proficiency * 100)}%
-            </span>
-            <span>
-              {recallMark ? countLabel(recallMark.attempts, 'check') : 'No self-check yet'}
-            </span>
-          </div>
-          <div
-            className="dp-hub-card__signature data-memory-guide-target"
-            data-guide-active={guideEnabled && guideStep === 'invariant' ? 'true' : undefined}
-            data-guide-target="invariant"
-          >
-            <PencilRing active={guideEnabled && guideStep === 'invariant'} accent={sceneAccent} />
-            <BookOpenCheck size={16} aria-hidden="true" />
-            <div>
-              <strong>Invariant</strong>
-              <span>{problem.invariant}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <section
-        className="dp-hub-card__recipe data-memory-guide-target data-memory-guide-target--moves"
-        aria-label={`${problem.title} recall recipe`}
-        data-guide-active={guideEnabled && guideStep === 'moves' ? 'true' : undefined}
-        data-guide-target="moves"
-      >
-        {problem.moves.map((move, index) => (
-          <div
-            className={`dp-hub-card__recipe-step dp-hub-card__recipe-step--${['state', 'transition', 'base'][index]}`}
-            key={move}
-          >
-            <span>{paddedIndex(index + 1)} · Move</span>
-            <p>{move}</p>
-          </div>
-        ))}
-        <div className="dp-hub-card__recipe-step dp-hub-card__recipe-step--order">
-          <span>04 · Anchor</span>
-          <div
-            className="data-memory-guide-target data-memory-guide-target--anchor"
-            data-guide-active={guideEnabled && guideStep === 'anchor' ? 'true' : undefined}
-            data-guide-target="anchor"
-          >
-            <PencilRing active={guideEnabled && guideStep === 'anchor'} accent={sceneAccent} />
-            <p>{problem.anchor}</p>
-          </div>
-        </div>
-        <PencilRing active={guideEnabled && guideStep === 'moves'} accent={sceneAccent} />
-      </section>
-
-      <footer className="dp-hub-card__footer">
-        <div className="dp-hub-card__checks">
-          <span>Check before you trust it</span>
-          <ul>
-            {problem.edgeChecks.map((edgeCheck) => (
-              <li key={edgeCheck}>{edgeCheck}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="dp-hub-card__risk">
-          <span>Trap to avoid</span>
-          <p>{problem.pitfall}</p>
-        </div>
-        <div className="data-memory-card-actions">
-          <div className="dp-hub-card__complexity">{problem.complexity}</div>
-          <button type="button" onClick={() => onOpenProblem(problem.id)}>
-            Open in Studio <ArrowRight size={15} />
-          </button>
-          <div
-            className="data-memory-card-actions__recall"
-            role="group"
-            aria-label="Canvas recall signal"
-          >
-            {(
-              [
-                ['needs-work', 'Needs work'],
-                ['learning', 'Learning'],
-                ['solid', 'Solid'],
-              ] as const
-            ).map(([level, label]) => (
-              <button
-                key={level}
-                type="button"
-                data-level={level}
-                aria-label={`${label} recall`}
-                aria-pressed={recallMark?.level === level}
-                onClick={() => onRate(level)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <small aria-live="polite">
-            {recallMark
-              ? `${recallLabel(recallMark)} · ${recallMark.attempts} ${
-                  recallMark.attempts === 1 ? 'check' : 'checks'
-                }`
-              : 'Self-check this card'}
-          </small>
-        </div>
-      </footer>
-    </article>
-  );
-}
-
-function PersonalMemoryCard({
-  card,
-  contextTitle,
-  familyTitle,
-  position,
-  total,
-  onEdit,
-  onRemove,
-}: {
-  card: Extract<MemoryDeckCard, { kind: 'note' }>;
-  contextTitle: string | undefined;
-  familyTitle: string | undefined;
-  position: number;
-  total: number;
-  onEdit: (note: DataStructureMemoryHubNote) => void;
-  onRemove: (noteId: string) => void;
-}) {
-  const linked = [contextTitle, familyTitle].filter(Boolean).join(' · ');
-  return (
-    <SharedPersonalMemoryCard
-      noteId={card.note.id}
-      title={card.note.title}
-      body={card.note.body}
-      position={position}
-      total={total}
-      cardAttr="data-data-structure-memory-card"
-      cardId={card.id}
-      hint="Use this as a bridge: a phrase, a bug you once hit, or a visual that makes the pattern click."
-      {...(linked ? { subline: `Linked to ${linked}` } : {})}
-      onEdit={() => onEdit(card.note)}
-      onRemove={onRemove}
-    />
-  );
-}
-
-function DataStructureStoryCard({
-  problem,
-  family,
-  sceneKind,
-  sceneModel,
-}: {
-  problem: DataStructureMemoryHubCard;
-  family: DataStructureMemoryFamilySpec;
-  sceneKind: Parameters<typeof DataStructureMemoryScene>[0]['kind'];
-  sceneModel: DataStructureMemorySceneModel;
-}) {
-  const [revealed, setRevealed] = useState(false);
-
-  useEffect(() => {
-    setRevealed(false);
-  }, [problem.id]);
-
-  return (
-    <button
-      type="button"
-      className="dp-character-scene-card data-memory-story-card"
-      data-accent={family.accent}
-      data-beat={revealed ? 'twist' : 'setup'}
-      aria-label={`${problem.title}: ${problem.story} Activate to reveal the visual memory anchor.`}
-      aria-pressed={revealed}
-      onClick={() => setRevealed((current) => !current)}
-    >
-      <span className="data-memory-story-card__copy">
-        <span>Memory scene · {family.title}</span>
-        <strong>{problem.story}</strong>
-        <small>{revealed ? problem.anchor : 'Tap to reveal the anchor'}</small>
-      </span>
-      <DataStructureMemoryScene
-        kind={sceneKind}
-        title={problem.title}
-        accent="#11151b"
-        className="data-structure-memory-scene--paper"
-        model={sceneModel}
-        decorative
-      />
-      <span className="dp-character-scene-card__caption">
-        {revealed ? 'Anchor revealed' : 'Reveal anchor'}
-      </span>
-      <span className="dp-character-scene-card__announcement" aria-live="polite">
-        {revealed ? `Visual anchor: ${problem.anchor}` : 'Visual anchor hidden.'}
-      </span>
-    </button>
-  );
-}
 
 const EMPTY_FAMILY_STATS = { total: 0, seen: 0, solid: 0 } as const;
 
@@ -373,43 +75,55 @@ export function DataStructureMemoryHubPage({
   onBack,
   onOpenProblem,
 }: DataStructureMemoryHubPageProps) {
+  const runtime = useAppRuntime();
   const { catalog } = useCatalog();
   const spec = dataStructureMemoryHubSpec(hubId);
   const structureName = spec.title.replace(/ Memory Hub$/, '');
   const isDesignHub = spec.courseId === 'design';
-  const [hub, setHub] = useState<BuiltDataStructureMemoryHub>(() => ({
-    spec,
-    families: spec.families,
-    cards: [],
-  }));
-  const [hubReady, setHubReady] = useState(false);
+  const hubDepsQuery = useQuery(
+    {
+      queryKey: ['data-structure-memory-hub-deps'],
+      staleTime: Infinity,
+      queryFn: async () => {
+        try {
+          const [mod, { problemMemoryCardFor }] = await Promise.all([
+            import('@/surfaces/learning/learn/memory-scenes/buildDataStructureMemoryHub'),
+            import('@/content/problemMemoryCards'),
+            // Every card reads its brief; briefFor sees only shards already in memory.
+            preloadAllPublicProblemBriefs().catch(() => {}),
+          ]);
+          return {
+            buildDataStructureMemoryHub: mod.buildDataStructureMemoryHub,
+            problemMemoryCardFor,
+          };
+        } catch (err) {
+          // A chunk that never loads (offline, stale deploy) leaves the empty deck;
+          // without this the only trace was an unhandled rejection.
+          reportCrash(err, { where: 'data-structure-memory-hub-load' });
+          throw err;
+        }
+      },
+    },
+    runtime.queryClient,
+  );
+  const hubReady = Boolean(hubDepsQuery.data);
+  const hub = useMemo<BuiltDataStructureMemoryHub>(
+    () =>
+      hubDepsQuery.data
+        ? hubDepsQuery.data.buildDataStructureMemoryHub(
+            spec,
+            catalog,
+            hubDepsQuery.data.problemMemoryCardFor,
+          )
+        : { spec, families: spec.families, cards: [] },
+    [catalog, hubDepsQuery.data, spec],
+  );
   // State, not a ref: the commit that lands the hub still renders the pre-restore
   // index, and the "last card" / "seen" effects below must wait for the
   // restored one, or they record (permanently, for seen) a card never shown.
   const [restored, setRestored] = useState(false);
   useEffect(() => {
-    let cancelled = false;
     setRestored(false);
-    setHubReady(false);
-    void Promise.all([
-      import('@/surfaces/learning/learn/memory-scenes/buildDataStructureMemoryHub'),
-      import('@/content/problemMemoryCards'),
-      // Every card reads its brief; briefFor sees only shards already in memory.
-      preloadAllPublicProblemBriefs().catch(() => {}),
-    ])
-      .then(([mod, { problemMemoryCardFor }]) => {
-        if (cancelled) return;
-        setHub(mod.buildDataStructureMemoryHub(spec, catalog, problemMemoryCardFor));
-        setHubReady(true);
-      })
-      // A chunk that never loads (offline, stale deploy) leaves the empty deck;
-      // without this the only trace was an unhandled rejection.
-      .catch((err: unknown) => {
-        if (!cancelled) reportCrash(err, { where: 'data-structure-memory-hub-load' });
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [catalog, spec]);
   const state = useDataStructureMemoryHubState(hubId);
   const mastery = useMasteryPort();
@@ -487,15 +201,15 @@ export function DataStructureMemoryHubPage({
 
   useEffect(() => {
     if (!hubReady || !restored || !activeCard) return;
-    setDataStructureMemoryHubLastCard(hubId, activeCard.id);
-  }, [activeCard, hubId, hubReady, restored]);
+    setDataStructureMemoryHubLastCard(runtime, hubId, activeCard.id);
+  }, [activeCard, hubId, hubReady, restored, runtime]);
 
   useEffect(() => {
     setGuideStep('cue');
     if (restored && activeCard?.kind === 'problem') {
-      markDataStructureMemoryHubCardSeen(hubId, activeCard.problem.id);
+      markDataStructureMemoryHubCardSeen(runtime, hubId, activeCard.problem.id);
     }
-  }, [activeCard, hubId, restored]);
+  }, [activeCard, hubId, restored, runtime]);
 
   const move = useCallback(
     (offset: number) => {
@@ -565,7 +279,7 @@ export function DataStructureMemoryHubPage({
         // The store ignores a blank title or body; saying "updated" and leaving
         // edit mode then threw the edit away while claiming it was saved.
         if (!title.trim() || !body.trim()) return;
-        updateDataStructureMemoryHubNote(hubId, editingNoteId, { title, body });
+        updateDataStructureMemoryHubNote(runtime, hubId, editingNoteId, { title, body });
         setEditingNoteId(null);
         setTitle('');
         setBody('');
@@ -573,7 +287,7 @@ export function DataStructureMemoryHubPage({
         return;
       }
       const context = activeCard?.kind === 'problem' ? activeCard.problem : undefined;
-      const next = addDataStructureMemoryHubNote(hubId, {
+      const next = addDataStructureMemoryHubNote(runtime, hubId, {
         title,
         body,
         ...(context ? { problemId: context.id, familyId: context.familyId } : {}),
@@ -597,6 +311,7 @@ export function DataStructureMemoryHubPage({
       editingNoteId,
       hub.cards.length,
       hubId,
+      runtime,
       state.notes.length,
       structureName,
       title,
@@ -619,7 +334,7 @@ export function DataStructureMemoryHubPage({
 
   const removeNote = useCallback(
     (noteId: string) => {
-      const next = removeDataStructureMemoryHubNote(hubId, noteId);
+      const next = removeDataStructureMemoryHubNote(runtime, hubId, noteId);
       if (editingNoteId === noteId) {
         setEditingNoteId(null);
         setTitle('');
@@ -630,15 +345,15 @@ export function DataStructureMemoryHubPage({
       );
       setSaveMessage('Personal memory card removed.');
     },
-    [editingNoteId, hub.cards.length, hubId],
+    [editingNoteId, hub.cards.length, hubId, runtime],
   );
 
   const rateCard = useCallback(
     (level: DataStructureMemoryRecallLevel) => {
       if (activeCard?.kind !== 'problem') return;
-      rateDataStructureMemoryHubCard(hubId, activeCard.problem.id, level);
+      rateDataStructureMemoryHubCard(runtime, hubId, activeCard.problem.id, level);
     },
-    [activeCard, hubId],
+    [activeCard, hubId, runtime],
   );
 
   // A stable model lets the memo()'d scene skip note-composer keystrokes. Above
@@ -658,8 +373,8 @@ export function DataStructureMemoryHubPage({
         data-testid="data-structure-memory-hub-page"
       >
         <header className="memorize-dp-page__masthead">
-          <button className="memorize-dp-page__back" type="button" onClick={onBack}>
-            <ArrowLeft size={16} /> All experiments
+          <button tabIndex={0} className="memorize-dp-page__back" type="button" onClick={onBack}>
+            <ArrowLeftIcon size={16} /> All experiments
           </button>
           <div className="memorize-dp-page__title-row">
             <div>
@@ -691,8 +406,8 @@ export function DataStructureMemoryHubPage({
       data-testid="data-structure-memory-hub-page"
     >
       <header className="memorize-dp-page__masthead">
-        <button className="memorize-dp-page__back" type="button" onClick={onBack}>
-          <ArrowLeft size={16} /> All experiments
+        <button tabIndex={0} className="memorize-dp-page__back" type="button" onClick={onBack}>
+          <ArrowLeftIcon size={16} /> All experiments
         </button>
         <div className="memorize-dp-page__title-row">
           <div>
@@ -707,7 +422,7 @@ export function DataStructureMemoryHubPage({
               role="group"
               aria-label="Memory progress indicators"
             >
-              <Sparkles size={17} aria-hidden="true" />
+              <SparklesIcon size={17} aria-hidden="true" />
               <span>{countLabel(hub.cards.length, 'card')}</span>
               <i aria-hidden="true">·</i>
               <span>{memorySummary.seen} seen</span>
@@ -733,7 +448,7 @@ export function DataStructureMemoryHubPage({
         enabled={state.guidedMode}
         step={guideStep}
         accent={activeFamily ? `var(--dp-${activeFamily.accent})` : 'var(--dp-blue)'}
-        onEnabledChange={(enabled) => setDataStructureMemoryHubGuidedMode(hubId, enabled)}
+        onEnabledChange={(enabled) => setDataStructureMemoryHubGuidedMode(runtime, hubId, enabled)}
         onStepChange={setGuideStep}
       />
 
@@ -743,6 +458,7 @@ export function DataStructureMemoryHubPage({
           const stats = familyStats.get(family.id) ?? EMPTY_FAMILY_STATS;
           return (
             <button
+              tabIndex={0}
               key={family.id}
               type="button"
               data-active={active || undefined}
@@ -814,11 +530,12 @@ export function DataStructureMemoryHubPage({
 
         <div className="dp-memory-deck__controls">
           <button
+            tabIndex={0}
             type="button"
             aria-label={`Previous ${spec.shortTitle} memory card`}
             onClick={() => move(-1)}
           >
-            <ChevronLeft size={19} />
+            <ChevronLeftIcon size={19} />
           </button>
           <div
             className="dp-memory-deck__progress"
@@ -831,15 +548,16 @@ export function DataStructureMemoryHubPage({
             <span style={{ width: `${((activeIndex + 1) / deck.length) * 100}%` }} />
           </div>
           <button
+            tabIndex={0}
             type="button"
             aria-label={`Next ${spec.shortTitle} memory card`}
             onClick={() => move(1)}
           >
-            <ChevronRight size={19} />
+            <ChevronRightIcon size={19} />
           </button>
         </div>
         <p className="dp-memory-deck__gesture">
-          <ArrowLeft size={14} /> Swipe, tap, or use arrow keys <ArrowRight size={14} />
+          <ArrowLeftIcon size={14} /> Swipe, tap, or use arrow keys <ArrowRightIcon size={14} />
         </p>
       </section>
 
@@ -852,65 +570,18 @@ export function DataStructureMemoryHubPage({
         />
       ) : null}
 
-      <form className="dp-memory-composer" onSubmit={addNote}>
-        <div className="dp-memory-composer__heading">
-          <Plus size={21} aria-hidden="true" />
-          <div>
-            <p>{editingNoteId ? 'Refine your memory' : 'Make the canvas yours'}</p>
-            <h2>
-              {editingNoteId ? 'Edit personal memory card' : `Add a personal ${structureName} card`}
-            </h2>
-          </div>
-          <span>
-            {editingNoteId
-              ? 'Changes stay on this device'
-              : activeProblem
-                ? `Linked to ${activeProblem.title}`
-                : 'Saved on this device'}
-          </span>
-        </div>
-        <div className="dp-memory-composer__fields">
-          <label>
-            <span>Card title</span>
-            <input
-              value={title}
-              maxLength={72}
-              placeholder={`e.g. My ${structureName.toLowerCase()} rule`}
-              onChange={(event) => setTitle(event.target.value)}
-              required
-            />
-          </label>
-          <label>
-            <span>What do you want to remember?</span>
-            <textarea
-              value={body}
-              maxLength={720}
-              placeholder="Write it in your own words. A vivid cue beats a perfect explanation."
-              rows={3}
-              onChange={(event) => setBody(event.target.value)}
-              required
-            />
-          </label>
-        </div>
-        <footer>
-          <span aria-live="polite">{saveMessage}</span>
-          <div>
-            {editingNoteId ? (
-              <button
-                type="button"
-                className="data-memory-composer__cancel"
-                onClick={cancelEditNote}
-              >
-                Cancel edit
-              </button>
-            ) : null}
-            <button type="submit">
-              {editingNoteId ? <PenLine size={16} /> : <Plus size={16} />}
-              {editingNoteId ? 'Save changes' : 'Add to deck'}
-            </button>
-          </div>
-        </footer>
-      </form>
+      <DataStructureNoteComposer
+        structureName={structureName}
+        editingNoteId={editingNoteId}
+        activeProblemTitle={activeProblem?.title}
+        title={title}
+        body={body}
+        saveMessage={saveMessage}
+        onTitleChange={setTitle}
+        onBodyChange={setBody}
+        onSubmit={addNote}
+        onCancelEdit={cancelEditNote}
+      />
     </div>
   );
 }

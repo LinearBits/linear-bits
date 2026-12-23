@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  ChevronDown,
-  FolderTree,
-  LayoutGrid,
-  Lock,
-  Moon,
-  Search,
-  Sparkles,
-  Sun,
-  X,
+  ChevronDownIcon,
+  FolderTreeIcon,
+  LayoutGridIcon,
+  LockIcon,
+  MoonIcon,
+  SearchIcon,
+  SparklesIcon,
+  SunIcon,
+  XIcon,
 } from 'lucide-react';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { EagleMark } from '@/shell/EagleMark';
@@ -44,6 +44,7 @@ function DrawerDestination({
   const Icon = item.icon;
   return (
     <button
+      tabIndex={0}
       type="button"
       className={nested ? 'app-header-drawer__subitem' : 'app-header-drawer__item'}
       data-skin={item.skin}
@@ -54,7 +55,7 @@ function DrawerDestination({
     >
       <Icon className="app-header-drawer__item-icon" aria-hidden="true" />
       <span className="app-header-drawer__item-label">{item.label}</span>
-      {item.planLocked && <Lock className="size-3 shrink-0 opacity-70" aria-hidden="true" />}
+      {item.planLocked && <LockIcon className="size-3 shrink-0 opacity-70" aria-hidden="true" />}
       {item.badge && <span className="app-header-drawer__badge">{item.badge}</span>}
     </button>
   );
@@ -77,6 +78,7 @@ function DrawerNavItem({ item, onSelect }: { item: NavItem; onSelect: (item: Nav
       <div className="app-header-drawer__item-row">
         {!submenuOnly && <DrawerDestination item={item} onSelect={onSelect} />}
         <button
+          tabIndex={0}
           type="button"
           className={submenuOnly ? 'app-header-drawer__item' : 'app-header-drawer__disclosure'}
           aria-label={submenuOnly ? undefined : (item.menuLabel ?? `More ${item.label} pages`)}
@@ -90,7 +92,7 @@ function DrawerNavItem({ item, onSelect }: { item: NavItem; onSelect: (item: Nav
               <span className="app-header-drawer__item-label">{item.label}</span>
             </>
           )}
-          <ChevronDown className="app-header-drawer__chevron" aria-hidden="true" />
+          <ChevronDownIcon className="app-header-drawer__chevron" aria-hidden="true" />
         </button>
       </div>
       <div
@@ -203,12 +205,13 @@ export function AppHeaderMobileDrawer({
             </div>
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="app-header-drawer__close"
             onClick={onClose}
             aria-label="Close navigation menu"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <XIcon className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -222,6 +225,7 @@ export function AppHeaderMobileDrawer({
 
               {hasSidebarNav && onOpenCourseSidebar && (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="app-header-drawer__item app-header-drawer__item--shelf"
                   onClick={() => {
@@ -230,9 +234,9 @@ export function AppHeaderMobileDrawer({
                   }}
                 >
                   {sidebarKind === 'apps' ? (
-                    <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <LayoutGridIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   ) : (
-                    <FolderTree className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <FolderTreeIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   )}
                   <span className="app-header-drawer__item-label">
                     {sidebarKind === 'apps' ? 'All apps' : 'Browse course shelf & topics'}
@@ -260,16 +264,26 @@ export function AppHeaderMobileDrawer({
         <div className="app-header-drawer__footer">
           <div className="app-header-drawer__utilities">
             {onOpenSearch && (
-              <button type="button" className="app-header-drawer__utility" onClick={openSearch}>
-                <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <button
+                tabIndex={0}
+                type="button"
+                className="app-header-drawer__utility"
+                onClick={openSearch}
+              >
+                <SearchIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Search</span>
               </button>
             )}
-            <button type="button" className="app-header-drawer__utility" onClick={onToggleTheme}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="app-header-drawer__utility"
+              onClick={onToggleTheme}
+            >
               {theme === 'dark' ? (
-                <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <SunIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               ) : (
-                <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <MoonIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               )}
               <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
             </button>
@@ -277,6 +291,7 @@ export function AppHeaderMobileDrawer({
 
           {!signedIn && showGuestCta && onStartRoom && (
             <button
+              tabIndex={0}
               type="button"
               className="app-header-drawer__cta"
               onClick={() => {
@@ -284,7 +299,7 @@ export function AppHeaderMobileDrawer({
                 onStartRoom();
               }}
             >
-              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <SparklesIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{PRIMARY_CTA}</span>
             </button>
           )}

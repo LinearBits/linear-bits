@@ -1,39 +1,23 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils/cn';
 import type { WhiteboardPayload } from '@/lib/session/subdocProtocol';
 import {
-  SKETCH_WIDTH,
-  buildArrowPoints,
-  resolveStrokeIndexes,
   decodeStrokesReusing,
-  encodeStroke,
-  sameStrokeList,
   singleStrokeBounds,
   sketchViewHeight,
-  strokePath,
   migrateLegacyWhiteboardPayload,
   type SketchMode,
   type SketchStroke,
 } from './ideaSketchStrokes';
 import {
-  encodeSystemElements,
-  hasSystemNodeAnnotations,
-  SystemElementsLayer,
   SystemPanel,
   MAX_LABEL_LENGTH,
   type SystemCanvasVersionSnapshot,
   type SystemDesignElement,
 } from './ideaSystemPrimitives';
 import type { SystemDesignTemplateVersionId } from './ideaSystemTemplates';
-import {
-  analyzeSystemArchitecture,
-  SystemArchitectureLinterPopover,
-  SystemDeepThoughtsDrawer,
-  SystemQuickInsertPalette,
-  SystemStudioTopBar,
-  type SketchGridMode,
-} from './SystemDesignStudioTools';
-import { EMPTY_SET, StrokeLayer, StrokeShape } from './whiteboard/WhiteboardChrome';
+import { analyzeSystemArchitecture, type SketchGridMode } from './SystemDesignStudioTools';
+import { EMPTY_SET } from './whiteboard/WhiteboardChrome';
 import {
   DEFAULT_PREFS,
   SKETCH_HIGHLIGHT_COLORS,
@@ -41,23 +25,14 @@ import {
   type PenPrefs,
 } from './whiteboard/whiteboardPrefs';
 import { applyLiveElementTransform } from './whiteboard/whiteboardSystemActions';
-import {
-  UNDO_COALESCE_MS,
-  mergePendingWhiteboard,
-  whiteboardPayload,
-  whiteboardUndoStep,
-  type CollaboratorPointer,
-  type WhiteboardLists,
-  type WhiteboardUndoStep,
+import type {
+  CollaboratorPointer,
+  WhiteboardLists,
+  WhiteboardUndoStep,
 } from './whiteboard/nativeWhiteboardModel';
-import {
-  CollaboratorsOverlay,
-  NativeAnnotationPopovers,
-  NativeInlineLabelEditor,
-  NativePenToolbar,
-  NativeSelectionHud,
-  StrokeSelectionOverlay,
-} from './whiteboard/NativeWhiteboardOverlays';
+import { NativeWhiteboardCanvas } from './whiteboard/NativeWhiteboardCanvas';
+import { NativeWhiteboardStudioChrome } from './whiteboard/NativeWhiteboardStudioChrome';
+import { useNativeWhiteboardSync } from './whiteboard/useNativeWhiteboardSync';
 import { useNativeWhiteboardStudioActions } from './whiteboard/useNativeWhiteboardStudioActions';
 import { useNativeWhiteboardPointer } from './whiteboard/useNativeWhiteboardPointer';
 import { useNativeWhiteboardDrawing } from './whiteboard/useNativeWhiteboardDrawing';
@@ -169,109 +144,18 @@ export function NativeWhiteboardSurface({
     return () => ro.disconnect();
   }, []);
 
-  const lastAppliedRev = useRef<number | undefined>(remoteRev);
-  // The last remote state applied; local edits not yet sent are the diff
-  // between it and the pending payload.
-  const remoteBaseRef = useRef(initial);
-
-  // Debounced change emission to parent. Callers often pass an inline
-  // onChange, so it is read through a ref: an identity change must not cancel
-  // the pending write.
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingPayloadRef = useRef<WhiteboardPayload | null>(null);
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-  const flushOnUnmountRef = useRef(flushOnUnmount);
-  flushOnUnmountRef.current = flushOnUnmount;
-  const hasOnChange = Boolean(onChange);
-
-  // Synchronize incoming initialData or remote revisions
-  useEffect(() => {
-    if (initialData === undefined || remoteRev === undefined) return;
-    if (remoteRev === lastAppliedRev.current) return;
-    lastAppliedRev.current = remoteRev;
-
-    const migrated = migrateLegacyWhiteboardPayload(initialData);
-    const pending = pendingPayloadRef.current;
-    const merged = pending
-      ? mergePendingWhiteboard(
-          remoteBaseRef.current,
-          { strokes: pending.strokes ?? [], sysElements: pending.sysElements ?? [] },
-          migrated,
-        )
-      : migrated;
-    remoteBaseRef.current = migrated;
-    if (pending) {
-      pendingPayloadRef.current = whiteboardPayload(merged.strokes, merged.sysElements);
-    }
-    // A selected stroke is followed by value: the peer's edit may have shifted
-    // the list under it (or removed it).
-    const shown = boardRef.current.strokes;
-    setSelectedStrokeIdx((index) => {
-      const value = index === null ? undefined : shown[index];
-      if (index === null || value === undefined) return null;
-      return resolveStrokeIndexes(merged.strokes, [{ index, value }])[0] ?? null;
-    });
-    boardRef.current = merged;
-    setRawStrokes((prev) => (sameStrokeList(prev, merged.strokes) ? prev : merged.strokes));
-    setSysElements((prev) => {
-      if (
-        prev.length === merged.sysElements.length &&
-        encodeSystemElements(prev) === encodeSystemElements(merged.sysElements)
-      ) {
-        return prev;
-      }
-      return merged.sysElements;
-    });
-  }, [initialData, remoteRev]);
-
-  const emitChange = useCallback(
-    (
-      nextStrokes: string[],
-      nextElements: SystemDesignElement[],
-      /** false: not an undo step (undo itself); a key: coalesce with the last step under it. */
-      record: boolean | string = true,
-    ) => {
-      const next = { strokes: nextStrokes, sysElements: nextElements };
-      const step = record === false ? null : whiteboardUndoStep(boardRef.current, next);
-      boardRef.current = next;
-      if (step) {
-        const key = typeof record === 'string' ? record : null;
-        const at = Date.now();
-        setUndoStack((stack) => {
-          const top = stack[stack.length - 1];
-          if (key && top?.key === key && at - top.at < UNDO_COALESCE_MS)
-            return [...stack.slice(0, -1), { ...top, at }];
-          return [...stack, { ...step, key, at }];
-        });
-      }
-      if (!hasOnChange) return;
-      pendingPayloadRef.current = whiteboardPayload(nextStrokes, nextElements);
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
-      debounceTimer.current = setTimeout(() => {
-        const flushed = pendingPayloadRef.current;
-        if (flushed) {
-          onChangeRef.current?.(flushed);
-          remoteBaseRef.current = {
-            strokes: flushed.strokes ?? [],
-            sysElements: flushed.sysElements ?? [],
-          };
-          pendingPayloadRef.current = null;
-        }
-      }, 150);
-    },
-    [hasOnChange],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
-      if (flushOnUnmountRef.current && pendingPayloadRef.current) {
-        onChangeRef.current?.(pendingPayloadRef.current);
-        pendingPayloadRef.current = null;
-      }
-    };
-  }, []);
+  const { emitChange } = useNativeWhiteboardSync({
+    initial,
+    initialData,
+    remoteRev,
+    boardRef,
+    onChange,
+    flushOnUnmount,
+    setRawStrokes,
+    setSysElements,
+    setSelectedStrokeIdx,
+    setUndoStack,
+  });
 
   // Decode strokes
   const decodedRef = useRef<ReadonlyMap<string, SketchStroke | null>>(new Map());
@@ -488,7 +372,6 @@ export function NativeWhiteboardSurface({
         className,
       )}
     >
-      {/* 1. Left System Architecture Primitives Panel */}
       {!readOnly && (
         <div className="idea-sketch__system-panel-container h-full flex-none">
           <SystemPanel
@@ -500,7 +383,6 @@ export function NativeWhiteboardSurface({
         </div>
       )}
 
-      {/* 2. Main Canvas Surface Area */}
       <div
         ref={canvasWrapRef}
         className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -510,159 +392,53 @@ export function NativeWhiteboardSurface({
         onPointerUp={handleCanvasWrapPointerUp}
         onPointerCancel={handleCanvasWrapPointerCancel}
       >
-        {/* SVG Drawing & System Architecture Elements Canvas */}
-        <svg
-          className="idea-sketch-canvas idea-whiteboard-canvas h-full w-full touch-none"
-          viewBox={`0 0 ${SKETCH_WIDTH} ${viewHeight}`}
-          preserveAspectRatio="xMidYMid meet"
+        <NativeWhiteboardCanvas
+          viewHeight={viewHeight}
+          displayStrokes={displayStrokes}
+          erasing={erasing}
+          selectedStrokeIndices={selectedStrokeIndices}
+          selectedStrokeBounds={selectedStrokeBounds}
+          live={live}
+          drawing={drawing}
+          readOnly={readOnly}
+          displayElements={displayElements}
+          sysElements={sysElements}
+          selectedElementId={selectedElementId}
+          activeNoteElementId={activeNoteElementId}
+          linterOpen={linterOpen}
+          flaggedElementIds={architectureTelemetry.flaggedElementIds}
+          chaosModeActive={chaosModeActive}
+          chaosFaultIds={chaosFaultIds}
+          trafficSimActive={trafficSimActive}
+          liveConnecting={liveConnecting}
+          snapGuides={snapGuides}
+          selectBox={selectBox}
+          collaborators={collaborators}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
-        >
-          <defs>
-            <pattern id="native-wb-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1" fill="currentColor" opacity="0.12" />
-            </pattern>
-          </defs>
+          onStrokeResizePointerDown={handleStrokeResizePointerDown}
+          onElementPointerDown={handleElementPointerDown}
+          onResizePointerDown={handleResizePointerDown}
+          onConnectPointerDown={handleConnectPointerDown}
+          setChaosFaultIds={setChaosFaultIds}
+          setSelectedElementId={setSelectedElementId}
+          setSelectedStrokeIdx={setSelectedStrokeIdx}
+          setActiveNoteElementId={setActiveNoteElementId}
+          setHoveredElementId={setHoveredElementId}
+          setEditingId={setEditingId}
+          setEditingLabel={setEditingLabel}
+        />
 
-          {/* Dot Grid Layer */}
-          <rect width="100%" height="100%" fill="url(#native-wb-grid)" pointerEvents="none" />
-
-          {/* Committed Drawing Strokes */}
-          <StrokeLayer
-            strokes={displayStrokes}
-            erasing={erasing}
-            selectedIndices={selectedStrokeIndices}
-          />
-
-          {/* Selected Stroke Bounding Box & 4-Corner Resize Handles */}
-          {selectedStrokeBounds && !drawing && (
-            <StrokeSelectionOverlay
-              bounds={selectedStrokeBounds}
-              readOnly={readOnly}
-              onHandlePointerDown={handleStrokeResizePointerDown}
-            />
-          )}
-
-          {/* In-Flight Live Drawing Stroke */}
-          {live && <StrokeShape stroke={live} erasing={false} />}
-
-          {/* System Design Elements Layer with Transparent Drawing Mode Pass-through */}
-          <g
-            className="idea-sketch__elements-container"
-            style={{ pointerEvents: drawing ? 'none' : undefined }}
-          >
-            <SystemElementsLayer
-              elements={displayElements}
-              selectedId={selectedElementId}
-              activeNoteElementId={activeNoteElementId}
-              linterHighlightIds={linterOpen ? architectureTelemetry.flaggedElementIds : undefined}
-              chaosFaultIds={chaosFaultIds}
-              trafficSimActive={trafficSimActive}
-              onSelect={(id) => {
-                if (drawing) return;
-                // Chaos mode: a click takes the node down (on this screen only).
-                if (
-                  id !== null &&
-                  chaosModeActive &&
-                  sysElements.some((el) => el.id === id && el.type !== 'zone-box')
-                ) {
-                  setChaosFaultIds((prev) => (prev.has(id) ? prev : new Set([...prev, id])));
-                  return;
-                }
-                setSelectedElementId(id);
-                setSelectedStrokeIdx(null);
-              }}
-              onOpenNote={(id) => {
-                setSelectedElementId(id);
-                setSelectedStrokeIdx(null);
-                setActiveNoteElementId((prev) => (prev === id ? null : id));
-              }}
-              onHoverElement={setHoveredElementId}
-              onPointerDown={handleElementPointerDown}
-              onResizePointerDown={handleResizePointerDown}
-              onConnectPointerDown={handleConnectPointerDown}
-              onDoubleClick={(_e: React.MouseEvent, elem: SystemDesignElement) => {
-                if (!readOnly && !drawing) {
-                  setEditingId(elem.id);
-                  setEditingLabel(elem.label);
-                }
-              }}
-              readOnly={readOnly}
-              drawing={drawing}
-            />
-          </g>
-
-          {/* Live Connection Arrow Preview */}
-          {liveConnecting && (
-            <path
-              d={strokePath(buildArrowPoints(liveConnecting.from, liveConnecting.to, false))}
-              fill="none"
-              stroke="#2563eb"
-              strokeWidth={3}
-              strokeDasharray="6 4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pointerEvents="none"
-            />
-          )}
-
-          {/* Alignment Snap Guides */}
-          {snapGuides && (
-            <g className="idea-sketch__snap-guides" pointerEvents="none">
-              {snapGuides.vertical.map((x, idx) => (
-                <line
-                  key={`v-${idx}`}
-                  x1={x}
-                  y1={0}
-                  x2={x}
-                  y2={viewHeight}
-                  stroke="#3b82f6"
-                  strokeWidth={1}
-                  strokeDasharray="4 4"
-                />
-              ))}
-              {snapGuides.horizontal.map((y, idx) => (
-                <line
-                  key={`h-${idx}`}
-                  x1={0}
-                  y1={y}
-                  x2={SKETCH_WIDTH}
-                  y2={y}
-                  stroke="#3b82f6"
-                  strokeWidth={1}
-                  strokeDasharray="4 4"
-                />
-              ))}
-            </g>
-          )}
-
-          {/* Marquee Selection Box */}
-          {selectBox && selectBox.width > 2 && selectBox.height > 2 && (
-            <rect
-              x={selectBox.x}
-              y={selectBox.y}
-              width={selectBox.width}
-              height={selectBox.height}
-              fill="rgba(59, 130, 246, 0.08)"
-              stroke="#3b82f6"
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-              pointerEvents="none"
-            />
-          )}
-
-          {/* Remote Collaborator Cursors Overlay */}
-          {collaborators && collaborators.size > 0 && (
-            <CollaboratorsOverlay collaborators={collaborators} />
-          )}
-        </svg>
-
-        {/* System Architecture Studio Top Bar */}
-        <SystemStudioTopBar
-          elements={analysedElements}
-          strokes={rawStrokes}
+        <NativeWhiteboardStudioChrome
+          readOnly={readOnly}
+          drawing={drawing}
+          analysedElements={analysedElements}
+          displayElements={displayElements}
+          sysElements={sysElements}
+          rawStrokes={rawStrokes}
+          strokes={strokes}
           activeTemplateId={activeTemplateId}
           activeTemplateVersion={activeTemplateVersion}
           savedVersions={savedVersions}
@@ -671,166 +447,63 @@ export function NativeWhiteboardSurface({
           linterOpen={linterOpen}
           trafficSimActive={trafficSimActive}
           chaosModeActive={chaosModeActive}
+          quickInsertOpen={quickInsertOpen}
           gridMode={gridMode}
-          readOnly={readOnly}
-          onSelectTemplateVersion={
-            activeTemplateId ? (verId) => handleApplyTemplate(activeTemplateId, verId) : undefined
-          }
+          selectedElementId={selectedElementId}
+          selectedStrokeIdx={selectedStrokeIdx}
+          activeNoteElementId={activeNoteElementId}
+          hoveredElementId={hoveredElementId}
+          notesOverviewOpen={notesOverviewOpen}
+          compactBar={compactBar}
+          canvasDimensions={canvasDimensions}
+          viewHeight={viewHeight}
+          currentUserName={currentUserName}
+          editingId={editingId}
+          editingLabel={editingLabel}
+          prefs={prefs}
+          inkMode={inkMode}
+          palette={palette}
+          activeColor={activeColor}
+          canUndo={undoStack.length > 0}
+          confirmingClear={confirmingClear}
+          onApplyTemplate={handleApplyTemplate}
           onSaveVersionSnapshot={handleSaveVersionSnapshot}
           onRestoreVersionSnapshot={handleRestoreVersionSnapshot}
-          onToggleDeepThoughts={() => {
-            setDeepThoughtsOpen((prev) => !prev);
-            setLinterOpen(false);
-          }}
-          onToggleLinter={() => {
-            setLinterOpen((prev) => !prev);
-            setDeepThoughtsOpen(false);
-          }}
-          onToggleTrafficSim={() => setTrafficSimActive((prev) => !prev)}
+          setDeepThoughtsOpen={setDeepThoughtsOpen}
+          setLinterOpen={setLinterOpen}
+          setTrafficSimActive={setTrafficSimActive}
           onToggleChaosMode={() => {
             // Leaving chaos mode brings every simulated outage back up.
             if (chaosModeActive) setChaosFaultIds(new Set());
             setChaosModeActive(!chaosModeActive);
           }}
           onAutoLayout={handleAutoLayout}
-          onOpenQuickInsert={() => setQuickInsertOpen((prev) => !prev)}
+          setQuickInsertOpen={setQuickInsertOpen}
           onCycleGridMode={handleCycleGridMode}
+          setActiveNoteElementId={setActiveNoteElementId}
+          setSelectedElementId={setSelectedElementId}
+          setSelectedStrokeIdx={setSelectedStrokeIdx}
+          setNotesOverviewOpen={setNotesOverviewOpen}
+          setCompactBar={setCompactBar}
+          setPrefsState={setPrefsState}
+          setRawStrokes={setRawStrokes}
+          emitChange={emitChange}
+          onStepSelectedReplicas={handleStepSelectedReplicas}
+          onToggleSelectedLock={handleToggleSelectedLock}
+          onDuplicateSelection={handleDuplicateSelection}
+          onDeleteSelection={handleDeleteSelection}
+          onInjectFault={handleInjectFault}
+          onPinCapacityCard={handlePinCapacityCard}
+          onApplyLintFix={handleApplyLintFix}
+          onApplyAllLintFixes={handleApplyAllLintFixes}
+          onAddPrimitive={handleAddPrimitive}
+          onUpdateElementNote={handleUpdateElementNote}
+          setEditingLabel={setEditingLabel}
+          onLabelCommit={handleLabelCommit}
+          onLabelCancel={handleLabelCancel}
+          onUndo={handleUndo}
+          onClear={handleClear}
         />
-
-        {/* Selection Action HUD */}
-        {!readOnly && !drawing && (selectedElementId !== null || selectedStrokeIdx !== null) && (
-          <NativeSelectionHud
-            selectedElement={
-              selectedElementId !== null
-                ? displayElements.find((e) => e.id === selectedElementId)
-                : undefined
-            }
-            activeNoteElementId={activeNoteElementId}
-            onToggleNote={() =>
-              selectedElementId !== null &&
-              setActiveNoteElementId((prev) =>
-                prev === selectedElementId ? null : selectedElementId,
-              )
-            }
-            onStepReplicas={handleStepSelectedReplicas}
-            onToggleLock={handleToggleSelectedLock}
-            onDuplicate={handleDuplicateSelection}
-            onDelete={handleDeleteSelection}
-          />
-        )}
-
-        {deepThoughtsOpen && (
-          <SystemDeepThoughtsDrawer
-            elements={displayElements}
-            strokes={rawStrokes}
-            activeTemplateId={activeTemplateId}
-            activeTemplateVersion={activeTemplateVersion}
-            savedVersions={savedVersions}
-            readOnly={readOnly}
-            onSelectTemplateVersion={
-              activeTemplateId ? (verId) => handleApplyTemplate(activeTemplateId, verId) : undefined
-            }
-            onInjectFault={handleInjectFault}
-            onPinCapacityCard={handlePinCapacityCard}
-            onClose={() => setDeepThoughtsOpen(false)}
-          />
-        )}
-
-        {linterOpen && (
-          <SystemArchitectureLinterPopover
-            elements={displayElements}
-            readOnly={readOnly}
-            onApplyFix={handleApplyLintFix}
-            onApplyAllFixes={handleApplyAllLintFixes}
-            onSelectElement={(id) => {
-              setSelectedElementId(id);
-              setSelectedStrokeIdx(null);
-            }}
-            onClose={() => setLinterOpen(false)}
-          />
-        )}
-
-        {quickInsertOpen && (
-          <SystemQuickInsertPalette
-            onAddPrimitive={handleAddPrimitive}
-            onApplyTemplate={handleApplyTemplate}
-            onClose={() => setQuickInsertOpen(false)}
-          />
-        )}
-
-        <NativeAnnotationPopovers
-          displayElements={displayElements}
-          activeNoteElementId={activeNoteElementId}
-          hoveredElementId={hoveredElementId}
-          notesOverviewOpen={notesOverviewOpen}
-          canvasDimensions={canvasDimensions}
-          viewHeight={viewHeight}
-          currentUserName={currentUserName}
-          readOnly={readOnly}
-          onUpdateNote={handleUpdateElementNote}
-          onCloseNote={() => setActiveNoteElementId(null)}
-          onSelectOverviewElement={(id) => {
-            setSelectedElementId(id);
-            setSelectedStrokeIdx(null);
-            setActiveNoteElementId(id);
-          }}
-          onCloseOverview={() => setNotesOverviewOpen(false)}
-        />
-
-        {/* Inline Label Editing Input Modal / Overlay */}
-        {editingId && (
-          <NativeInlineLabelEditor
-            element={displayElements.find((el) => el.id === editingId)}
-            editingLabel={editingLabel}
-            canvasWidth={canvasDimensions.width}
-            viewHeight={viewHeight}
-            onChangeLabel={setEditingLabel}
-            onCommit={handleLabelCommit}
-            onCancel={handleLabelCancel}
-          />
-        )}
-
-        {/* Floating Top/Bottom Pen Bar */}
-        {!readOnly && (
-          <NativePenToolbar
-            prefs={prefs}
-            inkMode={inkMode}
-            palette={palette}
-            activeColor={activeColor}
-            selectedStrokeIdx={selectedStrokeIdx}
-            compactBar={compactBar}
-            notesOverviewOpen={notesOverviewOpen}
-            annotatedCount={displayElements.filter(hasSystemNodeAnnotations).length}
-            canUndo={undoStack.length > 0}
-            confirmingClear={confirmingClear}
-            strokeCount={rawStrokes.length}
-            elementCount={sysElements.length}
-            onSelectTool={(tool) => setPrefsState((p) => ({ ...p, tool }))}
-            onSelectColor={(color) => {
-              if (selectedStrokeIdx !== null && !inkMode) {
-                const target = strokes[selectedStrokeIdx];
-                if (target) {
-                  const encoded = encodeStroke({ ...target, color });
-                  if (encoded) {
-                    const next = rawStrokes.map((raw, idx) =>
-                      idx === selectedStrokeIdx ? encoded : raw,
-                    );
-                    setRawStrokes(next);
-                    emitChange(next, sysElements);
-                  }
-                }
-              }
-              setPrefsState((p) =>
-                inkMode === 'highlight' ? { ...p, highlight: color } : { ...p, pen: color },
-              );
-            }}
-            onSelectSize={(size) => setPrefsState((p) => ({ ...p, size }))}
-            onToggleNotesOverview={() => setNotesOverviewOpen((prev) => !prev)}
-            onUndo={handleUndo}
-            onClear={handleClear}
-            onToggleCompact={() => setCompactBar((prev) => !prev)}
-          />
-        )}
       </div>
     </div>
   );

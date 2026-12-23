@@ -48,6 +48,7 @@ type platformSchedule struct {
 
 // Handler serves engagement analytics, feedback digests, and product updates.
 type Handler struct {
+	configured                 bool
 	db                         *database.DB
 	auth                       identitykit.Authenticator
 	integrations               IntegrationTelemetry
@@ -55,32 +56,41 @@ type Handler struct {
 	platformReportMail         ReportMailer
 	productUpdateDeliveryReady bool
 	productUpdateStarters      productUpdateStarterStore
+	ports                      OwnershipPorts
+}
+
+// HandlerOption configures optional constructor dependencies on a Handler.
+type HandlerOption func(*Handler)
+
+// WithIntegrations wires integration enablement and telemetry logging.
+func WithIntegrations(t IntegrationTelemetry) HandlerOption {
+	return func(h *Handler) { h.integrations = t }
+}
+
+// WithReportConfig wires platform-report delivery schedule configuration.
+func WithReportConfig(p ReportConfigProvider) HandlerOption {
+	return func(h *Handler) { h.reportConfig = p }
+}
+
+// WithPlatformReportMailer wires outbound email delivery for feedback digests.
+func WithPlatformReportMailer(mailer ReportMailer) HandlerOption {
+	return func(h *Handler) { h.platformReportMail = mailer }
+}
+
+// WithProductUpdateDeliveryReady marks whether product-update email delivery is wired.
+func WithProductUpdateDeliveryReady(ready bool) HandlerOption {
+	return func(h *Handler) { h.productUpdateDeliveryReady = ready }
 }
 
 // NewHandler creates an engagement HTTP & worker handler.
-func NewHandler(db *database.DB, auth identitykit.Authenticator) *Handler {
-	return &Handler{db: db, auth: auth, productUpdateStarters: productUpdateStarterStore{pool: db.Pool()}}
-}
-
-// SetIntegrations wires integration enablement and telemetry logging.
-func (h *Handler) SetIntegrations(t IntegrationTelemetry) {
-	if h != nil {
-		h.integrations = t
+func NewHandler(db *database.DB, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{configured: true, db: db, auth: auth, productUpdateStarters: productUpdateStarterStore{pool: db.Pool()}}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
 	}
-}
-
-// SetReportConfig wires platform-report delivery schedule configuration.
-func (h *Handler) SetReportConfig(p ReportConfigProvider) {
-	if h != nil {
-		h.reportConfig = p
-	}
-}
-
-// SetPlatformReportMailer wires outbound email delivery for feedback digests.
-func (h *Handler) SetPlatformReportMailer(mailer ReportMailer) {
-	if h != nil {
-		h.platformReportMail = mailer
-	}
+	return h
 }
 
 // Register mounts public engagement ingestion and staff engagement console routes.
@@ -134,7 +144,7 @@ func (h *Handler) loadPlatformReportConfig(ctx context.Context) (platformSchedul
 		}
 		return platformSchedule{Recipients: recipients, SendTime: sendTime, Timezone: timezone}, nil
 	}
-	if h == nil || h.db == nil || h.db.Pool() == nil {
+	if h == nil {
 		return platformSchedule{}, nil
 	}
 	return platformSchedule{SendTime: "08:00", Timezone: "UTC"}, nil

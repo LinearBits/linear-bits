@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookMarked, Check, Copy } from 'lucide-react';
+import { BookMarkedIcon, CheckIcon, CopyIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { GLOSSARY } from '../../../../content/glossary';
 import { matchesSearchFields } from '@/lib/search/score';
@@ -36,19 +36,24 @@ export function GlossaryPanelBody() {
         </div>
         <Tooltip label="Copy markdown cheat sheet for this problem" side="left">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => void onCopy()}
             aria-label="Copy markdown cheat sheet for this problem"
             className="inline-flex shrink-0 items-center gap-1 rounded-md border border-edge px-2 py-1 text-[length:var(--fs-2xs)] font-medium text-ink2 transition hover:border-accent hover:text-ink"
           >
-            {copied ? <Check className="h-3 w-3 text-good" /> : <Copy className="h-3 w-3" />}
+            {copied ? (
+              <CheckIcon className="h-3 w-3 text-good" />
+            ) : (
+              <CopyIcon className="h-3 w-3" />
+            )}
             {copied ? 'Copied' : 'Copy cheat sheet'}
           </button>
         </Tooltip>
       </div>
       {filtered.length === 0 ? (
         <EmptyState
-          icon={<BookMarked className="h-5 w-5" />}
+          icon={<BookMarkedIcon className="h-5 w-5" />}
           title="No matches"
           hint="Try another term."
         />

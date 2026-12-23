@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { cn } from './runStudioStyles';
@@ -57,12 +57,13 @@ export function RunStudioSheet({
             {title}
           </h2>
           <button
+            tabIndex={0}
             type="button"
             className="grid h-7 w-7 place-items-center rounded text-ink3 transition hover:bg-panel2 hover:text-ink"
             aria-label={`Close ${title}`}
             onClick={onClose}
           >
-            <X className="h-4 w-4" aria-hidden />
+            <XIcon className="h-4 w-4" aria-hidden />
           </button>
         </header>
         <div className="ws-scroll min-h-0 flex-1 overflow-y-auto p-3">{children}</div>

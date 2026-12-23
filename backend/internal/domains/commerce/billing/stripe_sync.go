@@ -31,7 +31,7 @@ func (h *Handler) applyCheckoutSession(r *http.Request, sess *stripe.CheckoutSes
 		return fmt.Errorf("checkout session %s missing profile_id", sess.ID)
 	}
 	if sess.Customer != nil && sess.Customer.ID != "" {
-		if err := h.repo.SetStripeCustomerID(r.Context(), profileID, sess.Customer.ID); err != nil {
+		if err := h.repo.SaveStripeCustomerID(r.Context(), profileID, sess.Customer.ID); err != nil {
 			return fmt.Errorf("bind checkout customer for profile %s: %w", profileID, err)
 		}
 	}
@@ -328,7 +328,7 @@ func (h *Handler) applySubscriptionSnapshot(r *http.Request, profileID string, s
 	status := string(sub.Status)
 	periodEnd := h.subscriptionPeriodEnd(r, sub)
 	if sub.Customer != nil && sub.Customer.ID != "" {
-		if err := h.repo.SetStripeCustomerID(r.Context(), profileID, sub.Customer.ID); err != nil {
+		if err := h.repo.SaveStripeCustomerID(r.Context(), profileID, sub.Customer.ID); err != nil {
 			return fmt.Errorf("bind subscription customer for profile %s: %w", profileID, err)
 		}
 	}
@@ -343,14 +343,14 @@ func (h *Handler) applySubscriptionSnapshot(r *http.Request, profileID string, s
 	} else if err := h.repo.UpdateSubscription(r.Context(), profileID, planID, status, sub.ID, periodEnd); err != nil {
 		return err
 	} else if priceBookStore, ok := h.repo.(interface {
-		SetSubscriptionPriceBook(context.Context, string, string) error
+		SaveSubscriptionPriceBook(context.Context, string, string) error
 	}); ok {
-		if err := priceBookStore.SetSubscriptionPriceBook(r.Context(), profileID, priceBook); err != nil {
+		if err := priceBookStore.SaveSubscriptionPriceBook(r.Context(), profileID, priceBook); err != nil {
 			return err
 		}
 	}
 	if canceller, ok := h.repo.(subscriptionCancellationStore); ok {
-		if err := canceller.SetSubscriptionCancellation(
+		if err := canceller.SaveSubscriptionCancellation(
 			r.Context(), profileID, sub.ID, sub.CancelAtPeriodEnd, subscriptionCancelAt(sub)); err != nil {
 			return err
 		}
@@ -402,7 +402,7 @@ var _ subscriptionSnapshotStore = (*Repository)(nil)
 // out; without this the billing page read them as an ordinary renewing plan and
 // offered "Cancel plan" again. Asserted for the same reason as above.
 type subscriptionCancellationStore interface {
-	SetSubscriptionCancellation(ctx context.Context, profileID, subscriptionID string, atPeriodEnd bool, cancelAt *time.Time) error
+	SaveSubscriptionCancellation(ctx context.Context, profileID, subscriptionID string, atPeriodEnd bool, cancelAt *time.Time) error
 }
 
 var _ subscriptionCancellationStore = (*Repository)(nil)

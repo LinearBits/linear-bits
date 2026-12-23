@@ -50,6 +50,7 @@ export function ProTeaseHighlights({
         const { icon: Icon, title, tagline } = proFeature(id);
         return (
           <button
+            tabIndex={0}
             key={id}
             type="button"
             onClick={() => {

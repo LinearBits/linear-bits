@@ -31,6 +31,7 @@ export function NotificationItemRow({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       data-notification-source={item.sourceModule}
       onClick={(event) => {

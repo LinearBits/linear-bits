@@ -18,6 +18,7 @@ import {
 import { draftRawFromPlainText, isDraftRawEmpty } from '@linearbits/draft-editor/raw';
 import { IDEA_RICH_LIMIT } from './ideaBoardDocument';
 import { blurLeavesCard, focusCard } from './ideaCardBodyKit';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { claimFormatDock, useFormatDock } from './ideaFormatDock';
 import type { IdeaNodeBodyProps } from './ideaNodeTypes';
 import { dropTypedStart, typedStartFor } from './ideaTypedStart';
@@ -64,10 +65,11 @@ export function IdeaRichInlineEditor({
   /** Off when another field in the card takes the first focus (decision options). */
   autoFocus?: boolean | undefined;
 }) {
+  const runtime = useAppRuntime();
   // Seeded once: while the card is being edited this editor is the source of
   // truth, so a remote echo of its own write never resets the caret.
   // A typed first key goes to the field that takes the first focus.
-  const [typed] = useState(() => (autoFocus ? typedStartFor(note.id) : ''));
+  const [typed] = useState(() => (autoFocus ? typedStartFor(note.id, runtime) : ''));
   const [seed] = useState(() => {
     const base = note.rich || draftRawFromPlainText(note.body);
     return typed ? appendToRaw(base, typed) : base;
@@ -85,7 +87,10 @@ export function IdeaRichInlineEditor({
   const dock = useFormatDock(note.id);
   const canEdit = board.canEdit;
   // Before paint, so the toolbar is already in its writing layout on the first frame.
-  useLayoutEffect(() => (canEdit ? claimFormatDock(note.id) : undefined), [note.id, canEdit]);
+  useLayoutEffect(
+    () => (canEdit ? claimFormatDock(note.id, runtime) : undefined),
+    [note.id, canEdit, runtime],
+  );
 
   const flush = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -144,10 +149,10 @@ export function IdeaRichInlineEditor({
     // A key parked for this card never outlives its editing session.
     const id = live.current.note.id;
     return () => {
-      dropTypedStart(id);
+      dropTypedStart(id, runtime);
       flush();
     };
-  }, [flush, typed, seed]);
+  }, [flush, runtime, typed, seed]);
 
   // A teammate's edit while this card is open: with nothing typed here still
   // waiting, show it, so this editor's next write starts from their text

@@ -1,4 +1,12 @@
-import type { ArrayFrame, GridFrame, GridScene, ScribbleSpec } from '../../../spec/scribbleSpec';
+import type { ArrayFrame, GridScene, ScribbleSpec } from '../../../spec/scribbleSpec';
+import { stepsPart2 } from '../_parts/prep-intervals-count-intervals-range/inclusive-endpoint-event-sweepPart2';
+import {
+  bar,
+  blankSeats,
+  empty,
+  seats,
+  tone,
+} from '../_parts/prep-intervals-count-intervals-range/inclusive-endpoint-event-sweepShared';
 
 /*
  * Example (same as the reference): ins [(5,6), (0,2), (8,9), (1,4), (2,3)] → 9.
@@ -19,20 +27,6 @@ import type { ArrayFrame, GridFrame, GridScene, ScribbleSpec } from '../../../sp
  * Grid column c is seat c; in the sweep, the "seats" row numbers each seat as it is counted.
  */
 
-const seats = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const blankSeats = (): (number | string)[] => seats.map(() => '');
-const empty = (rows: number) => Array.from({ length: rows }, blankSeats);
-
-type Marks = NonNullable<GridFrame['marks']>;
-
-const bar = (r: number, a: number, b: number, tone: Marks[number]['tone']): Marks[number] => ({
-  r,
-  c: a,
-  c2: b,
-  tone,
-  style: 'fill',
-});
-
 const given: Pick<GridScene, 'kind' | 'rowLabels' | 'colLabels' | 'cells'> = {
   kind: 'grid',
   rowLabels: ['5–6', '0–2', '8–9', '1–4', '2–3'],
@@ -40,26 +34,21 @@ const given: Pick<GridScene, 'kind' | 'rowLabels' | 'colLabels' | 'cells'> = {
   cells: empty(5),
 };
 
-const givenSeen: Pick<GridScene, 'kind' | 'rowLabels' | 'colLabels' | 'cells'> = {
-  kind: 'grid',
-  rowLabels: ['5–6', '0–2', '8–9', '1–4', '2–3', 'seen'],
-  colLabels: seats,
-  cells: [...empty(5), [1, 2, 3, 4, 5, 6, 7, '', 8, 9]],
-};
-
 const builtP = [5, 7, 0, 3, 8, 10, 1, 5, 2, 4];
+
 const builtD = ['+1', '−1', '+1', '−1', '+1', '−1', '+1', '−1', '+1', '−1'];
+
 const points = [0, 1, 2, 3, 4, 5, 5, 7, 8, 10];
+
 const deltas = ['+1', '+1', '+1', '−1', '−1', '+1', '−1', '−1', '+1', '−1'];
 
 /** Seat numbers 1..9 as the sweep counts them; seat 7 stays empty. */
 const numbering = [1, 2, 3, 4, 5, 6, 7, '', 8, 9];
+
 const counted = (upTo: number): (number | string)[] =>
   numbering.map((v, seat) => (seat < upTo ? v : ''));
 
 type ArrayMarks = NonNullable<ArrayFrame['marks']>;
-
-const tone = (d: string) => (d === '+1' ? 'green' : 'orange');
 
 /** Events 0..from−1 handled (faint), events from..to handled now. */
 const handled = (from: number, to: number): ArrayMarks => [
@@ -427,218 +416,7 @@ const spec: ScribbleSpec = {
         ],
       },
     },
-    {
-      id: 'answer',
-      label: 'The answer',
-      title: 'Nine booked seats',
-      tone: 'pink',
-      body: [
-        'The usher counted seats [[green|0 to 6]] and seats [[green|8 to 9]]: 7 + 2 = **9** different seats. Only seat 7 is free.',
-        'Seats 1, 2 and 3 were held by more than one booking, but each was passed only once.',
-      ],
-      note: 'Answer: 9. Same as gluing the bookings into blocks.',
-      scene: {
-        ...givenSeen,
-        headline: '9 booked seats',
-        frames: [
-          {
-            hint: 'The seen row numbers the booked seats 1 to 9. Seat 7 stays empty.',
-            marks: [
-              bar(0, 5, 6, 'faint'),
-              bar(1, 0, 2, 'faint'),
-              bar(2, 8, 9, 'faint'),
-              bar(3, 1, 4, 'faint'),
-              bar(4, 2, 3, 'faint'),
-              bar(5, 0, 6, 'green'),
-              bar(5, 8, 9, 'green'),
-            ],
-            board: [{ label: 'answer', value: '9', tone: 'pink' }],
-            say: { text: 'each seat counted once ✓', tone: 'green' },
-          },
-        ],
-      },
-    },
-    {
-      id: 'code',
-      label: 'Doodles → code',
-      title: 'From doodles to Go',
-      tone: 'blue',
-      body: [
-        'Each booking adds a +1 at Start and a −1 at End + 1. After sorting, the loop takes one seat at a time: count the seats since previous if anything is open, then apply every event at this seat.',
-      ],
-      note: 'A booking ending at maxInt has no seat after it, so it gets no −1. The last if closes it.',
-      scene: {
-        kind: 'code',
-        code: 'import "sort"\n\ntype Interval struct {\n\tStart int\n\tEnd   int\n}\n\ntype coverageEvent struct {\n\tpoint int\n\tdelta int\n}\n\nfunc countRange(ins []Interval) int {\n\tif len(ins) == 0 {\n\t\treturn 0\n\t}\n\tmaxInt := int(^uint(0) >> 1)\n\tevents := make([]coverageEvent, 0, len(ins)*2)\n\tfor _, interval := range ins {\n\t\tevents = append(events, coverageEvent{point: interval.Start, delta: 1})\n\t\tif interval.End < maxInt {\n\t\t\tevents = append(events, coverageEvent{point: interval.End + 1, delta: -1})\n\t\t}\n\t}\n\tsort.Slice(events, func(left, right int) bool {\n\t\treturn events[left].point < events[right].point\n\t})\n\tcovered, active := 0, 0\n\tprevious := events[0].point\n\tfor index := 0; index < len(events); {\n\t\tpoint := events[index].point\n\t\tif active > 0 {\n\t\t\tcovered += point - previous\n\t\t}\n\t\tfor index < len(events) && events[index].point == point {\n\t\t\tactive += events[index].delta\n\t\t\tindex++\n\t\t}\n\t\tprevious = point\n\t}\n\tif active > 0 {\n\t\tcovered += maxInt - previous + 1\n\t}\n\treturn covered\n}\n',
-        notes: [
-          {
-            match: 'if len(ins) == 0',
-            note: 'no bookings: no seats',
-            tone: 'red',
-            role: 'guard',
-            why: 'events[0] is read below, which needs at least one booking.',
-          },
-          {
-            match: 'return 0',
-            note: 'zero seats covered',
-            tone: 'red',
-            role: 'guard',
-            why: 'Leaves before events[0] is read; the five bookings of the example skip it.',
-          },
-          {
-            match: 'maxInt := int(^uint(0) >> 1)',
-            note: 'the biggest int Go can hold',
-            tone: 'red',
-            role: 'setup',
-            why: 'A booking ending at maxInt has no seat after it for the −1, so that case is handled apart.',
-          },
-          {
-            match: 'events := make([]coverageEvent, 0, len(ins)*2)',
-            note: 'room for two events per booking',
-            tone: 'green',
-            role: 'setup',
-            why: 'Instead of the reference’s merge of sorted bookings, each booking becomes a +1 and a −1.',
-          },
-          {
-            match: 'for _, interval := range ins',
-            note: 'each booking in turn',
-            tone: 'green',
-            role: 'loop',
-            why: 'Every booking adds its own open and close events.',
-          },
-          {
-            match: 'events = append(events, coverageEvent{point: interval.Start, delta: 1})',
-            note: '+1 at the first seat',
-            tone: 'green',
-            role: 'push',
-            why: '(0,2) opens at seat 0.',
-          },
-          {
-            match: 'if interval.End < maxInt',
-            note: 'End + 1 must not overflow',
-            tone: 'red',
-            role: 'guard',
-            why: 'maxInt + 1 would wrap to a negative seat and break the sort.',
-          },
-          {
-            match: 'events = append(events, coverageEvent{point: interval.End + 1, delta: -1})',
-            note: '−1 one seat after the last',
-            tone: 'orange',
-            role: 'push',
-            why: 'Ends are inclusive: (0,2) covers seat 2, so it closes at seat 3.',
-          },
-          {
-            match: 'sort.Slice(events, func(left, right int) bool',
-            note: 'line the events up by seat',
-            tone: 'purple',
-            role: 'sort',
-            why: 'The sweep walks seats left to right.',
-          },
-          {
-            match: 'return events[left].point < events[right].point',
-            note: 'sort by seat',
-            tone: 'purple',
-            role: 'compare',
-            why: 'Ties don’t matter here: all events at one seat are applied together below.',
-          },
-          {
-            match: 'covered, active := 0, 0',
-            note: 'seats counted, bookings open',
-            tone: 'blue',
-            role: 'setup',
-            why: 'Seats are counted only while at least one booking is open.',
-          },
-          {
-            match: 'previous := events[0].point',
-            note: 'start at the first event',
-            tone: 'blue',
-            role: 'setup',
-            why: 'Nothing before the first open seat can be covered.',
-          },
-          {
-            match: 'for index := 0; index < len(events);',
-            note: 'jump from event seat to event seat',
-            tone: 'purple',
-            role: 'loop',
-            why: 'Seats between events can be counted in one go, so the loop only stops where something changes.',
-          },
-          {
-            match: 'point := events[index].point',
-            note: 'the seat of the next event',
-            tone: 'purple',
-            role: 'lookup',
-            why: 'All events at this seat are handled in one step.',
-          },
-          {
-            match: 'if active > 0',
-            note: 'is any booking open?',
-            tone: 'blue',
-            role: 'compare',
-            why: 'Seats pass uncounted while nothing is open: at seat 8 the count was 0 since seat 7, so seat 7 is a gap.',
-          },
-          {
-            match: 'covered += point - previous',
-            note: 'count the seats since the last event',
-            tone: 'green',
-            role: 'update',
-            why: 'From seat 5 to seat 7 one booking is open, so 2 seats are added.',
-          },
-          {
-            match: 'for index < len(events) && events[index].point == point',
-            note: 'every event at this seat together',
-            tone: 'purple',
-            role: 'loop',
-            why: 'At seat 5, (1,4) closes and (5,6) opens; both land before the next gap is measured, so the order of ties never matters.',
-          },
-          {
-            match: 'active += events[index].delta',
-            note: 'open or close a booking',
-            tone: 'blue',
-            role: 'update',
-            why: 'The count of open bookings after this seat.',
-          },
-          {
-            match: 'index++',
-            note: 'next event',
-            tone: 'blue',
-            role: 'move',
-            why: 'Moves on, and also moves the outer loop forward.',
-          },
-          {
-            match: 'previous = point',
-            note: 'counted up to here',
-            tone: 'blue',
-            role: 'update',
-            why: 'The next gap is measured from this seat.',
-          },
-          {
-            match: 'if active > 0',
-            note: 'still open after the last event?',
-            tone: 'red',
-            role: 'guard',
-            why: 'Only a booking ending at maxInt never got a −1.',
-          },
-          {
-            match: 'covered += maxInt - previous + 1',
-            note: 'still open at the very end: close it',
-            tone: 'red',
-            role: 'update',
-            why: 'Count every seat up to and including maxInt; in the example active is 0, so the total stays [[pink|9]].',
-          },
-          {
-            match: 'return covered',
-            note: 'every seat some booking holds',
-            tone: 'pink',
-            role: 'result',
-            why: 'Seats 0–6 and 8–9 add up to [[pink|9]]; seat 7 was a gap and no seat was counted twice.',
-          },
-        ],
-        cost: {
-          time: 'sorting 2n events → O(n log n), then one sweep',
-          space: 'the 2n events → O(n)',
-        },
-      },
-    },
+    ...stepsPart2,
   ],
 };
 

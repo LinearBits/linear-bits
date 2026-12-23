@@ -1,10 +1,10 @@
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2Icon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const gameDojos = defineProFeature({
   id: 'game-dojos',
   group: 'practice',
-  icon: Gamepad2,
+  icon: Gamepad2Icon,
   title: 'Game Dojos',
   tagline: 'Play short pattern games until you recognize the move under pressure.',
   entitlement: { kind: 'flag', key: 'games' },

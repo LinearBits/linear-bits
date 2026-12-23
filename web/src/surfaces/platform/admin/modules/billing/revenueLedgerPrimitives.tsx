@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Download, RefreshCw, UserRound } from 'lucide-react';
+import { DownloadIcon, RefreshCwIcon, UserRoundIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { type FetchResult } from '@linearbits/shared/api/client';
 import { GuardedLink } from '@admin/shell/navigationGuard';
@@ -92,6 +92,7 @@ export function CustomerCell({
   if (!openable || !profileId) return <div className="max-w-[16rem]">{body}</div>;
   return (
     <button
+      tabIndex={0}
       type="button"
       className="block max-w-[16rem] rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
       aria-label={`Open billing for ${label}`}
@@ -128,7 +129,7 @@ export function CustomerActions({
       {copy?.text ? <CopyTextButton label={copy.label} text={copy.text} /> : null}
       {canOpenAccounts && profileId ? (
         <GuardedLink to={`/admin/users?open=${encodeURIComponent(profileId)}`} className={btnCls}>
-          <UserRound className="h-3.5 w-3.5" aria-hidden="true" /> Open in Accounts
+          <UserRoundIcon className="h-3.5 w-3.5" aria-hidden="true" /> Open in Accounts
         </GuardedLink>
       ) : null}
     </>
@@ -238,13 +239,14 @@ export function ExportButton({
 }) {
   return (
     <button
+      tabIndex={busy || disabled ? -1 : 0}
       type="button"
       className={btnCls}
       disabled={busy || disabled}
       onClick={onClick}
       aria-label={label}
     >
-      <Download className="h-3 w-3" aria-hidden="true" /> CSV
+      <DownloadIcon className="h-3 w-3" aria-hidden="true" /> CSV
     </button>
   );
 }
@@ -259,8 +261,15 @@ export function RefreshIcon({
   onClick: () => void;
 }) {
   return (
-    <button type="button" className={btnCls} disabled={busy} onClick={onClick} aria-label={label}>
-      <RefreshCw className={cn('h-3 w-3', busy && 'animate-spin')} aria-hidden="true" />
+    <button
+      tabIndex={busy ? -1 : 0}
+      type="button"
+      className={btnCls}
+      disabled={busy}
+      onClick={onClick}
+      aria-label={label}
+    >
+      <RefreshCwIcon className={cn('h-3 w-3', busy && 'animate-spin')} aria-hidden="true" />
     </button>
   );
 }

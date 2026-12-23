@@ -1,6 +1,6 @@
 import './memory-room-preview.css';
 
-import { ImageOff } from 'lucide-react';
+import { ImageOffIcon } from 'lucide-react';
 import { ContentMark } from '@/components/shared/ContentMark';
 import { memoryRoomPlateFallsBack, memoryRoomPlateImgAttrs } from '@/lib/memory/memoryRoomPlate';
 import {
@@ -153,7 +153,7 @@ export function MemoryRoomPreview({
           />
         ) : (
           <span className="memory-room-preview__fallback">
-            <ImageOff aria-hidden="true" />
+            <ImageOffIcon aria-hidden="true" />
             <small>Artwork unavailable</small>
           </span>
         )}

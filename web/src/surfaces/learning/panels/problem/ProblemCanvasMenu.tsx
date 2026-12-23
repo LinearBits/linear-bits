@@ -9,13 +9,13 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowUpRight,
-  BookOpen,
-  ChevronDown,
-  Film,
-  NotebookTabs,
-  Sparkles,
-  Zap,
+  ArrowUpRightIcon,
+  BookOpenIcon,
+  ChevronDownIcon,
+  FilmIcon,
+  NotebookTabsIcon,
+  SparklesIcon,
+  ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
@@ -38,15 +38,15 @@ export interface ProblemCanvasMenuProps {
 type SendKind = 'problem' | 'bundle' | 'scene' | 'animation';
 
 const SEND_OPTIONS: { kind: SendKind; icon: LucideIcon; title: string; hint: string }[] = [
-  { kind: 'problem', icon: BookOpen, title: 'Problem card', hint: 'Brief, cases and notes' },
+  { kind: 'problem', icon: BookOpenIcon, title: 'Problem card', hint: 'Brief, cases and notes' },
   {
     kind: 'bundle',
-    icon: Zap,
+    icon: ZapIcon,
     title: '1-click topic bundle',
     hint: 'Problem, scene and replay together',
   },
-  { kind: 'scene', icon: Sparkles, title: 'Memory scene', hint: 'The 3D palace room card' },
-  { kind: 'animation', icon: Film, title: 'Algorithm animation', hint: 'Step player card' },
+  { kind: 'scene', icon: SparklesIcon, title: 'Memory scene', hint: 'The 3D palace room card' },
+  { kind: 'animation', icon: FilmIcon, title: 'Algorithm animation', hint: 'Step player card' },
 ];
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -220,11 +220,12 @@ export function ProblemCanvasMenu({ itemId, itemTitle, className }: ProblemCanva
           }}
         >
           <ProLockGlyph locked={locked}>
-            <NotebookTabs aria-hidden="true" />
+            <NotebookTabsIcon aria-hidden="true" />
           </ProLockGlyph>
           <span className="canvas-split__label">Canvas</span>
         </a>
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           className="canvas-split__more"
@@ -239,7 +240,7 @@ export function ProblemCanvasMenu({ itemId, itemTitle, className }: ProblemCanva
           }}
           onKeyDown={onTriggerKeyDown}
         >
-          <ChevronDown aria-hidden="true" />
+          <ChevronDownIcon aria-hidden="true" />
         </button>
       </div>
 
@@ -274,7 +275,7 @@ export function ProblemCanvasMenu({ itemId, itemTitle, className }: ProblemCanva
             >
               <span className="canvas-menu__icon">
                 <ProLockGlyph locked={locked}>
-                  <NotebookTabs aria-hidden="true" />
+                  <NotebookTabsIcon aria-hidden="true" />
                 </ProLockGlyph>
               </span>
               <span className="canvas-menu__text">
@@ -312,7 +313,7 @@ export function ProblemCanvasMenu({ itemId, itemTitle, className }: ProblemCanva
               onPointerMove={followPointer}
             >
               <span className="canvas-menu__icon">
-                <ArrowUpRight aria-hidden="true" />
+                <ArrowUpRightIcon aria-hidden="true" />
               </span>
               <span className="canvas-menu__text">
                 <strong>

@@ -1,5 +1,8 @@
 /** @vitest-environment happy-dom */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   act,
   createEvent,
@@ -83,21 +86,29 @@ vi.mock('@/content/catalogStore', async (importOriginal) => {
 
 type SurfaceProps = Partial<Parameters<typeof IdeaBoardSurface>[0]>;
 
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 function board(doc: Y.Doc, props: SurfaceProps = {}) {
   return (
-    <YjsCollabProvider
-      value={{
-        doc,
-        synced: true,
-        mode: 'transport',
-        status: 'connected',
-        retry: vi.fn(),
-        mirrorSnapshots: vi.fn(),
-        writeGraph: vi.fn(),
-      }}
-    >
-      <IdeaBoardSurface canEdit {...props} />
-    </YjsCollabProvider>
+    <RuntimeProvider runtime={runtime}>
+      <YjsCollabProvider
+        value={{
+          doc,
+          synced: true,
+          mode: 'transport',
+          status: 'connected',
+          retry: vi.fn(),
+          mirrorSnapshots: vi.fn(),
+          writeGraph: vi.fn(),
+        }}
+      >
+        <IdeaBoardSurface canEdit {...props} />
+      </YjsCollabProvider>
+    </RuntimeProvider>
   );
 }
 
@@ -398,7 +409,7 @@ describe('ideas board intake', () => {
     expect(Math.abs(poll.y - 1500)).toBeLessThan(400);
     expect(world.style.transform).toContain(`translate(${vx}px, ${vy}px)`);
     // The drag source learns its cards landed (a dragged question logs its beat).
-    expect(didToolCardsLand()).toBe(true);
+    expect(didToolCardsLand(runtime)).toBe(true);
 
     // On a card: beside it, connected from it.
     drop(20, 20, [{ body: 'Ask about limits', kind: 'question' }]);

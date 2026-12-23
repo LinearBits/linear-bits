@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { InterviewLaunchConfig } from '@/lib/interview/interviewLaunch';
 import { PracticeHud } from './PracticeHud';
 import { exitPractice, startPractice } from '../console/studioStore';
@@ -32,27 +35,38 @@ function config(): InterviewLaunchConfig {
   } as unknown as InterviewLaunchConfig;
 }
 
+let runtime: AppRuntime;
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 afterEach(() => {
   cleanup();
   act(() => exitPractice());
-  clearTimeline();
+  clearTimeline(undefined, runtime);
   vi.useRealTimers();
 });
 
 describe('PracticeHud', () => {
   it('records practice beats on the timeline without a live room', () => {
-    render(<PracticeHud />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <PracticeHud />
+      </RuntimeProvider>,
+    );
     act(() => startPractice(config()));
 
-    expect(getRecording()).toBe(true);
-    expect(getTimelineEvents().map((event) => event.label)).toContain('Practice started');
+    expect(getRecording(runtime)).toBe(true);
+    expect(getTimelineEvents(runtime).map((event) => event.label)).toContain('Practice started');
 
     fireEvent.click(screen.getByRole('button', { name: /Next prompt/i }));
-    expect(getTimelineEvents().some((event) => event.label.startsWith('Practice cue:'))).toBe(true);
+    expect(
+      getTimelineEvents(runtime).some((event) => event.label.startsWith('Practice cue:')),
+    ).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: /End & score|End and score|Score/i }));
-    expect(getTimelineEvents().map((event) => event.label)).toContain('Practice ended');
-    expect(getRecording()).toBe(false);
+    expect(getTimelineEvents(runtime).map((event) => event.label)).toContain('Practice ended');
+    expect(getRecording(runtime)).toBe(false);
   });
 
   it('announces when the practice clock runs out', () => {

@@ -1096,7 +1096,7 @@ const mergeIntervalsProfile: FamilyProfile = {
   ],
 };
 
-const lruCacheProfile: FamilyProfile = {
+const lruFamilyProfile: FamilyProfile = {
   label: 'recency-order signal',
   invariant: ({ title }) =>
     `${title}: the front is the newest key, the tail is the oldest, and the map and the list name the same keys.`,
@@ -2303,7 +2303,7 @@ export const AUTHORITATIVE_PROFILE_OVERRIDES: Readonly<Record<string, FamilyProf
   'imp-26-subsets': subsetsProfile,
   'prep-sliding-window-minimum-window-substring': minWindowProfile,
   'prep-intervals-merge-intervals': mergeIntervalsProfile,
-  'prep-design-lru-cache': lruCacheProfile,
+  'prep-design-lru-cache': lruFamilyProfile,
   'prep-linked-lists-delete-every-kth-node-in-dll': countedDeletionWalkProfile,
   'prep-linked-lists-insert-into-a-sorted-circular-linked-list': circularInsertProfile,
   'prep-linked-lists-last-men-standing': josephusRingProfile,

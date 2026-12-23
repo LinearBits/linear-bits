@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { Item } from '@/content/types';
 import type { Palace } from '@linearbits/rooms-3d/rooms';
 import {
@@ -138,9 +139,10 @@ describe('sceneForProblem / problemRoomPreset', () => {
 
 describe('palace loci', () => {
   it('loads the Rooms Studio palaces once, on demand', async () => {
-    expect(cachedRoomPalaces()).toBeNull();
-    await loadRoomPalaces();
-    expect(cachedRoomPalaces()?.[0]?.id).toBe('lazy');
+    const runtime = createTestRuntime();
+    expect(cachedRoomPalaces(runtime)).toBeNull();
+    await loadRoomPalaces(runtime);
+    expect(cachedRoomPalaces(runtime)?.[0]?.id).toBe('lazy');
   });
 
   it('only wants palace data for palace rooms and pattern scenes', () => {

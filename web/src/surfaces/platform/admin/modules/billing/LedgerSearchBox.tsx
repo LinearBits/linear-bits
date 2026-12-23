@@ -37,11 +37,12 @@ export function LedgerSearchBox({
           onChange={(event) => setDraft(event.target.value)}
         />
       </Field>
-      <button type="submit" className={primaryBtnCls}>
+      <button tabIndex={0} type="submit" className={primaryBtnCls}>
         Search
       </button>
       {draft || value ? (
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           aria-label={`Clear ${label.toLowerCase()}`}

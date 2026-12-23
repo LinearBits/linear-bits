@@ -250,6 +250,7 @@ export function DerivedBadge({
         }
       >
         <button
+          tabIndex={0}
           type="button"
           onClick={detached ? onResync : onDetach}
           aria-label={

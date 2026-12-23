@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { Coins, Loader2, TriangleAlert } from 'lucide-react';
+import { CoinsIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { TokenUnlockActionKey, TokenUnlockTargetKind } from '@/platform/api/tokensApi';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
@@ -125,7 +125,7 @@ export function TokenUnlockButton({
   ) {
     return (
       <p role="alert" className="flex items-center gap-1 text-[length:var(--fs-2xs)] text-bad">
-        <TriangleAlert className="h-3 w-3 shrink-0" /> {error}
+        <TriangleAlertIcon className="h-3 w-3 shrink-0" /> {error}
       </p>
     );
   }
@@ -139,6 +139,7 @@ export function TokenUnlockButton({
   return (
     <div className={cn('inline-flex flex-col items-start gap-1', className)}>
       <button
+        tabIndex={busy ? -1 : 0}
         type="button"
         onClick={() => void onSpend()}
         disabled={busy}
@@ -151,9 +152,9 @@ export function TokenUnlockButton({
         )}
       >
         {busy ? (
-          <Loader2 className="h-3 w-3 animate-spin" />
+          <Loader2Icon className="h-3 w-3 animate-spin" />
         ) : (
-          <Coins className="h-3 w-3" aria-hidden />
+          <CoinsIcon className="h-3 w-3" aria-hidden />
         )}
         {busy ? 'Opening…' : `Open ${label} for ${cost} ${plural(cost)}`}
       </button>
@@ -165,7 +166,7 @@ export function TokenUnlockButton({
       )}
       {error ? (
         <p role="alert" className="flex items-center gap-1 text-[length:var(--fs-2xs)] text-bad">
-          <TriangleAlert className="h-3 w-3 shrink-0" /> {error}
+          <TriangleAlertIcon className="h-3 w-3 shrink-0" /> {error}
         </p>
       ) : null}
     </div>

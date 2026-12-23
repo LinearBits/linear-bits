@@ -115,6 +115,12 @@ type Plan struct {
 	// DeriveErasure, when set, computes the erasure rules from the database
 	// at erasure time instead of ErasureRules; see SchemaFallback.
 	DeriveErasure func(ctx context.Context, db Querier) ([]ErasureRule, error)
+	// RoomDocClaimGuard returns a SQL predicate confirming no other row owned
+	// by someone else claims the given room-code expression (parameterised by $1).
+	RoomDocClaimGuard func(roomExpr string) string
+	// RoomDocOwnedSQL returns a SQL subquery yielding this member's owned
+	// room-code document name(s), filtered by any extra claim-guard predicates.
+	RoomDocOwnedSQL func(extraGuards ...string) string
 }
 
 // Querier is the slice of a pgx transaction erasure needs.

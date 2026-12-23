@@ -1725,46 +1725,46 @@
       "request": "90-contract-surface/calendly/post-api-calendly-event-types-id-rotate-token-1c3b8f43.bru"
     },
     {
-      "method": "DELETE",
-      "pattern": "/api/calendly/google-calendar",
-      "concretePath": "/api/calendly/google-calendar",
-      "source": "internal/domains/career/calendly/gcal_api.go:64",
-      "request": "90-contract-surface/calendly/delete-api-calendly-google-calendar-78bfd9ad.bru"
+      "method": "GET",
+      "pattern": "/api/calendly/connections",
+      "concretePath": "/api/calendly/connections",
+      "source": "internal/domains/career/calendly/calendar_api.go:77",
+      "request": "90-contract-surface/calendly/get-api-calendly-connections-55f4cc45.bru"
     },
     {
-      "method": "GET",
-      "pattern": "/api/calendly/google-calendar",
-      "concretePath": "/api/calendly/google-calendar",
-      "source": "internal/domains/career/calendly/gcal_api.go:62",
-      "request": "90-contract-surface/calendly/get-api-calendly-google-calendar-a8182258.bru"
+      "method": "DELETE",
+      "pattern": "/api/calendly/connections/{provider}",
+      "concretePath": "/api/calendly/connections/{{missingProvider}}",
+      "source": "internal/domains/career/calendly/calendar_api.go:79",
+      "request": "90-contract-surface/calendly/delete-api-calendly-connections-provider-6facbc59.bru"
     },
     {
       "method": "PATCH",
-      "pattern": "/api/calendly/google-calendar",
-      "concretePath": "/api/calendly/google-calendar",
-      "source": "internal/domains/career/calendly/gcal_api.go:63",
-      "request": "90-contract-surface/calendly/patch-api-calendly-google-calendar-bbe84db2.bru"
+      "pattern": "/api/calendly/connections/{provider}",
+      "concretePath": "/api/calendly/connections/{{missingProvider}}",
+      "source": "internal/domains/career/calendly/calendar_api.go:78",
+      "request": "90-contract-surface/calendly/patch-api-calendly-connections-provider-32544d6f.bru"
     },
     {
       "method": "GET",
-      "pattern": "/api/calendly/google-calendar/calendars",
-      "concretePath": "/api/calendly/google-calendar/calendars",
-      "source": "internal/domains/career/calendly/gcal_api.go:67",
-      "request": "90-contract-surface/calendly/get-api-calendly-google-calendar-calendars-330882e9.bru"
+      "pattern": "/api/calendly/connections/{provider}/calendars",
+      "concretePath": "/api/calendly/connections/{{missingProvider}}/calendars",
+      "source": "internal/domains/career/calendly/calendar_api.go:82",
+      "request": "90-contract-surface/calendly/get-api-calendly-connections-provider-calendars-0a3af2e1.bru"
     },
     {
       "method": "GET",
-      "pattern": "/api/calendly/google-calendar/callback",
-      "concretePath": "/api/calendly/google-calendar/callback",
-      "source": "internal/domains/career/calendly/gcal_api.go:66",
-      "request": "90-contract-surface/calendly/get-api-calendly-google-calendar-callback-3023411a.bru"
+      "pattern": "/api/calendly/connections/{provider}/callback",
+      "concretePath": "/api/calendly/connections/google/callback",
+      "source": "internal/domains/career/calendly/calendar_api.go:81",
+      "request": "90-contract-surface/calendly/get-api-calendly-connections-provider-callback-b8140c54.bru"
     },
     {
       "method": "POST",
-      "pattern": "/api/calendly/google-calendar/connect",
-      "concretePath": "/api/calendly/google-calendar/connect",
-      "source": "internal/domains/career/calendly/gcal_api.go:65",
-      "request": "90-contract-surface/calendly/post-api-calendly-google-calendar-connect-49fa1030.bru"
+      "pattern": "/api/calendly/connections/{provider}/connect",
+      "concretePath": "/api/calendly/connections/{{missingProvider}}/connect",
+      "source": "internal/domains/career/calendly/calendar_api.go:80",
+      "request": "90-contract-surface/calendly/post-api-calendly-connections-provider-connect-438a1f87.bru"
     },
     {
       "method": "GET",

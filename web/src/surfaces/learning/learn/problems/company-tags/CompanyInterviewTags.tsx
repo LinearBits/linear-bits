@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpRight, Info, X } from 'lucide-react';
+import { ArrowUpRightIcon, InfoIcon, XIcon } from 'lucide-react';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { exactCompanyFrequency } from '@/content/companyFrequency';
 import { getInterviewCompany, getProblemCompanyEvidence } from '@/content/companyInterviews';
@@ -82,6 +82,7 @@ function CompanySources({
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         className="company-interview-tags__sources"
@@ -93,7 +94,7 @@ function CompanySources({
           setOpen((current) => !current);
         }}
       >
-        <Info aria-hidden="true" />
+        <InfoIcon aria-hidden="true" />
       </button>
       {open &&
         createPortal(
@@ -111,8 +112,8 @@ function CompanySources({
                 <span className="company-sources__eyebrow">Interview intelligence</span>
                 <h2 id={titleId}>Reported company interviews</h2>
               </div>
-              <button type="button" onClick={close} aria-label="Close company sources">
-                <X aria-hidden="true" />
+              <button tabIndex={0} type="button" onClick={close} aria-label="Close company sources">
+                <XIcon aria-hidden="true" />
               </button>
             </div>
             <p id={descriptionId} className="company-sources__description">
@@ -135,7 +136,7 @@ function CompanySources({
                           {'url' in source && source.url ? (
                             <a href={source.url} target="_blank" rel="noopener noreferrer">
                               <span>{source.label}</span>
-                              <ArrowUpRight aria-hidden="true" />
+                              <ArrowUpRightIcon aria-hidden="true" />
                               <span className="sr-only"> (opens in a new tab)</span>
                             </a>
                           ) : (
@@ -210,6 +211,7 @@ export function CompanyInterviewTags({
       {visible.map((company) =>
         onSelectCompany ? (
           <button
+            tabIndex={0}
             type="button"
             className="company-interview-tags__pill cursor-pointer border-0 bg-transparent p-0 hover:opacity-85"
             key={company.id}

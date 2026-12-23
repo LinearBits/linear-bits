@@ -31,7 +31,7 @@ import {
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 
 const TICK_MS = 250;
-const EMPTY: ReadonlySet<string> = new Set();
+const EMPTY: ReadonlySet<string> = new Set<string>([]);
 /** Stands in for the flow order while idle; `fresh` builds the real one if a run started since. */
 const IDLE_ORDER: string[] = [];
 

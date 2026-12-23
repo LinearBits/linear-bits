@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { Lock } from 'lucide-react';
+import { LockIcon } from 'lucide-react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { StudioToggle } from './studioPrimitives';
@@ -17,7 +17,7 @@ describe('StudioToggle accessible name', () => {
       <StudioToggle
         label={
           <>
-            <Lock aria-hidden />
+            <LockIcon aria-hidden />
             Follow instructor
           </>
         }

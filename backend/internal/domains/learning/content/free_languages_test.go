@@ -8,11 +8,11 @@ import (
 func TestFreeLanguagesStayPythonWhileTheFirstReadIsInFlight(t *testing.T) {
 	h := NewHandler(nil, nil)
 	started, release := make(chan struct{}), make(chan struct{})
-	h.SetFreeSolutionLanguages(func(context.Context) []string {
+	WithFreeSolutionLanguages(func(context.Context) []string {
 		close(started)
 		<-release
 		return []string{"python", "java"}
-	})
+	})(h)
 	done := make(chan bool)
 	go func() { done <- h.IsFreeLanguage(context.Background(), "java") }()
 	<-started
@@ -29,8 +29,7 @@ func TestFreeLanguagesStayPythonWhileTheFirstReadIsInFlight(t *testing.T) {
 }
 
 func TestFreeLanguagesFallBackToPythonWhenTheSourceIsEmpty(t *testing.T) {
-	h := NewHandler(nil, nil)
-	h.SetFreeSolutionLanguages(func(context.Context) []string { return nil })
+	h := NewHandler(nil, nil, WithFreeSolutionLanguages(func(context.Context) []string { return nil }))
 	if h.IsFreeLanguage(context.Background(), "go") || !h.IsFreeLanguage(context.Background(), "python") {
 		t.Error("an empty configuration must leave only Python free")
 	}

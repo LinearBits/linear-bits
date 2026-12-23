@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -34,7 +33,7 @@ func TestTogetherRunsReadsInOrderInOneRoundTrip(t *testing.T) {
 	run := func() error {
 		numbers, count, missing = nil, 0, nil
 		return Together(ctx, pool,
-			func(q postgres.DBTX) error {
+			func(q DBTX) error {
 				rows, err := q.Query(ctx, `select n from seen where n >= $1 order by n`, 1)
 				if err != nil {
 					return err
@@ -42,8 +41,8 @@ func TestTogetherRunsReadsInOrderInOneRoundTrip(t *testing.T) {
 				numbers, err = pgx.CollectRows(rows, pgx.RowTo[int])
 				return err
 			},
-			func(postgres.DBTX) error { skipped = true; return nil },
-			func(q postgres.DBTX) error {
+			func(DBTX) error { skipped = true; return nil },
+			func(q DBTX) error {
 				var n int
 				if err := q.QueryRow(ctx, `select n from seen where n = $1`, 99).Scan(&n); !errors.Is(err, pgx.ErrNoRows) {
 					return err
@@ -51,7 +50,7 @@ func TestTogetherRunsReadsInOrderInOneRoundTrip(t *testing.T) {
 				missing = pgx.ErrNoRows
 				return nil
 			},
-			func(q postgres.DBTX) error {
+			func(q DBTX) error {
 				return q.QueryRow(ctx, `select count(*) from seen`).Scan(&count)
 			},
 		)
@@ -67,16 +66,16 @@ func TestTogetherRunsReadsInOrderInOneRoundTrip(t *testing.T) {
 	}
 
 	err = Together(ctx, pool,
-		func(q postgres.DBTX) error {
+		func(q DBTX) error {
 			return q.QueryRow(ctx, `select 1/n from seen where n - $1 = 0 or 1/(n-n) = 1`, 5).Scan(&count)
 		},
-		func(q postgres.DBTX) error { return q.QueryRow(ctx, `select count(*) from seen`).Scan(&count) },
+		func(q DBTX) error { return q.QueryRow(ctx, `select count(*) from seen`).Scan(&count) },
 	)
 	if err == nil {
 		t.Fatal("a failed read was reported as success")
 	}
 	refused := errors.New("refused")
-	if err := Together(ctx, pool, func(postgres.DBTX) error { return refused }); !errors.Is(err, refused) {
+	if err := Together(ctx, pool, func(DBTX) error { return refused }); !errors.Is(err, refused) {
 		t.Fatalf("a read that stops before its statement returned %v", err)
 	}
 	if err := run(); err != nil {

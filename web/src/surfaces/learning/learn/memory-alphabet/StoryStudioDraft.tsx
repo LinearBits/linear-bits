@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BookOpen, Copy, Play, Printer, Save, Square } from 'lucide-react';
+import { BookOpenIcon, CopyIcon, PlayIcon, PrinterIcon, SaveIcon, SquareIcon } from 'lucide-react';
 import { STORY_LIMITS } from '@/store/user-prefs/memoryAlphabetStories';
 import type { StoryEditor, StoryStudioWords } from './storyStudioEditor';
 
@@ -86,34 +86,46 @@ export function StoryStudioDraft({
       </p>
       <div className="mas-stories__actions">
         <button
+          tabIndex={disabled || !canKeep ? -1 : 0}
           className="mas-stories__primary"
           type="button"
           disabled={disabled || !canKeep}
           onClick={onKeep}
         >
-          <BookOpen size={16} aria-hidden />
+          <BookOpenIcon size={16} aria-hidden />
           {words.keep}
         </button>
-        <button type="button" disabled={disabled} onClick={onSave}>
-          <Save size={16} aria-hidden />
+        <button tabIndex={disabled ? -1 : 0} type="button" disabled={disabled} onClick={onSave}>
+          <SaveIcon size={16} aria-hidden />
           {isSignedIn ? words.saveAccount : words.signInSave}
         </button>
-        <button type="button" disabled={disabled || !canKeep} onClick={onCopy}>
-          <Copy size={16} aria-hidden />
+        <button
+          tabIndex={disabled || !canKeep ? -1 : 0}
+          type="button"
+          disabled={disabled || !canKeep}
+          onClick={onCopy}
+        >
+          <CopyIcon size={16} aria-hidden />
           {words.copy}
         </button>
         {speechSupported && (
           <button
+            tabIndex={disabled || !canKeep ? -1 : 0}
             type="button"
             disabled={disabled || !canKeep}
             onClick={speaking ? onStopReading : onRead}
           >
-            {speaking ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+            {speaking ? <SquareIcon size={16} aria-hidden /> : <PlayIcon size={16} aria-hidden />}
             {speaking ? words.stop : words.read}
           </button>
         )}
-        <button type="button" disabled={disabled || !canKeep} onClick={onPrint}>
-          <Printer size={16} aria-hidden />
+        <button
+          tabIndex={disabled || !canKeep ? -1 : 0}
+          type="button"
+          disabled={disabled || !canKeep}
+          onClick={onPrint}
+        >
+          <PrinterIcon size={16} aria-hidden />
           {words.print}
         </button>
       </div>

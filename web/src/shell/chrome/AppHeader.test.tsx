@@ -3,7 +3,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { BookOpen, Briefcase, Compass, Gamepad2, Layers } from 'lucide-react';
+import { BookOpenIcon, BriefcaseIcon, CompassIcon, Gamepad2Icon, LayersIcon } from 'lucide-react';
 import { AppHeader } from './AppHeader';
 import { AppHeaderActions, AppHeaderProvider, useAppHeader } from '@/shell/AppHeaderContext';
 
@@ -68,7 +68,11 @@ vi.mock('@/shell/search/searchEvents', () => ({
 }));
 
 vi.mock('@/shell/search/SearchTrigger', () => ({
-  SearchTrigger: () => <button type="button">Search trigger</button>,
+  SearchTrigger: () => (
+    <button tabIndex={0} type="button">
+      Search trigger
+    </button>
+  ),
 }));
 
 const authState = vi.hoisted(() => ({
@@ -84,7 +88,7 @@ vi.mock('@/shell/auth', async (importOriginal) => ({
   useAuth: () => authState,
   useAuthOptional: () => authState,
   AuthButton: ({ compact }: { compact?: boolean }) => (
-    <button type="button" data-compact={Boolean(compact)}>
+    <button tabIndex={0} type="button" data-compact={Boolean(compact)}>
       Sign in
     </button>
   ),
@@ -117,7 +121,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
             {
               id: 'my-learning',
               label: 'My Learning',
-              icon: Layers,
+              icon: LayersIcon,
               tier: 'core' as const,
               active: navState.route === 'learn',
               onSelect: vi.fn(),
@@ -127,7 +131,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
       {
         id: 'courses',
         label: 'Courses',
-        icon: BookOpen,
+        icon: BookOpenIcon,
         tier: 'core' as const,
         active: navState.route === 'course',
         activeArea: navState.route === 'workspace',
@@ -137,7 +141,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
           {
             id: 'course-map',
             label: 'Courses',
-            icon: BookOpen,
+            icon: BookOpenIcon,
             active: navState.route === 'course',
             sameAsParent: true,
             onSelect: vi.fn(),
@@ -145,7 +149,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
           {
             id: 'library',
             label: 'Problems',
-            icon: Layers,
+            icon: LayersIcon,
             active: navState.route === 'workspace',
             onSelect: vi.fn(),
           },
@@ -154,7 +158,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
       {
         id: 'plans',
         label: 'Practice',
-        icon: BookOpen,
+        icon: BookOpenIcon,
         tier: 'core' as const,
         active: navState.route === 'plans',
         onSelect: vi.fn(),
@@ -162,7 +166,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
       {
         id: 'memory-language',
         label: 'BigO City',
-        icon: BookOpen,
+        icon: BookOpenIcon,
         skin: 'memory' as const,
         tier: 'core' as const,
         active: navState.route === 'memory-language',
@@ -171,7 +175,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
           {
             id: 'memory-rooms',
             label: 'Memory Rooms',
-            icon: BookOpen,
+            icon: BookOpenIcon,
             active: false,
             onSelect: vi.fn(),
           },
@@ -180,7 +184,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
       {
         id: 'tools',
         label: 'More Tools',
-        icon: Compass,
+        icon: CompassIcon,
         skin: 'tools' as const,
         tier: 'secondary' as const,
         active: navState.route === 'dojo',
@@ -190,7 +194,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
             id: 'dojo',
             label: 'Algorithm Arcade',
             menuGroup: 'Practice & Arcade',
-            icon: Gamepad2,
+            icon: Gamepad2Icon,
             active: navState.route === 'dojo',
             onSelect: vi.fn(),
           },
@@ -200,7 +204,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
         id: 'jobs',
         label: 'Jobs',
         badge: 'Career',
-        icon: Briefcase,
+        icon: BriefcaseIcon,
         skin: 'jobs' as const,
         tier: 'secondary' as const,
         active: navState.route === 'jobs',
@@ -216,7 +220,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
           {
             id: 'feedback',
             label: 'Send feedback',
-            icon: BookOpen,
+            icon: BookOpenIcon,
             active: false,
             onSelect: vi.fn(),
           },
@@ -527,7 +531,9 @@ describe('AppHeader', () => {
           backLabel="Back to home"
         />
         <AppHeaderActions>
-          <button type="button">Page action</button>
+          <button tabIndex={0} type="button">
+            Page action
+          </button>
         </AppHeaderActions>
       </AppHeaderProvider>,
     );

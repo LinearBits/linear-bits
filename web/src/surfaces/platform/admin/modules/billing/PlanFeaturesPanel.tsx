@@ -14,7 +14,16 @@
  * dialog says so before an operator relies on it.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Ban, Crown, Download, Gift, Loader2, RefreshCw, Search, Sparkles } from 'lucide-react';
+import {
+  BanIcon,
+  CrownIcon,
+  DownloadIcon,
+  GiftIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SearchIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { downloadAuditedCsv } from '@admin/lib/exportAudit';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import {
@@ -38,410 +47,19 @@ import {
   type FeatureTier,
   type PlanFeatureRow,
   type PlanFeaturesSnapshot,
-  type PlanFeatureUpdate,
 } from './planFeaturesApi';
-
-type RowDraft = {
-  active: boolean;
-  plans: Record<string, boolean>;
-  offers: Record<string, boolean>;
-};
-
-type TierFilter = 'all' | FeatureTier;
-
-const REASON_MAX = 500;
-
-const ENFORCEMENT_LABEL: Record<FeatureEnforcement, string> = {
-  'api+app': 'API + app',
-  api: 'API',
-  app: 'App only',
-  none: 'Label only',
-};
-
-const ENFORCEMENT_HINT: Record<FeatureEnforcement, string> = {
-  'api+app': 'The API refuses accounts without it and the app walls the surface.',
-  api: 'The API decides; the app shows whatever the API serves.',
-  app: 'The learner app walls the surface; the API serves the underlying data either way.',
-  none: 'Nothing in Learn reads this feature: it changes plan cards only, or another service enforces it.',
-};
-
-const TIER_LABEL: Record<FeatureTier, string> = {
-  free: 'Free',
-  pro: 'Paid only',
-  none: 'No plan',
-  off: 'Off',
-};
-
-// Ink text on a tinted fill: the accent and good hues fail contrast as 9px text.
-const tierChipCls: Record<FeatureTier, string> = {
-  free: 'border-[color:color-mix(in_srgb,var(--good)_45%,transparent)] bg-[color:color-mix(in_srgb,var(--good)_16%,transparent)] text-ink',
-  pro: 'border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_20%,transparent)] text-ink',
-  none: 'border-edge text-ink2',
-  off: 'border-[color:color-mix(in_srgb,var(--warn)_45%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_14%,transparent)] text-ink',
-};
-
-const chipCls =
-  'inline-flex items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide';
-
-/** Free, then the sold plan, then legacy and anything else. */
-function planRank(id: string): number {
-  if (id === 'free') return 0;
-  if (id === 'pro') return 1;
-  if (id === 'starter') return 3;
-  return 2;
-}
-
-function draftOf(row: PlanFeatureRow): RowDraft {
-  return { active: row.active, plans: { ...row.plans }, offers: { ...row.offers } };
-}
-
-/**
- * What the operator actually changed: only the cells that differ from the row
- * as last read. Drafts are stored this way, not as a full copy of the row, so
- * a reload after another operator's save shows their change instead of
- * replaying the stale copy back over it as if it were this operator's edit.
- */
-type TouchedCells = {
-  active?: boolean;
-  plans: Record<string, boolean>;
-  offers: Record<string, boolean>;
-};
-
-function touchedCells(row: PlanFeatureRow, view: RowDraft): TouchedCells | undefined {
-  const pick = (saved: Record<string, boolean>, next: Record<string, boolean>) => {
-    const out: Record<string, boolean> = {};
-    for (const [id, included] of Object.entries(next)) {
-      if (Boolean(saved[id]) !== included) out[id] = included;
-    }
-    return out;
-  };
-  const plans = pick(row.plans, view.plans);
-  const offers = pick(row.offers, view.offers);
-  const active = view.active !== row.active ? view.active : undefined;
-  if (active === undefined && !Object.keys(plans).length && !Object.keys(offers).length) {
-    return undefined;
-  }
-  return { ...(active !== undefined ? { active } : {}), plans, offers };
-}
-
-function viewOf(row: PlanFeatureRow, touched: TouchedCells | undefined): RowDraft {
-  if (!touched) return draftOf(row);
-  return {
-    active: touched.active ?? row.active,
-    plans: { ...row.plans, ...touched.plans },
-    offers: { ...row.offers, ...touched.offers },
-  };
-}
-
-function diffGrants(
-  before: Record<string, boolean>,
-  after: Record<string, boolean>,
-): Record<string, boolean> | undefined {
-  const changed: Record<string, boolean> = {};
-  for (const id of new Set([...Object.keys(before), ...Object.keys(after)])) {
-    if (Boolean(before[id]) !== Boolean(after[id])) changed[id] = Boolean(after[id]);
-  }
-  return Object.keys(changed).length ? changed : undefined;
-}
-
-/** Only what moved, so an untouched plan is never rewritten. */
-function diffRow(row: PlanFeatureRow, draft: RowDraft): Omit<PlanFeatureUpdate, 'reason'> {
-  const update: Omit<PlanFeatureUpdate, 'reason'> = {};
-  if (draft.active !== row.active) update.active = draft.active;
-  const plans = diffGrants(row.plans, draft.plans);
-  const offers = diffGrants(row.offers, draft.offers);
-  if (plans) update.plans = plans;
-  if (offers) update.offers = offers;
-  return update;
-}
-
-function isEmptyUpdate(update: Omit<PlanFeatureUpdate, 'reason'>): boolean {
-  return update.active === undefined && !update.plans && !update.offers;
-}
-
-/** Paid plans the draft leaves without a feature Free includes. */
-function paidPlansMissingFreeFeature(
-  draft: RowDraft,
-  plans: PlanFeaturesSnapshot['plans'],
-): string[] {
-  if (!draft.plans.free) return [];
-  return plans
-    .filter((plan) => plan.active && plan.id !== 'free' && !draft.plans[plan.id])
-    .map((plan) => plan.name || plan.id);
-}
-
-function PlanSwitch({
-  label,
-  feature,
-  checked,
-  disabled,
-  title,
-  onChange,
-}: {
-  label: string;
-  feature: string;
-  checked: boolean;
-  disabled: boolean;
-  title?: string | undefined;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label
-      title={title}
-      className={cn(
-        'inline-flex min-h-7 cursor-pointer select-none items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition',
-        checked
-          ? 'border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_12%,transparent)] text-ink'
-          : 'border-edge bg-[color:color-mix(in_srgb,var(--surface)_60%,transparent)] text-ink3',
-        disabled && 'cursor-not-allowed opacity-60',
-      )}
-    >
-      <input
-        type="checkbox"
-        role="switch"
-        className="h-3.5 w-3.5 accent-[var(--accent)]"
-        aria-label={`${feature} on ${label}`}
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      {label}
-    </label>
-  );
-}
-
-function FeatureRow({
-  row,
-  snapshot,
-  draft,
-  canManage,
-  busy,
-  onDraft,
-  onSave,
-}: {
-  row: PlanFeatureRow;
-  snapshot: PlanFeaturesSnapshot;
-  draft: RowDraft;
-  canManage: boolean;
-  busy: boolean;
-  onDraft: (draft: RowDraft) => void;
-  onSave: () => void;
-}) {
-  const [offerToAdd, setOfferToAdd] = useState('');
-  const name = row.display_name || row.key;
-  const update = diffRow(row, draft);
-  const dirty = !isEmptyUpdate(update);
-  const tier = featureTier(draft.active, draft.plans);
-  const missing = paidPlansMissingFreeFeature(draft, snapshot.plans);
-  // Retired plans stay visible only while they still grant the feature, so
-  // their rule can be withdrawn; Starter is labelled legacy (no longer sold).
-  const plans = snapshot.plans
-    .filter((plan) => plan.active || row.plans[plan.id])
-    .sort((a, b) => planRank(a.id) - planRank(b.id));
-  const grantedOffers = snapshot.offers.filter(
-    (offer) => draft.offers[offer.id] || row.offers[offer.id],
-  );
-  const addableOffers = snapshot.offers.filter((offer) => offer.active && !draft.offers[offer.id]);
-  const lockedFree = Boolean(row.core);
-  const meters = row.meters ?? [];
-
-  return (
-    <li
-      aria-label={`${name} feature`}
-      className={cn(
-        'rounded-lg border px-2.5 py-2',
-        draft.active
-          ? 'border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_35%,transparent)]'
-          : 'border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_5%,transparent)]',
-        dirty && 'ring-1 ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]',
-      )}
-    >
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
-        <div className="min-w-0 flex-[1_1_16rem]">
-          <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink">
-            {name}
-            <span className={cn(chipCls, tierChipCls[tier])}>{TIER_LABEL[tier]}</span>
-            <span
-              className={cn(chipCls, 'border-edge text-ink3')}
-              title={ENFORCEMENT_HINT[row.enforcement]}
-            >
-              {ENFORCEMENT_LABEL[row.enforcement]}
-            </span>
-          </p>
-          <p className="break-words text-[10px] text-ink3">
-            <code>{row.key}</code> · {row.service_id}
-          </p>
-          {row.surface ? <p className="mt-0.5 text-[11px] text-ink2">{row.surface}</p> : null}
-          {meters.length ? (
-            <p className="mt-0.5 text-[10px] text-ink3">
-              Capped per period in Usage limits:{' '}
-              {meters.map((m) => m.replace(/_/g, ' ')).join(', ')}
-            </p>
-          ) : null}
-        </div>
-        <label
-          className="inline-flex items-center gap-1.5 text-[11px] text-ink3"
-          title={row.active_locked || undefined}
-        >
-          <input
-            type="checkbox"
-            role="switch"
-            aria-label={`${name} switched on`}
-            checked={draft.active}
-            disabled={!canManage || busy || Boolean(row.active_locked)}
-            onChange={(e) => onDraft({ ...draft, active: e.target.checked })}
-          />
-          {draft.active ? 'On' : 'Off'}
-        </label>
-      </div>
-
-      <div
-        className="mt-2 flex flex-wrap items-center gap-1.5"
-        role="group"
-        aria-label={`${name} plans`}
-      >
-        {plans.map((plan) => {
-          const freeLocked = lockedFree && plan.id === 'free';
-          return (
-            <PlanSwitch
-              key={plan.id}
-              feature={name}
-              label={`${plan.name || plan.id}${plan.id === 'starter' ? ' (legacy)' : ''}`}
-              checked={Boolean(draft.plans[plan.id])}
-              disabled={!canManage || busy || !draft.active || freeLocked}
-              title={freeLocked ? 'Core access stays on Free.' : undefined}
-              onChange={(checked) =>
-                onDraft({ ...draft, plans: { ...draft.plans, [plan.id]: checked } })
-              }
-            />
-          );
-        })}
-        {grantedOffers.map((offer) => (
-          <PlanSwitch
-            key={`offer:${offer.id}`}
-            feature={name}
-            label={`+ ${offer.title || offer.id}`}
-            checked={Boolean(draft.offers[offer.id])}
-            disabled={!canManage || busy || !draft.active}
-            onChange={(checked) =>
-              onDraft({ ...draft, offers: { ...draft.offers, [offer.id]: checked } })
-            }
-          />
-        ))}
-      </div>
-
-      {missing.length ? (
-        <p role="alert" className="mt-1.5 text-[11px] text-bad">
-          Free includes this, so {missing.join(' and ')} must too — upgrading never takes a feature
-          away.
-        </p>
-      ) : null}
-      {!draft.active ? (
-        <p className="mt-1.5 text-[11px] text-warn">
-          {row.off_means === 'open'
-            ? 'Off lifts this gate: everyone gets the feature, guests included.'
-            : 'Off: no plan grants this feature (staff keep it).'}
-        </p>
-      ) : null}
-
-      {canManage ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          {addableOffers.length && draft.active ? (
-            <span className="flex items-center gap-1.5">
-              <select
-                className={cn(inputCls, 'py-1 text-xs')}
-                aria-label={`Add-on offer for ${name}`}
-                value={offerToAdd}
-                disabled={busy}
-                onChange={(e) => setOfferToAdd(e.target.value)}
-              >
-                <option value="">Also sell as add-on…</option>
-                {addableOffers.map((offer) => (
-                  <option key={offer.id} value={offer.id}>
-                    {offer.title || offer.id}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className={btnCls}
-                disabled={busy || !offerToAdd}
-                onClick={() => {
-                  onDraft({ ...draft, offers: { ...draft.offers, [offerToAdd]: true } });
-                  setOfferToAdd('');
-                }}
-              >
-                Add
-              </button>
-            </span>
-          ) : null}
-          <span className="flex-1" />
-          {dirty ? (
-            <button
-              type="button"
-              className={btnCls}
-              disabled={busy}
-              onClick={() => onDraft(draftOf(row))}
-            >
-              Reset
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className={primaryBtnCls}
-            aria-label={`Save ${name}`}
-            disabled={busy || !dirty || missing.length > 0}
-            onClick={onSave}
-          >
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Save
-          </button>
-        </div>
-      ) : null}
-    </li>
-  );
-}
-
-/** Human lines for the confirm dialog, consequences first. */
-function summarize(
-  row: PlanFeatureRow,
-  update: Omit<PlanFeatureUpdate, 'reason'>,
-  snapshot: PlanFeaturesSnapshot,
-): string[] {
-  const name = row.display_name || row.key;
-  const lines: string[] = [];
-  if (update.active === false) {
-    lines.push(
-      row.off_means === 'open'
-        ? `Switch ${name} off: the gate lifts and everyone gets it, guests included.`
-        : `Switch ${name} off: no plan grants it.`,
-    );
-  }
-  if (update.active === true) lines.push(`Switch ${name} back on.`);
-  const planName = (id: string) => snapshot.plans.find((p) => p.id === id)?.name ?? id;
-  const offerName = (id: string) => snapshot.offers.find((o) => o.id === id)?.title ?? id;
-  for (const [id, included] of Object.entries(update.plans ?? {})) {
-    lines.push(
-      included
-        ? `${planName(id)} now includes ${name}.`
-        : `${planName(id)} no longer includes ${name}. Members on ${planName(id)} lose it on their next request.`,
-    );
-  }
-  for (const [id, included] of Object.entries(update.offers ?? {})) {
-    lines.push(
-      included
-        ? `The ${offerName(id)} add-on now grants ${name}.`
-        : `The ${offerName(id)} add-on no longer grants ${name}.`,
-    );
-  }
-  if (row.enforcement === 'none') {
-    lines.push(
-      'Nothing in Learn enforces this feature: only plan cards and other services change.',
-    );
-  } else if (row.enforcement === 'app') {
-    lines.push('Enforced by the learner app only; the API keeps serving the underlying data.');
-  }
-  return lines;
-}
+import {
+  diffRow,
+  isEmptyUpdate,
+  REASON_MAX,
+  summarize,
+  touchedCells,
+  viewOf,
+  type RowDraft,
+  type TierFilter,
+  type TouchedCells,
+} from './planFeaturesHelpers';
+import { FeatureRow } from './PlanFeatureRow';
 
 export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
   const { toast } = useToast();
@@ -585,7 +203,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
         <InfoButton
           label="About Pro features"
           align="end"
-          icon={Crown}
+          icon={CrownIcon}
           info={{
             title: 'Pro features',
             summary:
@@ -599,6 +217,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           }}
         />
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           aria-label="Export Pro features CSV"
@@ -629,16 +248,17 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
               .finally(() => setExporting(false));
           }}
         >
-          <Download className="h-3.5 w-3.5" /> Export CSV
+          <DownloadIcon className="h-3.5 w-3.5" /> Export CSV
         </button>
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={btnCls}
           aria-label="Refresh Pro features"
           disabled={loading}
           onClick={() => void load()}
         >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+          <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
         </button>
       </div>
 
@@ -647,7 +267,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Features"
           value={rows.length.toLocaleString()}
           sub="feature entitlements in the matrix"
-          icon={Sparkles}
+          icon={SparklesIcon}
           tone="accent"
           bars={[counts.free, counts.pro, counts.off + counts.none]}
           info={{
@@ -659,7 +279,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="On Free"
           value={counts.free.toLocaleString()}
           sub="every signed-in account gets these"
-          icon={Gift}
+          icon={GiftIcon}
           tone="good"
           ring={{ value: counts.free, max: rows.length || 1, label: 'Share of features on Free' }}
           info={{
@@ -671,7 +291,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Paid plans only"
           value={counts.pro.toLocaleString()}
           sub="what upgrading unlocks"
-          icon={Crown}
+          icon={CrownIcon}
           tone="info"
           ring={{ value: counts.pro, max: rows.length || 1, label: 'Share of features paid-only' }}
           info={{
@@ -683,7 +303,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Off or unassigned"
           value={(counts.off + counts.none).toLocaleString()}
           sub={`${counts.off} switched off · ${counts.none} on no plan`}
-          icon={Ban}
+          icon={BanIcon}
           tone="neutral"
           info={{
             summary:
@@ -694,7 +314,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-[12rem] flex-1">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
             aria-hidden
           />
@@ -739,6 +359,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
         >
           {filters.map((f) => (
             <button
+              tabIndex={0}
               key={f.id}
               type="button"
               aria-pressed={tierFilter === f.id}
@@ -801,6 +422,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
         footer={
           <>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={Boolean(savingKey)}
@@ -809,12 +431,13 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
               Cancel
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={primaryBtnCls}
               disabled={Boolean(savingKey) || !reason.trim()}
               onClick={() => void save()}
             >
-              {savingKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Save feature
+              {savingKey ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null} Save feature
             </button>
           </>
         }

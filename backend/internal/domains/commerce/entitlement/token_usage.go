@@ -1,13 +1,13 @@
 package entitlement
 
 import (
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"context"
 	"log/slog"
 	"sort"
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -29,18 +29,25 @@ func (e *Engine) TokenUsageFor(ctx context.Context, profileID, periodRef string)
 	usage := TokenUsage{Actions: []TokenUsageAction{}}
 	profileID = strings.TrimSpace(profileID)
 	periodRef = strings.TrimSpace(periodRef)
-	if e == nil || e.db == nil || profileID == "" || periodRef == "" {
+	if e == nil || !e.hasLedger || profileID == "" || periodRef == "" {
 		return usage, nil
 	}
 	pid, err := ParseUUID(profileID)
 	if err != nil {
 		return usage, err
 	}
-	return tokenUsage(ctx, e.db.Pool(), pid, periodRef)
+	return e.tokenUsage(ctx, e.db.Pool(), pid, periodRef)
 }
 
-func tokenUsage(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, periodRef string) (TokenUsage, error) {
+func (e *Engine) tokenUsage(ctx context.Context, q database.DBTX, pid pgtype.UUID, periodRef string) (TokenUsage, error) {
 	usage := TokenUsage{Actions: []TokenUsageAction{}}
+	actionKeys, err := e.Registry.AllTokenPriceActionKeys(ctx, q)
+	if err != nil {
+		return usage, err
+	}
+	if len(actionKeys) == 0 {
+		return usage, nil
+	}
 	rows, err := q.Query(ctx, `
 select l.reason, count(*)::int, coalesce(sum(-l.delta), 0)::int, min(l.created_at)
 from billing.meter_ledger l
@@ -48,8 +55,8 @@ where l.profile_id = $1
   and l.meter_key = $2
   and l.period_ref = $3
   and l.delta < 0
-  and exists (select 1 from billing.token_prices p where p.action_key = l.reason)
-group by l.reason`, pid, entitlementkit.MeterLearnTokens, periodRef)
+  and l.reason = any($4::text[])
+group by l.reason`, pid, entitlementkit.MeterLearnTokens, periodRef, actionKeys)
 	if err != nil {
 		return usage, err
 	}
@@ -91,12 +98,12 @@ func (e *Engine) TokenWalletFor(ctx context.Context, opts entitlementkit.Resolve
 		return wallet, err
 	}
 	wallet.State, err = e.tokenStateAt(ctx, opts, now,
-		func(q postgres.DBTX) (err error) {
+		func(q database.DBTX) (err error) {
 			wallet.Unlocks, err = tokenUnlocks(ctx, q, pid)
 			return err
 		},
-		func(q postgres.DBTX) error {
-			usage, err := tokenUsage(ctx, q, pid, periodRef)
+		func(q database.DBTX) error {
+			usage, err := e.tokenUsage(ctx, q, pid, periodRef)
 			wallet.Usage = &usage
 			return err
 		})

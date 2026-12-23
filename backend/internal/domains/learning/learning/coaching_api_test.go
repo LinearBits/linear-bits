@@ -66,7 +66,7 @@ func (s *coachingTestStore) ListCoachingShares(_ context.Context, learnerID stri
 	return []LearnerSharing{}, nil
 }
 
-func (s *coachingTestStore) SetCoachingShare(
+func (s *coachingTestStore) SaveCoachingShare(
 	_ context.Context,
 	learnerID, educatorID string,
 	scopes []string,

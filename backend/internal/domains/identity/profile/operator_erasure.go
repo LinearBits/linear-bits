@@ -41,14 +41,16 @@ func (e *OperatorErasure) RevokeStorageGrants(ctx context.Context, profileID str
 }
 
 // EraseUnclaimedCompInvitations runs inside the anonymize transaction, before
-// the profile's email is cleared. It also runs all BeforeProfileScrub privacy
-// rules (such as billing.company_invitations).
+// the profile's email is cleared. It runs all pre-scrub email hooks (comp and
+// company invitations) plus all BeforeProfileScrub privacy rules.
 func (e *OperatorErasure) EraseUnclaimedCompInvitations(ctx context.Context, tx pgx.Tx, profileID any) error {
-	if err := EraseUnclaimedCompInvitations(ctx, tx, profileID); err != nil {
-		return err
-	}
-	if e.repo != nil && e.repo.plan != nil {
-		return e.repo.plan.EraseBeforeProfileScrub(ctx, tx, profileID)
+	if e.repo != nil {
+		if err := e.repo.erasePreScrubByEmail(ctx, tx, profileID); err != nil {
+			return err
+		}
+		if e.repo.plan != nil {
+			return e.repo.plan.EraseBeforeProfileScrub(ctx, tx, profileID)
+		}
 	}
 	return nil
 }

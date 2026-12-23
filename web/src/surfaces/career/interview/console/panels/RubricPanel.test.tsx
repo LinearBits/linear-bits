@@ -4,6 +4,9 @@
 import type { ComponentType } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { RubricCriterion } from '@/platform/api/interviewApi';
 import { resetConsoleConfig } from '../consoleConfig';
 import { RUBRIC_TEMPLATES } from '../logic/rubricTemplates';
@@ -41,8 +44,13 @@ vi.mock('../hostPanel', () => ({
   hostPanel: (_title: string, Body: ComponentType) => Body,
 }));
 
+let runtime: AppRuntime;
+const wrap = (ui: React.ReactElement) => <RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>;
+
 beforeEach(() => {
-  resetConsoleConfig();
+  runtime = createTestRuntime();
+  localStorage.clear();
+  resetConsoleConfig(runtime);
   mocks.patch.mockReset();
   mocks.rubric = [];
   mocks.hydrated = true;
@@ -58,7 +66,7 @@ function pickTemplate(id: string) {
 
 describe('RubricBody', () => {
   it('derives the criteria preview from the currently selected template (G24)', () => {
-    render(<RubricBody />);
+    render(wrap(<RubricBody />));
     // Default 'balanced' template.
     expect(screen.getByText('Role Fit')).toBeTruthy();
 
@@ -106,7 +114,7 @@ describe('RubricBody', () => {
   });
 
   it('loads the selected template into the saved rubric', () => {
-    render(<RubricBody />);
+    render(wrap(<RubricBody />));
     pickTemplate('behavioral');
     fireEvent.click(screen.getByRole('button', { name: /Load — replace criteria/ }));
 

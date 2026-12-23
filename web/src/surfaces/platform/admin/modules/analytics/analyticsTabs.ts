@@ -1,20 +1,20 @@
 import {
-  Activity,
-  Braces,
-  CalendarClock,
-  Cloud,
-  DoorOpen,
-  Handshake,
-  LayoutDashboard,
-  Library,
-  ListChecks,
-  Mail,
-  MessageSquareText,
-  Route,
-  Shapes,
-  TrendingUp,
-  Users,
-  Video,
+  ActivityIcon,
+  BracesIcon,
+  CalendarClockIcon,
+  CloudIcon,
+  DoorOpenIcon,
+  HandshakeIcon,
+  LayoutDashboardIcon,
+  LibraryIcon,
+  ListChecksIcon,
+  MailIcon,
+  MessageSquareTextIcon,
+  RouteIcon,
+  ShapesIcon,
+  TrendingUpIcon,
+  UsersIcon,
+  VideoIcon,
 } from 'lucide-react';
 import type { AdminTabOption } from '@admin/shell/AdminTabs';
 
@@ -44,7 +44,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'overview',
     label: 'Overview',
-    icon: LayoutDashboard,
+    icon: LayoutDashboardIcon,
     info: {
       summary:
         'The period at a glance: accounts, active and returning learners, sessions, code runs, verified solves and room visits, each against the period before.',
@@ -58,7 +58,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'users',
     label: 'Users',
-    icon: Users,
+    icon: UsersIcon,
     info: {
       summary:
         'Retention and habit: who came back from the previous period, who went quiet, and how weekly signup cohorts activated.',
@@ -72,7 +72,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'coding',
     label: 'Coding',
-    icon: Braces,
+    icon: BracesIcon,
     info: {
       summary:
         'What learners did in the editor: run and execution outcomes, reported submissions, verified solves, and how each problem converts opens into solves.',
@@ -86,7 +86,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'rooms',
     label: 'Rooms',
-    icon: DoorOpen,
+    icon: DoorOpenIcon,
     info: {
       summary:
         'Memory room reach: the highest- and least-visited published problem rooms, and whether learners coded or solved afterwards.',
@@ -100,7 +100,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'plans',
     label: 'Plans',
-    icon: ListChecks,
+    icon: ListChecksIcon,
     info: {
       summary:
         'Published learning templates: impressions, followers, progress, marked completions, verified solves on plan problems and runner use.',
@@ -111,7 +111,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'features',
     label: 'Features',
-    icon: Shapes,
+    icon: ShapesIcon,
     info: {
       summary:
         'Learning feature adoption among eligible learners, what learners did next, and the resources they used most.',
@@ -125,7 +125,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'content',
     label: 'Content',
-    icon: Library,
+    icon: LibraryIcon,
     info: {
       summary:
         'Library tracks and lessons, Big O panels and city rooms, alphabet tools, 3D rooms and problem patterns, with what learners did within the hour.',
@@ -136,7 +136,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'collaboration',
     label: 'Collaboration',
-    icon: Handshake,
+    icon: HandshakeIcon,
     info: {
       summary:
         'Collaborative study boards: sessions created and ended, who joined, and how long ended sessions lasted.',
@@ -146,7 +146,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'interviews',
     label: 'Interviews',
-    icon: Video,
+    icon: VideoIcon,
     info: {
       summary:
         'Interview whiteboard sessions: created and ended, joins, unique and repeat participants, and average ended duration.',
@@ -156,7 +156,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'scheduling',
     label: 'Scheduling',
-    icon: CalendarClock,
+    icon: CalendarClockIcon,
     info: {
       summary:
         'Personal availability and booking links: page views, bookings created, completed, canceled and no-shows, and returning bookers.',
@@ -166,7 +166,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'journeys',
     label: 'Journeys',
-    icon: Route,
+    icon: RouteIcon,
     info: {
       summary:
         'How learners move: the onboarding funnel, common section-to-section moves, section entrances and exits, and three-section paths.',
@@ -177,7 +177,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'feedback',
     label: 'Feedback',
-    icon: MessageSquareText,
+    icon: MessageSquareTextIcon,
     info: {
       summary:
         'Feedback grouped by kind, severity, duplicate link and normalized topic, with repeated issues and a suggested action plan.',
@@ -191,7 +191,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'clouds',
     label: 'Word clouds',
-    icon: Cloud,
+    icon: CloudIcon,
     info: {
       summary:
         'Patterns, problems, learning features and feedback themes sized by unique users or interactions.',
@@ -204,7 +204,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'email',
     label: 'Email',
-    icon: Mail,
+    icon: MailIcon,
     info: {
       summary:
         'Optional email: subscribers, opt-in and opt-out transitions, unsubscribe actions, and delivered, failed and suppressed messages per category.',
@@ -215,7 +215,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'monetization',
     label: 'Monetization',
-    icon: TrendingUp,
+    icon: TrendingUpIcon,
     info: {
       summary:
         'Conversion funnel across paywalls, content locks, upgrade dialogs, Stripe checkout starts, and confirmed purchases.',
@@ -228,7 +228,7 @@ export const ANALYTICS_TABS: readonly AdminTabOption<AnalyticsTab>[] = [
   {
     id: 'integrations',
     label: 'Integrations & Logging',
-    icon: Activity,
+    icon: ActivityIcon,
     info: {
       summary:
         'Live pipeline health for GTM, GA4, PostHog, first-party engagement collection, funnel alert rules, and structured telemetry logs.',

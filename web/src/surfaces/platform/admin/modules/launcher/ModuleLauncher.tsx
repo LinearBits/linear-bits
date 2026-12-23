@@ -7,7 +7,16 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
-import { AlertCircle, Clock3, Gauge, House, Loader2, Search, Star, X } from 'lucide-react';
+import {
+  AlertCircleIcon,
+  Clock3Icon,
+  GaugeIcon,
+  HouseIcon,
+  Loader2Icon,
+  SearchIcon,
+  StarIcon,
+  XIcon,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   profileCanAccessModule,
@@ -22,6 +31,7 @@ import {
   visibleAdminModules,
 } from '@admin/shell/adminRegistry';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { hasAdminUnsavedChanges, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { isTypingTarget, moduleShortcutKey } from '@admin/shell/moduleShortcuts';
 import { GuardedLink, useGuardedNavigate } from '@admin/shell/navigationGuard';
@@ -62,6 +72,7 @@ type LauncherSection = { id: string; label: string | null; modules: readonly Adm
  * top of the sidebar.
  */
 export function ModuleLauncher() {
+  const runtime = useAppRuntime();
   const { profile } = useAuth();
   const navigate = useGuardedNavigate();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -149,11 +160,11 @@ export function ModuleLauncher() {
     (to: string) => (event: ReactMouseEvent<HTMLAnchorElement>) => {
       if (event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!hasAdminUnsavedChanges()) return;
+      if (!hasAdminUnsavedChanges(runtime)) return;
       event.preventDefault();
       navigate(to);
     },
-    [navigate],
+    [navigate, runtime],
   );
 
   useEffect(() => {
@@ -261,7 +272,7 @@ export function ModuleLauncher() {
                     warnTone,
                   )}
                 >
-                  <AlertCircle className="h-3 w-3" />
+                  <AlertCircleIcon className="h-3 w-3" />
                   {status.label}
                 </span>
               ) : null}
@@ -277,6 +288,7 @@ export function ModuleLauncher() {
           </span>
         </Link>
         <button
+          tabIndex={0}
           type="button"
           aria-label={favorite ? `Unpin ${module.title}` : `Pin ${module.title}`}
           title={favorite ? 'Unpin from the sidebar' : 'Pin to the top of the sidebar'}
@@ -290,7 +302,7 @@ export function ModuleLauncher() {
             favorite && 'text-[color:var(--module-accent)]',
           )}
         >
-          <Star className={cn('h-3.5 w-3.5', favorite && 'fill-current')} />
+          <StarIcon className={cn('h-3.5 w-3.5', favorite && 'fill-current')} />
         </button>
       </article>
     );
@@ -299,7 +311,7 @@ export function ModuleLauncher() {
   return (
     <div className="module-launcher flex h-full max-w-full flex-col overflow-hidden bg-bg text-ink">
       <ModuleHeader
-        icon={House}
+        icon={HouseIcon}
         title="Home"
         subtitle={`Welcome back, ${greeting}`}
         info={false}
@@ -314,9 +326,9 @@ export function ModuleLauncher() {
             )}
           >
             {globalStatus.kind === 'loading' ? (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
             ) : globalStatus.kind === 'degraded' ? (
-              <AlertCircle className="h-3 w-3" aria-hidden="true" />
+              <AlertCircleIcon className="h-3 w-3" aria-hidden="true" />
             ) : null}
             {globalStatus.label}
           </span>
@@ -324,7 +336,7 @@ export function ModuleLauncher() {
         actions={
           role === 'owner' ? (
             <GuardedLink to="/admin/overview" className={launcherActionCls}>
-              <Gauge className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <GaugeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="min-w-0 truncate">Overview</span>
             </GuardedLink>
           ) : null
@@ -336,7 +348,7 @@ export function ModuleLauncher() {
           <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-edge pb-3">
             <label className="relative block w-full min-w-0 sm:w-80">
               <span className="sr-only">Search modules</span>
-              <Search
+              <SearchIcon
                 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
                 aria-hidden="true"
               />
@@ -354,6 +366,7 @@ export function ModuleLauncher() {
               />
               {query ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="Clear module search"
                   onClick={() => {
@@ -362,7 +375,7 @@ export function ModuleLauncher() {
                   }}
                   className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-ink3 hover:bg-panel hover:text-ink sm:size-8"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <XIcon className="h-3.5 w-3.5" />
                 </button>
               ) : (
                 <kbd className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-edge bg-panel px-1 py-0.5 font-mono text-[10px] text-ink3">
@@ -373,12 +386,13 @@ export function ModuleLauncher() {
 
             {pinnedModules.length > 0 ? (
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={showingPins}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-edge bg-panel px-2.5 text-xs font-medium text-ink2 hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-accent/60 aria-pressed:bg-panel2 aria-pressed:text-ink pointer-coarse:min-h-11"
                 onClick={() => setPinnedOnly((value) => !value)}
               >
-                <Star className={cn('size-3.5', showingPins && 'fill-current')} aria-hidden />
+                <StarIcon className={cn('size-3.5', showingPins && 'fill-current')} aria-hidden />
                 Pinned
                 <span className="font-mono tabular-nums text-ink3">{pinnedModules.length}</span>
               </button>
@@ -389,7 +403,7 @@ export function ModuleLauncher() {
                 aria-label="Recently opened modules"
               >
                 <span className="me-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-ink3">
-                  <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> Recent
+                  <Clock3Icon className="h-3.5 w-3.5" aria-hidden="true" /> Recent
                 </span>
                 {recentModules.map((module) => {
                   const Icon = module.icon;
@@ -445,7 +459,7 @@ export function ModuleLauncher() {
               {visibleModules.length === 0 ? (
                 <div>
                   <span className="mx-auto grid size-10 place-items-center rounded-lg bg-panel2 text-ink3">
-                    <AlertCircle className="h-5 w-5" />
+                    <AlertCircleIcon className="h-5 w-5" />
                   </span>
                   <h3 className="mt-3 text-sm font-semibold text-ink">No modules granted</h3>
                   <p className="mt-1 text-xs text-ink3">
@@ -455,7 +469,7 @@ export function ModuleLauncher() {
               ) : (
                 <div>
                   <span className="mx-auto grid size-10 place-items-center rounded-lg bg-panel2 text-ink3">
-                    <Search className="h-5 w-5" />
+                    <SearchIcon className="h-5 w-5" />
                   </span>
                   <h3 className="mt-3 text-sm font-semibold text-ink">No modules match</h3>
                   <p className="mt-1 text-xs text-ink3 [overflow-wrap:anywhere]">
@@ -463,6 +477,7 @@ export function ModuleLauncher() {
                     Try a module name or a task.
                   </p>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       setQuery('');

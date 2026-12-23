@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
@@ -159,6 +160,7 @@ export function PricingPage() {
     onBack: goHome,
     backLabel: 'Back to home',
   });
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const billingMe = useOptionalEntitlements()?.me;
   const signedIn = !!auth?.profile && !auth.isAnonymous;
@@ -177,7 +179,7 @@ export function PricingPage() {
   const [cycle, setCycle] = useState<BillingCycle | null>(cycleFromUrl);
   // "Compare Free and Pro" links land on the open matrix. Read once, so a
   // later close sticks.
-  const [compareOnArrival] = useState(pricingCompareRequested);
+  const [compareOnArrival] = useState(() => pricingCompareRequested(runtime));
   const [compareOpen, setCompareOpen] = useState(compareOnArrival);
   const plansRef = useRef<HTMLElement>(null);
   const compareHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -193,12 +195,12 @@ export function PricingPage() {
 
   useEffect(() => {
     if (!compareOnArrival) return;
-    consumePricingCompareRequest();
+    consumePricingCompareRequest(runtime);
     const frame = requestAnimationFrame(() =>
       document.getElementById(PRICING_COMPARE_ANCHOR)?.scrollIntoView({ block: 'start' }),
     );
     return () => cancelAnimationFrame(frame);
-  }, [compareOnArrival]);
+  }, [compareOnArrival, runtime]);
   const showYearOffer = yearOfferFromUrl();
   const promoParked = useParkedPromoCode();
   const activeCycle =
@@ -324,13 +326,13 @@ export function PricingPage() {
           </header>
 
           <nav className="pxp-nav" aria-label="Pricing sections">
-            <button type="button" onClick={() => jumpToSection(plansRef.current)}>
+            <button tabIndex={0} type="button" onClick={() => jumpToSection(plansRef.current)}>
               Plans
             </button>
-            <button type="button" onClick={showComparison}>
+            <button tabIndex={0} type="button" onClick={showComparison}>
               Compare plans
             </button>
-            <button type="button" onClick={() => jumpToSection(faqHeadingRef.current)}>
+            <button tabIndex={0} type="button" onClick={() => jumpToSection(faqHeadingRef.current)}>
               Questions
             </button>
           </nav>
@@ -462,6 +464,7 @@ export function PricingPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={enterProfile}
                     className="rounded-lg border border-edge bg-panel2 px-3 py-1.5 font-semibold text-ink hover:border-accent/50"
@@ -469,6 +472,7 @@ export function PricingPage() {
                     Manage AI keys
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={showComparison}
                     className="rounded-lg border border-accent/40 bg-accent/15 px-3 py-1.5 font-semibold text-accent hover:bg-accent/25"
@@ -564,7 +568,7 @@ export function PricingPage() {
             {...(mindMapsEnabled ? { onOpenMindMaps: () => enterMindMaps() } : {})}
             {...(certsEnabled ? { onOpenCertifications: enterCertifications } : {})}
             {...(dojoEnabled ? { onOpenDojo: () => enterDojo() } : {})}
-            {...(isExperimentsEnabled() ? { onOpenExperiment: enterExperiments } : {})}
+            {...(isExperimentsEnabled(runtime) ? { onOpenExperiment: enterExperiments } : {})}
             showLearn={learnEnabled}
             showPlans={plansEnabled}
             showInterview={interviewEnabled && interviewCanvasEnabled}

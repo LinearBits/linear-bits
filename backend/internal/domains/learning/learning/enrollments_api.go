@@ -85,7 +85,7 @@ func (h *Handler) handleGetEnrollments(w http.ResponseWriter, r *http.Request) {
 		h.writeReadErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"enrollments": visible})
+	httputil.WriteJSON(w, http.StatusOK, enrollmentsResponse{Enrollments: visible})
 }
 
 func (h *Handler) handlePutEnrollments(w http.ResponseWriter, r *http.Request) {
@@ -149,7 +149,7 @@ func (h *Handler) handlePutEnrollments(w http.ResponseWriter, r *http.Request) {
 		h.writeReadErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"enrollments": visible})
+	httputil.WriteJSON(w, http.StatusOK, enrollmentsResponse{Enrollments: visible})
 }
 
 func (h *Handler) handleCompleteEnrollment(w http.ResponseWriter, r *http.Request) {
@@ -176,7 +176,7 @@ func (h *Handler) handleCompleteEnrollment(w http.ResponseWriter, r *http.Reques
 	}
 	h.publishCourseCompleted(ownerProfile.ID, enrollment.CourseID)
 	visible := h.visibleEnrollmentResumes(r.Context(), ownerProfile, []EnrollmentDTO{*enrollment})[0]
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"enrollment": visible})
+	httputil.WriteJSON(w, http.StatusOK, enrollmentResponse{Enrollment: visible})
 }
 
 // courseEvidenceStore serves the per-item course verdict (course_evidence.go).

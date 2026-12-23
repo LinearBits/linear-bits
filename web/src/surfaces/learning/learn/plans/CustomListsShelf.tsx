@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import {
-  Check,
-  Copy,
-  ExternalLink,
-  FolderPlus,
-  ListChecks,
-  Play,
-  Trash2,
-  Upload,
+  CheckIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  FolderPlusIcon,
+  ListChecksIcon,
+  PlayIcon,
+  Trash2Icon,
+  UploadIcon,
 } from 'lucide-react';
 import { useSyncedStudyLists } from '@/hooks/useStudyListsSync';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
@@ -154,11 +154,12 @@ export function CustomListsShelf() {
           <h2 id="custom-lists-title">My custom lists</h2>
         </div>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setImportOpen((v) => !v)}
           className="inline-flex items-center gap-1 rounded-lg border border-edge bg-panel2 px-2 py-1 text-xs text-ink2 transition hover:text-ink"
         >
-          <Upload className="h-3 w-3" aria-hidden="true" />
+          <UploadIcon className="h-3 w-3" aria-hidden="true" />
           Import JSON
         </button>
       </div>
@@ -180,6 +181,7 @@ export function CustomListsShelf() {
             <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Color">
               {STUDY_LIST_COLORS.map((swatch) => (
                 <button
+                  tabIndex={0}
                   key={swatch.id}
                   type="button"
                   role="radio"
@@ -195,11 +197,12 @@ export function CustomListsShelf() {
               ))}
             </div>
             <button
+              tabIndex={0}
               type="submit"
               disabled={!title.trim() || creating}
               className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-transparent bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-edge disabled:bg-panel2 disabled:text-ink3"
             >
-              <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              <FolderPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Create
             </button>
           </div>
@@ -227,6 +230,7 @@ export function CustomListsShelf() {
             ) : null}
             <div className="flex justify-end gap-2">
               <button
+                tabIndex={importing ? -1 : 0}
                 type="button"
                 disabled={importing}
                 onClick={() => setImportOpen(false)}
@@ -235,6 +239,7 @@ export function CustomListsShelf() {
                 Cancel
               </button>
               <button
+                tabIndex={importing ? -1 : 0}
                 type="submit"
                 disabled={importing}
                 className="rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-accent-contrast disabled:opacity-50"
@@ -284,7 +289,7 @@ export function CustomListsShelf() {
                       <span className="truncate text-sm font-semibold text-ink">{list.title}</span>
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs tabular-nums text-ink3">
-                      <ListChecks className="h-3 w-3" aria-hidden="true" />
+                      <ListChecksIcon className="h-3 w-3" aria-hidden="true" />
                       {solvedCount}/{list.itemIds.length}
                     </span>
                   </div>
@@ -300,14 +305,16 @@ export function CustomListsShelf() {
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => practiceList(list)}
                         className="inline-flex items-center gap-1 rounded-md bg-accent/12 px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-accent/20"
                       >
-                        <Play className="h-3 w-3" aria-hidden="true" />
+                        <PlayIcon className="h-3 w-3" aria-hidden="true" />
                         Practice
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() =>
                           navigateToAppUrl(`/learn/studio?list=${encodeURIComponent(list.id)}`)
@@ -315,28 +322,30 @@ export function CustomListsShelf() {
                         title="Open filtered in Library"
                         className="rounded-md border border-edge p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => void copyList(list)}
                         title="Copy list JSON to share"
                         className="rounded-md border border-edge p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
                       >
                         {copiedId === list.id ? (
-                          <Check className="h-3.5 w-3.5 text-good" aria-hidden="true" />
+                          <CheckIcon className="h-3.5 w-3.5 text-good" aria-hidden="true" />
                         ) : (
-                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
                       </button>
                       <button
+                        tabIndex={deletingId === list.id ? -1 : 0}
                         type="button"
                         aria-label={`Delete ${list.title}`}
                         disabled={deletingId === list.id}
                         onClick={() => void handleDelete(list.id)}
                         className="rounded-md border border-edge p-1 text-ink3 transition hover:border-bad/40 hover:text-bad disabled:opacity-50"
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>

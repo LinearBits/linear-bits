@@ -131,7 +131,7 @@ func TestLearningAIStaticCacheReplaysWithoutProviderOrQuota(t *testing.T) {
 	}
 	store := newReplyCacheStore()
 	gateway := NewSafeLearningAIGateway(provider, 3)
-	gateway.SetSafetyStore(store)
+	gateway.safetyStore = store
 	first, err := gateway.Generate(context.Background(), cacheTestRequest("learner-a", "first", "concept_explanation", "published v1"))
 	if err != nil || first.HistoryID == "" || first.CacheSource != "" || provider.calls != 1 || store.reservations["learner-a"] != 1 {
 		t.Fatalf("fresh answer=%+v calls=%d reservations=%v err=%v", first, provider.calls, store.reservations, err)
@@ -164,7 +164,7 @@ func TestLearningAICachedReplyRejectsReusedRequestID(t *testing.T) {
 	}
 	store := newReplyCacheStore()
 	gateway := NewSafeLearningAIGateway(provider, 3)
-	gateway.SetSafetyStore(store)
+	gateway.safetyStore = store
 	first := cacheTestRequest("learner-a", "same-id", "concept_explanation", "published")
 	if _, err := gateway.Generate(context.Background(), first); err != nil {
 		t.Fatal(err)
@@ -182,7 +182,7 @@ func TestLearningAIPrivateCacheIsolatedAndRefreshConsumesQuota(t *testing.T) {
 	}
 	store := newReplyCacheStore()
 	gateway := NewSafeLearningAIGateway(provider, 3)
-	gateway.SetSafetyStore(store)
+	gateway.safetyStore = store
 	first := cacheTestRequest("learner-a", "first", "debug_strategy", "published")
 	first.Prompt = "2 of 4 passed"
 	answer, err := gateway.Generate(context.Background(), first)
@@ -216,7 +216,7 @@ func TestLearningAIWithheldAndFailedRepliesAreNotCached(t *testing.T) {
 	}
 	store := newReplyCacheStore()
 	gateway := NewSafeLearningAIGateway(provider, 3)
-	gateway.SetSafetyStore(store)
+	gateway.safetyStore = store
 	reply, err := gateway.Generate(context.Background(), cacheTestRequest("learner-a", "withheld", "concept_explanation", "published"))
 	if err != nil || !reply.Fallback || len(store.accounts) != 0 || len(store.shared) != 0 {
 		t.Fatalf("withheld=%+v account=%d shared=%d err=%v", reply, len(store.accounts), len(store.shared), err)

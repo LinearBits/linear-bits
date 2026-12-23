@@ -18,8 +18,8 @@ type AlgorithmMemoryGuideContextValue = {
 };
 
 const AlgorithmMemoryGuideContext = createContext<AlgorithmMemoryGuideContextValue | null>(null);
-const EMPTY_MARKS = new Set<string>();
-const EMPTY_SEEDS = new Set<string>();
+const EMPTY_MARKS: ReadonlySet<string> = new Set<string>([]);
+const EMPTY_SEEDS: ReadonlySet<string> = new Set<string>([]);
 const noopToggle = () => undefined;
 
 export const ALGORITHM_MEMORY_GUIDE_POINTS = {

@@ -3,6 +3,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { DEFAULT_DESCRIPTION, LEARNING_ACCESS_CLAIM } from '@/lib/seo/site';
 import { AboutMaker } from './AboutMaker';
 import {
@@ -56,9 +58,14 @@ describe('AboutMaker', () => {
   });
 
   it('uses SPA callbacks for Learn and pricing, not the prep-plan hub', () => {
+    const runtime = createTestRuntime();
     const onOpenLearn = vi.fn();
     const onOpenPricing = vi.fn();
-    render(<AboutMaker onOpenLearn={onOpenLearn} onOpenPricing={onOpenPricing} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <AboutMaker onOpenLearn={onOpenLearn} onOpenPricing={onOpenPricing} />
+      </RuntimeProvider>,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Explore LinearBits' }));
     fireEvent.click(screen.getByRole('button', { name: 'Compare Free and Pro' }));
@@ -66,8 +73,8 @@ describe('AboutMaker', () => {
     expect(onOpenLearn).toHaveBeenCalledOnce();
     expect(onOpenPricing).toHaveBeenCalledOnce();
     // The pricing page opens on the expanded comparison, like the landing links.
-    expect(pricingCompareRequested()).toBe(true);
-    consumePricingCompareRequest();
+    expect(pricingCompareRequested(runtime)).toBe(true);
+    consumePricingCompareRequest(runtime);
     expect(screen.getByText(LEARNING_ACCESS_CLAIM)).toBeTruthy();
   });
 

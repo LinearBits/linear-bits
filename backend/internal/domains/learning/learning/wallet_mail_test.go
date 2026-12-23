@@ -54,7 +54,7 @@ func walletMailHandler(t *testing.T, rec *walletMailRecorder) *Handler {
 	t.Helper()
 	t.Setenv("API_PUBLIC_URL", "https://api.example.com/")
 	h := &Handler{repo: walletRecipients{email: "ada@example.com", ok: true}}
-	h.SetWalletMailer(rec)
+	h.walletMailer = rec
 	return h
 }
 
@@ -284,7 +284,7 @@ func TestWalletMailGoesOnlyToAProvedSubscribedAddress(t *testing.T) {
 		rec := newWalletMailRecorder()
 		t.Setenv("API_PUBLIC_URL", "https://api.example.com")
 		h := &Handler{}
-		h.SetWalletMailer(rec)
+		h.walletMailer = rec
 		h.notifyIfWalletJustEmptied(context.Background(), p, empty)
 		assertNoWalletMail(t, rec)
 	})

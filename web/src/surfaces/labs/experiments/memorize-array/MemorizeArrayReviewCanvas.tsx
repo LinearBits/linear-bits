@@ -1,4 +1,11 @@
-import { ArrowRight, CircleAlert, Clock3, Play, Sparkles, Target } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  CircleAlertIcon,
+  Clock3Icon,
+  PlayIcon,
+  SparklesIcon,
+  TargetIcon,
+} from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { ARRAY_MEMORY_FAMILIES, getArrayMemoryProblemsByFamily } from '@/content/memorizeArrayData';
 import { CanvasIntro, type MemorizeArrayCanvasesProps } from './MemorizeArrayCanvasShared';
@@ -16,29 +23,34 @@ export function ReviewCanvas(props: MemorizeArrayCanvasesProps) {
         title="Review what is due, weak, or unseen"
         description="This is a view over your existing mastery and FSRS data, not a second progress system."
         action={
-          <button type="button" className="memory-primary-action" onClick={() => onStartReview()}>
-            <Play size={16} /> Start focused review
+          <button
+            tabIndex={0}
+            type="button"
+            className="memory-primary-action"
+            onClick={() => onStartReview()}
+          >
+            <PlayIcon size={16} /> Start focused review
           </button>
         }
       />
       <div className="memory-review-summary">
         <article>
-          <Clock3 size={18} />
+          <Clock3Icon size={18} />
           <span>Due now</span>
           <strong>{all.due}</strong>
         </article>
         <article>
-          <CircleAlert size={18} />
+          <CircleAlertIcon size={18} />
           <span>Weak</span>
           <strong>{all.weak}</strong>
         </article>
         <article>
-          <Sparkles size={18} />
+          <SparklesIcon size={18} />
           <span>Unseen</span>
           <strong>{all.unseen}</strong>
         </article>
         <article>
-          <Target size={18} />
+          <TargetIcon size={18} />
           <span>Strong</span>
           <strong>{all.strong}</strong>
         </article>
@@ -71,8 +83,12 @@ export function ReviewCanvas(props: MemorizeArrayCanvasesProps) {
               {row.strong}
             </span>
             <span role="cell" data-label="Session">
-              <button type="button" onClick={() => onStartReview(row.entries.map(({ id }) => id))}>
-                Focus <ArrowRight size={14} />
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => onStartReview(row.entries.map(({ id }) => id))}
+              >
+                Focus <ArrowRightIcon size={14} />
               </button>
             </span>
           </div>
@@ -90,6 +106,7 @@ export function ReviewCanvas(props: MemorizeArrayCanvasesProps) {
                 const state = landmarkReviewState(card, rawProficiency, now);
                 return (
                   <button
+                    tabIndex={0}
                     key={problem.id}
                     type="button"
                     data-state={state}

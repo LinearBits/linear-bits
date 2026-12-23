@@ -134,7 +134,7 @@ func (a studyListTestAuth) ProfileFromRequest(_ context.Context, _ *http.Request
 func newStudyListTestMux(store StudyListStore, profile *identitykit.Profile, learnEnabled bool) *http.ServeMux {
 	h := NewHandler(store.(Store), studyListTestAuth{profile: profile})
 	if !learnEnabled {
-		h.SetFeatureGate(featureflags.StaticGate{featureflags.Learn: false})
+		h.flags = featureflags.StaticGate{featureflags.Learn: false}
 	}
 	mux := http.NewServeMux()
 	h.Register(mux)

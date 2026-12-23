@@ -1,6 +1,53 @@
 import { apiServerHttpBase } from './config';
 import { platformAuthRequest, platformFetch, platformFetchResult } from './platformClient';
 import type { UsageLimitDenial } from './usageLimitApi';
+import type {
+  CalendarConnection,
+  CalendarOption,
+  CalendarSettingsPatch,
+  CalendlyAnalytics,
+  CalendlyAvailability,
+  CalendlyBooking,
+  CalendlyEventType,
+  CalendlyEventTypeInput,
+  CalendlyEventTypePatch,
+  CalendlyManageView,
+  CalendlyOverride,
+  CalendlyOverrideInput,
+  CalendlyPublicEventType,
+  CalendlyPublicLoad,
+  CalendlyReservedBooking,
+  CalendlyReserveInput,
+  CalendlyRuleInput,
+  CalendlySlotPage,
+  CalendlyWriteResult,
+  SlotPageBody,
+} from './calendlyTypes';
+
+export type {
+  CalendarConnection,
+  CalendarOption,
+  CalendarSettingsPatch,
+  CalendlyAnalytics,
+  CalendlyAvailability,
+  CalendlyBooking,
+  CalendlyBookingStatus,
+  CalendlyEventKind,
+  CalendlyEventType,
+  CalendlyEventTypeInput,
+  CalendlyEventTypePatch,
+  CalendlyManageView,
+  CalendlyOverride,
+  CalendlyOverrideInput,
+  CalendlyPublicEventType,
+  CalendlyPublicLoad,
+  CalendlyReservedBooking,
+  CalendlyReserveInput,
+  CalendlyRuleInput,
+  CalendlySlot,
+  CalendlySlotPage,
+  CalendlyWriteResult,
+} from './calendlyTypes';
 
 /**
  * Platform REST client for the calendly scheduling domain (/api/calendly/*).
@@ -8,183 +55,9 @@ import type { UsageLimitDenial } from './usageLimitApi';
  * type's `publicToken` / a booking's `manageToken` as the credential.
  */
 
-type CalendlyEventStatus = 'active' | 'archived';
-export type CalendlyBookingStatus = 'confirmed' | 'canceled' | 'completed' | 'no_show';
-/** A `meeting` link is a plain booking; an `interview` link auto-provisions and
- * links an interview session when it is booked. */
-export type CalendlyEventKind = 'meeting' | 'interview';
-
-export interface CalendlyEventType {
-  id: string;
-  ownerProfileId: string;
-  publicToken: string;
-  linkEnabled: boolean;
-  status: CalendlyEventStatus;
-  title: string;
-  description: string;
-  durationMinutes: number;
-  bufferBeforeMin: number;
-  bufferAfterMin: number;
-  minNoticeMin: number;
-  maxAdvanceDays: number;
-  timezone: string;
-  location: string;
-  color: string;
-  kind: CalendlyEventKind;
-  jobId: string;
-  applicationId: string;
-  jobTitle: string;
-  jobCompany: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface CalendlyRule {
-  id: string;
-  dayOfWeek: number;
-  startMinute: number;
-  endMinute: number;
-}
-
-export interface CalendlyOverride {
-  id: string;
-  onDate: string;
-  available: boolean;
-  startMinute: number | null;
-  endMinute: number | null;
-}
-
-export interface CalendlyAvailability {
-  rules: CalendlyRule[];
-  overrides: CalendlyOverride[];
-}
-
-export interface CalendlyBooking {
-  id: string;
-  eventTypeId: string;
-  ownerProfileId: string;
-  bookerProfileId: string;
-  startsAt: string;
-  endsAt: string;
-  inviteeName: string;
-  inviteeEmail: string;
-  inviteePhone: string;
-  inviteeNotes: string;
-  inviteeTimezone: string;
-  status: CalendlyBookingStatus;
-  manageToken: string;
-  jobId: string;
-  applicationId: string;
-  interviewSessionId: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CalendlySlot {
-  startUtc: string;
-  endUtc: string;
-}
-
-/**
- * One window of open times. The server caps a response; `hasMore` says it
- * stopped there, so nothing after the last slot was looked at (it is not
- * booked). The next window, asked from the last day reached, overlaps this one.
- */
-export interface CalendlySlotPage {
-  slots: CalendlySlot[];
-  hasMore: boolean;
-}
-
-type SlotPageBody = { slots?: CalendlySlot[]; hasMore?: boolean } | null | undefined;
-
 function slotPage(data: SlotPageBody): CalendlySlotPage {
   return { slots: data?.slots ?? [], hasMore: data?.hasMore === true };
 }
-
-export interface CalendlyPublicEventType {
-  title: string;
-  description: string;
-  durationMinutes: number;
-  timezone: string;
-  location: string;
-  color: string;
-  kind: CalendlyEventKind;
-  ownerName: string;
-}
-
-export interface CalendlyEventTypeInput {
-  title?: string;
-  description?: string;
-  durationMinutes?: number;
-  bufferBeforeMin?: number;
-  bufferAfterMin?: number;
-  minNoticeMin?: number;
-  maxAdvanceDays?: number;
-  timezone?: string;
-  location?: string;
-  color?: string;
-  kind?: CalendlyEventKind;
-  jobId?: string;
-  applicationId?: string;
-  jobTitle?: string;
-  jobCompany?: string;
-}
-
-export interface CalendlyEventTypePatch extends CalendlyEventTypeInput {
-  linkEnabled?: boolean;
-  status?: CalendlyEventStatus;
-}
-
-export interface CalendlyRuleInput {
-  dayOfWeek: number;
-  startMinute: number;
-  endMinute: number;
-}
-
-export interface CalendlyOverrideInput {
-  onDate: string;
-  available: boolean;
-  startMinute?: number | null;
-  endMinute?: number | null;
-}
-
-export interface CalendlyReserveInput {
-  startsAt: string;
-  name: string;
-  email: string;
-  phone?: string;
-  notes?: string;
-  timezone?: string;
-}
-
-export interface CalendlyReservedBooking {
-  id: string;
-  startsAt: string;
-  endsAt: string;
-  manageToken: string;
-  /** Revealed only after the reservation succeeds; public event previews may
-   * redact a private meeting URL to its provider label. */
-  location?: string;
-}
-
-export interface CalendlyManageView {
-  canReschedule?: boolean;
-  booking: {
-    id: string;
-    status: CalendlyBookingStatus;
-    startsAt: string;
-    endsAt: string;
-    inviteeName: string;
-    inviteeEmail: string;
-    inviteeNotes: string;
-    inviteeTimezone: string;
-    manageToken: string;
-  };
-  eventType?: CalendlyPublicEventType;
-}
-
-export type CalendlyWriteResult<T> =
-  { ok: true; data: T } | { ok: false; error: string; status?: number };
 
 const BASE = '/api/calendly';
 
@@ -336,60 +209,25 @@ export async function deleteOverride(id: string): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
-// Owner: Google Calendar
+// Owner: calendar connections
 // ---------------------------------------------------------------------------
 
-/**
- * The owner's Google Calendar connection. `available` is false when the server
- * has no Google client configured; `status: 'reauth_required'` means Google
- * revoked or expired the grant and the owner must reconnect.
- */
-export interface GoogleCalendarConnection {
-  available: boolean;
-  connected: boolean;
-  accountEmail: string;
-  status: '' | 'active' | 'reauth_required';
-  checkConflicts: boolean;
-  conflictCalendarIds: string[];
-  addBookings: boolean;
-  writeCalendarId: string;
-  lastError: string;
-  connectedAt: string | null;
+const CONNECTIONS = `${BASE}/connections`;
+const connectionPath = (provider: string) => `${CONNECTIONS}/${encodeURIComponent(provider)}`;
+
+/** `null` when the read failed. */
+export async function listCalendarConnections(): Promise<CalendarConnection[] | null> {
+  const res = await platformFetchResult<{ connections: CalendarConnection[] }>(CONNECTIONS);
+  return res.ok ? (res.data?.connections ?? null) : null;
 }
 
-export interface GoogleCalendarOption {
-  id: string;
-  summary: string;
-  primary: boolean;
-  /** Bookings can only be written to calendars the owner owns. */
-  canWrite: boolean;
-  color: string;
-}
-
-export interface GoogleCalendarSettingsPatch {
-  checkConflicts?: boolean;
-  conflictCalendarIds?: string[];
-  addBookings?: boolean;
-  writeCalendarId?: string;
-}
-
-const GOOGLE_CALENDAR = `${BASE}/google-calendar`;
-
-/** `null` on failure, so a failed read never looks like "not connected". */
-export async function getGoogleCalendar(): Promise<GoogleCalendarConnection | null> {
-  const res = await platformFetchResult<{ googleCalendar: GoogleCalendarConnection }>(
-    GOOGLE_CALENDAR,
-  );
-  return res.ok ? (res.data?.googleCalendar ?? null) : null;
-}
-
-/** Starts the OAuth round trip; resolves to the Google consent URL to open.
- * `returnTo` is the app path (with #hash) Google sends the browser back to. */
-export async function connectGoogleCalendar(
+/** Starts the provider's consent round trip and returns the address to send the owner to. */
+export async function connectCalendar(
+  provider: string,
   returnTo: string,
 ): Promise<CalendlyWriteResult<string>> {
   const res = await platformFetchResult<{ authorizationUrl: string }>(
-    `${GOOGLE_CALENDAR}/connect`,
+    `${connectionPath(provider)}/connect`,
     { method: 'POST', body: JSON.stringify({ returnTo }) },
   );
   if (!res.ok) return { ok: false, error: res.error, status: res.status };
@@ -397,31 +235,35 @@ export async function connectGoogleCalendar(
   return url ? { ok: true, data: url } : { ok: false, error: 'No authorization URL returned' };
 }
 
-export async function updateGoogleCalendar(
-  patch: GoogleCalendarSettingsPatch,
-): Promise<CalendlyWriteResult<GoogleCalendarConnection>> {
-  const res = await platformFetchResult<{ googleCalendar: GoogleCalendarConnection }>(
-    GOOGLE_CALENDAR,
+export async function updateCalendarConnection(
+  provider: string,
+  patch: CalendarSettingsPatch,
+): Promise<CalendlyWriteResult<CalendarConnection>> {
+  const res = await platformFetchResult<{ connection: CalendarConnection }>(
+    connectionPath(provider),
     { method: 'PATCH', body: JSON.stringify(patch) },
   );
   if (!res.ok) return { ok: false, error: res.error, status: res.status };
-  return res.data?.googleCalendar
-    ? { ok: true, data: res.data.googleCalendar }
+  return res.data?.connection
+    ? { ok: true, data: res.data.connection }
     : { ok: false, error: 'Empty response' };
 }
 
-export async function listGoogleCalendars(): Promise<CalendlyWriteResult<GoogleCalendarOption[]>> {
-  const res = await platformFetchResult<{ calendars: GoogleCalendarOption[] }>(
-    `${GOOGLE_CALENDAR}/calendars`,
+export async function listCalendarOptions(
+  provider: string,
+): Promise<CalendlyWriteResult<CalendarOption[]>> {
+  const res = await platformFetchResult<{ calendars: CalendarOption[] }>(
+    `${connectionPath(provider)}/calendars`,
   );
   if (!res.ok) return { ok: false, error: res.error, status: res.status };
   return { ok: true, data: res.data?.calendars ?? [] };
 }
 
-export async function disconnectGoogleCalendar(): Promise<boolean> {
-  const res = await platformFetchResult<{ disconnected: boolean }>(GOOGLE_CALENDAR, {
-    method: 'DELETE',
-  });
+export async function disconnectCalendar(provider: string): Promise<boolean> {
+  const res = await platformFetchResult<{ connection: CalendarConnection }>(
+    connectionPath(provider),
+    { method: 'DELETE' },
+  );
   return res.ok;
 }
 
@@ -489,26 +331,6 @@ export async function markBookingAttendance(
 // Owner: analytics
 // ---------------------------------------------------------------------------
 
-interface CalendlyStats {
-  total: number;
-  confirmed: number;
-  canceled: number;
-  completed: number;
-  noShow: number;
-  upcoming: number;
-  last30: number;
-}
-
-interface CalendlyDayCount {
-  day: string;
-  count: number;
-}
-
-export interface CalendlyAnalytics {
-  stats: CalendlyStats;
-  daily: CalendlyDayCount[];
-}
-
 /**
  * Owner booking analytics. Resolves `null` when the request fails, so callers
  * can distinguish "load failed" from "no bookings yet" — coalescing to zeroed
@@ -533,13 +355,6 @@ export function bookingIcsUrl(manageToken: string): string {
 // ---------------------------------------------------------------------------
 // Public: booking (token is the credential)
 // ---------------------------------------------------------------------------
-
-/**
- * Load result for the invitee-facing booking surfaces. `ok: true, data: null`
- * is a genuinely dead link (404/410); `ok: false` is a transport/server failure
- * the invitee can retry — flattening the two painted network blips as dead links.
- */
-export type CalendlyPublicLoad<T> = { ok: true; data: T | null } | { ok: false };
 
 export async function fetchPublicEventType(
   token: string,
@@ -571,8 +386,6 @@ export async function reserveSlot(
   token: string,
   input: CalendlyReserveInput,
 ): Promise<CalendlyWriteResult<CalendlyReservedBooking>> {
-  // The status says whether the time was taken (409) or the details were
-  // refused (400): only the first should send the invitee back to the calendar.
   const res = await platformFetchResult<{ booking: CalendlyReservedBooking }>(
     `${BASE}/book/${encodeURIComponent(token)}/reserve`,
     { method: 'POST', body: JSON.stringify(input) },

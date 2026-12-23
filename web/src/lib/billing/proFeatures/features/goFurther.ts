@@ -1,10 +1,10 @@
-import { Gauge } from 'lucide-react';
+import { GaugeIcon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const goFurther = defineProFeature({
   id: 'go-further',
   group: 'code',
-  icon: Gauge,
+  icon: GaugeIcon,
   title: 'Go further',
   tagline: 'Answer the follow-up an interviewer would ask, then measure how your code scales.',
   entitlement: { kind: 'flag', key: 'code_execution' },

@@ -7,7 +7,12 @@
  * learner never writes the transient run to that server list. Nothing here is
  * completion evidence: a submission row is learner-reported.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { skipToken, useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { queryClient } from '@/platform/api/query/queryClient';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import type { SubmissionRecord } from '@/platform/api/submissions';
 import type { RunHistoryEntry } from '@/store/persistence/runHistory';
 import { submissionsApi, subscribeSubmissionHistory } from './submissionsClient';
@@ -80,44 +85,32 @@ export function useSubmissionHistory(
   localEntries: readonly RunHistoryEntry[],
   { serverEnabled, canSave }: { serverEnabled: boolean; canSave: boolean },
 ) {
-  const [fetched, setFetched] = useState<{
-    itemId: string;
-    records: SubmissionRecord[] | null;
-  } | null>(null);
+  const runtime = useAppRuntime();
+  const identity = useAccountIdentity();
+  const auth = useAuthOptional();
+  const authKey = `${auth?.userId ?? ''}:${auth?.identityEpoch ?? 0}`;
+  const result = useQuery<SubmissionRecord[] | null>(
+    {
+      queryKey: [identity, 'learning', 'submission-history', authKey, itemId],
+      queryFn: serverEnabled
+        ? ({ signal }) => submissionsApi.list(itemId, undefined, signal)
+        : skipToken,
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+  const refetch = result.refetch;
 
   useEffect(() => {
-    if (!serverEnabled) {
-      setFetched(null);
-      return;
-    }
-    let activeRequest: AbortController | undefined;
-    const refresh = () => {
-      activeRequest?.abort();
-      const controller = new AbortController();
-      activeRequest = controller;
-      void submissionsApi
-        .list(itemId, undefined, controller.signal)
-        .catch(() => null)
-        .then((result) => {
-          if (controller.signal.aborted) return;
-          setFetched((previous) =>
-            result === null && previous?.itemId === itemId ? previous : { itemId, records: result },
-          );
-        });
-    };
-    const unsubscribe = subscribeSubmissionHistory(itemId, refresh);
-    refresh();
-    return () => {
-      unsubscribe();
-      activeRequest?.abort();
-    };
-  }, [itemId, serverEnabled]);
+    if (!serverEnabled) return;
+    return subscribeSubmissionHistory(runtime, itemId, () => {
+      void refetch();
+    });
+  }, [itemId, refetch, runtime, serverEnabled]);
 
-  // Rows fetched for the previous problem must not paint under this one while
-  // its own request is in flight.
-  const current = serverEnabled && fetched?.itemId === itemId ? fetched : null;
-  const records = current?.records ?? null;
-  const loading = serverEnabled && current === null;
+  const records = serverEnabled ? (result.data ?? null) : null;
+  const loading = serverEnabled && result.isPending;
   const local = useMemo(() => localSubmissionRows(localEntries), [localEntries]);
   const { rows, tier } = useMemo(() => {
     if (records === null) return { rows: local, tier: 'local' as const };

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Circle,
-  Copy,
-  RotateCcw,
+  AlertTriangleIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  CopyIcon,
+  RotateCcwIcon,
 } from 'lucide-react';
 import { getBrowseItemsForCategory } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -132,12 +132,12 @@ export function PatternFlowchartView({
           </div>
           {trail.length > 1 ? (
             <div className="flex items-center gap-1.5">
-              <button type="button" onClick={stepBack} className="atlas-btn">
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <button tabIndex={0} type="button" onClick={stepBack} className="atlas-btn">
+                <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 Back
               </button>
-              <button type="button" onClick={reset} className="atlas-btn">
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <button tabIndex={0} type="button" onClick={reset} className="atlas-btn">
+                <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 Start over
               </button>
             </div>
@@ -176,6 +176,7 @@ export function PatternFlowchartView({
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {currentNode.choices.map((choice) => (
               <button
+                tabIndex={0}
                 key={choice.nextId}
                 type="button"
                 onClick={() => stepTo(choice.nextId)}
@@ -185,7 +186,7 @@ export function PatternFlowchartView({
                   <span className="text-[13px] font-semibold text-ink group-hover:text-accent">
                     {choice.label}
                   </span>
-                  <ArrowRight
+                  <ArrowRightIcon
                     className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3 transition group-hover:translate-x-0.5 group-hover:text-accent"
                     aria-hidden="true"
                   />
@@ -221,7 +222,10 @@ export function PatternFlowchartView({
               <ul className="m-0 list-none space-y-1 p-0 text-xs text-ink2">
                 {currentNode.signals.map((sig) => (
                   <li key={sig} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good" aria-hidden="true" />
+                    <CheckIcon
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good"
+                      aria-hidden="true"
+                    />
                     <span>{sig}</span>
                   </li>
                 ))}
@@ -234,18 +238,19 @@ export function PatternFlowchartView({
                   Reusable skeleton template
                 </span>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => void copyTemplate(currentNode)}
                   className="inline-flex items-center gap-1 rounded border border-border-default bg-studio px-2 py-0.5 text-[11px] text-ink2 transition hover:border-border-stronger hover:text-ink"
                 >
                   {copiedId === currentNode.id ? (
                     <>
-                      <Check className="h-3 w-3 text-good" aria-hidden="true" />
+                      <CheckIcon className="h-3 w-3 text-good" aria-hidden="true" />
                       Copied
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      <CopyIcon className="h-3 w-3" aria-hidden="true" />
                       Copy
                     </>
                   )}
@@ -257,7 +262,7 @@ export function PatternFlowchartView({
             </div>
 
             <div className="flex items-start gap-2 rounded-md border border-warn/30 bg-warnbg p-3 text-xs text-ink2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
+              <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
               <div>
                 <strong className="text-ink">Classic trap: </strong>
                 {currentNode.pitfall}
@@ -273,6 +278,7 @@ export function PatternFlowchartView({
                 </span>
                 {onJumpToRoadmapTopic ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => onJumpToRoadmapTopic(currentNode.categoryId)}
                     className="text-xs font-medium text-accent hover:underline"
@@ -288,6 +294,7 @@ export function PatternFlowchartView({
                     No matching problems loaded in the current catalog subset for this pattern.
                   </p>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() =>
                       navigateToAppUrl(
@@ -310,17 +317,18 @@ export function PatternFlowchartView({
                         className="flex items-center gap-2 rounded-md border border-border-muted bg-surface-100 px-2.5 py-2"
                       >
                         {solved ? (
-                          <CheckCircle2
+                          <CheckCircle2Icon
                             className="h-3.5 w-3.5 shrink-0 text-good"
                             aria-label="Solved"
                           />
                         ) : (
-                          <Circle
+                          <CircleIcon
                             className="h-3.5 w-3.5 shrink-0 text-ink3/50"
                             aria-hidden="true"
                           />
                         )}
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={() => onOpenProblem(item.id)}
                           className="min-w-0 flex-1 truncate text-left text-xs font-medium text-ink hover:text-accent"
@@ -346,7 +354,7 @@ export function PatternFlowchartView({
               )}
             </div>
 
-            <button type="button" onClick={reset} className="atlas-btn w-full">
+            <button tabIndex={0} type="button" onClick={reset} className="atlas-btn w-full">
               Diagnose another problem
             </button>
           </div>
@@ -361,6 +369,7 @@ export function PatternFlowchartView({
         <div className="flex flex-wrap gap-1.5">
           {ALL_RESULTS.map((res) => (
             <button
+              tabIndex={0}
               key={res.id}
               type="button"
               onClick={() => jumpDirect(res.id)}

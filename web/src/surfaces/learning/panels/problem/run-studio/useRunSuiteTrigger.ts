@@ -1,6 +1,10 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { isMeaningfullyIndependentSource } from '@/store/study/canonicalRunEvidence';
-import { submissionsApi } from '@/surfaces/learning/learn/submissions/submissionsClient';
+import {
+  notifySubmissionHistory,
+  submissionsApi,
+} from '@/surfaces/learning/learn/submissions/submissionsClient';
 import { newSubmissionId } from '@/platform/api/submissions';
 import { newRunNonce, type RunDenial } from '@/lib/run';
 import {
@@ -142,6 +146,7 @@ export function useRunSuiteTrigger({
     ],
   );
 
+  const runtime = useAppRuntime();
   const triggerRunAll = useCallback(async () => {
     if (!practiceAllowed) return;
     if (!runnable || runningRef.current || suiteRunning || canonicalCases.length === 0) return;
@@ -329,17 +334,21 @@ export function useRunSuiteTrigger({
       ...(verdict ? { verdict } : {}),
     });
     if (savePersonalization && !shapeOnlySuite)
-      void submissionsApi.record({
-        ...(submissionId ? { id: submissionId } : {}),
-        itemId,
-        language: lang,
-        verdict: verdict ?? 'wrong-answer',
-        passed: passedIds.size,
-        total: canonicalCases.length,
-        runtimeMs: Math.round(suiteDurationMs),
-        code: source,
-        contentVersion,
-      });
+      void submissionsApi
+        .record({
+          ...(submissionId ? { id: submissionId } : {}),
+          itemId,
+          language: lang,
+          verdict: verdict ?? 'wrong-answer',
+          passed: passedIds.size,
+          total: canonicalCases.length,
+          runtimeMs: Math.round(suiteDurationMs),
+          code: source,
+          contentVersion,
+        })
+        .then((saved) => {
+          if (saved) notifySubmissionHistory(runtime, itemId);
+        });
     if (locallyAccepted) setTimerRunning(false);
     if (locallyAccepted && independent && canonicalSuiteCurrent && completionMode === 'guest') {
       recordMockAssessmentOutcome(mockAssessmentAudience, itemId, 'passed', completedAt);
@@ -369,6 +378,7 @@ export function useRunSuiteTrigger({
     retryAttemptRef,
     runnable,
     runningRef,
+    runtime,
     savePersonalization,
     setIoOpen,
     setPassedCaseIds,

@@ -6,20 +6,87 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/games/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type Repository struct{ db *database.DB }
+// LeaderboardProfile holds display fields hydrated from domains/identity/profile.
+type LeaderboardProfile struct {
+	ID          string
+	DisplayName string
+	AvatarSeed  string
+	Level       int
+	XP          int64
+}
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+// ProfileLookup reads profile display and guest flags from domains/identity/profile.
+type ProfileLookup interface {
+	ProfileAnonymousStatus(ctx context.Context, id string) (exists bool, isAnonymous bool, err error)
+	LeaderboardGlobalAccounts(ctx context.Context, limit int) ([]LeaderboardProfile, error)
+	LeaderboardProfilesByIDs(ctx context.Context, ids []string) (map[string]LeaderboardProfile, error)
+}
+
+// AchievementStore reads and unlocks achievements owned by domains/learning/learning.
+type AchievementStore interface {
+	ListAchievements(ctx context.Context) ([]map[string]any, error)
+	UnlockedAchievementIDs(ctx context.Context, profileID string) ([]string, error)
+	UnlockAchievement(ctx context.Context, profileID, achID string) error
+	UnlockAchievements(ctx context.Context, profileID string, achIDs []string) error
+}
+
+// DojoProgressStore resets Dojo aggregate rows owned by domains/learning/learning.
+type DojoProgressStore interface {
+	ResetDojoProgressRows(ctx context.Context, profileID string) (int64, error)
+}
+
+// RepositoryOption configures optional domain ports on a games Repository.
+type RepositoryOption func(*Repository)
+
+// WithProfileLookup wires profile lookups into games leaderboards and friend checks.
+func WithProfileLookup(lookup ProfileLookup) RepositoryOption {
+	return func(r *Repository) {
+		r.profiles = lookup
+	}
+}
+
+// WithAchievementStore wires achievement storage owned by domains/learning/learning.
+func WithAchievementStore(store AchievementStore) RepositoryOption {
+	return func(r *Repository) {
+		r.achievements = store
+	}
+}
+
+// WithDojoProgressStore wires Dojo progress reset operations owned by domains/learning/learning.
+func WithDojoProgressStore(store DojoProgressStore) RepositoryOption {
+	return func(r *Repository) {
+		r.dojoProgress = store
+	}
+}
+
+type Repository struct {
+	db           *database.DB
+	q            *sqlcgen.Queries
+	profiles     ProfileLookup
+	achievements AchievementStore
+	dojoProgress DojoProgressStore
+}
+
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db, q: sqlcgen.New(db.Pool())}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
+}
 
 func (r *Repository) GameStats(ctx context.Context, profileID string) ([]map[string]any, error) {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.GameStatsByProfile(ctx, uid)
+	rows, err := r.q.GameStatsByProfile(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -35,7 +102,7 @@ func (r *Repository) MatchHistory(ctx context.Context, profileID string, limit i
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.MatchHistory(ctx, postgres.MatchHistoryParams{
+	rows, err := r.q.MatchHistory(ctx, sqlcgen.MatchHistoryParams{
 		ProfileID: uid,
 		RowLimit:  int32(limit),
 	})
@@ -54,7 +121,7 @@ func (r *Repository) RecentMatchResults(ctx context.Context, profileID string) (
 	if err != nil {
 		return 0, err
 	}
-	n, err := r.db.Q.CountRecentMatchResults(ctx, uid)
+	n, err := r.q.CountRecentMatchResults(ctx, uid)
 	return int(n), err
 }
 
@@ -62,7 +129,7 @@ func (r *Repository) SubmitMatchResult(ctx context.Context, game, room, mode str
 	if len(metadata) == 0 {
 		metadata = json.RawMessage("{}")
 	}
-	out, err := r.db.Q.SubmitMatchResult(ctx, postgres.SubmitMatchResultParams{
+	out, err := r.q.SubmitMatchResult(ctx, sqlcgen.SubmitMatchResultParams{
 		Game:         game,
 		Room:         room,
 		Mode:         mode,
@@ -97,7 +164,7 @@ func (r *Repository) SubmitMatchResultWithinDailyLimit(
 		`select pg_advisory_xact_lock(hashtextextended('games-match-budget:' || $1::uuid::text, 0))`, uid); err != nil {
 		return nil, err
 	}
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 	recent, err := qtx.CountRecentMatchResults(ctx, uid)
 	if err != nil {
 		return nil, err
@@ -105,7 +172,7 @@ func (r *Repository) SubmitMatchResultWithinDailyLimit(
 	if int(recent) >= dailyLimit {
 		return nil, ErrDailyMatchLimit
 	}
-	out, err := qtx.SubmitMatchResult(ctx, postgres.SubmitMatchResultParams{
+	out, err := qtx.SubmitMatchResult(ctx, sqlcgen.SubmitMatchResultParams{
 		Game:         game,
 		Room:         room,
 		Mode:         mode,
@@ -122,28 +189,42 @@ func (r *Repository) SubmitMatchResultWithinDailyLimit(
 }
 
 func (r *Repository) LeaderboardGame(ctx context.Context, game string, limit int) ([]map[string]any, error) {
-	rows, err := r.db.Q.LeaderboardGame(ctx, postgres.LeaderboardGameParams{
+	rows, err := r.q.LeaderboardGameRows(ctx, sqlcgen.LeaderboardGameRowsParams{
 		Game:     game,
 		RowLimit: int32(limit),
 	})
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]string, len(rows))
+	for i, row := range rows {
+		ids[i] = database.PgUUIDString(row.ProfileID)
+	}
+	var profiles map[string]LeaderboardProfile
+	if r.profiles != nil && len(ids) > 0 {
+		profiles, err = r.profiles.LeaderboardProfilesByIDs(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+	}
 	out := make([]map[string]any, len(rows))
 	for i, row := range rows {
-		out[i] = leaderboardGameToMap(row)
+		out[i] = leaderboardGameToMap(row, profiles[ids[i]])
 	}
 	return out, nil
 }
 
 func (r *Repository) LeaderboardGlobal(ctx context.Context, limit int) ([]map[string]any, error) {
-	rows, err := r.db.Q.LeaderboardGlobalAccounts(ctx, int32(limit))
+	if r.profiles == nil {
+		return []map[string]any{}, nil
+	}
+	rows, err := r.profiles.LeaderboardGlobalAccounts(ctx, limit)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]map[string]any, len(rows))
 	for i, row := range rows {
-		out[i] = leaderboardGlobalToMap(row)
+		out[i] = leaderboardGlobalToMap(i+1, row)
 	}
 	return out, nil
 }
@@ -153,7 +234,7 @@ func (r *Repository) LeaderboardRecent(ctx context.Context, since time.Time, gam
 	if game != nil {
 		gameArg = pgtype.Text{String: *game, Valid: true}
 	}
-	rows, err := r.db.Q.LeaderboardRecent(ctx, postgres.LeaderboardRecentParams{
+	rows, err := r.q.LeaderboardRecentRows(ctx, sqlcgen.LeaderboardRecentRowsParams{
 		Since:    pgtype.Timestamptz{Time: since, Valid: true},
 		Game:     gameArg,
 		RowLimit: int32(limit),
@@ -161,58 +242,51 @@ func (r *Repository) LeaderboardRecent(ctx context.Context, since time.Time, gam
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]string, len(rows))
+	for i, row := range rows {
+		ids[i] = database.PgUUIDString(row.ProfileID)
+	}
+	var profiles map[string]LeaderboardProfile
+	if r.profiles != nil && len(ids) > 0 {
+		profiles, err = r.profiles.LeaderboardProfilesByIDs(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+	}
 	out := make([]map[string]any, len(rows))
 	for i, row := range rows {
-		out[i] = leaderboardRecentToMap(row)
+		out[i] = leaderboardRecentToMap(row, profiles[ids[i]])
 	}
 	return out, nil
 }
 
 func (r *Repository) ListAchievements(ctx context.Context) ([]map[string]any, error) {
-	rows, err := r.db.Q.ListAchievements(ctx)
-	if err != nil {
-		return nil, err
+	if r.achievements == nil {
+		return []map[string]any{}, nil
 	}
-	out := make([]map[string]any, len(rows))
-	for i, row := range rows {
-		out[i] = achievementToMap(row)
-	}
-	return out, nil
+	return r.achievements.ListAchievements(ctx)
 }
 
 func (r *Repository) UnlockedAchievementIDs(ctx context.Context, profileID string) ([]string, error) {
-	uid, err := database.ParseUUID(profileID)
-	if err != nil {
-		return nil, err
+	if r.achievements == nil {
+		return []string{}, nil
 	}
-	return r.db.Q.UnlockedAchievementIDs(ctx, uid)
+	return r.achievements.UnlockedAchievementIDs(ctx, profileID)
 }
 
 func (r *Repository) UnlockAchievement(ctx context.Context, profileID, achID string) error {
-	uid, err := database.ParseUUID(profileID)
-	if err != nil {
-		return err
+	if r.achievements == nil {
+		return nil
 	}
-	return r.db.Q.UnlockAchievement(ctx, postgres.UnlockAchievementParams{
-		ProfileID:     uid,
-		AchievementID: achID,
-	})
+	return r.achievements.UnlockAchievement(ctx, profileID, achID)
 }
 
 // UnlockAchievements unlocks multiple achievements for a profile in one round-trip.
 func (r *Repository) UnlockAchievements(ctx context.Context, profileID string, achIDs []string) error {
-	if len(achIDs) == 0 {
+	if r.achievements == nil || len(achIDs) == 0 {
 		return nil
 	}
-	uid, err := database.ParseUUID(profileID)
-	if err != nil {
-		return err
-	}
-	_, err = r.db.Pool().Exec(ctx, `
-insert into public.profile_achievements (profile_id, achievement_id)
-select $1, unnest($2::text[])
-on conflict (profile_id, achievement_id) do nothing`, uid, achIDs)
-	return err
+	return r.achievements.UnlockAchievements(ctx, profileID, achIDs)
 }
 
 func (r *Repository) AchievementEvidence(ctx context.Context, profileID string) (AchievementEvidence, error) {
@@ -220,7 +294,7 @@ func (r *Repository) AchievementEvidence(ctx context.Context, profileID string) 
 	if err != nil {
 		return AchievementEvidence{}, err
 	}
-	row, err := r.db.Q.AchievementEvidence(ctx, uid)
+	row, err := r.q.AchievementEvidence(ctx, uid)
 	if err != nil {
 		return AchievementEvidence{}, err
 	}
@@ -258,7 +332,7 @@ func (r *Repository) UpsertRoom(ctx context.Context, row map[string]any) (map[st
 		}
 		hostPtr = uid
 	}
-	room, err := r.db.Q.UpsertRoom(ctx, postgres.UpsertRoomParams{
+	room, err := r.q.UpsertRoom(ctx, sqlcgen.UpsertRoomParams{
 		Code:          code,
 		HostProfileID: hostPtr,
 		Title:         title,
@@ -278,7 +352,7 @@ func (r *Repository) UpsertRoom(ctx context.Context, row map[string]any) (map[st
 }
 
 func (r *Repository) GetRoom(ctx context.Context, code string) (map[string]any, error) {
-	room, err := r.db.Q.GetRoom(ctx, code)
+	room, err := r.q.GetRoom(ctx, code)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -290,7 +364,7 @@ func (r *Repository) GetRoom(ctx context.Context, code string) (map[string]any, 
 }
 
 func (r *Repository) ListPublicRooms(ctx context.Context, limit int) ([]map[string]any, error) {
-	rows, err := r.db.Q.ListPublicRooms(ctx, int32(limit))
+	rows, err := r.q.ListPublicRooms(ctx, int32(limit))
 	if err != nil {
 		return nil, err
 	}
@@ -302,7 +376,7 @@ func (r *Repository) ListPublicRooms(ctx context.Context, limit int) ([]map[stri
 }
 
 func (r *Repository) TouchRoom(ctx context.Context, code string) error {
-	return r.db.Q.TouchRoom(ctx, code)
+	return r.q.TouchRoom(ctx, code)
 }
 
 // maxIncomingFriendRequests bounds the pending requests addressed to one

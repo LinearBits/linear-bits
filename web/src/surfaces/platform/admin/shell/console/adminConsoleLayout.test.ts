@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Gauge } from 'lucide-react';
+import { GaugeIcon } from 'lucide-react';
 import { distinctAdminViews, resolveAdminPanelColumns } from './adminConsoleLayout';
 import type { AdminChannelDef, AdminLayoutPreset } from './types';
 
 const channel = (kind: string, extra: Partial<AdminChannelDef> = {}): AdminChannelDef => ({
   kind,
   label: kind.toUpperCase(),
-  icon: Gauge,
+  icon: GaugeIcon,
   accent: '#000',
   ...extra,
 });

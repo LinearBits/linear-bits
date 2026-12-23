@@ -15,6 +15,7 @@ import { DND_KEY } from '@/surfaces/collaboration/canvas/hooks/useCanvasDnD';
 import type { CanvasAddPanel } from '@/store/workspace';
 import { SPINE_ORDER, STUDIO_TABS, spineNodeId } from '@/lib/canvas/studioTabs';
 import { releaseStudioSpineApi, setStudioSpineApi } from '@/store/study/studioSpineStore';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerStudioStageNav, unregisterStudioStageNav } from '../studioStageNav';
 import { collapsedIdForStage } from './studioSideSlot';
 import { canonicalStudioStage, writeStudioStageShare } from './studioProblemCanvasModel';
@@ -72,6 +73,7 @@ export function useStudioCanvasActions({
 }: UseStudioCanvasActionsOptions): { actions: CanvasActions } {
   const rf = useReactFlow();
 
+  const runtime = useAppRuntime();
   const showStage = useCallback(
     (rawId: string) => {
       const stage = canonicalStudioStage(spineNodeId(rawId));
@@ -87,9 +89,9 @@ export function useStudioCanvasActions({
   );
 
   useEffect(() => {
-    registerStudioStageNav(showStage);
-    return () => unregisterStudioStageNav(showStage);
-  }, [showStage]);
+    registerStudioStageNav(runtime, showStage);
+    return () => unregisterStudioStageNav(runtime, showStage);
+  }, [runtime, showStage]);
 
   const focusPanel = useCallback(
     (id: string) => {

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Images, X, type LucideIcon } from 'lucide-react';
+import { ImagesIcon, XIcon, type LucideIcon } from 'lucide-react';
 import type { Item } from '@/content';
 import { isPersistableMemoryScene } from '@/lib/memory/memoryScene';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -168,6 +168,7 @@ export function PersonalMemoryCueDock({
       >
         <div className="two-sum-personal-cue__fold-tabs" role="group" aria-label="Memory tools">
           <button
+            tabIndex={0}
             type="button"
             className="two-sum-personal-cue__fold-tab"
             aria-expanded="false"
@@ -181,6 +182,7 @@ export function PersonalMemoryCueDock({
             </span>
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="two-sum-personal-cue__fold-tab two-sum-personal-cue__fold-tab--scene"
             aria-expanded="false"
@@ -224,6 +226,7 @@ export function PersonalMemoryCueDock({
       <header className="two-sum-personal-cue__header">
         <h3 className="two-sum-personal-cue__title">My cue</h3>
         <button
+          tabIndex={0}
           type="button"
           className="two-sum-personal-cue__close"
           aria-label="Close memory cue"
@@ -231,7 +234,7 @@ export function PersonalMemoryCueDock({
           aria-controls={cuePanelId}
           onClick={closePanel}
         >
-          <X className="two-sum-personal-cue__close-icon" aria-hidden strokeWidth={2.4} />
+          <XIcon className="two-sum-personal-cue__close-icon" aria-hidden strokeWidth={2.4} />
         </button>
       </header>
 
@@ -255,6 +258,7 @@ export function PersonalMemoryCueDock({
           />
         </label>
         <button
+          tabIndex={0}
           type="submit"
           className="two-sum-personal-cue__save"
           disabled={!cueDirty || (!canSave && trimmedCue.length > 0)}
@@ -284,13 +288,13 @@ export function buildProblemMemoryWidgets(
       {
         id: PROBLEM_MEMORY_WIDGET_IDS[0],
         title: 'Scene Book',
-        icon: Images,
+        icon: ImagesIcon,
         order: -40,
         description: `Loading ${item.title}'s illustration gallery.`,
         body: <MemoryWidgetLoadingBody label="Scene Book" />,
         Preview: () => (
           <MemoryWidgetPreview
-            icon={Images}
+            icon={ImagesIcon}
             title="Scene Book"
             description={`Loading ${item.title}'s illustration gallery.`}
           />
@@ -302,13 +306,13 @@ export function buildProblemMemoryWidgets(
     {
       id: PROBLEM_MEMORY_WIDGET_IDS[0],
       title: 'Scene Book',
-      icon: Images,
+      icon: ImagesIcon,
       order: -40,
       description: 'Front scene followed by Scene Book illustrations.',
       body: <MemorySceneBody memory={memory} item={item} illustrationInput={illustrationInput} />,
       Preview: () => (
         <MemoryWidgetPreview
-          icon={Images}
+          icon={ImagesIcon}
           title="Scene Book"
           description="Front scene followed by Scene Book illustrations."
         />

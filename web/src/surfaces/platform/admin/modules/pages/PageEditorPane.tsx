@@ -1,5 +1,5 @@
 import { type RefObject } from 'react';
-import { Eye, Lock, PenLine } from 'lucide-react';
+import { EyeIcon, LockIcon, PenLineIcon } from 'lucide-react';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { PageRenderer } from '@linearbits/shared/blocks/PageRenderer';
 import { blockRegistry } from '@linearbits/shared/blocks/registry';
@@ -64,6 +64,7 @@ export function PageEditorPane({
           >
             <span>{revisionConflict}</span>
             <button
+              tabIndex={interactionBusy ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={interactionBusy}
@@ -75,7 +76,7 @@ export function PageEditorPane({
         ) : null}
         {draft.published ? (
           <p className="flex items-start gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--good)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--good)_10%,transparent)] px-2.5 py-1.5 text-[11px] text-ink2">
-            <Lock className="mt-0.5 h-3 w-3 shrink-0 text-good" aria-hidden="true" />
+            <LockIcon className="mt-0.5 h-3 w-3 shrink-0 text-good" aria-hidden="true" />
             <span>
               This page is live, so its content is locked. Unpublish it to edit — the page goes
               offline until you republish it.
@@ -139,6 +140,7 @@ export function PageEditorPane({
               <p className="text-[11px] text-ink3">Links stay inside Admin</p>
             </div>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               // Only entering the editor needs a writable page: publishing,
@@ -149,9 +151,9 @@ export function PageEditorPane({
               onClick={onToggleComposeMode}
             >
               {pageComposeMode === 'blockEditor' ? (
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                <EyeIcon className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
+                <PenLineIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               {pageComposeMode === 'blockEditor' ? 'Show Preview' : 'Write in Block Editor'}
             </button>
@@ -160,6 +162,7 @@ export function PageEditorPane({
             <span className={cn(consoleChrome.metaLabel, 'me-1')}>Add block</span>
             {blockRegistry.map((b) => (
               <button
+                tabIndex={editorReadOnly || !blockDataValid ? -1 : 0}
                 key={b.id}
                 type="button"
                 className={cn(btnCls, 'min-h-7 px-2 text-[11px]')}

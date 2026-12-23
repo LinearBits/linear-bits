@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { playCue } from '../../lib/utils/audio';
+import { usePlayCue } from '../../lib/utils/audio';
 
 interface Spin {
   readonly revealAt: number | null;
@@ -18,6 +18,7 @@ const spinFor = (revealAt: number | null): Spin => ({
  * the staged game never show for a frame without each other.
  */
 export function useSpinReveal(revealAt: number | null): boolean {
+  const playCue = usePlayCue();
   const [spin, setSpin] = useState(() => spinFor(revealAt));
   let current = spin;
   if (spin.revealAt !== revealAt) {
@@ -36,7 +37,7 @@ export function useSpinReveal(revealAt: number | null): boolean {
       Math.max(0, revealAt - Date.now()) + 30,
     );
     return () => window.clearTimeout(id);
-  }, [revealAt, rolling]);
+  }, [playCue, revealAt, rolling]);
 
   return rolling;
 }

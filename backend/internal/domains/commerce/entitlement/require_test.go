@@ -8,7 +8,7 @@ import (
 )
 
 func TestContentAccessResolvedUsesPrecomputedResult(t *testing.T) {
-	e := &Engine{Registry: NewRegistry(nil)}
+	e := NewUnavailableEngine()
 	opts := entitlementkit.ResolveOptions{ProfileID: "p1", PlanID: "free", SubscriptionStatus: "none"}
 	res := &entitlementkit.Resolved{
 		EffectivePlan: planFree,

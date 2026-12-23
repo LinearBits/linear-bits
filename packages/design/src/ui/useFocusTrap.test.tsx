@@ -19,7 +19,7 @@ function Trap({
   useFocusTrap(true, panelRef, { fallbackFocusRef: fallbackRef });
   return (
     <div ref={panelRef}>
-      <button type="button" onClick={onClose}>
+      <button tabIndex={0} type="button" onClick={onClose}>
         Confirm
       </button>
     </div>
@@ -45,6 +45,7 @@ function Harness({
       </h2>
       {!(effect === 'remove' && changed) && !removedLater && (
         <button
+          tabIndex={0}
           type="button"
           disabled={effect === 'disable' && changed}
           onClick={() => setOpen(true)}
@@ -52,7 +53,7 @@ function Harness({
           Clear
         </button>
       )}
-      <button type="button" onClick={() => setRemovedLater(true)}>
+      <button tabIndex={0} type="button" onClick={() => setRemovedLater(true)}>
         Remove row later
       </button>
       {open && (
@@ -86,7 +87,9 @@ it('focuses the first control when the preferred programmatic target is hidden',
             History
           </h2>
         </div>
-        <button type="button">Confirm</button>
+        <button tabIndex={0} type="button">
+          Confirm
+        </button>
       </div>
     );
   }
@@ -143,9 +146,11 @@ function FieldTrap({ selector }: { readonly selector?: string }) {
   useFocusTrap(true, panelRef, selector ? { initialFocusSelector: selector } : undefined);
   return (
     <div ref={panelRef}>
-      <button type="button">Close panel</button>
+      <button tabIndex={0} type="button">
+        Close panel
+      </button>
       <input aria-label="Cash received" autoFocus />
-      <button type="button" data-start>
+      <button tabIndex={0} type="button" data-start>
         Pay
       </button>
     </div>

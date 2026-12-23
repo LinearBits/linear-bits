@@ -96,6 +96,7 @@ function JoinSavedBoard() {
   const { joinSession } = useCanvasCollab();
   return (
     <button
+      tabIndex={0}
       onClick={() =>
         joinSession('ROOM', 'Peer', {
           purpose: 'study',

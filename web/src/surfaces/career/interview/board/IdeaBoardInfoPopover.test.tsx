@@ -14,17 +14,21 @@ function Harness({ onBoardKey }: { onBoardKey?: (key: string) => void }) {
   const anchorRef = useRef<HTMLButtonElement>(null);
   return (
     <div onKeyDown={(event) => onBoardKey?.(event.key)} style={{ position: 'relative' }}>
-      <button ref={anchorRef} type="button" onClick={() => setOpen((value) => !value)}>
+      <button tabIndex={0} ref={anchorRef} type="button" onClick={() => setOpen((value) => !value)}>
         Help
       </button>
-      <button type="button">Elsewhere</button>
+      <button tabIndex={0} type="button">
+        Elsewhere
+      </button>
       <BoardChromePopover
         open={open}
         onClose={() => setOpen(false)}
         label="Shortcuts and tips"
         anchorRef={anchorRef}
       >
-        <button type="button">Inside</button>
+        <button tabIndex={0} type="button">
+          Inside
+        </button>
       </BoardChromePopover>
     </div>
   );

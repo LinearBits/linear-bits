@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -60,10 +61,6 @@ func (h *Handler) handleImpersonate(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusConflict, "you cannot impersonate yourself")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	target, err := h.profiles.ProfileByID(r.Context(), id)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
@@ -99,7 +96,7 @@ func (h *Handler) handleImpersonate(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed; impersonation was not started")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+	httputil.WriteJSON(w, http.StatusOK, okResponse{OK: true})
 }
 
 // handleForceLogout revokes every active session for a user by bumping their
@@ -111,84 +108,34 @@ func (h *Handler) handleForceLogout(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	uid, err := database.ParseUUID(r.PathValue("id"))
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
 	id := database.PgUUIDString(uid)
-	tx, err := h.db.Pool().Begin(r.Context())
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "force logout failed")
-		return
-	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
-	// Signing someone out is the quickest way to disrupt them, so the same rank
-	// rule as suspension applies: an operator may act on their own tier and
-	// below. The row is locked so the tier cannot change under the check.
-	var targetIsAdmin bool
-	var targetRole *string
-	err = tx.QueryRow(r.Context(), `
-select is_admin, admin_role from public.profiles where id = $1 for update`, id).Scan(&targetIsAdmin, &targetRole)
-	if database.IsNoRows(err) {
+	appsRevoked, err := h.forceLogoutUser(r.Context(), actor, func(ctx context.Context, exec audit.Executor, entry auditEntry) error {
+		return insertAudit(ctx, exec, actor, r, entry)
+	}, id)
+	if errors.Is(err, errUserOpsNotFound) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "force logout failed")
-		return
-	}
-	role := ""
-	if targetRole != nil {
-		role = *targetRole
-	}
-	if targetOutranksActor(actor, targetIsAdmin, role) {
+	if errors.Is(err, errUserOpsOutranked) {
 		httputil.WriteErr(w, http.StatusForbidden, outrankedMessage)
 		return
 	}
-	var beforeEpoch, afterEpoch int
-	err = tx.QueryRow(r.Context(), `
-update public.profiles
-set session_epoch = session_epoch + 1, session_token = null, updated_at = now()
-where id = $1
-returning session_epoch - 1, session_epoch`, id).Scan(&beforeEpoch, &afterEpoch)
-	if database.IsNoRows(err) {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return
-	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "force logout failed")
-		return
-	}
-	// A connected app's bearer token is not a session and never read the
-	// epoch, so an MCP client authorised from a hijacked session kept acting
-	// for the account for the refresh token's 30 days after "Force logout".
-	appsRevoked, err := h.revokeConnectedAppGrantsOnTx(r.Context(), tx, id)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "force logout failed")
-		return
-	}
-	before, _ := json.Marshal(map[string]any{"session_epoch": beforeEpoch})
-	after, _ := json.Marshal(map[string]any{
-		"session_epoch": afterEpoch, "connected_app_tokens_revoked": appsRevoked,
-	})
-	if err := insertAudit(r.Context(), tx, actor, r, auditEntry{
-		Action: "force_logout", Resource: "profiles", RecordID: id,
-		Summary: "Revoked all sessions and connected apps for " + id, Before: before, After: after,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit write failed; sessions were not revoked")
-		return
-	}
-	if err := tx.Commit(r.Context()); err != nil {
+		var stepErr *userOpsStepError
+		if errors.As(err, &stepErr) {
+			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			return
+		}
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "force logout failed")
 		return
 	}
 	h.invalidateAccessCaches(id)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "connected_app_tokens_revoked": appsRevoked})
+	httputil.WriteJSON(w, http.StatusOK, forceLogoutResponse{OK: true, ConnectedAppTokensRevoked: appsRevoked})
 }
 
 // xpOperationRef names the operator's intent so a retried XP adjustment lands
@@ -244,85 +191,30 @@ func (h *Handler) handleAdjustXP(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "delta is outside the XP range")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
-	tx, err := h.db.Pool().Begin(r.Context())
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
-		return
-	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
-	var oldXP, newXP int
-	var targetIsAdmin bool
-	var targetRole *string
-	err = tx.QueryRow(r.Context(), `
-select xp, is_admin, admin_role from public.profiles where id = $1 for update`, uid,
-	).Scan(&oldXP, &targetIsAdmin, &targetRole)
-	if database.IsNoRows(err) {
+	opRef := xpOperationRef(actor, r)
+	newXP, replayed, err := h.adjustUserXP(r.Context(), actor, func(ctx context.Context, exec audit.Executor, entry auditEntry) error {
+		return insertAudit(ctx, exec, actor, r, entry)
+	}, id, uid, body.Delta, opRef, maxProfileXP)
+	if errors.Is(err, errUserOpsNotFound) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
-		return
-	}
-	// The same tier rule as suspend and reactivate: an operator acts on their
-	// own tier and below, never above.
-	role := ""
-	if targetRole != nil {
-		role = *targetRole
-	}
-	if targetOutranksActor(actor, targetIsAdmin, role) {
+	if errors.Is(err, errUserOpsOutranked) {
 		httputil.WriteErr(w, http.StatusForbidden, outrankedMessage)
 		return
 	}
-	// The profile row is locked, so two requests carrying one key run in turn
-	// and the second finds the first one's audit row here.
-	opRef := xpOperationRef(actor, r)
-	priorDelta, priorXP, replay, err := priorXPAdjustment(r.Context(), tx, id, opRef)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+	if errors.Is(err, errUserOpsXPKeyReuse) || errors.Is(err, errUserOpsXPOverflow) {
+		httputil.WriteErr(w, http.StatusConflict, err.Error())
 		return
 	}
-	if replay {
-		if priorDelta != body.Delta {
-			httputil.WriteErr(w, http.StatusConflict,
-				"this Idempotency-Key was already used for a different XP adjustment")
+	if err != nil {
+		var stepErr *userOpsStepError
+		if errors.As(err, &stepErr) {
+			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"xp": priorXP, "replayed": true})
-		return
-	}
-	if int64(oldXP)+int64(body.Delta) > maxProfileXP {
-		httputil.WriteErr(w, http.StatusConflict, "XP would exceed the maximum")
-		return
-	}
-	if err := tx.QueryRow(r.Context(), `
-update public.profiles
-set xp = greatest(xp + $2, 0), updated_at = now()
-where id = $1
-returning xp`, uid, body.Delta).Scan(&newXP); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 		return
 	}
-	before, _ := json.Marshal(map[string]any{"xp": oldXP})
-	afterFields := map[string]any{"xp": newXP, "delta": body.Delta}
-	if opRef != "" {
-		afterFields["operation_ref"] = opRef
-	}
-	after, _ := json.Marshal(afterFields)
-	if err := insertAudit(r.Context(), tx, actor, r, auditEntry{
-		Action: "xp_adjust", Resource: "profiles", RecordID: id,
-		Summary: fmt.Sprintf("Adjusted XP of %s by %+d → %d", id, body.Delta, newXP), Before: before, After: after,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit write failed; XP was not changed")
-		return
-	}
-	if err := tx.Commit(r.Context()); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
-		return
-	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"xp": newXP, "replayed": false})
+	httputil.WriteJSON(w, http.StatusOK, xpAdjustResponse{XP: newXP, Replayed: replayed})
 }

@@ -2,7 +2,11 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { createElement, type ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { useGuestDataSync } from './useGuestDataSync';
 import {
   registerGuestProductMigrator,
@@ -51,9 +55,14 @@ vi.mock('@/shell/auth/migrateGuestData', () => ({
 
 const mockAuth = vi.fn();
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(RuntimeProvider, { runtime, children });
+
 describe('useGuestDataSync', () => {
   beforeEach(() => {
-    resetGuestMigrationGate();
+    runtime = createTestRuntime();
+    resetGuestMigrationGate(runtime);
     resetGuestProductMigratorsForTests();
     mockMigrate.mockReset();
     mockPush.mockReset();
@@ -77,13 +86,13 @@ describe('useGuestDataSync', () => {
   });
 
   it('migrates and toasts when a guest signs in', async () => {
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
 
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
     rerender();
 
     await waitFor(() => {
-      expect(mockMigrate).toHaveBeenCalledWith({ canPlans: true, userId: 'user-1' });
+      expect(mockMigrate).toHaveBeenCalledWith({ canPlans: true, userId: 'user-1', runtime });
     });
     expect(mockPush).toHaveBeenCalledWith('Saved 2 Practice plans to your account.', 'good');
   });
@@ -92,13 +101,13 @@ describe('useGuestDataSync', () => {
     // OAuth's full-page redirect remounts the SPA, so the very first resolved
     // session already looks signed-in — the durable flag is what tells this
     // apart from a normal returning-user cold load (which must not migrate).
-    markPendingGuestMigration();
+    markPendingGuestMigration(runtime);
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
 
-    renderHook(() => useGuestDataSync());
+    renderHook(() => useGuestDataSync(), { wrapper });
 
     await waitFor(() => {
-      expect(mockMigrate).toHaveBeenCalledWith({ canPlans: true, userId: 'user-1' });
+      expect(mockMigrate).toHaveBeenCalledWith({ canPlans: true, userId: 'user-1', runtime });
     });
   });
 
@@ -108,7 +117,7 @@ describe('useGuestDataSync', () => {
     billingUnread.current = true;
     mockCan.mockReturnValue(false);
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
 
     await act(async () => {});
     expect(mockMigrate).not.toHaveBeenCalled();
@@ -122,20 +131,20 @@ describe('useGuestDataSync', () => {
   });
 
   it('keeps a finished migration while a signed-in account lacks personalization', async () => {
-    markGuestMigrationDone('user-1');
+    markGuestMigrationDone('user-1', runtime);
     mockCan.mockReturnValue(false);
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
 
-    renderHook(() => useGuestDataSync());
+    renderHook(() => useGuestDataSync(), { wrapper });
 
     await act(async () => {});
-    expect(isGuestMigrationDone('user-1')).toBe(true);
+    expect(isGuestMigrationDone('user-1', runtime)).toBe(true);
     expect(mockMigrate).not.toHaveBeenCalled();
   });
 
   it('migrates a guest sign-in after personalization resolves', async () => {
     mockCan.mockReturnValue(false);
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
 
     billingUnread.current = true;
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
@@ -148,14 +157,14 @@ describe('useGuestDataSync', () => {
     rerender();
 
     await waitFor(() => {
-      expect(mockMigrate).toHaveBeenCalledWith({ canPlans: true, userId: 'user-1' });
+      expect(mockMigrate).toHaveBeenCalledWith({ canPlans: true, userId: 'user-1', runtime });
     });
   });
 
   it('does not migrate on an ordinary cold signed-in load', async () => {
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
 
-    renderHook(() => useGuestDataSync());
+    renderHook(() => useGuestDataSync(), { wrapper });
 
     await act(async () => {});
     expect(mockMigrate).not.toHaveBeenCalled();
@@ -163,7 +172,7 @@ describe('useGuestDataSync', () => {
 
   it('does not migrate on repeat renders for the same user', async () => {
     // Migration only runs on the guest -> account transition, so establish that first.
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
     rerender();
 
@@ -185,7 +194,7 @@ describe('useGuestDataSync', () => {
         }),
     );
 
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
     rerender();
     await waitFor(() => expect(mockMigrate).toHaveBeenCalledTimes(1));
@@ -205,13 +214,13 @@ describe('useGuestDataSync', () => {
     // A plan that never reached the server is still only on this device: marking
     // the migration done would let a later account switch clear it for good.
     mockMigrate.mockResolvedValue({ prepPlans: 1, failedPlans: 1, skippedPlans: false });
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
 
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
     rerender();
 
     await waitFor(() => expect(mockMigrate).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(isGuestMigrationDone('user-1')).toBe(false));
+    await waitFor(() => expect(isGuestMigrationDone('user-1', runtime)).toBe(false));
     expect(mockPush).not.toHaveBeenCalled();
 
     mockMigrate.mockResolvedValue({ prepPlans: 1, failedPlans: 0, skippedPlans: false });
@@ -222,7 +231,7 @@ describe('useGuestDataSync', () => {
     rerender();
 
     await waitFor(() => expect(mockMigrate).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(isGuestMigrationDone('user-1')).toBe(true));
+    await waitFor(() => expect(isGuestMigrationDone('user-1', runtime)).toBe(true));
   });
 
   it('automatically retries a partial plan upload and warns once if it persists', async () => {
@@ -231,11 +240,11 @@ describe('useGuestDataSync', () => {
       vi.useRealTimers();
     });
     mockMigrate.mockResolvedValue({ prepPlans: 1, failedPlans: 1, skippedPlans: false });
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
     await act(async () => rerender());
     expect(mockPush).not.toHaveBeenCalled();
-    expect(isGuestMigrationRetryPending()).toBe(true);
+    expect(isGuestMigrationRetryPending(runtime)).toBe(true);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
@@ -251,8 +260,8 @@ describe('useGuestDataSync', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(20_000);
     });
-    expect(isGuestMigrationDone('user-1')).toBe(true);
-    expect(isGuestMigrationRetryPending()).toBe(false);
+    expect(isGuestMigrationDone('user-1', runtime)).toBe(true);
+    expect(isGuestMigrationRetryPending(runtime)).toBe(false);
     expect(mockPush).toHaveBeenLastCalledWith('Saved 1 Practice plans to your account.', 'good');
   });
 
@@ -262,10 +271,10 @@ describe('useGuestDataSync', () => {
       vi.useRealTimers();
     });
     mockMigrate.mockResolvedValue({ prepPlans: 1, failedPlans: 1, skippedPlans: false });
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
     await act(async () => rerender());
-    expect(isGuestMigrationRetryPending()).toBe(true);
+    expect(isGuestMigrationRetryPending(runtime)).toBe(true);
 
     mockAuth.mockReturnValue({ userId: null, isAnonymous: true, loading: false });
     rerender();
@@ -273,7 +282,7 @@ describe('useGuestDataSync', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
     });
-    expect(isGuestMigrationRetryPending()).toBe(false);
+    expect(isGuestMigrationRetryPending(runtime)).toBe(false);
     expect(mockMigrate).toHaveBeenCalledOnce();
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -284,7 +293,7 @@ describe('useGuestDataSync', () => {
       vi.useRealTimers();
     });
     mockMigrate.mockRejectedValueOnce(new Error('network'));
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
 
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
     await act(async () => rerender());
@@ -310,7 +319,7 @@ describe('useGuestDataSync', () => {
       loading: true,
       ensureCatalog: mockEnsureCatalog,
     });
-    const { rerender } = renderHook(() => useGuestDataSync());
+    const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
 
     mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
     rerender();
@@ -318,7 +327,7 @@ describe('useGuestDataSync', () => {
     await act(async () => {});
     expect(mockEnsureCatalog).toHaveBeenCalled();
     expect(mockMigrate).not.toHaveBeenCalled();
-    expect(isGuestMigrationEntitlementsWaitForTests('user-1')).toBe(true);
+    expect(isGuestMigrationEntitlementsWaitForTests('user-1', runtime)).toBe(true);
 
     // Catalog finishes loading: the flag clears, and migration proceeds.
     mockEntitlements.mockReturnValue({
@@ -330,7 +339,7 @@ describe('useGuestDataSync', () => {
     rerender();
 
     await waitFor(() => expect(mockMigrate).toHaveBeenCalledTimes(1));
-    expect(isGuestMigrationEntitlementsWaitForTests('user-1')).toBe(false);
+    expect(isGuestMigrationEntitlementsWaitForTests('user-1', runtime)).toBe(false);
   });
 
   describe('product migrators (Jobs)', () => {
@@ -340,7 +349,7 @@ describe('useGuestDataSync', () => {
         .fn()
         .mockResolvedValue({ message: 'Saved 2 pipeline jobs.', retry: false });
       registerGuestProductMigrator({ id: 'jobs', migrate });
-      const { rerender } = renderHook(() => useGuestDataSync());
+      const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
 
       mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
       rerender();
@@ -351,9 +360,9 @@ describe('useGuestDataSync', () => {
     });
 
     it('runs a product that registers after an OAuth sign-in, for that account only', async () => {
-      markPendingGuestMigration();
+      markPendingGuestMigration(runtime);
       mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
-      renderHook(() => useGuestDataSync());
+      renderHook(() => useGuestDataSync(), { wrapper });
 
       const migrate = vi.fn().mockResolvedValue({ message: null, retry: false });
       act(() => registerGuestProductMigrator({ id: 'jobs', migrate }));
@@ -366,7 +375,7 @@ describe('useGuestDataSync', () => {
       const migrate = vi.fn().mockResolvedValue({ message: null, retry: false });
       registerGuestProductMigrator({ id: 'jobs', migrate });
 
-      renderHook(() => useGuestDataSync());
+      renderHook(() => useGuestDataSync(), { wrapper });
       await act(async () => {
         await Promise.resolve();
       });
@@ -377,15 +386,15 @@ describe('useGuestDataSync', () => {
     it('isolates plans, products, and learning retry sources and clears products retry once resolved', async () => {
       // Learning retry stays pending even when a Free account signs in, and a Pro 0-plan
       // migration must not wipe a failed product migrator's retry flag.
-      markGuestMigrationRetry('learning');
+      markGuestMigrationRetry('learning', runtime);
       mockCan.mockImplementation((feature: string) => feature !== 'personalization');
       mockAuth.mockReturnValue({ userId: 'user-free', isAnonymous: false, loading: false });
-      const { unmount } = renderHook(() => useGuestDataSync());
+      const { unmount } = renderHook(() => useGuestDataSync(), { wrapper });
       await act(async () => {});
-      expect(isGuestMigrationRetryPending()).toBe(true);
+      expect(isGuestMigrationRetryPending(runtime)).toBe(true);
       unmount();
 
-      resetGuestMigrationGate();
+      resetGuestMigrationGate(runtime);
       mockCan.mockReturnValue(true);
       mockMigrate.mockResolvedValue({ prepPlans: 0, failedPlans: 0, skippedPlans: false });
       const productMigrate = vi
@@ -395,12 +404,12 @@ describe('useGuestDataSync', () => {
       registerGuestProductMigrator({ id: 'jobs', migrate: productMigrate });
 
       mockAuth.mockReturnValue({ userId: 'guest-1', isAnonymous: true, loading: false });
-      const { rerender } = renderHook(() => useGuestDataSync());
+      const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
       mockAuth.mockReturnValue({ userId: 'user-pro', isAnonymous: false, loading: false });
       rerender();
 
       await waitFor(() => expect(productMigrate).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(isGuestMigrationRetryPending()).toBe(true));
+      await waitFor(() => expect(isGuestMigrationRetryPending(runtime)).toBe(true));
 
       // Bounce loading so the product migrator retries and clears its own retry source.
       mockAuth.mockReturnValue({ userId: 'user-pro', isAnonymous: false, loading: true });
@@ -409,7 +418,7 @@ describe('useGuestDataSync', () => {
       rerender();
 
       await waitFor(() => expect(productMigrate).toHaveBeenCalledTimes(2));
-      await waitFor(() => expect(isGuestMigrationRetryPending()).toBe(false));
+      await waitFor(() => expect(isGuestMigrationRetryPending(runtime)).toBe(false));
     });
   });
 });

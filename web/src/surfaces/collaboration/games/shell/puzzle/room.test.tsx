@@ -61,7 +61,12 @@ vi.mock('./gameCanvas', async (importOriginal) => ({
       {flowProps.nodes
         .filter((node) => node.id.startsWith('col-'))
         .map((node) => (
-          <button key={node.id} type="button" onClick={() => flowProps.onNodeClick(null, node)}>
+          <button
+            tabIndex={0}
+            key={node.id}
+            type="button"
+            onClick={() => flowProps.onNodeClick(null, node)}
+          >
             {`Column ${Number(node.id.slice(4)) + 1}`}
           </button>
         ))}
@@ -69,6 +74,7 @@ vi.mock('./gameCanvas', async (importOriginal) => ({
         .filter((node) => node.type === 'card')
         .map((node) => (
           <button
+            tabIndex={0}
             key={node.id}
             type="button"
             data-face={node.data?.face}

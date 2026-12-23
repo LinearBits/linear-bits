@@ -4,6 +4,9 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { EmbeddedCheckoutApi } from './embeddedCheckoutContext';
 import type { PremiumUpgradeApi } from '@/store/billing/premiumUpgradeContext';
 
@@ -89,6 +92,7 @@ import {
 
 let checkoutApi: EmbeddedCheckoutApi | null = null;
 let upgradeApi: PremiumUpgradeApi | null = null;
+let runtime: AppRuntime;
 
 function account(id: string) {
   return { configured: true, profile: { id }, isAnonymous: false };
@@ -106,14 +110,17 @@ function Probe() {
 
 function view() {
   return (
-    <EmbeddedCheckoutProvider>
-      <Probe />
-    </EmbeddedCheckoutProvider>
+    <RuntimeProvider runtime={runtime}>
+      <EmbeddedCheckoutProvider>
+        <Probe />
+      </EmbeddedCheckoutProvider>
+    </RuntimeProvider>
   );
 }
 
 describe('EmbeddedCheckoutProvider account boundary', () => {
   beforeEach(() => {
+    runtime = createTestRuntime();
     billing.mounted = false;
     billing.plan = 'free';
     billing.meError = false;
@@ -127,10 +134,13 @@ describe('EmbeddedCheckoutProvider account boundary', () => {
     upgradeApi = null;
     window.sessionStorage.clear();
     window.history.replaceState(null, '', '/learn/studio?item=locked-one');
-    resetPremiumActionResumeForTests();
+    resetPremiumActionResumeForTests(runtime);
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    runtime.dispose();
+  });
 
   it('synchronously removes an open Stripe client secret on sign-out', async () => {
     const rendered = render(view());
@@ -313,7 +323,7 @@ describe('EmbeddedCheckoutProvider account boundary', () => {
       itemId: 'locked-one',
     });
     const restored = vi.fn(() => true);
-    const unregister = registerPremiumActionIntentHandler(restored);
+    const unregister = registerPremiumActionIntentHandler(restored, runtime);
 
     render(view());
 
@@ -351,7 +361,7 @@ describe('EmbeddedCheckoutProvider account boundary', () => {
       itemId: 'locked-one',
     });
     const restored = vi.fn(() => true);
-    const unregister = registerPremiumActionIntentHandler(restored);
+    const unregister = registerPremiumActionIntentHandler(restored, runtime);
 
     render(view());
 
@@ -382,7 +392,7 @@ describe('EmbeddedCheckoutProvider account boundary', () => {
       itemId: 'locked-one',
     });
     const restored = vi.fn(() => true);
-    const unregister = registerPremiumActionIntentHandler(restored);
+    const unregister = registerPremiumActionIntentHandler(restored, runtime);
 
     render(view());
 
@@ -411,7 +421,7 @@ describe('EmbeddedCheckoutProvider account boundary', () => {
         itemId: 'locked-one',
       });
       const restored = vi.fn(() => true);
-      const unregister = registerPremiumActionIntentHandler(restored);
+      const unregister = registerPremiumActionIntentHandler(restored, runtime);
 
       render(view());
       for (let i = 0; i < 6; i += 1) {
@@ -453,7 +463,7 @@ describe('EmbeddedCheckoutProvider account boundary', () => {
       itemId: 'locked-one',
     });
     const restored = vi.fn(() => true);
-    const unregister = registerPremiumActionIntentHandler(restored);
+    const unregister = registerPremiumActionIntentHandler(restored, runtime);
 
     render(view());
     await act(async () => {

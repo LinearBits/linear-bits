@@ -1,21 +1,30 @@
 import { useEffect } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceNavigation, type AppRoute } from '@/store/workspace';
 import { parseCmsPageSlugFromPathname, readCurrentPage } from '@/lib/navigation/appRoute';
 import { installPublicPageScroll } from '@/lib/navigation/publicPageScroll';
 import { MARKETING_ROUTES } from '@/shell/sidebarViewer';
 
-// Module-level, not a ref: a remount of the tree around the manager (a route
-// crossing the catalog boundary swaps its shape) would otherwise re-seed the
-// last route and swallow the exact transition the focus move exists for.
-let lastFocusRoute: AppRoute | null = null;
+interface RouteFocusState {
+  lastFocusRoute: AppRoute | null;
+}
+
+const ROUTE_FOCUS_TOKEN = createRuntimeToken<RouteFocusState>('shell/routeFocusManager');
+
+function routeFocusState(runtime: AppRuntime): RouteFocusState {
+  return runtime.get(ROUTE_FOCUS_TOKEN, () => ({ lastFocusRoute: null }));
+}
 
 /** Test-only: reset cross-mount focus tracking between cases. */
-export function resetRouteFocusTracking() {
-  lastFocusRoute = null;
+export function resetRouteFocusTracking(runtime?: AppRuntime) {
+  if (!runtime) return;
+  routeFocusState(runtime).lastFocusRoute = null;
 }
 
 /** Move keyboard/screen-reader focus to the main region after SPA navigation (not on first load). */
 export function RouteFocusManager() {
+  const runtime = useAppRuntime();
   const { route } = useWorkspaceNavigation();
   useEffect(() => {
     const main = document.getElementById('main-content');
@@ -29,13 +38,14 @@ export function RouteFocusManager() {
     });
   }, []);
   useEffect(() => {
-    if (lastFocusRoute === null) {
-      lastFocusRoute = route;
+    const state = routeFocusState(runtime);
+    if (state.lastFocusRoute === null) {
+      state.lastFocusRoute = route;
       return;
     }
-    if (lastFocusRoute === route) return;
-    lastFocusRoute = route;
+    if (state.lastFocusRoute === route) return;
+    state.lastFocusRoute = route;
     document.getElementById('main-content')?.focus({ preventScroll: true });
-  }, [route]);
+  }, [route, runtime]);
   return null;
 }

@@ -17,17 +17,17 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpenText,
-  Copy,
-  FilePlus2,
-  GitFork,
-  MoreHorizontal,
-  PanelsTopLeft,
-  Pencil,
-  Plus,
-  Trash2,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BookOpenTextIcon,
+  CopyIcon,
+  FilePlus2Icon,
+  GitForkIcon,
+  MoreHorizontalIcon,
+  PanelsTopLeftIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import { useChromeDismiss, useChromeFocus } from './IdeaBoardInfoPopover';
 import { MenuItem, menuKeyDown } from './IdeaNodeActionMenu';
@@ -61,7 +61,10 @@ export interface IdeaBoardPageTabsProps {
 const MAX_PEER_DOTS = 3;
 /** Matches `.idea-menu` min-width, for keeping the page menu on screen. */
 const MENU_WIDTH = 196;
-const NO_PEERS: ReadonlyMap<string, readonly PeerPresence[]> = new Map();
+const NO_PEERS: ReadonlyMap<string, readonly PeerPresence[]> = new Map<
+  string,
+  readonly PeerPresence[]
+>([]);
 
 /**
  * Teammates by the page their view is on, from presence (the viewport they
@@ -217,10 +220,10 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
     if (!studyCanvas) return null;
     const Icon =
       page.id === SIMILARITY_PAGE
-        ? GitFork
+        ? GitForkIcon
         : page.id === pages[0]?.id
-          ? BookOpenText
-          : PanelsTopLeft;
+          ? BookOpenTextIcon
+          : PanelsTopLeftIcon;
     return <Icon size={13} className="idea-pages__glyph" aria-hidden />;
   }
 
@@ -299,6 +302,7 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
       {hiddenPages.length ? (
         <span className="idea-pages__more">
           <button
+            tabIndex={0}
             type="button"
             className="idea-pages__icon"
             aria-label={`${hiddenPages.length} more pages`}
@@ -312,6 +316,7 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
             <span className="idea-pages__more-menu" role="menu">
               {hiddenPages.map((page) => (
                 <button
+                  tabIndex={0}
                   key={page.id}
                   type="button"
                   role="menuitem"
@@ -330,6 +335,7 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
       ) : null}
       {canEdit ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-pages__icon"
           aria-label="Add page"
@@ -337,10 +343,11 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
           disabled={pages.length >= IDEA_PAGE_LIMIT}
           onClick={onAdd}
         >
-          <Plus size={13} />
+          <PlusIcon size={13} />
         </button>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className="idea-pages__icon"
         aria-label={`Page menu for ${pages[index]?.title ?? 'this page'}`}
@@ -349,7 +356,7 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
         title="Page menu"
         onClick={(event) => openMenu(event, activePage)}
       >
-        <MoreHorizontal size={13} />
+        <MoreHorizontalIcon size={13} />
       </button>
       {trailing}
 
@@ -376,32 +383,32 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
           <div className="idea-menu__heading">{menuPage.title}</div>
           <div className="idea-menu__group" role="group">
             <MenuItem
-              icon={<Pencil size={14} />}
+              icon={<PencilIcon size={14} />}
               label="Rename"
               shortcut="F2"
               disabled={!canEdit}
               onSelect={pick(() => setRenaming(menuPage.id))}
             />
             <MenuItem
-              icon={<Copy size={14} />}
+              icon={<CopyIcon size={14} />}
               label="Duplicate page"
               disabled={!canEdit || pages.length >= IDEA_PAGE_LIMIT}
               onSelect={pick(() => onDuplicate(menuPage.id))}
             />
             <MenuItem
-              icon={<FilePlus2 size={14} />}
+              icon={<FilePlus2Icon size={14} />}
               label="New page"
               disabled={!canEdit || pages.length >= IDEA_PAGE_LIMIT}
               onSelect={pick(onAdd)}
             />
             <MenuItem
-              icon={<ArrowLeft size={14} />}
+              icon={<ArrowLeftIcon size={14} />}
               label="Move left"
               disabled={!canEdit || menuIndex <= 0}
               onSelect={pick(() => onMove(menuPage.id, -1))}
             />
             <MenuItem
-              icon={<ArrowRight size={14} />}
+              icon={<ArrowRightIcon size={14} />}
               label="Move right"
               disabled={!canEdit || menuIndex >= pages.length - 1}
               onSelect={pick(() => onMove(menuPage.id, 1))}
@@ -410,7 +417,7 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
           <div className="idea-menu__group" role="group">
             {/* One undo step brings the page and its cards back, so no confirm. */}
             <MenuItem
-              icon={<Trash2 size={14} />}
+              icon={<Trash2Icon size={14} />}
               label="Delete page"
               danger
               disabled={!canDelete || pages.length <= 1}

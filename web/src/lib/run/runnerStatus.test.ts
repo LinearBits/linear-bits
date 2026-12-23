@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   probeRunnerStatus,
   resetRunnerStatusProbe,
@@ -83,16 +84,21 @@ describe('runner deployment probe', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('asks once per page and shares the answer', async () => {
+  it('asks once per runtime and shares the answer', async () => {
+    const runtime = createTestRuntime();
     const fetchMock = stubFetch(() => Promise.resolve(statusResponse(200, { configured: true })));
-    const [first, second] = await Promise.all([probeRunnerStatus(), probeRunnerStatus()]);
-    await expect(probeRunnerStatus()).resolves.toBe('available');
+    const [first, second] = await Promise.all([
+      probeRunnerStatus(runtime),
+      probeRunnerStatus(runtime),
+    ]);
+    await expect(probeRunnerStatus(runtime)).resolves.toBe('available');
     expect(first).toBe('available');
     expect(second).toBe('available');
     expect(
       fetchMock,
       'CODE_RUNNER_URL cannot change without a redeploy, so concurrent and later callers share one request',
     ).toHaveBeenCalledOnce();
+    resetRunnerStatusProbe(runtime);
   });
 });
 

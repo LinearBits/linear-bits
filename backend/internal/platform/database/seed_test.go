@@ -5,8 +5,48 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+func testSeedProbes() SeedProbes {
+	count := func(table string) SeedRowCountProbe {
+		return func(ctx context.Context, tx pgx.Tx) (int64, error) {
+			var n int64
+			err := tx.QueryRow(ctx, `select count(*)::bigint from `+table).Scan(&n)
+			return n, err
+		}
+	}
+	return SeedProbes{
+		CountAchievements:      count("public.achievements"),
+		CountCourses:           count("public.courses"),
+		CountPatternCards:      count("public.pattern_cards"),
+		CountMemoryRoomSpecs:   count("public.memory_room_specs"),
+		CountJobtraceCompanies: count("linear_job.jobtrace_companies"),
+		InspectInventory: func(ctx context.Context, pool *pgxpool.Pool) (SeedInventory, error) {
+			var inv SeedInventory
+			err := pool.QueryRow(ctx, `
+select
+  (select count(*)::bigint from public.achievements),
+  (select count(*)::bigint from public.courses),
+  (select count(*)::bigint from public.pattern_cards),
+  (select count(*)::bigint from public.memory_room_specs),
+  (select count(*)::bigint from public.memory_room_assets),
+  (select count(distinct source_digest)::int from public.memory_room_specs),
+  (select coalesce(min(source_digest), '') from public.memory_room_specs)
+`).Scan(
+				&inv.AchievementsRows,
+				&inv.ContentRows,
+				&inv.EnrichmentRows,
+				&inv.MemoryRoomRows,
+				&inv.MemoryRoomAssets,
+				&inv.MemoryRoomDigests,
+				&inv.MemoryRoomDigest,
+			)
+			return inv, err
+		},
+	}
+}
 
 func TestApplyLiveSeedInventoryOverridesLedgerCounts(t *testing.T) {
 	states := map[string]SeedState{
@@ -15,14 +55,14 @@ func TestApplyLiveSeedInventoryOverridesLedgerCounts(t *testing.T) {
 		SeedEnrichmentName:   {RowCount: 99, ChecksumCurrent: true},
 		SeedMemoryRoomsName:  {RowCount: 99, ChecksumCurrent: true},
 	}
-	applyLiveSeedInventory(states, seedInventory{
-		achievementsRows:  21,
-		contentRows:       26,
-		enrichmentRows:    35,
-		memoryRoomRows:    MemoryRoomSpecCount,
-		memoryRoomAssets:  MemoryRoomPublishedAssetCount,
-		memoryRoomDigests: 1,
-		memoryRoomDigest:  MemoryRoomSeedSourceDigest,
+	applyLiveSeedInventory(states, SeedInventory{
+		AchievementsRows:  21,
+		ContentRows:       26,
+		EnrichmentRows:    35,
+		MemoryRoomRows:    MemoryRoomSpecCount,
+		MemoryRoomAssets:  MemoryRoomPublishedAssetCount,
+		MemoryRoomDigests: 1,
+		MemoryRoomDigest:  MemoryRoomSeedSourceDigest,
 	})
 	for name, want := range map[string]int64{
 		SeedAchievementsName: 21,
@@ -35,21 +75,21 @@ func TestApplyLiveSeedInventoryOverridesLedgerCounts(t *testing.T) {
 		}
 	}
 	stale := states
-	applyLiveSeedInventory(stale, seedInventory{
-		memoryRoomRows:    MemoryRoomSpecCount,
-		memoryRoomAssets:  MemoryRoomPublishedAssetCount - 1,
-		memoryRoomDigests: 1,
-		memoryRoomDigest:  MemoryRoomSeedSourceDigest,
+	applyLiveSeedInventory(stale, SeedInventory{
+		MemoryRoomRows:    MemoryRoomSpecCount,
+		MemoryRoomAssets:  MemoryRoomPublishedAssetCount - 1,
+		MemoryRoomDigests: 1,
+		MemoryRoomDigest:  MemoryRoomSeedSourceDigest,
 	})
 	if stale[SeedMemoryRoomsName].ChecksumCurrent {
 		t.Fatal("missing Memory Room asset remained current")
 	}
 	stale[SeedMemoryRoomsName] = SeedState{ChecksumCurrent: true}
-	applyLiveSeedInventory(stale, seedInventory{
-		memoryRoomRows:    MemoryRoomSpecCount,
-		memoryRoomAssets:  MemoryRoomPublishedAssetCount,
-		memoryRoomDigests: 1,
-		memoryRoomDigest:  "stale",
+	applyLiveSeedInventory(stale, SeedInventory{
+		MemoryRoomRows:    MemoryRoomSpecCount,
+		MemoryRoomAssets:  MemoryRoomPublishedAssetCount,
+		MemoryRoomDigests: 1,
+		MemoryRoomDigest:  "stale",
 	})
 	if stale[SeedMemoryRoomsName].ChecksumCurrent {
 		t.Fatal("stale live Memory Room digest remained current")
@@ -76,7 +116,7 @@ func TestSeedContentReconcilesPopulatedCatalog(t *testing.T) {
 	if n == 0 {
 		t.Skip("catalog empty — reconciliation only meaningful when populated")
 	}
-	result, err := SeedContentWithResult(ctx, pool)
+	result, err := SeedContentWithResult(ctx, pool, testSeedProbes())
 	if err != nil {
 		t.Fatalf("SeedContentWithResult: %v", err)
 	}

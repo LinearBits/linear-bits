@@ -307,7 +307,7 @@ func (f *fakePromoStore) MarkPromoSubscription(_ context.Context, subID, promoID
 func promoMux(store PromoCodes, viewer *identitykit.Profile) *http.ServeMux {
 	h := NewHandler(noopBillingStore{}, addonTestAuth{p: viewer}, checkoutEnabledConfig())
 	if store != nil {
-		h.SetPromoCodes(store)
+		WithPromoCodes(store)(h)
 	}
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -465,7 +465,7 @@ func TestPromoWebhookBookkeeping(t *testing.T) {
 	t.Parallel()
 	store := &fakePromoStore{markErr: errors.New("db down")}
 	h := NewHandler(noopBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetPromoCodes(store)
+	WithPromoCodes(store)(h)
 	promoID := livePromo().ID
 	profileID := "22222222-2222-4222-8222-222222222222"
 

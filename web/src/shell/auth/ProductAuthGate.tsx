@@ -1,5 +1,5 @@
 import { useId, useEffect, type ReactNode } from 'react';
-import { LogIn } from 'lucide-react';
+import { LogInIcon } from 'lucide-react';
 import { track } from '@/lib/analytics/track';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -84,6 +84,7 @@ export function ProductAuthGate({
             </div>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             onClick={() =>
               openAuthDialog({
@@ -93,7 +94,7 @@ export function ProductAuthGate({
             }
             className="product-auth-gate__cta"
           >
-            <LogIn className="h-4 w-4" />
+            <LogInIcon className="h-4 w-4" />
             Sign in free
           </button>
         </div>

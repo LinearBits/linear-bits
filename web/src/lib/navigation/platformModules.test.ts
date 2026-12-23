@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Compass } from 'lucide-react';
+import { CompassIcon } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 import { describe, expect, it } from 'vitest';
 import { resolveSiblingSuite } from '../../../scripts/lib/siblingSuites.mjs';
@@ -58,7 +58,7 @@ describe('NATIVE_PLATFORM_MODULES', () => {
       id: 'habit-log',
       title: 'Habit Log',
       description: 'Personal habit tracker',
-      icon: Compass,
+      icon: CompassIcon,
       category: 'Workspace',
       scope: 'personal',
       pages: [{ path: '', title: 'Home', load }],
@@ -67,7 +67,7 @@ describe('NATIVE_PLATFORM_MODULES', () => {
       id: 'ledger-close',
       title: 'Ledger Close',
       description: 'Tenant-only accounting',
-      icon: Compass,
+      icon: CompassIcon,
       category: 'Finance',
       suite: 'finance',
       scope: 'workspace',

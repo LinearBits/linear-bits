@@ -10,6 +10,15 @@ import {
   walkSources,
 } from '../lib/graph.mjs';
 import { countTextLines, evaluateFileSizeRatchet } from './check-file-size.mjs';
+import {
+  compareServerState,
+  isServerStateScannedFile,
+  lowerServerStateBaseline,
+  readServerStateBaseline,
+  scanServerState,
+  totalServerState,
+  writeServerStateBaseline,
+} from './check-server-state.mjs';
 
 const DEFAULT_SUITE_EXTS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx']);
 const DEFAULT_SKIP_DIRS = ['node_modules', 'dist', '.git'];
@@ -86,6 +95,7 @@ export function evaluateSuiteArchGate({
   checkFile = () => [],
   fileSize,
   frozenImports = [],
+  serverState,
 }) {
   const relOf = (absPath) => toPosix(relative(webDir, absPath));
   const files = walkSources(webDir, { exts, skipDirs, skipHidden: false }).filter((absPath) =>
@@ -175,6 +185,18 @@ export function evaluateSuiteArchGate({
     return { rule, usage, baseline, ...result };
   });
 
+  const serverStateResult = serverState
+    ? (() => {
+        const found = scanServerState(serverState.rootDir ?? webDir, {
+          skipDirs: serverState.skipDirs ?? skipDirs,
+          isScannedFile: serverState.isScannedFile ?? isServerStateScannedFile,
+        });
+        const baseline = readServerStateBaseline(serverState.baselineFile);
+        const problems = compareServerState(found, baseline);
+        return { found, baseline, problems, totals: totalServerState(baseline) };
+      })()
+    : null;
+
   return {
     files: [...fileSet].sort(),
     boundary: boundary.sort(),
@@ -182,6 +204,8 @@ export function evaluateSuiteArchGate({
     size: size.sort(),
     frozen,
     frozenResults,
+    serverState: serverStateResult ? serverStateResult.problems : [],
+    serverStateResult,
   };
 }
 
@@ -227,22 +251,39 @@ export function runSuiteArchGate(config, { argv = process.argv.slice(2), log = c
     pruneFrozenImportBaselines(result.frozenResults);
     result = evaluateSuiteArchGate(config);
   }
-  const { boundary, cycles, size, frozen, files } = result;
-  const total = boundary.length + cycles.length + size.length + frozen.length;
+  if (
+    config.serverState?.baselineFile &&
+    result.serverStateResult &&
+    (argv.includes('--update-server-state') || argv.includes('--update'))
+  ) {
+    const next = lowerServerStateBaseline(
+      result.serverStateResult.found,
+      result.serverStateResult.baseline,
+    );
+    writeServerStateBaseline(config.serverState.baselineFile, next);
+    result = evaluateSuiteArchGate(config);
+  }
+  const { boundary, cycles, size, frozen, serverState, files } = result;
+  const total =
+    boundary.length + cycles.length + size.length + frozen.length + serverState.length;
   if (total > 0) {
     log.error(`${config.name} arch check FAILED (${total} violation(s)):`);
     for (const msg of boundary) log.error(`  [boundary] ${msg}`);
     for (const msg of cycles) log.error(`  [cycle] ${msg}`);
     for (const msg of size) log.error(`  [size] ${msg}`);
     for (const msg of frozen) log.error(`  [frozen-import] ${msg}`);
+    for (const msg of serverState) log.error(`  [server-state] ${msg}`);
     return 1;
   }
   const grandfathered = config.fileSize ? Object.keys(config.fileSize.ratchet).length : 0;
   const frozenFiles = result.frozenResults
     .map((r) => `${Object.keys(r.baseline).length} ${r.rule.name} baseline files`)
     .join(', ');
+  const serverStateSummary = result.serverStateResult
+    ? `, ${result.serverStateResult.totals['module-state']} module-state, ${result.serverStateResult.totals['effect-guard']} effect-guard`
+    : '';
   log.log(
-    `${config.name} arch check passed (${files.length} files, 0 boundary violations, 0 cycles, ${grandfathered} grandfathered >${config.fileSize?.maxLines ?? 600} LOC files${frozenFiles ? `, ${frozenFiles}` : ''}).`,
+    `${config.name} arch check passed (${files.length} files, 0 boundary violations, 0 cycles, ${grandfathered} grandfathered >${config.fileSize?.maxLines ?? 600} LOC files${frozenFiles ? `, ${frozenFiles}` : ''}${serverStateSummary}).`,
   );
   return 0;
 }

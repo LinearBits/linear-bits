@@ -62,7 +62,7 @@ type Store interface {
 	LinkBookingJob(ctx context.Context, id, ownerID, jobID, applicationID string) (*Booking, bool, error)
 	LinkBookingInterview(ctx context.Context, id, ownerID, interviewSessionID string) (*Booking, bool, error)
 
-	SetBookingStatus(ctx context.Context, id, ownerID, status string) (bool, error)
+	UpdateBookingStatus(ctx context.Context, id, ownerID, status string) (bool, error)
 	// UpcomingBookings returns bookings within the horizon that still owe an
 	// unclaimed, due reminder for one of leads.
 	UpcomingBookings(ctx context.Context, horizon time.Time, leads []int) ([]Booking, error)
@@ -107,13 +107,38 @@ type Handler struct {
 	flags         featureflags.Gate
 	engine        BookingAllowances
 	events        *domainevents.Bus
-	gcalBusy      googleBusyCache
+	calendarBusy  busyCache
 	reminderRetry reminderBackoff
 }
 
+// HandlerOption configures optional dependencies on a calendly Handler.
+type HandlerOption func(*Handler)
+
+// WithFeatureGate wires the release gate. Scheduling and public booking are the
+// invitee-facing half of the `interview` product, so they close with it.
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
+}
+
+// WithEventBus injects the domain event bus for booking lifecycle events.
+func WithEventBus(bus *domainevents.Bus) HandlerOption {
+	return func(h *Handler) { h.events = bus }
+}
+
+// WithInterviewCreator wires interview auto-provisioning for interview-kind
+// event types. Optional — leave unset to disable auto-creation.
+func WithInterviewCreator(c InterviewCreator) HandlerOption {
+	return func(h *Handler) { h.interviews = c }
+}
+
+// WithLinkTargetVerifier wires ownership checks for booking link mutations.
+func WithLinkTargetVerifier(v LinkTargetVerifier) HandlerOption {
+	return func(h *Handler) { h.linkTargets = v }
+}
+
 // NewHandler constructs the calendly HTTP handler.
-func NewHandler(repo Store, auth identitykit.Authenticator, profiles ProfileLookup, notifier Notifier) *Handler {
-	return &Handler{
+func NewHandler(repo Store, auth identitykit.Authenticator, profiles ProfileLookup, notifier Notifier, opts ...HandlerOption) *Handler {
+	h := &Handler{
 		repo:     repo,
 		auth:     auth,
 		profiles: profiles,
@@ -129,14 +154,13 @@ func NewHandler(repo Store, auth identitykit.Authenticator, profiles ProfileLook
 			"APP_URL",
 		), "/"),
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
-
-// SetFeatureGate wires the release gate. Scheduling and public booking are the
-// invitee-facing half of the `interview` product, so they close with it.
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
-
-// SetEventBus injects the domain event bus for booking lifecycle events.
-func (h *Handler) SetEventBus(bus *domainevents.Bus) { h.events = bus }
 
 // writeInterviewUnavailable answers a release-gated route the same way
 // internal/interview does, so a booker and a host see one story.
@@ -156,13 +180,6 @@ func (h *Handler) requireInterviewEnabled(w http.ResponseWriter, r *http.Request
 	writeInterviewUnavailable(w)
 	return false
 }
-
-// SetInterviewCreator wires interview auto-provisioning for interview-kind
-// event types. Optional — leave unset to disable auto-creation.
-func (h *Handler) SetInterviewCreator(c InterviewCreator) { h.interviews = c }
-
-// SetLinkTargetVerifier wires ownership checks for booking link mutations.
-func (h *Handler) SetLinkTargetVerifier(v LinkTargetVerifier) { h.linkTargets = v }
 
 // verifyLinkTargets confirms the caller owns each supplied job/application
 // target. A bare jobId is as much a foreign reference as an applicationId, so
@@ -223,7 +240,7 @@ func (h *Handler) verifyLinkTargets(ctx context.Context, ownerID, jobID, appID s
 //   - DELETE /api/calendly/event-types/{id}             de-escalates (kills a link)
 //   - POST   /api/calendly/event-types/{id}/rotate-token  de-escalates (revokes the old link)
 //   - availability rules/overrides writes               owner config; books nothing
-//   - /api/calendly/google-calendar[/connect|/callback|/calendars]
+//   - /api/calendly/connections[/{provider}[/connect|/callback|/calendars]]
 //     owner config (connect, settings, disconnect); books nothing, and a
 //     disconnect must stay possible during a freeze
 //   - PATCH  /api/calendly/bookings/{id}                owner metadata on an existing row
@@ -264,7 +281,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	mux.HandleFunc("GET /api/calendly/manage/{manageToken}/calendar.ics", h.handleBookingICS)
 	mux.HandleFunc("POST /api/calendly/manage/{manageToken}/cancel", h.handleManageCancel)
 	mux.HandleFunc("POST /api/calendly/manage/{manageToken}/reschedule", h.handleManageReschedule)
-	h.registerGoogleCalendarRoutes(mux)
+	h.registerCalendarRoutes(mux)
 	h.registerAdminRoutes(mux)
 }
 

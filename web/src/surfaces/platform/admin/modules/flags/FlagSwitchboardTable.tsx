@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { Info, MoreHorizontal, RotateCcw } from 'lucide-react';
+import { InfoIcon, MoreHorizontalIcon, RotateCcwIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';
@@ -74,6 +74,7 @@ export function FlagSwitchboardTable({
                       {section.rows.length} shown
                     </span>
                     <button
+                      tabIndex={disabled ? -1 : 0}
                       type="button"
                       className={cn(btnCls, 'text-[11px]')}
                       disabled={disabled}
@@ -235,6 +236,7 @@ function FlagActionsMenu({
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         className={cn(btnCls, 'px-2')}
@@ -243,7 +245,7 @@ function FlagActionsMenu({
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
-        <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+        <MoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
       <Popover
         open={open}
@@ -254,19 +256,21 @@ function FlagActionsMenu({
         className="w-[min(17rem,calc(100vw-1rem))] p-1"
       >
         <button
+          tabIndex={0}
           type="button"
           role="menuitem"
           className={menuItemCls}
           aria-label={`Open ${row.entry.label} details`}
           onClick={() => select(onOpenDetail)}
         >
-          <Info className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <InfoIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
           <span>
             <span className="block font-semibold text-ink">View impact and dependencies</span>
             <span className="block text-[10px] text-ink3">Open the operational detail sheet</span>
           </span>
         </button>
         <button
+          tabIndex={0}
           type="button"
           role="menuitem"
           className={menuItemCls}
@@ -277,7 +281,7 @@ function FlagActionsMenu({
             if (!resetDisabled) select(onReset);
           }}
         >
-          <RotateCcw className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
+          <RotateCcwIcon className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
           <span>
             <span className="block font-semibold text-ink">Reset to shipped default</span>
             <span className="block text-[10px] text-ink3">Remove the stored override</span>

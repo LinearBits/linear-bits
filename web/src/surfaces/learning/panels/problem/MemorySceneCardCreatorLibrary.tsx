@@ -37,6 +37,7 @@ export function MemorySceneCardCreatorLibrary({
         <div className="memory-scene-creator__templates">
           {templates.map((template) => (
             <button
+              tabIndex={0}
               key={template.id}
               type="button"
               aria-pressed={activeTemplateId === template.id}
@@ -61,6 +62,7 @@ export function MemorySceneCardCreatorLibrary({
         <div className="memory-scene-creator__pieces">
           {SHAPE_CATALOG.map((shape) => (
             <button
+              tabIndex={0}
               key={shape.kind}
               type="button"
               aria-label={`Add ${shape.label}`}

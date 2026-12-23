@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -64,10 +64,10 @@ func (r *CredentialStore) SaveOAuthState(ctx context.Context, stateHash []byte, 
 		}
 		profileID = parsed
 	}
-	if err := r.db.Q.PruneAuthOAuthStates(ctx); err != nil {
+	if err := sqlcgen.New(r.db.Pool()).PruneAuthOAuthStates(ctx); err != nil {
 		return fmt.Errorf("prune OAuth states: %w", err)
 	}
-	params := postgres.SaveAuthOAuthStateParams{
+	params := sqlcgen.SaveAuthOAuthStateParams{
 		StateHash: stateHash, Provider: provider, ProfileID: profileID,
 		NonceHash: state.NonceHash, SessionBindingHash: state.SessionBindingHash,
 		PkceVerifierEnc: state.PKCEVerifierEnc, ReturnOrigin: state.ReturnOrigin,
@@ -78,7 +78,7 @@ func (r *CredentialStore) SaveOAuthState(ctx context.Context, stateHash []byte, 
 		params.NativeState = pgtype.Text{String: state.Native.State, Valid: true}
 		params.NativeCodeChallenge = state.Native.CodeChallenge
 	}
-	if err := r.db.Q.SaveAuthOAuthState(ctx, params); err != nil {
+	if err := sqlcgen.New(r.db.Pool()).SaveAuthOAuthState(ctx, params); err != nil {
 		return fmt.Errorf("save OAuth state: %w", err)
 	}
 	return nil
@@ -89,7 +89,7 @@ func (r *CredentialStore) ConsumeOAuthState(ctx context.Context, stateHash []byt
 	if err != nil {
 		return OAuthState{}, false, err
 	}
-	row, err := r.db.Q.ConsumeAuthOAuthState(ctx, postgres.ConsumeAuthOAuthStateParams{
+	row, err := sqlcgen.New(r.db.Pool()).ConsumeAuthOAuthState(ctx, sqlcgen.ConsumeAuthOAuthStateParams{
 		StateHash: stateHash, Provider: normalized,
 	})
 	if database.IsNoRows(err) {
@@ -120,10 +120,10 @@ func (r *CredentialStore) SaveNativeOAuthCode(ctx context.Context, codeHash []by
 	if err != nil {
 		return err
 	}
-	if err := r.db.Q.PruneNativeOAuthCodes(ctx); err != nil {
+	if err := sqlcgen.New(r.db.Pool()).PruneNativeOAuthCodes(ctx); err != nil {
 		return fmt.Errorf("prune native OAuth codes: %w", err)
 	}
-	return r.db.Q.SaveNativeOAuthCode(ctx, postgres.SaveNativeOAuthCodeParams{
+	return sqlcgen.New(r.db.Pool()).SaveNativeOAuthCode(ctx, sqlcgen.SaveNativeOAuthCodeParams{
 		CodeHash: codeHash, ProfileID: id, ClientID: code.ClientID, CodeChallenge: code.CodeChallenge,
 		SessionEpoch: int32(code.SessionEpoch), AccountCreated: code.AccountCreated,
 		SignInMethod: pgtype.Text{String: code.SignInMethod, Valid: code.SignInMethod != ""},
@@ -135,7 +135,7 @@ func (r *CredentialStore) ConsumeNativeOAuthCode(ctx context.Context, codeHash, 
 	if len(codeHash) != 32 || len(challenge) != 32 || clientID != "linearbits-mobile" {
 		return NativeOAuthCode{}, false, nil
 	}
-	row, err := r.db.Q.ConsumeNativeOAuthCode(ctx, postgres.ConsumeNativeOAuthCodeParams{
+	row, err := sqlcgen.New(r.db.Pool()).ConsumeNativeOAuthCode(ctx, sqlcgen.ConsumeNativeOAuthCodeParams{
 		CodeHash: codeHash, CodeChallenge: challenge, ClientID: clientID,
 	})
 	if database.IsNoRows(err) {

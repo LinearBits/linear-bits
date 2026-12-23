@@ -1,5 +1,12 @@
 import React from 'react';
-import { Copy, MessageSquare, Minimize2, StickyNote, Trash2, Undo2 } from 'lucide-react';
+import {
+  CopyIcon,
+  MessageSquareIcon,
+  Minimize2Icon,
+  StickyNoteIcon,
+  Trash2Icon,
+  Undo2Icon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { isImeComposing } from '@/lib/utils/keyboard';
@@ -168,6 +175,7 @@ export function NativeSelectionHud({
       {selectedElement && (
         <>
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__selection-btn"
             title="Add or view node notes & comments (N)"
@@ -176,10 +184,11 @@ export function NativeSelectionHud({
             data-testid="hud-node-note-btn"
             onClick={onToggleNote}
           >
-            <StickyNote size={12} aria-hidden />
+            <StickyNoteIcon size={12} aria-hidden />
             <span>Note</span>
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__selection-btn"
             title="Cycle node replica factor (×1 → ×2 → ×3 → ×5 → ×9)"
@@ -190,6 +199,7 @@ export function NativeSelectionHud({
             <span>×{selectedElement.replicas ?? 1}</span>
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__selection-btn"
             title="Lock or unlock node position"
@@ -203,23 +213,25 @@ export function NativeSelectionHud({
         </>
       )}
       <button
+        tabIndex={0}
         type="button"
         className="idea-sketch__selection-btn"
         title="Duplicate selection (Cmd/Ctrl+D)"
         aria-label="Duplicate selection"
         onClick={onDuplicate}
       >
-        <Copy size={12} aria-hidden />
+        <CopyIcon size={12} aria-hidden />
         <span>Duplicate</span>
       </button>
       <button
+        tabIndex={0}
         type="button"
         className="idea-sketch__selection-btn idea-sketch__selection-btn--danger"
         title="Delete selection (Backspace)"
         aria-label="Delete selection"
         onClick={onDelete}
       >
-        <Trash2 size={12} aria-hidden />
+        <Trash2Icon size={12} aria-hidden />
         <span>Delete</span>
       </button>
     </div>
@@ -404,6 +416,7 @@ export function NativePenToolbar({
     >
       {SKETCH_TOOLS.map(({ tool, label, icon: Icon }) => (
         <button
+          tabIndex={0}
           key={tool}
           type="button"
           className="idea-sketch__btn"
@@ -421,6 +434,7 @@ export function NativePenToolbar({
           <span className="idea-sketch__sep" aria-hidden />
           {palette.map((option) => (
             <button
+              tabIndex={0}
               key={option.color}
               type="button"
               className="idea-sketch__swatch"
@@ -438,6 +452,7 @@ export function NativePenToolbar({
               <span className="idea-sketch__sep" aria-hidden />
               {SIZE_LABELS.map((label, index) => (
                 <button
+                  tabIndex={0}
                   key={label}
                   type="button"
                   className="idea-sketch__btn idea-sketch__size"
@@ -456,6 +471,7 @@ export function NativePenToolbar({
 
       <span className="idea-sketch__sep" aria-hidden />
       <button
+        tabIndex={0}
         type="button"
         className="idea-sketch__btn idea-sketch__btn--notes"
         aria-label="All node notes"
@@ -464,12 +480,13 @@ export function NativePenToolbar({
         data-testid="sketch-notes-overview-btn"
         onClick={onToggleNotesOverview}
       >
-        <MessageSquare size={12} aria-hidden />
+        <MessageSquareIcon size={12} aria-hidden />
         {annotatedCount > 0 ? (
           <span className="idea-sketch__bar-badge">{annotatedCount}</span>
         ) : null}
       </button>
       <button
+        tabIndex={!canUndo ? -1 : 0}
         type="button"
         className="idea-sketch__btn"
         aria-label="Undo last change"
@@ -477,9 +494,10 @@ export function NativePenToolbar({
         disabled={!canUndo}
         onClick={onUndo}
       >
-        <Undo2 size={12} aria-hidden />
+        <Undo2Icon size={12} aria-hidden />
       </button>
       <button
+        tabIndex={0}
         type="button"
         className="idea-sketch__btn"
         data-confirm={confirmingClear || undefined}
@@ -492,9 +510,10 @@ export function NativePenToolbar({
         disabled={strokeCount === 0 && elementCount === 0}
         onClick={onClear}
       >
-        {confirmingClear ? 'Clear?' : <Trash2 size={12} aria-hidden />}
+        {confirmingClear ? 'Clear?' : <Trash2Icon size={12} aria-hidden />}
       </button>
       <button
+        tabIndex={0}
         type="button"
         className="idea-sketch__btn"
         aria-label="Toggle compact tools"
@@ -503,7 +522,7 @@ export function NativePenToolbar({
         data-testid="sketch-compact-bar-toggle"
         onClick={onToggleCompact}
       >
-        <Minimize2 size={11} aria-hidden />
+        <Minimize2Icon size={11} aria-hidden />
       </button>
     </div>
   );

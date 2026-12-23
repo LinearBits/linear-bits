@@ -3,6 +3,8 @@ package billing
 import (
 	"context"
 	"testing"
+
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 )
 
 // The local trial history agrees with Stripe's rule: a subscription that never
@@ -12,7 +14,7 @@ import (
 func TestNeverStartedSubscriptionLeavesNoTrialHistoryPostgres(t *testing.T) {
 	repo, pool, profileID := billingIntegrationRepository(t)
 	ctx := context.Background()
-	promos := NewPromoCodeStore(pool)
+	promos := NewPromoCodeStore(pool, WithPromoProfileStore(profile.NewBillingProfileStore()))
 	check := func(step string, want bool) {
 		t.Helper()
 		prior, err := repo.HasPriorPlanSubscription(ctx, profileID)

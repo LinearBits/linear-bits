@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { PLUGIN_META } from '@/plugins/_generated/pluginMeta';
 import { GENERATED_SIMILAR_PROBLEMS } from './_generated/similarProblems';
 import { GENERATED_SIMILAR_KIN_IDS } from './_generated/similarKin';
@@ -17,9 +18,11 @@ import {
   similarRelationLabel,
 } from './similarProblems';
 
+const similarRuntime = createTestRuntime();
+
 beforeAll(async () => {
   setLiveCatalog(staticCatalog, 'static');
-  await ensureSimilarProblemsIndex();
+  await ensureSimilarProblemsIndex(similarRuntime);
 });
 
 describe('similarProblems index', () => {
@@ -268,7 +271,7 @@ describe('similarProblems index', () => {
         similarDialogNeighbours(
           authoringCatalog.items,
           threeSum,
-          similarProblemsFor(threeSum, 8),
+          similarProblemsFor(threeSum, 8, similarRuntime),
         ).map((neighbour) => neighbour.itemId),
       ).toContain('two-sum-sorted');
     } finally {

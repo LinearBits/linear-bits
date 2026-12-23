@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Plus, Star, Wand2 } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { PlusIcon, StarIcon, Wand2Icon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { cn } from '@/lib/utils/cn';
@@ -29,6 +30,7 @@ const TEMPLATE_OPTIONS = templateOptions(RUBRIC_TEMPLATES);
 const VERDICT_OPTIONS = verdictOptions(RECOMMENDATIONS);
 
 export function RubricBody() {
+  const runtime = useAppRuntime();
   const { hydrated, loadError, patch } = useStudioSessionMeta();
   const status = useStudioSaveStatus();
   const { rubric: sessionRubric, recommendation } = useStudioSessionData();
@@ -62,7 +64,7 @@ export function RubricBody() {
 
   const loadTemplate = (id: string) => {
     const apply = () => {
-      patchConsoleConfig({ rubricTemplateId: id });
+      patchConsoleConfig({ rubricTemplateId: id }, runtime);
       save(buildRubricFromTemplate(id));
     };
     const scored = rubric.some((c) => c.score > 0 || !!c.comment?.trim());
@@ -100,13 +102,14 @@ export function RubricBody() {
             label="Scorecard template"
             value={config.rubricTemplateId}
             options={TEMPLATE_OPTIONS}
-            onChange={(value) => patchConsoleConfig({ rubricTemplateId: value })}
+            onChange={(value) => patchConsoleConfig({ rubricTemplateId: value }, runtime)}
             size="sm"
             showHint
             className="min-w-0 flex-1"
           />
           <Tooltip label="Replace criteria with this template">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => loadTemplate(config.rubricTemplateId)}
               aria-label="Load — replace criteria with this template"
@@ -116,7 +119,7 @@ export function RubricBody() {
                 chromeText.sm,
               )}
             >
-              <Wand2 className="h-3 w-3" /> Load
+              <Wand2Icon className="h-3 w-3" /> Load
             </button>
           </Tooltip>
         </div>
@@ -140,6 +143,7 @@ export function RubricBody() {
           </span>
           {score.recommendation && score.recommendation !== recommendation ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => save(rubric, score.recommendation)}
               className={cn(
@@ -187,6 +191,7 @@ export function RubricBody() {
                 <span className="interview-rubric-card__stars flex shrink-0 items-center">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <button
+                      tabIndex={0}
                       key={s}
                       type="button"
                       aria-label={`${c.label}: ${s} of 5`}
@@ -200,7 +205,7 @@ export function RubricBody() {
                         )
                       }
                     >
-                      <Star
+                      <StarIcon
                         className={cn(
                           'h-3.5 w-3.5',
                           'interview-rubric-card__star',
@@ -246,6 +251,7 @@ export function RubricBody() {
           )}
         />
         <button
+          tabIndex={0}
           type="button"
           onClick={addCriterion}
           disabled={!customLabel.trim()}
@@ -256,7 +262,7 @@ export function RubricBody() {
           )}
           aria-label="Add criterion"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <PlusIcon className="h-3.5 w-3.5" />
         </button>
       </div>
       <div className="interview-rubric__recommendation flex flex-col gap-1">

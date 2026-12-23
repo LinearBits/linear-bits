@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { BookmarkPlus, Check, Star } from 'lucide-react';
+import { BookmarkPlusIcon, CheckIcon, StarIcon } from 'lucide-react';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { countLabel } from '@/lib/utils/plural';
 import { RecallBar } from './prep/RecallBar';
@@ -37,6 +37,7 @@ export function TechTopicCard({
       style={{ '--tech-brand': techSkillBrandColor(skill.id) ?? 'var(--accent)' } as CSSProperties}
     >
       <button
+        tabIndex={0}
         type="button"
         className="tech-topic-card__main"
         onClick={onOpen}
@@ -64,6 +65,7 @@ export function TechTopicCard({
       </button>
       <div className="tech-topic-card__actions">
         <button
+          tabIndex={0}
           type="button"
           className={`tech-topic-card__icon-btn ${inPack ? 'is-active' : ''}`}
           aria-pressed={inPack}
@@ -81,12 +83,13 @@ export function TechTopicCard({
           }
         >
           {inPack ? (
-            <Check className="size-4" aria-hidden />
+            <CheckIcon className="size-4" aria-hidden />
           ) : (
-            <BookmarkPlus className="size-4" aria-hidden />
+            <BookmarkPlusIcon className="size-4" aria-hidden />
           )}
         </button>
         <button
+          tabIndex={0}
           type="button"
           className={`tech-topic-card__icon-btn ${starred ? 'is-starred' : ''}`}
           aria-pressed={starred}
@@ -94,7 +97,7 @@ export function TechTopicCard({
           title={starred ? 'Starred' : 'Star'}
           onClick={() => controller.toggleSkillStar(skill.id)}
         >
-          <Star className={`size-4 ${starred ? 'fill-current' : ''}`} aria-hidden />
+          <StarIcon className={`size-4 ${starred ? 'fill-current' : ''}`} aria-hidden />
         </button>
       </div>
     </div>

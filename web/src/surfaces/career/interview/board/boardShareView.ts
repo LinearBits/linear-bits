@@ -9,7 +9,9 @@
  *   `html[data-board-screen-safe]` is set so CSS and other features (the
  *   presenter's notes, toasts) can step aside; read it with `useScreenShareSafe`.
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export interface BoardShareView {
   audiencePreview: boolean;
@@ -27,47 +29,85 @@ function readScreenSafe(): boolean {
   }
 }
 
-let state: BoardShareView = { audiencePreview: false, screenSafe: readScreenSafe() };
-const listeners = new Set<() => void>();
-
-function applyAttribute(): void {
-  if (typeof document === 'undefined') return;
-  document.documentElement.toggleAttribute(SCREEN_SAFE_ATTRIBUTE, state.screenSafe);
+interface BoardShareViewStore {
+  state: BoardShareView;
+  listeners: Set<() => void>;
 }
-applyAttribute();
 
-function set(patch: Partial<BoardShareView>): void {
-  const next = { ...state, ...patch };
-  if (next.audiencePreview === state.audiencePreview && next.screenSafe === state.screenSafe)
+const BOARD_SHARE_VIEW_TOKEN = createRuntimeToken<BoardShareViewStore>('career/board-share-view');
+
+function applyAttribute(screenSafe: boolean): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.toggleAttribute(SCREEN_SAFE_ATTRIBUTE, screenSafe);
+}
+
+function storeOf(runtime: AppRuntime): BoardShareViewStore {
+  return runtime.get(BOARD_SHARE_VIEW_TOKEN, (rt) => {
+    const initial: BoardShareView = { audiencePreview: false, screenSafe: readScreenSafe() };
+    applyAttribute(initial.screenSafe);
+    const store: BoardShareViewStore = { state: initial, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.state = { audiencePreview: false, screenSafe: false };
+      applyAttribute(false);
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
+
+function set(patch: Partial<BoardShareView>, runtime?: AppRuntime): void {
+  if (!runtime) {
+    if (patch.screenSafe !== undefined) {
+      applyAttribute(patch.screenSafe);
+      try {
+        if (patch.screenSafe) sessionStorage.setItem(SCREEN_SAFE_KEY, '1');
+        else sessionStorage.removeItem(SCREEN_SAFE_KEY);
+      } catch {
+        // Private mode
+      }
+    }
     return;
-  state = next;
-  applyAttribute();
+  }
+  const store = storeOf(runtime);
+  const next = { ...store.state, ...patch };
+  if (
+    next.audiencePreview === store.state.audiencePreview &&
+    next.screenSafe === store.state.screenSafe
+  )
+    return;
+  store.state = next;
+  applyAttribute(store.state.screenSafe);
   try {
-    if (state.screenSafe) sessionStorage.setItem(SCREEN_SAFE_KEY, '1');
+    if (store.state.screenSafe) sessionStorage.setItem(SCREEN_SAFE_KEY, '1');
     else sessionStorage.removeItem(SCREEN_SAFE_KEY);
   } catch {
     // Private mode: the switch still works for this page.
   }
-  for (const listener of listeners) listener();
+  for (const listener of store.listeners) listener();
 }
 
-function getBoardShareView(): BoardShareView {
-  return state;
+export function setAudiencePreview(on: boolean, runtime?: AppRuntime): void {
+  set({ audiencePreview: on }, runtime);
 }
 
-function subscribeBoardShareView(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+export function setScreenSafe(on: boolean, runtime?: AppRuntime): void {
+  set({ screenSafe: on }, runtime);
 }
 
-export function setAudiencePreview(on: boolean): void {
-  set({ audiencePreview: on });
-}
-
-export function setScreenSafe(on: boolean): void {
-  set({ screenSafe: on });
-}
+const DEFAULT_SHARE_VIEW: BoardShareView = { audiencePreview: false, screenSafe: false };
 
 export function useBoardShareView(): BoardShareView {
-  return useSyncExternalStore(subscribeBoardShareView, getBoardShareView, getBoardShareView);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => storeOf(runtime).state, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => DEFAULT_SHARE_VIEW);
 }

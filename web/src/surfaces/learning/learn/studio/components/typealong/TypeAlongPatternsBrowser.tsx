@@ -7,30 +7,26 @@
  * a real "you've connected N of M patterns" progress header wired to the
  * persistent discovery store. Reuses the panel's GroupCard verbatim.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { Search, Sparkles } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { SearchIcon, SparklesIcon } from 'lucide-react';
 import type { EchoIndex } from '@/lib/echoes';
 import { echoGroupsForLanguage } from '@/lib/echoes/language';
 import { loadEchoIndex, loadedEchoIndex } from '@/content/echoes';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useEchoConnections } from '@/store/patterns/echoConnections';
 import { useProgrammingLanguage } from '@/store/user-prefs';
 import { GroupCard } from './TypeAlongEchoesPanel';
 import { completionPercent } from '@/lib/utils/completionPercent';
 
+const echoIndexQuery = accountQuery<EchoIndex>(['learning', 'echo-index'], () => loadEchoIndex(), {
+  staleTime: Infinity,
+});
+
 function useEchoIndex(): { index: EchoIndex | null; failed: boolean } {
-  const [index, setIndex] = useState<EchoIndex | null>(loadedEchoIndex());
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (index) return;
-    let live = true;
-    void loadEchoIndex()
-      .then((i) => live && setIndex(i))
-      .catch(() => live && setFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [index]);
-  return { index, failed };
+  const initial = loadedEchoIndex();
+  const result = useAccountQuery(echoIndexQuery, { enabled: !initial });
+  const index = initial ?? result.data ?? null;
+  return { index, failed: !index && result.isError };
 }
 
 export function TypeAlongPatternsBrowser() {
@@ -70,7 +66,7 @@ export function TypeAlongPatternsBrowser() {
     <div className="echo-lib">
       <div className="echo-lib__head">
         <span className="echo-panel__badge">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
         </span>
         <div className="echo-panel__headline">
           <span className="echo-panel__title">Pattern library</span>
@@ -94,7 +90,7 @@ export function TypeAlongPatternsBrowser() {
           </div>
 
           <label className="echo-lib__search">
-            <Search className="h-3.5 w-3.5 text-ink3" aria-hidden />
+            <SearchIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
             <input
               type="search"
               value={query}

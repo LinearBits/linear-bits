@@ -10,7 +10,7 @@
  * happened.
  */
 import { useCallback, useState } from 'react';
-import { Package, Plus } from 'lucide-react';
+import { PackageIcon, PlusIcon } from 'lucide-react';
 import {
   deleteAdminBillingPlanPrice,
   upsertAdminBillingPlan,
@@ -113,7 +113,7 @@ export function PlansPanel({ model }: { model: BillingCatalogModel }) {
     <Panel title="Plans" dirty={dirty} onFocus={() => setFocusedKind('plans')}>
       <CatalogList
         label="Plans"
-        icon={Package}
+        icon={PackageIcon}
         rows={plans}
         selectedKey={selectedId}
         getKey={(row) => String(row.id)}
@@ -131,6 +131,7 @@ export function PlansPanel({ model }: { model: BillingCatalogModel }) {
         }}
       />
       <button
+        tabIndex={busy ? -1 : 0}
         type="button"
         className={btnCls}
         disabled={busy}
@@ -141,7 +142,7 @@ export function PlansPanel({ model }: { model: BillingCatalogModel }) {
           });
         }}
       >
-        <Plus className="h-3.5 w-3.5" /> New plan
+        <PlusIcon className="h-3.5 w-3.5" /> New plan
       </button>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
         {/* This route reads `CatalogAll`, so a deactivated plan IS listed
@@ -279,6 +280,7 @@ export function PlansPanel({ model }: { model: BillingCatalogModel }) {
         />
       </Field>
       <button
+        tabIndex={busy || !valid ? -1 : 0}
         type="button"
         className={primaryBtnCls}
         disabled={busy || !valid}

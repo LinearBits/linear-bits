@@ -9,7 +9,7 @@
  *
  * Adapted from Supabase packages/ui/src/components/shadcn/ui/input-otp.tsx (Apache-2.0).
  */
-import { Dot } from 'lucide-react';
+import { DotIcon } from 'lucide-react';
 import {
   forwardRef,
   Fragment,
@@ -235,7 +235,7 @@ export const InputOTP = forwardRef<InputOTPHandle, InputOTPProps>(function Input
         <Fragment key={group[0] ?? g}>
           {g > 0 ? (
             <span aria-hidden="true" data-slot="input-otp-separator" className="text-ink3">
-              <Dot className="size-4" />
+              <DotIcon className="size-4" />
             </span>
           ) : null}
           <div className="flex items-center">

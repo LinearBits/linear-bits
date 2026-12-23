@@ -141,7 +141,7 @@ describe('SEO routes vs the gates that enforce them', () => {
  * family cannot appear in, or vanish from, the crawlable surface without a
  * human looking at it.
  */
-const EXPECTED_EMITTED_FAMILIES = ['learn-map', 'learn-memory'];
+const EXPECTED_EMITTED_FAMILIES = ['learn-dojo', 'learn-map', 'learn-memory'];
 
 const FAMILY_TRIPWIRE = [
   'The families emitted into sitemap.xml/llms.txt changed.',

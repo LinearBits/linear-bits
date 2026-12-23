@@ -9,10 +9,10 @@ function FeedbackHarness() {
   const feedback = useDojoKeyboardFeedback();
   return (
     <>
-      <button type="button" data-dojo-key="x">
+      <button tabIndex={0} type="button" data-dojo-key="x">
         Touch x
       </button>
-      <button type="button" className="vim-touch-key">
+      <button tabIndex={0} type="button" className="vim-touch-key">
         Legacy-only key
       </button>
       <DojoKeyboardFeedback {...feedback} />

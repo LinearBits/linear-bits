@@ -9,19 +9,18 @@ import {
   useState,
 } from 'react';
 import {
-  Code2,
-  Copy,
-  Download,
-  ListOrdered,
-  Lock,
-  Minus,
-  MoreHorizontal,
-  Plus,
-  Redo2,
-  Search,
-  Undo2,
-  Unlock,
-  WandSparkles,
+  Code2Icon,
+  CopyIcon,
+  DownloadIcon,
+  ListOrderedIcon,
+  LockIcon,
+  MinusIcon,
+  PlusIcon,
+  Redo2Icon,
+  SearchIcon,
+  Undo2Icon,
+  UnlockIcon,
+  WandSparklesIcon,
 } from 'lucide-react';
 import { redo, undo } from '@codemirror/commands';
 import { openSearchPanel } from '@codemirror/search';
@@ -44,54 +43,11 @@ import {
 } from '@/surfaces/collaboration/collab/protocol/subdocProtocol';
 import { textSpanChange } from '@/surfaces/collaboration/collab/protocol/textDiff';
 import { useSubDocSyncContext } from '@/surfaces/collaboration/collab/sync/SubDocSyncProvider';
-import { ConsolePopover } from '@/surfaces/career/interview/console/overlays';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
+import { CollabCodeMobileMenu, codeFilename, readCodeDisplay } from './CollabCodeMobileMenu';
 import './collab-code-studio.css';
 
-interface CodeDisplay {
-  wrap: boolean;
-  lineNumbers: boolean;
-  fontSize: number;
-}
-
-const DEFAULT_DISPLAY: CodeDisplay = { wrap: true, lineNumbers: true, fontSize: 14 };
-
-function readCodeDisplay(): CodeDisplay {
-  try {
-    const raw = safeLocalStorage()?.getItem(STORAGE_KEYS.INTERVIEW_CODE_DISPLAY);
-    if (!raw) return DEFAULT_DISPLAY;
-    const parsed = JSON.parse(raw) as Partial<CodeDisplay>;
-    return {
-      wrap: typeof parsed.wrap === 'boolean' ? parsed.wrap : true,
-      lineNumbers: typeof parsed.lineNumbers === 'boolean' ? parsed.lineNumbers : true,
-      fontSize:
-        typeof parsed.fontSize === 'number' && Number.isFinite(parsed.fontSize)
-          ? Math.max(12, Math.min(20, Math.round(parsed.fontSize)))
-          : 14,
-    };
-  } catch {
-    return DEFAULT_DISPLAY;
-  }
-}
-
-const EXTENSIONS: Record<string, string> = {
-  javascript: 'js',
-  typescript: 'ts',
-  python: 'py',
-  go: 'go',
-  cpp: 'cpp',
-  c: 'c',
-  java: 'java',
-  rust: 'rs',
-  kotlin: 'kt',
-  csharp: 'cs',
-  ruby: 'rb',
-  swift: 'swift',
-};
-
-export function codeFilename(language: string): string {
-  return `interview-solution.${EXTENSIONS[language] ?? 'txt'}`;
-}
+export { codeFilename };
 
 const CodeMirrorEditor = lazy(() =>
   import('@/components/code/CodeMirrorEditor').then((module) => ({
@@ -138,12 +94,13 @@ export function CollabCodeStudioToolbar() {
       <span className="collab-code-toolbar__divider mx-0.5 h-3 w-px bg-edge" aria-hidden />
       <Tooltip label="Copy code">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void copy()}
           className="collab-code-toolbar__action rounded-md p-1 text-ink3 transition-colors hover:text-ink"
           aria-label="Copy code"
         >
-          <Copy className="h-3 w-3" />
+          <CopyIcon className="h-3 w-3" />
         </button>
       </Tooltip>
       {copied && (
@@ -157,6 +114,7 @@ export function CollabCodeStudioToolbar() {
       {isHost && (
         <Tooltip label={lockLabel}>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => sync.setLocked(!sync.locked)}
             className={cn(
@@ -166,7 +124,7 @@ export function CollabCodeStudioToolbar() {
             )}
             aria-label={lockLabel}
           >
-            {sync.locked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
+            {sync.locked ? <LockIcon className="h-3 w-3" /> : <UnlockIcon className="h-3 w-3" />}
           </button>
         </Tooltip>
       )}
@@ -196,7 +154,7 @@ function CollabLanguageRack({
     <div className="collab-code-head nodrag">
       <div className="collab-code-head__identity">
         <span className="collab-code-head__mark">
-          <Code2 size={17} />
+          <Code2Icon size={17} />
         </span>
         <span>
           <strong>Shared editor</strong>
@@ -331,142 +289,44 @@ export function CollabCodeStudioBody() {
         disabled={sync.readOnly}
       />
       <div className="collab-code-commands nodrag" role="toolbar" aria-label="Code tools">
-        <button type="button" onClick={openFind} aria-label="Find and replace in code">
-          <Search size={15} /> <span>Find</span>
+        <button tabIndex={0} type="button" onClick={openFind} aria-label="Find and replace in code">
+          <SearchIcon size={15} /> <span>Find</span>
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setGoToOpen((open) => !open)}
           aria-label="Go to code line"
           aria-expanded={goToOpen}
         >
-          <ListOrdered size={15} /> <span>Go to</span>
+          <ListOrderedIcon size={15} /> <span>Go to</span>
         </button>
         {compact ? (
-          <div className="relative ml-auto">
-            <button
-              type="button"
-              onClick={() => setMoreOpen((open) => !open)}
-              aria-label="More code tools"
-              aria-expanded={moreOpen}
-            >
-              <MoreHorizontal size={16} /> More
-            </button>
-            <ConsolePopover
-              open={moreOpen}
-              onClose={() => setMoreOpen(false)}
-              align="right"
-              width="w-56"
-              label="More code tools"
-            >
-              <div className="collab-code-mobile-menu">
-                <strong>Editor</strong>
-                <button
-                  type="button"
-                  onClick={() => {
-                    formatCode();
-                    setMoreOpen(false);
-                  }}
-                  disabled={sync.readOnly}
-                  aria-label="Format code"
-                >
-                  <WandSparkles size={15} /> Format
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (viewRef.current) undo(viewRef.current);
-                    setMoreOpen(false);
-                  }}
-                  disabled={sync.readOnly}
-                  aria-label="Undo code edit"
-                >
-                  <Undo2 size={15} /> Undo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (viewRef.current) redo(viewRef.current);
-                    setMoreOpen(false);
-                  }}
-                  disabled={sync.readOnly}
-                  aria-label="Redo code edit"
-                >
-                  <Redo2 size={15} /> Redo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    downloadCode();
-                    setMoreOpen(false);
-                  }}
-                  aria-label="Download code file"
-                >
-                  <Download size={15} /> Download
-                </button>
-                <strong>Display</strong>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDisplay((current) => ({ ...current, lineNumbers: !current.lineNumbers }))
-                  }
-                  aria-pressed={display.lineNumbers}
-                  aria-label={display.lineNumbers ? 'Hide line numbers' : 'Show line numbers'}
-                >
-                  <ListOrdered size={15} /> Line numbers {display.lineNumbers ? 'on' : 'off'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDisplay((current) => ({ ...current, wrap: !current.wrap }))}
-                  aria-pressed={display.wrap}
-                >
-                  Wrap {display.wrap ? 'on' : 'off'}
-                </button>
-                <div className="collab-code-mobile-menu__font">
-                  <span>Font size</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDisplay((current) => ({
-                        ...current,
-                        fontSize: Math.max(12, current.fontSize - 1),
-                      }))
-                    }
-                    disabled={display.fontSize <= 12}
-                    aria-label="Decrease code font size"
-                  >
-                    <Minus size={14} />
-                  </button>
-                  <span>{display.fontSize}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDisplay((current) => ({
-                        ...current,
-                        fontSize: Math.min(20, current.fontSize + 1),
-                      }))
-                    }
-                    disabled={display.fontSize >= 20}
-                    aria-label="Increase code font size"
-                  >
-                    <Plus size={14} />
-                  </button>
-                </div>
-              </div>
-            </ConsolePopover>
-          </div>
+          <CollabCodeMobileMenu
+            open={moreOpen}
+            readOnly={sync.readOnly}
+            display={display}
+            viewRef={viewRef}
+            onToggle={() => setMoreOpen((open) => !open)}
+            onClose={() => setMoreOpen(false)}
+            onFormat={formatCode}
+            onDownload={downloadCode}
+            onDisplayChange={setDisplay}
+          />
         ) : (
           <>
             <button
+              tabIndex={sync.readOnly ? -1 : 0}
               type="button"
               onClick={formatCode}
               disabled={sync.readOnly}
               aria-label="Format code"
             >
-              <WandSparkles size={15} /> <span>Format</span>
+              <WandSparklesIcon size={15} /> <span>Format</span>
             </button>
             <span className="collab-code-commands__divider" aria-hidden />
             <button
+              tabIndex={sync.readOnly ? -1 : 0}
               type="button"
               onClick={() => {
                 if (viewRef.current) undo(viewRef.current);
@@ -475,9 +335,10 @@ export function CollabCodeStudioBody() {
               aria-label="Undo code edit"
               title="Undo (⌘Z)"
             >
-              <Undo2 size={15} />
+              <Undo2Icon size={15} />
             </button>
             <button
+              tabIndex={sync.readOnly ? -1 : 0}
               type="button"
               onClick={() => {
                 if (viewRef.current) redo(viewRef.current);
@@ -486,15 +347,16 @@ export function CollabCodeStudioBody() {
               aria-label="Redo code edit"
               title="Redo (⇧⌘Z)"
             >
-              <Redo2 size={15} />
+              <Redo2Icon size={15} />
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={downloadCode}
               aria-label="Download code file"
               title={codeFilename(payload.language)}
             >
-              <Download size={15} /> <span>Download</span>
+              <DownloadIcon size={15} /> <span>Download</span>
             </button>
           </>
         )}
@@ -524,7 +386,9 @@ export function CollabCodeStudioBody() {
             placeholder={`1–${lineCount}`}
             autoFocus
           />
-          <button type="submit">Go</button>
+          <button tabIndex={0} type="submit">
+            Go
+          </button>
         </form>
       ) : null}
       <div className="collab-code-editor">
@@ -580,6 +444,7 @@ export function CollabCodeStudioBody() {
         {!compact ? (
           <div className="collab-code-status__display" role="group" aria-label="Code display">
             <button
+              tabIndex={0}
               type="button"
               onClick={() =>
                 setDisplay((current) => ({ ...current, lineNumbers: !current.lineNumbers }))
@@ -587,9 +452,10 @@ export function CollabCodeStudioBody() {
               aria-label={display.lineNumbers ? 'Hide line numbers' : 'Show line numbers'}
               aria-pressed={display.lineNumbers}
             >
-              <ListOrdered size={14} /> <span>Lines</span>
+              <ListOrderedIcon size={14} /> <span>Lines</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setDisplay((current) => ({ ...current, wrap: !current.wrap }))}
               aria-pressed={display.wrap}
@@ -598,6 +464,7 @@ export function CollabCodeStudioBody() {
               Wrap {display.wrap ? 'on' : 'off'}
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() =>
                 setDisplay((current) => ({
@@ -608,7 +475,7 @@ export function CollabCodeStudioBody() {
               disabled={display.fontSize <= 12}
               aria-label="Decrease code font size"
             >
-              <Minus className="size-3.5" />
+              <MinusIcon className="size-3.5" />
             </button>
             <span
               className="collab-code-status__font"
@@ -617,6 +484,7 @@ export function CollabCodeStudioBody() {
               {display.fontSize}
             </span>
             <button
+              tabIndex={0}
               type="button"
               onClick={() =>
                 setDisplay((current) => ({
@@ -627,7 +495,7 @@ export function CollabCodeStudioBody() {
               disabled={display.fontSize >= 20}
               aria-label="Increase code font size"
             >
-              <Plus className="size-3.5" />
+              <PlusIcon className="size-3.5" />
             </button>
           </div>
         ) : null}

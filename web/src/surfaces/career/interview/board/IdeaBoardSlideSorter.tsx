@@ -16,16 +16,16 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
-  Camera,
-  ChevronDown,
-  GripVertical,
-  Minus,
-  Play,
-  Plus,
-  RotateCcw,
-  Search,
-  Trash2,
-  X,
+  CameraIcon,
+  ChevronDownIcon,
+  GripVerticalIcon,
+  MinusIcon,
+  PlayIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { moveInOrder, sequenceFor, type SequenceRow } from './ideaBoardDeck';
 import type { IdeaNote, IdeaSection } from './ideaBoardDocument';
@@ -164,6 +164,7 @@ function SlideDetails({
           >
             {ZOOMS.map((option) => (
               <button
+                tabIndex={!canEdit ? -1 : 0}
                 key={option.value}
                 type="button"
                 role="radio"
@@ -328,20 +329,22 @@ function SlideSorter({
           </p>
         </div>
         <button
+          tabIndex={!rows.length ? -1 : 0}
           type="button"
           className="idea-sorter__play"
           onClick={() => onPresentFrom()}
           disabled={!rows.length}
         >
-          <Play size={13} /> Present
+          <PlayIcon size={13} /> Present
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="idea-sorter__icon"
           onClick={onClose}
           aria-label="Close slides"
         >
-          <X size={16} />
+          <XIcon size={16} />
         </button>
       </header>
       {!canEdit ? (
@@ -367,6 +370,7 @@ function SlideSorter({
               <div className="idea-sorter__line">
                 {canEdit ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="idea-sorter__grip"
                     aria-label={`Move ${row.slide.title} (slide ${at + 1}); use arrow keys`}
@@ -386,7 +390,7 @@ function SlideSorter({
                       });
                     }}
                   >
-                    <GripVertical size={14} />
+                    <GripVerticalIcon size={14} />
                   </button>
                 ) : null}
                 <span className="idea-sorter__num" aria-hidden="true">
@@ -410,15 +414,17 @@ function SlideSorter({
                   </small>
                 </span>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-sorter__icon"
                   onClick={() => onPresentFrom(id)}
                   aria-label={`Present from ${row.slide.title}`}
                   title="Present from here"
                 >
-                  <Play size={13} />
+                  <PlayIcon size={13} />
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-sorter__icon"
                   aria-expanded={open}
@@ -426,17 +432,18 @@ function SlideSorter({
                   title="Notes and framing"
                   onClick={() => setExpanded(open ? null : id)}
                 >
-                  <ChevronDown size={14} />
+                  <ChevronDownIcon size={14} />
                 </button>
                 {canEdit ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="idea-sorter__icon"
                     onClick={() => deck.include(row, false)}
                     aria-label={`Skip ${row.slide.title}`}
                     title="Leave out of the show"
                   >
-                    <Minus size={14} />
+                    <MinusIcon size={14} />
                   </button>
                 ) : null}
               </div>
@@ -448,6 +455,7 @@ function SlideSorter({
       {canEdit ? (
         <div className="idea-sorter__actions">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               const rect = currentView();
@@ -457,14 +465,15 @@ function SlideSorter({
               setAnnounce(`Saved the current view as slide ${rows.length + 1}`);
             }}
           >
-            <Camera size={14} /> Add current view
+            <CameraIcon size={14} /> Add current view
           </button>
           {custom ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => deck.resetOrder([...rows, ...available].map((row) => row.id))}
             >
-              <RotateCcw size={14} /> Default order
+              <RotateCcwIcon size={14} /> Default order
             </button>
           ) : null}
         </div>
@@ -474,7 +483,7 @@ function SlideSorter({
           <h3>Not in the show</h3>
           {available.length > 8 ? (
             <label className="idea-sorter__search">
-              <Search size={13} aria-hidden="true" />
+              <SearchIcon size={13} aria-hidden="true" />
               <input
                 value={query}
                 placeholder="Find a card or section"
@@ -503,24 +512,26 @@ function SlideSorter({
                       </span>
                       {canEdit ? (
                         <button
+                          tabIndex={0}
                           type="button"
                           className="idea-sorter__icon"
                           onClick={() => deck.include(row, true)}
                           aria-label={`Add ${row.slide.title} to the show`}
                           title="Add to the show"
                         >
-                          <Plus size={14} />
+                          <PlusIcon size={14} />
                         </button>
                       ) : null}
                       {canEdit && row.slide.kind === 'view' ? (
                         <button
+                          tabIndex={0}
                           type="button"
                           className="idea-sorter__icon"
                           onClick={() => deck.remove(row.id)}
                           aria-label={`Delete ${row.slide.title}`}
                           title="Delete this view"
                         >
-                          <Trash2 size={14} />
+                          <Trash2Icon size={14} />
                         </button>
                       ) : null}
                     </li>

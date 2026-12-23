@@ -5,7 +5,7 @@
  * through, which is why this panel is first in the Catalog preset.
  */
 import { useState } from 'react';
-import { Layers, Plus } from 'lucide-react';
+import { LayersIcon, PlusIcon } from 'lucide-react';
 import { upsertAdminBillingService } from '@linearbits/shared/billing/adminApi';
 import { type BillingService } from '@linearbits/shared/billing/types';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
@@ -48,7 +48,7 @@ export function ServicesPanel({ model }: { model: BillingCatalogModel }) {
     <Panel title="Services" dirty={dirty} onFocus={() => setFocusedKind('services')}>
       <CatalogList
         label="Services"
-        icon={Layers}
+        icon={LayersIcon}
         rows={services}
         selectedKey={selectedId}
         getKey={(row) => row.id}
@@ -62,6 +62,7 @@ export function ServicesPanel({ model }: { model: BillingCatalogModel }) {
         }}
       />
       <button
+        tabIndex={busy ? -1 : 0}
         type="button"
         className={btnCls}
         disabled={busy}
@@ -72,7 +73,7 @@ export function ServicesPanel({ model }: { model: BillingCatalogModel }) {
           });
         }}
       >
-        <Plus className="h-3.5 w-3.5" /> New service
+        <PlusIcon className="h-3.5 w-3.5" /> New service
       </button>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
         <Field label="ID">
@@ -129,6 +130,7 @@ export function ServicesPanel({ model }: { model: BillingCatalogModel }) {
         />
       </Field>
       <button
+        tabIndex={busy || !valid ? -1 : 0}
         type="button"
         className={primaryBtnCls}
         disabled={busy || !valid}

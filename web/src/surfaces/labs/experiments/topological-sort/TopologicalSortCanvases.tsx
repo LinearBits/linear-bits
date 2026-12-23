@@ -1,6 +1,13 @@
 import { useMemo } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { AlertTriangle, ArrowDownToLine, Check, CircleDot, ListOrdered, Zap } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  ArrowDownToLineIcon,
+  CheckIcon,
+  CircleDotIcon,
+  ListOrderedIcon,
+  ZapIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import {
   PanelPuzzleChrome,
@@ -256,7 +263,7 @@ export function DagCanvas({ frame, cycleEnabled }: Pick<SortPanelData, 'frame' |
         className={cn('sort-dag__readout', frame.status === 'cycle' && 'is-cycle')}
         aria-live="polite"
       >
-        {frame.status === 'cycle' ? <AlertTriangle size={14} /> : <Zap size={14} />}
+        {frame.status === 'cycle' ? <AlertTriangleIcon size={14} /> : <ZapIcon size={14} />}
         <span>{getStepNarrative(frame)}</span>
       </div>
     </div>
@@ -322,7 +329,7 @@ export function FrontierCanvas({ frame, tieBreak }: Pick<SortPanelData, 'frame' 
     <div className={cn('sort-frontier', frame.status === 'cycle' && 'is-cycle')} aria-live="polite">
       <div className="sort-frontier__rule">
         <span>
-          <CircleDot size={12} /> ready
+          <CircleDotIcon size={12} /> ready
         </span>
         <strong>
           {tieBreak === 'alphabetical' ? 'smallest letter first' : 'largest letter first'}
@@ -334,7 +341,7 @@ export function FrontierCanvas({ frame, tieBreak }: Pick<SortPanelData, 'frame' 
           aria-label={`Ready queue: ${frame.queueAfter.join(', ')}`}
         >
           <span className="sort-frontier__front">
-            <ArrowDownToLine size={11} /> next
+            <ArrowDownToLineIcon size={11} /> next
           </span>
           {frame.queueAfter.map((id, index) => (
             <span key={id} className={cn('sort-frontier__item', index === 0 && 'is-next')}>
@@ -345,7 +352,7 @@ export function FrontierCanvas({ frame, tieBreak }: Pick<SortPanelData, 'frame' 
         </div>
       ) : (
         <div className="sort-frontier__empty">
-          {frame.status === 'cycle' ? <AlertTriangle size={18} /> : <Check size={18} />}
+          {frame.status === 'cycle' ? <AlertTriangleIcon size={18} /> : <CheckIcon size={18} />}
           <span>{emptyLabel}</span>
         </div>
       )}
@@ -386,11 +393,11 @@ export function OrderCanvas({
         )}
       >
         {valid ? (
-          <Check size={13} />
+          <CheckIcon size={13} />
         ) : frame.status === 'cycle' ? (
-          <AlertTriangle size={13} />
+          <AlertTriangleIcon size={13} />
         ) : (
-          <ListOrdered size={13} />
+          <ListOrderedIcon size={13} />
         )}
         <span>
           {valid

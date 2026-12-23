@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -18,7 +17,7 @@ func (e *Engine) claimOwed(ctx context.Context, pid pgtype.UUID, owed []allowanc
 	states := make([]meterState, len(owed))
 	looks := make([]database.Read, len(owed))
 	for i, claim := range owed {
-		looks[i] = func(q postgres.DBTX) (err error) {
+		looks[i] = func(q database.DBTX) (err error) {
 			states[i], err = readMeterState(ctx, q, pid, claim.meterKey, claim.periodRef)
 			return err
 		}
@@ -51,7 +50,7 @@ type meterState struct {
 	claims             []periodClaim
 }
 
-func readMeterState(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKey, periodRef string) (meterState, error) {
+func readMeterState(ctx context.Context, q database.DBTX, pid pgtype.UUID, meterKey, periodRef string) (meterState, error) {
 	var (
 		state   meterState
 		balance int32
@@ -215,7 +214,7 @@ func claimSettled(periodRef string, claims []periodClaim, limit int) bool {
 
 // periodClaimsMany lists each meter's claims of its period in the order they
 // were made.
-func periodClaimsMany(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKeys, periodRefs []string) (map[string][]periodClaim, error) {
+func periodClaimsMany(ctx context.Context, q database.DBTX, pid pgtype.UUID, meterKeys, periodRefs []string) (map[string][]periodClaim, error) {
 	rows, err := q.Query(ctx, `
 select l.meter_key, l.ref_id, l.delta
 from unnest($2::text[], $3::text[]) as p(meter_key, period_ref)

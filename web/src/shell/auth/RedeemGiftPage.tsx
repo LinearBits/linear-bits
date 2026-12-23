@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Gift, Loader2, LogIn } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { AlertCircleIcon, CheckCircle2Icon, GiftIcon, Loader2Icon, LogInIcon } from 'lucide-react';
 import { platformAuthRequest, platformFetchStatus, requireDocument } from '@linearbits/shared';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { refreshTokens } from '@/store/billing/tokensStore';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -45,9 +47,6 @@ export function RedeemGiftPage() {
   const { profile, refreshProfile, identityEpoch } = useAuth();
   const refreshEntitlements = useOptionalEntitlements()?.refresh;
   const { goHome } = useWorkspaceNavigation();
-  const [offer, setOffer] = useState<Offer | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimed, setClaimed] = useState<Claimed | null>(null);
@@ -60,41 +59,42 @@ export function RedeemGiftPage() {
   const claimAudienceRef = useRef(claimAudience);
   claimAudienceRef.current = claimAudience;
 
+  const previewQuery = useQuery<{ ok: true; offer: Offer } | { ok: false; error: string }>(
+    {
+      queryKey: ['comps', 'preview', accountId, token],
+      queryFn: async () => {
+        try {
+          // The token goes in the body: a query string lands in proxy and access logs.
+          const res = await platformFetchStatus<Offer>('/api/comps/preview', {
+            method: 'POST',
+            body: JSON.stringify({ token }),
+          });
+          if (res.ok) return { ok: true, offer: res.data };
+          return { ok: false, error: humanizeRequestError(res, 'Could not read this invitation.') };
+        } catch (err: unknown) {
+          return { ok: false, error: humanizeThrownError(err, 'Could not read this invitation.') };
+        }
+      },
+      enabled: Boolean(token),
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+  const offer = token && previewQuery.data?.ok ? previewQuery.data.offer : null;
+  const loading = Boolean(token) && previewQuery.isPending;
+  const loadError = !token
+    ? 'This link is missing its invitation code.'
+    : previewQuery.data && !previewQuery.data.ok
+      ? previewQuery.data.error
+      : null;
+
   useEffect(() => {
     claimRequestRef.current += 1;
-    setOffer(null);
-    setLoadError(null);
     setClaiming(false);
     setClaimError(null);
     setClaimed(null);
     setAccessSync('idle');
-    if (!token) {
-      setLoading(false);
-      setLoadError('This link is missing its invitation code.');
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    // The token goes in the body: a query string lands in proxy and access logs.
-    void platformFetchStatus<Offer>('/api/comps/preview', {
-      method: 'POST',
-      body: JSON.stringify({ token }),
-    })
-      .then((res) => {
-        if (cancelled) return;
-        if (res.ok) setOffer(res.data);
-        else setLoadError(humanizeRequestError(res, 'Could not read this invitation.'));
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setLoadError(humanizeThrownError(err, 'Could not read this invitation.'));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [accountId, token]);
 
   useEffect(() => {
@@ -160,12 +160,12 @@ export function RedeemGiftPage() {
     <AccountRouteFrame>
       {loading ? (
         <div className="space-y-3" role="status">
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-accent" aria-hidden="true" />
+          <Loader2Icon className="mx-auto h-8 w-8 animate-spin text-accent" aria-hidden="true" />
           <h1 className="text-lg font-bold">Opening your invitation…</h1>
         </div>
       ) : claimed ? (
         <div className="space-y-3">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
+          <CheckCircle2Icon className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
           <h1 className="text-lg font-bold">
             {claimed.plan_name} is yours for {claimed.duration_label.replace(/^a /, '')}
           </h1>
@@ -185,6 +185,7 @@ export function RedeemGiftPage() {
             <p className="text-sm text-ink3" role="status">
               Gift applied on the server, but this tab could not refresh access yet.{' '}
               <button
+                tabIndex={0}
                 type="button"
                 className="text-accent underline"
                 onClick={() => void syncAccess()}
@@ -194,6 +195,7 @@ export function RedeemGiftPage() {
             </p>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             onClick={goHome}
             disabled={accessSync === 'loading'}
@@ -204,12 +206,13 @@ export function RedeemGiftPage() {
         </div>
       ) : loadError ? (
         <div className="space-y-3">
-          <AlertCircle className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
+          <AlertCircleIcon className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
           <h1 className="text-lg font-bold">This invitation isn&rsquo;t available</h1>
           <p role="alert" className="text-sm text-ink3">
             {loadError}
           </p>
           <button
+            tabIndex={0}
             type="button"
             onClick={goHome}
             className="block w-full text-xs text-ink3 hover:text-accent"
@@ -219,7 +222,7 @@ export function RedeemGiftPage() {
         </div>
       ) : offer ? (
         <div className="space-y-4">
-          <Gift className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
+          <GiftIcon className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
           <div className="space-y-1">
             <h1 className="text-lg font-bold">
               You have {offer.duration_label} of {offer.plan_name}
@@ -242,12 +245,15 @@ export function RedeemGiftPage() {
           {signedIn ? (
             <>
               <button
+                tabIndex={claiming ? -1 : 0}
                 type="button"
                 disabled={claiming}
                 onClick={() => void claim()}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-contrast disabled:opacity-60"
               >
-                {claiming ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                {claiming ? (
+                  <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : null}
                 Claim as {profile?.email ?? profile?.display_name}
               </button>
               {/* The gift is bound to the invited address, so the account
@@ -260,11 +266,12 @@ export function RedeemGiftPage() {
           ) : (
             <>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => openAuthDialog({ tab: 'login', source: 'redeem-gift' })}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-contrast"
               >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
+                <LogInIcon className="h-4 w-4" aria-hidden="true" />
                 Sign in to claim
               </button>
               <p className="text-xs text-ink3">

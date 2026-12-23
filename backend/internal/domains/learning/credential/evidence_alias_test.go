@@ -2,27 +2,41 @@ package credential
 
 import (
 	"context"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 )
 
-// A verified run latches under the catalog item id the runner challenged,
-// while client-pushed rows use the canonical problem id. The problem evidence
-// query must accept either id (learning's course evidence does the same for
-// track credentials), and prefer an unassisted pass.
 func TestEvidenceQueriesAcceptItemAndProblemIDs(t *testing.T) {
 	t.Parallel()
-	problem := strings.ToLower(problemEvidenceQuery)
+	aliasBytes, err := os.ReadFile("../content/ownership_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	aliasSQL := strings.ToLower(string(aliasBytes))
 	for _, want := range []string{
-		"where nullif(i.problem_id, '') = $2",
-		"from public.items i where i.id = $2",
-		"order by pp.run_passed desc, pp.run_passed_assisted asc",
+		"where nullif(i.problem_id, '') = $1",
+		"from public.items i where i.id = $1",
 	} {
-		if !strings.Contains(problem, want) {
-			t.Errorf("problem evidence query is missing %q", want)
+		if !strings.Contains(aliasSQL, want) {
+			t.Errorf("content alias query is missing %q", want)
 		}
+	}
+	progBytes, err := os.ReadFile("../learning/ownership_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	progSQL := strings.ToLower(string(progBytes))
+	start := strings.Index(progSQL, "func (r *repository) problemevidencebyids")
+	end := strings.Index(progSQL, "func (r *repository) resetdojoprogressrows")
+	if start < 0 || end <= start {
+		t.Fatal("ProblemEvidenceByIDs not found in learning/ownership_ports.go")
+	}
+	problem := progSQL[start:end]
+	if !strings.Contains(problem, "order by pp.run_passed desc, pp.run_passed_assisted asc") {
+		t.Errorf("problem evidence query lost unassisted tie-break ordering")
 	}
 	for _, counter := range []string{"best_streak", "attempts", "correct", "mastered"} {
 		if strings.Contains(problem, counter) {

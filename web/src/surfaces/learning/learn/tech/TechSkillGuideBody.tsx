@@ -1,15 +1,15 @@
 import {
-  AlertTriangle,
-  CircleHelp,
-  Code2,
-  ListChecks,
-  MessageSquareText,
-  Network,
-  Play,
-  Sparkles,
-  TableProperties,
-  Check,
-  Copy,
+  AlertTriangleIcon,
+  CircleHelpIcon,
+  Code2Icon,
+  ListChecksIcon,
+  MessageSquareTextIcon,
+  NetworkIcon,
+  PlayIcon,
+  SparklesIcon,
+  TablePropertiesIcon,
+  CheckIcon,
+  CopyIcon,
 } from 'lucide-react';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
 import { countLabel } from '@/lib/utils/plural';
@@ -60,23 +60,25 @@ function UsageExample({
         ) : null}
         {code && scratchLang ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => openTopicScratch(skill, { title, lang: lang ?? '', code })}
             className="tech-run-scratch-btn"
             aria-label={`Run ${title} in Scratch`}
           >
-            <Play className="h-3 w-3" aria-hidden />
+            <PlayIcon className="h-3 w-3" aria-hidden />
             Run in Scratch
           </button>
         ) : null}
         {code ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => copy(code)}
             className="tech-copy-code"
             aria-label={`Copy ${title} snippet`}
           >
-            {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+            {copied ? <CheckIcon className="h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}
             {copied ? 'Copied' : 'Copy'}
           </button>
         ) : null}
@@ -140,7 +142,7 @@ export function TechSkillGuideBody({
             {(skill.whenToUse?.length ?? 0) > 0 && (
               <div className="tech-skill-panel tech-skill-panel--good">
                 <h3 className="tech-skill-section__title">
-                  <Sparkles className="h-4 w-4 text-accent" />
+                  <SparklesIcon className="h-4 w-4 text-accent" />
                   When to use
                 </h3>
                 <ul className="tech-skill-list">
@@ -158,7 +160,7 @@ export function TechSkillGuideBody({
             {(skill.whenNot?.length ?? 0) > 0 && (
               <div className="tech-skill-panel tech-skill-panel--muted">
                 <h3 className="tech-skill-section__title">
-                  <CircleHelp className="h-4 w-4 text-ink3" />
+                  <CircleHelpIcon className="h-4 w-4 text-ink3" />
                   When not
                 </h3>
                 <ul className="tech-skill-list">
@@ -180,7 +182,7 @@ export function TechSkillGuideBody({
       {(skill.reviewPoints?.length ?? 0) > 0 && (
         <section id="tech-remember" className="tech-skill-section">
           <h3 className="tech-skill-section__title">
-            <ListChecks className="h-4 w-4 text-accent" />
+            <ListChecksIcon className="h-4 w-4 text-accent" />
             Points to remember
           </h3>
           <ul className="tech-skill-list">
@@ -200,7 +202,7 @@ export function TechSkillGuideBody({
         <section id="tech-pitfalls" className="tech-skill-section">
           <div className="tech-skill-panel tech-skill-panel--warn">
             <h3 className="tech-skill-section__title">
-              <AlertTriangle className="h-4 w-4 text-warn" />
+              <AlertTriangleIcon className="h-4 w-4 text-warn" />
               Pitfalls
             </h3>
             <ul className="tech-skill-list">
@@ -220,7 +222,7 @@ export function TechSkillGuideBody({
       {questions.length > 0 && (
         <section id="tech-interview" className="tech-skill-section">
           <h3 className="tech-skill-section__title">
-            <MessageSquareText className="h-4 w-4 text-accent" aria-hidden />
+            <MessageSquareTextIcon className="h-4 w-4 text-accent" aria-hidden />
             Check yourself
           </h3>
           <div className="topic-checks">
@@ -234,7 +236,7 @@ export function TechSkillGuideBody({
             ))}
           </div>
           {questions.length > INLINE_QUESTIONS ? (
-            <button type="button" className="topic-link" onClick={onOpenQuestions}>
+            <button tabIndex={0} type="button" className="topic-link" onClick={onOpenQuestions}>
               See all {countLabel(questions.length, 'question')}
             </button>
           ) : null}
@@ -244,7 +246,7 @@ export function TechSkillGuideBody({
       {(skill.cheatSheet?.length ?? 0) > 0 && (
         <section id="tech-cheatsheet" className="tech-skill-section">
           <h3 className="tech-skill-section__title">
-            <TableProperties className="h-4 w-4 text-accent" />
+            <TablePropertiesIcon className="h-4 w-4 text-accent" />
             Cheat sheet
           </h3>
           <dl className="tech-cheatsheet">
@@ -265,7 +267,7 @@ export function TechSkillGuideBody({
       {(skill.usageExamples?.length ?? 0) > 0 && (
         <section id="tech-usage" className="tech-skill-section">
           <h3 className="tech-skill-section__title">
-            <Code2 className="h-4 w-4 text-accent" />
+            <Code2Icon className="h-4 w-4 text-accent" />
             Usage
           </h3>
           <div className="space-y-3">
@@ -287,7 +289,7 @@ export function TechSkillGuideBody({
         <section id="tech-checklist" className="tech-skill-section">
           <div className="tech-skill-panel tech-skill-panel--good">
             <h3 className="tech-skill-section__title">
-              <ListChecks className="h-4 w-4 text-accent" />
+              <ListChecksIcon className="h-4 w-4 text-accent" />
               Production readiness checklist
             </h3>
             <ul className="tech-skill-list">
@@ -311,7 +313,7 @@ export function TechSkillGuideBody({
       {related.length > 0 && (
         <section id="tech-related" className="tech-skill-section">
           <h3 className="tech-skill-section__title">
-            <Network className="h-4 w-4 text-accent" />
+            <NetworkIcon className="h-4 w-4 text-accent" />
             Related tech
           </h3>
           <div className="flex flex-wrap gap-1.5">
@@ -327,6 +329,7 @@ export function TechSkillGuideBody({
                 }}
               >
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => onSelectRelated(target.id)}
                   className="tech-related-chip"

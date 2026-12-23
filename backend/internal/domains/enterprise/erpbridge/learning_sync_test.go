@@ -83,7 +83,7 @@ func (f *fakeLearnStore) SyncWatermark(context.Context, string) (time.Time, bool
 	return f.watermark, f.hasMark, nil
 }
 
-func (f *fakeLearnStore) SetSyncWatermark(_ context.Context, _ string, at time.Time) error {
+func (f *fakeLearnStore) SaveSyncWatermark(_ context.Context, _ string, at time.Time) error {
 	f.watermark, f.hasMark = at, true
 	return nil
 }
@@ -119,7 +119,7 @@ func TestLearnSyncSubscribesToCourseAndLessonEvents(t *testing.T) {
 	defer bus.Close(time.Second)
 	store := &fakeLearnStore{}
 	rt := &stubRuntime{}
-	h := NewHandler(rt, nil, stubSessions{})
+	h := NewHandlerWithRepo(rt, nil, stubSessions{})
 	h.learn = newLearnSync(rt, store)
 	h.SubscribeLearnProgress(bus)
 
@@ -210,8 +210,7 @@ func TestLearnReconcileVisitsEveryOpenAssignment(t *testing.T) {
 
 func TestImportLearnCoursesReadsTheCatalogServerSide(t *testing.T) {
 	rt := &stubRuntime{}
-	h := NewHandler(rt, nil, stubSessions{profile: verifiedMember(false)})
-	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+	h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(false)}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 	h.learnCatalog = func(_ context.Context, ids []string) ([]erp.LearnCatalogCourse, error) {
 		out := []erp.LearnCatalogCourse{}
 		for _, id := range ids {

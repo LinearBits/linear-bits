@@ -1,6 +1,6 @@
 import { useCallback, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ScanSearch } from 'lucide-react';
+import { ScanSearchIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
@@ -213,6 +213,7 @@ function CodeInsightPanel({ code, lang, lastRunMs, onJump, onClose }: CodeInsigh
                 const label = `${fn.detail ? `${fn.detail}.` : ''}${fn.name}()`;
                 return onJump ? (
                   <button
+                    tabIndex={0}
                     key={`${fn.name}-${fn.line}`}
                     type="button"
                     className="inline-flex items-center gap-1 rounded border border-edge/80 bg-panel2 px-1.5 py-0.5 font-mono text-[0.66rem] text-ink transition-colors hover:border-accent/50 hover:text-accent"
@@ -328,7 +329,7 @@ export function CodeInsightPopover({
   if (gate !== 'open') return null;
   return (
     <ToolbarPopover
-      icon={<ScanSearch aria-hidden />}
+      icon={<ScanSearchIcon aria-hidden />}
       label="Analyze code"
       shortLabel="Analyze"
       title="Analyze · runtime, complexity, methods"
@@ -414,6 +415,7 @@ export function SnippetAnalyzePopover({
         disabled={open}
       >
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           className={cn(
@@ -434,7 +436,7 @@ export function SnippetAnalyzePopover({
           aria-controls={open ? panelId : undefined}
         >
           <ProLockGlyph locked={locked}>
-            <ScanSearch className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <ScanSearchIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
           </ProLockGlyph>
           <span>Analyze</span>
         </button>

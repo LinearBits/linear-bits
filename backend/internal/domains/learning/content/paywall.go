@@ -23,11 +23,6 @@ type PaywallEngine interface {
 	TokenPriceCredits(ctx context.Context, action string) (cost int, ok bool, err error)
 }
 
-// SetEntitlementEngine wires catalog paywalls to resolved entitlements.
-func (h *Handler) SetEntitlementEngine(e PaywallEngine) {
-	h.engine = e
-}
-
 func (h *Handler) profileOrNil(r *http.Request) *identitykit.Profile {
 	if h.auth == nil {
 		return nil

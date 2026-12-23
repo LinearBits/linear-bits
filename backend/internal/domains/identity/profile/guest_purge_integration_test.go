@@ -8,10 +8,40 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+type testGuestPurgeFailures struct{}
+
+func (testGuestPurgeFailures) SkippedIDs(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, maxAttempts int, retryAfter time.Duration) ([]pgtype.UUID, error) {
+	rows, err := db.Query(ctx, `
+select profile_id from public.guest_purge_failures
+ where attempts >= $1 or last_failed_at > now() - $2::int * interval '1 second'`,
+		maxAttempts, int(retryAfter/time.Second))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+}
+
+func (testGuestPurgeFailures) RecordFailure(ctx context.Context, db interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}, id pgtype.UUID, cause error) error {
+	_, err := db.Exec(ctx, `
+insert into public.guest_purge_failures (profile_id, last_error) values ($1, $2)
+on conflict (profile_id) do update
+   set attempts = guest_purge_failures.attempts + 1, last_failed_at = now(), last_error = excluded.last_error`,
+		id, audit.ClipUTF8(cause.Error(), 500))
+	return err
+}
 
 // The purge took guests oldest first and stopped at the first failure, so a
 // guest whose erasure always failed came back at the head of every batch and
@@ -70,7 +100,7 @@ where profile_id = $1::uuid), 0)`, stuck).Scan(&n); err != nil {
 		return n
 	}
 
-	purged, err := PurgeAbandonedGuests(ctx, pool, plan, cutoff, 2)
+	purged, err := PurgeAbandonedGuests(ctx, pool, plan, testGuestPurgeFailures{}, cutoff, 2)
 	if err != nil || purged != 1 {
 		t.Fatalf("first batch: purged=%d err=%v, want the guest behind the failing one purged", purged, err)
 	}
@@ -80,7 +110,7 @@ where profile_id = $1::uuid), 0)`, stuck).Scan(&n); err != nil {
 	}
 
 	// Inside the retry window the failing guest is not even selected.
-	if purged, err := PurgeAbandonedGuests(ctx, pool, plan, cutoff, 2); err != nil || purged != 0 || attempts() != 1 {
+	if purged, err := PurgeAbandonedGuests(ctx, pool, plan, testGuestPurgeFailures{}, cutoff, 2); err != nil || purged != 0 || attempts() != 1 {
 		t.Fatalf("retry inside the window: purged=%d err=%v attempts=%d", purged, err, attempts())
 	}
 
@@ -89,7 +119,7 @@ where profile_id = $1::uuid), 0)`, stuck).Scan(&n); err != nil {
 where profile_id = $1::uuid`, stuck); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := PurgeAbandonedGuests(ctx, pool, plan, cutoff, 2); err == nil || attempts() != 2 {
+	if _, err := PurgeAbandonedGuests(ctx, pool, plan, testGuestPurgeFailures{}, cutoff, 2); err == nil || attempts() != 2 {
 		t.Fatalf("retry after the window: err=%v attempts=%d, want an error and a second attempt", err, attempts())
 	}
 
@@ -99,7 +129,7 @@ set attempts = $2, last_failed_at = now() - interval '30 days' where profile_id 
 		stuck, guestPurgeMaxAttempts); err != nil {
 		t.Fatal(err)
 	}
-	if purged, err := PurgeAbandonedGuests(ctx, pool, plan, cutoff, 2); err != nil || purged != 0 || attempts() != guestPurgeMaxAttempts {
+	if purged, err := PurgeAbandonedGuests(ctx, pool, plan, testGuestPurgeFailures{}, cutoff, 2); err != nil || purged != 0 || attempts() != guestPurgeMaxAttempts {
 		t.Fatalf("after the last attempt: purged=%d err=%v attempts=%d", purged, err, attempts())
 	}
 }

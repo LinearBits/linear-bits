@@ -14,6 +14,8 @@
  * string means two id spaces can never quietly land on one store even if a
  * future id blurs that line.
  */
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createSyncStore, type SyncStore } from '@/store/createSyncStore';
 import { readStorageJson } from '@/store/persistence/storage';
 import { normalizeRecordItemId } from '@/store/persistence/normalize';
@@ -85,7 +87,13 @@ export type AlgorithmMemoryDeck = {
   removeNote: (noteId: string) => AlgorithmMemoryState;
 };
 
-const decks = new Map<string, AlgorithmMemoryDeck>();
+const DECKS_TOKEN = createRuntimeToken<Map<string, AlgorithmMemoryDeck>>(
+  'labs/algorithm-memory-decks',
+);
+
+function decksOf(runtime: AppRuntime): Map<string, AlgorithmMemoryDeck> {
+  return runtime.get(DECKS_TOKEN, () => new Map());
+}
 
 /**
  * The deck stored under `storageKey`, created on first use and shared after
@@ -95,7 +103,12 @@ const decks = new Map<string, AlgorithmMemoryDeck>();
  * `idPrefix` only shapes generated note ids, so a note can be traced back to
  * the deck that produced it when decks are read side by side.
  */
-export function algorithmMemoryDeck(storageKey: string, idPrefix: string): AlgorithmMemoryDeck {
+export function algorithmMemoryDeck(
+  runtime: AppRuntime,
+  storageKey: string,
+  idPrefix: string,
+): AlgorithmMemoryDeck {
+  const decks = decksOf(runtime);
   const cached = decks.get(storageKey);
   if (cached) return cached;
 
@@ -157,50 +170,59 @@ export function algorithmMemoryDeck(storageKey: string, idPrefix: string): Algor
   return deck;
 }
 
-function deckFor(familyId: AlgorithmMemoryFamilyId): AlgorithmMemoryDeck {
-  return algorithmMemoryDeck(STORAGE_KEYS.MEMORY_HUB_STATE(familyId), familyId);
+function deckFor(runtime: AppRuntime, familyId: AlgorithmMemoryFamilyId): AlgorithmMemoryDeck {
+  return algorithmMemoryDeck(runtime, STORAGE_KEYS.MEMORY_HUB_STATE(familyId), familyId);
 }
 
-export function readAlgorithmMemoryState(familyId: AlgorithmMemoryFamilyId): AlgorithmMemoryState {
-  return deckFor(familyId).read();
+export function readAlgorithmMemoryState(
+  runtime: AppRuntime,
+  familyId: AlgorithmMemoryFamilyId,
+): AlgorithmMemoryState {
+  return deckFor(runtime, familyId).read();
 }
 
 export function writeAlgorithmMemoryState(
+  runtime: AppRuntime,
   familyId: AlgorithmMemoryFamilyId,
   value: unknown,
 ): AlgorithmMemoryState {
-  return deckFor(familyId).write(value);
+  return deckFor(runtime, familyId).write(value);
 }
 
 export function subscribeAlgorithmMemoryState(
+  runtime: AppRuntime,
   familyId: AlgorithmMemoryFamilyId,
   listener: () => void,
 ): () => void {
-  return deckFor(familyId).subscribe(listener);
+  return deckFor(runtime, familyId).subscribe(listener);
 }
 
 export function useAlgorithmMemoryState(familyId: AlgorithmMemoryFamilyId): AlgorithmMemoryState {
-  return deckFor(familyId).use();
+  const runtime = useAppRuntime();
+  return deckFor(runtime, familyId).use();
 }
 
 export function setAlgorithmMemoryLastCard(
+  runtime: AppRuntime,
   familyId: AlgorithmMemoryFamilyId,
   cardId: string | null,
 ): AlgorithmMemoryState {
-  return deckFor(familyId).setLastCard(cardId);
+  return deckFor(runtime, familyId).setLastCard(cardId);
 }
 
 export function addAlgorithmMemoryNote(
+  runtime: AppRuntime,
   familyId: AlgorithmMemoryFamilyId,
   input: Pick<AlgorithmMemoryNote, 'title' | 'body'>,
   createdAt = Date.now(),
 ): AlgorithmMemoryState {
-  return deckFor(familyId).addNote(input, createdAt);
+  return deckFor(runtime, familyId).addNote(input, createdAt);
 }
 
 export function removeAlgorithmMemoryNote(
+  runtime: AppRuntime,
   familyId: AlgorithmMemoryFamilyId,
   noteId: string,
 ): AlgorithmMemoryState {
-  return deckFor(familyId).removeNote(noteId);
+  return deckFor(runtime, familyId).removeNote(noteId);
 }

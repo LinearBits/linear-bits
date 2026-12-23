@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo } from 'react';
+import { useQueries } from '@tanstack/react-query';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { queryClient } from '@/platform/api/query/queryClient';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { pullAdminContentCatalogSummary } from '@linearbits/shared/api/contentApi';
 import {
   getAdminSiteConfig,
@@ -51,10 +56,6 @@ const LOADING: DashboardStat = { label: 'Loading…', loading: true };
 
 /** A teaser that could not be fetched; the message is operator-facing copy. */
 class StatUnavailableError extends Error {}
-
-function emptyStats(): DashboardStatsMap {
-  return Object.fromEntries(Object.keys(FETCHERS).map((id) => [id, { ...LOADING }]));
-}
 
 /**
  * Callers that overlap share one request; the first call after it settles starts
@@ -239,8 +240,8 @@ async function companiesStat(): Promise<string> {
   return `${countLabel(live.length, 'active company', 'active companies')} · ${countLabel(seats, 'seat')} used`;
 }
 
-async function billingCatalogStat(): Promise<string> {
-  const catalog = await readSharedAdminBillingCatalog();
+async function billingCatalogStat(runtime: AppRuntime): Promise<string> {
+  const catalog = await readSharedAdminBillingCatalog(runtime);
   if (!catalog) throw new StatUnavailableError('Catalog unavailable');
   // Both sides filter on `active`: the admin catalog route reads `CatalogAll`, so
   // it returns deactivated rows too, and a launcher tile counting those would
@@ -336,7 +337,7 @@ async function scopedPagesStat(): Promise<string> {
   return `${countLabel(pages.length, 'page')} · ${live} live`;
 }
 
-const FETCHERS: Record<string, () => Promise<string>> = {
+const FETCHERS: Record<string, (runtime: AppRuntime) => Promise<string>> = {
   content: contentStat,
   users: usersStat,
   // People lists the same accounts, read on the same Accounts grant.
@@ -367,7 +368,7 @@ const FETCHERS: Record<string, () => Promise<string>> = {
 };
 
 /** Role-safe alternatives that avoid the admin-only metrics endpoint. */
-const SCOPED_FETCHERS: Readonly<Record<string, () => Promise<string>>> = {
+const SCOPED_FETCHERS: Readonly<Record<string, (runtime: AppRuntime) => Promise<string>>> = {
   content: scopedContentStat,
   users: scopedUsersStat,
   people: scopedUsersStat,
@@ -393,73 +394,85 @@ const SCOPED_FETCHERS: Readonly<Record<string, () => Promise<string>>> = {
  */
 const TEASER_TTL_MS = 60_000;
 const MAX_CACHED_TEASERS = 64;
-const teaserCache = new Map<string, { stat: DashboardStat; at: number }>();
-const teaserInFlight = new Map<string, Promise<string>>();
 
-/** Test seam; also safe to call when the signed-in operator changes. */
-export function clearDashboardStatsCache(): void {
-  teaserCache.clear();
-  teaserInFlight.clear();
+interface DashboardTeaserCache {
+  entries: Map<string, { stat: DashboardStat; at: number }>;
+  inFlight: Map<string, Promise<string>>;
 }
 
-registerAccountSessionReset(clearDashboardStatsCache);
+const DASHBOARD_TEASER_TOKEN = createRuntimeToken<DashboardTeaserCache>(
+  'admin/dashboard-teaser-cache',
+);
+
+function teaserCacheOf(runtime: AppRuntime): DashboardTeaserCache {
+  return runtime.get(DASHBOARD_TEASER_TOKEN, (rt) => {
+    const cache: DashboardTeaserCache = { entries: new Map(), inFlight: new Map() };
+    rt.onAccountReset(() => {
+      cache.entries.clear();
+      cache.inFlight.clear();
+    });
+    return cache;
+  });
+}
+
+/** Test seam; also safe to call when the signed-in operator changes. */
+export function clearDashboardStatsCache(runtime: AppRuntime): void {
+  const cache = teaserCacheOf(runtime);
+  cache.entries.clear();
+  cache.inFlight.clear();
+}
 
 function teaserKey(viewerId: string, allowGlobalMetrics: boolean, id: string): string {
   const epoch = currentAccountSession().identityEpoch;
   return `${epoch}|${viewerId}|${allowGlobalMetrics ? 'global' : 'scoped'}|${id}`;
 }
 
-function cachedTeaser(key: string): { stat: DashboardStat; at: number } | undefined {
-  const entry = teaserCache.get(key);
+function cachedTeaser(
+  cache: DashboardTeaserCache,
+  key: string,
+): { stat: DashboardStat; at: number } | undefined {
+  const entry = cache.entries.get(key);
   if (entry) {
-    teaserCache.delete(key);
-    teaserCache.set(key, entry);
+    cache.entries.delete(key);
+    cache.entries.set(key, entry);
   }
   return entry;
 }
 
-function storeTeaser(key: string, label: string): void {
-  teaserCache.delete(key);
-  teaserCache.set(key, { stat: { label, loading: false }, at: Date.now() });
-  while (teaserCache.size > MAX_CACHED_TEASERS) {
-    teaserCache.delete(teaserCache.keys().next().value!);
+function storeTeaser(cache: DashboardTeaserCache, key: string, label: string): void {
+  cache.entries.delete(key);
+  cache.entries.set(key, { stat: { label, loading: false }, at: Date.now() });
+  while (cache.entries.size > MAX_CACHED_TEASERS) {
+    cache.entries.delete(cache.entries.keys().next().value!);
   }
 }
 
-function seedStats(
-  viewerId: string,
-  allowGlobalMetrics: boolean,
-  ids: readonly string[],
-): DashboardStatsMap {
-  const stats = emptyStats();
-  for (const id of ids) {
-    const hit = cachedTeaser(teaserKey(viewerId, allowGlobalMetrics, id));
-    if (hit) stats[id] = hit.stat;
-  }
-  return stats;
-}
-
-function readTeaser(key: string, fetchStat: () => Promise<string>): Promise<string> {
-  let pending = teaserInFlight.get(key);
+function readTeaser(
+  runtime: AppRuntime,
+  cache: DashboardTeaserCache,
+  key: string,
+  fetchStat: (runtime: AppRuntime) => Promise<string>,
+): Promise<string> {
+  let pending = cache.inFlight.get(key);
   if (!pending) {
     const startedEpoch = currentAccountSession().identityEpoch;
-    const request = fetchStat().then(
+    const request = fetchStat(runtime).then(
       (label) => {
         if (currentAccountSession().identityEpoch === startedEpoch) {
-          storeTeaser(key, label);
+          storeTeaser(cache, key, label);
         }
         return label;
       },
       (reason: unknown) => {
         // Failures are not cached: the next mount retries instead of repeating them.
-        teaserCache.delete(key);
+        cache.entries.delete(key);
         throw reason;
       },
     );
     pending = request.finally(() => {
-      if (teaserInFlight.get(key) === pending) teaserInFlight.delete(key);
+      if (cache.inFlight.get(key) === pending) cache.inFlight.delete(key);
     });
-    teaserInFlight.set(key, pending);
+    cache.inFlight.set(key, pending);
   }
   return pending;
 }
@@ -477,54 +490,60 @@ export function useDashboardStats(
   allowGlobalMetrics = false,
   viewerId = '',
 ): DashboardStatsMap {
+  const runtime = useAppRuntime();
+  const cache = teaserCacheOf(runtime);
+  const identity = useAccountIdentity();
   const requestKey = Array.from(new Set(moduleIds)).sort().join('|');
-  const seedKey = `${viewerId}#${allowGlobalMetrics}#${requestKey}`;
-  const [stats, setStats] = useState<DashboardStatsMap>(() =>
-    seedStats(viewerId, allowGlobalMetrics, requestKey.split('|').filter(Boolean)),
-  );
-  const seededFor = useRef(seedKey);
-
-  useEffect(() => {
-    let cancelled = false;
+  const entries = useMemo(() => {
     const ids = requestKey.split('|').filter(Boolean);
-    const entries = ids
+    return ids
       .map((id) => {
         const fallback = id.startsWith('ext-') ? extensionModuleStat : undefined;
         if (allowGlobalMetrics) return [id, FETCHERS[id] ?? fallback] as const;
         return [id, SCOPED_FETCHERS[id] ?? FETCHERS[id] ?? fallback] as const;
       })
-      .filter((entry): entry is readonly [string, () => Promise<string>] => Boolean(entry[1]));
-
-    if (seededFor.current !== seedKey) {
-      seededFor.current = seedKey;
-      setStats(seedStats(viewerId, allowGlobalMetrics, ids));
-    }
-    const now = Date.now();
-    // Started in one tick so `loadMetrics()`'s single-flight dedupe still
-    // collapses the four metrics-backed teasers into one request — but each
-    // result lands on its own, so one slow roster no longer holds the other
-    // cards on "Loading…".
-    for (const [id, fetchStat] of entries) {
-      const key = teaserKey(viewerId, allowGlobalMetrics, id);
-      const hit = cachedTeaser(key);
-      if (hit && now - hit.at < TEASER_TTL_MS) continue;
-      void readTeaser(key, fetchStat).then(
-        (label) => {
-          if (!cancelled) setStats((prev) => ({ ...prev, [id]: { label, loading: false } }));
-        },
-        (reason: unknown) => {
-          if (cancelled) return;
-          const label =
-            reason instanceof StatUnavailableError ? reason.message : 'Stats unavailable';
-          setStats((prev) => ({ ...prev, [id]: { label, loading: false, error: true } }));
-        },
+      .filter((entry): entry is readonly [string, (runtime: AppRuntime) => Promise<string>] =>
+        Boolean(entry[1]),
       );
-    }
+  }, [allowGlobalMetrics, requestKey]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [allowGlobalMetrics, requestKey, seedKey, viewerId]);
+  const results = useQueries(
+    {
+      queries: entries.map(([id, fetchStat]) => {
+        const key = teaserKey(viewerId, allowGlobalMetrics, id);
+        const hit = cachedTeaser(cache, key);
+        return {
+          queryKey: [identity, 'admin', 'dashboard-stat', viewerId, allowGlobalMetrics, id],
+          queryFn: () => {
+            const currentHit = cachedTeaser(cache, key);
+            if (currentHit && Date.now() - currentHit.at < TEASER_TTL_MS) {
+              return Promise.resolve(currentHit.stat.label);
+            }
+            return readTeaser(runtime, cache, key, fetchStat);
+          },
+          staleTime: hit ? TEASER_TTL_MS : 0,
+          gcTime: 0,
+          ...(hit ? { initialData: hit.stat.label, initialDataUpdatedAt: hit.at } : {}),
+        };
+      }),
+    },
+    queryClient,
+  );
 
-  return stats;
+  return useMemo(() => {
+    const out: DashboardStatsMap = {};
+    entries.forEach(([id], index) => {
+      const res = results[index];
+      if (!res || res.isPending) {
+        out[id] = { ...LOADING };
+      } else if (res.isError) {
+        const label =
+          res.error instanceof StatUnavailableError ? res.error.message : 'Stats unavailable';
+        out[id] = { label, loading: false, error: true };
+      } else {
+        out[id] = { label: res.data, loading: false };
+      }
+    });
+    return out;
+  }, [entries, results]);
 }

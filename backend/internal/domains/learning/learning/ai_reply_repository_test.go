@@ -70,7 +70,7 @@ values ('AI reply owner B', false) returning id::text`).Scan(&ownerB); err != ni
 	}
 	repo := NewRepository(database.NewDB(pool))
 	gateway := NewSafeLearningAIGateway(provider, 3)
-	gateway.SetSafetyStore(repo)
+	gateway.safetyStore = repo
 	first, err := gateway.Generate(ctx, cacheTestRequest(ownerA, "saved-first", "concept_explanation", "published v1"))
 	if err != nil || first.Fallback || first.HistoryID == "" || provider.calls != 1 {
 		t.Fatalf("fresh response=%+v calls=%d err=%v", first, provider.calls, err)
@@ -163,7 +163,7 @@ values ('AI hint owner', false) returning id::text`).Scan(&owner); err != nil {
 	}
 	repo := NewRepository(database.NewDB(pool))
 	gateway := NewSafeLearningAIGateway(provider, 3)
-	gateway.SetSafetyStore(repo)
+	gateway.safetyStore = repo
 	first := cacheTestRequest(owner, "hint-one", "socratic_hint", "published")
 	first.HintLevel = 1
 	initial, err := gateway.Generate(ctx, first)
@@ -177,7 +177,7 @@ values ('AI hint owner', false) returning id::text`).Scan(&owner); err != nil {
 		t.Fatalf("hint two=%+v calls=%d err=%v", advanced, provider.calls, err)
 	}
 	restarted := NewSafeLearningAIGateway(provider, 3)
-	restarted.SetSafetyStore(repo)
+	restarted.safetyStore = repo
 	replay := first
 	replay.RequestID = "hint-one-replay"
 	recalled, err := restarted.Generate(ctx, replay)
@@ -229,9 +229,9 @@ values ('AI shared lease owner', false) returning id::text`).Scan(owner); err !=
 	repoA := NewRepository(database.NewDB(pool))
 	repoB := NewRepository(database.NewDB(pool))
 	firstGateway := NewSafeLearningAIGateway(provider, 3)
-	firstGateway.SetSafetyStore(repoA)
+	firstGateway.safetyStore = repoA
 	secondGateway := NewSafeLearningAIGateway(provider, 3)
-	secondGateway.SetSafetyStore(repoB)
+	secondGateway.safetyStore = repoB
 	type result struct {
 		response LearningAIResponse
 		err      error

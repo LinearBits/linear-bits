@@ -11,15 +11,15 @@
  */
 import { memo, useEffect, useState } from 'react';
 import {
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  Flame,
-  HelpCircle,
-  MinusCircle,
-  RotateCcw,
-  Swords,
-  XCircle,
+  ArrowRightIcon,
+  CheckCircle2Icon,
+  ClockIcon,
+  FlameIcon,
+  HelpCircleIcon,
+  MinusCircleIcon,
+  RotateCcwIcon,
+  SwordsIcon,
+  XCircleIcon,
 } from 'lucide-react';
 import { AlgoButton, AlgoFar, commitMeta, setRoomMeta } from './ideaAlgorithmKit';
 import type { IdeaNote, IdeaNoteMetaPatch } from './ideaBoardDocument';
@@ -192,7 +192,7 @@ const IdeaDojoMiniCardBody = memo(function IdeaDojoMiniCardBody({
   if (far) {
     return (
       <AlgoFar
-        icon={Swords}
+        icon={SwordsIcon}
         title={`Drill ${index + 1}/${DRILLS.length}`}
         detail={`${score} pts${streak > 1 ? ` · ${streak} streak` : ''}`}
       />
@@ -227,7 +227,7 @@ const IdeaDojoMiniCardBody = memo(function IdeaDojoMiniCardBody({
         <span className="idea-algo__row">
           {streak > 1 ? (
             <span className="idea-algo__chip" data-tone="warn">
-              <Flame size={11} aria-hidden /> {streak} streak
+              <FlameIcon size={11} aria-hidden /> {streak} streak
             </span>
           ) : null}
           {timed ? (
@@ -238,7 +238,7 @@ const IdeaDojoMiniCardBody = memo(function IdeaDojoMiniCardBody({
               title={running || shown ? undefined : 'Pick the card to run the clock'}
               data-tone={remaining <= 10 && !shown ? 'bad' : undefined}
             >
-              <Clock size={11} aria-hidden /> {remaining}s
+              <ClockIcon size={11} aria-hidden /> {remaining}s
             </span>
           ) : null}
           <span className="idea-algo__chip idea-algo__mono" data-tone="good">
@@ -265,6 +265,7 @@ const IdeaDojoMiniCardBody = memo(function IdeaDojoMiniCardBody({
           return (
             <li key={option}>
               <button
+                tabIndex={shown || !canEdit ? -1 : 0}
                 type="button"
                 className="idea-dojo__option"
                 data-state={state}
@@ -278,9 +279,9 @@ const IdeaDojoMiniCardBody = memo(function IdeaDojoMiniCardBody({
                 </span>
                 <span>{option}</span>
                 {state === 'correct' ? (
-                  <CheckCircle2 size={13} aria-label="Correct answer" />
+                  <CheckCircle2Icon size={13} aria-label="Correct answer" />
                 ) : null}
-                {state === 'wrong' ? <XCircle size={13} aria-label="Your answer" /> : null}
+                {state === 'wrong' ? <XCircleIcon size={13} aria-label="Your answer" /> : null}
               </button>
             </li>
           );
@@ -297,21 +298,21 @@ const IdeaDojoMiniCardBody = memo(function IdeaDojoMiniCardBody({
             <span>
               {verdict === 'correct' ? (
                 <>
-                  <CheckCircle2 size={11} aria-hidden /> Correct
+                  <CheckCircle2Icon size={11} aria-hidden /> Correct
                 </>
               ) : verdict === 'wrong' ? (
                 <>
-                  <XCircle size={11} aria-hidden /> Incorrect
+                  <XCircleIcon size={11} aria-hidden /> Incorrect
                 </>
               ) : (
                 <>
-                  <MinusCircle size={11} aria-hidden />{' '}
+                  <MinusCircleIcon size={11} aria-hidden />{' '}
                   {timed && remaining === 0 ? "Time's up" : 'Revealed'} — no answer picked
                 </>
               )}
             </span>
             <AlgoButton
-              icon={ArrowRight}
+              icon={ArrowRightIcon}
               tone="accent"
               disabled={!canEdit}
               title={viewOnly}
@@ -325,7 +326,7 @@ const IdeaDojoMiniCardBody = memo(function IdeaDojoMiniCardBody({
       ) : (
         <div className="idea-algo__bar idea-algo__bar--foot">
           <AlgoButton
-            icon={HelpCircle}
+            icon={HelpCircleIcon}
             disabled={!canEdit}
             title={viewOnly}
             onClick={() => revealDrill(board, note)}
@@ -356,6 +357,7 @@ function IdeaDojoMiniSettings({ note, board }: IdeaNodeBodyProps) {
       </SettingsRow>
       <SettingsRow label="Score" hint="Back to drill 1 with a zero score">
         <button
+          tabIndex={disabled ? -1 : 0}
           type="button"
           className="idea-settings__btn"
           disabled={disabled}
@@ -371,7 +373,7 @@ function IdeaDojoMiniSettings({ note, board }: IdeaNodeBodyProps) {
 export const DOJO_MINI_NODE: IdeaNodeKindModule = {
   kind: 'dojo-mini',
   label: 'Dojo drill',
-  icon: Swords,
+  icon: SwordsIcon,
   size: { width: 440, height: 360 },
   minSize: { width: 340, height: 280 },
   Body: IdeaDojoMiniCardBody,
@@ -388,7 +390,7 @@ export const DOJO_MINI_NODE: IdeaNodeKindModule = {
       {
         id: 'dojo-next',
         label: 'Next drill',
-        icon: ArrowRight,
+        icon: ArrowRightIcon,
         group: 'edit',
         primary: true,
         disabled: !canEdit,
@@ -400,7 +402,7 @@ export const DOJO_MINI_NODE: IdeaNodeKindModule = {
       {
         id: 'dojo-reveal',
         label: revealed ? 'Answer revealed' : 'Reveal answer',
-        icon: HelpCircle,
+        icon: HelpCircleIcon,
         group: 'edit',
         disabled: revealed || !canEdit,
         run: () => revealDrill(board, note),
@@ -408,7 +410,7 @@ export const DOJO_MINI_NODE: IdeaNodeKindModule = {
       {
         id: 'dojo-reset',
         label: 'Reset drills & score',
-        icon: RotateCcw,
+        icon: RotateCcwIcon,
         group: 'edit',
         disabled: !canEdit,
         run: () => {

@@ -271,22 +271,15 @@ export function applyBoardPreset(
 // ---------------------------------------------------------------------------
 // Search
 
-const haystackCache = new WeakMap<BoardPreset, string>();
-
-function presetHaystack(preset: BoardPreset, useCache: boolean): string {
-  let cached = useCache ? haystackCache.get(preset) : undefined;
-  if (cached === undefined) {
-    let text = `${preset.title} ${preset.description} ${preset.category}`;
-    for (let i = 0; i < preset.keywords.length; i++) {
-      text += ` ${preset.keywords[i]}`;
-    }
-    for (let i = 0; i < preset.sections.length; i++) {
-      text += ` ${preset.sections[i]!.title}`;
-    }
-    cached = text.toLowerCase();
-    if (useCache) haystackCache.set(preset, cached);
+function presetHaystack(preset: BoardPreset): string {
+  let text = `${preset.title} ${preset.description} ${preset.category}`;
+  for (let i = 0; i < preset.keywords.length; i++) {
+    text += ` ${preset.keywords[i]}`;
   }
-  return cached;
+  for (let i = 0; i < preset.sections.length; i++) {
+    text += ` ${preset.sections[i]!.title}`;
+  }
+  return text.toLowerCase();
 }
 
 /**
@@ -301,11 +294,10 @@ export function searchBoardPresets(
   const trimmed = query.trim();
   if (!trimmed && category === 'all') return [...presets];
   const words = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
-  const useCache = presets === BOARD_PRESETS;
   const matches = presets.filter((preset) => {
     if (category !== 'all' && preset.category !== category) return false;
     if (!words.length) return true;
-    const haystack = presetHaystack(preset, useCache);
+    const haystack = presetHaystack(preset);
     return words.every((word) => haystack.includes(word));
   });
   if (!words.length) return matches;

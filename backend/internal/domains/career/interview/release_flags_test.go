@@ -139,7 +139,7 @@ var interviewDrainAllowList = map[string]drainRoute{
 		proof: proofWithStore([]string{`"archived":true`}, func(t *testing.T, s *drainStore) {
 			t.Helper()
 			if got := fmt.Sprint(s.archiveCalls); got != "[true]" {
-				t.Fatalf("SetInterviewSessionArchived calls = %s, want [true]", got)
+				t.Fatalf("UpdateInterviewSessionArchived calls = %s, want [true]", got)
 			}
 			if s.ended != 0 {
 				t.Fatalf("archive ended the session (%d end calls)", s.ended)
@@ -151,7 +151,7 @@ var interviewDrainAllowList = map[string]drainRoute{
 		proof: proofWithStore([]string{`"archived":false`}, func(t *testing.T, s *drainStore) {
 			t.Helper()
 			if got := fmt.Sprint(s.archiveCalls); got != "[false]" {
-				t.Fatalf("SetInterviewSessionArchived calls = %s, want [false]", got)
+				t.Fatalf("UpdateInterviewSessionArchived calls = %s, want [false]", got)
 			}
 		}),
 	},
@@ -524,7 +524,7 @@ func (s *drainStore) DeleteInterviewSession(context.Context, string, string) (bo
 	return true, nil
 }
 
-func (s *drainStore) SetInterviewSessionArchived(
+func (s *drainStore) UpdateInterviewSessionArchived(
 	_ context.Context, id, _ string, archived bool,
 ) (*time.Time, bool, error) {
 	s.archiveCalls = append(s.archiveCalls, archived)
@@ -559,7 +559,7 @@ func (s *drainStore) UpsertJoinRequest(
 	}, nil
 }
 
-func (s *drainStore) SetParticipantAdmission(
+func (s *drainStore) UpdateParticipantAdmission(
 	_ context.Context, _, profileID, status string,
 ) (*InterviewParticipant, bool, error) {
 	s.admissions = append(s.admissions, profileID+":"+status)
@@ -581,7 +581,7 @@ func drainHandler(interviewOn bool) (*Handler, *drainStore) {
 		DisplayName:      "Owner",
 		PersonalRoomCode: drainRoomCode,
 	}})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: interviewOn})
+	WithFeatureGate(featureflags.StaticGate{featureflags.Interview: interviewOn})(h)
 	return h, store
 }
 

@@ -1,6 +1,12 @@
 /** Prep · Loop — duration, focus areas, and the derived scorecard preview (inside Setup). */
 import { useMemo } from 'react';
-import { Check, Code2, MessageSquareText, Workflow, type LucideIcon } from 'lucide-react';
+import {
+  CheckIcon,
+  Code2Icon,
+  MessageSquareTextIcon,
+  WorkflowIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -19,18 +25,18 @@ import { durationOptions } from '../../studioPictures';
 import { PrepFieldLabel } from './prepUi';
 
 const FOCUS: Array<{ id: InterviewFocus; label: string; detail: string; icon: LucideIcon }> = [
-  { id: 'coding', label: 'Coding', detail: 'Implementation and trade-offs', icon: Code2 },
+  { id: 'coding', label: 'Coding', detail: 'Implementation and trade-offs', icon: Code2Icon },
   {
     id: 'system-design',
     label: 'System design',
     detail: 'Architecture, scale, and reliability',
-    icon: Workflow,
+    icon: WorkflowIcon,
   },
   {
     id: 'behavioral',
     label: 'Behavioral',
     detail: 'Ownership, impact, and growth',
-    icon: MessageSquareText,
+    icon: MessageSquareTextIcon,
   },
 ];
 
@@ -70,6 +76,7 @@ export function PrepLoopFields() {
             return (
               <Tooltip key={option.id} label={option.detail}>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-pressed={selected}
                   onClick={() => togglePrepFocus(option.id)}
@@ -82,7 +89,7 @@ export function PrepLoopFields() {
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span className={cn('font-semibold', chromeText.xs)}>{option.label}</span>
-                  {selected ? <Check className="h-3 w-3 shrink-0 studio-accent-ink" /> : null}
+                  {selected ? <CheckIcon className="h-3 w-3 shrink-0 studio-accent-ink" /> : null}
                 </button>
               </Tooltip>
             );

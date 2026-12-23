@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { memoizeByObject } from '@/lib/utils/pureMemo';
 import type { Catalog } from './catalog';
 import { accessRankComparator, catalogFreeSetGeneration } from './catalogLock';
 import { canonicalItemId } from '@/lib/content/itemAliases';
@@ -86,17 +88,31 @@ function collectItemsForCategory(
   return sorted ? sortByAccessThenTitle(items, catalog) : items;
 }
 
-// Category → items is invariant for a given catalog instance, but ~15 call sites across
-// the app (sidebar, search, studio browser, mobile deck, integrity checks...) resolve it
-// independently, several unmemoized and in render bodies — one rebuilding on every
-// sidebar-search keystroke. Cache per catalog instance, mirroring itemToCategoryCache
-// below. Callers only ever read the result (filter/map/length/iterate), never mutate it
-// in place, so sharing the array across callers is safe.
-let browseItemsCache: WeakMap<Catalog, Map<string, Item[]>> | null = null;
+// Category → items is invariant for a given catalog instance, taxonomy snapshot,
+// and free-set generation. Stored per AppRuntime; omitting runtime derives directly.
+interface BrowseCacheState {
+  browseItems: WeakMap<Catalog, Map<string, Item[]>> | null;
+  drillableItems: WeakMap<Catalog, Map<string, Item[]>> | null;
+  itemToCategory: WeakMap<Catalog, Map<string, string>> | null;
+  freeSetGeneration: number;
+  categories: readonly BrowseCategory[] | null;
+  categoryByCourseId: Map<string, BrowseCategory> | null;
+  categoryByCourseIdCategoriesRef: readonly BrowseCategory[] | null;
+}
 
-let cachedFreeSetGeneration = catalogFreeSetGeneration();
-// setLiveTaxonomy installs a fresh array on every swap and never mutates it.
-let cachedCategories: readonly BrowseCategory[] | null = null;
+const BROWSE_STATE_TOKEN = createRuntimeToken<BrowseCacheState>('content/browse');
+
+function browseStateFor(runtime: AppRuntime): BrowseCacheState {
+  return runtime.get(BROWSE_STATE_TOKEN, () => ({
+    browseItems: null,
+    drillableItems: null,
+    itemToCategory: null,
+    freeSetGeneration: catalogFreeSetGeneration(runtime),
+    categories: null,
+    categoryByCourseId: null,
+    categoryByCourseIdCategoriesRef: null,
+  }));
+}
 
 /**
  * Order now depends on the free set, which an operator can republish without
@@ -106,34 +122,20 @@ let cachedCategories: readonly BrowseCategory[] | null = null;
  * after the catalog, and an admin can re-source a category. Drop every cached
  * list when either moves.
  */
-function discardStaleCaches(): void {
-  const generation = catalogFreeSetGeneration();
+function discardStaleCaches(state: BrowseCacheState, runtime: AppRuntime): void {
+  const generation = catalogFreeSetGeneration(runtime);
   const categories = getLiveCategories();
-  if (generation === cachedFreeSetGeneration && categories === cachedCategories) return;
-  cachedFreeSetGeneration = generation;
-  cachedCategories = categories;
-  browseItemsCache = null;
-  drillableItemsCache = null;
-  itemToCategoryCache = null;
+  if (generation === state.freeSetGeneration && categories === state.categories) return;
+  state.freeSetGeneration = generation;
+  state.categories = categories;
+  state.browseItems = null;
+  state.drillableItems = null;
+  state.itemToCategory = null;
 }
 
-/** Resolve the item mode declared by a category, deduped and sorted for generic browse surfaces. */
-export function getBrowseItemsForCategory(categoryId: string, catalogRef: Catalog): Item[] {
-  // Unwrap the store proxy: its identity never changes across live-catalog
-  // swaps, so caching under it would pin boot-catalog results for the session.
-  const catalog = catalogCacheKey(catalogRef);
-  discardStaleCaches();
-  browseItemsCache ??= new WeakMap<Catalog, Map<string, Item[]>>();
-  let byCategory = browseItemsCache.get(catalog);
-  if (!byCategory) {
-    byCategory = new Map<string, Item[]>();
-    browseItemsCache.set(catalog, byCategory);
-  }
-  let items = byCategory.get(categoryId);
-  if (items) return items;
-
+function computeBrowseItems(categoryId: string, catalog: Catalog): Item[] {
   const category = getCategoryById(categoryId);
-  items = category
+  return category
     ? collectItemsForCategory(
         categoryId,
         catalog,
@@ -144,21 +146,51 @@ export function getBrowseItemsForCategory(categoryId: string, catalogRef: Catalo
         category.itemMode !== 'curriculum',
       )
     : [];
+}
+
+/** Resolve the item mode declared by a category, deduped and sorted for generic browse surfaces. */
+export function getBrowseItemsForCategory(
+  categoryId: string,
+  catalogRef: Catalog,
+  runtime?: AppRuntime,
+): Item[] {
+  // Unwrap the store proxy: its identity never changes across live-catalog
+  // swaps, so caching under it would pin boot-catalog results for the session.
+  const catalog = catalogCacheKey(catalogRef);
+  if (!runtime) return computeBrowseItems(categoryId, catalog);
+  const state = browseStateFor(runtime);
+  discardStaleCaches(state, runtime);
+  state.browseItems ??= new WeakMap<Catalog, Map<string, Item[]>>();
+  let byCategory = state.browseItems.get(catalog);
+  if (!byCategory) {
+    byCategory = new Map<string, Item[]>();
+    state.browseItems.set(catalog, byCategory);
+  }
+  let items = byCategory.get(categoryId);
+  if (items) return items;
+
+  items = computeBrowseItems(categoryId, catalog);
   byCategory.set(categoryId, items);
   return items;
 }
 
-let drillableItemsCache: WeakMap<Catalog, Map<string, Item[]>> | null = null;
-
 /** Collect all drillable problems for a browse category, deduped and sorted. */
-export function getItemsForCategory(categoryId: string, catalogRef: Catalog): Item[] {
+export function getItemsForCategory(
+  categoryId: string,
+  catalogRef: Catalog,
+  runtime?: AppRuntime,
+): Item[] {
   const catalog = catalogCacheKey(catalogRef);
-  discardStaleCaches();
-  drillableItemsCache ??= new WeakMap<Catalog, Map<string, Item[]>>();
-  let byCategory = drillableItemsCache.get(catalog);
+  if (!runtime) {
+    return collectItemsForCategory(categoryId, catalog, (item) => Boolean(item.pluginId));
+  }
+  const state = browseStateFor(runtime);
+  discardStaleCaches(state, runtime);
+  state.drillableItems ??= new WeakMap<Catalog, Map<string, Item[]>>();
+  let byCategory = state.drillableItems.get(catalog);
   if (!byCategory) {
     byCategory = new Map<string, Item[]>();
-    drillableItemsCache.set(catalog, byCategory);
+    state.drillableItems.set(catalog, byCategory);
   }
   let items = byCategory.get(categoryId);
   if (items) return items;
@@ -205,36 +237,21 @@ export function trackForCategory(categoryId: string): BrowseTrack | undefined {
  * keyed on the object identity the browse caches already hand out, so it
  * invalidates exactly when they do.
  */
-const itemDocCache = new WeakMap<Item, SearchDocument>();
-const categoryDocCache = new WeakMap<BrowseCategory, SearchDocument>();
+const itemSearchDoc = memoizeByObject<Item, SearchDocument>((item) => ({
+  kind: 'problem',
+  id: item.id,
+  title: item.title,
+  subtitle: item.difficulty ?? item.kind,
+  keywords: [item.summary, ...item.tags].filter((v): v is string => !!v),
+}));
 
-function itemSearchDoc(item: Item): SearchDocument {
-  const cached = itemDocCache.get(item);
-  if (cached) return cached;
-  const doc: SearchDocument = {
-    kind: 'problem',
-    id: item.id,
-    title: item.title,
-    subtitle: item.difficulty ?? item.kind,
-    keywords: [item.summary, ...item.tags].filter((v): v is string => !!v),
-  };
-  itemDocCache.set(item, doc);
-  return doc;
-}
-
-function categorySearchDoc(cat: BrowseCategory): SearchDocument {
-  const cached = categoryDocCache.get(cat);
-  if (cached) return cached;
-  const doc: SearchDocument = {
-    kind: 'category',
-    id: cat.id,
-    title: cat.title,
-    subtitle: 'category',
-    keywords: [cat.summary, cat.description].filter((v): v is string => !!v),
-  };
-  categoryDocCache.set(cat, doc);
-  return doc;
-}
+const categorySearchDoc = memoizeByObject<BrowseCategory, SearchDocument>((cat) => ({
+  kind: 'category',
+  id: cat.id,
+  title: cat.title,
+  subtitle: 'category',
+  keywords: [cat.summary, cat.description].filter((v): v is string => !!v),
+}));
 
 type ScoredItem = { item: Item; score: number; order: number };
 
@@ -331,12 +348,10 @@ export function searchBrowse(
   return { categories, items };
 }
 
-let itemToCategoryCache: WeakMap<Catalog, Map<string, string>> | null = null;
-
-function buildItemCategoryIndex(catalog: Catalog): Map<string, string> {
+function buildItemCategoryIndex(catalog: Catalog, runtime?: AppRuntime): Map<string, string> {
   const map = new Map<string, string>();
   for (const cat of getLiveCategories()) {
-    for (const item of getBrowseItemsForCategory(cat.id, catalog)) {
+    for (const item of getBrowseItemsForCategory(cat.id, catalog, runtime)) {
       if (!map.has(item.id)) map.set(item.id, cat.id);
       const canonicalId = canonicalItemId(item.id);
       if (!map.has(canonicalId)) map.set(canonicalId, cat.id);
@@ -346,15 +361,24 @@ function buildItemCategoryIndex(catalog: Catalog): Map<string, string> {
 }
 
 /** Which browse category contains this item? */
-export function categoryIdForItem(itemId: string, catalogRef: Catalog): string | undefined {
+export function categoryIdForItem(
+  itemId: string,
+  catalogRef: Catalog,
+  runtime?: AppRuntime,
+): string | undefined {
   const catalog = catalogCacheKey(catalogRef);
-  discardStaleCaches();
-  itemToCategoryCache ??= new WeakMap<Catalog, Map<string, string>>();
-  const cache = itemToCategoryCache;
-  let index = cache.get(catalog);
-  if (!index) {
+  let index: Map<string, string> | undefined;
+  if (runtime) {
+    const state = browseStateFor(runtime);
+    discardStaleCaches(state, runtime);
+    state.itemToCategory ??= new WeakMap<Catalog, Map<string, string>>();
+    index = state.itemToCategory.get(catalog);
+    if (!index) {
+      index = buildItemCategoryIndex(catalog, runtime);
+      state.itemToCategory.set(catalog, index);
+    }
+  } else {
     index = buildItemCategoryIndex(catalog);
-    cache.set(catalog, index);
   }
   // Resolve legacy-aliased ids to their canonical id so aliased problems still
   // find their category. `canonicalItemId` first, because getItem hands back the
@@ -368,9 +392,9 @@ export function categoryIdForItem(itemId: string, catalogRef: Catalog): string |
 }
 
 /** Full sibling list for in-problem navigation — category items if found, else catalog topic fallback. */
-export function getSiblingItems(itemId: string, catalog: Catalog): Item[] {
-  const catId = categoryIdForItem(itemId, catalog);
-  if (catId) return getBrowseItemsForCategory(catId, catalog);
+export function getSiblingItems(itemId: string, catalog: Catalog, runtime?: AppRuntime): Item[] {
+  const catId = categoryIdForItem(itemId, catalog, runtime);
+  if (catId) return getBrowseItemsForCategory(catId, catalog, runtime);
   const topic = catalog.breadcrumb(itemId).topic;
   const sibs = topic?.items.filter((i) => i.pluginId) ?? [];
   return sibs.length >= 2 ? sibs : catalog.items.filter((i) => i.pluginId);
@@ -380,14 +404,15 @@ export function getSiblingItems(itemId: string, catalog: Catalog): Item[] {
 export function browseBreadcrumbForItem(
   itemId: string,
   catalog: Catalog,
+  runtime?: AppRuntime,
 ): {
   track?: BrowseTrack;
   category?: BrowseCategory;
   item?: Item;
 } {
   const item = catalog.getItem(itemId);
-  const catId = categoryIdForItem(itemId, catalog);
-  const category = catId ? getCategoryById(catId) : categoryForCourseId(item?.courseId);
+  const catId = categoryIdForItem(itemId, catalog, runtime);
+  const category = catId ? getCategoryById(catId) : categoryForCourseId(item?.courseId, runtime);
   const track = category ? trackForCategory(category.id) : undefined;
   return {
     ...(track ? { track } : {}),
@@ -396,25 +421,29 @@ export function browseBreadcrumbForItem(
   };
 }
 
-let categoryByCourseIdCache: Map<string, BrowseCategory> | null = null;
-let categoryByCourseIdCategoriesRef: readonly BrowseCategory[] | null = null;
-
 /** Browse category that sources a catalog course (readings may not be problem-indexed). */
-function categoryForCourseId(courseId: string | undefined): BrowseCategory | undefined {
+function categoryForCourseId(
+  courseId: string | undefined,
+  runtime?: AppRuntime,
+): BrowseCategory | undefined {
   if (!courseId) return undefined;
   const categories = getLiveCategories();
-  if (categoryByCourseIdCategoriesRef !== categories || !categoryByCourseIdCache) {
-    categoryByCourseIdCategoriesRef = categories;
-    categoryByCourseIdCache = new Map<string, BrowseCategory>();
+  if (!runtime) {
+    return categories.find((cat) => cat.sources.some((src) => src.courseId === courseId));
+  }
+  const state = browseStateFor(runtime);
+  if (state.categoryByCourseIdCategoriesRef !== categories || !state.categoryByCourseId) {
+    state.categoryByCourseIdCategoriesRef = categories;
+    state.categoryByCourseId = new Map<string, BrowseCategory>();
     for (const cat of categories) {
       for (const src of cat.sources) {
-        if (!categoryByCourseIdCache.has(src.courseId)) {
-          categoryByCourseIdCache.set(src.courseId, cat);
+        if (!state.categoryByCourseId.has(src.courseId)) {
+          state.categoryByCourseId.set(src.courseId, cat);
         }
       }
     }
   }
-  return categoryByCourseIdCache.get(courseId);
+  return state.categoryByCourseId.get(courseId);
 }
 
 export type CatalogTrailSegment = {

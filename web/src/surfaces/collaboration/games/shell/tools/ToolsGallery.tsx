@@ -1,7 +1,7 @@
 /**
  * The Tools section browser — live tools plus intentional roadmap stubs.
  */
-import { ArrowRight, Lock, Users, Wrench } from 'lucide-react';
+import { ArrowRightIcon, LockIcon, UsersIcon, WrenchIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { PageGrid, PageSection, PageStack } from '@linearbits/sdk/ui';
 import { useArcadeStrings } from '../locale';
@@ -54,7 +54,7 @@ export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
         id="tools"
         title={t.tools.title}
         description={t.tools.subtitle}
-        icon={Wrench}
+        icon={WrenchIcon}
         count={cards.length}
         collapsible={false}
         landmark
@@ -89,7 +89,7 @@ export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
                         className="erp-num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[length:var(--fs-2xs)] font-black text-white"
                         style={{ backgroundColor: tool.accent }}
                       >
-                        <Users aria-hidden="true" className="h-3 w-3" />
+                        <UsersIcon aria-hidden="true" className="h-3 w-3" />
                         {tool.minTeam}+
                       </span>
                     </div>
@@ -100,7 +100,7 @@ export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
                       style={{ color: tool.accent }}
                     >
                       {copy.cta}
-                      <ArrowRight aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+                      <ArrowRightIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
                     </span>
                   </div>
                 </Card>
@@ -115,7 +115,7 @@ export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
           id="planned-tools"
           title={t.tools.planned}
           description={t.tools.comingSoon}
-          icon={Lock}
+          icon={LockIcon}
           count={ROADMAP_TOOLS.length}
           padded
         >
@@ -132,7 +132,7 @@ export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
                       background: `linear-gradient(135deg, color-mix(in srgb, ${tool.accent} 28%, transparent), transparent)`,
                     }}
                   >
-                    <Lock className="h-6 w-6 text-ink3" aria-hidden />
+                    <LockIcon className="h-6 w-6 text-ink3" aria-hidden />
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 p-[var(--erp-panel-pad,1.25rem)]">
                     <span className="text-lg font-black tracking-tight text-ink2">

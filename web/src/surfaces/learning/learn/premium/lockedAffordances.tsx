@@ -1,7 +1,7 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { type ReactNode } from 'react';
-import { Coins, Lock, LogIn, Sparkles } from 'lucide-react';
+import { CoinsIcon, LockIcon, LogInIcon, SparklesIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { SessionExpiredNotice } from '@/surfaces/commerce/billing/checkout/SessionExpiredNotice';
 import {
@@ -112,6 +112,7 @@ export function LockedAffordance({
         {children}
       </span>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => {
           if (offer.walletPending || planHold.pending) return;
@@ -131,9 +132,9 @@ export function LockedAffordance({
         className="absolute inset-0 flex items-center justify-center rounded-[inherit] bg-panel2/35 transition hover:bg-panel2/55"
       >
         {ask === 'token' && !planHold.pending && !planHold.unread ? (
-          <Coins className="h-3.5 w-3.5 text-ink3" aria-hidden />
+          <CoinsIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
         ) : (
-          <Lock className="h-3.5 w-3.5 text-ink3" aria-hidden />
+          <LockIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
         )}
       </button>
     </span>
@@ -184,7 +185,7 @@ export function LockedSection({
       data-title={title}
     >
       <p className="flex items-center gap-1.5 text-[length:var(--fs-sm)] font-semibold text-ink">
-        <Lock className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+        <LockIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
         {title}
       </p>
       {description ? <p className="text-[length:var(--fs-xs)] text-ink3">{description}</p> : null}
@@ -208,6 +209,7 @@ export function LockedSection({
         />
       ) : planHold.unread ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => planHold.recheck()}
           className="text-left text-[length:var(--fs-xs)] font-semibold text-ink underline"
@@ -224,18 +226,19 @@ export function LockedSection({
             </p>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             onClick={() => prompt({ source, featureLabel: title })}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
           >
             {guest ? (
               <>
-                <LogIn className="h-3.5 w-3.5" aria-hidden />
+                <LogInIcon className="h-3.5 w-3.5" aria-hidden />
                 Sign in free
               </>
             ) : (
               <>
-                <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
                 Unlock with {planLabel}
               </>
             )}
@@ -243,6 +246,7 @@ export function LockedSection({
         </>
       ) : (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void reloadWallet()}
           className="text-left text-[length:var(--fs-xs)] font-semibold text-ink underline"
@@ -301,6 +305,7 @@ export function LockedPlate({
               : 'Your token balance could not be read just now';
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={() => {
         if (offer.walletPending || planHold.pending) return;
@@ -325,9 +330,9 @@ export function LockedPlate({
       data-reason={ask}
     >
       {ask === 'token' && !planHold.pending && !planHold.unread ? (
-        <Coins className="h-4 w-4 text-ink3" aria-hidden />
+        <CoinsIcon className="h-4 w-4 text-ink3" aria-hidden />
       ) : (
-        <Lock className="h-4 w-4 text-ink3" aria-hidden />
+        <LockIcon className="h-4 w-4 text-ink3" aria-hidden />
       )}
       <span className="text-[length:var(--fs-xs)] font-semibold text-ink2">{title}</span>
       <span className="text-[length:var(--fs-2xs)] text-ink3">{label}</span>
@@ -401,12 +406,13 @@ export function LockedRibbon({ title, className }: { title: string; className?: 
       data-ask={ask}
     >
       <p className="flex items-center gap-1.5 text-[length:var(--fs-sm)] font-semibold text-ink">
-        <Lock className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+        <LockIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
         Reading “{title}” is free
       </p>
       <p className="text-[length:var(--fs-xs)] text-ink3">{lede}</p>
       {planHold.unread ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => planHold.recheck()}
           className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-ink"
@@ -415,6 +421,7 @@ export function LockedRibbon({ title, className }: { title: string; className?: 
         </button>
       ) : balanceUnread ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void reloadWallet()}
           className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-ink"
@@ -431,18 +438,19 @@ export function LockedRibbon({ title, className }: { title: string; className?: 
         />
       ) : (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => prompt({ source: 'locked-ribbon', featureLabel: title })}
           className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
         >
           {guest ? (
             <>
-              <LogIn className="h-3.5 w-3.5" aria-hidden />
+              <LogInIcon className="h-3.5 w-3.5" aria-hidden />
               Sign in free
             </>
           ) : (
             <>
-              <Sparkles className="h-3.5 w-3.5" aria-hidden />
+              <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
               Unlock with {planLabel}
             </>
           )}

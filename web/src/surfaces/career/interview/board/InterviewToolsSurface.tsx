@@ -8,7 +8,7 @@
  * and invite links carry the tool the host was on so teammates land on it.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, LayoutGrid } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, LayoutGridIcon } from 'lucide-react';
 import { useGameRoom } from '@/surfaces/collaboration/realtime';
 import { ReactionLayer } from '../planning-poker/reactions';
 import { SessionControl } from '../planning-poker/ui/SessionControl';
@@ -77,9 +77,10 @@ function BoardPlacement({
   const { pinned } = useToolPin(tool);
   const railAvailable = useRailAvailable();
   if (!allowed || !railAvailable || !config) return null;
-  const Icon = pinned ? Check : TOOLKIT_ICONS.pin;
+  const Icon = pinned ? CheckIcon : TOOLKIT_ICONS.pin;
   return (
     <button
+      tabIndex={0}
       type="button"
       className={`interview-tools-surface__place interview-tools-surface__place--${variant}`}
       data-on-board={pinned || undefined}
@@ -113,10 +114,11 @@ function PushResultsButton({ tool }: { tool: ToolkitToolId }) {
     if (!results.cards.length) say(results.empty ?? 'Nothing to share yet');
     else push(toolResultNotes(tool, results));
   };
-  const Icon = landed ? Check : TOOLKIT_ICONS.results;
+  const Icon = landed ? CheckIcon : TOOLKIT_ICONS.results;
 
   return (
     <button
+      tabIndex={0}
       type="button"
       className="interview-tools-surface__place interview-tools-surface__place--bar"
       onClick={handlePush}
@@ -134,6 +136,7 @@ function PeopleButton({ open, onToggle }: { open: boolean; onToggle: () => void 
   const unread = useUnreadChat(open);
   return (
     <button
+      tabIndex={0}
       type="button"
       className="tk-people-btn"
       aria-expanded={open}
@@ -170,6 +173,7 @@ function ToolTab({
       <button
         type="button"
         role="tab"
+        tabIndex={0}
         {...peek.anchorProps}
         aria-selected={current}
         aria-label={tool.title}
@@ -205,6 +209,7 @@ function ToolCardOpen({
       <button
         type="button"
         className="interview-tools-surface__card-open"
+        tabIndex={0}
         {...peek.anchorProps}
         aria-label={`Open ${config.title}`}
         aria-describedby={[describedBy, peek.anchorProps['aria-describedby']]
@@ -273,11 +278,12 @@ function ToolsSurfaceBody({
   const closeRail = useCallback(() => setRailOpen(false), []);
   const backToBoard = onBackToBoard ? (
     <button
+      tabIndex={0}
       type="button"
       className="interview-tools-surface__back-btn interview-tools-surface__board-btn"
       onClick={onBackToBoard}
     >
-      <ArrowLeft size={16} aria-hidden /> Board
+      <ArrowLeftIcon size={16} aria-hidden /> Board
     </button>
   ) : null;
   const sessionControl = useMemo(
@@ -296,14 +302,15 @@ function ToolsSurfaceBody({
           <div className="interview-tools-surface__bar">
             {backToBoard}
             <button
+              tabIndex={0}
               type="button"
               className="interview-tools-surface__back-btn"
               onClick={() => openTool('gallery')}
             >
               {backToBoard ? (
-                <LayoutGrid size={16} aria-hidden />
+                <LayoutGridIcon size={16} aria-hidden />
               ) : (
-                <ArrowLeft size={16} aria-hidden />
+                <ArrowLeftIcon size={16} aria-hidden />
               )}{' '}
               All tools
             </button>

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 
 vi.mock('@linearbits/shared', () => ({ apiServerHttpBase: () => 'https://linearbits.com' }));
 
@@ -17,7 +18,7 @@ describe('Games platform health', () => {
     vi.stubGlobal('fetch', fetch);
     const { isPlatformConfigured } = await import('./platformClient');
 
-    expect(await isPlatformConfigured()).toBe(true);
+    expect(await isPlatformConfigured(createTestRuntime())).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith('https://linearbits.com/api/healthz');
   });
@@ -30,7 +31,7 @@ describe('Games platform health', () => {
     vi.stubGlobal('fetch', fetch);
     const { isPlatformConfigured } = await import('./platformClient');
 
-    expect(await isPlatformConfigured()).toBe(true);
+    expect(await isPlatformConfigured(createTestRuntime())).toBe(true);
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       'https://linearbits.com/api/healthz',
       'https://linearbits.com/healthz',
@@ -42,7 +43,7 @@ describe('Games platform health', () => {
     vi.stubGlobal('fetch', fetch);
     const { isPlatformConfigured } = await import('./platformClient');
 
-    expect(await isPlatformConfigured()).toBe(false);
+    expect(await isPlatformConfigured(createTestRuntime())).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

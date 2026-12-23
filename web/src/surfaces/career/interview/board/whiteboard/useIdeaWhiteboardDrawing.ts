@@ -1,3 +1,4 @@
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   useCallback,
   useMemo,
@@ -82,6 +83,7 @@ export function useIdeaWhiteboardDrawing({
   setSelectedStrokeIndices: Dispatch<SetStateAction<ReadonlySet<number>>>;
   setPendingTextTool: Dispatch<SetStateAction<{ x: number; y: number; value: string } | null>>;
 }) {
+  const runtime = useAppRuntime();
   const gesture = useRef<Gesture | null>(null);
   const [live, setLive] = useState<SketchStroke | null>(null);
   const [erasing, setErasing] = useState<ReadonlySet<number>>(EMPTY_SET);
@@ -558,7 +560,7 @@ export function useIdeaWhiteboardDrawing({
     if (!encoded) return;
     board.checkpoint();
     if (board.addStroke(noteId, encoded)) {
-      rememberStroke(noteId, encoded);
+      rememberStroke(noteId, encoded, runtime);
     } else {
       env.notify(
         activeStrokeStrings.length >= IDEA_STROKE_LIMIT

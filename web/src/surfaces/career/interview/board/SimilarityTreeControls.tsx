@@ -7,11 +7,13 @@
  * a card resized, the root moved (the tree follows it).
  */
 import { useEffect, useRef } from 'react';
-import { ListTree, Network } from 'lucide-react';
+import { ListTreeIcon, NetworkIcon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import type { IdeaNote } from './ideaBoardDocument';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   cachedReferenceCode,
   loadReferenceCode,
@@ -34,18 +36,23 @@ import {
 } from './similarityTreeView';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 
-const LAYOUTS: readonly { id: TreeLayout; label: string; hint: string; icon: typeof ListTree }[] = [
+const LAYOUTS: readonly {
+  id: TreeLayout;
+  label: string;
+  hint: string;
+  icon: typeof ListTreeIcon;
+}[] = [
   {
     id: 'vertical',
     label: 'Vertical',
     hint: 'Vertical: each level stacked under the card it came from',
-    icon: ListTree,
+    icon: ListTreeIcon,
   },
   {
     id: 'horizontal',
     label: 'Horizontal',
     hint: 'Horizontal: each level a row under the card it came from',
-    icon: Network,
+    icon: NetworkIcon,
   },
 ];
 
@@ -58,14 +65,16 @@ function cardContent(
   view: TreeView,
   locked: boolean,
   getItem: Lookup,
+  runtime: AppRuntime,
 ): TreeCardContent {
   const id = note.referenceId;
   const rooms = view === 'room' ? treeRooms(id, note.title, getItem(id)) : [];
   let code: string | null | undefined;
   if (view === 'code' && !locked && id) {
     const language = normalizeProgrammingLanguage(note.meta.referenceLanguage);
-    const cached = cachedReferenceCode(id, language ?? undefined);
-    if (cached === undefined) void loadReferenceCode(id, language ?? undefined).catch(() => {});
+    const cached = cachedReferenceCode(id, language ?? undefined, runtime);
+    if (cached === undefined)
+      void loadReferenceCode(id, language ?? undefined, runtime).catch(() => {});
     code = cached === undefined ? undefined : (cached?.text ?? null);
   }
   return {
@@ -102,6 +111,7 @@ function wantedSize(
 
 /** Keeps the tree sized to its content and laid out (editors only; bookkeeping, not undo). */
 function useTreeKeeper(board: IdeaBoardApi): void {
+  const runtime = useAppRuntime();
   const verdictFor: Verdict = useCatalogItemVerdict();
   const codes = useReferenceCodesVersion();
   const catalog = useLiveCatalog();
@@ -118,7 +128,7 @@ function useTreeKeeper(board: IdeaBoardApi): void {
     for (const note of tree) {
       const view = cardView(note, root);
       const locked = !!note.referenceId && verdictFor(note.referenceId).locked;
-      const content = cardContent(note, view, locked, (id) => catalog.getItem(id));
+      const content = cardContent(note, view, locked, (id) => catalog.getItem(id), runtime);
       const size = wantedSize(note, view, content);
       if (size) sizes.set(note.id, size);
     }
@@ -135,19 +145,20 @@ function useTreeKeeper(board: IdeaBoardApi): void {
     if (!sizes.size && shape === lastShape.current) return;
     lastShape.current = shape;
     boardRef.current.transact((doc) => syncTree(doc, sizes));
-  }, [notes, canEdit, verdictFor, codes, catalog]);
+  }, [notes, canEdit, verdictFor, codes, catalog, runtime]);
 }
 
 export default function SimilarityTreeControls({ board }: { board: IdeaBoardApi }) {
   useLocalTreeViews();
   useTreeKeeper(board);
   const root = treeRootOf(board.notes);
-  const view = shownViewAll(root, board.canEdit);
+  const runtime = useAppRuntime();
+  const view = shownViewAll(root, board.canEdit, runtime);
   const layout = treeLayoutOf(root);
   const editable = board.canEdit && !!root;
   const pickView = (next: TreeView) => {
     if (!editable) {
-      setLocalTreeViewAll(next);
+      setLocalTreeViewAll(next, runtime);
       return;
     }
     board.checkpoint();
@@ -166,6 +177,7 @@ export default function SimilarityTreeControls({ board }: { board: IdeaBoardApi 
         </span>
         {TREE_VIEW_OPTIONS.map(({ id, label, noun, icon: Icon }) => (
           <button
+            tabIndex={0}
             key={id}
             type="button"
             className="idea-tree-switch__option"
@@ -183,6 +195,7 @@ export default function SimilarityTreeControls({ board }: { board: IdeaBoardApi 
       <span className="idea-tree-switch__group" role="group" aria-label="Tree layout">
         {LAYOUTS.map(({ id, label, hint, icon: Icon }) => (
           <button
+            tabIndex={!editable ? -1 : 0}
             key={id}
             type="button"
             className="idea-tree-switch__option"

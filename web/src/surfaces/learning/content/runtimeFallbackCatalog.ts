@@ -3,6 +3,7 @@ import {
   hasOfflineCatalogSnapshot,
   offlineCatalogSnapshot,
 } from '@/content/_generated/offlineCatalogSnapshot';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 /**
  * Offline / API-down catalog, in two stages.
@@ -13,36 +14,56 @@ import {
  * public boundary through the normal compile-time catalog path; CatalogProvider
  * swaps it in while the session is still on the static source.
  */
-let runtimeFallbackCatalogCache: Catalog | null = null;
-let current: Catalog | null = null;
-let enriched: Promise<Catalog> | null = null;
+interface RuntimeFallbackCatalogState {
+  seed: Catalog | null;
+  current: Catalog | null;
+  enriched: Promise<Catalog> | null;
+}
 
-function buildFallbackCatalog() {
+const RUNTIME_FALLBACK_CATALOG_TOKEN = createRuntimeToken<RuntimeFallbackCatalogState>(
+  'learning/runtimeFallbackCatalog',
+);
+
+function fallbackState(runtime: AppRuntime): RuntimeFallbackCatalogState {
+  return runtime.get(RUNTIME_FALLBACK_CATALOG_TOKEN, () => ({
+    seed: null,
+    current: null,
+    enriched: null,
+  }));
+}
+
+function buildFallbackCatalog(): Catalog {
   return buildCatalog(hasOfflineCatalogSnapshot ? offlineCatalogSnapshot.courses : []);
 }
 
-/** The compact sync seed; built on first use so module startup can paint chrome first. */
-export function runtimeFallbackCatalog(): Catalog {
-  runtimeFallbackCatalogCache ??= buildFallbackCatalog();
-  return runtimeFallbackCatalogCache;
+/** The compact sync seed; memoized per runtime when one is supplied. */
+export function runtimeFallbackCatalog(runtime?: AppRuntime): Catalog {
+  if (!runtime) return buildFallbackCatalog();
+  const state = fallbackState(runtime);
+  state.seed ??= buildFallbackCatalog();
+  return state.seed;
 }
 
 /** The best fallback available right now: enriched once it has loaded. */
-export function currentFallbackCatalog(): Catalog {
-  if (current == null) current = runtimeFallbackCatalog();
-  return current;
+export function currentFallbackCatalog(runtime?: AppRuntime): Catalog {
+  if (!runtime) return buildFallbackCatalog();
+  const state = fallbackState(runtime);
+  state.current ??= runtimeFallbackCatalog(runtime);
+  return state.current;
 }
 
-/** Load and cache the fully-built public compile-time catalog. */
-export function loadEnrichedFallbackCatalog(): Promise<Catalog> {
-  enriched ??= import('@/content/staticCatalog')
+/** Load and cache (per runtime) the fully-built public compile-time catalog. */
+export function loadEnrichedFallbackCatalog(runtime?: AppRuntime): Promise<Catalog> {
+  if (!runtime) return import('@/content/staticCatalog').then((m) => m.staticCatalog);
+  const state = fallbackState(runtime);
+  state.enriched ??= import('@/content/staticCatalog')
     .then((m) => {
-      current = m.staticCatalog;
-      return current;
+      state.current = m.staticCatalog;
+      return m.staticCatalog;
     })
     .catch((err) => {
-      enriched = null; // allow a later call to retry a failed chunk load
+      state.enriched = null; // allow a later call to retry a failed chunk load
       throw err;
     });
-  return enriched;
+  return state.enriched;
 }

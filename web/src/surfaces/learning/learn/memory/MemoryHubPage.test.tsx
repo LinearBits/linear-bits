@@ -28,7 +28,16 @@ vi.mock('@linearbits/rooms-3d/rooms', () => ({
       name: 'Algorithms House',
       tagline: 'Core algorithmic chambers',
       description: 'Walkable chambers',
-      rooms: [{ id: 'two-pointers', room: 'Two Pointers', floor: 'Ground Floor' }],
+      rooms: [
+        {
+          id: 'two-pointers',
+          title: 'Two Pointers Hall',
+          room: 'Two Pointers',
+          floor: 'Ground Floor',
+          useWhen: 'Use two converging indices on sorted arrays.',
+          complexity: 'O(n) time, O(1) space',
+        },
+      ],
     },
   ],
   roomFor: () => undefined,
@@ -48,13 +57,13 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
       onExploreRooms: () => void;
     }) => (
       <div data-testid="hub-bible-view" data-chapter={activeChapterId ?? ''}>
-        <button type="button" onClick={() => onOpenChapter('search-and-order')}>
+        <button tabIndex={0} type="button" onClick={() => onOpenChapter('search-and-order')}>
           Open Chapter 2
         </button>
-        <button type="button" onClick={() => onOpenGrammarSpec?.()}>
+        <button tabIndex={0} type="button" onClick={() => onOpenGrammarSpec?.()}>
           Open Grammar Spec
         </button>
-        <button type="button" onClick={onExploreRooms}>
+        <button tabIndex={0} type="button" onClick={onExploreRooms}>
           Go to Rooms
         </button>
       </div>
@@ -64,7 +73,7 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
     default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
       open ? (
         <div data-testid="hub-grammar-drawer">
-          <button type="button" onClick={onClose}>
+          <button tabIndex={0} type="button" onClick={onClose}>
             Close Spec
           </button>
         </div>
@@ -79,7 +88,7 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
       onGoFoyer?: () => void;
     }) => (
       <div data-testid="hub-rooms-view" data-slug={requestedRoomSlug ?? ''}>
-        <button type="button" onClick={onGoFoyer}>
+        <button tabIndex={0} type="button" onClick={onGoFoyer}>
           Foyer
         </button>
       </div>
@@ -96,7 +105,7 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
     },
     CityWorldStage: ({ onExit }: { onExit: () => void }) => (
       <div data-testid="hub-city-stage">
-        <button type="button" onClick={onExit}>
+        <button tabIndex={0} type="button" onClick={onExit}>
           Exit City
         </button>
       </div>
@@ -118,7 +127,7 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
     completedScenesForPalace: () => 1,
     PalaceWorldStage: ({ worldId, onExit }: { worldId: string; onExit: () => void }) => (
       <div data-testid="hub-palace-stage" data-world={worldId}>
-        <button type="button" onClick={onExit}>
+        <button tabIndex={0} type="button" onClick={onExit}>
           Exit Palace
         </button>
       </div>
@@ -145,7 +154,7 @@ vi.mock('@/surfaces/learning/rooms-studio/RoomsStudioContent', () => ({
     onExitWorld?: () => void;
   }) => (
     <div data-testid="hub-studio-stage" data-world={forcedWorldId ?? ''}>
-      <button type="button" onClick={onExitWorld}>
+      <button tabIndex={0} type="button" onClick={onExitWorld}>
         Exit Studio
       </button>
     </div>
@@ -217,6 +226,14 @@ describe('MemoryHubPage', () => {
 
     fireEvent.click(screen.getByRole('link', { name: '2D/3D Worlds' }));
     expect(window.location.pathname).toBe('/learn/memory/worlds');
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        path: '/learn/memory/worlds',
+        title: '2D Palaces & 3D Worlds · LinearBits',
+        robots: 'index,follow',
+        structuredData: expect.arrayContaining([expect.objectContaining({ '@type': 'ItemList' })]),
+      }),
+    );
     await waitFor(() => expect(screen.getByText('Array City')).toBeTruthy());
 
     // Filter worlds grid between All, 3D Worlds, and 2D Palaces.
@@ -239,6 +256,13 @@ describe('MemoryHubPage', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Code to Pattern' }));
     expect(window.location.pathname).toBe('/learn/memory/code-to-pattern');
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        path: '/learn/memory/code-to-pattern',
+        title: 'Code to Pattern · LinearBits',
+        robots: 'index,follow',
+      }),
+    );
     expect(await screen.findByTestId('code-to-pattern-tool')).toBeTruthy();
   });
 
@@ -249,8 +273,24 @@ describe('MemoryHubPage', () => {
     expect(rooms.getAttribute('data-slug')).toBe('two-sum');
     first.unmount();
 
+    window.history.replaceState(null, '', '/learn/memory/worlds/algorithms-house');
+    const world = render(<MemoryHubPage />);
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        path: '/learn/memory/worlds/algorithms-house',
+        title: 'Algorithms House · LinearBits',
+        robots: 'index,follow',
+      }),
+    );
+    world.unmount();
+
     window.history.replaceState(null, '', '/learn/memory/worlds/array-city?kind=2d');
     const second = render(<MemoryHubPage />);
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        robots: 'noindex,nofollow',
+      }),
+    );
     const palace = await screen.findByTestId('hub-palace-stage');
     expect(palace.getAttribute('data-world')).toBe('array-city');
     second.unmount();

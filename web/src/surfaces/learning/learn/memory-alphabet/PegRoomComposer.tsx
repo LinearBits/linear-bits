@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { MapPin, Shuffle } from 'lucide-react';
+import { MapPinIcon, ShuffleIcon } from 'lucide-react';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
 import { ALPHABET_TOOLS_TEXT } from './alphabetToolsText';
 import {
@@ -32,7 +32,7 @@ export function PegRoomComposer({
   return (
     <details className="peg-room-composer">
       <summary>
-        <MapPin size={16} aria-hidden />
+        <MapPinIcon size={16} aria-hidden />
         {t.composer}
       </summary>
       <div className="peg-room-fields">
@@ -64,15 +64,16 @@ export function PegRoomComposer({
       </div>
       <div className="peg-tools-row">
         <button
+          tabIndex={0}
           type="button"
           disabled={!memory.trim()}
           onClick={() => onCompose(composeRoomScene(name, memory, cues, language))}
         >
-          <MapPin size={16} aria-hidden />
+          <MapPinIcon size={16} aria-hidden />
           {t.useScene}
         </button>
-        <button type="button" onClick={() => setCues(shuffleRoomCues(cues))}>
-          <Shuffle size={16} aria-hidden />
+        <button tabIndex={0} type="button" onClick={() => setCues(shuffleRoomCues(cues))}>
+          <ShuffleIcon size={16} aria-hidden />
           {t.shuffle}
         </button>
       </div>

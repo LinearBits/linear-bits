@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { Course, Item } from '@/content/types';
 import { articleAdapter } from './articleAdapter';
 import { courseAdapter } from './courseAdapter';
@@ -207,6 +208,7 @@ describe('scene adapter', () => {
 
 describe('skill adapter', () => {
   it('loads the KB once and shows the summary and counts', async () => {
+    const runtime = createTestRuntime();
     api.pullTechSkills.mockResolvedValue({
       ok: true,
       status: 200,
@@ -224,26 +226,27 @@ describe('skill adapter', () => {
         ],
       },
     });
-    const loaded = await skillAdapter.load('kubernetes');
+    const loaded = await skillAdapter.load('kubernetes', runtime);
     expect(loaded?.view).toMatchObject({
       title: 'Kubernetes',
       subtitle: 'Tech · Infrastructure',
       blurb: 'Schedules containers.',
       facts: ['platform', '2 pitfalls'],
     });
-    expect(await skillAdapter.load('nomad')).toBeNull();
+    expect(await skillAdapter.load('nomad', runtime)).toBeNull();
     expect(api.pullTechSkills).toHaveBeenCalledTimes(1);
   });
 
   it('turns a failed pull into an error the next ask retries', async () => {
+    const runtime = createTestRuntime();
     api.pullTechSkills.mockResolvedValueOnce({ ok: false, status: 503, error: 'down' });
-    await expect(skillAdapter.load('kubernetes')).rejects.toThrow();
+    await expect(skillAdapter.load('kubernetes', runtime)).rejects.toThrow();
     api.pullTechSkills.mockResolvedValueOnce({
       ok: true,
       status: 200,
       data: { categories: [], skills: [] },
     });
-    expect(await skillAdapter.load('kubernetes')).toBeNull();
+    expect(await skillAdapter.load('kubernetes', runtime)).toBeNull();
   });
 });
 

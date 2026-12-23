@@ -6,7 +6,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "interview_sessions", Label: "Interview sessions", Group: "Interview", Icon: "Video",
 			Description: "Interview whiteboard sessions. Active rows unused for INTERVIEW_IDLE_DAYS are ended automatically unless a confirmed booking still covers the room.",
-			Table:       "public.interview_sessions", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			DefaultSort: "updated_at", DefaultOrder: "desc",
 			Searchable: []string{"title", "room_code"},
 			// Interview Ops owns lifecycle writes (reopen must rotate guest_token,
@@ -35,7 +35,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "interview_participants", Label: "Interview participants", Group: "Interview", Icon: "Users",
 			Description: "Host and guest join evidence for whiteboard sessions — read-only and list-only because the key is a (session_id, profile_id) pair.",
-			Table:       "public.interview_participants", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PKType:      ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "last_seen_at", DefaultOrder: "desc",
 			// The registry cannot express the real (session_id, profile_id) key, so
 			// PK stays empty and the explorer never opens an ambiguous single-row URL.
@@ -52,7 +52,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "prep_plans", Label: "Prep plans", Group: "Interview", Icon: "ListTodo",
 			Description: "Learner progress clones started from curated plan templates (content is read-only in Learn).",
-			Table:       "public.prep_plans", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			DefaultSort: "updated_at", DefaultOrder: "desc",
 			Searchable: []string{"title", "notes"},
 			Perm:       permAdmin,
@@ -67,7 +67,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "plan_templates", Label: "Plan templates", Group: "Interview", Icon: "BookMarked",
 			Description: "Curated default study plans shown on Learn /learn/plans. Use Content Studio > Plan templates for validated aggregate changes.",
-			Table:       "public.plan_templates", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			MutationMode: mutationDomainOnly, ManagedBy: "Content Studio > Plan templates",
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "title", "tagline"},
@@ -96,7 +96,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "plan_template_items", Label: "Plan template items", Group: "Interview", Icon: "ListOrdered",
 			Description: "Ordered problem membership for curated plan templates. Use Content Studio > Plan templates so order and parent revision stay atomic.",
-			Table:       "public.plan_template_items", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			MutationMode: mutationDomainOnly, ManagedBy: "Content Studio > Plan templates",
 			DefaultSort: "position", DefaultOrder: "asc",
 			Searchable: []string{"template_id", "item_id"},
@@ -111,7 +111,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "canvases", Label: "Canvases", Group: "Interview", Icon: "PenTool",
 			Description: "Saved collaborative canvases (doc hidden).",
-			Table:       "crm_ops.collab_boards", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			RowFilter:   "board_kind = 'canvas'",
 			DefaultSort: "updated_at", DefaultOrder: "desc",
 			Searchable: []string{"title", "room_code"},
@@ -126,7 +126,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "problem_attempts", Label: "Problem attempts", Group: "Learning", Icon: "Target",
 			Description: "Every practice attempt with correctness and timing — read-only.",
-			Table:       "public.problem_attempts", PK: "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "created_at", DefaultOrder: "desc",
 			Searchable: []string{"problem_id", "kind"},
 			Perm:       permAdmin,
@@ -139,7 +139,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "study_events", Label: "Study events", Group: "Learning", Icon: "BookOpen",
 			Description: "Raw learning-activity event stream — read-only.",
-			Table:       "public.study_events", PK: "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "created_at", DefaultOrder: "desc",
 			Searchable: []string{"kind"},
 			Perm:       permAdmin,
@@ -154,7 +154,7 @@ func buildExtendedResources() []resourceDef {
 			// the Learn app's server-authoritative daily pick.
 			Name: "learning_daily_challenges", Label: "Learn daily pick", Group: "Learning", Icon: "CalendarCheck",
 			Description: "Learn app: one catalog item per UTC day, identical for every learner. Separate from the Arcade \"Daily challenges\" table.",
-			Table:       "public.learning_daily_challenges", PK: "challenge_date", PKType: ftDate, ReadOnly: true,
+			PK:          "challenge_date", PKType: ftDate, ReadOnly: true,
 			DefaultSort: "challenge_date", DefaultOrder: "desc",
 			Searchable: []string{"item_id"},
 			Perm:       permAdmin,
@@ -165,7 +165,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "problem_submissions", Label: "Problem submissions", Group: "Learning", Icon: "Code",
 			Description: "Durable per-learner graded-run history including source — read-only. Learner-reported, so never authoritative for run_passed or credentials.",
-			Table:       "public.problem_submissions", PK: "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "ingested_at", DefaultOrder: "desc",
 			Searchable: []string{"problem_id", "verdict", "language"},
 			Perm:       permAdmin,
@@ -186,7 +186,7 @@ func buildExtendedResources() []resourceDef {
 			// list/filter surface and never builds a single-row URL for it.
 			Name: "problem_stats", Label: "Problem stats", Group: "Learning", Icon: "Activity",
 			Description: "Precomputed per-(problem, language) submission stats; language \"\" is the all-languages rollup. Read-only and list-only — the key is a (problem_id, language) pair, so there is no single-row view.",
-			Table:       "public.problem_stats", PKType: ftText, ReadOnly: true, NoGlobalSearch: true,
+			PKType:      ftText, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "computed_at", DefaultOrder: "desc",
 			// computed_at is written per recompute batch, so thousands of rows
 			// share one value; the composite key restores a total order.
@@ -206,7 +206,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "credentials", Label: "Credentials", Group: "Learning", Icon: "IdCard",
 			Description: "Issued, publicly verifiable proof pages (problem / track / interview / certification). Read-only: issuance and revocation are signed operations owned by the credential service, not generic row edits. The signed JWS artifact is deliberately not projected here.",
-			Table:       "public.credentials", PK: "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "issued_at", DefaultOrder: "desc",
 			Searchable: []string{"public_slug", "subject_kind", "status"},
 			Perm:       permAdmin,
@@ -223,7 +223,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "calendly_event_types", Label: "Event types", Group: "Scheduling", Icon: "CalendarClock",
 			Description: "Shareable booking links. Changes belong to the scheduling workflow.",
-			Table:       "crm_ops.calendly_event_types", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			MutationMode: mutationDomainOnly, ManagedBy: "Scheduling",
 			DefaultSort: "updated_at", DefaultOrder: "desc",
 			Searchable: []string{"title", "description"},
@@ -239,7 +239,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "calendly_bookings", Label: "Bookings", Group: "Scheduling", Icon: "CalendarCheck",
 			Description: "Invitee reservations. Changes belong to the scheduling workflow.",
-			Table:       "crm_ops.appointments", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			MutationMode: mutationDomainOnly, ManagedBy: "Scheduling",
 			DefaultSort: "appointment_start", DefaultOrder: "desc",
 			Searchable: []string{"invitee_name", "invitee_email"},
@@ -255,7 +255,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "calendly_availability_rules", Label: "Availability rules", Group: "Scheduling", Icon: "Clock",
 			Description: "Weekly recurring availability windows. Changes belong to the scheduling workflow.",
-			Table:       "crm_ops.calendly_availability_rules", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			MutationMode: mutationDomainOnly, ManagedBy: "Scheduling",
 			DefaultSort: "day_of_week", DefaultOrder: "asc",
 			Perm: permAdmin,
@@ -287,7 +287,7 @@ func buildExtendedResources() []resourceDef {
 			// constraint, so triage goes through the Feedback workbench which keeps
 			// them consistent. This entry exists for search and drill-through.
 			Description: "Visitor and user feedback with the page context it was reported from (triage in the Feedback module).",
-			Table:       "crm_ops.tickets", PK: "id", PKType: ftText, ReadOnly: true,
+			PK:          "id", PKType: ftText, ReadOnly: true,
 			DefaultSort: "created_at", DefaultOrder: "desc",
 			Searchable: []string{"reference", "subject", "description", "path"},
 			Perm:       permFeedback,
@@ -308,7 +308,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "site_config", Label: "Site config", Group: "System", Icon: "Settings",
 			Description: "Global key/value site configuration (read-only; use the typed Config workbench).",
-			Table:       "public.site_config", PK: "key", PKType: ftText,
+			PK:          "key", PKType: ftText,
 			MutationMode: mutationDomainOnly, ManagedBy: "Config workbench",
 			DefaultSort: "key", DefaultOrder: "asc",
 			Searchable: []string{"key"},
@@ -324,7 +324,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "stripe_webhook_events", Label: "Stripe events", Group: "Billing", Icon: "Webhook",
 			Description: "Processed Stripe webhook events with payload + outcome (read-only).",
-			Table:       "billing.stripe_webhook_events", PK: "event_id", PKType: ftText, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "event_id", PKType: ftText, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "processed_at", DefaultOrder: "desc",
 			Searchable: []string{"event_id", "event_type"},
 			Perm:       permBilling,
@@ -336,7 +336,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "plan_catalog", Label: "Plan catalog", Group: "Billing", Icon: "CreditCard",
 			Description: "Subscription plans, prices, and feature entitlements. Changes belong to Billing Catalog, which holds its own grant and validates the price books.",
-			Table:       "public.plan_catalog", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			// Prices are the Billing Catalog grant's to change. Left generic, a
 			// database:manage admin could reprice a plan without it.
 			MutationMode: mutationDomainOnly, ManagedBy: "Billing Catalog",
@@ -368,7 +368,7 @@ func buildExtendedResources() []resourceDef {
 			// per-column filters.
 			Name: "admin_audit_log", Label: "Audit log", Group: "System", Icon: "ScrollText",
 			Description: "Every privileged admin and enterprise action, with before/after snapshots (read-only).",
-			Table:       "kernel.audit_logs", PK: "seq_id", PKType: ftBigint, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "seq_id", PKType: ftBigint, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "seq_id", DefaultOrder: "desc",
 			Searchable: []string{"actor_email", "actor_profile_id", "action", "resource", "record_id", "summary", "request_id"},
 			Perm:       permAdmin,

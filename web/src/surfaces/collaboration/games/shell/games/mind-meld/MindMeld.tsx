@@ -20,7 +20,7 @@ import {
   TurnBadge,
   WaitingForPeer,
 } from '../../ui/gamesUi';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 import { hapticSuccess } from '@linearbits/shared/ui/haptic';
 import { SpectatorNote, SummaryCue } from '../shared/GameChrome';
 import { useAnnounceResult, useReclaimFocus } from '../shared/a11y';
@@ -52,6 +52,7 @@ const REVEAL_MS = 2200;
 const ROUND_MS = 12000;
 
 export function MindMeld() {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const strings = useMemo(() => getMindMeldStrings(locale), [locale]);
   const arcade = useMemo(() => getArcadeStrings(locale), [locale]);
@@ -186,7 +187,7 @@ export function MindMeld() {
     } else {
       playCue('tick');
     }
-  }, [state, players, isGroup]);
+  }, [state, players, isGroup, playCue]);
   // Re-arm the reveal detector when a new answer window opens.
   useEffect(() => {
     if (state.phase === 'answer') revealedRoundRef.current = -1;

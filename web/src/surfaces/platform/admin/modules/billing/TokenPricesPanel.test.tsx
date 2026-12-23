@@ -35,7 +35,7 @@ vi.mock('@admin/shell/overlays', async (importOriginal) => ({
     open ? (
       <div role="dialog" aria-label={title}>
         <p>{description}</p>
-        <button type="button" onClick={() => void onConfirm().catch(() => undefined)}>
+        <button tabIndex={0} type="button" onClick={() => void onConfirm().catch(() => undefined)}>
           {confirmLabel}
         </button>
       </div>

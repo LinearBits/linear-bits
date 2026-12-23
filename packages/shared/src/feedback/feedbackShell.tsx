@@ -1,6 +1,13 @@
 import { useEffect, type MutableRefObject, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, ChevronRight, Loader2, RefreshCw, TriangleAlert, X } from 'lucide-react';
+import {
+  CameraIcon,
+  ChevronRightIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  TriangleAlertIcon,
+  XIcon,
+} from 'lucide-react';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import type { ScreenshotAttachment } from './useScreenshotAttachment';
 import { feedbackTargetLabel } from './feedbackTarget';
@@ -97,8 +104,14 @@ export function FeedbackPanel({
             {subtitle ? <p>{subtitle}</p> : null}
           </div>
           {headerAside}
-          <button type="button" className="lb-fb-close" aria-label={closeLabel} onClick={onClose}>
-            <X size={14} aria-hidden="true" />
+          <button
+            tabIndex={0}
+            type="button"
+            className="lb-fb-close"
+            aria-label={closeLabel}
+            onClick={onClose}
+          >
+            <XIcon size={14} aria-hidden="true" />
           </button>
         </header>
         {children}
@@ -158,6 +171,7 @@ export function Segment<T extends string>({
             key={option.value}
             type="button"
             disabled={disabled}
+            tabIndex={disabled ? -1 : 0}
             {...(option.tone ? { 'data-tone': option.tone } : {})}
             {...(option.title ? { title: option.title } : {})}
             aria-pressed={value === option.value}
@@ -205,7 +219,7 @@ export function CharCounter({
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
     <p className="lb-fb-error" role="alert">
-      <TriangleAlert size={15} aria-hidden="true" className="lb-fb-error__icon" />
+      <TriangleAlertIcon size={15} aria-hidden="true" className="lb-fb-error__icon" />
       {children}
     </p>
   );
@@ -225,13 +239,14 @@ export function TargetChip({ target, onRemove }: { target: FeedbackTarget; onRem
         {label}
       </span>
       <button
+        tabIndex={0}
         type="button"
         className="lb-fb-target__remove"
         aria-label={`Not about ${label} — remove`}
         title="Not about this — remove"
         onClick={onRemove}
       >
-        <X size={12} aria-hidden="true" />
+        <XIcon size={12} aria-hidden="true" />
       </button>
     </p>
   );
@@ -264,7 +279,7 @@ export function ScreenshotField({ capture }: { capture: ScreenshotAttachment }) 
           }}
         />
         <span>
-          <Camera size={13} aria-hidden="true" className="lb-fb-check__icon" />
+          <CameraIcon size={13} aria-hidden="true" className="lb-fb-check__icon" />
           Attach a screenshot of this page
         </span>
       </label>
@@ -280,7 +295,7 @@ export function ScreenshotField({ capture }: { capture: ScreenshotAttachment }) 
       ) : null}
       {capturing ? (
         <p className="lb-fb-muted lb-fb-muted--tight" role="status">
-          <Loader2 size={13} className="lb-fb-spin" aria-hidden="true" /> Capturing…
+          <Loader2Icon size={13} className="lb-fb-spin" aria-hidden="true" /> Capturing…
         </p>
       ) : shot ? (
         <div className="lb-fb-shot">
@@ -289,6 +304,7 @@ export function ScreenshotField({ capture }: { capture: ScreenshotAttachment }) 
               than rendered as a broken image. The capture is still attached. */}
           {shot.previewUrl ? (
             <button
+              tabIndex={0}
               type="button"
               className="lb-fb-shot__frame"
               title="Open this screenshot full size"
@@ -306,8 +322,13 @@ export function ScreenshotField({ capture }: { capture: ScreenshotAttachment }) 
               {shot.width}×{shot.height} · {Math.max(1, Math.round(shot.bytes / 1024))} KB · check
               it before you send
             </span>
-            <button type="button" className="lb-fb-link" onClick={() => capture.capture()}>
-              <RefreshCw size={12} aria-hidden="true" /> Retake
+            <button
+              tabIndex={0}
+              type="button"
+              className="lb-fb-link"
+              onClick={() => capture.capture()}
+            >
+              <RefreshCwIcon size={12} aria-hidden="true" /> Retake
             </button>
           </div>
         </div>
@@ -341,8 +362,14 @@ export function ContextDisclosure({
 }) {
   return (
     <div className="lb-fb-attach__row lb-fb-context">
-      <button type="button" className="lb-fb-context__head" aria-expanded={open} onClick={onToggle}>
-        <ChevronRight size={13} className="lb-fb-context__chevron" aria-hidden="true" />
+      <button
+        tabIndex={0}
+        type="button"
+        className="lb-fb-context__head"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        <ChevronRightIcon size={13} className="lb-fb-context__chevron" aria-hidden="true" />
         <span className="lb-fb-context__summary">
           {included
             ? `Attaching ${lines.length} page details`

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -335,7 +335,7 @@ func jsonbOut(b []byte) json.RawMessage {
 
 /* -------------------------------------------------------- row -> DTO mappers */
 
-func progressFromRow(r postgres.ListProblemProgressRow) ProblemProgressDTO {
+func progressFromRow(r sqlcgen.ListProblemProgressRow) ProblemProgressDTO {
 	return ProblemProgressDTO{
 		ProblemID:        r.ProblemID,
 		Attempts:         int(r.Attempts),
@@ -352,7 +352,7 @@ func progressFromRow(r postgres.ListProblemProgressRow) ProblemProgressDTO {
 	}
 }
 
-func progressFromPageRow(r postgres.ListProblemProgressPageRow) ProblemProgressDTO {
+func progressFromPageRow(r sqlcgen.ListProblemProgressPageRow) ProblemProgressDTO {
 	return ProblemProgressDTO{
 		ProblemID:        r.ProblemID,
 		Attempts:         int(r.Attempts),
@@ -369,7 +369,7 @@ func progressFromPageRow(r postgres.ListProblemProgressPageRow) ProblemProgressD
 	}
 }
 
-func progressFromUpsert(r postgres.UpsertProblemProgressRow) ProblemProgressDTO {
+func progressFromUpsert(r sqlcgen.UpsertProblemProgressRow) ProblemProgressDTO {
 	return ProblemProgressDTO{
 		ProblemID:        r.ProblemID,
 		Attempts:         int(r.Attempts),
@@ -386,7 +386,7 @@ func progressFromUpsert(r postgres.UpsertProblemProgressRow) ProblemProgressDTO 
 	}
 }
 
-func reviewFromRow(r postgres.ListReviewScheduleRow) ReviewCardDTO {
+func reviewFromRow(r sqlcgen.ListReviewScheduleRow) ReviewCardDTO {
 	return ReviewCardDTO{
 		ProblemID:    r.ProblemID,
 		Due:          utc(r.Due),
@@ -397,7 +397,7 @@ func reviewFromRow(r postgres.ListReviewScheduleRow) ReviewCardDTO {
 	}
 }
 
-func reviewFromPageRow(r postgres.ListReviewSchedulePageRow) ReviewCardDTO {
+func reviewFromPageRow(r sqlcgen.ListReviewSchedulePageRow) ReviewCardDTO {
 	return ReviewCardDTO{
 		ProblemID:    r.ProblemID,
 		Due:          utc(r.Due),
@@ -408,7 +408,7 @@ func reviewFromPageRow(r postgres.ListReviewSchedulePageRow) ReviewCardDTO {
 	}
 }
 
-func reviewFromDue(r postgres.ListDueReviewsRow) ReviewCardDTO {
+func reviewFromDue(r sqlcgen.ListDueReviewsRow) ReviewCardDTO {
 	return ReviewCardDTO{
 		ProblemID:    r.ProblemID,
 		Due:          utc(r.Due),
@@ -419,7 +419,7 @@ func reviewFromDue(r postgres.ListDueReviewsRow) ReviewCardDTO {
 	}
 }
 
-func reviewFromUpsert(r postgres.UpsertReviewCardRow) ReviewCardDTO {
+func reviewFromUpsert(r sqlcgen.UpsertReviewCardRow) ReviewCardDTO {
 	return ReviewCardDTO{
 		ProblemID:    r.ProblemID,
 		Due:          utc(r.Due),
@@ -430,7 +430,7 @@ func reviewFromUpsert(r postgres.UpsertReviewCardRow) ReviewCardDTO {
 	}
 }
 
-func mistakeFromRow(r postgres.ListRecentMistakesRow) AttemptDTO {
+func mistakeFromRow(r sqlcgen.ListRecentMistakesRow) AttemptDTO {
 	return AttemptDTO{
 		ID:         r.ID,
 		ProblemID:  r.ProblemID,
@@ -442,7 +442,7 @@ func mistakeFromRow(r postgres.ListRecentMistakesRow) AttemptDTO {
 	}
 }
 
-func mistakeFromPageRow(r postgres.ListRecentMistakesPageRow) AttemptDTO {
+func mistakeFromPageRow(r sqlcgen.ListRecentMistakesPageRow) AttemptDTO {
 	return AttemptDTO{
 		ID:         r.ID,
 		ProblemID:  r.ProblemID,
@@ -454,7 +454,7 @@ func mistakeFromPageRow(r postgres.ListRecentMistakesPageRow) AttemptDTO {
 	}
 }
 
-func noteFromRow(r postgres.ListNotesRow) NoteDTO {
+func noteFromRow(r sqlcgen.ListNotesRow) NoteDTO {
 	return NoteDTO{ItemID: r.ItemID, Kind: r.Kind, Body: r.Body, UpdatedAt: utc(r.UpdatedAt), ArchivedAt: noteArchivedAt(r.ArchivedAt)}
 }
 
@@ -467,19 +467,19 @@ func noteArchivedAt(t pgtype.Timestamptz) *time.Time {
 	return &at
 }
 
-func noteFromUpsert(r postgres.UpsertNoteRow) NoteDTO {
+func noteFromUpsert(r sqlcgen.UpsertNoteRow) NoteDTO {
 	return NoteDTO{ItemID: r.ItemID, Kind: r.Kind, Body: r.Body, UpdatedAt: utc(r.UpdatedAt)}
 }
 
-func draftFromRow(r postgres.ListCodeDraftsRow) CodeDraftDTO {
+func draftFromRow(r sqlcgen.ListCodeDraftsRow) CodeDraftDTO {
 	return CodeDraftDTO{ItemID: r.ItemID, Language: r.Language, Code: r.Code, UpdatedAt: utc(r.UpdatedAt)}
 }
 
-func draftFromUpsert(r postgres.UpsertCodeDraftRow) CodeDraftDTO {
+func draftFromUpsert(r sqlcgen.UpsertCodeDraftRow) CodeDraftDTO {
 	return CodeDraftDTO{ItemID: r.ItemID, Language: r.Language, Code: r.Code, UpdatedAt: utc(r.UpdatedAt)}
 }
 
-func enrollmentFromRow(r postgres.ListEnrollmentsRow) EnrollmentDTO {
+func enrollmentFromRow(r sqlcgen.ListEnrollmentsRow) EnrollmentDTO {
 	return EnrollmentDTO{
 		CourseID:    r.CourseID,
 		EnrolledAt:  utc(r.EnrolledAt),
@@ -490,7 +490,7 @@ func enrollmentFromRow(r postgres.ListEnrollmentsRow) EnrollmentDTO {
 	}
 }
 
-func enrollmentFromUpsert(r postgres.UpsertEnrollmentRow) EnrollmentDTO {
+func enrollmentFromUpsert(r sqlcgen.UpsertEnrollmentRow) EnrollmentDTO {
 	return EnrollmentDTO{
 		CourseID:    r.CourseID,
 		EnrolledAt:  utc(r.EnrolledAt),
@@ -501,15 +501,15 @@ func enrollmentFromUpsert(r postgres.UpsertEnrollmentRow) EnrollmentDTO {
 	}
 }
 
-func lessonReadFromRow(r postgres.ListLessonReadsRow) LessonReadDTO {
+func lessonReadFromRow(r sqlcgen.ListLessonReadsRow) LessonReadDTO {
 	return LessonReadDTO{ItemID: r.ItemID, ReadAt: utc(r.ReadAt)}
 }
 
-func lessonReadFromUpsert(r postgres.UpsertLessonReadRow) LessonReadDTO {
+func lessonReadFromUpsert(r sqlcgen.UpsertLessonReadRow) LessonReadDTO {
 	return LessonReadDTO{ItemID: r.ItemID, ReadAt: utc(r.ReadAt)}
 }
 
-func assessmentFromRow(r postgres.ListAssessmentResultsRow) AssessmentResultDTO {
+func assessmentFromRow(r sqlcgen.ListAssessmentResultsRow) AssessmentResultDTO {
 	return AssessmentResultDTO{
 		CheckpointID:       r.CheckpointID,
 		BestPct:            int(r.BestPct),
@@ -520,7 +520,7 @@ func assessmentFromRow(r postgres.ListAssessmentResultsRow) AssessmentResultDTO 
 	}
 }
 
-func assessmentFromUpsert(r postgres.UpsertAssessmentResultRow) AssessmentResultDTO {
+func assessmentFromUpsert(r sqlcgen.UpsertAssessmentResultRow) AssessmentResultDTO {
 	return AssessmentResultDTO{
 		CheckpointID:       r.CheckpointID,
 		BestPct:            int(r.BestPct),
@@ -531,10 +531,10 @@ func assessmentFromUpsert(r postgres.UpsertAssessmentResultRow) AssessmentResult
 	}
 }
 
-func activityFromRow(r postgres.ListActivityDaysRow) ActivityDayDTO {
+func activityFromRow(r sqlcgen.ListActivityDaysRow) ActivityDayDTO {
 	return ActivityDayDTO{Date: r.Day, Count: int(r.Count)}
 }
 
-func activityFromUpsert(r postgres.UpsertActivityDayRow) ActivityDayDTO {
+func activityFromUpsert(r sqlcgen.UpsertActivityDayRow) ActivityDayDTO {
 	return ActivityDayDTO{Date: r.Day, Count: int(r.Count)}
 }

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Filter, Search, SlidersHorizontal } from 'lucide-react';
+import { FilterIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';
 import { cn } from '@admin/lib/cn';
@@ -92,7 +92,7 @@ export function AccountFilters({
           >
             <label className="relative min-w-[12rem] flex-1 lg:max-w-sm">
               <span className="sr-only">Search accounts</span>
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
               <input
                 className={cn(inputCls, 'pl-8')}
                 value={query}
@@ -103,7 +103,7 @@ export function AccountFilters({
                 placeholder="Email, name, or profile id"
               />
             </label>
-            <button type="submit" className={primaryBtnCls}>
+            <button tabIndex={0} type="submit" className={primaryBtnCls}>
               Search
             </button>
             <label className="sr-only" htmlFor="accounts-sort">
@@ -122,6 +122,7 @@ export function AccountFilters({
               ))}
             </select>
             <button
+              tabIndex={0}
               ref={filterButtonRef}
               type="button"
               className={cn(
@@ -133,7 +134,7 @@ export function AccountFilters({
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+              <SlidersHorizontalIcon className="h-3.5 w-3.5" /> Filters
               {activeFilterCount > 0 ? (
                 <span className="rounded-full bg-accent px-1.5 text-[10px] text-accent-contrast">
                   {activeFilterCount}
@@ -145,9 +146,10 @@ export function AccountFilters({
         {appliedSummary ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-[4px] border border-border-brand bg-brand-200/25 px-2 py-0.5 font-mono text-[11px] font-medium text-accent">
-              <Filter className="h-3 w-3" /> {appliedSummary}
+              <FilterIcon className="h-3 w-3" /> {appliedSummary}
             </span>
             <button
+              tabIndex={0}
               type="button"
               className="text-[11px] font-medium text-foreground-lighter transition-colors hover:text-accent"
               onClick={onClear}
@@ -167,7 +169,7 @@ export function AccountFilters({
       >
         <div className="mb-3 flex items-start gap-2">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] text-accent">
-            <Filter className="h-4 w-4" />
+            <FilterIcon className="h-4 w-4" />
           </span>
           <div>
             <p className="text-sm font-bold text-ink">Refine accounts</p>
@@ -252,10 +254,11 @@ export function AccountFilters({
             Admins & staff
           </label>
           <div className="flex justify-end gap-2 border-t border-edge pt-3">
-            <button type="button" className={btnCls} onClick={onClear}>
+            <button tabIndex={0} type="button" className={btnCls} onClick={onClear}>
               Clear
             </button>
             <button
+              tabIndex={datesInverted ? -1 : 0}
               type="button"
               className={primaryBtnCls}
               disabled={datesInverted}

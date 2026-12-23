@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import { cn } from '@/lib/utils/cn';
 import { COPY_FEEDBACK_MS } from '@/lib/utils/copyFeedback';
@@ -56,6 +56,7 @@ export const JsonBlock = memo(function JsonBlock({
     return (
       <div className="json-block-shell group relative overflow-hidden">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             void writeClipboardText(text)
@@ -66,9 +67,9 @@ export const JsonBlock = memo(function JsonBlock({
           className="nodrag absolute right-1.5 top-1.5 z-10 inline-flex items-center gap-1 rounded border border-edge/70 bg-panel/90 px-1.5 py-0.5 text-[10px] font-medium text-ink3 opacity-0 shadow-theme-xs backdrop-blur-sm transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink"
         >
           {copied ? (
-            <Check className="h-2.5 w-2.5 text-good" aria-hidden="true" />
+            <CheckIcon className="h-2.5 w-2.5 text-good" aria-hidden="true" />
           ) : (
-            <Copy className="h-2.5 w-2.5" aria-hidden="true" />
+            <CopyIcon className="h-2.5 w-2.5" aria-hidden="true" />
           )}
           {copied ? 'Copied' : 'Copy'}
         </button>

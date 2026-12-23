@@ -38,8 +38,7 @@ func cappedHandler(t *testing.T, err error) (*Handler, *cappedReleaseStore) {
 	t.Helper()
 	_, base, _ := releaseHandler(t, true)
 	store := &cappedReleaseStore{releaseStore: base, err: err}
-	h := NewHandler(store, releaseAuth{}, nil, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: true})
+	h := NewHandler(store, releaseAuth{}, nil, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Interview: true}))
 	return h, store
 }
 

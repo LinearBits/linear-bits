@@ -4,7 +4,7 @@
  * buttons wide. (Board layout and export live on the board itself.)
  */
 import { useState } from 'react';
-import { Keyboard, MoreHorizontal, SlidersHorizontal } from 'lucide-react';
+import { KeyboardIcon, MoreHorizontalIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -22,6 +22,7 @@ export function ConsoleMoreMenu() {
     <div className="relative shrink-0">
       <Tooltip label="More — shortcuts, settings">
         <button
+          tabIndex={0}
           type="button"
           aria-label="More board options"
           aria-haspopup="dialog"
@@ -33,7 +34,7 @@ export function ConsoleMoreMenu() {
             open && 'bg-muted text-ink',
           )}
         >
-          <MoreHorizontal className="h-3.5 w-3.5" />
+          <MoreHorizontalIcon className="h-3.5 w-3.5" />
         </button>
       </Tooltip>
       <ConsolePopover
@@ -45,6 +46,7 @@ export function ConsoleMoreMenu() {
       >
         <div className="flex flex-col gap-0.5">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               close();
@@ -52,10 +54,11 @@ export function ConsoleMoreMenu() {
             }}
             className={cn(CONSOLE_MENU_ROW, chromeText.sm)}
           >
-            <Keyboard className="h-3.5 w-3.5 text-muted-foreground" />
+            <KeyboardIcon className="h-3.5 w-3.5 text-muted-foreground" />
             Keyboard shortcuts
           </button>
           <button
+            tabIndex={0}
             type="button"
             data-testid="console-settings-trigger"
             onClick={() => {
@@ -64,7 +67,7 @@ export function ConsoleMoreMenu() {
             }}
             className={cn(CONSOLE_MENU_ROW, chromeText.sm)}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+            <SlidersHorizontalIcon className="h-3.5 w-3.5 text-muted-foreground" />
             Console settings
           </button>
         </div>

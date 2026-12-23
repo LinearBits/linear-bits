@@ -1,5 +1,5 @@
 import { Component, Suspense, useCallback, useMemo, type ReactNode } from 'react';
-import { Lock, Unlock } from 'lucide-react';
+import { LockIcon, UnlockIcon } from 'lucide-react';
 import { getLiveCatalogSource, useLiveCatalog } from '@/content/catalogStore';
 import {
   catalogAccessVerdict,
@@ -155,7 +155,7 @@ function CatalogItemAuthWall({
   return (
     <ProductAuthGate
       variant="catalog-item"
-      icon={<Lock className="h-6 w-6" strokeWidth={1.5} />}
+      icon={<LockIcon className="h-6 w-6" strokeWidth={1.5} />}
       eyebrow={proOnly ? 'Pro problem' : 'Free account'}
       title={
         proOnly
@@ -168,7 +168,7 @@ function CatalogItemAuthWall({
           : 'Sign in free to open this problem whole — its Python solutions, scenes and memory room.'
       }
       features={perks.map((label) => ({
-        icon: <Unlock className="h-4 w-4" strokeWidth={1.5} aria-hidden />,
+        icon: <UnlockIcon className="h-4 w-4" strokeWidth={1.5} aria-hidden />,
         label,
       }))}
       {...(scene ?? {})}
@@ -500,6 +500,7 @@ export function CatalogItemGate({
     >
       {balanceUnread ? (
         <button
+          tabIndex={0}
           type="button"
           className="mt-3 rounded-lg border border-edge px-3 py-1.5 text-sm font-semibold text-ink"
           onClick={() => void reloadTokens()}

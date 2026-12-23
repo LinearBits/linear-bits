@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Brain, Gamepad2 } from 'lucide-react';
+import { BrainIcon, Gamepad2Icon } from 'lucide-react';
 import type { CanvasStatic } from '@/lib/canvas';
 import { useProblemBrief } from '@/surfaces/learning/sync/useProblemBrief';
 import { getPatternLesson, normalizePatternLessonId } from '@/content/patternLessons';
@@ -95,7 +95,7 @@ export function ProblemHeaderActions({
           onClick={() => openPatternLesson(selectedPatternLessonId ? null : primaryPattern.id)}
           className="problem-pattern-action"
         >
-          <Brain className={nodeIconGlyph} />
+          <BrainIcon className={nodeIconGlyph} />
         </NodeHeaderAction>
       ) : null}
       {dojoEnabled && handsOn ? (
@@ -107,7 +107,7 @@ export function ProblemHeaderActions({
           }}
           className="problem-dojo-action"
         >
-          <Gamepad2 className={nodeIconGlyph} />
+          <Gamepad2Icon className={nodeIconGlyph} />
         </NodeHeaderAction>
       ) : null}
       <ProblemScratchButton

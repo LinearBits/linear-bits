@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // ---- Items ----
@@ -70,8 +69,7 @@ func (h *Handler) handleCreateItem(w http.ResponseWriter, r *http.Request) {
 		if writeCreateConflict(w, err) {
 			return
 		}
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if uniqueViolation(err) {
 			httputil.WriteErr(w, http.StatusConflict, "an item or problem with this id already exists")
 			return
 		}

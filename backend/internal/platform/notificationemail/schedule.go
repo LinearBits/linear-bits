@@ -10,19 +10,23 @@ import (
 // DeliveryHour is the local hour a daily or weekly email goes out.
 const DeliveryHour = 9
 
+type tzLocationCache struct {
+	entries sync.Map // string -> *time.Location
+}
+
 // locationCache memoizes time.LoadLocation, which re-reads tzdata on every call.
-var locationCache sync.Map // string -> *time.Location
+var locationCache tzLocationCache
 
 // LoadLocation is time.LoadLocation, memoized.
 func LoadLocation(name string) (*time.Location, error) {
-	if loc, ok := locationCache.Load(name); ok {
+	if loc, ok := locationCache.entries.Load(name); ok {
 		return loc.(*time.Location), nil
 	}
 	loc, err := time.LoadLocation(name)
 	if err != nil {
 		return nil, err
 	}
-	locationCache.Store(name, loc)
+	locationCache.entries.Store(name, loc)
 	return loc, nil
 }
 

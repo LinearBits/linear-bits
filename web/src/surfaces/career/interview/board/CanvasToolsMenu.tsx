@@ -12,7 +12,7 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { ArrowLeft, ChevronDown, LayoutGrid, Wrench } from 'lucide-react';
+import { ArrowLeftIcon, ChevronDownIcon, LayoutGridIcon, WrenchIcon } from 'lucide-react';
 import { TOOLKIT_SECTIONS, toolkitTool } from '../toolkit/toolkitCatalog';
 import type { BoardView } from './BoardViewSwitch';
 import { requestToolPanel } from './boardToolRail';
@@ -81,12 +81,13 @@ export function CanvasToolsMenu({
   if (boardView === 'tools') {
     return (
       <button
+        tabIndex={0}
         type="button"
         className="problem-canvas-bar__btn"
         aria-label="Board"
         onClick={() => onBoardViewChange('ideas')}
       >
-        <ArrowLeft size={15} aria-hidden /> <span>Board</span>
+        <ArrowLeftIcon size={15} aria-hidden /> <span>Board</span>
       </button>
     );
   }
@@ -98,6 +99,7 @@ export function CanvasToolsMenu({
       }}
     >
       <button
+        tabIndex={0}
         ref={trigger}
         type="button"
         className="problem-canvas-bar__btn"
@@ -107,8 +109,8 @@ export function CanvasToolsMenu({
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((value) => !value)}
       >
-        <Wrench size={15} aria-hidden /> <span>Tools</span>
-        <ChevronDown size={13} aria-hidden className="problem-canvas-tools__chevron" />
+        <WrenchIcon size={15} aria-hidden /> <span>Tools</span>
+        <ChevronDownIcon size={13} aria-hidden className="problem-canvas-tools__chevron" />
       </button>
       {open ? (
         <div
@@ -162,7 +164,7 @@ export function CanvasToolsMenu({
               onBoardViewChange('tools');
             }}
           >
-            <LayoutGrid size={13} aria-hidden /> All tools, full size
+            <LayoutGridIcon size={13} aria-hidden /> All tools, full size
           </button>
         </div>
       ) : null}

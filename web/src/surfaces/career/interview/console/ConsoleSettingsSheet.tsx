@@ -4,22 +4,18 @@
  * and saved console profiles. Replaces the two header popovers it merged
  * (StudioAppearanceMenu + ConsoleSettingsMenu).
  */
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  Contrast,
-  Download,
-  Moon,
-  Palette,
-  Play,
-  RotateCcw,
-  Save,
-  SlidersHorizontal,
-  Sun,
-  Trash2,
-  Upload,
-  Volume2,
+  ContrastIcon,
+  MoonIcon,
+  PaletteIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SlidersHorizontalIcon,
+  SunIcon,
+  Volume2Icon,
 } from 'lucide-react';
-import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { COLOR_BLIND_PALETTE_LABEL } from '@/lib/chrome/appearanceLabels';
@@ -35,7 +31,6 @@ import { ConsoleSheet } from './overlays';
 import { StudioMetaLabel, StudioToggle } from '@/shell/studioPrimitives';
 import {
   FEATURE_CATALOG,
-  getConsoleConfig,
   patchConsoleConfig,
   resetConsoleConfig,
   setFeatureEnabled,
@@ -43,24 +38,10 @@ import {
   useFeatureEnabled,
   type FeatureGroup,
 } from './consoleConfig';
-import {
-  applyTemplate,
-  deleteTemplate,
-  exportTemplateJson,
-  getTemplate,
-  importTemplateJson,
-  listTemplates,
-  profileFileName,
-  saveTemplate,
-} from './consoleTemplates';
 import { RUBRIC_TEMPLATES } from './logic/rubricTemplates';
 import { listAnalysisProviders } from './analysis/analysisProvider';
-import { getStudioState, setStudioOverlay, useStudioField } from './studioStore';
-import { getPrepDraft } from '@/store/interview/prepDraftStore';
-import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
-import { newId } from './interviewDomain';
-import { downloadBlob } from '@/lib/utils/downloadBlob';
-import { isImeComposing } from '@/lib/utils/keyboard';
+import { setStudioOverlay, useStudioField } from './studioStore';
+import { ProfilesSection } from './ConsoleProfilesSection';
 
 const GROUP_ORDER: FeatureGroup[] = [
   'Prep & Intelligence',
@@ -91,6 +72,7 @@ function Segmented<T extends string>({
     >
       {options.map((o) => (
         <button
+          tabIndex={0}
           key={o.v}
           type="button"
           aria-pressed={value === o.v}
@@ -164,8 +146,8 @@ function AppearanceSection() {
           value={theme}
           onChange={setTheme}
           options={[
-            { v: 'light', label: 'Light', icon: <Sun className="h-3 w-3" /> },
-            { v: 'dark', label: 'Dark', icon: <Moon className="h-3 w-3" /> },
+            { v: 'light', label: 'Light', icon: <SunIcon className="h-3 w-3" /> },
+            { v: 'dark', label: 'Dark', icon: <MoonIcon className="h-3 w-3" /> },
           ]}
         />
       </div>
@@ -189,6 +171,7 @@ function AppearanceSection() {
             const selected = themePreset === t.id;
             return (
               <button
+                tabIndex={0}
                 key={t.id}
                 type="button"
                 onClick={() => setThemePreset(t.id as ThemePreset)}
@@ -214,7 +197,7 @@ function AppearanceSection() {
         <StudioToggle
           label={
             <span className="inline-flex items-center gap-1.5">
-              <Contrast className="h-3 w-3" /> {COLOR_BLIND_PALETTE_LABEL}
+              <ContrastIcon className="h-3 w-3" /> {COLOR_BLIND_PALETTE_LABEL}
             </span>
           }
           hint="Safer accents for deuteranopia / protanopia"
@@ -232,7 +215,7 @@ function AppearanceSection() {
             <StudioToggle
               label={
                 <span className="inline-flex items-center gap-1.5">
-                  <Volume2 className="h-3 w-3" /> Sound cues
+                  <Volume2Icon className="h-3 w-3" /> Sound cues
                 </span>
               }
               hint="Stage timer chimes & audio feedback"
@@ -241,6 +224,7 @@ function AppearanceSection() {
             />
           </div>
           <button
+            tabIndex={tweaks.sound === false ? -1 : 0}
             type="button"
             aria-label="Preview sound cue"
             onClick={playTestChime}
@@ -250,7 +234,7 @@ function AppearanceSection() {
               chromeText['2xs'],
             )}
           >
-            <Play className="h-2.5 w-2.5" /> Test
+            <PlayIcon className="h-2.5 w-2.5" /> Test
           </button>
         </div>
       </div>
@@ -260,6 +244,7 @@ function AppearanceSection() {
           theme.
         </p>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             setStudioOverlay(null);
@@ -270,7 +255,7 @@ function AppearanceSection() {
             chromeText.xs,
           )}
         >
-          <SlidersHorizontal className="h-3 w-3" />
+          <SlidersHorizontalIcon className="h-3 w-3" />
           All settings
         </button>
       </div>
@@ -279,6 +264,7 @@ function AppearanceSection() {
 }
 
 function FeaturesSection() {
+  const runtime = useAppRuntime();
   const config = useConsoleConfig();
   const providers = listAnalysisProviders();
   const grouped = useMemo(
@@ -298,7 +284,7 @@ function FeaturesSection() {
           <StudioMetaLabel>Scorecard template</StudioMetaLabel>
           <select
             value={config.rubricTemplateId}
-            onChange={(e) => patchConsoleConfig({ rubricTemplateId: e.target.value })}
+            onChange={(e) => patchConsoleConfig({ rubricTemplateId: e.target.value }, runtime)}
             className={cn(
               'h-8 w-full rounded-md border border-edge bg-secondary px-2 text-ink outline-none focus:border-[var(--focus-ring)]',
               chromeText.sm,
@@ -316,7 +302,7 @@ function FeaturesSection() {
             <StudioMetaLabel>Analysis engine</StudioMetaLabel>
             <select
               value={config.analysisProviderId}
-              onChange={(e) => patchConsoleConfig({ analysisProviderId: e.target.value })}
+              onChange={(e) => patchConsoleConfig({ analysisProviderId: e.target.value }, runtime)}
               className={cn(
                 'h-8 w-full rounded-md border border-edge bg-secondary px-2 text-ink outline-none focus:border-[var(--focus-ring)]',
                 chromeText.sm,
@@ -355,280 +341,23 @@ function FeaturesSection() {
                 label={f.label}
                 hint={f.description}
                 checked={config.features[f.key] !== false}
-                onChange={(v) => setFeatureEnabled(f.key, v)}
+                onChange={(v) => setFeatureEnabled(f.key, v, runtime)}
               />
             ))}
           </div>
         ))}
       </div>
       <button
+        tabIndex={0}
         type="button"
-        onClick={() => resetConsoleConfig()}
+        onClick={() => resetConsoleConfig(runtime)}
         className={cn(
           'inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-muted-foreground hover:text-ink',
           chromeText.xs,
         )}
       >
-        <RotateCcw className="h-3 w-3" /> Reset all features
+        <RotateCcwIcon className="h-3 w-3" /> Reset all features
       </button>
-    </div>
-  );
-}
-
-type ProfileNotice = { tone: 'success' | 'error'; text: string };
-
-function ProfilesSection() {
-  const collab = useCanvasCollabOptional();
-  const liveRoom =
-    collab?.isCollaborating && collab.session.kind === 'interview' ? collab.room : null;
-  const [templates, setTemplates] = useState(() => listTemplates());
-  const [profileId, setProfileId] = useState('');
-  const [saveName, setSaveName] = useState('');
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [notice, setNotice] = useState<ProfileNotice | null>(null);
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const refresh = () => setTemplates(listTemplates());
-  const selected = getTemplate(profileId);
-
-  useEffect(
-    () => () => {
-      if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    },
-    [],
-  );
-
-  const flash = (next: ProfileNotice) => {
-    if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    setNotice(next);
-    // Success notices fade on their own; errors stay until the next action.
-    if (next.tone === 'success') {
-      noticeTimer.current = setTimeout(() => setNotice(null), 4000);
-    }
-  };
-
-  const applyProfile = (id: string) => {
-    setProfileId(id);
-    setConfirmingDelete(false);
-    const t = getTemplate(id);
-    if (!t) {
-      setNotice(null);
-      return;
-    }
-    applyTemplate(t);
-    flash({ tone: 'success', text: `Applied "${t.name}" — features, scorecard and duration set.` });
-  };
-
-  const saveProfile = () => {
-    const name = saveName.trim();
-    if (!name) return;
-    // "The current setup" is the prep draft the host is editing. The launch
-    // config is null in fresh prep and stale from the previous interview
-    // otherwise — only a live room's own config speaks for the setup.
-    const { launchConfig, launchRoom, layoutPrefs } = getStudioState();
-    const launch =
-      liveRoom && launchConfig && (!launchRoom || launchRoom === liveRoom) ? launchConfig : null;
-    const draft = getPrepDraft();
-    const saved = saveTemplate({
-      id: newId('tpl'),
-      name,
-      layout: layoutPrefs,
-      config: getConsoleConfig(),
-      durationMinutes: launch?.brief.durationMinutes ?? draft.durationMinutes,
-      focus: launch?.brief.focus ?? draft.focus,
-    });
-    setSaveName('');
-    refresh();
-    setProfileId(saved.id);
-    flash({ tone: 'success', text: `Saved "${saved.name}".` });
-  };
-
-  const deleteSelected = () => {
-    if (!selected) return;
-    deleteTemplate(selected.id);
-    setProfileId('');
-    setConfirmingDelete(false);
-    refresh();
-    flash({ tone: 'success', text: `Deleted "${selected.name}".` });
-  };
-
-  const exportSelected = () => {
-    if (!selected) return;
-    downloadBlob(
-      profileFileName(selected.name),
-      new Blob([exportTemplateJson(selected)], { type: 'application/json' }),
-    );
-    flash({ tone: 'success', text: `Exported "${selected.name}".` });
-  };
-
-  const onImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    let raw = '';
-    try {
-      raw = await file.text();
-    } catch {
-      flash({ tone: 'error', text: 'That file could not be read.' });
-      return;
-    }
-    const result = importTemplateJson(raw);
-    if (result.ok) {
-      refresh();
-      setProfileId(result.template.id);
-      setConfirmingDelete(false);
-      flash({ tone: 'success', text: `Imported "${result.template.name}".` });
-    } else {
-      flash({ tone: 'error', text: result.error });
-    }
-  };
-
-  return (
-    <div className="space-y-2.5">
-      <p className={cn('text-muted-foreground', chromeText.xs)}>
-        A profile captures the whole console — features, scorecard, and duration — as a reusable
-        setup.
-      </p>
-      <div className="grid gap-1">
-        <StudioMetaLabel>Apply a profile</StudioMetaLabel>
-        <div className="flex items-center gap-1.5">
-          <select
-            value={profileId}
-            onChange={(e) => applyProfile(e.target.value)}
-            aria-label="Apply console profile"
-            className={cn(
-              'h-8 min-w-0 flex-1 rounded-md border border-edge bg-secondary px-2 text-ink2 outline-none focus:border-[var(--focus-ring)]',
-              chromeText.sm,
-            )}
-          >
-            <option value="">Choose a profile…</option>
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-                {t.builtin ? '' : ' (saved)'}
-              </option>
-            ))}
-          </select>
-          {selected && !selected.builtin ? (
-            <Tooltip label="Delete saved profile">
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(true)}
-                aria-label="Delete saved profile"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-edge bg-secondary text-muted-foreground hover:text-bad"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </Tooltip>
-          ) : null}
-        </div>
-        {selected?.description ? (
-          <p className={cn('text-muted-foreground', chromeText['2xs'])}>{selected.description}</p>
-        ) : null}
-        {confirmingDelete && selected && !selected.builtin ? (
-          <div className="flex items-center justify-between gap-2 rounded-md border border-bad/40 bg-badbg px-2 py-1.5">
-            <span className={cn('min-w-0 truncate text-bad', chromeText.xs)}>
-              Delete &ldquo;{selected.name}&rdquo;? This can&rsquo;t be undone.
-            </span>
-            <span className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={deleteSelected}
-                className={cn(
-                  'rounded-md bg-bad px-2 py-0.5 font-medium text-[var(--accent-contrast)] transition-colors hover:opacity-90',
-                  chromeText.xs,
-                )}
-              >
-                Delete
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(false)}
-                className={cn(
-                  'rounded-md px-2 py-0.5 text-muted-foreground hover:text-ink',
-                  chromeText.xs,
-                )}
-              >
-                Cancel
-              </button>
-            </span>
-          </div>
-        ) : null}
-        {notice ? (
-          <p
-            role="status"
-            className={cn(notice.tone === 'success' ? 'text-good' : 'text-bad', chromeText.xs)}
-          >
-            {notice.text}
-          </p>
-        ) : null}
-      </div>
-      <div className="grid gap-1 border-t border-border pt-2">
-        <StudioMetaLabel>Share</StudioMetaLabel>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={exportSelected}
-            disabled={!selected}
-            className={cn(
-              'inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-md border border-edge bg-secondary px-2 text-ink2 transition-colors hover:text-ink disabled:opacity-40',
-              chromeText.xs,
-            )}
-          >
-            <Download className="h-3 w-3" /> Export file
-          </button>
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className={cn(
-              'inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-md border border-edge bg-secondary px-2 text-ink2 transition-colors hover:text-ink',
-              chromeText.xs,
-            )}
-          >
-            <Upload className="h-3 w-3" /> Import file
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            aria-label="Import console profile file"
-            onChange={(e) => void onImportFile(e)}
-          />
-        </div>
-        <p className={cn('text-muted-foreground', chromeText['2xs'])}>
-          Export the selected profile as a file to share it; import a file another interviewer sent
-          you.
-        </p>
-      </div>
-      <div className="grid gap-1 border-t border-border pt-2">
-        <StudioMetaLabel>Save the current setup</StudioMetaLabel>
-        <div className="flex items-center gap-1.5">
-          <input
-            value={saveName}
-            onChange={(e) => setSaveName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !isImeComposing(e)) saveProfile();
-            }}
-            placeholder="Profile name…"
-            className={cn(
-              'h-8 min-w-0 flex-1 rounded-md border border-edge bg-secondary px-2 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)]',
-              chromeText.sm,
-            )}
-          />
-          <button
-            type="button"
-            onClick={saveProfile}
-            disabled={!saveName.trim()}
-            className={cn(
-              'inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 font-medium text-primary-foreground disabled:opacity-40',
-              chromeText.sm,
-            )}
-          >
-            <Save className="h-3 w-3" /> Save
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -646,7 +375,7 @@ export function ConsoleSettingsSheet() {
     <ConsoleSheet
       open={open}
       onClose={() => setStudioOverlay(null)}
-      icon={SlidersHorizontal}
+      icon={SlidersHorizontalIcon}
       title="Console settings"
       description="Features, engines, appearance, and saved profiles"
     >
@@ -657,7 +386,7 @@ export function ConsoleSettingsSheet() {
           onChange={setTab}
           options={[
             { v: 'features', label: 'Features' },
-            { v: 'appearance', label: 'Appearance', icon: <Palette className="h-3 w-3" /> },
+            { v: 'appearance', label: 'Appearance', icon: <PaletteIcon className="h-3 w-3" /> },
             ...(profilesEnabled ? [{ v: 'profiles' as const, label: 'Profiles' }] : []),
           ]}
         />

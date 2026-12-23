@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { IdeaNote } from './ideaBoardDocument';
 import type { IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
@@ -221,17 +223,26 @@ describe('IdeaTextCardBody — inline editing', () => {
   });
 
   it('keeps a typed first key on a card that already has rich text', async () => {
-    queueTypedStart('idea-1', 'Z');
+    const runtime = createTestRuntime();
+    queueTypedStart('idea-1', 'Z', runtime);
     const props = makeProps({
       editing: true,
       note: makeNote({ rich: richDoc, body: 'bold plan' }),
     });
-    const { rerender } = render(<IDEA_NODE.Body {...props} />);
+    const { rerender } = render(
+      <RuntimeProvider runtime={runtime}>
+        <IDEA_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     const editor = (await screen.findByLabelText('Mock draft editor')) as HTMLTextAreaElement;
     const written = (props.board.updateNoteRich as ReturnType<typeof vi.fn>).mock.calls[0]![1];
     expect(editor.value).toBe(written);
     // The note still shows the old text for a render, then its own write echoes back.
-    rerender(<IDEA_NODE.Body {...props} note={makeNote({ rich: written, body: 'bold planZ' })} />);
+    rerender(
+      <RuntimeProvider runtime={runtime}>
+        <IDEA_NODE.Body {...props} note={makeNote({ rich: written, body: 'bold planZ' })} />
+      </RuntimeProvider>,
+    );
     expect(((await screen.findByLabelText('Mock draft editor')) as HTMLTextAreaElement).value).toBe(
       written,
     );
@@ -290,7 +301,9 @@ describe('IdeaTextCardBody — inline editing', () => {
     render(
       <article>
         <div role="toolbar">
-          <button type="button">Card action</button>
+          <button tabIndex={0} type="button">
+            Card action
+          </button>
         </div>
         <IDEA_NODE.Body {...props} />
       </article>,

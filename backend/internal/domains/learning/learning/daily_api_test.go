@@ -293,7 +293,7 @@ func TestDailyChallengeIsPublicButSavedHistoryNeedsPersonalization(t *testing.T)
 		t.Run(tc.name, func(t *testing.T) {
 			store := newDailyTestStore("alpha")
 			h := NewHandler(store, tc.auth)
-			h.SetEntitlementEngine(freeLearningTestEngine())
+			h.applyEntitlementEngine(freeLearningTestEngine())
 			mux := http.NewServeMux()
 			h.Register(mux)
 			rec := serveDaily(t, mux, http.MethodGet, "/api/learning/daily", "")

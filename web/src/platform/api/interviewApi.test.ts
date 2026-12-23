@@ -2,6 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 
 const mocks = vi.hoisted(() => ({ platformFetchResult: vi.fn(), platformSyncRequest: vi.fn() }));
 
@@ -314,30 +315,40 @@ describe('session version seen by this tab', () => {
   });
 
   it('advances on a versioned write and never moves back', async () => {
-    noteInterviewVersion('s1', '2026-11-03T10:00:04Z');
+    const runtime = createTestRuntime();
+    noteInterviewVersion('s1', '2026-11-03T10:00:04Z', runtime);
     mocks.platformFetchResult.mockResolvedValueOnce(ack('2026-11-03T10:00:05.000002Z'));
-    await saveInterviewSessionPatch('s1', {
-      notes: 'n',
-      expectedUpdatedAt: '2026-11-03T10:00:04Z',
-    });
-    expect(latestInterviewVersion('s1')).toBe('2026-11-03T10:00:05.000002Z');
+    await saveInterviewSessionPatch(
+      's1',
+      {
+        notes: 'n',
+        expectedUpdatedAt: '2026-11-03T10:00:04Z',
+      },
+      { runtime },
+    );
+    expect(latestInterviewVersion('s1', runtime)).toBe('2026-11-03T10:00:05.000002Z');
 
     // A late ack for an older write (same millisecond, earlier microsecond).
     mocks.platformFetchResult.mockResolvedValueOnce(ack('2026-11-03T10:00:05.000001Z'));
-    await saveInterviewSessionPatch('s1', {
-      notes: 'm',
-      expectedUpdatedAt: '2026-11-03T10:00:04Z',
-    });
-    expect(latestInterviewVersion('s1')).toBe('2026-11-03T10:00:05.000002Z');
+    await saveInterviewSessionPatch(
+      's1',
+      {
+        notes: 'm',
+        expectedUpdatedAt: '2026-11-03T10:00:04Z',
+      },
+      { runtime },
+    );
+    expect(latestInterviewVersion('s1', runtime)).toBe('2026-11-03T10:00:05.000002Z');
   });
 
   it('advances on an unversioned write that replaced the known version', async () => {
-    noteInterviewVersion('s1', '2026-11-03T10:00:05.000002Z');
+    const runtime = createTestRuntime();
+    noteInterviewVersion('s1', '2026-11-03T10:00:05.000002Z', runtime);
     mocks.platformFetchResult.mockResolvedValueOnce(
       ack('2026-11-03T10:00:06Z', '2026-11-03T10:00:05.000002Z'),
     );
-    await saveInterviewSessionPatch('s1', { canvas: { nodes: [] } });
-    expect(latestInterviewVersion('s1')).toBe('2026-11-03T10:00:06Z');
+    await saveInterviewSessionPatch('s1', { canvas: { nodes: [] } }, { runtime });
+    expect(latestInterviewVersion('s1', runtime)).toBe('2026-11-03T10:00:06Z');
 
     // Same instant, written with a different number of fraction digits.
     mocks.platformSyncRequest.mockResolvedValueOnce({
@@ -350,8 +361,8 @@ describe('session version seen by this tab', () => {
         previousUpdatedAt: '2026-11-03T10:00:06.000Z',
       },
     });
-    await saveInterviewSessionPatch('s1', { timeline: [] }, { keepalive: true });
-    expect(latestInterviewVersion('s1')).toBe('2026-11-03T10:00:07Z');
+    await saveInterviewSessionPatch('s1', { timeline: [] }, { keepalive: true, runtime });
+    expect(latestInterviewVersion('s1', runtime)).toBe('2026-11-03T10:00:07Z');
 
     mocks.platformFetchResult.mockResolvedValueOnce({
       ok: true,
@@ -363,30 +374,32 @@ describe('session version seen by this tab', () => {
         settings: null,
       },
     });
-    await updateInterviewSession('s1', { canvasLocked: true });
-    expect(latestInterviewVersion('s1')).toBe('2026-11-03T10:00:08Z');
+    await updateInterviewSession('s1', { canvasLocked: true }, runtime);
+    expect(latestInterviewVersion('s1', runtime)).toBe('2026-11-03T10:00:08Z');
   });
 
   // The hole: another device saved notes (V1) after this tab read V0; this tab's
   // board autosave then landed on V1. Adopting its answer let this tab's stale
   // notes go out as "built on V2" and overwrite the other device's notes.
   it('does not adopt an unversioned write that spanned another writer', async () => {
-    noteInterviewVersion('s1', '2026-11-03T10:00:00Z');
+    const runtime = createTestRuntime();
+    noteInterviewVersion('s1', '2026-11-03T10:00:00Z', runtime);
     mocks.platformFetchResult.mockResolvedValueOnce(
       ack('2026-11-03T10:00:09Z', '2026-11-03T10:00:05Z'),
     );
-    await saveInterviewSessionPatch('s1', { canvas: { nodes: [] } });
-    expect(latestInterviewVersion('s1')).toBe('2026-11-03T10:00:00Z');
+    await saveInterviewSessionPatch('s1', { canvas: { nodes: [] } }, { runtime });
+    expect(latestInterviewVersion('s1', runtime)).toBe('2026-11-03T10:00:00Z');
 
     // An answer that names no replaced version (older server) adopts nothing either.
     mocks.platformFetchResult.mockResolvedValueOnce(ack('2026-11-03T10:00:10Z'));
-    await saveInterviewSessionPatch('s1', { canvas: { nodes: [] } });
-    expect(latestInterviewVersion('s1')).toBe('2026-11-03T10:00:00Z');
+    await saveInterviewSessionPatch('s1', { canvas: { nodes: [] } }, { runtime });
+    expect(latestInterviewVersion('s1', runtime)).toBe('2026-11-03T10:00:00Z');
   });
 
   it('does not advance on a failed write, a read nobody merged, or an unknown base', async () => {
+    const runtime = createTestRuntime();
     mocks.platformFetchResult.mockResolvedValueOnce({ ok: false, status: 503, error: 'down' });
-    await saveInterviewSessionPatch('s2', { notes: 'x' });
+    await saveInterviewSessionPatch('s2', { notes: 'x' }, { runtime });
     mocks.platformFetchResult.mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -396,7 +409,7 @@ describe('session version seen by this tab', () => {
     mocks.platformFetchResult.mockResolvedValueOnce(
       ack('2026-11-03T10:00:01Z', '2026-11-03T10:00:00Z'),
     );
-    await saveInterviewSessionPatch('s2', { canvas: {} });
-    expect(latestInterviewVersion('s2')).toBeNull();
+    await saveInterviewSessionPatch('s2', { canvas: {} }, { runtime });
+    expect(latestInterviewVersion('s2', runtime)).toBeNull();
   });
 });

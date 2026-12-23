@@ -2,11 +2,16 @@ import type { ModuleFeatureFlag } from '@linearbits/sdk';
 import { PACK_FEATURE_FLAGS } from '@/lib/_generated/catalogBoot';
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
 
-const flags = new Map<string, ModuleFeatureFlag>();
-for (const flag of PACK_FEATURE_FLAGS) {
-  if (flags.has(flag.key)) throw new Error(`Duplicate extension feature flag "${flag.key}"`);
-  flags.set(flag.key, flag);
+function buildExtensionFlags(): ReadonlyMap<string, ModuleFeatureFlag> {
+  const byKey = new Map<string, ModuleFeatureFlag>();
+  for (const flag of PACK_FEATURE_FLAGS) {
+    if (byKey.has(flag.key)) throw new Error(`Duplicate extension feature flag "${flag.key}"`);
+    byKey.set(flag.key, flag);
+  }
+  return byKey;
 }
+
+const flags = buildExtensionFlags();
 
 export function getExtendedFeatureFlags(): readonly ModuleFeatureFlag[] {
   return [...flags.values()];

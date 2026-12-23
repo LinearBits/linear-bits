@@ -5,14 +5,14 @@
  */
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import {
-  ChevronDown,
-  ListOrdered,
-  Lock,
-  Moon,
-  Printer,
-  RotateCcw,
-  ScanEye,
-  TextQuote,
+  ChevronDownIcon,
+  ListOrderedIcon,
+  LockIcon,
+  MoonIcon,
+  PrinterIcon,
+  RotateCcwIcon,
+  ScanEyeIcon,
+  TextQuoteIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -51,6 +51,7 @@ function Ctl({
   return (
     <Tooltip label={title}>
       <button
+        tabIndex={disabled ? -1 : 0}
         type="button"
         aria-label={label}
         aria-description={title === label ? undefined : title}
@@ -122,7 +123,7 @@ export function TypeAlongHeaderActions({
       }
       label="Print offline code"
     >
-      <Printer className="h-3.5 w-3.5" />
+      <PrinterIcon className="h-3.5 w-3.5" />
     </Ctl>
   );
 
@@ -148,8 +149,8 @@ export function TypeAlongHeaderActions({
             : `${prefs.sectionNotes ? 'Hide' : 'Show'} in-code notes`
       }
     >
-      <TextQuote className="h-3.5 w-3.5" />
-      {notesLocked ? <Lock className="h-3 w-3" aria-hidden /> : null}
+      <TextQuoteIcon className="h-3.5 w-3.5" />
+      {notesLocked ? <LockIcon className="h-3 w-3" aria-hidden /> : null}
     </Ctl>
   );
 
@@ -160,14 +161,14 @@ export function TypeAlongHeaderActions({
       title={prefs.lineNumbers ? 'Line numbers: on' : 'Line numbers: off'}
       label={prefs.lineNumbers ? 'Hide line numbers' : 'Show line numbers'}
     >
-      <ListOrdered className="h-3.5 w-3.5" />
+      <ListOrderedIcon className="h-3.5 w-3.5" />
     </Ctl>
   );
 
   const runControls = (
     <div className="tal-header-actions__group" role="group" aria-label="Session">
       <Ctl onClick={() => restartSession(sessionId)} title="Restart this run" label="Restart">
-        <RotateCcw className="h-3.5 w-3.5" />
+        <RotateCcwIcon className="h-3.5 w-3.5" />
       </Ctl>
       <span className="contents" onPointerDownCapture={(e) => e.stopPropagation()}>
         <TypeAlongPracticeChip sessionId={sessionId} />
@@ -178,7 +179,7 @@ export function TypeAlongHeaderActions({
         title="Zen focus — just you and the code (Esc to exit)"
         label="Zen focus"
       >
-        <Moon className="h-3.5 w-3.5" />
+        <MoonIcon className="h-3.5 w-3.5" />
       </Ctl>
       {prefs.blind && (
         <Ctl
@@ -187,7 +188,7 @@ export function TypeAlongHeaderActions({
           title="Peek — briefly reveal the code"
           label="Peek"
         >
-          <ScanEye className="h-3.5 w-3.5" />
+          <ScanEyeIcon className="h-3.5 w-3.5" />
         </Ctl>
       )}
       {layout === 'bar' && printCtl}
@@ -226,6 +227,7 @@ export function TypeAlongHeaderActions({
           }}
         >
           <button
+            tabIndex={0}
             type="button"
             className={cn('tal-ctl tal-ctl--icon', moreOpen && 'tal-ctl--on')}
             aria-expanded={moreOpen}
@@ -234,7 +236,7 @@ export function TypeAlongHeaderActions({
             onClick={() => setMoreOpen((o) => !o)}
             onPointerDownCapture={(e) => e.stopPropagation()}
           >
-            <ChevronDown
+            <ChevronDownIcon
               className={cn('h-3.5 w-3.5 transition-transform', moreOpen && 'rotate-180')}
               aria-hidden
             />

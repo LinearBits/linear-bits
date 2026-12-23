@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { useZodForm } from '@/lib/forms/useZodForm';
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
-import { BookmarkPlus, MessageSquareQuote, Pencil, Trash2 } from 'lucide-react';
+import { BookmarkPlusIcon, MessageSquareQuoteIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import {
   deleteFeedbackSavedReply,
   listFeedbackSavedReplies,
@@ -95,6 +95,7 @@ export function SavedReplyPicker({
   return (
     <>
       <button
+        tabIndex={disabled ? -1 : 0}
         ref={buttonRef}
         type="button"
         className={btnCls}
@@ -103,7 +104,7 @@ export function SavedReplyPicker({
         aria-expanded={open}
         onClick={openPicker}
       >
-        <MessageSquareQuote className="h-3.5 w-3.5" aria-hidden="true" />
+        <MessageSquareQuoteIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Saved replies
       </button>
       <Popover
@@ -143,6 +144,7 @@ export function SavedReplyPicker({
               {filtered.map((reply) => (
                 <li key={reply.id}>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="block w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-panel2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
                     onClick={() => pick(reply)}
@@ -159,6 +161,7 @@ export function SavedReplyPicker({
           {canManage ? (
             <div className="flex justify-end border-t border-edge pt-2">
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 onClick={() => {
@@ -166,7 +169,7 @@ export function SavedReplyPicker({
                   setManaging(true);
                 }}
               >
-                <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                <BookmarkPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 Manage…
               </button>
             </div>
@@ -286,7 +289,7 @@ function SavedRepliesManager({
         ) : rows.length === 0 ? (
           <EmptyState
             layout="inline"
-            icon={<MessageSquareQuote aria-hidden="true" />}
+            icon={<MessageSquareQuoteIcon aria-hidden="true" />}
             title="No saved replies yet"
             hint="Write the first one below."
           />
@@ -310,30 +313,42 @@ function SavedRepliesManager({
                 </span>
                 {deleting === reply.id ? (
                   <>
-                    <button type="button" className={dangerCls} onClick={() => void remove(reply)}>
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      className={dangerCls}
+                      onClick={() => void remove(reply)}
+                    >
                       Delete “{reply.title}”
                     </button>
-                    <button type="button" className={btnCls} onClick={() => setDeleting(null)}>
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      className={btnCls}
+                      onClick={() => setDeleting(null)}
+                    >
                       Keep
                     </button>
                   </>
                 ) : (
                   <>
                     <button
+                      tabIndex={0}
                       type="button"
                       className={btnCls}
                       aria-label={`Edit ${reply.title}`}
                       onClick={() => edit(reply)}
                     >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      <PencilIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       className={dangerCls}
                       aria-label={`Delete ${reply.title}`}
                       onClick={() => setDeleting(reply.id)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </>
                 )}
@@ -368,11 +383,16 @@ function SavedRepliesManager({
           ) : null}
           <div className="flex justify-end gap-2">
             {editing ? (
-              <button type="button" className={btnCls} onClick={() => edit(null)}>
+              <button tabIndex={0} type="button" className={btnCls} onClick={() => edit(null)}>
                 Cancel edit
               </button>
             ) : null}
-            <button type="submit" className={primaryBtnCls} disabled={saving || !dirty}>
+            <button
+              tabIndex={saving || !dirty ? -1 : 0}
+              type="submit"
+              className={primaryBtnCls}
+              disabled={saving || !dirty}
+            >
               {editing ? 'Save changes' : 'Add reply'}
             </button>
           </div>

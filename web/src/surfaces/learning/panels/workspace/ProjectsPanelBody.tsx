@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FolderOpen, Trash2 } from 'lucide-react';
+import { FolderOpenIcon, Trash2Icon } from 'lucide-react';
 import { catalog } from '@/content/catalogStore';
 import {
   useWorkspaceAppearance,
@@ -112,7 +112,7 @@ export function ProjectsPanelBody() {
       </Field>
       {names.length === 0 ? (
         <EmptyState
-          icon={<FolderOpen />}
+          icon={<FolderOpenIcon />}
           title="No saved workspaces"
           hint="Name the current setup and Save."
         />
@@ -138,12 +138,13 @@ export function ProjectsPanelBody() {
                   Load
                 </Btn>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => deleteProject(n)}
                   className={`nodrag grid ${CHROME_BTN} place-items-center text-ink3 transition-colors hover:bg-badbg hover:text-bad ${RADIUS_CTRL}`}
                   aria-label="delete project"
                 >
-                  <Trash2 className={nodeIconGlyph} />
+                  <Trash2Icon className={nodeIconGlyph} />
                 </button>
               </Row>
             ))}

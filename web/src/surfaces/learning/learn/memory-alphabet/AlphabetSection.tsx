@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, type KeyboardEvent } from 'react';
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { readReducedMotion } from '@/lib/utils/useReducedMotion';
 import type { MemoryAlphabetChoices } from '@/store/user-prefs/memoryAlphabetPrefs';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
@@ -143,7 +143,7 @@ export const AlphabetSection = memo(function AlphabetSection({
           <strong>{total}</strong> / {allPegs.length}
         </span>
         {action ? (
-          <button className="mas-text-button" onClick={action.onClick}>
+          <button tabIndex={0} className="mas-text-button" onClick={action.onClick}>
             {action.label}
           </button>
         ) : null}
@@ -167,6 +167,7 @@ export const AlphabetSection = memo(function AlphabetSection({
           </p>
           <div className="mas-deck__board">
             <button
+              tabIndex={0}
               type="button"
               className="mas-deck__nav mas-deck__nav--prev"
               disabled={deck.index <= 0}
@@ -177,7 +178,7 @@ export const AlphabetSection = memo(function AlphabetSection({
                 focusFront(deck.index - 1);
               }}
             >
-              <ChevronLeft aria-hidden />
+              <ChevronLeftIcon aria-hidden />
             </button>
             <div className="mas-deck__stage">
               {pegs.map((peg, index) => {
@@ -213,7 +214,7 @@ export const AlphabetSection = memo(function AlphabetSection({
                     <span className="mas-card-art" data-empty={!option ? '' : undefined}>
                       {active && painted ? <PegPlate option={preview} /> : null}
                       <span className="mas-card-symbol">{peg.symbol}</span>
-                      {option ? <Check className="mas-card-mark" aria-hidden /> : null}
+                      {option ? <CheckIcon className="mas-card-mark" aria-hidden /> : null}
                     </span>
                     <span className="mas-card-foot">
                       <span className="mas-card-name" dir="auto">
@@ -230,6 +231,7 @@ export const AlphabetSection = memo(function AlphabetSection({
               })}
             </div>
             <button
+              tabIndex={0}
               type="button"
               className="mas-deck__nav mas-deck__nav--next"
               disabled={deck.index >= pegs.length - 1}
@@ -240,7 +242,7 @@ export const AlphabetSection = memo(function AlphabetSection({
                 focusFront(deck.index + 1);
               }}
             >
-              <ChevronRight aria-hidden />
+              <ChevronRightIcon aria-hidden />
             </button>
           </div>
           <div className="mas-deck__rail">
@@ -273,6 +275,7 @@ export const AlphabetSection = memo(function AlphabetSection({
             const preview = previews[index]!;
             return (
               <button
+                tabIndex={0}
                 key={peg.id}
                 id={`alphabet-card-${peg.id}`}
                 className="mas-card"
@@ -285,7 +288,7 @@ export const AlphabetSection = memo(function AlphabetSection({
                 <span className="mas-card-art" data-empty={!option ? '' : undefined}>
                   {active ? <PegPlate option={preview} size="sm" /> : null}
                   <span className="mas-card-symbol">{peg.symbol}</span>
-                  {option ? <Check className="mas-card-mark" aria-hidden /> : null}
+                  {option ? <CheckIcon className="mas-card-mark" aria-hidden /> : null}
                 </span>
                 <span className="mas-card-name" dir="auto" title={preview.name}>
                   {preview.name}

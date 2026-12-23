@@ -40,10 +40,10 @@ export interface CardThread extends CardComment {
   replies: CardComment[];
 }
 
-let counter = 0;
 function commentId(): string {
-  counter += 1;
-  return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}${counter.toString(36)}`;
+  const uuid = globalThis.crypto?.randomUUID?.();
+  if (uuid) return `c${uuid.replace(/-/g, '')}`;
+  return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
 // Control characters, newlines and tabs kept.

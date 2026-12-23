@@ -156,23 +156,17 @@ func LoadStorageS3Flags() StorageS3Flags {
 	}
 }
 
-// GoogleCalendarOAuth holds credentials for Google Calendar OAuth sync.
+// GoogleCalendarOAuth is Scheduling's Google client. The callback and return
+// addresses come from Origins.
 type GoogleCalendarOAuth struct {
-	CookieCrossSite bool
-	APIURL          string
-	AppURL          string
-	ClientID        string
-	ClientSecret    string
+	ClientID     string
+	ClientSecret string
 }
 
 func LoadGoogleCalendarOAuth() GoogleCalendarOAuth {
-	o := loadOrigins(processEnv)
 	return GoogleCalendarOAuth{
-		CookieCrossSite: o.CookieCrossSite,
-		APIURL:          o.APIPublicURL,
-		AppURL:          o.AppURL,
-		ClientID:        String("GOOGLE_CALENDAR_CLIENT_ID"),
-		ClientSecret:    String("GOOGLE_CALENDAR_CLIENT_SECRET"),
+		ClientID:     String("GOOGLE_CALENDAR_CLIENT_ID"),
+		ClientSecret: String("GOOGLE_CALENDAR_CLIENT_SECRET"),
 	}
 }
 

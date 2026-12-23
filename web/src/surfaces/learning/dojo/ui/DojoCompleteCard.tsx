@@ -1,4 +1,4 @@
-import { ArrowRight, RotateCcw, Trophy } from 'lucide-react';
+import { ArrowRightIcon, RotateCcwIcon, TrophyIcon } from 'lucide-react';
 import { useContext, type ReactNode } from 'react';
 import {
   DojoBadge,
@@ -74,7 +74,7 @@ export function DojoCompleteCard({
       {stars < 3 ? <p className="mt-2.5 text-center text-sm text-ink2">{tip}</p> : null}
       {!nextId ? (
         <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-sm text-good">
-          <Trophy className="h-4 w-4 shrink-0" aria-hidden />
+          <TrophyIcon className="h-4 w-4 shrink-0" aria-hidden />
           {finale}
         </p>
       ) : null}
@@ -88,7 +88,7 @@ export function DojoCompleteCard({
             autoFocus
           >
             Next level
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRightIcon className="h-3.5 w-3.5" />
             <DojoKbd className="vim-overlay-cta__kbd">↵</DojoKbd>
           </DojoBtn>
         ) : null}
@@ -97,7 +97,7 @@ export function DojoCompleteCard({
           className="vim-overlay-cta"
           onClick={() => onReplay()}
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcwIcon className="h-3.5 w-3.5" />
           Replay
           <DojoKbd className="vim-overlay-cta__kbd">r</DojoKbd>
         </DojoBtn>

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Handle, Position, useReactFlow, type NodeProps } from '@xyflow/react';
-import { Pause, Play, Trash2 } from 'lucide-react';
+import { PauseIcon, PlayIcon, Trash2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { getEffect, type EffectDataMap } from '../../../../effects/registry';
 import { effectTraceSnippet } from '../../../../effects/registry';
@@ -34,16 +34,15 @@ export type EffectFlowNode = {
   data: EffectNodeData;
 };
 
-let effectCounter = 0;
-
 export function createEffectByType(
   effectId: string,
   position: { x: number; y: number },
 ): EffectFlowNode {
   const effect = getEffect(effectId);
-  effectCounter += 1;
+  const nonce =
+    globalThis.crypto?.randomUUID?.()?.slice(0, 8) ?? Math.random().toString(36).slice(2, 10);
   return {
-    id: `effect-${effectId}-${effectCounter}-${Date.now().toString(36)}`,
+    id: `effect-${effectId}-${nonce}-${Date.now().toString(36)}`,
     type: 'effect',
     position,
     data: {
@@ -103,16 +102,16 @@ export function EffectNode({ id, data, selected }: NodeProps<EffectFlowNode>) {
             title={runState === 'running' ? 'Pause chain' : 'Run chain'}
           >
             {runState === 'running' ? (
-              <Pause className={nodeIconGlyph} />
+              <PauseIcon className={nodeIconGlyph} />
             ) : (
-              <Play className={nodeIconGlyph} />
+              <PlayIcon className={nodeIconGlyph} />
             )}
           </PanelHeaderAction>
           <PanelHeaderAction
             onClick={() => void deleteElements({ nodes: [{ id }] })}
             title="Delete"
           >
-            <Trash2 className={nodeIconGlyph} />
+            <Trash2Icon className={nodeIconGlyph} />
           </PanelHeaderAction>
         </PanelHeaderActions>
       </PanelHeader>

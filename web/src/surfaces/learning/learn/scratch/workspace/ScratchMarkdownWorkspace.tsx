@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Trash2 } from 'lucide-react';
+import { CheckIcon, CopyIcon, Trash2Icon } from 'lucide-react';
 import {
   type ScratchItem,
   setGuestScratchNote,
@@ -111,13 +111,18 @@ export function ScratchMarkdownWorkspace({ scratch }: { scratch: ScratchItem }) 
         <div className="flex items-center gap-2">
           <SaveToAccountHint source="scratch-note" what="notes" />
           <button
+            tabIndex={0}
             type="button"
             onClick={() => void copy(plain)}
             className="flex items-center gap-1 rounded-md border border-edge/60 bg-panel px-2 py-1 text-xs text-ink3 hover:text-ink hover:border-edge"
             title="Copy the note as text"
             aria-label="Copy note text"
           >
-            {copied ? <Check className="h-3 w-3 text-good" /> : <Copy className="h-3 w-3" />}
+            {copied ? (
+              <CheckIcon className="h-3 w-3 text-good" />
+            ) : (
+              <CopyIcon className="h-3 w-3" />
+            )}
             <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
           </button>
 
@@ -127,6 +132,7 @@ export function ScratchMarkdownWorkspace({ scratch }: { scratch: ScratchItem }) 
               {confirmingClear ? (
                 <>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="rounded bg-bad/15 px-2 py-1 text-xs font-semibold text-bad hover:bg-bad/25"
                     onClick={clear}
@@ -134,6 +140,7 @@ export function ScratchMarkdownWorkspace({ scratch }: { scratch: ScratchItem }) 
                     Confirm clear
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="rounded bg-edge/60 px-2 py-1 text-xs text-ink hover:bg-edge"
                     onClick={() => setConfirmingClear(false)}
@@ -143,13 +150,14 @@ export function ScratchMarkdownWorkspace({ scratch }: { scratch: ScratchItem }) 
                 </>
               ) : (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="flex items-center gap-1 rounded-md border border-edge/60 bg-panel px-2 py-1 text-xs text-ink3 hover:border-bad/40 hover:text-bad"
                   onClick={() => setConfirmingClear(true)}
                   title="Clear note"
                   aria-label="Clear note"
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2Icon className="h-3 w-3" />
                   <span className="hidden sm:inline">Clear note</span>
                 </button>
               )}

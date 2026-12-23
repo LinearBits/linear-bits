@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleSlash, ShieldCheck } from 'lucide-react';
+import { CheckCircle2Icon, CircleSlashIcon, ShieldCheckIcon } from 'lucide-react';
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
 import { CORE_MODULES, type CoreModuleSpec } from '@/lib/extensions/coreModules';
 import { installedPluginPacks } from '@/lib/extensions/installedPackContent';
@@ -18,9 +18,9 @@ function StatusPill({ on, onLabel, offLabel }: { on: boolean; onLabel: string; o
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-bg px-2.5 py-0.5 text-[11px] font-medium text-ink">
       {on ? (
-        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+        <CheckCircle2Icon className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
       ) : (
-        <CircleSlash className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+        <CircleSlashIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
       )}
       <span>{on ? onLabel : offLabel}</span>
     </span>
@@ -178,7 +178,7 @@ export function CoreModulesSection({
                     <span className="flex flex-wrap items-center gap-2 text-[11px] text-ink3">
                       {mod.featureGated ? (
                         <span className="inline-flex items-center gap-1">
-                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                          <ShieldCheckIcon className="h-3 w-3" aria-hidden="true" />
                           Flag-gated
                         </span>
                       ) : null}

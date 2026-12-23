@@ -111,8 +111,7 @@ func TestJobsDashboardMetricsUnavailableWithoutTheJobsModule(t *testing.T) {
 	if _, ok := (&Handler{}).nativeJobsDashboardMetrics(context.Background()); ok {
 		t.Fatal("Jobs metrics unexpectedly available with Jobs not mounted")
 	}
-	handler := &Handler{}
-	handler.SetJobsMetrics(&fakeJobsMetrics{err: errors.New("jobs down")})
+	handler := NewHandler(nil, nil, nil, nil, nil, WithJobsMetrics(&fakeJobsMetrics{err: errors.New("jobs down")}))
 	if _, ok := handler.nativeJobsDashboardMetrics(context.Background()); ok {
 		t.Fatal("Jobs metrics unexpectedly available when the Jobs module fails")
 	}
@@ -143,10 +142,9 @@ func TestMetricsReportsMigrationAndSeedState(t *testing.T) {
 	}
 
 	mux := http.NewServeMux()
-	handler := NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{})
 	// Seed health counts job sources as the boards the Jobs module reports.
 	const boards = 41
-	handler.SetJobsMetrics(&fakeJobsMetrics{metrics: jobcontract.DashboardMetrics{Companies: boards}})
+	handler := NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{}, WithJobsMetrics(&fakeJobsMetrics{metrics: jobcontract.DashboardMetrics{Companies: boards}}))
 	handler.Register(mux)
 	recorder := httptest.NewRecorder()
 	mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/admin/metrics", nil))
@@ -219,8 +217,7 @@ func TestMetricsReportsMigrationAndSeedState(t *testing.T) {
 func TestJobsDashboardMetricsComeFromTheJobsModule(t *testing.T) {
 	stale := 12.5
 	src := &fakeJobsMetrics{metrics: jobcontract.DashboardMetrics{Companies: 3, ActiveJobs: 7, Applications: 11, PollStaleMinutes: &stale}}
-	handler := &Handler{}
-	handler.SetJobsMetrics(src)
+	handler := NewHandler(nil, nil, nil, nil, nil, WithJobsMetrics(src))
 	got, ok := handler.nativeJobsDashboardMetrics(context.Background())
 	if !ok || got.Companies != 3 || got.ActiveJobs != 7 || got.Applications != 11 ||
 		got.PollStaleMinutes == nil || *got.PollStaleMinutes != stale {
@@ -249,8 +246,7 @@ func TestCachedJobsDashboardMetricsHonorsCallerCancelWithoutBlocking(t *testing.
 		started: make(chan struct{}, 1),
 		release: make(chan struct{}),
 	}
-	handler := &Handler{}
-	handler.SetJobsMetrics(src)
+	handler := NewHandler(nil, nil, nil, nil, nil, WithJobsMetrics(src))
 
 	reqCtx, cancelReq := context.WithCancel(context.Background())
 	done := make(chan struct{})

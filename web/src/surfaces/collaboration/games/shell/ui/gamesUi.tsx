@@ -5,7 +5,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import { sanitizeSvg } from '@linearbits/shared/ui/sanitizeSvg';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
@@ -79,9 +79,10 @@ export function TouchButton({
         TOUCH_VARIANTS[variant],
         className,
       )}
+      tabIndex={disabled || busy ? -1 : 0}
       {...rest}
     >
-      {busy ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : icon}
+      {busy ? <Loader2Icon aria-hidden="true" className="h-4 w-4 animate-spin" /> : icon}
       {children}
     </button>
   );
@@ -105,6 +106,7 @@ export function ChoiceCard({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       disabled={disabled}
       onClick={onClick}
@@ -182,7 +184,7 @@ export function WaitingForPeer({ message }: { message: string }) {
       role="status"
       className="flex flex-col items-center gap-2 rounded-2xl border border-edge bg-panel/65 py-6 text-center text-ink3 shadow-sm backdrop-blur"
     >
-      <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-[var(--eg-brand-ink)]" />
+      <Loader2Icon aria-hidden="true" className="h-5 w-5 animate-spin text-[var(--eg-brand-ink)]" />
       <p className="max-w-xs text-xs font-semibold">{message}</p>
     </div>
   );

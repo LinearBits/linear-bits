@@ -8,7 +8,7 @@ import { pagePath } from '@/lib/navigation/appRoute';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
 import { useWorkspaceNavigation } from '@/store/workspace';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircleIcon, Loader2Icon } from 'lucide-react';
 import { usePublicPage } from './usePublicPage';
 import { cmsSlugTitle } from './useCmsPageSlug';
 import { legalPageCanonicalPath } from '@/lib/navigation/legalPages';
@@ -107,7 +107,7 @@ export function PageView({ slug }: { slug: string }) {
         {loading ? (
           <div className="grid place-items-center py-20" role="status">
             <div className="flex items-center gap-3 rounded-lg border border-border-default bg-surface-100 px-4 py-3 shadow-sm">
-              <Loader2 className="h-5 w-5 animate-spin text-brand" />
+              <Loader2Icon className="h-5 w-5 animate-spin text-brand" />
               <span className="text-sm font-medium text-foreground-light">Loading document…</span>
               <span className="sr-only">Loading page</span>
             </div>
@@ -119,7 +119,7 @@ export function PageView({ slug }: { slug: string }) {
               className="flex min-w-0 max-w-md flex-col items-center gap-4 rounded-xl border border-border-default bg-surface-100 p-5 shadow-sm sm:p-6"
             >
               <div className="grid size-9 place-items-center rounded-md border border-border-destructive bg-badbg text-bad">
-                <AlertCircle className="h-6 w-6" aria-hidden="true" />
+                <AlertCircleIcon className="h-6 w-6" aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
                 <h1 className="heading-section text-foreground">Page unavailable</h1>
@@ -129,6 +129,7 @@ export function PageView({ slug }: { slug: string }) {
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={retry}
                   className="min-h-10 rounded-md border border-border-brand bg-primary-solid px-4 py-2 text-sm font-medium text-primary-solid-foreground transition-colors hover:border-brand hover:bg-primary-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
@@ -136,6 +137,7 @@ export function PageView({ slug }: { slug: string }) {
                   Try again
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={goHome}
                   className="min-h-10 rounded-md border border-border-default bg-surface-75 px-4 py-2 text-sm font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"

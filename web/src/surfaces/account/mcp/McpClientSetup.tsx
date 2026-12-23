@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { Check, Copy, ExternalLink, Plug } from 'lucide-react';
+import { CheckIcon, CopyIcon, ExternalLinkIcon, PlugIcon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { buildClientSetups } from './mcpPermissions';
@@ -13,9 +13,9 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
       onClick={() => void copy(value)}
     >
       {copied ? (
-        <Check className="size-3.5 text-good" aria-hidden />
+        <CheckIcon className="size-3.5 text-good" aria-hidden />
       ) : (
-        <Copy className="size-3.5" aria-hidden />
+        <CopyIcon className="size-3.5" aria-hidden />
       )}
       {copied ? 'Copied' : label}
     </Button>
@@ -53,6 +53,7 @@ export function McpClientSetup({
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Your assistant">
         {setups.map((s) => (
           <button
+            tabIndex={0}
             key={s.id}
             id={`${panelId}-${s.id}`}
             type="button"
@@ -92,10 +93,10 @@ export function McpClientSetup({
                 {...(action.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 className="inline-flex items-center gap-1.5 rounded-md border border-border-brand bg-brand-200/30 px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-brand-200/50"
               >
-                <Plug className="size-3.5" aria-hidden />
+                <PlugIcon className="size-3.5" aria-hidden />
                 {action.label}
                 {action.external ? (
-                  <ExternalLink className="size-3 opacity-70" aria-hidden />
+                  <ExternalLinkIcon className="size-3 opacity-70" aria-hidden />
                 ) : null}
               </a>
             ))}

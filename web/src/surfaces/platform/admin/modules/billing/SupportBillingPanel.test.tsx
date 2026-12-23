@@ -35,6 +35,7 @@ vi.mock('@admin/shell/overlays', async () => ({
       <div role="dialog" aria-label={title}>
         <p>{description}</p>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             try {

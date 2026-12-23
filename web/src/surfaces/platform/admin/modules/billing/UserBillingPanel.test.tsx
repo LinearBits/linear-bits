@@ -56,6 +56,7 @@ vi.mock('@admin/shell/overlays', async () => {
           <p data-testid="confirm-description">{description}</p>
           {error ? <p role="alert">{error}</p> : null}
           <button
+            tabIndex={0}
             type="button"
             onClick={() =>
               void onConfirm().catch((err: unknown) =>

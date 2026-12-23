@@ -22,7 +22,7 @@ type SimilarItemDTO struct {
 }
 
 func writeEmptySimilar(w http.ResponseWriter) {
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": []SimilarItemDTO{}})
+	httputil.WriteJSON(w, http.StatusOK, similarItemsResponse{Items: []SimilarItemDTO{}})
 }
 
 // handleGetSimilar returns items semantically similar to ?itemId= using stored
@@ -96,7 +96,7 @@ func (h *Handler) handleGetSimilar(w http.ResponseWriter, r *http.Request) {
 	}
 	ranked := similarItems(*target, candidates, len(candidates))
 	out := h.accessibleSimilar(r.Context(), ownerProfile, ranked, topK)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": out})
+	httputil.WriteJSON(w, http.StatusOK, similarItemsResponse{Items: out})
 }
 
 // similarGateWindow is how many ranked neighbors the first access check

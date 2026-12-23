@@ -1,16 +1,16 @@
 import { memo, useEffect, useState } from 'react';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import {
-  ArrowUpRight,
-  BookOpenText,
-  ChevronRight,
-  CornerDownRight,
-  Hand,
-  MessageCircle,
-  Plus,
-  Sparkles,
-  Star,
-  X,
+  ArrowUpRightIcon,
+  BookOpenTextIcon,
+  ChevronRightIcon,
+  CornerDownRightIcon,
+  HandIcon,
+  MessageCircleIcon,
+  PlusIcon,
+  SparklesIcon,
+  StarIcon,
+  XIcon,
 } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { useSimilarProblems } from '@/content/similarProblems';
@@ -143,6 +143,7 @@ function StudyProblemCardView({
               />
             </label>
             <button
+              tabIndex={0}
               type="button"
               className="study-problem__priority"
               aria-pressed={problem.priority === 'focus'}
@@ -153,9 +154,10 @@ function StudyProblemCardView({
               }
               aria-label={`${problem.priority === 'focus' ? 'Remove focus from' : 'Mark focus for'} ${problem.title}`}
             >
-              <Star size={14} /> Focus
+              <StarIcon size={14} /> Focus
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="study-problem__claim"
               aria-pressed={mine}
@@ -171,7 +173,7 @@ function StudyProblemCardView({
                 })
               }
             >
-              <Hand size={14} /> {mine ? 'You have it' : "I'll take this"}
+              <HandIcon size={14} /> {mine ? 'You have it' : "I'll take this"}
             </button>
           </fieldset>
         </div>
@@ -181,12 +183,13 @@ function StudyProblemCardView({
             target="_blank"
             rel="noopener noreferrer"
           >
-            Solve <ArrowUpRight size={13} />
+            Solve <ArrowUpRightIcon size={13} />
           </a>
           {/* A seat that cannot add cards (view, or comment) has a board that
               never takes the queued card: a later editable board would. */}
           {board.canEdit ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() =>
                 setPendingCanvasAddition({
@@ -197,15 +200,15 @@ function StudyProblemCardView({
                 })
               }
             >
-              Place on board <CornerDownRight size={13} />
+              Place on board <CornerDownRightIcon size={13} />
             </button>
           ) : null}
-          <button type="button" onClick={() => onDiscuss(problem.id)}>
-            Discuss <MessageCircle size={13} />
+          <button tabIndex={0} type="button" onClick={() => onDiscuss(problem.id)}>
+            Discuss <MessageCircleIcon size={13} />
           </button>
           {board.canEdit ? (
-            <button type="button" onClick={() => onMakeCard(problem.id)}>
-              Card <BookOpenText size={13} />
+            <button tabIndex={0} type="button" onClick={() => onMakeCard(problem.id)}>
+              Card <BookOpenTextIcon size={13} />
             </button>
           ) : null}
           {hasRoom ? (
@@ -214,11 +217,12 @@ function StudyProblemCardView({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Memory room <Sparkles size={13} />
+              Memory room <SparklesIcon size={13} />
             </a>
           ) : null}
           {board.canEdit ? (
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={focused}
               onClick={() => board.setFocus(focused ? '' : problem.id)}
@@ -228,12 +232,13 @@ function StudyProblemCardView({
           ) : null}
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="study-problem__more"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
-          {open ? 'Hide notes' : 'Notes and related'} <ChevronRight size={14} />
+          {open ? 'Hide notes' : 'Notes and related'} <ChevronRightIcon size={14} />
         </button>
         {open ? (
           <div className="study-problem__detail">
@@ -263,7 +268,7 @@ function StudyProblemCardView({
           label={`Remove ${problem.title} from board`}
           onConfirm={() => board.removeProblem(problem.id)}
         >
-          <X size={14} />
+          <XIcon size={14} />
         </StudyConfirmRemove>
       ) : null}
     </article>
@@ -325,6 +330,7 @@ function StudyRelatedProblems({
       <span>Related in the catalog</span>
       {rows.map((row: SimilarProblem) => (
         <button
+          tabIndex={0}
           key={row.itemId}
           type="button"
           onClick={() =>
@@ -335,7 +341,7 @@ function StudyRelatedProblems({
             })
           }
         >
-          <Plus size={13} /> {row.title}
+          <PlusIcon size={13} /> {row.title}
           <small>{row.relationLabel}</small>
         </button>
       ))}

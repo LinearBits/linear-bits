@@ -62,6 +62,11 @@ func WithMaxCanvases(fn func(ctx context.Context) int) HandlerOption {
 	}
 }
 
+// WithFeatureGate installs the operator kill-switch layer for `study_canvas`.
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
+}
+
 func (h *Handler) maxCanvasesLimit(ctx context.Context) int {
 	if h != nil && h.maxCanvases != nil {
 		if n := h.maxCanvases(ctx); n > 0 {
@@ -80,9 +85,6 @@ func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOptio
 	}
 	return h
 }
-
-// SetFeatureGate installs the operator kill-switch layer for `study_canvas`.
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
 
 // Register mounts the study-canvas routes.
 //

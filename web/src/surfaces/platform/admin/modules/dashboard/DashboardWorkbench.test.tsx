@@ -10,6 +10,7 @@ import { AdminDetailHost } from '@admin/shell/detail/AdminDetailHost';
 import { DASHBOARD_CHANNELS, DASHBOARD_PRESETS, DashboardWorkbench } from './DashboardWorkbench';
 import { CustomerOpsPanel } from './CustomerOpsPanel';
 import { formatMoney } from '@admin/lib/format';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { clearDashboardStatsCache } from './useDashboardStats';
 import { fetchAdminMetrics, fetchAuditFeed, type AdminMetrics, type AuditRow } from './metricsApi';
 import { type Profile } from '@linearbits/shared/api/types';
@@ -337,10 +338,13 @@ function DirtyOwner() {
 }
 
 describe('DashboardWorkbench', () => {
+  let runtime = createTestRuntime();
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     vi.clearAllMocks();
     // Teaser labels outlive a mount by design; each test starts cold.
-    clearDashboardStatsCache();
+    clearDashboardStatsCache(runtime);
     // Defaults live here, not in the module factories: a per-test override with
     // `mockResolvedValue` outlives the test that set it.
     vi.mocked(fetchAdminMetrics).mockResolvedValue({ ok: true, data: fixtures.metrics() });

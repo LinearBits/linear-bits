@@ -10,6 +10,7 @@ import { PLUGIN_META_SUMMARY } from '@/plugins/_generated/pluginMetaSummary';
 import { canOpenAdminConsole } from '@/lib/adminAccess';
 import { legacyItemIdsFor } from '@/lib/content/itemAliases';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { ROUTE_FLAG_GATES, type GatedRoute } from '@/lib/navigation/routeDefs';
 import { hasOwn } from '@/lib/runtime/hasOwn';
@@ -66,6 +67,7 @@ function isRouteOpen(flagOn: (key: FeatureFlagKey) => boolean, route: GatedRoute
  * Level 3 public pages so signed-in & Pro rules behave identically everywhere.
  */
 export function useLandingViewerState(): LandingViewerState {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const entitlements = useOptionalEntitlements();
   const isStaff = useStaffAccess();
@@ -115,7 +117,7 @@ export function useLandingViewerState(): LandingViewerState {
       canOpenLearn,
       canOpenJobs,
       canOpenErp: true,
-      canOpenExperiments: isExperimentsEnabled(),
+      canOpenExperiments: isExperimentsEnabled(runtime),
       canOpenMemoryLanguage: isRouteOpen(readFlag, 'learn-memory'),
       canOpenMemoryRooms: isRouteOpen(readFlag, 'learn-memory') && readFlag('memory_rooms'),
       canOpenDojo: isRouteOpen(readFlag, 'dojo'),
@@ -143,5 +145,6 @@ export function useLandingViewerState(): LandingViewerState {
     settled,
     readFlag,
     jobsAccess,
+    runtime,
   ]);
 }

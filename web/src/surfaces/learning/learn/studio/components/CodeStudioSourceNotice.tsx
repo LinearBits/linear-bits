@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcwIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { EmptyState } from '@/surfaces/collaboration/canvas';
@@ -35,11 +35,12 @@ export function CodeStudioSourceNotice({
         help, reload the page.
       </p>
       <button
+        tabIndex={0}
         type="button"
         onClick={onRetry}
         className="self-start rounded-lg border border-edge px-3 py-1.5 font-semibold text-ink transition hover:bg-panel2"
       >
-        <RotateCcw className="mr-1.5 inline h-3.5 w-3.5" aria-hidden />
+        <RotateCcwIcon className="mr-1.5 inline h-3.5 w-3.5" aria-hidden />
         Try again
       </button>
     </div>

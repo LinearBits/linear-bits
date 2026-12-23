@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Lightbulb, Shapes } from 'lucide-react';
+import { LightbulbIcon, ShapesIcon } from 'lucide-react';
 import { patternsForTags } from '@/content/patterns';
 import { cn } from '@/lib/utils/cn';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
@@ -168,6 +168,7 @@ function CoachPopover({
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="dialog"
+        tabIndex={0}
         {...(open ? { 'aria-controls': panelId } : {})}
         onClick={(e) => {
           e.stopPropagation();
@@ -284,7 +285,7 @@ export function BoardCoachStrip({ className }: { className?: string }) {
     <div className={cn('board-coach-controls nodrag flex items-center gap-0.5', className)}>
       <CoachPopover
         label="Hint"
-        icon={<Lightbulb className={nodeIconGlyph} />}
+        icon={<LightbulbIcon className={nodeIconGlyph} />}
         open={isHintOpen}
         pinned={pinnedKind === 'hint'}
         onOpen={() => handleRequestOpen('hint')}
@@ -342,7 +343,7 @@ export function BoardCoachStrip({ className }: { className?: string }) {
 
       <CoachPopover
         label="Pattern"
-        icon={<Shapes className={nodeIconGlyph} />}
+        icon={<ShapesIcon className={nodeIconGlyph} />}
         open={isPatternOpen}
         pinned={pinnedKind === 'pattern'}
         onOpen={() => handleRequestOpen('pattern')}

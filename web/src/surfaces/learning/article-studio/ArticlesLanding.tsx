@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
-  ArrowUpRight,
-  Brain,
-  Eye,
-  Layers,
-  Library as LibraryIcon,
-  PenSquare,
-  ScrollText,
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  BrainIcon,
+  EyeIcon,
+  LayersIcon,
+  LibraryIcon as LibraryIcon,
+  PenSquareIcon,
+  ScrollTextIcon,
 } from 'lucide-react';
 import { SIMULATOR_STACK } from './simulatorStack';
 import { SimulatorStackPicker } from './SimulatorUnitView';
@@ -44,17 +44,17 @@ function pickFeatured(articles: readonly ArticleSummary[]): ArticleSummary | nul
 
 const METHOD = [
   {
-    icon: Eye,
+    icon: EyeIcon,
     title: 'Infer the scene',
     body: 'Every idea opens on an illustrated memory room. Look first, predict what the action means, then check.',
   },
   {
-    icon: ScrollText,
+    icon: ScrollTextIcon,
     title: 'Read the evidence',
     body: 'Short sections explain the mechanism, where it stops working, and the studies behind it — sources linked.',
   },
   {
-    icon: Brain,
+    icon: BrainIcon,
     title: 'Walk it from memory',
     body: 'Recall mode hides the prose. Walk the rooms in order and rebuild the argument before you peek.',
   },
@@ -145,22 +145,23 @@ export function ArticlesLanding() {
           <div className="article-landing__hero-actions">
             {starter ? (
               <a className="article-landing__cta" href={articleHref(starter.slug)}>
-                Start reading <ArrowRight size={15} aria-hidden="true" />
+                Start reading <ArrowRightIcon size={15} aria-hidden="true" />
               </a>
             ) : null}
             <a className="article-landing__ghost" href={libraryHref()}>
               <LibraryIcon size={15} aria-hidden="true" /> Browse the library
             </a>
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__ghost"
               onClick={() => setStackOpen(true)}
             >
-              <Layers size={15} aria-hidden="true" /> Simulator Stack ({SIMULATOR_STACK.length})
+              <LayersIcon size={15} aria-hidden="true" /> Simulator Stack ({SIMULATOR_STACK.length})
             </button>
             {canAuthor ? (
               <a className="article-landing__ghost" href={studioArticlesHref()}>
-                <PenSquare size={15} aria-hidden="true" /> Write in Studio
+                <PenSquareIcon size={15} aria-hidden="true" /> Write in Studio
               </a>
             ) : null}
           </div>
@@ -221,7 +222,7 @@ export function ArticlesLanding() {
               <h2 id="article-landing-latest">Latest articles</h2>
             </div>
             <a className="article-landing__more" href={libraryHref({ sort: 'newest' })}>
-              Everything, newest first <ArrowUpRight size={14} aria-hidden="true" />
+              Everything, newest first <ArrowUpRightIcon size={14} aria-hidden="true" />
             </a>
           </div>
           <div className="article-studio__grid article-landing__latest-grid" data-layout="grid">
@@ -245,7 +246,7 @@ export function ArticlesLanding() {
             <h2 id="article-landing-series">The series</h2>
           </div>
           <a className="article-landing__more" href={libraryHref()}>
-            Open the library <ArrowUpRight size={14} aria-hidden="true" />
+            Open the library <ArrowUpRightIcon size={14} aria-hidden="true" />
           </a>
         </div>
         {allSeries.length ? (
@@ -288,7 +289,7 @@ export function ArticlesLanding() {
                     <strong>{countOf(topic.count, 'article')}</strong>
                     {topic.sample ? <small>{topic.sample.title}</small> : null}
                   </span>
-                  <ArrowRight size={15} aria-hidden="true" />
+                  <ArrowRightIcon size={15} aria-hidden="true" />
                 </a>
               </li>
             ))}

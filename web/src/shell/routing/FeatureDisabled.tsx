@@ -38,6 +38,7 @@ export function FeatureDisabled({
         <div className="flex items-center justify-center gap-4">
           {reason === 'config-unavailable' && onRetry && (
             <button
+              tabIndex={retrying ? -1 : 0}
               type="button"
               onClick={() => void handleRetry()}
               disabled={retrying}
@@ -47,6 +48,7 @@ export function FeatureDisabled({
             </button>
           )}
           <button
+            tabIndex={0}
             type="button"
             onClick={goHome}
             className="text-sm font-medium text-accent hover:underline"

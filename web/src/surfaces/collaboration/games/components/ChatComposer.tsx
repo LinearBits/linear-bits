@@ -1,4 +1,4 @@
-import { Send } from 'lucide-react';
+import { SendIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../lib/utils/cn';
 
@@ -44,6 +44,7 @@ export function ChatComposer({
         )}
       />
       <button
+        tabIndex={0}
         type="button"
         onClick={onSubmit}
         disabled={!value.trim()}
@@ -55,7 +56,7 @@ export function ChatComposer({
         )}
         aria-label={sendLabel}
       >
-        <Send aria-hidden="true" className="h-3.5 w-3.5 rtl:-scale-x-100" />
+        <SendIcon aria-hidden="true" className="h-3.5 w-3.5 rtl:-scale-x-100" />
       </button>
     </div>
   );

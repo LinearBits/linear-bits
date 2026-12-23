@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Info, TriangleAlert, X } from 'lucide-react';
+import { CheckIcon, InfoIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import {
   ToastContext as SharedToastContext,
   type ToastApi as SharedToastApi,
@@ -36,7 +36,7 @@ export function useToast(): ToastApi {
   return ctx;
 }
 
-const ICONS = { good: Check, bad: TriangleAlert, info: Info } as const;
+const ICONS = { good: CheckIcon, bad: TriangleAlertIcon, info: InfoIcon } as const;
 
 /**
  * Failures stay until dismissed, so a burst of them (a bulk action failing row
@@ -143,12 +143,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', ACCENT[t.variant])} />
                     <p className="min-w-0 flex-1 break-words text-xs text-ink">{t.message}</p>
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => dismiss(t.id)}
                       aria-label="Dismiss"
                       className="-m-1 grid size-6 shrink-0 place-items-center rounded-md text-ink3 transition hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <XIcon className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 );

@@ -1,5 +1,6 @@
 import type { Catalog } from '@/content/catalog';
-import { catalog, getCatalogGeneration, subscribeCatalog } from '@/content/catalogStore';
+import { catalog, getCatalogGeneration } from '@/content/catalogStore';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { Item } from '@/content/types';
 import { GLOSSARY } from '@/content/glossary';
 import {
@@ -48,14 +49,9 @@ function uniqueKeywords(values: Array<string | undefined>): string[] {
   return Array.from(set);
 }
 
-let cachedCourseTitles: Map<string, string> | null = null;
-
 /** courseId → display title, so a lesson is findable by its course's human name. */
 function courseTitlesById(): Map<string, string> {
-  if (!cachedCourseTitles) {
-    cachedCourseTitles = new Map(getContentTracks().map((track) => [track.id, track.title]));
-  }
-  return cachedCourseTitles;
+  return new Map(getContentTracks().map((track) => [track.id, track.title]));
 }
 
 function itemToSearchDocument(
@@ -171,42 +167,56 @@ function buildStaticIndex(catalogRef: Catalog): SearchDocument[] {
   return docs;
 }
 
-let cachedCatalog: Catalog | null = null;
-let cachedIndex: SearchDocument[] | null = null;
-let cachedGeneration = -1;
-let cachedTechSkillsGeneration = -1;
-
-/** Reset cached index (tests + catalog swaps). */
-export function resetClientSearchIndex(): void {
-  cachedCatalog = null;
-  cachedIndex = null;
-  cachedGeneration = -1;
-  cachedTechSkillsGeneration = -1;
-  cachedCourseTitles = null;
+interface ClientSearchIndexCache {
+  cachedCatalog: Catalog | null;
+  cachedIndex: SearchDocument[] | null;
+  cachedGeneration: number;
+  cachedTechSkillsGeneration: number;
 }
 
-subscribeCatalog(() => {
-  resetClientSearchIndex();
-});
+const CLIENT_SEARCH_INDEX_TOKEN = createRuntimeToken<ClientSearchIndexCache>('clientSearchIndex');
 
-function getClientSearchIndex(catalogRef: Catalog = catalog): SearchDocument[] {
+function searchIndexCacheFor(runtime: AppRuntime): ClientSearchIndexCache {
+  return runtime.get(CLIENT_SEARCH_INDEX_TOKEN, () => ({
+    cachedCatalog: null,
+    cachedIndex: null,
+    cachedGeneration: -1,
+    cachedTechSkillsGeneration: -1,
+  }));
+}
+
+/** Reset cached index on a runtime (tests + catalog swaps). */
+export function resetClientSearchIndex(runtime: AppRuntime): void {
+  const cache = searchIndexCacheFor(runtime);
+  cache.cachedCatalog = null;
+  cache.cachedIndex = null;
+  cache.cachedGeneration = -1;
+  cache.cachedTechSkillsGeneration = -1;
+}
+
+function getClientSearchIndex(
+  catalogRef: Catalog = catalog,
+  runtime?: AppRuntime,
+): SearchDocument[] {
+  if (!runtime) return buildStaticIndex(catalogRef);
+  const cache = searchIndexCacheFor(runtime);
   const gen = getCatalogGeneration();
   // The tech-skill knowledge base swaps on its own counter (the API payload lands
   // when /learn/tech hydrates it), so a catalog generation alone cannot see it.
   const techGen = getTechSkillsGeneration();
   if (
-    cachedIndex &&
-    cachedCatalog === catalogRef &&
-    cachedGeneration === gen &&
-    cachedTechSkillsGeneration === techGen
+    cache.cachedIndex &&
+    cache.cachedCatalog === catalogRef &&
+    cache.cachedGeneration === gen &&
+    cache.cachedTechSkillsGeneration === techGen
   ) {
-    return cachedIndex;
+    return cache.cachedIndex;
   }
-  cachedCatalog = catalogRef;
-  cachedGeneration = gen;
-  cachedTechSkillsGeneration = techGen;
-  cachedIndex = buildStaticIndex(catalogRef);
-  return cachedIndex;
+  cache.cachedCatalog = catalogRef;
+  cache.cachedGeneration = gen;
+  cache.cachedTechSkillsGeneration = techGen;
+  cache.cachedIndex = buildStaticIndex(catalogRef);
+  return cache.cachedIndex;
 }
 
 function kindAllowed(kind: SearchHitKind, kinds?: SearchHitKind[]): boolean {
@@ -221,7 +231,7 @@ function kindAllowed(kind: SearchHitKind, kinds?: SearchHitKind[]): boolean {
  */
 export function searchClient(
   query: string,
-  opts: ClientSearchOptions & { catalog?: Catalog } = {},
+  opts: ClientSearchOptions & { catalog?: Catalog; runtime?: AppRuntime } = {},
 ): SearchHit[] {
   const catalogRef = opts.catalog ?? catalog;
   const terms = parseSearchTerms(query);
@@ -230,7 +240,7 @@ export function searchClient(
   const recent = new Set(opts.recentIds ?? []);
   const usesCatalog =
     !opts.kinds?.length || opts.kinds.some((kind) => CATALOG_SEARCH_KINDS.has(kind));
-  const base = usesCatalog ? getClientSearchIndex(catalogRef) : EMPTY_SEARCH_INDEX;
+  const base = usesCatalog ? getClientSearchIndex(catalogRef, opts.runtime) : EMPTY_SEARCH_INDEX;
   // Iterate the two sources rather than concatenating them: `base` is the whole
   // ~450-600 document index and this runs on every keystroke.
   const pools: readonly (readonly SearchDocument[])[] = opts.extra?.length

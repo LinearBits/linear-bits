@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, Lock, Printer, Trash2, X } from 'lucide-react';
+import { CheckIcon, CopyIcon, LockIcon, PrinterIcon, Trash2Icon, XIcon } from 'lucide-react';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
@@ -103,12 +103,13 @@ export function TechStudyPackDrawer({
             </h3>
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="tech-header-action"
             aria-label="Close Study Pack drawer"
             onClick={onClose}
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </div>
 
@@ -130,6 +131,7 @@ export function TechStudyPackDrawer({
                     <div className="min-w-0 flex-1">
                       <span className="tech-facet mr-1.5">{item.kind}</span>
                       <button
+                        tabIndex={0}
                         type="button"
                         className="text-left text-xs font-medium text-ink hover:underline"
                         onClick={() => {
@@ -144,12 +146,13 @@ export function TechStudyPackDrawer({
                       ) : null}
                     </div>
                     <button
+                      tabIndex={0}
                       type="button"
                       className="tech-topic-card__icon-btn"
                       aria-label={`Remove ${item.label} from Study Pack`}
                       onClick={() => controller.removeStudyPackItem(item.id)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2Icon className="h-3.5 w-3.5" />
                     </button>
                   </li>
                 );
@@ -161,18 +164,19 @@ export function TechStudyPackDrawer({
         <div className="tech-pack-drawer__foot">
           {controller.printPackLocked ? (
             <p className="mb-2 flex items-center gap-1.5 text-2xs text-ink3">
-              <Lock className="h-3 w-3 text-accent" aria-hidden />
+              <LockIcon className="h-3 w-3 text-accent" aria-hidden />
               Printing ruled-notebook PDFs uses Pro Printable Packs. Copy Markdown is always open.
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <button
+              tabIndex={0}
               type="button"
               disabled={items.length === 0 || printing}
               className="tech-primary-btn flex-1 justify-center"
               onClick={() => void handlePrintPack()}
             >
-              <Printer className="h-3.5 w-3.5" aria-hidden />
+              <PrinterIcon className="h-3.5 w-3.5" aria-hidden />
               {printing
                 ? 'Preparing sheet…'
                 : controller.printPackLocked
@@ -180,16 +184,22 @@ export function TechStudyPackDrawer({
                   : 'Print / Save PDF'}
             </button>
             <button
+              tabIndex={0}
               type="button"
               disabled={items.length === 0}
               className="tech-header-action"
               onClick={handleCopyMarkdown}
             >
-              {copiedMd ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedMd ? (
+                <CheckIcon className="h-3.5 w-3.5" />
+              ) : (
+                <CopyIcon className="h-3.5 w-3.5" />
+              )}
               {copiedMd ? 'Copied' : 'Markdown'}
             </button>
             {items.length > 0 ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="tech-header-action"
                 onClick={controller.clearStudyPack}

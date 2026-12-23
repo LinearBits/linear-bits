@@ -1,4 +1,4 @@
-import { BookOpen, Flame, ShieldAlert } from 'lucide-react';
+import { BookOpenIcon, FlameIcon, ShieldAlertIcon } from 'lucide-react';
 import { incidentWithheld } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { pushAppUrl } from '@/lib/navigation/appRoute';
@@ -46,7 +46,7 @@ export function TechSkillCourseBridges({
     <section id="tech-courses" className="tech-skill-section">
       <div className="tech-skill-panel">
         <h3 className="tech-skill-section__title">
-          <BookOpen className="h-4 w-4 text-accent" />
+          <BookOpenIcon className="h-4 w-4 text-accent" />
           Hands-on LinearBits courses
         </h3>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -80,7 +80,7 @@ export function TechSkillIncidentsSection({ skill }: { skill: TechSkillDef }) {
     <section id="tech-incidents" className="tech-skill-section">
       <div className="tech-skill-panel tech-skill-panel--warn">
         <h3 className="tech-skill-section__title">
-          <ShieldAlert className="h-4 w-4 text-warn" />
+          <ShieldAlertIcon className="h-4 w-4 text-warn" />
           Production incident playbooks
         </h3>
         <div className="mt-2 space-y-2.5">
@@ -90,7 +90,7 @@ export function TechSkillIncidentsSection({ skill }: { skill: TechSkillDef }) {
               className="rounded-[var(--radius)] border border-border-default bg-surface-75 p-2.5 text-xs"
             >
               <p className="font-semibold text-ink">
-                <Flame className="mr-1 inline h-3.5 w-3.5 text-warn" />
+                <FlameIcon className="mr-1 inline h-3.5 w-3.5 text-warn" />
                 Symptom: {pb.symptom}
               </p>
               {incidentWithheld(pb) ? (

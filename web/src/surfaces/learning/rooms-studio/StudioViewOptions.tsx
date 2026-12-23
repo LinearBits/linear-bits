@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { RotateCcw, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { RotateCcwIcon, SlidersHorizontalIcon, type LucideIcon } from 'lucide-react';
 import { usePopoverDismiss } from '@linearbits/shared/ui/usePopoverDismiss';
 import type { StudioDensity, StudioView } from './studioView';
 
@@ -25,6 +25,7 @@ export function StudioSegments<T extends string>({
     <div className="rooms-studio__segments" role="group" aria-label={label}>
       {options.map(({ value: option, label: optionLabel, icon: Icon }) => (
         <button
+          tabIndex={0}
           key={option}
           type="button"
           aria-pressed={option === value}
@@ -72,6 +73,7 @@ function StudioSwitch({
         ) : null}
       </span>
       <button
+        tabIndex={0}
         id={switchId}
         type="button"
         role="switch"
@@ -152,6 +154,7 @@ export function StudioViewOptions({
       }}
     >
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         className="rooms-studio__view-trigger"
@@ -163,7 +166,7 @@ export function StudioViewOptions({
         onClick={() => setOpen((current) => !current)}
         onKeyDown={closeOnEscape}
       >
-        <SlidersHorizontal size={15} aria-hidden="true" />
+        <SlidersHorizontalIcon size={15} aria-hidden="true" />
         <span aria-hidden="true">View</span>
       </button>
       {open ? (
@@ -208,10 +211,15 @@ export function StudioViewOptions({
             />
           </OptionGroup>
           <div className="rooms-studio__view-foot">
-            <button type="button" className="rooms-studio__view-reset" onClick={onReset}>
-              <RotateCcw size={13} aria-hidden="true" /> Reset view
+            <button
+              tabIndex={0}
+              type="button"
+              className="rooms-studio__view-reset"
+              onClick={onReset}
+            >
+              <RotateCcwIcon size={13} aria-hidden="true" /> Reset view
             </button>
-            <button type="button" className="rooms-studio__view-done" onClick={close}>
+            <button tabIndex={0} type="button" className="rooms-studio__view-done" onClick={close}>
               Done
             </button>
           </div>

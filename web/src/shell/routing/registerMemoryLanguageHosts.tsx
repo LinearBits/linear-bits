@@ -17,6 +17,7 @@ import {
   registerProblemSimilarDialog,
   type ProblemSimilarDialogProps,
 } from '@/lib/memory/memoryRoomHost';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   loadCityWorldStage,
   loadGrammarSpecDrawer,
@@ -39,20 +40,32 @@ registerMemoryHubHosts({
   palaceStage: () => loadPalaceWorldStage(),
 });
 
-registerMemoryLanguageQuizDialog(() =>
-  loadMemoryLanguageQuizDialog().then((module) => ({ default: module.MemoryLanguageQuizDialog })),
-);
+export function registerMemoryLanguageHosts(runtime: AppRuntime): void {
+  registerMemoryLanguageQuizDialog(
+    () =>
+      loadMemoryLanguageQuizDialog().then((module) => ({
+        default: module.MemoryLanguageQuizDialog,
+      })),
+    runtime,
+  );
 
-registerMemoryRoomKeyExplorer(() =>
-  loadMemoryRoomKeyExplorer().then((module) => ({ default: module.MemoryRoomExpandedKeyExplorer })),
-);
+  registerMemoryRoomKeyExplorer(
+    () =>
+      loadMemoryRoomKeyExplorer().then((module) => ({
+        default: module.MemoryRoomExpandedKeyExplorer,
+      })),
+    runtime,
+  );
 
-registerProblemSimilarDialog(() =>
-  loadProblemSimilarDialog().then((module) => ({
-    // The dialog takes the catalog Item that `ProblemSimilarButton` hands it.
-    default: module.ProblemSimilarDialog as ComponentType<ProblemSimilarDialogProps>,
-  })),
-);
+  registerProblemSimilarDialog(
+    () =>
+      loadProblemSimilarDialog().then((module) => ({
+        // The dialog takes the catalog Item that `ProblemSimilarButton` hands it.
+        default: module.ProblemSimilarDialog as ComponentType<ProblemSimilarDialogProps>,
+      })),
+    runtime,
+  );
+}
 
 const LazyProblemMemoryRoomButton = lazy(() =>
   loadProblemMemoryRoomButton().then((module) => ({ default: module.ProblemMemoryRoomButton })),

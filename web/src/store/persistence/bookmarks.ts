@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { createSyncStore } from '@/store/createSyncStore';
 import { createServerSync } from '@/store/persistence/sync/syncEngine';
@@ -114,15 +116,27 @@ const bookmarksSync = createServerSync<BookmarksData>({
 const store = createSyncStore<BookmarksData>(KEY, load, bookmarksSync.save);
 bookmarksSync.attach(store);
 
-let cachedItemIds: readonly string[] | null = null;
-let cachedSet = new Set<string>();
+interface BookmarkSetCache {
+  itemIds: readonly string[] | null;
+  set: Set<string>;
+}
 
-function getBookmarkSet(itemIds: readonly string[]): Set<string> {
-  if (itemIds !== cachedItemIds) {
-    cachedItemIds = itemIds;
-    cachedSet = new Set(itemIds);
+const BOOKMARK_SET_TOKEN = createRuntimeToken<BookmarkSetCache>('store/bookmarks/setCache');
+
+function getBookmarkSet(runtime: AppRuntime, itemIds: readonly string[]): Set<string> {
+  const cache = runtime.get(BOOKMARK_SET_TOKEN, (rt) => {
+    const state: BookmarkSetCache = { itemIds: null, set: new Set() };
+    rt.onAccountReset(() => {
+      state.itemIds = null;
+      state.set = new Set();
+    });
+    return state;
+  });
+  if (itemIds !== cache.itemIds) {
+    cache.itemIds = itemIds;
+    cache.set = new Set(itemIds);
   }
-  return cachedSet;
+  return cache.set;
 }
 
 export function useBookmarks(): BookmarksData {
@@ -131,8 +145,9 @@ export function useBookmarks(): BookmarksData {
 
 /** One row's saved state — re-renders only when THIS item's answer flips. */
 export function useIsBookmarked(itemId: string): boolean {
+  const runtime = useAppRuntime();
   const id = canonicalItemId(itemId);
-  return store.useSelector((d) => getBookmarkSet(d.itemIds).has(id));
+  return store.useSelector((d) => getBookmarkSet(runtime, d.itemIds).has(id));
 }
 
 export function useBookmarkCount(): number {
@@ -147,9 +162,7 @@ export function toggleBookmark(itemId: string): void {
   const id = canonicalItemId(itemId.trim());
   if (!id) return;
   const current = store.get().itemIds;
-  commit(
-    getBookmarkSet(current).has(id) ? current.filter((x) => x !== id) : normalize([...current, id]),
-  );
+  commit(current.includes(id) ? current.filter((x) => x !== id) : normalize([...current, id]));
 }
 
 export function setBookmarks(itemIds: string[]): void {

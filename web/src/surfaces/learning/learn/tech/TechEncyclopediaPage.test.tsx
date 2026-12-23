@@ -527,7 +527,9 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     expect(branch.getAttribute('aria-expanded')).toBe('true');
     render(
       <div role="dialog">
-        <button type="button">Dialog action</button>
+        <button tabIndex={0} type="button">
+          Dialog action
+        </button>
       </div>,
     );
     expect(

@@ -147,7 +147,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 		}
 	}))
 	h := NewHandler(repo, addonTestAuth{p: &identitykit.Profile{ID: profileID}}, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/addons", nil)
 	item, err := h.addAddonToExistingSubscription(req, &identitykit.Profile{ID: profileID}, offerID, 2)
 	if err != nil || item == nil || item.StripeSubscriptionID != subscriptionID || updates.Load() != 1 {
@@ -220,7 +220,7 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2)`, id, "price_"+id); err !
 	}))
 	engine := entitlement.NewEngine(database.NewDB(pool))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/webhook", nil)
 	session := &stripe.CheckoutSession{
 		ID:           "cs_mismatch_" + profileID,
@@ -291,7 +291,7 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2)`, offerID, "price_"+offer
 	}))
 	engine := entitlement.NewEngine(database.NewDB(pool))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	session := &stripe.CheckoutSession{
 		ID:           "cs_ended_" + profileID,
 		Metadata:     map[string]string{"offer_id": offerID},
@@ -346,7 +346,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 		}
 	}
 	h := NewHandler(repo, nil, config.Config{})
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	deleted := &stripe.Subscription{ID: planSub, Metadata: map[string]string{"profile_id": profileID}}
 	if err := h.clearSubscription(httptest.NewRequest(http.MethodPost, "/api/billing/webhook", nil), deleted); err != nil {
 		t.Fatal(err)
@@ -417,7 +417,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 				}
 			}))
 			h := NewHandler(repo, nil, config.Config{StripeSecretKey: "sk_test"})
-			h.SetEngine(engine)
+			WithEngine(engine)(h)
 			ch := &stripe.Charge{
 				ID: "ch_" + offerID, PaymentIntent: &stripe.PaymentIntent{ID: "pi_" + offerID},
 				Metadata: map[string]string{"profile_id": profileID},
@@ -490,7 +490,7 @@ values ($1, 'addon_recurring', 'Test add-on', 300, $2)`, offerID, "price_"+offer
 		_, _ = w.Write(body)
 	}))
 	h := NewHandler(repo, nil, config.Config{StripeSecretKey: "sk_test"})
-	h.SetEngine(entitlement.NewEngine(database.NewDB(pool)))
+	WithEngine(entitlement.NewEngine(database.NewDB(pool)))(h)
 	addonSub := subscriptionJSON("active", "price_"+offerID, map[string]string{"offer_id": offerID})
 	for _, tc := range []struct {
 		name string
@@ -549,7 +549,7 @@ where id = $1::uuid`, profileID, planSub); err != nil {
 	}))
 	engine := entitlement.NewEngine(database.NewDB(pool))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/addons", nil)
 	if _, err := h.addAddonToExistingSubscription(req, &identitykit.Profile{ID: profileID}, offerID, 1); !errors.Is(err, ErrNoActiveSubscription) {
 		t.Fatalf("attach to a trialing plan err=%v, want ErrNoActiveSubscription", err)
@@ -628,7 +628,7 @@ where id = $1::uuid`, profileID, "sub_plan_"+profileID, planEnd); err != nil {
 		})
 	}))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	session := &stripe.CheckoutSession{
 		ID:           "cs_cycle_addon_" + profileID,
 		Metadata:     map[string]string{"offer_id": offerID},
@@ -733,7 +733,7 @@ where id = $1::uuid`, profileID, planSub); err != nil {
 	}))
 	p := &identitykit.Profile{ID: profileID}
 	h := NewHandler(repo, addonTestAuth{p: p}, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	remove := func(offerID string) *httptest.ResponseRecorder {

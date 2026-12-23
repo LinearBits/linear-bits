@@ -23,9 +23,9 @@ type Store interface {
 		archived bool,
 		limit, offset int,
 	) ([]InterviewSummary, int, error)
-	// SetInterviewSessionArchived hides (archived) or restores one of the
+	// UpdateInterviewSessionArchived hides (archived) or restores one of the
 	// owner's boards; found is false for a missing or foreign session.
-	SetInterviewSessionArchived(ctx context.Context, id, ownerProfileID string, archived bool) (*time.Time, bool, error)
+	UpdateInterviewSessionArchived(ctx context.Context, id, ownerProfileID string, archived bool) (*time.Time, bool, error)
 	CreateInterviewSession(ctx context.Context, ownerProfileID, title, purpose string) (*InterviewSession, error)
 	GetInterviewSessionByToken(ctx context.Context, token string) (*InterviewSession, error)
 	GetInterviewSession(ctx context.Context, id string) (*InterviewSession, error)
@@ -45,7 +45,7 @@ type Store interface {
 	ListParticipants(ctx context.Context, sessionID string) ([]InterviewParticipant, error)
 	UpsertJoinRequest(ctx context.Context, sessionID, profileID, displayName string) (*InterviewParticipant, error)
 	GetParticipant(ctx context.Context, sessionID, profileID string) (*InterviewParticipant, error)
-	SetParticipantAdmission(ctx context.Context, sessionID, profileID, status string) (*InterviewParticipant, bool, error)
+	UpdateParticipantAdmission(ctx context.Context, sessionID, profileID, status string) (*InterviewParticipant, bool, error)
 }
 
 // RoomEjector closes a live hub peer when the host kicks them. Optional — when
@@ -99,8 +99,10 @@ type DocumentRevoker interface {
 	RevokeDocument(doc string)
 }
 
-// SetDocumentRevoker wires the collaboration relay's immediate re-check.
-func (h *Handler) SetDocumentRevoker(r DocumentRevoker) { h.docs = r }
+// WithDocumentRevoker wires the collaboration relay's immediate re-check.
+func WithDocumentRevoker(r DocumentRevoker) HandlerOption {
+	return func(h *Handler) { h.docs = r }
+}
 
 // revokeDocuments has the relay re-check the session's board documents: its
 // own, and the room code older clients named it after.
@@ -133,9 +135,11 @@ func (h *Handler) RevokeAndEjectSession(ctx context.Context, sessionID, roomCode
 	}
 }
 
-// SetEntitlementEngine wires the interview_boards usage limit (migration 299).
+// WithEntitlementEngine wires the interview_boards usage limit (migration 299).
 // Without an engine, board creation is unmetered.
-func (h *Handler) SetEntitlementEngine(e BoardAllowances) { h.engine = e }
+func WithEntitlementEngine(e BoardAllowances) HandlerOption {
+	return func(h *Handler) { h.engine = e }
+}
 
 func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
 	h := &Handler{repo: repo, auth: auth}
@@ -154,8 +158,10 @@ type RoomHostLookup interface {
 	HostPID(roomCode string) (pid string, live bool)
 }
 
-// SetRoomEjector wires the realtime hub so REST kicks disconnect immediately.
-func (h *Handler) SetRoomEjector(e RoomEjector) { h.ejector = e }
+// WithRoomEjector wires the realtime hub so REST kicks disconnect immediately.
+func WithRoomEjector(e RoomEjector) HandlerOption {
+	return func(h *Handler) { h.ejector = e }
+}
 
 // RoomCodeIssuer reports which signed-in profile the hub's /new minted a
 // still-reserved code for. Like RoomHostLookup it is optional.
@@ -163,7 +169,10 @@ type RoomCodeIssuer interface {
 	IssuedTo(roomCode string) (issuer string, ok bool)
 }
 
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+// WithFeatureGate wires the release-flag gate.
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
+}
 
 func (h *Handler) requireInterviewEnabled(w http.ResponseWriter, r *http.Request) bool {
 	if featureflags.Enabled(r.Context(), h.flags, featureflags.Interview) {

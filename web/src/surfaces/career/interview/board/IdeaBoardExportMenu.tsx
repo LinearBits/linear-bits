@@ -1,5 +1,5 @@
 import { useEffect, useRef, type HTMLAttributes } from 'react';
-import { Download, FileJson, FileText, ImageDown } from 'lucide-react';
+import { DownloadIcon, FileJsonIcon, FileTextIcon, ImageDownIcon } from 'lucide-react';
 import { menuKeyDown } from './IdeaNodeActionMenu';
 
 /**
@@ -64,6 +64,7 @@ export function IdeaBoardExportMenu({
       <button
         ref={buttonRef}
         type="button"
+        tabIndex={disabled ? -1 : 0}
         {...anchorProps}
         onClick={() => onOpenChange(!open)}
         disabled={disabled}
@@ -72,7 +73,7 @@ export function IdeaBoardExportMenu({
         aria-expanded={open}
         className="idea-board__pill-btn"
       >
-        <Download size={14} /> Export
+        <DownloadIcon size={14} /> Export
       </button>
       {open ? (
         <span
@@ -91,14 +92,20 @@ export function IdeaBoardExportMenu({
             }
           }}
         >
-          <button type="button" role="menuitem" onClick={pick(onMarkdown)}>
-            <FileText size={14} /> Markdown outline
+          <button tabIndex={0} type="button" role="menuitem" onClick={pick(onMarkdown)}>
+            <FileTextIcon size={14} /> Markdown outline
           </button>
-          <button type="button" role="menuitem" disabled={!canExportImage} onClick={pick(onImage)}>
-            <ImageDown size={14} /> Image (PNG)
+          <button
+            tabIndex={!canExportImage ? -1 : 0}
+            type="button"
+            role="menuitem"
+            disabled={!canExportImage}
+            onClick={pick(onImage)}
+          >
+            <ImageDownIcon size={14} /> Image (PNG)
           </button>
-          <button type="button" role="menuitem" onClick={pick(onJson)}>
-            <FileJson size={14} /> Board file (JSON)
+          <button tabIndex={0} type="button" role="menuitem" onClick={pick(onJson)}>
+            <FileJsonIcon size={14} /> Board file (JSON)
           </button>
         </span>
       ) : null}

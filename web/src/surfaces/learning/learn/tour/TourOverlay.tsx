@@ -20,7 +20,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { listFocusables, tabWrapTarget } from '@linearbits/shared/ui/focusable';
 import { cx } from '@linearbits/design/ui/cx';
 import type { TourStep } from './tourScript';
@@ -186,12 +186,13 @@ export function TourOverlay({
         ) : null}
 
         <button
+          tabIndex={0}
           type="button"
           className="tour__close"
           onClick={onStop}
           aria-label="Skip the walkthrough"
         >
-          <X aria-hidden="true" className="h-3.5 w-3.5" />
+          <XIcon aria-hidden="true" className="h-3.5 w-3.5" />
         </button>
 
         <p className="tour__kicker">
@@ -227,16 +228,21 @@ export function TourOverlay({
             ))}
           </span>
           {onMute ? (
-            <button type="button" className="tour__mute" onClick={onMute}>
+            <button tabIndex={0} type="button" className="tour__mute" onClick={onMute}>
               Don&rsquo;t show page tours
             </button>
           ) : null}
           {index > 0 ? (
-            <button type="button" className="tour__btn tour__btn--ghost" onClick={onBack}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="tour__btn tour__btn--ghost"
+              onClick={onBack}
+            >
               Back
             </button>
           ) : null}
-          <button type="button" className="tour__btn" onClick={onNext}>
+          <button tabIndex={0} type="button" className="tour__btn" onClick={onNext}>
             {step.primaryLabel ?? 'Next'}
           </button>
         </div>

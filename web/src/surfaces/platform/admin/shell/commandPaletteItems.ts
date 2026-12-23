@@ -1,4 +1,4 @@
-import { Gauge, House, type LucideIcon } from 'lucide-react';
+import { GaugeIcon, HouseIcon, type LucideIcon } from 'lucide-react';
 import type { Profile } from '@linearbits/shared/api/types';
 import { ADMIN_OVERVIEW_TITLE, adminModules, canOpenAdminModule } from './adminRegistry';
 
@@ -58,7 +58,7 @@ export const NAVIGATION_DESTINATIONS: readonly Extract<Item, { kind: 'destinatio
     description: 'Start page — all modules you can open, grouped like the sidebar.',
     group: 'Navigation',
     path: '/admin',
-    icon: House,
+    icon: HouseIcon,
     accent: '#14b8a6',
   },
   {
@@ -68,7 +68,7 @@ export const NAVIGATION_DESTINATIONS: readonly Extract<Item, { kind: 'destinatio
     description: 'Monitor live operations, platform health, and admin activity.',
     group: 'Navigation',
     path: '/admin/overview',
-    icon: Gauge,
+    icon: GaugeIcon,
     accent: '#818cf8',
     fullAdminOnly: true,
   },

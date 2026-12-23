@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CheckCircle2, Loader2, Send } from 'lucide-react';
+import { CheckCircle2Icon, Loader2Icon, SendIcon } from 'lucide-react';
 import { submitCompanyContact } from '@linearbits/shared/api/companyApi';
 import { contactErrors, readContactForm, type ContactField } from '../lib/contact';
 
@@ -71,7 +71,7 @@ export function Contact() {
     return (
       <div role="status" className="flex flex-col items-start gap-2 py-2">
         <div className="flex items-center gap-2 text-accent">
-          <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+          <CheckCircle2Icon className="size-5 shrink-0" aria-hidden="true" />
           <h3
             ref={successRef}
             tabIndex={-1}
@@ -84,6 +84,7 @@ export function Contact() {
           We’ll reply to the email address you provided.
         </p>
         <button
+          tabIndex={0}
           type="button"
           className="lb-btn lb-btn--ghost lb-btn--sm mt-1"
           onClick={() => setStatus('idle')}
@@ -148,18 +149,19 @@ export function Contact() {
       )}
 
       <button
+        tabIndex={0}
         type="submit"
         className="lb-btn lb-btn--primary lb-btn--sm self-start"
         disabled={status === 'sending'}
       >
         {status === 'sending' ? (
           <>
-            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
             Sending…
           </>
         ) : (
           <>
-            <Send className="size-3.5" aria-hidden="true" />
+            <SendIcon className="size-3.5" aria-hidden="true" />
             Send message
           </>
         )}

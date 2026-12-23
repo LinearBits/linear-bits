@@ -8,7 +8,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -379,6 +379,7 @@ function SidebarSection({
           onClick={onToggle}
           aria-expanded={open}
           data-active={active ? 'true' : undefined}
+          tabIndex={0}
           {...(showRows ? { 'aria-controls': listId } : {})}
           className="app-sidebar__group-btn flex min-w-0 flex-1 items-center gap-1.5 text-left transition-colors"
         >
@@ -394,7 +395,7 @@ function SidebarSection({
             </span>
           )}
           <span className="app-sidebar__group-caret grid shrink-0 place-items-center" aria-hidden>
-            <ChevronRight
+            <ChevronRightIcon
               className={cn('transition-transform', open && 'rotate-90')}
               strokeWidth={2.25}
             />

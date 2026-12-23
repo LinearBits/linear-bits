@@ -1,5 +1,5 @@
 import { memo, useState, type FormEvent } from 'react';
-import { Check, ClipboardList, Plus, Sparkles } from 'lucide-react';
+import { CheckIcon, ClipboardListIcon, PlusIcon, SparklesIcon } from 'lucide-react';
 import type { StudyBoardApi } from './useStudyBoardDocument';
 import { studyBoardViewEqual } from './studyBoardViews';
 import {
@@ -51,7 +51,7 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
           <span>00 / Session plan</span>
           <h3>Know what you are here to solve</h3>
         </div>
-        <ClipboardList size={19} />
+        <ClipboardListIcon size={19} />
       </div>
       <div className="study-overview__metrics" aria-label="Board progress">
         <div>
@@ -74,7 +74,7 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
       {now || next || seeds.length ? (
         <div className="study-overview__now">
           {now ? (
-            <button type="button" onClick={() => onOpenProblems?.(now.id)}>
+            <button tabIndex={0} type="button" onClick={() => onOpenProblems?.(now.id)}>
               <span>Now</span>
               <strong>{now.title}</strong>
               <small>
@@ -83,7 +83,7 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
             </button>
           ) : null}
           {next ? (
-            <button type="button" onClick={() => onOpenProblems?.(next.id)}>
+            <button tabIndex={0} type="button" onClick={() => onOpenProblems?.(next.id)}>
               <span>Up next</span>
               <strong>{next.title}</strong>
               <small>{next.assignee || 'Anyone can take this'}</small>
@@ -91,6 +91,7 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
           ) : null}
           {seeds.length && board.canEdit ? (
             <button
+              tabIndex={0}
               type="button"
               className="study-overview__seed"
               onClick={() =>
@@ -99,7 +100,7 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
                   : seeds.forEach((text) => board.addAgendaItem(text))
               }
             >
-              <Sparkles size={14} /> Turn the shelf into an agenda
+              <SparklesIcon size={14} /> Turn the shelf into an agenda
               <small>
                 {seeds.length} step{seeds.length === 1 ? '' : 's'}
               </small>
@@ -139,7 +140,7 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
                   onChange={(event) => board.setAgendaDone(item.id, event.target.checked)}
                 />
                 <span className="study-overview__check">
-                  <Check size={12} />
+                  <CheckIcon size={12} />
                 </span>
                 <span>{item.text}</span>
               </label>
@@ -154,7 +155,7 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
         </ul>
       ) : (
         <StudyBoardEmpty
-          icon={ClipboardList}
+          icon={ClipboardListIcon}
           title="Plan the session together"
           body="Add a few steps so everyone knows where to start and when you are done."
         />
@@ -168,8 +169,8 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
             placeholder="Add a step to the agenda"
             aria-label="New agenda item"
           />
-          <button type="submit" disabled={!draft.trim()}>
-            <Plus size={15} /> Add
+          <button tabIndex={0} type="submit" disabled={!draft.trim()}>
+            <PlusIcon size={15} /> Add
           </button>
         </form>
       ) : null}

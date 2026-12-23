@@ -1,4 +1,4 @@
-import { Box } from 'lucide-react';
+import { BoxIcon } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 
 /**
@@ -10,7 +10,7 @@ export default defineModule({
   suite: 'kernel',
   title: '3D Rooms Studio',
   description: 'Build interactive 3D rooms that illustrate how an algorithm works.',
-  icon: Box,
+  icon: BoxIcon,
   category: 'Learning',
   order: 86,
   scope: 'personal',
@@ -24,7 +24,7 @@ export default defineModule({
       title: 'Open 2D/3D Worlds',
       subtitle: 'Explore interactive 3D memory rooms and diorama scenes',
       keywords: ['rooms', '3d', 'studio', 'memory', 'diorama', 'palace'],
-      icon: Box,
+      icon: BoxIcon,
       run: (host) => host.navigate('/learn/memory/worlds'),
     },
   ],

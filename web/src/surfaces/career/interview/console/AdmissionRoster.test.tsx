@@ -3,6 +3,8 @@
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { AdmissionRoster } from './AdmissionRoster';
 
 const mocks = vi.hoisted(() => ({
@@ -71,11 +73,12 @@ describe('AdmissionRoster polling', () => {
       },
     });
     // The board's topbar alert and the Shared Desk's full list, side by side.
+    const runtime = createTestRuntime();
     render(
-      <>
+      <RuntimeProvider runtime={runtime}>
         <AdmissionRoster compact />
         <AdmissionRoster />
-      </>,
+      </RuntimeProvider>,
     );
     await advance(0);
     expect(mocks.list).toHaveBeenCalledTimes(1);

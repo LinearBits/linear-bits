@@ -8,18 +8,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import {
-  BookmarkPlus,
-  Bug,
-  Check,
-  Copy,
-  Lightbulb,
-  Play,
-  RotateCcw,
-  Square,
-  Trash2,
-  Zap,
-} from 'lucide-react';
+import { LightbulbIcon } from 'lucide-react';
 import { nodeText } from '@linearbits/design/ui/typography';
 import {
   PasteLanguageSuggestion,
@@ -46,7 +35,6 @@ import {
 } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { PracticeLockedNotice } from '@/surfaces/learning/learn/premium/PracticeLockedNotice';
 import { CodeRunLockNotice } from '@/surfaces/learning/learn/premium/CodeRunLockNotice';
-import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import {
   OutOfTokensNotice,
   RUN_PLAN_UNCONFIRMED,
@@ -66,23 +54,25 @@ import {
 } from '@/surfaces/learning/learn/studio/components/runner/lessonRunnerModel';
 import { useLessonRunnerStorage } from '@/surfaces/learning/learn/studio/components/runner/useLessonRunnerStorage';
 import { useLessonRunSession } from '@/surfaces/learning/learn/studio/components/runner/useLessonRunSession';
-import { CodeInsightPopover } from '@/surfaces/learning/panels/problem/run-studio/CodeInsightPopover';
 import type { RunCaseStatus } from '@/surfaces/learning/panels/problem/run-studio/RunCaseConsole';
 import { type ScratchItem, updateScratch } from '@/store/persistence/multiScratchStore';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
 import { useWorkspaceAppearance } from '@/store/workspace';
 import { useToast } from '@/shell/ToastProvider';
-import { ScratchRunConsole, type ScratchConsoleView } from '../runner/ScratchRunConsole';
+import { ScratchRunConsole } from '../runner/ScratchRunConsole';
 import {
   SCRATCH_CUSTOM_CASE_ID,
   prepareScratchRun,
   scratchCaseRows,
   scratchCaseStatus,
   scratchConsoleCases,
-  scratchSettledState,
 } from '../runner/scratchConsoleModel';
 import { useScratchProblemExamples } from '../runner/useScratchProblemExamples';
-import { ScratchBindingChips } from './ScratchBindingChips';
+import {
+  SCRATCH_LANGS,
+  ScratchWorkspaceToolbar,
+  buildScratchConsoleView,
+} from './ScratchWorkspaceToolbar';
 /* The step trace, diff, and run history keep the lesson runner's styles. */
 import '@/surfaces/learning/learn/studio/lesson-surface.css';
 import './scratch-run.css';
@@ -94,14 +84,6 @@ const CodeMirrorEditor = lazy(() =>
     default: module.CodeMirrorEditor,
   })),
 );
-
-const SCRATCH_LANGS: readonly { id: ScratchLang; label: string }[] = [
-  { id: 'java', label: 'Java' },
-  { id: 'python', label: 'Python' },
-  { id: 'go', label: 'Go' },
-  { id: 'typescript', label: 'TypeScript' },
-  { id: 'javascript', label: 'JavaScript' },
-];
 
 /**
  * A code scratch: the one place a learner edits and runs a snippet. Every run
@@ -361,81 +343,20 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
     !replay &&
     !debug;
   const outputText = [view.stdout, view.stderr, view.error].filter(Boolean).join('\n');
-  const consoleView: ScratchConsoleView = (() => {
-    if (selectedRunning) {
-      return {
-        state: {
-          kind: 'running',
-          title:
-            session.modeRef.current === 'debug'
-              ? 'Recording every step…'
-              : `Running ${selected.label.toLowerCase()}…`,
-        },
-        actual: null,
-        diff: null,
-        timeMs: null,
-        stale: false,
-      };
-    }
-    if (!settled && !replay) {
-      return {
-        state: stopped
-          ? { kind: 'stopped', title: 'Stopped before it finished' }
-          : disabledReason
-            ? { kind: 'unavailable', title: disabledReason }
-            : {
-                kind: 'ready',
-                title: 'Run this case',
-                detail: `⌘/Ctrl+Enter${runCost ? ` · each run ${runCost}` : ''}`,
-              },
-        actual: null,
-        diff: null,
-        timeMs: null,
-        stale: false,
-      };
-    }
-    const state = settled
-      ? scratchSettledState(settled, expectedMatch)
-      : {
-          // A replay was checked if it says so, even when its expected output
-          // was too long to keep.
-          kind:
-            replay?.outcome === 'pass' &&
-            (typeof replay.checked === 'boolean'
-              ? replay.checked
-              : activeExpectedStdout !== undefined)
-              ? 'passed'
-              : 'ran',
-          title: 'Earlier run',
-          verdict: null,
-        };
-    const printed = view.stdout || view.stderr || view.error || 'No output';
-    return {
-      state: { kind: state.kind as ScratchConsoleView['state']['kind'], title: state.title },
-      actual: {
-        label: view.error
-          ? 'Runner'
-          : view.stdout
-            ? 'Your output'
-            : view.stderr
-              ? 'stderr'
-              : 'Your output',
-        text: printed,
-        tone:
-          expectedMatch === true
-            ? 'good'
-            : !view.ok || view.error || expectedMatch === false
-              ? 'bad'
-              : 'neutral',
-      },
-      diff:
-        expectedMatch === false && activeExpectedStdout !== undefined
-          ? { actual: view.stdout, expected: activeExpectedStdout }
-          : null,
-      timeMs: view.timeMs || null,
-      stale,
-    };
-  })();
+  const consoleView = buildScratchConsoleView({
+    selectedRunning,
+    isDebugMode: session.modeRef.current === 'debug',
+    selectedLabel: selected.label,
+    settled,
+    replay,
+    stopped,
+    disabledReason,
+    runCost,
+    view,
+    expectedMatch,
+    activeExpectedStdout,
+    stale,
+  });
 
   const rows = scratchCaseRows(cases, statuses, {
     caseId: running && session.modeRef.current === 'run' ? runCaseRef.current : null,
@@ -471,7 +392,12 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
       {session.debugError ? (
         <p className={cn('tal-run__message tal-run__message--warn', nodeText['2xs'])} role="status">
           {session.debugError}{' '}
-          <button type="button" className="underline" onClick={() => session.setDebugError(null)}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="underline"
+            onClick={() => session.setDebugError(null)}
+          >
             Dismiss
           </button>
         </p>
@@ -491,214 +417,48 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
       onKeyDown={onWorkspaceKeyDown}
       className="scratch-code-workspace tal-run scratch-run flex h-full min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <header className="tal-run__bar scratch-run__bar">
-        <div className="scratch-run__identity">
-          <input
-            type="text"
-            aria-label="Scratch title"
-            value={scratch.title}
-            onChange={(e) => updateScratch(scratch.id, { title: e.target.value })}
-            placeholder="Scratch title"
-            className="scratch-run__title"
-          />
-          <ScratchBindingChips scratch={scratch} runPage />
-        </div>
-        <div className="tal-run__bar-actions" role="toolbar" aria-label="Run controls">
-          <div className="tal-run__launch">
-            {running ? (
-              <button
-                type="button"
-                className={cn(
-                  'tal-run__btn inline-flex items-center gap-1.5 font-semibold',
-                  nodeText.xs,
-                  'tal-run__run-button',
-                )}
-                aria-label="Stop the run"
-                onClick={session.stopRun}
-              >
-                <Square className="h-3 w-3 fill-current" aria-hidden />
-                Stop
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={cn(
-                  'tal-run__btn inline-flex items-center gap-1.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-40',
-                  nodeText.xs,
-                  'tal-run__run-button',
-                )}
-                aria-label={meter.runLocked ? `${runLabel}${PRO_LOCK_SR_SUFFIX}` : runLabel}
-                title={disabledReason ?? (runCost ? `Each run ${runCost}` : 'Run (⌘/Ctrl+Enter)')}
-                disabled={Boolean(disabledReason)}
-                onClick={runSelected}
-              >
-                <ProLockGlyph locked={meter.runLocked}>
-                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
-                </ProLockGlyph>
-                Run
-                <kbd>⌘↵</kbd>
-                {runCost ? (
-                  <span className="tabular-nums opacity-80" aria-hidden>
-                    {meter.runCost}
-                  </span>
-                ) : meter.quotaLabel && chargesSandbox ? (
-                  <span className="tal-run__quota-chip tabular-nums opacity-80" aria-hidden>
-                    {meter.quotaLabel.replace(/ runs? left today$/, '')}
-                  </span>
-                ) : null}
-              </button>
-            )}
-            {debugOffered && !running ? (
-              <button
-                type="button"
-                className={cn(
-                  'tal-run__btn inline-flex items-center gap-1 font-semibold transition disabled:opacity-40',
-                  nodeText['2xs'],
-                )}
-                disabled={Boolean(disabledReason) || !traceTarget}
-                aria-label={`Trace ${traceTarget ?? 'a function'} step by step${debugCost ? `, ${debugCost}` : ''}${meter.debugLocked ? PRO_LOCK_SR_SUFFIX : ''}`}
-                title={debugCost ? `A debug trace ${debugCost}` : 'Step through one call'}
-                onClick={runDebug}
-              >
-                <ProLockGlyph locked={meter.debugLocked}>
-                  <Bug className="h-3 w-3" aria-hidden />
-                </ProLockGlyph>
-                Debug
-              </button>
-            ) : null}
-          </div>
-          {debugOffered && traceable.length > 1 && !running ? (
-            <label className="tal-run__select-wrap">
-              <span className="sr-only">Function to trace</span>
-              <select
-                aria-label="Function to trace"
-                value={traceTarget ?? ''}
-                onChange={(event) => setTracePick(event.target.value)}
-                className={cn('tal-run__select scratch-run__trace-select', nodeText['2xs'])}
-              >
-                {traceable.map((name) => (
-                  <option key={name} value={name}>
-                    {name}()
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <div className="tal-run__bar-trail">
-            {snippet ? (
-              <span
-                className="scratch-run__lang"
-                title="Lesson snippets run in their authored language"
-              >
-                {SCRATCH_LANGS.find((entry) => entry.id === lang)?.label ?? lang}
-              </span>
-            ) : (
-              <label className="tal-run__select-wrap">
-                <span className="sr-only">Language</span>
-                <select
-                  aria-label="Language"
-                  value={scratch.codeLang}
-                  onChange={(e) =>
-                    updateScratch(scratch.id, { codeLang: e.target.value as ScratchLang })
-                  }
-                  className={cn('tal-run__select', nodeText['2xs'])}
-                >
-                  {SCRATCH_LANGS.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.label}
-                      {runEngineFor(entry.id) === null ? ' (no runner here)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {!chargesSandbox && runnable ? (
-              <button
-                type="button"
-                className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
-                aria-pressed={storage.prefs.autoRun}
-                title="Re-run a moment after you stop typing (browser languages only)"
-                onClick={() => storage.savePrefs({ autoRun: !storage.prefs.autoRun })}
-              >
-                <Zap className="h-3 w-3" aria-hidden />
-                Auto
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
-              aria-label="Save a restore point"
-              title="Keep this version of the code to come back to"
-              disabled={!draft.trim()}
-              onClick={saveSnapshot}
-            >
-              <BookmarkPlus className="h-3 w-3" aria-hidden />
-              <span className="hidden sm:inline">Save point</span>
-            </button>
-            {snapshots.length ? (
-              <label className="tal-run__select-wrap">
-                <span className="sr-only">Restore a saved point</span>
-                <select
-                  aria-label="Restore a saved point"
-                  value=""
-                  onChange={(event) => restoreSnapshot(event.target.value)}
-                  className={cn('tal-run__select', nodeText['2xs'])}
-                >
-                  <option value="" disabled>
-                    Restore…
-                  </option>
-                  {snapshots.map((snapshot) => (
-                    <option key={snapshot.id} value={snapshot.id}>
-                      {snapshot.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            <CodeInsightPopover
-              code={draft}
-              lang={lang}
-              lastRunMs={result?.timeMs ?? storage.history[0]?.timeMs}
-            />
-            <button
-              type="button"
-              className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
-              aria-label={codeCopied ? 'Copied' : 'Copy code to clipboard'}
-              onClick={() => void copyCode(draft)}
-            >
-              {codeCopied ? <Check className="h-3 w-3 text-good" /> : <Copy className="h-3 w-3" />}
-              <span className="hidden sm:inline">{codeCopied ? 'Copied' : 'Copy'}</span>
-            </button>
-            {snippet ? (
-              <button
-                type="button"
-                className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
-                aria-label="Reset to the lesson's code"
-                title="Reset to the lesson's code and input"
-                disabled={draft === snippet.source && storage.stdin === (snippet.stdin ?? '')}
-                onClick={resetDraft}
-              >
-                <RotateCcw className="h-3 w-3" aria-hidden />
-                <span className="hidden sm:inline">Reset</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
-                aria-label="Clear editor code"
-                title="Clear editor code"
-                onClick={() => replaceDraft('', 'Cleared the editor.')}
-              >
-                <Trash2 className="h-3 w-3" aria-hidden />
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      <ScratchWorkspaceToolbar
+        scratch={scratch}
+        lang={lang}
+        draft={draft}
+        running={running}
+        disabledReason={disabledReason}
+        runLabel={runLabel}
+        runCost={runCost}
+        runCostValue={meter.runCost}
+        debugCost={debugCost}
+        quotaLabel={meter.quotaLabel}
+        runLocked={meter.runLocked}
+        debugLocked={meter.debugLocked}
+        chargesSandbox={chargesSandbox}
+        runnable={runnable}
+        debugOffered={debugOffered}
+        traceable={traceable}
+        traceTarget={traceTarget}
+        autoRun={storage.prefs.autoRun}
+        snapshots={snapshots}
+        lastRunMs={result?.timeMs ?? storage.history[0]?.timeMs}
+        codeCopied={codeCopied}
+        resetDisabled={Boolean(
+          snippet && draft === snippet.source && storage.stdin === (snippet.stdin ?? ''),
+        )}
+        onTitleChange={(title) => updateScratch(scratch.id, { title })}
+        onStop={session.stopRun}
+        onRun={runSelected}
+        onDebug={runDebug}
+        onTracePick={setTracePick}
+        onLangChange={(codeLang) => updateScratch(scratch.id, { codeLang })}
+        onToggleAutoRun={() => storage.savePrefs({ autoRun: !storage.prefs.autoRun })}
+        onSaveSnapshot={saveSnapshot}
+        onRestoreSnapshot={restoreSnapshot}
+        onCopyCode={() => void copyCode(draft)}
+        onReset={resetDraft}
+        onClearDraft={() => replaceDraft('', 'Cleared the editor.')}
+      />
 
       {snippet?.challenge ? (
         <p className={cn('scratch-run__goal', nodeText.xs)}>
-          <Lightbulb className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <LightbulbIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>{snippet.challenge}</span>
         </p>
       ) : null}

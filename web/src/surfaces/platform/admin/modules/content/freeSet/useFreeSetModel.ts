@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { pullAdminCatalogShared } from '../contentSelection';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
 import { fetchFreeSet, type FreeSetSettings } from './freeSetApi';
@@ -28,51 +30,60 @@ export interface FreeSetModel {
   reload: () => void;
 }
 
+const EMPTY_ITEM_IDS: string[] = [];
+const EMPTY_COURSES: ApiContentCourse[] = [];
+
 export function useFreeSetModel(): FreeSetModel {
+  const runtime = useAppRuntime();
   const [active, setActive] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState('');
-  const [policyVersion, setPolicyVersion] = useState('');
-  const [policyActive, setPolicyActive] = useState(false);
-  const [settings, setSettings] = useState<FreeSetSettings>(EMPTY_SETTINGS);
-  const [itemIds, setItemIds] = useState<string[]>([]);
-  const [resolvedCount, setResolvedCount] = useState(0);
-  const [courses, setCourses] = useState<ApiContentCourse[] | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    if (!active) return;
-    let cancelled = false;
-    setLoading(true);
-    void Promise.allSettled([fetchFreeSet(), pullAdminCatalogShared({ reuseSettled: true })]).then(
-      ([set, catalog]) => {
-        if (cancelled) return;
-        if (set.status === 'fulfilled' && set.value.ok) {
-          const policy = set.value.data;
-          setSettings(withRuleDefaults(policy.settings));
-          setItemIds(policy.itemIds);
-          setResolvedCount(policy.resolvedCount);
-          setPolicyVersion(policy.policyVersion);
-          setPolicyActive(policy.active);
-          setLoaded(true);
-          setLoadError('');
-        } else {
-          setLoaded(false);
-          setLoadError(
-            set.status === 'fulfilled' && !set.value.ok
-              ? set.value.error
-              : 'Free Practice policy unavailable',
-          );
-        }
-        setCourses(catalog.status === 'fulfilled' ? catalog.value : null);
-        setLoading(false);
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [active, attempt]);
+  const query = useAccountQuery(
+    active
+      ? accountQuery(
+          ['admin', 'content', 'free-set', attempt],
+          async () => {
+            const [set, catalog] = await Promise.allSettled([
+              fetchFreeSet(),
+              pullAdminCatalogShared(runtime, { reuseSettled: true }),
+            ]);
+            const courses = catalog.status === 'fulfilled' ? catalog.value : null;
+            if (set.status === 'fulfilled' && set.value.ok) {
+              return {
+                loaded: true,
+                loadError: '',
+                policy: set.value.data,
+                courses,
+              };
+            }
+            return {
+              loaded: false,
+              loadError:
+                set.status === 'fulfilled' && !set.value.ok
+                  ? set.value.error
+                  : 'Free Practice policy unavailable',
+              policy: null,
+              courses,
+            };
+          },
+          { staleTime: 0 },
+        )
+      : null,
+  );
+
+  const loading = !active || query.isFetching || query.isPending;
+  const loaded = query.data?.loaded ?? false;
+  const loadError = query.data?.loadError ?? '';
+  const policy = query.data?.policy ?? null;
+  const settings = useMemo(
+    () => (policy ? withRuleDefaults(policy.settings) : EMPTY_SETTINGS),
+    [policy],
+  );
+  const itemIds = policy?.itemIds ?? EMPTY_ITEM_IDS;
+  const resolvedCount = policy?.resolvedCount ?? 0;
+  const policyVersion = policy?.policyVersion ?? '';
+  const policyActive = policy?.active ?? false;
+  const courses = query.data?.courses ?? null;
 
   const titleById = useMemo(() => {
     const titles = new Map<string, string>();
@@ -99,7 +110,7 @@ export function useFreeSetModel(): FreeSetModel {
       resolvedCount,
       titleById,
       catalogLoaded: courses !== null,
-      courses: courses ?? [],
+      courses: courses ?? EMPTY_COURSES,
       activate,
       reload,
     }),

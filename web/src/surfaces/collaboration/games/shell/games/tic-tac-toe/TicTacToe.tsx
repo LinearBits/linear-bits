@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye } from 'lucide-react';
+import { EyeIcon } from 'lucide-react';
 import { getArcadeStrings, useGamesLocale } from '../../locale';
 import { useGameRoom } from '../../net/useGameRoom';
 import { useGameChannel } from '../../net/useGameChannel';
@@ -16,7 +16,7 @@ import {
 } from '../../ui/gamesUi';
 import { Confetti, CountdownRing } from '../../ui/effects';
 import { usePrefersReducedMotion } from '../../ui/hooks';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 import { hapticError, hapticSuccess } from '@linearbits/shared/ui/haptic';
 import { announce } from '@linearbits/sdk/ui';
 import {
@@ -44,6 +44,7 @@ type TttShared = { ttt?: { board: Board; gen: number } };
 const TURN_SECONDS = 15;
 
 export function TicTacToe() {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const strings = useMemo(() => getTicTacToeStrings(locale), [locale]);
   const arcade = useMemo(() => getArcadeStrings(locale), [locale]);
@@ -128,7 +129,7 @@ export function TicTacToe() {
       hapticSuccess();
       send({ kind: 'move', index, gen });
     },
-    [myMark, scoreBoard, gen, send],
+    [myMark, scoreBoard, gen, playCue, send],
   );
 
   const play = (index: number) => {
@@ -193,7 +194,7 @@ export function TicTacToe() {
     }, 250);
     return () => window.clearInterval(id);
     // Re-arm whenever the turn flips or the board count changes.
-  }, [isSpectator, over, myTurn, turn]);
+  }, [isSpectator, over, myTurn, playCue, turn]);
 
   const peerMark = lastPlaced === null ? null : (board[lastPlaced] ?? null);
   const peerMove =
@@ -241,7 +242,7 @@ export function TicTacToe() {
     } else {
       playCue('draw');
     }
-  }, [over, win, gen, iWon, isSpectator]);
+  }, [over, win, gen, iWon, isSpectator, playCue]);
 
   // --- Match reporting: host writes the finished duel exactly once per generation. ---
   const reportedRef = useRef<number | null>(null);
@@ -295,7 +296,7 @@ export function TicTacToe() {
       {isSpectator ? (
         <div className="flex justify-center">
           <TurnBadge tone="wait">
-            <Eye aria-hidden="true" className="h-3.5 w-3.5" /> {strings.watching}
+            <EyeIcon aria-hidden="true" className="h-3.5 w-3.5" /> {strings.watching}
           </TurnBadge>
         </div>
       ) : over ? (

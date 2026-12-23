@@ -1,5 +1,12 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { Bookmark, CheckCircle2, ChevronDown, Circle, CircleDot, Play } from 'lucide-react';
+import {
+  BookmarkIcon,
+  CheckCircle2Icon,
+  ChevronDownIcon,
+  CircleIcon,
+  CircleDotIcon,
+  PlayIcon,
+} from 'lucide-react';
 import { DifficultyChip } from '@linearbits/design/components';
 import { browseBreadcrumbForItem } from '@/content/browse';
 import type { CatalogAccessVerdict } from '@/content/catalogLock';
@@ -27,10 +34,10 @@ import {
 } from '@/surfaces/learning/learn/problems/company-tags';
 
 const STATUS_ICON = {
-  'not-started': Circle,
-  'in-progress': CircleDot,
-  completed: CheckCircle2,
-  mastered: CheckCircle2,
+  'not-started': CircleIcon,
+  'in-progress': CircleDotIcon,
+  completed: CheckCircle2Icon,
+  mastered: CheckCircle2Icon,
 } as const;
 
 export interface StudioLibraryGroupedViewProps {
@@ -101,6 +108,7 @@ const StudioLibraryGroupedRow = memo(function StudioLibraryGroupedRow({
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
           <button
+            tabIndex={0}
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -139,6 +147,7 @@ const StudioLibraryGroupedRow = memo(function StudioLibraryGroupedRow({
       <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
         <ProblemListPickerPopover itemId={item.id} variant="row" memberListIds={memberListIds} />
         <button
+          tabIndex={0}
           type="button"
           aria-pressed={isSaved}
           aria-label={isSaved ? `Remove ${item.title} from saved` : `Save ${item.title}`}
@@ -148,7 +157,7 @@ const StudioLibraryGroupedRow = memo(function StudioLibraryGroupedRow({
             isSaved && 'text-accent',
           )}
         >
-          <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+          <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
     </li>
@@ -253,12 +262,13 @@ export function StudioLibraryGroupedView({
           >
             <div className="flex flex-wrap items-center justify-between gap-2 bg-panel2/60 px-3.5 py-2.5">
               <button
+                tabIndex={0}
                 type="button"
                 aria-expanded={!collapsed}
                 onClick={() => toggleGroup(group.id)}
                 className="flex min-w-0 flex-1 items-center gap-2 text-left"
               >
-                <ChevronDown
+                <ChevronDownIcon
                   className={cn(
                     'h-4 w-4 shrink-0 text-ink3 transition-transform',
                     collapsed && '-rotate-90',
@@ -309,11 +319,12 @@ export function StudioLibraryGroupedView({
 
                 {firstUnsolvedId ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => onOpen(firstUnsolvedId)}
                     className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel px-2 py-1 text-[11px] font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
                   >
-                    <Play className="h-3 w-3" aria-hidden="true" />
+                    <PlayIcon className="h-3 w-3" aria-hidden="true" />
                     Practice
                   </button>
                 ) : null}

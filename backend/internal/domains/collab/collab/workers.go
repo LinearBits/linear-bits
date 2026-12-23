@@ -15,15 +15,18 @@ func (h *Handler) StartWorkers(_ context.Context, run func(name string, fn func(
 		return
 	}
 	rooms, ok := h.store.(*PgRoomStore)
-	if !ok || rooms == nil || rooms.db == nil {
+	if !ok || rooms == nil {
 		if h.store != nil && !ok {
 			slog.Warn("collab: document retention sweeper not started: the room store is not the Postgres store")
 		}
 		return
 	}
 	sweeper := NewYjsSweeper(rooms.db)
-	if sweeper != nil && h.protectedDocs != nil {
-		sweeper = sweeper.WithProtectedDocs(h.protectedDocs)
+	if sweeper != nil {
+		sweeper = sweeper.WithRoomClaimGuards(rooms.guards)
+		if h.protectedDocs != nil {
+			sweeper = sweeper.WithProtectedDocs(h.protectedDocs)
+		}
 	}
 	run("yjs-retention", sweeper.Run)
 }

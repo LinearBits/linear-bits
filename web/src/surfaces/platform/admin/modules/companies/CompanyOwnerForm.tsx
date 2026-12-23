@@ -40,7 +40,7 @@ export function CompanyOwnerForm({
           onChange={(event) => setOwner(event.target.value)}
         />
       </Field>
-      <button type="submit" className={primaryBtnCls} disabled={!ready}>
+      <button tabIndex={!ready ? -1 : 0} type="submit" className={primaryBtnCls} disabled={!ready}>
         Make owner
       </button>
       <ConfirmDialog

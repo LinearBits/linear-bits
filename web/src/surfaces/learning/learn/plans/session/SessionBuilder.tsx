@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronRight, Minus, Plus, Zap } from 'lucide-react';
+import { ChevronRightIcon, MinusIcon, PlusIcon, ZapIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { Notice } from '@linearbits/design/components';
@@ -104,6 +104,7 @@ export function SessionBuilder({ onPlanCreated, onStartRun }: SessionBuilderCall
               description="Lower the budget or clear focus to widen the pool."
               actions={
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={session.reset}
                   className="rounded-xl border border-edge px-3 py-1.5 text-sm font-medium text-ink2 transition hover:bg-panel2"
@@ -163,13 +164,14 @@ export function SessionBuilder({ onPlanCreated, onStartRun }: SessionBuilderCall
               {/* 5-minute stepper for in-between budgets */}
               <div className="inline-flex items-center gap-1 rounded-full border border-edge bg-panel2 px-1 py-0.5">
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="Decrease budget by 5 minutes"
                   disabled={busy || budget <= SESSION_BUDGET_MIN}
                   onClick={() => setBudget(budget - SESSION_BUDGET_STEP)}
                   className="grid h-6 w-6 place-items-center rounded-full text-ink3 transition hover:bg-panel hover:text-ink disabled:opacity-40"
                 >
-                  <Minus className="h-3.5 w-3.5" />
+                  <MinusIcon className="h-3.5 w-3.5" />
                 </button>
                 <span
                   className="min-w-[3.5rem] text-center font-mono text-sm tabular-nums text-ink"
@@ -178,13 +180,14 @@ export function SessionBuilder({ onPlanCreated, onStartRun }: SessionBuilderCall
                   {budget} min
                 </span>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="Increase budget by 5 minutes"
                   disabled={busy || budget >= SESSION_BUDGET_MAX}
                   onClick={() => setBudget(budget + SESSION_BUDGET_STEP)}
                   className="grid h-6 w-6 place-items-center rounded-full text-ink3 transition hover:bg-panel hover:text-ink disabled:opacity-40"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <PlusIcon className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
@@ -192,12 +195,13 @@ export function SessionBuilder({ onPlanCreated, onStartRun }: SessionBuilderCall
             {/* Focus disclosure */}
             <div>
               <button
+                tabIndex={0}
                 type="button"
                 aria-expanded={focusOpen}
                 onClick={() => setFocusOpen((open) => !open)}
                 className={studioChrome.sectionTrigger}
               >
-                <ChevronRight
+                <ChevronRightIcon
                   className={cn('h-3.5 w-3.5 transition-transform', focusOpen && 'rotate-90')}
                 />
                 Focus (optional)
@@ -218,6 +222,7 @@ export function SessionBuilder({ onPlanCreated, onStartRun }: SessionBuilderCall
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {categories.map((category) => (
                             <button
+                              tabIndex={busy ? -1 : 0}
                               key={category.id}
                               type="button"
                               aria-pressed={focus.includes(category.id)}
@@ -239,6 +244,7 @@ export function SessionBuilder({ onPlanCreated, onStartRun }: SessionBuilderCall
                   })}
                   {focus.length > 0 && (
                     <button
+                      tabIndex={busy ? -1 : 0}
                       type="button"
                       onClick={clearFocus}
                       disabled={busy}
@@ -266,6 +272,7 @@ export function SessionBuilder({ onPlanCreated, onStartRun }: SessionBuilderCall
                 }
                 actions={
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => void session.generate()}
                     className="rounded-xl border border-edge px-3 py-1.5 text-sm font-medium text-ink2 transition hover:bg-panel2"
@@ -289,12 +296,13 @@ export function SessionBuilder({ onPlanCreated, onStartRun }: SessionBuilderCall
             )}
 
             <button
+              tabIndex={busy ? -1 : 0}
               type="button"
               onClick={() => void session.generate()}
               disabled={busy}
               className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 disabled:opacity-50"
             >
-              <Zap className="h-4 w-4" />
+              <ZapIcon className="h-4 w-4" />
               {phase === 'generating' ? 'Building…' : 'Build my session'}
             </button>
           </>

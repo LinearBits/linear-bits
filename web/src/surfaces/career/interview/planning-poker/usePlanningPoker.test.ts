@@ -1,8 +1,12 @@
 /**
  * @vitest-environment happy-dom
  */
+import { createElement, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 type RoomMock = {
   sharedState: unknown;
@@ -47,16 +51,24 @@ function setRoom(overrides: Partial<RoomMock> = {}) {
 }
 setRoom();
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(RuntimeProvider, { runtime, children });
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 /** A verified sign-in (or out, with null) as AuthProvider records it. */
 function signIn(account: string | null) {
   writeSignedInHint(!!account, account ?? undefined);
-  syncBoardLocalOwner();
+  syncBoardLocalOwner(runtime);
 }
 
 afterEach(() => {
   signIn(null);
   localStorage.clear();
-  resetBoardLocalOwnerForTests();
+  resetBoardLocalOwnerForTests(runtime);
   setRoom();
   vi.restoreAllMocks();
 });
@@ -87,7 +99,7 @@ describe('usePlanningPoker solo session on a shared browser', () => {
 
   it("keeps each account's backlog to itself and brings it back on sign-in", () => {
     signIn('alice');
-    const { result } = renderHook(() => usePlanningPoker());
+    const { result } = renderHook(() => usePlanningPoker(), { wrapper });
     act(() => result.current.addStory('Checkout flow'));
     expect(titles(result.current.stories)).toContain('Checkout flow');
     expect(localStorage.getItem('linear-pad:poker-solo@alice')).toContain('Checkout flow');

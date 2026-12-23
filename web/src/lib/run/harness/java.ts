@@ -32,17 +32,8 @@ interface JavaClassInfo {
 
 type MutableJavaClassInfo = { -readonly [K in keyof JavaClassInfo]: JavaClassInfo[K] };
 
-// One program build asks for the same source's classes a dozen-plus times (every
-// javaClassForType/javaClassBody). The result is shared, hence readonly.
-let lastClassesCode: string | null = null;
-let lastClasses: readonly JavaClassInfo[] = [];
-
 function javaClasses(code: string): readonly JavaClassInfo[] {
-  if (code === lastClassesCode) return lastClasses;
-  const classes = scanJavaClasses(code);
-  lastClassesCode = code;
-  lastClasses = classes;
-  return classes;
+  return scanJavaClasses(code);
 }
 
 function scanJavaClasses(code: string): readonly JavaClassInfo[] {

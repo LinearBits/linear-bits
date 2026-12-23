@@ -8,13 +8,15 @@
  * explainer and its stylesheet load the first time the card is seen up close.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  ChevronLeft,
-  ChevronRight,
-  PencilLine,
-  SquareArrowOutUpRight,
-  LogIn,
-  Sparkles,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PencilLineIcon,
+  SquareArrowOutUpRightIcon,
+  LogInIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -25,6 +27,7 @@ import { candidatePolicy } from './ideaBoardViewer';
 import type { IdeaNote } from './ideaBoardDocument';
 import { useSharedNoteMeta } from './ideaCardBodyKit';
 import { loadDoodleModules, type DoodleModules } from './ideaDoodleRegistry';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import './idea-node-study.css';
 
@@ -55,36 +58,31 @@ function useDoodles(
   itemId: string,
   enabled: boolean,
 ): { loaded: Loaded | null; retry: () => void } {
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!enabled || !itemId) return;
-    let live = true;
-    loadDoodleModules()
-      .then(async ({ registry, layout }) => {
-        if (!registry.hasScribbleExplainer(itemId)) return { status: 'none', itemId } as const;
-        const explainer = await registry.loadScribbleExplainer(itemId);
-        return { status: 'ready', itemId, explainer, registry, layout } as const;
-      })
-      .then(
-        (next) => live && setLoaded(next),
-        (error: unknown) =>
-          live &&
-          setLoaded({
-            // The API serves doodles only with the solution; a readable lock is still locked.
-            status: isLocked(error) ? 'locked' : 'error',
-            itemId,
-          }),
-      );
-    return () => {
-      live = false;
-    };
-  }, [itemId, enabled, attempt]);
+  const runtime = useAppRuntime();
+  const query = useQuery<Loaded>(
+    {
+      queryKey: ['idea-doodle', itemId],
+      enabled: Boolean(enabled && itemId),
+      staleTime: Infinity,
+      retry: false,
+      queryFn: async (): Promise<Loaded> => {
+        try {
+          const { registry, layout } = await loadDoodleModules(runtime);
+          if (!registry.hasScribbleExplainer(itemId)) return { status: 'none', itemId };
+          const explainer = await registry.loadScribbleExplainer(itemId, undefined, runtime);
+          return { status: 'ready', itemId, explainer, registry, layout };
+        } catch (error) {
+          // The API serves doodles only with the solution; a readable lock is still locked.
+          return { status: isLocked(error) ? 'locked' : 'error', itemId };
+        }
+      },
+    },
+    runtime.queryClient,
+  );
   return {
-    loaded: loaded && loaded.itemId === itemId ? loaded : null,
+    loaded: enabled && query.data && query.data.itemId === itemId ? query.data : null,
     retry: () => {
-      setLoaded(null);
-      setAttempt((count) => count + 1);
+      void query.refetch();
     },
   };
 }
@@ -99,37 +97,41 @@ function useMethodDoodles(
   itemId: string,
   method: string,
 ): { load: MethodLoad; retry: () => void } {
-  const key = `${itemId}/${method}`;
-  const [state, setState] = useState<{ key: string; load: MethodLoad } | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!method) return;
-    let live = true;
-    registry.loadScribbleExplainer(itemId, method).then(
-      (explainer) => live && setState({ key, load: { status: 'ready', explainer } }),
-      (error: unknown) =>
-        live && setState({ key, load: { status: isLocked(error) ? 'locked' : 'error' } }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [registry, itemId, method, key, attempt]);
+  const runtime = useAppRuntime();
+  const query = useQuery<MethodLoad>(
+    {
+      queryKey: ['idea-doodle-method', itemId, method],
+      enabled: Boolean(method),
+      staleTime: Infinity,
+      retry: false,
+      queryFn: async (): Promise<MethodLoad> => {
+        try {
+          const explainer = await registry.loadScribbleExplainer(itemId, method, runtime);
+          return { status: 'ready', explainer };
+        } catch (error) {
+          return { status: isLocked(error) ? 'locked' : 'error' };
+        }
+      },
+    },
+    runtime.queryClient,
+  );
   const load: MethodLoad = !method
     ? { status: 'none' }
-    : state && state.key === key
-      ? state.load
-      : { status: 'loading' };
+    : query.isFetching || !query.data
+      ? { status: 'loading' }
+      : query.data;
   return {
     load,
     retry: () => {
-      setState(null);
-      setAttempt((count) => count + 1);
+      void query.refetch();
     },
   };
 }
 
 /** Steps in each doodle card's explainer, once loaded (the toolbar's Next stops at the last). */
-const doodleSteps = new Map<string, number>();
+const DOODLE_STEPS_TOKEN = createRuntimeToken<Map<string, number>>('career/doodle-steps');
+const doodleStepsOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(DOODLE_STEPS_TOKEN, () => new Map());
 
 function DoodleSheet({
   note,
@@ -146,14 +148,16 @@ function DoodleSheet({
   setStep: (step: number) => void;
   picker: ReactNode;
 }) {
+  const runtime = useAppRuntime();
   const total = explainer.steps.length;
   const index = Math.max(0, Math.min(total - 1, Math.round(wanted)));
   useEffect(() => {
-    doodleSteps.set(note.id, total);
+    const steps = doodleStepsOf(runtime)!;
+    steps.set(note.id, total);
     return () => {
-      doodleSteps.delete(note.id);
+      steps.delete(note.id);
     };
-  }, [note.id, total]);
+  }, [note.id, runtime, total]);
   const stepValue = useMemo(() => ({ index, total }), [index, total]);
   const step = explainer.steps[index];
   if (!step) return <p className="idea-study__status">These doodles have no steps yet.</p>;
@@ -172,6 +176,7 @@ function DoodleSheet({
         </div>
         <nav className="idea-doodle__nav" aria-label="Doodle steps">
           <button
+            tabIndex={0}
             type="button"
             aria-label="Previous step"
             disabled={index === 0}
@@ -180,12 +185,13 @@ function DoodleSheet({
               go(index - 1);
             }}
           >
-            <ChevronLeft size={13} aria-hidden />
+            <ChevronLeftIcon size={13} aria-hidden />
           </button>
           <ol className="idea-doodle__dots">
             {explainer.steps.map((entry, i) => (
               <li key={entry.id}>
                 <button
+                  tabIndex={0}
                   type="button"
                   data-tone={entry.tone}
                   aria-current={i === index ? 'step' : undefined}
@@ -203,6 +209,7 @@ function DoodleSheet({
             {index + 1}/{total} · {step.label}
           </span>
           <button
+            tabIndex={0}
             type="button"
             aria-label="Next step"
             disabled={index >= total - 1}
@@ -211,7 +218,7 @@ function DoodleSheet({
               go(index + 1);
             }}
           >
-            <ChevronRight size={13} aria-hidden />
+            <ChevronRightIcon size={13} aria-hidden />
           </button>
         </nav>
       </div>
@@ -286,13 +293,18 @@ function DoodleMethods({
             className="idea-study__status idea-study__locked"
             data-lock={signedIn ? 'plan' : 'sign-in'}
           >
-            {signedIn ? <Sparkles size={12} aria-hidden /> : <LogIn size={12} aria-hidden />}
+            {signedIn ? (
+              <SparklesIcon size={12} aria-hidden />
+            ) : (
+              <LogInIcon size={12} aria-hidden />
+            )}
             <span>{lockedLine(signedIn ? 'plan' : 'sign-in', 'way to solve it')}</span>
           </p>
         ) : (
           <p className="idea-study__status" role="alert">
             These doodles could not load.
             <button
+              tabIndex={0}
               type="button"
               className="idea-study__retry"
               onClick={(event) => {
@@ -326,7 +338,7 @@ function DoodleBody({ note, board, far, onStage = true }: IdeaNodeBodyProps) {
     );
   }
   if (!access.read || loaded?.status === 'locked') {
-    const Icon = access.reason === 'sign-in' ? LogIn : Sparkles;
+    const Icon = access.reason === 'sign-in' ? LogInIcon : SparklesIcon;
     return (
       <p className="idea-study__status idea-study__locked" data-lock={access.reason}>
         <Icon size={12} aria-hidden />
@@ -337,7 +349,7 @@ function DoodleBody({ note, board, far, onStage = true }: IdeaNodeBodyProps) {
   if (far) {
     return (
       <p className="idea-study__status">
-        <PencilLine size={12} aria-hidden /> Doodles
+        <PencilLineIcon size={12} aria-hidden /> Doodles
       </p>
     );
   }
@@ -355,6 +367,7 @@ function DoodleBody({ note, board, far, onStage = true }: IdeaNodeBodyProps) {
       <p className="idea-study__status" role="alert">
         The doodles could not load.
         <button
+          tabIndex={0}
           type="button"
           className="idea-study__retry"
           onClick={(event) => {
@@ -379,7 +392,7 @@ function DoodleBody({ note, board, far, onStage = true }: IdeaNodeBodyProps) {
 }
 
 function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] {
-  const total = doodleSteps.get(note.id) ?? null;
+  const total = doodleStepsOf(env.runtime)?.get(note.id) ?? null;
   const last = total === null ? Infinity : total - 1;
   const step = isNumber(note.meta.step)
     ? Math.max(0, Math.min(last, Math.round(note.meta.step)))
@@ -397,7 +410,7 @@ function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[
     {
       id: 'prev',
       label: 'Previous step',
-      icon: ChevronLeft,
+      icon: ChevronLeftIcon,
       group: 'edit',
       primary: true,
       disabled: !board.canEdit || step === 0,
@@ -406,7 +419,7 @@ function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[
     {
       id: 'next',
       label: 'Next step',
-      icon: ChevronRight,
+      icon: ChevronRightIcon,
       group: 'edit',
       primary: true,
       disabled: !board.canEdit || total === null || step >= last,
@@ -417,7 +430,7 @@ function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[
     actions.push({
       id: 'open-doodles',
       label: 'Open the full doodles',
-      icon: SquareArrowOutUpRight,
+      icon: SquareArrowOutUpRightIcon,
       group: 'app',
       run: () => window.open(href, '_blank', 'noopener,noreferrer'),
     });
@@ -427,7 +440,7 @@ function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[
 export const DOODLE_NODE: IdeaNodeKindModule = {
   kind: 'doodle',
   label: 'Doodles',
-  icon: PencilLine,
+  icon: PencilLineIcon,
   size: { width: 440, height: 440 },
   minSize: { width: 300, height: 260 },
   Body: DoodleBody,

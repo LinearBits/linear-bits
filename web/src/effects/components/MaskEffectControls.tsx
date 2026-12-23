@@ -25,6 +25,7 @@ export function MaskEffectControls({ data, onChange }: EffectControlsProps): Rea
       <div className="effect-preset-row flex flex-wrap gap-1">
         {PRESETS.map((p) => (
           <button
+            tabIndex={0}
             key={p.label}
             type="button"
             aria-pressed={probability === p.value}

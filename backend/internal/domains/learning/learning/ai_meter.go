@@ -19,8 +19,8 @@ const defaultAIDailyLimit = 20
 // limit, so an entitlement outage cannot hand out free-tier quota to everyone.
 var ErrAIQuotaUnavailable = errors.New("ai quota unavailable")
 
-// SetEntitlementEngine wires AI daily quota to the ai_requests meter.
-func (h *Handler) SetEntitlementEngine(e entitlementEngine) {
+// applyEntitlementEngine wires AI daily quota to the ai_requests meter.
+func (h *Handler) applyEntitlementEngine(e entitlementEngine) {
 	h.engine = e
 	// The daily sandbox-run allowance rides the same engine (run_quota.go).
 	if e == nil {
@@ -32,16 +32,16 @@ func (h *Handler) SetEntitlementEngine(e entitlementEngine) {
 		return
 	}
 	if e == nil {
-		h.aiGateway.SetLimitResolver(nil)
-		h.aiGateway.SetMeterSpender(nil)
-		h.aiGateway.SetMeterRefunder(nil)
-		h.aiGateway.SetMeterRemaining(nil)
+		h.aiGateway.limitResolver = nil
+		h.aiGateway.meterSpender = nil
+		h.aiGateway.meterRefunder = nil
+		h.aiGateway.meterRemaining = nil
 		return
 	}
-	h.aiGateway.SetLimitResolver(func(ctx context.Context, req LearningAIRequest) (int, error) {
+	h.aiGateway.limitResolver = func(ctx context.Context, req LearningAIRequest) (int, error) {
 		return h.aiLimitForRequest(ctx, req)
-	})
-	h.aiGateway.SetMeterRemaining(func(ctx context.Context, req LearningAIRequest) (int, error) {
+	}
+	h.aiGateway.meterRemaining = func(ctx context.Context, req LearningAIRequest) (int, error) {
 		limit, err := h.aiLimitForRequest(ctx, req)
 		if err != nil {
 			return 0, err
@@ -57,8 +57,8 @@ func (h *Handler) SetEntitlementEngine(e entitlementEngine) {
 			return 0, fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
 		}
 		return remaining, nil
-	})
-	h.aiGateway.SetMeterSpender(func(ctx context.Context, ownerID, meterRef string, limit int) (remaining int, ok bool, err error) {
+	}
+	h.aiGateway.meterSpender = func(ctx context.Context, ownerID, meterRef string, limit int) (remaining int, ok bool, err error) {
 		if limit == entitlementkit.Unlimited {
 			return 999999, true, nil
 		}
@@ -68,14 +68,14 @@ func (h *Handler) SetEntitlementEngine(e entitlementEngine) {
 			return 0, false, fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
 		}
 		return res.Balance, res.OK, nil
-	})
-	h.aiGateway.SetMeterRefunder(func(ctx context.Context, ownerID, meterRef string) error {
+	}
+	h.aiGateway.meterRefunder = func(ctx context.Context, ownerID, meterRef string) error {
 		_, err := e.Refund(ctx, ownerID, entitlementkit.MeterAIRequests, 1, "learning_ai_refund", meterRef)
 		if err != nil {
 			return fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
 		}
 		return nil
-	})
+	}
 }
 
 func (h *Handler) aiLimitForRequest(ctx context.Context, req LearningAIRequest) (int, error) {

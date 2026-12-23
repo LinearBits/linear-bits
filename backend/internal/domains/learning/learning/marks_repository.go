@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 )
 
 func (r *Repository) ListBookmarks(ctx context.Context, ownerID string, limit int) ([]string, error) {
@@ -12,7 +12,7 @@ func (r *Repository) ListBookmarks(ctx context.Context, ownerID string, limit in
 	if err != nil {
 		return nil, err
 	}
-	return r.db.Q.ListBookmarks(ctx, postgres.ListBookmarksParams{
+	return r.q.ListBookmarks(ctx, sqlcgen.ListBookmarksParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxBookmarks),
 	})
@@ -34,11 +34,11 @@ func (r *Repository) MergeBookmarks(ctx context.Context, ownerID string, itemIDs
 	if err := lockLearnerSet(ctx, tx, "learner-bookmarks", ownerID); err != nil {
 		return nil, err
 	}
-	q := r.db.Q.WithTx(tx)
+	q := r.q.WithTx(tx)
 	if _, err := mergeBookmarkRows(ctx, q, uid, itemIDs); err != nil {
 		return nil, err
 	}
-	list, err := q.ListBookmarks(ctx, postgres.ListBookmarksParams{
+	list, err := q.ListBookmarks(ctx, sqlcgen.ListBookmarksParams{
 		ProfileID: uid,
 		Lim:       maxBookmarks,
 	})
@@ -56,7 +56,7 @@ func (r *Repository) ListProblemTags(ctx context.Context, ownerID string, limit 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListProblemTags(ctx, postgres.ListProblemTagsParams{
+	rows, err := r.q.ListProblemTags(ctx, sqlcgen.ListProblemTagsParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxProblemTagItems),
 	})
@@ -86,11 +86,11 @@ func (r *Repository) ReplaceProblemTags(
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	q := r.db.Q.WithTx(tx)
+	q := r.q.WithTx(tx)
 	if err := lockLearnerSet(ctx, tx, "learner-problem-tags", ownerID); err != nil {
 		return nil, err
 	}
-	rows, err := q.ListProblemTags(ctx, postgres.ListProblemTagsParams{
+	rows, err := q.ListProblemTags(ctx, sqlcgen.ListProblemTagsParams{
 		ProfileID: uid,
 		Lim:       maxProblemTagItems,
 	})

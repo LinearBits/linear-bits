@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Check, type LucideIcon } from 'lucide-react';
+import { CheckIcon, type LucideIcon } from 'lucide-react';
 import { Button, type ButtonProps } from '@/components/shared/formControls';
 import { PRO_LOCK_HOST, ProLockBadge } from '@linearbits/design/components/ProLockBadge';
 import { cn } from '@/lib/utils/cn';
@@ -82,6 +82,7 @@ export function ProviderTile({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       aria-pressed={selected}
       aria-controls={controls}
@@ -104,7 +105,7 @@ export function ProviderTile({
           {active ? <span className="pf-pill">Active</span> : null}
           {configured ? (
             <span className="pf-pill" data-tone="good">
-              <Check className="size-2.5" aria-hidden />
+              <CheckIcon className="size-2.5" aria-hidden />
               Connected
             </span>
           ) : null}
@@ -132,7 +133,7 @@ export function IntegrationMessage({ error, success }: { error: string; success:
   if (!success) return null;
   return (
     <p role="status" className={cn('flex items-center gap-1 text-good', chromeText.sm)}>
-      <Check className="size-3.5 shrink-0" aria-hidden />
+      <CheckIcon className="size-3.5 shrink-0" aria-hidden />
       {success}
     </p>
   );

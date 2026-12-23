@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { LineChart } from 'lucide-react';
+import { LineChartIcon } from 'lucide-react';
 
 import {
   useCanvasFrame,
@@ -23,7 +23,7 @@ export function WatchPanelBody() {
   if (watched.length === 0) {
     return (
       <EmptyState
-        icon={<LineChart className="h-5 w-5" />}
+        icon={<LineChartIcon className="h-5 w-5" />}
         title="No numeric variables"
         hint="This problem exposes no numeric state to watch."
       />

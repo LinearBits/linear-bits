@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, Loader2, Plus, Save, Search } from 'lucide-react';
+import { DownloadIcon, PlusIcon, SearchIcon } from 'lucide-react';
 import { isValidIanaTimezone } from '@/surfaces/career/calendly/calendlyUi';
 import { cn } from '@admin/lib/cn';
-import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
+import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { consoleChrome } from '@admin/shell/console';
 import {
@@ -12,8 +12,6 @@ import {
   inputCls,
   LoadingLine,
   Pager,
-  primaryBtnCls,
-  UnsavedPill,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
@@ -25,190 +23,31 @@ import {
   updateAdminEventType,
   type AdminEventType,
   type AdminEventTypeInput,
-  type AdminEventTypePatch,
 } from './schedulingApi';
 import {
-  OWNER_LIST_ID,
-  ReadOnlyNote,
   filterFormStyle,
-  ownerOptions,
   splitGridStyle,
   statusTone,
   type DirtyPanelProps,
 } from './schedulingShared';
+import {
+  EMPTY_EVENT,
+  EVENT_PAGE_SIZE,
+  EVENT_TYPE_CSV_COLUMNS,
+  EVENT_TYPE_EXPORT_CAP,
+  NUMBER_KEYS,
+  canonicalTimezoneCase,
+  collectEventTypesForExport,
+  eventDraft,
+  eventTypePatch,
+  numberError,
+  timeZoneOptions,
+  type EventTypeDraftAction,
+  type EventTypeStatusFilter,
+} from './eventTypesHelpers';
+import { EventTypeFormPane } from './EventTypeFormPane';
 
-const EVENT_PAGE_SIZE = 50;
-/**
- * The scheduling list route caps a page at 100 (`adminPageLimit`): asking for
- * 200 came back with 100, read as a short last page, and ended the walk there.
- */
-const EXPORT_PAGE = 100;
-const EVENT_TYPE_EXPORT_CAP = 5000;
-
-const EVENT_TYPE_CSV_COLUMNS: readonly CsvColumn<AdminEventType>[] = [
-  { header: 'id', value: (row) => row.id },
-  { header: 'title', value: (row) => row.title },
-  { header: 'kind', value: (row) => row.kind },
-  { header: 'status', value: (row) => row.status },
-  { header: 'owner_profile_id', value: (row) => row.ownerProfileId },
-  { header: 'owner_name', value: (row) => row.ownerName },
-  { header: 'owner_email', value: (row) => row.ownerEmail },
-  { header: 'duration_minutes', value: (row) => row.durationMinutes },
-  { header: 'buffer_before_min', value: (row) => row.bufferBeforeMin },
-  { header: 'buffer_after_min', value: (row) => row.bufferAfterMin },
-  { header: 'min_notice_min', value: (row) => row.minNoticeMin },
-  { header: 'max_advance_days', value: (row) => row.maxAdvanceDays },
-  { header: 'timezone', value: (row) => row.timezone },
-  { header: 'location', value: (row) => row.location },
-  { header: 'link_enabled', value: (row) => row.linkEnabled },
-  { header: 'created_at', value: (row) => row.createdAt },
-  { header: 'updated_at', value: (row) => row.updatedAt },
-];
-
-/** Every event type matching the filter, in server-sized pages, stopped at the cap. */
-export async function collectEventTypesForExport(
-  filter: { query?: string; status?: 'active' | 'archived' },
-  cap = EVENT_TYPE_EXPORT_CAP,
-  list: typeof listAdminEventTypes = listAdminEventTypes,
-): Promise<{ rows: AdminEventType[]; total: number; capped: boolean }> {
-  const rows: AdminEventType[] = [];
-  let total = 0;
-  for (let start = 0; start < cap; start += EXPORT_PAGE) {
-    const end = Math.min(start + EXPORT_PAGE, cap);
-    const page = await list({ ...filter, start, end });
-    total = page.total;
-    rows.push(...page.rows);
-    if (page.rows.length < end - start || rows.length >= total) break;
-  }
-  const kept = rows.slice(0, cap);
-  return { rows: kept, total, capped: total > kept.length };
-}
-
-const EMPTY_EVENT: AdminEventTypeInput = {
-  ownerProfileId: '',
-  reason: '',
-  title: 'Interview',
-  description: '',
-  durationMinutes: 30,
-  bufferBeforeMin: 0,
-  bufferAfterMin: 0,
-  minNoticeMin: 240,
-  maxAdvanceDays: 60,
-  timezone: 'UTC',
-  location: '',
-  color: '',
-  kind: 'interview',
-  linkEnabled: true,
-  status: 'active',
-};
-
-/** The editable columns, in the order a PATCH lists them. */
-const PATCHABLE_KEYS = [
-  'title',
-  'description',
-  'durationMinutes',
-  'bufferBeforeMin',
-  'bufferAfterMin',
-  'minNoticeMin',
-  'maxAdvanceDays',
-  'timezone',
-  'location',
-  'color',
-  'kind',
-  'linkEnabled',
-  'status',
-] as const satisfies readonly (keyof AdminEventTypeInput)[];
-
-function eventDraft(row: AdminEventType): AdminEventTypeInput {
-  return {
-    ownerProfileId: row.ownerProfileId,
-    reason: '',
-    title: row.title,
-    description: row.description,
-    durationMinutes: row.durationMinutes,
-    bufferBeforeMin: row.bufferBeforeMin,
-    bufferAfterMin: row.bufferAfterMin,
-    minNoticeMin: row.minNoticeMin,
-    maxAdvanceDays: row.maxAdvanceDays,
-    timezone: row.timezone,
-    location: row.location,
-    color: row.color,
-    kind: row.kind,
-    linkEnabled: row.linkEnabled,
-    status: row.status,
-  };
-}
-
-/**
- * Only the fields the operator changed. Sending the whole form made every save
- * an "escalation" to the server's freeze gate, so archiving a link during an
- * Interview freeze 503'd, and it rewrote columns another operator had changed
- * since this form loaded.
- */
-function eventTypePatch(
-  draft: AdminEventTypeInput,
-  baseline: AdminEventTypeInput,
-): AdminEventTypePatch {
-  const patch: Record<string, unknown> = { reason: draft.reason.trim() };
-  for (const key of PATCHABLE_KEYS) {
-    if (draft[key] !== baseline[key]) patch[key] = draft[key];
-  }
-  return patch as AdminEventTypePatch;
-}
-
-type NumberKey =
-  'durationMinutes' | 'bufferBeforeMin' | 'bufferAfterMin' | 'minNoticeMin' | 'maxAdvanceDays';
-
-/** The server's clamps (calendly api.go), which it applies without saying so. */
-const NUMBER_BOUNDS: Record<NumberKey, { min: number; max: number }> = {
-  durationMinutes: { min: 5, max: 1440 },
-  bufferBeforeMin: { min: 0, max: 1440 },
-  bufferAfterMin: { min: 0, max: 1440 },
-  minNoticeMin: { min: 0, max: 100000 },
-  maxAdvanceDays: { min: 1, max: 365 },
-};
-const NUMBER_KEYS = Object.keys(NUMBER_BOUNDS) as NumberKey[];
-
-function numberError(value: number, key: NumberKey): string {
-  const { min, max } = NUMBER_BOUNDS[key];
-  if (!Number.isFinite(value)) return 'Required.';
-  if (!Number.isInteger(value)) return 'Use a whole number.';
-  if (value < min || value > max) return `Use ${min} to ${max.toLocaleString()}.`;
-  return '';
-}
-
-const TIMEZONE_LIST_ID = 'scheduling-timezones';
-
-/**
- * The zone's canonical spelling when the input differs from it only by case.
- * Intl matches "america/chicago" case-insensitively, but the server's
- * `time.LoadLocation` does not on Linux, and stores a miss as UTC.
- */
-function canonicalTimezoneCase(timezone: string): string {
-  try {
-    const canonical = new Intl.DateTimeFormat('en-US', { timeZone: timezone }).resolvedOptions()
-      .timeZone;
-    return canonical.toLowerCase() === timezone.toLowerCase() ? canonical : timezone;
-  } catch {
-    return timezone;
-  }
-}
-
-function timeZoneOptions(): readonly string[] {
-  try {
-    return Intl.supportedValuesOf('timeZone');
-  } catch {
-    return [];
-  }
-}
-
-type EventTypeStatusFilter = '' | 'active' | 'archived';
-type EventTypeDraftAction =
-  | { kind: 'select'; row: AdminEventType }
-  | { kind: 'create' }
-  | { kind: 'search'; query: string }
-  | { kind: 'status'; status: EventTypeStatusFilter }
-  | { kind: 'page'; page: number };
+export { collectEventTypesForExport };
 
 export function EventTypesPanel({ onDirtyChange }: DirtyPanelProps) {
   const { toast } = useToast();
@@ -413,29 +252,6 @@ export function EventTypesPanel({ onDirtyChange }: DirtyPanelProps) {
   const set = <K extends keyof AdminEventTypeInput>(key: K, value: AdminEventTypeInput[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
-  // An empty field is NaN, not 0: Number('') would send 0 and the server would
-  // quietly raise it to its minimum.
-  const numberField = (label: string, key: NumberKey) => {
-    const error = numberError(draft[key], key);
-    return (
-      <Field label={label} {...(error ? { error } : {})}>
-        <input
-          className={inputCls}
-          type="number"
-          min={NUMBER_BOUNDS[key].min}
-          max={NUMBER_BOUNDS[key].max}
-          step={1}
-          value={Number.isFinite(draft[key]) ? draft[key] : ''}
-          disabled={locked}
-          onChange={(event) => {
-            const raw = event.target.value.trim();
-            set(key, raw === '' ? Number.NaN : Number(raw));
-          }}
-        />
-      </Field>
-    );
-  };
-
   return (
     <div className="grid min-h-0 flex-1 gap-3" style={splitGridStyle}>
       <section className="flex min-h-0 flex-col gap-2 overflow-y-auto">
@@ -471,29 +287,31 @@ export function EventTypesPanel({ onDirtyChange }: DirtyPanelProps) {
               <option value="archived">archived</option>
             </select>
           </Field>
-          <button type="submit" className={cn(btnCls, 'self-end')}>
-            <Search className="h-3.5 w-3.5" /> Search
+          <button tabIndex={0} type="submit" className={cn(btnCls, 'self-end')}>
+            <SearchIcon className="h-3.5 w-3.5" /> Search
           </button>
         </form>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] tabular-nums text-ink3">{total} event types</span>
           <span className="inline-flex flex-wrap gap-1.5">
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={exporting || loading || total === 0}
               onClick={() => void exportCsv()}
               title={`Download the event types matching the current filters (up to ${EVENT_TYPE_EXPORT_CAP.toLocaleString()})`}
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
+              <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
             </button>
             {canManage ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 onClick={() => requestDraftAction({ kind: 'create' })}
               >
-                <Plus className="h-3.5 w-3.5" /> New
+                <PlusIcon className="h-3.5 w-3.5" /> New
               </button>
             ) : null}
           </span>
@@ -513,6 +331,7 @@ export function EventTypesPanel({ onDirtyChange }: DirtyPanelProps) {
           <div className="min-h-0 flex-1 space-y-1 overflow-auto">
             {rows.map((row) => (
               <button
+                tabIndex={0}
                 key={row.id}
                 type="button"
                 aria-pressed={row.id === selectedId && !creating}
@@ -554,154 +373,20 @@ export function EventTypesPanel({ onDirtyChange }: DirtyPanelProps) {
           />
         ) : null}
       </section>
-      <section className="min-h-0 overflow-auto rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_30%,transparent)] p-3">
-        {!hasTarget ? (
-          <p className={consoleChrome.empty}>
-            {canManage
-              ? 'Select an event type, or create a new one.'
-              : 'Select an event type to inspect it.'}
-          </p>
-        ) : (
-          <>
-            <p className="mb-2 text-sm font-semibold text-ink">
-              {creating ? 'New event type' : draft.title || 'Event type'}
-            </p>
-            {!canManage ? (
-              <div className="mb-2">
-                <ReadOnlyNote>create or edit event types</ReadOnlyNote>
-              </div>
-            ) : null}
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2">
-              <Field
-                label="Owner profile ID"
-                required={creating}
-                hint={
-                  creating ? 'Owns the public booking link.' : 'Ownership cannot be reassigned.'
-                }
-              >
-                <input
-                  className={inputCls}
-                  value={draft.ownerProfileId ?? ''}
-                  disabled={!creating || locked}
-                  list={OWNER_LIST_ID}
-                  onChange={(event) => set('ownerProfileId', event.target.value)}
-                />
-                <datalist id={OWNER_LIST_ID}>{ownerOptions(rows)}</datalist>
-              </Field>
-              <Field label="Title" required>
-                <input
-                  className={inputCls}
-                  value={draft.title}
-                  disabled={locked}
-                  maxLength={200}
-                  onChange={(event) => set('title', event.target.value)}
-                />
-              </Field>
-              <Field label="Kind">
-                <select
-                  className={inputCls}
-                  value={draft.kind}
-                  disabled={locked}
-                  onChange={(event) => set('kind', event.target.value as 'meeting' | 'interview')}
-                >
-                  <option value="interview">interview</option>
-                  <option value="meeting">meeting</option>
-                </select>
-              </Field>
-              {numberField('Duration (minutes)', 'durationMinutes')}
-              <Field label="Timezone" required>
-                <input
-                  className={inputCls}
-                  value={draft.timezone}
-                  disabled={locked}
-                  placeholder="America/Chicago"
-                  list={TIMEZONE_LIST_ID}
-                  onChange={(event) => set('timezone', event.target.value)}
-                />
-                <datalist id={TIMEZONE_LIST_ID}>
-                  {timeZones.map((zone) => (
-                    <option key={zone} value={zone} />
-                  ))}
-                </datalist>
-              </Field>
-              <Field label="Location">
-                <input
-                  className={inputCls}
-                  value={draft.location}
-                  disabled={locked}
-                  maxLength={500}
-                  onChange={(event) => set('location', event.target.value)}
-                />
-              </Field>
-              {numberField('Buffer before', 'bufferBeforeMin')}
-              {numberField('Buffer after', 'bufferAfterMin')}
-              {numberField('Minimum notice', 'minNoticeMin')}
-              {numberField('Advance window (days)', 'maxAdvanceDays')}
-              <Field label="Status">
-                <select
-                  className={inputCls}
-                  value={draft.status}
-                  disabled={locked}
-                  onChange={(event) => set('status', event.target.value as 'active' | 'archived')}
-                >
-                  <option value="active">active</option>
-                  <option value="archived">archived</option>
-                </select>
-              </Field>
-              <div className="flex items-end">
-                <label className="flex items-center gap-2 pb-1.5 text-xs text-ink2">
-                  <input
-                    type="checkbox"
-                    checked={draft.linkEnabled}
-                    disabled={locked}
-                    onChange={(event) => set('linkEnabled', event.target.checked)}
-                  />
-                  Public booking link enabled
-                </label>
-              </div>
-              <Field label="Description" className="col-span-full">
-                <textarea
-                  className={cn(inputCls, 'min-h-16')}
-                  value={draft.description}
-                  disabled={locked}
-                  maxLength={5000}
-                  onChange={(event) => set('description', event.target.value)}
-                />
-              </Field>
-              <Field
-                label="Operator reason"
-                className="col-span-full"
-                required
-                hint="Stored with the change in operation history."
-              >
-                <textarea
-                  className={cn(inputCls, 'min-h-12')}
-                  value={draft.reason}
-                  disabled={locked}
-                  maxLength={500}
-                  onChange={(event) => set('reason', event.target.value)}
-                />
-              </Field>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className={primaryBtnCls}
-                disabled={saving || !dirty || !canManage || numbersInvalid}
-                onClick={() => void save()}
-              >
-                {saving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Save className="h-3.5 w-3.5" />
-                )}
-                {creating ? 'Create event type' : 'Save event type'}
-              </button>
-              {dirty ? <UnsavedPill /> : null}
-            </div>
-          </>
-        )}
-      </section>
+      <EventTypeFormPane
+        hasTarget={hasTarget}
+        canManage={canManage}
+        creating={creating}
+        locked={locked}
+        saving={saving}
+        dirty={dirty}
+        numbersInvalid={numbersInvalid}
+        draft={draft}
+        rows={rows}
+        timeZones={timeZones}
+        onSet={set}
+        onSave={() => void save()}
+      />
       <ConfirmDialog
         open={pendingDraftAction !== null}
         onClose={() => setPendingDraftAction(null)}

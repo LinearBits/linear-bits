@@ -83,6 +83,7 @@ vi.mock('./CourseAtlas', () => ({
       <>
         <div data-testid="map-scope">{`atlas:${props.initialView ?? 'courses'}`}</div>
         <button
+          tabIndex={0}
           type="button"
           data-testid="reopen-course"
           onClick={() => props.onOpenCourse('graphs')}
@@ -111,10 +112,11 @@ vi.mock('@/surfaces/learning/learn/courses/CourseSyllabus', () => ({
   }) => (
     <>
       <div data-testid="map-scope">{`syllabus:${course.id}`}</div>
-      <button type="button" onClick={onBack}>
+      <button tabIndex={0} type="button" onClick={onBack}>
         {backLabel}
       </button>
       <button
+        tabIndex={0}
         type="button"
         data-testid="reopen-course"
         onClick={() => onOpenCard({ variant: 'course', refId: course.id })}
@@ -122,7 +124,7 @@ vi.mock('@/surfaces/learning/learn/courses/CourseSyllabus', () => ({
         Reopen course
       </button>
       {courseTopics?.map((topic) => (
-        <button key={topic.id} type="button" onClick={() => onOpenTopic?.(topic.id)}>
+        <button tabIndex={0} key={topic.id} type="button" onClick={() => onOpenTopic?.(topic.id)}>
           {`topic:${topic.id}`}
         </button>
       ))}
@@ -143,10 +145,15 @@ vi.mock('@/surfaces/learning/learn/courses/CourseTopicsPage', () => ({
   }) => (
     <>
       <div data-testid="map-scope">{`topics:${course.id}:${(course.topics ?? []).map((t) => t.id).join(',')}`}</div>
-      <button type="button" onClick={onBack}>
+      <button tabIndex={0} type="button" onClick={onBack}>
         {backLabel}
       </button>
-      <button type="button" data-testid="open-topic" onClick={() => onOpenTopic('graphs')}>
+      <button
+        tabIndex={0}
+        type="button"
+        data-testid="open-topic"
+        onClick={() => onOpenTopic('graphs')}
+      >
         Open topic
       </button>
     </>

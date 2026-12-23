@@ -689,6 +689,8 @@ describe('useInterviewGuestGate', () => {
       mocks.status = 'error';
       hook.rerender();
       hook.unmount();
+      // Let TanStack Query's 0ms gc/notify micro-timers drain before asserting no poll timers remain.
+      await flushTimers(0);
       expect(vi.getTimerCount()).toBe(0);
       setVisibility('hidden');
       setVisibility('visible');

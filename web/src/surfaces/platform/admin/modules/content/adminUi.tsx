@@ -3,7 +3,7 @@
  * Import tokens (`btnCls`, `Field`, …) from `@admin/shell/forms/adminFormUi`.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLinkIcon } from 'lucide-react';
 import { padStudioProblemUrl } from '@linearbits/shared/api/appLinks';
 import { sanitizeSvg } from '@linearbits/shared/ui/sanitizeSvg';
 import { btnCls, dangerCls } from '@admin/shell/forms/adminFormUi';
@@ -37,7 +37,7 @@ export function ViewOnSiteLink({ itemId }: { itemId: string }) {
   const href = padStudioProblemUrl(itemId);
   return (
     <a className={btnCls} href={href} target="_blank" rel="noreferrer">
-      <ExternalLink className="h-3.5 w-3.5" /> View on site
+      <ExternalLinkIcon className="h-3.5 w-3.5" /> View on site
     </a>
   );
 }
@@ -157,13 +157,18 @@ export function useSaveConflictPrompt() {
       description="Someone else saved it after you loaded it. Reload to see their version and drop your unsaved edits, or keep yours and overwrite their save."
       footer={
         <>
-          <button type="button" className={btnCls} onClick={() => setPending(null)}>
+          <button tabIndex={0} type="button" className={btnCls} onClick={() => setPending(null)}>
             Cancel
           </button>
-          <button type="button" className={btnCls} onClick={() => choose('reload')}>
+          <button tabIndex={0} type="button" className={btnCls} onClick={() => choose('reload')}>
             Reload theirs
           </button>
-          <button type="button" className={dangerCls} onClick={() => choose('keepMine')}>
+          <button
+            tabIndex={0}
+            type="button"
+            className={dangerCls}
+            onClick={() => choose('keepMine')}
+          >
             Keep mine
           </button>
         </>

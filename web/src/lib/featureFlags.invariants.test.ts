@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   FEATURE_FLAGS,
   FEATURE_FLAG_KEYS,
@@ -750,17 +751,22 @@ describe('feature flag invariants', () => {
     // all-true/all-false publish moved every store together no matter which key
     // drove it: rebinding the problem-skin mirror to `flag: 'learn'` — silently
     // pointing a kill switch at an unrelated flag — kept all 8 tests green.
+    const runtime = createTestRuntime();
     const readers: [string, FeatureFlagKey, () => boolean][] = [
       [
         'notebook lesson skin',
         'notebook_skin',
-        () => isNotebookSkinLesson(FIRST_NOTEBOOK_LESSON_ID),
+        () => isNotebookSkinLesson(FIRST_NOTEBOOK_LESSON_ID, runtime),
       ],
-      ['notebook problem skin', 'notebook_skin', () => isNotebookProblemSkinItem(ANY_PROBLEM_ID)],
-      ['trusted-run attestation', 'run_attestation', isRunAttestationEnabled],
-      ['experiments lab', 'experiments', isExperimentsEnabled],
-      ['code execution', 'code_runner', isCodeRunnerEnabled],
-      ['referral claim', 'referrals', isReferralsEnabled],
+      [
+        'notebook problem skin',
+        'notebook_skin',
+        () => isNotebookProblemSkinItem(ANY_PROBLEM_ID, runtime),
+      ],
+      ['trusted-run attestation', 'run_attestation', () => isRunAttestationEnabled(runtime)],
+      ['experiments lab', 'experiments', () => isExperimentsEnabled(runtime)],
+      ['code execution', 'code_runner', () => isCodeRunnerEnabled(runtime)],
+      ['referral claim', 'referrals', () => isReferralsEnabled(runtime)],
     ];
     const configOf = (isOn: (key: FeatureFlagKey) => boolean) => ({
       featureFlags: Object.fromEntries(FEATURE_FLAG_KEYS.map((key) => [key, isOn(key)])),
@@ -781,7 +787,7 @@ describe('feature flag invariants', () => {
       }),
     ];
     for (const { what, config } of configs) {
-      publishFlagMirrors(config, true);
+      publishFlagMirrors(config, true, runtime);
       for (const [label, flag, read] of readers) {
         expect(read(), `mirror '${label}' must follow '${flag}' — ${what}`).toBe(
           enabled(config, flag),

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type MouseEvent } from 'react';
-import { CloudOff, X } from 'lucide-react';
+import { CloudOffIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { navigateToAppUrl, pagePath } from '@/lib/navigation/appRoute';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
@@ -151,7 +151,7 @@ export function LocalSaveNotice({
               )}
               aria-hidden
             >
-              <CloudOff className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.9} />
+              <CloudOffIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.9} />
             </div>
 
             <div className="min-w-0 flex-1">
@@ -177,6 +177,7 @@ export function LocalSaveNotice({
 
                 {dismissible && floating ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={handleDismiss}
                     aria-label="Close notice"
@@ -186,7 +187,7 @@ export function LocalSaveNotice({
                       compactBar ? 'hidden sm:grid' : 'grid',
                     )}
                   >
-                    <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                    <XIcon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                   </button>
                 ) : null}
               </div>
@@ -205,6 +206,7 @@ export function LocalSaveNotice({
                   className={cn('mt-3 items-center gap-3', compactBar ? 'hidden sm:flex' : 'flex')}
                 >
                   <button
+                    tabIndex={0}
                     ref={signInRef}
                     type="button"
                     onClick={handleSignIn}
@@ -223,6 +225,7 @@ export function LocalSaveNotice({
           {!floating ? (
             <div className="flex shrink-0 flex-wrap items-center gap-3 pl-11 sm:pl-2">
               <button
+                tabIndex={0}
                 ref={signInRef}
                 type="button"
                 onClick={handleSignIn}
@@ -235,6 +238,7 @@ export function LocalSaveNotice({
               </a>
               {dismissible ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={handleDismiss}
                   aria-label="Close notice"
@@ -243,7 +247,7 @@ export function LocalSaveNotice({
                     CLOSE_BTN_CLASS,
                   )}
                 >
-                  <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                  <XIcon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                 </button>
               ) : null}
             </div>
@@ -253,6 +257,7 @@ export function LocalSaveNotice({
         {compactBar ? (
           <div className="flex shrink-0 items-center gap-1 sm:hidden">
             <button
+              tabIndex={0}
               type="button"
               onClick={handleSignIn}
               className={cn(PRIMARY_BTN_CLASS, 'h-7 px-2.5 focus-visible:ring-offset-0')}
@@ -261,12 +266,13 @@ export function LocalSaveNotice({
             </button>
             {dismissible ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={handleDismiss}
                 aria-label="Close notice"
                 className={cn('grid', CLOSE_BTN_CLASS)}
               >
-                <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                <XIcon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
               </button>
             ) : null}
           </div>

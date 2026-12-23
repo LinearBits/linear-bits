@@ -2,6 +2,7 @@ package learning
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -43,7 +44,7 @@ func (r *Repository) AwardDayXP(
 		return 0, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	if err := lockRewardProfile(ctx, tx, uid); err != nil {
+	if err := r.lockRewardProfile(ctx, tx, ownerID); err != nil {
 		return 0, err
 	}
 	var total int32
@@ -54,16 +55,19 @@ with claimed as (
   from unnest($3::text[], $4::int[]) as s(source, amount)
   on conflict (profile_id, earned_on, source) do nothing
   returning amount
-), bumped as (
-  update public.profiles p
-  set xp = p.xp + (select sum(amount) from claimed), updated_at = now()
-  where p.id = $1 and exists (select 1 from claimed)
-  returning p.xp
 )
 select coalesce((select sum(amount)::int from claimed), 0)`,
 		uid, pgDate(utcDay(day)), keys, amounts,
 	).Scan(&total); err != nil {
 		return 0, err
+	}
+	if total > 0 {
+		if r.profiles == nil {
+			return 0, errors.New("learning profile port not configured")
+		}
+		if err := r.profiles.AddProfileXPTx(ctx, tx, ownerID, int(total)); err != nil {
+			return 0, err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, err

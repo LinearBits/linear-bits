@@ -30,7 +30,7 @@ func (h *Handler) handleGetReads(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"reads": list, "tombstones": readTombstoneDTOs(tombstones)})
+	httputil.WriteJSON(w, http.StatusOK, lessonReadsResponse{Reads: list, Tombstones: readTombstoneDTOs(tombstones)})
 }
 
 func (h *Handler) handlePutReads(w http.ResponseWriter, r *http.Request) {
@@ -62,7 +62,7 @@ func (h *Handler) handlePutReads(w http.ResponseWriter, r *http.Request) {
 	}
 	body.Reads = filtered
 	if len(body.Reads) == 0 {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"reads": []LessonReadDTO{}})
+		httputil.WriteJSON(w, http.StatusOK, lessonReadsOnlyResponse{Reads: []LessonReadDTO{}})
 		return
 	}
 	ids := make([]string, 0, len(body.Reads))
@@ -140,7 +140,7 @@ func (h *Handler) handlePutReads(w http.ResponseWriter, r *http.Request) {
 	if len(inserted) > 0 {
 		h.recordActivityDay(r.Context(), owner, ActivityLessonRead)
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"reads": merged, "tombstones": superseded})
+	httputil.WriteJSON(w, http.StatusOK, lessonReadsResponse{Reads: merged, Tombstones: superseded})
 }
 
 func (h *Handler) handleDeleteRead(w http.ResponseWriter, r *http.Request) {
@@ -189,8 +189,8 @@ func (h *Handler) handleGetAssessments(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, failure)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"results": publicAssessments(list), "completedRecallProblemIds": recall,
+	httputil.WriteJSON(w, http.StatusOK, assessmentsResponse{
+		Results: publicAssessments(list), CompletedRecallProblemIDs: recall,
 	})
 }
 
@@ -218,7 +218,7 @@ func (h *Handler) handlePutAssessments(w http.ResponseWriter, r *http.Request) {
 	}
 	stripped := withoutNeutralAssessments(stripServerGradingState(body.Results))
 	if len(stripped) == 0 {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"results": []AssessmentResultDTO{}})
+		httputil.WriteJSON(w, http.StatusOK, assessmentsOnlyResponse{Results: []AssessmentResultDTO{}})
 		return
 	}
 	merged, err := h.repo.UpsertAssessments(r.Context(), owner, stripped)
@@ -226,7 +226,7 @@ func (h *Handler) handlePutAssessments(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"results": publicAssessments(merged)})
+	httputil.WriteJSON(w, http.StatusOK, assessmentsOnlyResponse{Results: publicAssessments(merged)})
 }
 
 func (h *Handler) handleGetActivity(w http.ResponseWriter, r *http.Request) {
@@ -239,7 +239,7 @@ func (h *Handler) handleGetActivity(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"days": list})
+	httputil.WriteJSON(w, http.StatusOK, activityDaysResponse{Days: list})
 }
 
 // handlePutActivity stores client-reported heatmap counts. These numbers are
@@ -295,5 +295,5 @@ func (h *Handler) handlePutActivity(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"days": merged, "rejected": rejected})
+	httputil.WriteJSON(w, http.StatusOK, activityDaysWriteResponse{Days: merged, Rejected: rejected})
 }

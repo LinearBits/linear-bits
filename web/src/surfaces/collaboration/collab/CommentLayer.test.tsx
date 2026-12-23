@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { CommentLayer } from './CommentLayer';
 import { setCommentPlacing } from './commentPlacement';
 
@@ -14,22 +16,31 @@ vi.mock('./CanvasCollabProvider', () => ({
 }));
 
 afterEach(() => {
-  act(() => setCommentPlacing(false));
   addComment.mockReset();
 });
 
 describe('CommentLayer', () => {
   it('keeps its own corner toggle when no toolbar hosts the Comment button', () => {
-    render(<CommentLayer />);
+    const runtime = createTestRuntime();
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <CommentLayer />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Add a comment' }));
     expect(screen.getByRole('button', { name: /Place a comment/ })).toBeTruthy();
   });
 
   it('places a comment when the canvas toolbar turns placement on', () => {
-    render(<CommentLayer toggleInToolbar />);
+    const runtime = createTestRuntime();
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <CommentLayer toggleInToolbar />
+      </RuntimeProvider>,
+    );
     expect(screen.queryByRole('button', { name: 'Add a comment' })).toBeNull();
 
-    act(() => setCommentPlacing(true));
+    act(() => setCommentPlacing(runtime, true));
     fireEvent.keyDown(screen.getByRole('button', { name: /Place a comment/ }), { key: 'Enter' });
     expect(screen.queryByRole('button', { name: /Place a comment/ })).toBeNull();
 

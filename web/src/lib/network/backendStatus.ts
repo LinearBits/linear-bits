@@ -5,6 +5,7 @@ import {
   requestSignal,
   timeoutSignal,
 } from '@linearbits/shared/api';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 /**
  * Dedicated API hosts expose pad liveness at `/healthz`. When the SPA and the
@@ -67,41 +68,44 @@ const PROBE_MAX_BACKOFF_MS = 30_000;
 /** A probe of its own must not hang for the full 15s request deadline. */
 const PROBE_TIMEOUT_MS = 6_000;
 
-let status: BackendStatus = HEALTHY;
-const listeners = new Set<() => void>();
-let probeTimer: ReturnType<typeof setTimeout> | null = null;
-let probeInFlight: Promise<boolean> | null = null;
-/** Bumped by `resetBackendStatus` so a probe that outlives a reset cannot revive it. */
-let generation = 0;
-/** Bumped when a real answer clears the status, so an older failing probe cannot re-mark it down. */
-let reachableSeq = 0;
+const BACKEND_FAILURE_EVENT = 'linearbits:backend-failure';
+const BACKEND_REACHABLE_EVENT = 'linearbits:backend-reachable';
+/** Health probes manage the status themselves. */
+const UNOBSERVED_API_PATH = /^\/(?:api\/)?healthz$/;
+const OBSERVED_FETCH = Symbol.for('linearbits.backendStatus.observedFetch');
 
-function emit(): void {
-  for (const listener of [...listeners]) listener();
+interface BackendStatusState {
+  status: BackendStatus;
+  readonly listeners: Set<() => void>;
+  probeTimer: ReturnType<typeof setTimeout> | null;
+  probeInFlight: Promise<boolean> | null;
+  /** Bumped by `resetBackendStatus` so a probe that outlives a reset cannot revive it. */
+  generation: number;
+  /** Bumped when a real answer clears the status, so an older failing probe cannot re-mark it down. */
+  reachableSeq: number;
+  listenersInstalled: boolean;
+  listenerController: AbortController | null;
 }
 
-function setStatus(next: Partial<BackendStatus>): void {
-  const merged = { ...status, ...next };
+const BACKEND_STATUS_TOKEN = createRuntimeToken<BackendStatusState>('network/backendStatus');
+
+function emit(state: BackendStatusState): void {
+  for (const listener of [...state.listeners]) listener();
+}
+
+function setStatus(state: BackendStatusState, next: Partial<BackendStatus>): void {
+  const merged = { ...state.status, ...next };
   if (
-    merged.health === status.health &&
-    merged.since === status.since &&
-    merged.failedProbes === status.failedProbes &&
-    merged.checking === status.checking &&
-    merged.lastError === status.lastError
+    merged.health === state.status.health &&
+    merged.since === state.status.since &&
+    merged.failedProbes === state.status.failedProbes &&
+    merged.checking === state.status.checking &&
+    merged.lastError === state.status.lastError
   ) {
     return;
   }
-  status = merged;
-  emit();
-}
-
-export function getBackendStatus(): BackendStatus {
-  return status;
-}
-
-export function subscribeBackendStatus(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  state.status = merged;
+  emit(state);
 }
 
 /** True when the browser is sure it has no network at all. */
@@ -109,27 +113,27 @@ function browserOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-function clearProbeTimer(): void {
-  if (probeTimer !== null) {
-    clearTimeout(probeTimer);
-    probeTimer = null;
+function clearProbeTimer(state: BackendStatusState): void {
+  if (state.probeTimer !== null) {
+    clearTimeout(state.probeTimer);
+    state.probeTimer = null;
   }
 }
 
-function scheduleProbe(): void {
-  clearProbeTimer();
+function scheduleProbe(state: BackendStatusState): void {
+  clearProbeTimer(state);
   if (typeof setTimeout !== 'function') return;
   // A hidden tab must not keep polling a dead backend for hours; the
   // visibilitychange listener re-probes the moment the learner comes back.
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-  const index = Math.max(0, status.failedProbes - 1);
+  const index = Math.max(0, state.status.failedProbes - 1);
   const delay = PROBE_BACKOFF_MS[index] ?? PROBE_MAX_BACKOFF_MS;
-  probeTimer = setTimeout(() => {
-    probeTimer = null;
-    void probeBackend();
+  state.probeTimer = setTimeout(() => {
+    state.probeTimer = null;
+    void probeBackendState(state);
   }, delay);
   // Never hold a Node process (or a test run) open just to re-check health.
-  (probeTimer as unknown as { unref?: () => void }).unref?.();
+  (state.probeTimer as unknown as { unref?: () => void }).unref?.();
 }
 
 /**
@@ -150,54 +154,181 @@ async function runHealthProbe(): Promise<boolean> {
   }
 }
 
-/**
- * Confirm (or clear) an outage. Safe to call from the retry button — a probe
- * already in flight is shared rather than duplicated.
- */
-export function probeBackend(): Promise<boolean> {
-  if (probeInFlight) return probeInFlight;
+function markOffline(state: BackendStatusState): void {
+  clearProbeTimer(state);
+  setStatus(state, {
+    health: 'offline',
+    since: state.status.since || Date.now(),
+    checking: false,
+  });
+}
+
+function reportReachableState(state: BackendStatusState): void {
+  clearProbeTimer(state);
+  if (state.status.health === 'ok' && state.status.failedProbes === 0 && !state.status.checking) {
+    return;
+  }
+  state.reachableSeq += 1;
+  state.status = HEALTHY;
+  emit(state);
+}
+
+function probeBackendState(state: BackendStatusState): Promise<boolean> {
+  if (state.probeInFlight) return state.probeInFlight;
   if (browserOffline()) {
-    markOffline();
+    markOffline(state);
     return Promise.resolve(false);
   }
-  clearProbeTimer();
-  setStatus({ checking: true });
-  const startedAt = generation;
-  const reachableAtStart = reachableSeq;
-  probeInFlight = runHealthProbe()
+  clearProbeTimer(state);
+  setStatus(state, { checking: true });
+  const startedAt = state.generation;
+  const reachableAtStart = state.reachableSeq;
+  state.probeInFlight = runHealthProbe()
     .then((healthy) => {
       // A reset (or a test tearing down) happened while this was in flight.
-      if (startedAt !== generation) return healthy;
+      if (startedAt !== state.generation) return healthy;
       if (healthy) {
-        reportBackendReachable();
-      } else if (reachableSeq === reachableAtStart) {
-        const failedProbes = status.failedProbes + 1;
-        setStatus({
+        reportReachableState(state);
+      } else if (state.reachableSeq === reachableAtStart) {
+        const failedProbes = state.status.failedProbes + 1;
+        setStatus(state, {
           health: browserOffline() ? 'offline' : 'down',
-          since: status.since || Date.now(),
+          since: state.status.since || Date.now(),
           failedProbes,
           checking: false,
         });
-        scheduleProbe();
+        scheduleProbe(state);
       }
       return healthy;
     })
     .finally(() => {
-      if (startedAt === generation) probeInFlight = null;
+      if (startedAt === state.generation) state.probeInFlight = null;
     });
-  return probeInFlight;
+  return state.probeInFlight;
+}
+
+function reportFailureState(state: BackendStatusState, path: string, httpStatus: number): void {
+  if (httpStatus !== 0 && !isServerFailureStatus(httpStatus)) {
+    reportReachableState(state);
+    return;
+  }
+  setStatus(state, { lastError: { path, status: httpStatus } });
+  if (browserOffline()) {
+    markOffline(state);
+    return;
+  }
+  // Already confirmed down (or mid-probe): the poller owns recovery from here.
+  if (state.status.health !== 'ok' || state.status.checking) return;
+  void probeBackendState(state);
+}
+
+/** Wire browser connectivity and stateless failure events once per runtime. */
+function installListeners(state: BackendStatusState): void {
+  if (state.listenersInstalled) return;
+  state.listenersInstalled = true;
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  const controller = new AbortController();
+  state.listenerController = controller;
+  const opts = { signal: controller.signal };
+  window.addEventListener(
+    'offline',
+    () => {
+      markOffline(state);
+    },
+    opts,
+  );
+  window.addEventListener(
+    'online',
+    () => {
+      // Back on a network, but that says nothing about the server: re-probe rather
+      // than clearing the banner on optimism.
+      setStatus(state, { failedProbes: 0 });
+      if (state.status.health !== 'ok') void probeBackendState(state);
+    },
+    opts,
+  );
+  window.addEventListener(
+    BACKEND_FAILURE_EVENT,
+    (event) => {
+      const detail = (event as CustomEvent<{ path: string; status: number }>).detail;
+      if (detail) reportFailureState(state, detail.path, detail.status);
+    },
+    opts,
+  );
+  window.addEventListener(
+    BACKEND_REACHABLE_EVENT,
+    () => {
+      reportReachableState(state);
+    },
+    opts,
+  );
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.visibilityState !== 'visible' || state.status.health === 'ok') return;
+        // Back in front after a paused poll: check now rather than waiting out a
+        // backoff the learner never saw tick.
+        void probeBackendState(state);
+      },
+      opts,
+    );
+  }
+  if (browserOffline()) markOffline(state);
+}
+
+function stateOf(runtime: AppRuntime): BackendStatusState {
+  return runtime.get(BACKEND_STATUS_TOKEN, () => {
+    const state: BackendStatusState = {
+      status: HEALTHY,
+      listeners: new Set(),
+      probeTimer: null,
+      probeInFlight: null,
+      generation: 0,
+      reachableSeq: 0,
+      listenersInstalled: false,
+      listenerController: null,
+    };
+    installListeners(state);
+    return state;
+  });
+}
+
+export function installBackendStatus(runtime: AppRuntime): void {
+  installListeners(stateOf(runtime));
+  observeApiFetches();
+}
+
+export function getBackendStatus(runtime: AppRuntime): BackendStatus {
+  return stateOf(runtime).status;
+}
+
+export function subscribeBackendStatus(listener: () => void, runtime: AppRuntime): () => void {
+  const state = stateOf(runtime);
+  state.listeners.add(listener);
+  return () => {
+    state.listeners.delete(listener);
+  };
+}
+
+/**
+ * Confirm (or clear) an outage. Safe to call from the retry button — a probe
+ * already in flight is shared rather than duplicated.
+ */
+export function probeBackend(runtime: AppRuntime): Promise<boolean> {
+  return probeBackendState(stateOf(runtime));
 }
 
 /**
  * A request came back from the server — any status, including 4xx. A 401 or 404
  * still proves the process is up, which is exactly what this tracks.
  */
-export function reportBackendReachable(): void {
-  clearProbeTimer();
-  if (status.health === 'ok' && status.failedProbes === 0 && !status.checking) return;
-  reachableSeq += 1;
-  status = HEALTHY;
-  emit();
+export function reportBackendReachable(runtime?: AppRuntime): void {
+  if (runtime) {
+    reportReachableState(stateOf(runtime));
+    return;
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(BACKEND_REACHABLE_EVENT));
 }
 
 /**
@@ -205,24 +336,17 @@ export function reportBackendReachable(): void {
  * (status 0) or a 5xx other than 501, which a handler sends on purpose to say a
  * feature is off. Callers pass everything; the filtering lives here.
  */
-export function reportBackendFailure(path: string, httpStatus: number): void {
-  if (httpStatus !== 0 && !isServerFailureStatus(httpStatus)) {
-    reportBackendReachable();
+export function reportBackendFailure(path: string, httpStatus: number, runtime?: AppRuntime): void {
+  if (runtime) {
+    reportFailureState(stateOf(runtime), path, httpStatus);
     return;
   }
-  setStatus({ lastError: { path, status: httpStatus } });
-  if (browserOffline()) {
-    markOffline();
-    return;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(BACKEND_FAILURE_EVENT, { detail: { path, status: httpStatus } }),
+    );
   }
-  // Already confirmed down (or mid-probe): the poller owns recovery from here.
-  if (status.health !== 'ok' || status.checking) return;
-  void probeBackend();
 }
-
-/** Health probes manage the status themselves. */
-const UNOBSERVED_API_PATH = /^\/(?:api\/)?healthz$/;
-const OBSERVED_FETCH = Symbol.for('linearbits.backendStatus.observedFetch');
 
 /** The pad API path a fetch targets, or null when it goes anywhere else. */
 function padApiPath(input: RequestInfo | URL): string | null {
@@ -271,46 +395,17 @@ export function observeApiFetches(): void {
   globalThis.fetch = observed;
 }
 
-function markOffline(): void {
-  clearProbeTimer();
-  setStatus({
-    health: 'offline',
-    since: status.since || Date.now(),
-    checking: false,
-  });
-}
-
-/** Wire browser connectivity events once, at module load, in the browser only. */
-function installConnectivityListeners(): void {
-  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
-  window.addEventListener('offline', () => {
-    markOffline();
-  });
-  window.addEventListener('online', () => {
-    // Back on a network, but that says nothing about the server: re-probe rather
-    // than clearing the banner on optimism.
-    setStatus({ failedProbes: 0 });
-    if (status.health !== 'ok') void probeBackend();
-  });
-  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible' || status.health === 'ok') return;
-      // Back in front after a paused poll: check now rather than waiting out a
-      // backoff the learner never saw tick.
-      void probeBackend();
-    });
-  }
-  if (browserOffline()) markOffline();
-  observeApiFetches();
-}
-
-installConnectivityListeners();
-
 /** Test-only: drop all state and pending timers. */
-export function resetBackendStatus(): void {
-  generation += 1;
-  clearProbeTimer();
-  probeInFlight = null;
-  status = HEALTHY;
-  emit();
+export function resetBackendStatus(runtime: AppRuntime, detach = false): void {
+  const state = stateOf(runtime);
+  state.generation += 1;
+  clearProbeTimer(state);
+  state.probeInFlight = null;
+  state.status = HEALTHY;
+  if (detach) {
+    state.listenerController?.abort();
+    state.listenerController = null;
+    state.listenersInstalled = false;
+  }
+  emit(state);
 }

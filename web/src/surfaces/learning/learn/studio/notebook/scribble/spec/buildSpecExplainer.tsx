@@ -166,6 +166,7 @@ function SpecStepView({
       <>
         <div className="sx-frames" role="group" aria-label="Moves">
           <button
+            tabIndex={0}
             type="button"
             className="sx-frames__btn"
             onClick={() => go(frame - 1)}
@@ -178,6 +179,7 @@ function SpecStepView({
             move {frame + 1} / {total}
           </span>
           <button
+            tabIndex={0}
             type="button"
             className="sx-frames__btn"
             onClick={() => go(frame + 1)}
@@ -188,6 +190,7 @@ function SpecStepView({
           </button>
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="sx-chip"
           data-tone={step.tone}

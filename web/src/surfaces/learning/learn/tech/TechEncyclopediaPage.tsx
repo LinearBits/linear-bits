@@ -2,7 +2,7 @@
 // Tech Skills Knowledge Base.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { usePageSeo } from '@/hooks/useDocumentTitle';
 import { seoRoute } from '@/lib/seo';
@@ -371,7 +371,7 @@ export function TechEncyclopediaPage() {
         role="status"
         aria-label="Loading encyclopedia entry"
       >
-        <Loader2 className="h-5 w-5 animate-spin text-ink3" aria-hidden />
+        <Loader2Icon className="h-5 w-5 animate-spin text-ink3" aria-hidden />
       </div>
     );
   }

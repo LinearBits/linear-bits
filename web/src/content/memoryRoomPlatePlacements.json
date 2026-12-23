@@ -47,7 +47,6 @@
     "climb": [86.2, 25.8],
     "rug": [50.0, 86.8],
     "trap": [7.0, 44.2],
-    "witness": [21.8, 38.4],
     "prop-0": [46.4, 48.6]
   },
   "memory-scenes/problems/arrays/jump-game/alternate/visual-cue-draft.99286145c130.webp": {
@@ -86,8 +85,7 @@
     "tone": [70.8, 8.2],
     "climb": [12.4, 16.8, 0],
     "rug": [50.0, 90.4],
-    "trap": [7.8, 28.2],
-    "witness": [74.6, 32.4]
+    "trap": [7.8, 28.2]
   },
   "memory-scenes/problems/arrays/max-rectangle-in-histogram/extended.2a82e3c3692a.webp": {
     "setting": [75, 25],

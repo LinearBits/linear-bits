@@ -26,7 +26,7 @@ const room = vi.hoisted(() => ({
 vi.mock('../net/useGameRoom', () => ({ useGameRoom: () => room }));
 vi.mock('../room/Roster', () => ({ Roster: () => null }));
 vi.mock('../room/ChatDock', () => ({ ChatDock: () => null }));
-vi.mock('../../lib/utils/audio', () => ({ playCue: () => {} }));
+vi.mock('../../lib/utils/audio', () => ({ usePlayCue: () => () => {} }));
 vi.mock('@/lib/telemetry/crashReporter', () => ({ reportCrash: vi.fn() }));
 
 describe('PlayStage countdown timer cleanup', () => {
@@ -83,7 +83,7 @@ describe('PlayStage countdown timer cleanup', () => {
         if (document.activeElement === document.body) cell.current?.focus();
       }, []);
       return (
-        <button ref={cell} type="button">
+        <button tabIndex={0} ref={cell} type="button">
           Cell
         </button>
       );
@@ -144,7 +144,11 @@ describe('PlayStage crash isolation', () => {
       category: 'couple',
       Component: () => {
         if (fail) throw new Error('board exploded');
-        return <button type="button">Board ready</button>;
+        return (
+          <button tabIndex={0} type="button">
+            Board ready
+          </button>
+        );
       },
     } as unknown as GameDef;
     room.sharedState = { matchStartAt: Date.now() - 1000 };

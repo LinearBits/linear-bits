@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { LayoutGrid } from 'lucide-react';
+import { LayoutGridIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useBoard, useBoardStore } from '@/surfaces/collaboration/board';
 import { cn } from '@/lib/utils/cn';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
@@ -11,9 +12,8 @@ import {
   slotIconRect,
 } from '@/surfaces/collaboration/canvas/layout/layoutSlots';
 import {
-  getLayoutDropTarget,
   setLayoutDropTarget,
-  subscribeLayoutDropTarget,
+  useLayoutDropTarget,
 } from '@/surfaces/collaboration/canvas/layout/layoutDropState';
 import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
 import {
@@ -62,15 +62,16 @@ export function PanelHeaderLayoutMenu({
   hostId: string;
   slots?: (string | null)[];
 }) {
+  const runtime = useAppRuntime();
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
   const { getNode, setNodes } = useBoard();
-  const dropTarget = useSyncExternalStore(subscribeLayoutDropTarget, getLayoutDropTarget);
+  const dropTarget = useLayoutDropTarget();
 
   const close = useCallback(() => {
     setOpen(false);
-    setLayoutDropTarget(null);
-  }, []);
+    setLayoutDropTarget(runtime, null);
+  }, [runtime]);
 
   // Shared outside-pointerdown + Escape handling and viewport-aware placement.
   const {
@@ -98,7 +99,7 @@ export function PanelHeaderLayoutMenu({
   const toggle = () => {
     const next = !open;
     if (next) activateHost();
-    else setLayoutDropTarget(null);
+    else setLayoutDropTarget(runtime, null);
     setOpen(next);
   };
 
@@ -156,6 +157,7 @@ export function PanelHeaderLayoutMenu({
             const isDrop = dropTarget?.hostId === hostId && dropTarget.slotIndex === slotIndex;
             return (
               <button
+                tabIndex={0}
                 key={slotIndex}
                 type="button"
                 data-layout-slot={slotIndex}
@@ -193,7 +195,7 @@ export function PanelHeaderLayoutMenu({
         title="Layout slots"
         onClick={toggle}
       >
-        <LayoutGrid className={nodeIconGlyph} />
+        <LayoutGridIcon className={nodeIconGlyph} />
       </PanelHeaderAction>
       {typeof document !== 'undefined' && popover ? createPortal(popover, document.body) : null}
     </div>

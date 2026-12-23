@@ -1,23 +1,23 @@
 import {
-  ALargeSmall,
-  ClipboardList,
-  Copy,
-  Download,
-  ExternalLink,
-  FlaskConical,
-  Gauge,
-  HelpCircle,
-  Languages,
-  NotebookPen,
-  Pencil,
-  PencilOff,
-  Play,
-  ScanSearch,
-  SquarePen,
-  Timer,
-  Vote,
-  WandSparkles,
-  WrapText,
+  ALargeSmallIcon,
+  ClipboardListIcon,
+  CopyIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  FlaskConicalIcon,
+  GaugeIcon,
+  HelpCircleIcon,
+  LanguagesIcon,
+  NotebookPenIcon,
+  PencilIcon,
+  PencilOffIcon,
+  PlayIcon,
+  ScanSearchIcon,
+  SquarePenIcon,
+  TimerIcon,
+  VoteIcon,
+  WandSparklesIcon,
+  WrapTextIcon,
 } from 'lucide-react';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
 import { isScratchLang } from '@/store/persistence/scratchTemplates';
@@ -47,18 +47,18 @@ import {
 import {
   REFERENCE_CODE_WRITES,
   lockedFor,
-  pendingFocus,
+  pendingFocusOf,
   referenceHidden,
   referenceView,
-  runRequests,
+  runRequestsOf,
   type FocusTarget,
 } from './ideaCodeShared';
 
 export function codeActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   const { note, env } = props;
   if (note.meta.reference !== true) return snippetActions(props);
-  if (referenceHidden(note) || candidatePolicy(env).hideSolutions) return [];
-  return snippetActions({ ...props, note: referenceView(note) }).filter(
+  if (referenceHidden(note, env.runtime) || candidatePolicy(env).hideSolutions) return [];
+  return snippetActions({ ...props, note: referenceView(note, props.env.runtime) }).filter(
     (action) => !REFERENCE_CODE_WRITES.has(action.id),
   );
 }
@@ -74,7 +74,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   const wrap = note.meta.wrap === true;
   const problemId = linkedProblemId(note, board);
   const editAt = (target: FocusTarget) => {
-    pendingFocus.set(note.id, target);
+    pendingFocusOf(env.runtime)?.set(note.id, target);
     setEditing(true);
   };
 
@@ -85,7 +85,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'edit-code',
       label: lockedForMe ? 'Read-only for guests' : 'Edit code',
-      icon: lockedForMe ? PencilOff : SquarePen,
+      icon: lockedForMe ? PencilOffIcon : SquarePenIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -95,7 +95,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'copy-code',
       label: 'Copy code',
-      icon: Copy,
+      icon: CopyIcon,
       group: 'share',
       primary: true,
       disabled: !hasCode,
@@ -107,7 +107,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'add-test',
       label: 'Add test case',
-      icon: FlaskConical,
+      icon: FlaskConicalIcon,
       group: 'create',
       primary: true,
       disabled: !canEdit,
@@ -127,13 +127,13 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'run-code',
       label: 'Run code (Piston)',
-      icon: Play,
+      icon: PlayIcon,
       group: 'edit',
       shortcut: '⌘⏎',
       disabled: !hasCode || !canEdit,
       run: () => {
         // The mounted card runs it (spinner, console); a card off screen runs headless.
-        const fire = runRequests.get(note.id);
+        const fire = runRequestsOf(env.runtime)?.get(note.id);
         if (fire) fire();
         else void runCodeCard(note, board, env);
       },
@@ -141,7 +141,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'language',
       label: `Language: ${lang.label}`,
-      icon: Languages,
+      icon: LanguagesIcon,
       group: 'edit',
       disabled: !canEdit || lockedForMe,
       run: () => editAt('lang'),
@@ -149,7 +149,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'detect-language',
       label: 'Detect language',
-      icon: ScanSearch,
+      icon: ScanSearchIcon,
       group: 'edit',
       disabled: !canEdit || !hasCode || lockedForMe,
       run: () => {
@@ -166,7 +166,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'complexity',
       label: complexityLine(note) ? 'Edit time & space complexity' : 'Add time & space complexity',
-      icon: Gauge,
+      icon: GaugeIcon,
       group: 'edit',
       disabled: !canEdit || lockedForMe,
       run: () => editAt('time'),
@@ -174,7 +174,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'text-size',
       label: `Text size: ${text.label}`,
-      icon: ALargeSmall,
+      icon: ALargeSmallIcon,
       group: 'edit',
       disabled: !canEdit || lockedForMe,
       run: () => {
@@ -186,7 +186,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'wrap',
       label: 'Word wrap',
-      icon: WrapText,
+      icon: WrapTextIcon,
       group: 'edit',
       active: wrap,
       disabled: !canEdit || lockedForMe,
@@ -198,7 +198,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'tidy',
       label: 'Tidy whitespace',
-      icon: WandSparkles,
+      icon: WandSparklesIcon,
       group: 'edit',
       disabled: !canEdit || !hasCode || lockedForMe,
       run: () => {
@@ -216,7 +216,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'ask-code',
       label: 'Ask about this code',
-      icon: HelpCircle,
+      icon: HelpCircleIcon,
       group: 'create',
       disabled: !canEdit,
       run: () => {
@@ -236,7 +236,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'lock-code',
       label: locked ? 'Let guests edit' : 'Make read-only for guests',
-      icon: locked ? Pencil : PencilOff,
+      icon: locked ? PencilIcon : PencilOffIcon,
       group: 'session',
       active: locked,
       disabled: !canEdit || env.role?.() === 'guest',
@@ -249,7 +249,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'timebox',
       label: 'Timebox implementation · 15 min',
-      icon: Timer,
+      icon: TimerIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -260,7 +260,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'share-notes',
       label: 'Share in Session Notes',
-      icon: ClipboardList,
+      icon: ClipboardListIcon,
       group: 'session',
       run: () => {
         const facts = [lang.label, `${countLines(code)} lines`, complexityLine(note)]
@@ -287,7 +287,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'review-poll',
       label: 'Review poll',
-      icon: Vote,
+      icon: VoteIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -306,7 +306,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     actions.push({
       id: 'open-problem',
       label: 'Open problem in Studio',
-      icon: ExternalLink,
+      icon: ExternalLinkIcon,
       group: 'app',
       run: () => {
         syncProblemMeta(note, board);
@@ -321,7 +321,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       actions.push({
         id: 'open-scratch',
         label: 'Open my Scratch for this problem',
-        icon: NotebookPen,
+        icon: NotebookPenIcon,
         group: 'app',
         run: () =>
           openQuickScratch({
@@ -336,7 +336,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     actions.push({
       id: 'pull-scratch',
       label: 'Bring in my Scratch code',
-      icon: Download,
+      icon: DownloadIcon,
       group: 'edit',
       disabled: !canEdit,
       run: () => {
@@ -358,7 +358,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   actions.push({
     id: 'download',
     label: `Download .${lang.ext} file`,
-    icon: Download,
+    icon: DownloadIcon,
     group: 'share',
     disabled: !hasCode,
     run: () => {

@@ -1,4 +1,4 @@
-import { Star, Trash2 } from 'lucide-react';
+import { StarIcon, Trash2Icon } from 'lucide-react';
 import { STORY_LIMITS, type MemoryAlphabetStory } from '@/store/user-prefs/memoryAlphabetStories';
 import { PegPlate } from './PegPlate';
 import { chunkStoryDigits, storyFrames } from './storyStudioModel';
@@ -74,13 +74,14 @@ export function StoryStudioLibrary({
             <div className="mas-stories__saved-top">
               <h4 dir="auto">{story.title}</h4>
               <button
+                tabIndex={disabled ? -1 : 0}
                 type="button"
                 disabled={disabled}
                 aria-pressed={story.favorite}
                 aria-label={story.favorite ? words.unfavorite : words.favorite}
                 onClick={() => onToggleFavorite(story)}
               >
-                <Star size={17} aria-hidden fill={story.favorite ? 'currentColor' : 'none'} />
+                <StarIcon size={17} aria-hidden fill={story.favorite ? 'currentColor' : 'none'} />
               </button>
             </div>
             <p className="mas-stories__saved-digits" dir="ltr">
@@ -99,25 +100,36 @@ export function StoryStudioLibrary({
             {removeId === story.id ? (
               <div className="mas-stories__confirm" role="group" aria-label={words.confirmRemove}>
                 <p>{words.confirmRemove}</p>
-                <button type="button" disabled={disabled} onClick={() => onRemove(story)}>
+                <button
+                  tabIndex={disabled ? -1 : 0}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onRemove(story)}
+                >
                   {words.remove}
                 </button>
-                <button type="button" onClick={() => onRemoveIdChange(null)}>
+                <button tabIndex={0} type="button" onClick={() => onRemoveIdChange(null)}>
                   {words.cancel}
                 </button>
               </div>
             ) : (
               <div className="mas-stories__actions">
-                <button type="button" disabled={disabled} onClick={() => onOpen(story)}>
+                <button
+                  tabIndex={disabled ? -1 : 0}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onOpen(story)}
+                >
                   {words.open}
                 </button>
                 <button
+                  tabIndex={disabled ? -1 : 0}
                   type="button"
                   disabled={disabled}
                   aria-label={words.remove}
                   onClick={() => onRemoveIdChange(story.id)}
                 >
-                  <Trash2 size={16} aria-hidden />
+                  <Trash2Icon size={16} aria-hidden />
                 </button>
               </div>
             )}

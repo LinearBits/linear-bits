@@ -1,4 +1,4 @@
-import { AlertTriangle, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangleIcon, SparklesIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -62,7 +62,7 @@ export function AiProvidersFeatureRouting({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-2">
         <div>
           <h4 className="pf-card__title flex items-center gap-1.5">
-            <Sparkles className="size-3.5 text-brand" />
+            <SparklesIcon className="size-3.5 text-brand" />
             Per-feature AI routing
           </h4>
           <p className={cn('text-ink3', chromeText.xs)}>
@@ -125,7 +125,7 @@ export function AiProvidersFeatureRouting({
               {currentRoute.provider &&
               status?.ai?.disabledProviders?.includes(currentRoute.provider) ? (
                 <p className={cn('text-warn font-medium flex items-center gap-1', chromeText.xs)}>
-                  <AlertTriangle className="size-3 shrink-0" />
+                  <AlertTriangleIcon className="size-3 shrink-0" />
                   Provider disabled by admin.
                 </p>
               ) : null}
@@ -270,7 +270,7 @@ export function AiProviderActionBar({
       ) : null}
       {configured && manageOpen ? (
         <Button variant="danger" disabled={busy} onClick={onRemove}>
-          <Trash2 className="size-3.5" aria-hidden />
+          <Trash2Icon className="size-3.5" aria-hidden />
           {confirmRemove ? 'Confirm remove' : 'Remove key'}
         </Button>
       ) : null}

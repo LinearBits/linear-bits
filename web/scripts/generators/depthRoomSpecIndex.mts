@@ -23,6 +23,69 @@ const text = (value: unknown, field: string, stem: string): string => {
   return value.trim().replace(/\s+/g, ' ');
 };
 
+const optText = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() ? value.trim().replace(/\s+/g, ' ') : undefined;
+
+const parseWorkedTrace = (value: unknown): DepthRoomSpecRecord['worked_trace'] => {
+  if (!value || typeof value !== 'object') return undefined;
+  const raw = value as Record<string, unknown>;
+  const input = optText(raw.input);
+  const stages = Array.isArray(raw.three_stages)
+    ? raw.three_stages.map(optText).filter((s): s is string => Boolean(s))
+    : [];
+  if (!input || stages.length === 0) return undefined;
+  return { input, three_stages: stages };
+};
+
+const parseExtraInferences = (value: unknown): DepthRoomSpecRecord['extra_inferences'] => {
+  if (!Array.isArray(value)) return undefined;
+  const rows = value
+    .map((entry) => {
+      if (!entry || typeof entry !== 'object') return null;
+      const raw = entry as Record<string, unknown>;
+      const id = optText(raw.id);
+      const question = optText(raw.question);
+      const visual_cue = optText(raw.visual_cue);
+      const rule = optText(raw.rule);
+      const bug_prevented = optText(raw.bug_prevented);
+      if (!id || !question || !visual_cue || !rule || !bug_prevented) return null;
+      return { id, question, visual_cue, rule, bug_prevented };
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null);
+  return rows.length > 0 ? rows : undefined;
+};
+
+const parseEdgeCaseProbes = (value: unknown): DepthRoomSpecRecord['edge_case_probes'] => {
+  if (!Array.isArray(value)) return undefined;
+  const rows = value
+    .map((entry) => {
+      if (!entry || typeof entry !== 'object') return null;
+      const raw = entry as Record<string, unknown>;
+      const edgeCase = optText(raw.case);
+      const trace = optText(raw.trace);
+      const lesson = optText(raw.lesson);
+      if (!edgeCase || !trace || !lesson) return null;
+      return { case: edgeCase, trace, lesson };
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null);
+  return rows.length > 0 ? rows : undefined;
+};
+
+const parseRecallProbe = (value: unknown): DepthRoomSpecRecord['recall_probe'] => {
+  if (!Array.isArray(value)) return undefined;
+  const rows = value
+    .map((entry) => {
+      if (!entry || typeof entry !== 'object') return null;
+      const raw = entry as Record<string, unknown>;
+      const q = optText(raw.q);
+      const a = optText(raw.a);
+      if (!q || !a) return null;
+      return { q, a };
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null);
+  return rows.length > 0 ? rows : undefined;
+};
+
 export function buildDepthRoomSpecIndex(files: readonly MemoryRoomSpecFile[]): DepthRoomSpecIndex {
   const specs: Record<string, DepthRoomSpecRecord> = {};
   const keys: Record<string, string> = {};
@@ -41,6 +104,10 @@ export function buildDepthRoomSpecIndex(files: readonly MemoryRoomSpecFile[]): D
     }
     const ci = (room.causal_inference ?? {}) as Record<string, unknown>;
     const counterfactual = (ci.counterfactual ?? {}) as Record<string, unknown>;
+    const worked_trace = parseWorkedTrace(room.worked_trace);
+    const extra_inferences = parseExtraInferences(room.extra_inferences);
+    const edge_case_probes = parseEdgeCaseProbes(room.edge_case_probes);
+    const recall_probe = parseRecallProbe(room.recall_probe);
     specs[file.stem] = {
       publication,
       temporal_mode: text(
@@ -75,6 +142,10 @@ export function buildDepthRoomSpecIndex(files: readonly MemoryRoomSpecFile[]): D
           ),
         },
       },
+      ...(worked_trace ? { worked_trace } : {}),
+      ...(extra_inferences ? { extra_inferences } : {}),
+      ...(edge_case_probes ? { edge_case_probes } : {}),
+      ...(recall_probe ? { recall_probe } : {}),
     };
     claim(`id:${file.stem}`, file.stem);
     if (typeof room.id === 'string' && room.id !== file.stem) claim(`id:${room.id}`, file.stem);

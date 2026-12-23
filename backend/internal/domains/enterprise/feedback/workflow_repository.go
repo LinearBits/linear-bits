@@ -99,7 +99,15 @@ const maxExportRows = 5000
 
 // Export returns every row matching filter, newest first, up to maxExportRows.
 func (r *Repository) Export(ctx context.Context, filter ListFilter) ([]Item, error) {
-	whereSQL, args := buildWhere(filter)
+	var matchedProfiles []string
+	if filter.Search != "" && r.profiles != nil {
+		var err error
+		matchedProfiles, err = r.profiles.SearchProfileIDs(ctx, likeEscaper.Replace(filter.Search))
+		if err != nil {
+			return nil, err
+		}
+	}
+	whereSQL, args := buildWhere(filter, matchedProfiles)
 	args = append(args, maxExportRows)
 	rows, err := r.db.Pool().Query(ctx, fmt.Sprintf(`
 select`+selectColumns+fromClause+`
@@ -110,7 +118,14 @@ limit $%d`, whereSQL, len(args)), args...)
 		return nil, err
 	}
 	defer rows.Close()
-	return collect(rows, 256)
+	items, err := collect(rows, 256)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.hydrateReporters(ctx, items); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 // Duplicates returns the reports merged into parentID.
@@ -128,7 +143,14 @@ limit 200`, database.PgUUIDString(uid))
 		return nil, err
 	}
 	defer rows.Close()
-	return collect(rows, 8)
+	items, err := collect(rows, 8)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.hydrateReporters(ctx, items); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 func mergeTargetMatch(into string) (string, any) {
@@ -248,7 +270,6 @@ with updated as (
 )
 select`+selectColumns+`
 from updated f
-left join public.profiles p on p.id = f.reporter_profile_id
 left join crm_ops.product_feedback_screenshots s on s.feedback_id = f.id`,
 		database.PgUUIDString(uid), profileID, score, comment))
 	if err != nil {
@@ -257,6 +278,7 @@ left join crm_ops.product_feedback_screenshots s on s.feedback_id = f.id`,
 		}
 		return nil, err
 	}
+	_ = r.hydrateReporter(ctx, &item)
 	return &item, nil
 }
 
@@ -297,31 +319,36 @@ var activityFields = []struct{ column, label string }{
 func (r *Repository) Activity(ctx context.Context, item Item) ([]Activity, error) {
 	out := []Activity{{At: item.CreatedAt, Kind: "created", Actor: firstNonEmptyString(item.ProfileName, item.ProfileEmail, item.ContactEmail), Summary: "Report filed"}}
 
-	rows, err := r.db.Pool().Query(ctx, `
-select a.created_at, a.action, coalesce(nullif(p.display_name, ''), a.actor_email, ''),
-       coalesce(a.summary, ''), a.before_json, a.after_json
-from kernel.audit_logs a
-left join public.profiles p on p.id = a.actor_profile_id
-where a.resource = 'product_feedback' and a.record_id = $1
-order by a.created_at
-limit 500`, item.ID)
+	auditRows, err := audit.ListRecordActivity(ctx, r.db.Pool(), "product_feedback", item.ID, 500)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var (
-			ev            Activity
-			before, after []byte
-		)
-		if err := rows.Scan(&ev.At, &ev.Kind, &ev.Actor, &ev.Summary, &before, &after); err != nil {
+	actorIDs := make([]string, 0, len(auditRows))
+	seenActors := make(map[string]struct{}, len(auditRows))
+	for _, ar := range auditRows {
+		if ar.ActorProfileID != "" {
+			if _, dup := seenActors[ar.ActorProfileID]; !dup {
+				seenActors[ar.ActorProfileID] = struct{}{}
+				actorIDs = append(actorIDs, ar.ActorProfileID)
+			}
+		}
+	}
+	var actorLabels map[string]string
+	if len(actorIDs) > 0 && r.profiles != nil {
+		actorLabels, err = r.profiles.DisplayLabelsByIDs(ctx, actorIDs)
+		if err != nil {
 			return nil, err
 		}
-		ev.Changes = diffActivity(before, after)
-		out = append(out, ev)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	for _, ar := range auditRows {
+		actor := firstNonEmptyString(actorLabels[ar.ActorProfileID], ar.ActorEmail)
+		out = append(out, Activity{
+			At:      ar.CreatedAt,
+			Kind:    ar.Action,
+			Actor:   actor,
+			Summary: ar.Summary,
+			Changes: diffActivity(ar.BeforeJSON, ar.AfterJSON),
+		})
 	}
 
 	for _, rp := range item.Replies {
@@ -372,11 +399,7 @@ func (r *Repository) labelActivityIDs(ctx context.Context, events []Activity) er
 	for k := range ids {
 		keys = append(keys, k)
 	}
-	// Compared as uuids so both primary keys serve the lookup.
 	rows, err := r.db.Pool().Query(ctx, `
-select p.id::text, coalesce(nullif(p.display_name, ''), p.email, '')
-from public.profiles p where p.id = any($1::text[]::uuid[])
-union all
 select f.id::text, coalesce(f.reference, '')
 from crm_ops.tickets f where f.id = any($1::text[]) and f.ticket_origin = 'product_feedback'`, keys)
 	if err != nil {
@@ -392,6 +415,17 @@ from crm_ops.tickets f where f.id = any($1::text[]) and f.ticket_origin = 'produ
 	}
 	if err := rows.Err(); err != nil {
 		return err
+	}
+	if r.profiles != nil {
+		profLabels, err := r.profiles.DisplayLabelsByIDs(ctx, keys)
+		if err != nil {
+			return err
+		}
+		for id, label := range profLabels {
+			if ids[id] == "" && label != "" {
+				ids[id] = label
+			}
+		}
 	}
 	for i := range events {
 		for j := range events[i].Changes {

@@ -291,8 +291,7 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 	})
 
 	// Wire real handlers with live DB + in-process ERP runtime.
-	erpHandler := erpbridge.NewHandler(erpRT, db, auth)
-	erpHandler.SetFeatureGate(allFlagsOn{})
+	erpHandler := erpbridge.NewHandler(erpRT, db, auth, erpbridge.WithFeatureGate(allFlagsOn{}))
 	jobsRT, err := jobcontract.Open(jobcontract.Deps{
 		Pool:     db.Pool(),
 		Auth:     newJobsAuthAdapter(auth),
@@ -301,15 +300,12 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open jobs runtime: %v", err)
 	}
-	hub := newJobsBridge(jobsRT)
-	hub.SetFeatureGate(allFlagsOn{})
-	peopleHandler := people.NewHandler(db, auth)
-	searchHandler := search.NewHandler(search.NewRepository(db), auth)
+	hub := newJobsBridge(jobsRT, allFlagsOn{})
 	notifHandler := notifications.NewHandler(notifications.NewRepository(db), auth)
 	adminHandler := admin.NewHandler(db, profile.NewRepository(db, nil), nil, nil, auth)
 	notifHandler.Subscribe(events)
 	erpHandler.SubscribeLearnProgress(events)
-	wireCrossModule(peopleHandler, searchHandler, allFlagsOn{}, learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
+	peopleHandler, searchHandler := wireCrossModule(db, auth, search.NewRepository(db), auth, allFlagsOn{}, learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
 
 	mux := http.NewServeMux()
 	searchHandler.Register(mux)

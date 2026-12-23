@@ -371,7 +371,26 @@ export interface RecallCheckGrade {
   progress: RecallCheck['progress'];
 }
 
-export * from './trustedRunModels';
+export {
+  TRUSTED_JUDGE_TIMEOUT_MS,
+  invalidTrustedRunResponse,
+  judgeErrorCode,
+  readTrustedJudgeRejection,
+  releasableJudgeCode,
+  reportTrustedJudgeOutage,
+  retryAfterMs,
+  retryAfterSeconds,
+  trustedJudgeRejectionMessage,
+  validOpaqueRunToken,
+} from './trustedRunModels';
+export type {
+  RunChallengeReleaseResponse,
+  RunChallengeResponse,
+  TrustedJudgeRejection,
+  TrustedJudgeResponse,
+  TrustedJudgeResult,
+  VerifyTrustedRunResponse,
+} from './trustedRunModels';
 
 export const GUEST_IMPORT_TIMEOUT_MS = 65_000;
 

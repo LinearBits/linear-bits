@@ -75,11 +75,10 @@ values
 	db := database.NewDB(pool)
 	mailer := &compCountingMail{}
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
-		}})
-	h.SetMailStatus(mailer)
+		}}, admin.WithMailStatus(mailer))
 	h.Register(mux)
 	post := func(key, body string) (int, map[string]any) {
 		req := httptest.NewRequest(http.MethodPost, "/api/admin/comps", strings.NewReader(body))

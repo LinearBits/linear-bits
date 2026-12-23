@@ -50,11 +50,23 @@ type ReminderHandler struct {
 	flags featureflags.Gate
 }
 
-func NewReminderHandler(repo ReminderStore, auth Authenticator) *ReminderHandler {
-	return &ReminderHandler{repo: repo, auth: auth}
+// ReminderHandlerOption configures optional dependencies on a ReminderHandler.
+type ReminderHandlerOption func(*ReminderHandler)
+
+// WithFeatureGate wires the release flag gate for reminder opt-in routes.
+func WithFeatureGate(flags featureflags.Gate) ReminderHandlerOption {
+	return func(h *ReminderHandler) { h.flags = flags }
 }
 
-func (h *ReminderHandler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+func NewReminderHandler(repo ReminderStore, auth Authenticator, opts ...ReminderHandlerOption) *ReminderHandler {
+	h := &ReminderHandler{repo: repo, auth: auth}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
+}
 
 func (h *ReminderHandler) Register(mux httproute.Router) {
 	mux.HandleFunc("GET /api/learning-reminders/preferences", h.handleGet)

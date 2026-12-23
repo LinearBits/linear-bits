@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookX, CheckCircle2, Plus, RotateCcw, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import {
+  BookXIcon,
+  CheckCircle2Icon,
+  PlusIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+  Trash2Icon,
+  Wand2Icon,
+} from 'lucide-react';
 import {
   createMistakeJournalEntry,
   deleteMistakeJournalEntry,
@@ -211,11 +219,21 @@ export function SpacedMistakeJournalSection({
           Capture post-attempt postmortems &amp; mock-interview takeaways on a spaced review queue.
         </span>
         <div className="flex items-center gap-2">
-          <button type="button" className="lw-btn" onClick={() => setShowResolved((v) => !v)}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="lw-btn"
+            onClick={() => setShowResolved((v) => !v)}
+          >
             {showResolved ? 'Hide resolved' : 'Show resolved'}
           </button>
-          <button type="button" className="lw-btn" onClick={() => setAdding((v) => !v)}>
-            <Plus className="h-3.5 w-3.5" aria-hidden />
+          <button
+            tabIndex={0}
+            type="button"
+            className="lw-btn"
+            onClick={() => setAdding((v) => !v)}
+          >
+            <PlusIcon className="h-3.5 w-3.5" aria-hidden />
             {adding ? 'Cancel' : 'Log mistake'}
           </button>
         </div>
@@ -317,15 +335,21 @@ export function SpacedMistakeJournalSection({
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
+              tabIndex={0}
               type="button"
               data-testid="mistake-ai-synthesize-btn"
               onClick={handleSynthesize}
               className="lw-btn inline-flex items-center gap-1"
             >
-              <Wand2 className="h-3.5 w-3.5 text-accent" aria-hidden />
+              <Wand2Icon className="h-3.5 w-3.5 text-accent" aria-hidden />
               Synthesize Postmortem
             </button>
-            <button type="submit" disabled={saving || !title.trim()} className="lw-btn">
+            <button
+              tabIndex={0}
+              type="submit"
+              disabled={saving || !title.trim()}
+              className="lw-btn"
+            >
               {saving ? 'Saving…' : 'Save entry'}
             </button>
           </div>
@@ -336,7 +360,7 @@ export function SpacedMistakeJournalSection({
         <p className="text-xs text-ink3">Loading journal…</p>
       ) : entries.length === 0 ? (
         <div className="flex items-center gap-2 rounded-lg border border-edge bg-panel2/40 px-3 py-2 text-xs text-ink3">
-          <BookX className="h-4 w-4 shrink-0" aria-hidden />
+          <BookXIcon className="h-4 w-4 shrink-0" aria-hidden />
           <span>
             No open mistake-journal items right now. Log failed runs or interview takeaways to
             schedule spaced reviews.
@@ -380,6 +404,7 @@ export function SpacedMistakeJournalSection({
                 <div className="flex flex-wrap items-center gap-1">
                   {entry.itemId && onOpenProblem ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="lw-btn"
                       onClick={() => onOpenProblem(entry.itemId)}
@@ -390,6 +415,7 @@ export function SpacedMistakeJournalSection({
                   {!entry.resolvedAt ? (
                     <>
                       <button
+                        tabIndex={isBusy ? -1 : 0}
                         type="button"
                         className="lw-btn"
                         disabled={isBusy}
@@ -401,38 +427,41 @@ export function SpacedMistakeJournalSection({
                           })
                         }
                       >
-                        <Sparkles className="h-3 w-3" aria-hidden />
+                        <SparklesIcon className="h-3 w-3" aria-hidden />
                         Reviewed
                       </button>
                       <button
+                        tabIndex={isBusy ? -1 : 0}
                         type="button"
                         className="lw-btn"
                         disabled={isBusy}
                         onClick={() => void handleUpdate(entry.id, { resolve: true })}
                       >
-                        <CheckCircle2 className="h-3 w-3" aria-hidden />
+                        <CheckCircle2Icon className="h-3 w-3" aria-hidden />
                         Resolve
                       </button>
                     </>
                   ) : (
                     <button
+                      tabIndex={isBusy ? -1 : 0}
                       type="button"
                       className="lw-btn"
                       disabled={isBusy}
                       onClick={() => void handleUpdate(entry.id, { reopen: true })}
                     >
-                      <RotateCcw className="h-3 w-3" aria-hidden />
+                      <RotateCcwIcon className="h-3 w-3" aria-hidden />
                       Reopen
                     </button>
                   )}
                   <button
+                    tabIndex={isBusy ? -1 : 0}
                     type="button"
                     aria-label={`Delete ${entry.title}`}
                     className="lw-btn"
                     disabled={isBusy}
                     onClick={() => void handleDelete(entry.id)}
                   >
-                    <Trash2 className="h-3 w-3" aria-hidden />
+                    <Trash2Icon className="h-3 w-3" aria-hidden />
                   </button>
                 </div>
               </li>

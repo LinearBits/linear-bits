@@ -32,7 +32,8 @@ func TestEmbeddedChecksumsAreMemoizedFromTheEmbed(t *testing.T) {
 		}
 	}
 
-	seeds := expectedSeedChecksums()
+	var cache seedChecksumCache
+	seeds := cache.get()
 	if seeds[SeedContentName] != seedChecksum(db.ContentSeedSQL) || seeds[SeedMemoryRoomsName] != seedChecksum(db.MemoryRoomSeedSQL) {
 		t.Fatal("memoized seed checksums do not match the embedded seeds")
 	}

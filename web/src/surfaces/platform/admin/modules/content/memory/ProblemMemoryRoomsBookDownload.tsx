@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import { Download, LockKeyhole } from 'lucide-react';
+import { DownloadIcon, LockKeyholeIcon } from 'lucide-react';
 import { apiUrl } from '@linearbits/shared/api/request';
 import { profileCanAccessModule, resolveAdminRole } from '@linearbits/shared/permissions';
 import { useAuth } from '@admin/shell/adminAuth';
@@ -60,7 +60,7 @@ export function ProblemMemoryRoomsBookDownload() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <LockKeyhole aria-hidden="true" className="h-4 w-4" /> Problem Memory Rooms
+            <LockKeyholeIcon aria-hidden="true" className="h-4 w-4" /> Problem Memory Rooms
           </p>
           <p className="mt-1 text-xs text-ink3">By Ahmed Abdelmaaboud · Admin-only PDF</p>
         </div>
@@ -70,7 +70,7 @@ export function ProblemMemoryRoomsBookDownload() {
           aria-busy={checking || undefined}
           onClick={(event) => void download(event)}
         >
-          <Download aria-hidden="true" className="h-3.5 w-3.5" />{' '}
+          <DownloadIcon aria-hidden="true" className="h-3.5 w-3.5" />{' '}
           {checking ? 'Checking…' : 'Download Problem Memory Rooms'}
         </a>
       </div>

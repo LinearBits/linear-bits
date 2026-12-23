@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Check, Copy, Download, Upload } from 'lucide-react';
+import { CheckIcon, CopyIcon, DownloadIcon, UploadIcon } from 'lucide-react';
 import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
 import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { BUTTON_SMALL, GOOD_CHIP, PANEL, PANEL_HINT, PRIMARY_BUTTON_SMALL } from './composerStyles';
@@ -83,19 +83,21 @@ export function ArticleExportImportPanel({
             </h2>
             <div className="flex items-center gap-2">
               <button
+                tabIndex={0}
                 type="button"
                 aria-label="Copy Markdown"
                 onClick={() => handleCopy('md', markdownSource)}
                 className={BUTTON_SMALL}
               >
                 {copiedTarget === 'md' ? (
-                  <Check size={13} aria-hidden="true" />
+                  <CheckIcon size={13} aria-hidden="true" />
                 ) : (
-                  <Copy size={13} aria-hidden="true" />
+                  <CopyIcon size={13} aria-hidden="true" />
                 )}
                 {copiedTarget === 'md' ? 'Copied' : 'Copy .md'}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 aria-label="Download Markdown"
                 onClick={() =>
@@ -107,7 +109,7 @@ export function ArticleExportImportPanel({
                 }
                 className={GOOD_CHIP}
               >
-                <Download size={13} aria-hidden="true" />
+                <DownloadIcon size={13} aria-hidden="true" />
                 Download .md
               </button>
             </div>
@@ -129,19 +131,21 @@ export function ArticleExportImportPanel({
             </h2>
             <div className="flex items-center gap-2">
               <button
+                tabIndex={0}
                 type="button"
                 aria-label="Copy Catalog JSON"
                 onClick={() => handleCopy('json', catalogJsonSource)}
                 className={BUTTON_SMALL}
               >
                 {copiedTarget === 'json' ? (
-                  <Check size={13} aria-hidden="true" />
+                  <CheckIcon size={13} aria-hidden="true" />
                 ) : (
-                  <Copy size={13} aria-hidden="true" />
+                  <CopyIcon size={13} aria-hidden="true" />
                 )}
                 {copiedTarget === 'json' ? 'Copied' : 'Copy .json'}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 aria-label="Download Catalog JSON"
                 onClick={() =>
@@ -153,7 +157,7 @@ export function ArticleExportImportPanel({
                 }
                 className={GOOD_CHIP}
               >
-                <Download size={13} aria-hidden="true" />
+                <DownloadIcon size={13} aria-hidden="true" />
                 Download .json
               </button>
             </div>
@@ -179,6 +183,7 @@ export function ArticleExportImportPanel({
             </p>
           </div>
           <button
+            tabIndex={0}
             type="button"
             disabled={!importText.trim() || readingFile || Boolean(importError)}
             onClick={() => {
@@ -190,7 +195,7 @@ export function ArticleExportImportPanel({
             }}
             className={PRIMARY_BUTTON_SMALL}
           >
-            <Upload size={13} aria-hidden="true" />
+            <UploadIcon size={13} aria-hidden="true" />
             Import Markdown into Editor
           </button>
         </div>
@@ -205,7 +210,7 @@ export function ArticleExportImportPanel({
             void loadMarkdownFile(event.dataTransfer.files);
           }}
         >
-          <Upload size={14} aria-hidden="true" />
+          <UploadIcon size={14} aria-hidden="true" />
           {readingFile ? 'Reading Markdown…' : importFilename || 'Choose or drop a .md file'}
           <input
             type="file"

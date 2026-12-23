@@ -1,5 +1,6 @@
 import { staticCatalog } from '@/content/staticCatalog';
 import { getPluginMeta, type PluginMetaEntry } from '@/core/pluginMetaLookup';
+import { memoizePure, once } from '@/lib/utils/pureMemo';
 import {
   buildProblemDojoDefinition,
   buildProblemDojoDescriptor,
@@ -1228,7 +1229,7 @@ const INTERVAL_SCHEDULING_TRAINING: ProblemDojoTrainingModel = {
   },
 };
 
-const LRU_CACHE_TRAINING: ProblemDojoTrainingModel = {
+const LRU_TRAINING_MODEL: ProblemDojoTrainingModel = {
   family: 'linked-list',
   pattern: 'Hash map + doubly linked list LRU',
   statement:
@@ -11515,7 +11516,7 @@ export const PROBLEM_DOJO_AUTHORED_TRAINING: Record<string, ProblemDojoTrainingM
   'imp-26-subsets': SUBSETS_TRAINING,
   'imp-0-08-topological-sort-with-dfs': TOPO_DFS_TRAINING,
   'interval-scheduling': INTERVAL_SCHEDULING_TRAINING,
-  'prep-design-lru-cache': LRU_CACHE_TRAINING,
+  'prep-design-lru-cache': LRU_TRAINING_MODEL,
   'prep-intervals-merge-intervals': MERGE_INTERVALS_TRAINING,
   'prep-sliding-window-minimum-window-substring': MIN_WINDOW_TRAINING,
   'prep-streams-io-file-line-iterator': FILE_LINE_ITERATOR_TRAINING,
@@ -11527,44 +11528,47 @@ export const PROBLEM_DOJO_AUTHORED_TRAINING: Record<string, ProblemDojoTrainingM
   'two-sum-sorted': TWO_SUM_SORTED_TRAINING,
 };
 
-const META_BY_GAME_ID = new Map<ProblemDojoGameId, PluginMetaEntry>();
-for (const item of staticCatalog.items) {
-  if (item.kind !== 'problem' || !item.pluginId?.trim()) continue;
-  const id = item.pluginId.trim().toLowerCase();
-  const meta: PluginMetaEntry = {
-    id,
-    title: item.title,
-    difficulty: item.difficulty ?? 'Medium',
-    tags: [...item.tags],
-    summary: item.summary ?? item.title,
-    group: id.startsWith('prep-') ? 'prep' : id.startsWith('imp-') ? 'imported' : 'curated',
-    ...(PROBLEM_DOJO_META[id] ?? {}),
-  };
-  const gameId = tryProblemDojoGameIdForPlugin(meta.id);
-  if (!gameId || META_BY_GAME_ID.has(gameId)) continue;
-  META_BY_GAME_ID.set(gameId, meta);
+function buildMetaByGameId(): ReadonlyMap<ProblemDojoGameId, PluginMetaEntry> {
+  const byGameId = new Map<ProblemDojoGameId, PluginMetaEntry>();
+  for (const item of staticCatalog.items) {
+    if (item.kind !== 'problem' || !item.pluginId?.trim()) continue;
+    const id = item.pluginId.trim().toLowerCase();
+    const meta: PluginMetaEntry = {
+      id,
+      title: item.title,
+      difficulty: item.difficulty ?? 'Medium',
+      tags: [...item.tags],
+      summary: item.summary ?? item.title,
+      group: id.startsWith('prep-') ? 'prep' : id.startsWith('imp-') ? 'imported' : 'curated',
+      ...(PROBLEM_DOJO_META[id] ?? {}),
+    };
+    const gameId = tryProblemDojoGameIdForPlugin(meta.id);
+    if (!gameId || byGameId.has(gameId)) continue;
+    byGameId.set(gameId, meta);
+  }
+  return byGameId;
 }
+
+const META_BY_GAME_ID = buildMetaByGameId();
 
 // Built on first use: every descriptor derives a full training model, and the
 // one production path (loading a single definition) never reads the list.
-let descriptors: readonly ProblemDojoCatalogDescriptor[] | null = null;
-let descriptorByGameId: Map<ProblemDojoGameId, ProblemDojoCatalogDescriptor> | null = null;
-const DEFINITION_BY_GAME_ID = new Map<ProblemDojoGameId, ProblemDojoDefinition>();
+const getDescriptors = once<readonly ProblemDojoCatalogDescriptor[]>(() =>
+  Array.from(META_BY_GAME_ID.values(), (meta) => buildProblemDojoDescriptor(meta)),
+);
+const getDescriptorsByGameId = once<ReadonlyMap<ProblemDojoGameId, ProblemDojoCatalogDescriptor>>(
+  () => new Map(getDescriptors().map((descriptor) => [descriptor.gameId, descriptor])),
+);
 
 export function listProblemDojoDescriptors(): readonly ProblemDojoCatalogDescriptor[] {
-  return (descriptors ??= Array.from(META_BY_GAME_ID.values(), (meta) =>
-    buildProblemDojoDescriptor(meta),
-  ));
+  return getDescriptors();
 }
 
 export function getProblemDojoDescriptor(
   gameId: string | null | undefined,
 ): ProblemDojoCatalogDescriptor | undefined {
   if (!isProblemDojoGameId(gameId)) return undefined;
-  descriptorByGameId ??= new Map(
-    listProblemDojoDescriptors().map((descriptor) => [descriptor.gameId, descriptor]),
-  );
-  return descriptorByGameId.get(gameId);
+  return getDescriptorsByGameId().get(gameId);
 }
 
 export function getProblemDojoDescriptorForPlugin(
@@ -11591,21 +11595,24 @@ function metaForGame(gameId: ProblemDojoGameId): PluginMetaEntry | undefined {
   };
 }
 
+const getDefinitionMemo = memoizePure<ProblemDojoGameId, ProblemDojoDefinition | undefined>(
+  (gameId) => {
+    const meta = metaForGame(gameId);
+    if (!meta) return undefined;
+    const authored = PROBLEM_DOJO_AUTHORED_TRAINING[meta.id];
+    return buildProblemDojoDefinition(
+      authored ? { ...meta, training: authored } : meta,
+      PROBLEM_DOJO_BRIEFS[meta.id as keyof typeof PROBLEM_DOJO_BRIEFS],
+    );
+  },
+  512,
+);
+
 export function getProblemDojoDefinition(
   gameId: string | null | undefined,
 ): ProblemDojoDefinition | undefined {
   if (!isProblemDojoGameId(gameId)) return undefined;
-  const cached = DEFINITION_BY_GAME_ID.get(gameId);
-  if (cached) return cached;
-  const meta = metaForGame(gameId);
-  if (!meta) return undefined;
-  const authored = PROBLEM_DOJO_AUTHORED_TRAINING[meta.id];
-  const definition = buildProblemDojoDefinition(
-    authored ? { ...meta, training: authored } : meta,
-    PROBLEM_DOJO_BRIEFS[meta.id as keyof typeof PROBLEM_DOJO_BRIEFS],
-  );
-  DEFINITION_BY_GAME_ID.set(gameId, definition);
-  return definition;
+  return getDefinitionMemo(gameId);
 }
 
 export function getProblemDojoDefinitionForPlugin(

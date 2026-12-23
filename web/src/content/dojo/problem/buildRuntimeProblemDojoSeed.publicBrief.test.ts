@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { staticCatalog } from '@/content/staticCatalog';
 import { READ_TIER_PUBLIC_BRIEFS } from '@/content/_generated/readTierPublicBriefs';
 import { authoringProblemDojoSeeds } from './problemDojoAuthoring.testSupport';
@@ -23,8 +24,9 @@ describe('buildRuntimeProblemDojoSeed (production brief alias)', () => {
       .filter((id) => READ_TIER_PUBLIC_BRIEFS[id]?.statements[1]?.trim())
       .slice(0, 3);
     expect(ids.length).toBeGreaterThan(0);
+    const runtime = createTestRuntime();
     for (const id of ids) {
-      const seed = await buildRuntimeProblemDojoSeed(id);
+      const seed = await buildRuntimeProblemDojoSeed(id, runtime);
       expect(seed?.brief?.statements?.[1], id).toBe(READ_TIER_PUBLIC_BRIEFS[id]!.statements[1]);
     }
   });

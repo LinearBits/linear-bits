@@ -9,12 +9,12 @@
  * and red in the other.
  */
 import {
-  BarChart3,
-  History,
-  Inbox,
-  MessageCircle,
-  MonitorSmartphone,
-  Workflow,
+  BarChart3Icon,
+  HistoryIcon,
+  InboxIcon,
+  MessageCircleIcon,
+  MonitorSmartphoneIcon,
+  WorkflowIcon,
 } from 'lucide-react';
 import {
   isFeedbackOpen,
@@ -118,7 +118,7 @@ export const PAGE_TABS: readonly AdminTabOption<FeedbackPageTab>[] = [
   {
     id: 'inbox',
     label: 'Inbox',
-    icon: Inbox,
+    icon: InboxIcon,
     info: {
       summary:
         'Every bug, idea and question learners and staff file, 50 to a page, with the open report in the workspace beside the list.',
@@ -135,7 +135,7 @@ export const PAGE_TABS: readonly AdminTabOption<FeedbackPageTab>[] = [
   {
     id: 'insights',
     label: 'Insights',
-    icon: BarChart3,
+    icon: BarChart3Icon,
     info: {
       summary:
         'Queue health at a glance: open and recent counts, reporter satisfaction, the 14-day filing trend, and where the work comes from.',
@@ -152,7 +152,7 @@ export const DETAIL_TABS: readonly AdminTabOption<FeedbackDetailTab>[] = [
   {
     id: 'conversation',
     label: 'Conversation',
-    icon: MessageCircle,
+    icon: MessageCircleIcon,
     info: {
       summary:
         'What the reporter wrote, their satisfaction rating, and the support thread with them.',
@@ -165,7 +165,7 @@ export const DETAIL_TABS: readonly AdminTabOption<FeedbackDetailTab>[] = [
   {
     id: 'workflow',
     label: 'Workflow',
-    icon: Workflow,
+    icon: WorkflowIcon,
     info: {
       summary:
         'Triage fields for this report: status, priority, kind, severity, owner, internal note, the resolution the reporter sees, and duplicates.',
@@ -180,7 +180,7 @@ export const DETAIL_TABS: readonly AdminTabOption<FeedbackDetailTab>[] = [
   {
     id: 'activity',
     label: 'Activity',
-    icon: History,
+    icon: HistoryIcon,
     info: {
       summary:
         'The report’s audit trail, oldest first: filing, each triage change with before and after values, merges, replies and the reporter’s rating.',
@@ -190,7 +190,7 @@ export const DETAIL_TABS: readonly AdminTabOption<FeedbackDetailTab>[] = [
   {
     id: 'context',
     label: 'Context',
-    icon: MonitorSmartphone,
+    icon: MonitorSmartphoneIcon,
     info: {
       summary:
         'What the reporter’s browser captured when they filed: the screenshot, page, viewport, environment, user agent and the client errors just before the report.',
@@ -301,8 +301,6 @@ export function fillSavedReply(body: string, record: AdminFeedbackRecord): strin
     .replace(/\{\{\s*reference\s*\}\}/g, record.reference);
 }
 
-const feedbackDayFormatters = new Map<string, Intl.DateTimeFormat>();
-
 /**
  * The calendar day (YYYY-MM-DD) a report was filed on in the operator's zone —
  * the day the server's since/until filter reads, since adminFeedbackQuery sends
@@ -312,17 +310,12 @@ export function feedbackFiledDay(createdAt: string, timeZone?: string): string {
   const at = Date.parse(createdAt);
   if (Number.isNaN(at)) return createdAt.slice(0, 10);
   try {
-    const key = timeZone ?? '';
-    let fmt = feedbackDayFormatters.get(key);
-    if (!fmt) {
-      fmt = new Intl.DateTimeFormat('en-US', {
-        timeZone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      });
-      feedbackDayFormatters.set(key, fmt);
-    }
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
     const parts = fmt.formatToParts(at);
     const part = (type: Intl.DateTimeFormatPartTypes) =>
       parts.find((p) => p.type === type)?.value ?? '';

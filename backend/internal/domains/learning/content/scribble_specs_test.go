@@ -13,7 +13,7 @@ import (
 )
 
 func TestScribbleSpecsEmbedEveryExplainerUnderItsOwnID(t *testing.T) {
-	set, err := loadScribbleSpecs()
+	set, err := parseScribbleSpecs(scribbleSpecsJSON)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestProblemDoodlesFollowTheSolutionGate(t *testing.T) {
 			}},
 			itemIDsByProb: map[string][]string{"two-sum-sorted": {"p2"}},
 		}}, stubAuth{profile: viewer})
-		h.SetEntitlementEngine(engine)
+		h.engine = engine
 		return h
 	}
 
@@ -200,8 +200,8 @@ func TestProblemDoodleMethodsFollowTheAlternateGate(t *testing.T) {
 			}, solutions...)},
 			itemIDsByProb: map[string][]string{"two-sum-sorted": {"p1"}},
 		}, stubAuth{profile: viewer})
-		h.SetEntitlementEngine(extraSolutionsEngine(freeLearning))
-		h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
+		h.engine = extraSolutionsEngine(freeLearning)
+		h.freeSet = &stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1}
 		return h
 	}
 	alternate := ContentSolution{

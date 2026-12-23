@@ -1,6 +1,6 @@
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bot, Loader2, Plug, ShieldCheck } from 'lucide-react';
+import { BotIcon, Loader2Icon, PlugIcon, ShieldCheckIcon } from 'lucide-react';
 import { useAuth } from '@/platform/session/authContext';
 import { ProductAuthGate } from '@/shell/auth/ProductAuthGate';
 import { approveMcpOAuth, getMcpOAuthClient } from '@/platform/api/mcpApi';
@@ -144,7 +144,7 @@ export function ConnectAppPage() {
     return (
       <Shell>
         <div role="status" className="flex items-center gap-3 text-sm text-ink2">
-          <Loader2 className="size-4 animate-spin" aria-hidden />
+          <Loader2Icon className="size-4 animate-spin" aria-hidden />
           Loading…
         </div>
       </Shell>
@@ -155,7 +155,7 @@ export function ConnectAppPage() {
       <ProductAuthGate
         headingLevel="h1"
         variant="pipeline"
-        icon={<Plug className="h-6 w-6" strokeWidth={1.5} />}
+        icon={<PlugIcon className="h-6 w-6" strokeWidth={1.5} />}
         eyebrow="Connect an assistant"
         title="Sign in to connect your assistant"
         lede="An AI assistant wants to connect to LinearBits. Sign in to review its permissions."
@@ -192,7 +192,8 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
   const [busy, setBusy] = useState<'allow' | 'deny' | null>(null);
   const submitting = useRef(false);
   const [selected, setSelected] = useState(() => {
-    const initial = request.scope.trim() || 'learn:read workspace:read jobs:read erp:read';
+    const initial =
+      request.scope.trim() || 'profile:read learn:read workspace:read jobs:read erp:read';
     const scopes = new Set(initial.split(/\s+/).filter(Boolean));
     for (const passthrough of [
       'openid',
@@ -206,6 +207,7 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
       scopes.delete(passthrough);
     }
     if (scopes.size === 0) {
+      scopes.add('profile:read');
       scopes.add('learn:read');
       scopes.add('workspace:read');
       scopes.add('jobs:read');
@@ -214,6 +216,7 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
     if (scopes.delete('jobs:write')) scopes.add('jobs:read');
     if (scopes.delete('learn:write')) scopes.add('learn:read');
     if (scopes.delete('workspace:write')) scopes.add('workspace:read');
+    if (scopes.delete('erp:write')) scopes.add('erp:read');
     return scopes;
   });
 
@@ -251,7 +254,7 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
     return (
       <Shell>
         <div role="status" className="flex items-center gap-3">
-          <Loader2 className="size-5 shrink-0 animate-spin text-ink3" aria-hidden />
+          <Loader2Icon className="size-5 shrink-0 animate-spin text-ink3" aria-hidden />
           <h1 id="connect-title" className="text-base font-semibold text-ink">
             Checking the app…
           </h1>
@@ -317,7 +320,7 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
     <Shell>
       <div className="flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-75 text-ink">
-          <Bot className="size-5" aria-hidden />
+          <BotIcon className="size-5" aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -326,7 +329,7 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
             </h1>
             {client.client_kind === 'cimd' ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-border-brand bg-brand-200/40 px-2 py-0.5 text-xs font-medium text-good">
-                <ShieldCheck className="size-3" aria-hidden />
+                <ShieldCheckIcon className="size-3" aria-hidden />
                 Verified metadata
               </span>
             ) : null}

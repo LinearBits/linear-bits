@@ -52,14 +52,14 @@ func (h *Handler) contentReactionTargetExists(
 		if !ok {
 			return false, nil
 		}
-		return sceneReactionTargetExists(ctx, lookup, problemID, sceneID)
+		return sceneReactionTargetExists(ctx, &h.sceneBook, lookup, problemID, sceneID)
 	case ContentReactionAnimation:
 		return problemPluginExists(ctx, lookup, entityID)
 	case ContentReactionGame:
 		switch {
 		case strings.HasPrefix(entityID, problemDojoGamePrefix):
 			pluginID := strings.TrimPrefix(entityID, problemDojoGamePrefix)
-			if _, ok := LookupRecallDojo(pluginID); ok {
+			if _, ok := h.recallDojos.lookup(pluginID); ok {
 				return true, nil
 			}
 			return problemPluginExists(ctx, lookup, pluginID)
@@ -79,16 +79,17 @@ func (h *Handler) contentReactionTargetExists(
 // needs a known problem.
 func sceneReactionTargetExists(
 	ctx context.Context,
+	book *sceneBookCache,
 	lookup contentReactionTargetLookup,
 	problemID, sceneID string,
 ) (bool, error) {
 	if isRemovedIllustration(problemID, sceneID) {
 		return false, nil
 	}
-	if err := loadSceneBook(); err != nil {
+	if err := book.load(); err != nil {
 		return false, err
 	}
-	problem, inBook := sceneProblemByID[problemID]
+	problem, inBook := book.problemByID[problemID]
 	if sceneID == platformFrontSceneID {
 		if inBook {
 			return true, nil
@@ -138,9 +139,6 @@ func (r *Repository) MemorySceneReactionTarget(
 	ctx context.Context,
 	problemID, sceneID string,
 ) (created, retired bool, err error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, false, errorsSceneRetirementStoreUnavailable()
-	}
 	err = r.db.Pool().QueryRow(ctx, `
 select
   exists (
@@ -155,15 +153,14 @@ select
 }
 
 func (r *Repository) KnownProblemPlugin(ctx context.Context, id string) (bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, errorsSceneRetirementStoreUnavailable()
+	if r.catalog == nil {
+		return false, errors.New("learning catalog port not configured")
 	}
-	var known bool
-	err := r.db.Pool().QueryRow(ctx, `
-select exists (select 1 from public.problems where id = $1 or plugin_id = $1)
-    or exists (select 1 from public.problem_animations where animation_id = $1)
-    or exists (select 1 from public.items where id = $1 and kind = 'problem')`, id).Scan(&known)
-	return known, err
+	known, err := r.catalog.KnownProblemPlugins(ctx, []string{id})
+	if err != nil {
+		return false, err
+	}
+	return known[id], nil
 }
 
 // problemPluginBatchLookup answers KnownProblemPlugin for many ids in one
@@ -174,32 +171,13 @@ type problemPluginBatchLookup interface {
 }
 
 func (r *Repository) KnownProblemPlugins(ctx context.Context, ids []string) (map[string]bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errorsSceneRetirementStoreUnavailable()
-	}
-	out := make(map[string]bool, len(ids))
 	if len(ids) == 0 {
-		return out, nil
+		return map[string]bool{}, nil
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-select q.id,
-  exists (select 1 from public.problems where id = q.id or plugin_id = q.id)
-  or exists (select 1 from public.problem_animations where animation_id = q.id)
-  or exists (select 1 from public.items where id = q.id and kind = 'problem')
-from unnest($1::text[]) as q(id)`, ids)
-	if err != nil {
-		return nil, err
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var known bool
-		if err := rows.Scan(&id, &known); err != nil {
-			return nil, err
-		}
-		out[id] = known
-	}
-	return out, rows.Err()
+	return r.catalog.KnownProblemPlugins(ctx, ids)
 }
 
 var (
@@ -224,9 +202,6 @@ func (r *Repository) MemorySceneReactionTargets(
 	ctx context.Context,
 	keys []sceneReactionTargetKey,
 ) (map[sceneReactionTargetKey]sceneReactionTargetVerdict, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errorsSceneRetirementStoreUnavailable()
-	}
 	out := make(map[sceneReactionTargetKey]sceneReactionTargetVerdict, len(keys))
 	if len(keys) == 0 {
 		return out, nil
@@ -276,6 +251,7 @@ type prefetchedSceneReactionTargets struct {
 
 func prefetchSceneReactionTargets(
 	ctx context.Context,
+	book *sceneBookCache,
 	lookup contentReactionTargetLookup,
 	keys []sceneReactionTargetKey,
 ) (contentReactionTargetLookup, error) {
@@ -289,7 +265,7 @@ func prefetchSceneReactionTargets(
 	}
 	plugins := map[string]bool{}
 	if pluginBatch, ok := lookup.(problemPluginBatchLookup); ok {
-		if ids := frontScenePluginIDs(keys); len(ids) > 0 {
+		if ids := frontScenePluginIDs(book, keys); len(ids) > 0 {
 			if plugins, err = pluginBatch.KnownProblemPlugins(ctx, ids); err != nil {
 				return nil, err
 			}
@@ -301,8 +277,8 @@ func prefetchSceneReactionTargets(
 // frontScenePluginIDs lists the ids sceneReactionTargetExists hands
 // problemPluginExists: the front illustration of a problem outside the book,
 // and the base of an alternate-solution replay id.
-func frontScenePluginIDs(keys []sceneReactionTargetKey) []string {
-	if loadSceneBook() != nil {
+func frontScenePluginIDs(book *sceneBookCache, keys []sceneReactionTargetKey) []string {
+	if book.load() != nil {
 		return nil
 	}
 	seen := make(map[string]bool, len(keys))
@@ -317,7 +293,7 @@ func frontScenePluginIDs(keys []sceneReactionTargetKey) []string {
 		if k.sceneID != platformFrontSceneID {
 			continue
 		}
-		if _, inBook := sceneProblemByID[k.problemID]; inBook {
+		if _, inBook := book.problemByID[k.problemID]; inBook {
 			continue
 		}
 		id := strings.TrimSpace(k.problemID)

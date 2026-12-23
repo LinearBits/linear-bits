@@ -86,6 +86,34 @@ describe('the spec index and the export guard', () => {
     ...extra,
   });
 
+  it('carries optional Deep Recall fields through index build and overlay', () => {
+    const deep = {
+      worked_trace: { input: '[11,2,15,7], 9', three_stages: ['s1', 's2', 's3'] },
+      extra_inferences: [
+        {
+          id: 'key-vs-val',
+          question: 'Key vs value?',
+          visual_cue: 'Tag on shaft, index in pouch.',
+          rule: 'Store value -> index.',
+          bug_prevented: 'Inverting the map.',
+        },
+      ],
+      edge_case_probes: [
+        { case: '[3,3], 6', trace: 'Hit before overwrite.', lesson: 'Check before insert.' },
+      ],
+      recall_probe: [{ q: 'Which direction?', a: 'seen[target - v]' }],
+    };
+    const built = buildDepthRoomSpecIndex([
+      file('deep-v1', v31({ id: 'deep', publication_state: 'test', ...deep })),
+    ]);
+    expect(built.specs['deep-v1']).toMatchObject(deep);
+    expect(withDepthRoomSpec(authored, { id: 'deep' }, built)).toMatchObject({
+      ...deep,
+      publicationState: 'test',
+      status: 'needs-review',
+    });
+  });
+
   it('indexes current specs by id, filename and plate, and skips archived ones', () => {
     const built = buildDepthRoomSpecIndex([
       file(

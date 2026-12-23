@@ -1,4 +1,5 @@
 import { platformFetchResult } from '@/platform';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   isMemoryRoomPercentOnPlate,
   setMemoryRoomAnnotations,
@@ -52,13 +53,13 @@ function toAnnotation(value: unknown): MemoryRoomAnnotation | null {
  * this endpoint is unauthenticated and proxy-cached, so it is the widest
  * surface in the feature.
  */
-export async function loadMemoryRoomAnnotations(): Promise<void> {
+export async function loadMemoryRoomAnnotations(runtime?: AppRuntime): Promise<void> {
   try {
     const res = await platformFetchResult<AnnotationsResponse>('/api/memory-room-annotations');
     if (!res.ok || !res.data) return;
     const raw = Array.isArray(res.data.annotations) ? res.data.annotations : [];
     const rows = raw.map(toAnnotation).filter((row): row is MemoryRoomAnnotation => Boolean(row));
-    setMemoryRoomAnnotations(rows);
+    setMemoryRoomAnnotations(rows, runtime);
   } catch {
     // Leave the map as it was: derived dots, clearly labelled as derived.
   }

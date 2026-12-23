@@ -3,7 +3,7 @@
  * Hairline-bordered code surface with optional filename/language bar, line
  * numbers, and copy-to-clipboard action.
  */
-import { Check, Copy, Terminal } from 'lucide-react';
+import { CheckIcon, CopyIcon, TerminalIcon } from 'lucide-react';
 import { useState, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
 import { copyToClipboard } from './copyToClipboard';
@@ -54,7 +54,7 @@ export function CodeBlock({
       {showHeader ? (
         <div className="flex items-center justify-between gap-2 border-b border-border-muted bg-surface-100 px-3 py-1.5 text-xs text-foreground-lighter">
           <div className="flex min-w-0 items-center gap-1.5 truncate font-mono">
-            <Terminal className="size-3.5 shrink-0 text-foreground-muted" aria-hidden="true" />
+            <TerminalIcon className="size-3.5 shrink-0 text-foreground-muted" aria-hidden="true" />
             {filename ? <span className="truncate font-medium text-ink2">{filename}</span> : null}
             {language ? (
               <span className="rounded bg-surface-200 px-1.5 py-px text-[10px] uppercase tracking-wider text-foreground-light">
@@ -66,6 +66,7 @@ export function CodeBlock({
             {headerActions}
             {!hideCopy ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={handleCopy}
                 aria-label={copied ? 'Copied code' : 'Copy code'}
@@ -77,12 +78,12 @@ export function CodeBlock({
               >
                 {copied ? (
                   <>
-                    <Check className="size-3 text-good" aria-hidden="true" />
+                    <CheckIcon className="size-3 text-good" aria-hidden="true" />
                     <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="size-3" aria-hidden="true" />
+                    <CopyIcon className="size-3" aria-hidden="true" />
                     <span>Copy</span>
                   </>
                 )}

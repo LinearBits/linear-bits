@@ -10,6 +10,7 @@ import (
 	"sort"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -84,7 +85,11 @@ values ($1, 'image/webp', 800, 600, 4, '\x52494646'::bytea)`, closureFeedbackID)
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t),
+		WithSupportTicketsExporter(func(ctx context.Context, q SupportExportQuerier, uid any) ([]map[string]any, error) {
+			return feedback.ExportSupportTickets(ctx, q, uid)
+		}),
+	)
 	found, err := repo.AnonymizeProfile(ctx, closureRepositoryProfileID)
 	if err != nil || !found {
 		t.Fatalf("anonymize found=%v err=%v", found, err)
@@ -184,14 +189,18 @@ select 'product_feedback', 'new', 'normal', 'FB-EXJ001-' || n, $1, 'bug', 'Expor
 from generate_series(1, 201) n`, exportJobsProfileID); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t),
+		WithSupportTicketsExporter(func(ctx context.Context, q SupportExportQuerier, uid any) ([]map[string]any, error) {
+			return feedback.ExportSupportTickets(ctx, q, uid)
+		}),
+	)
 
 	archive, err := pgxpool.New(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
 	archive.Close()
-	repo.SetLegacyJobsPrivacy(&LegacyJobsPrivacy{pool: archive})
+	WithLegacyJobsPrivacy(&LegacyJobsPrivacy{pool: archive})(repo)
 
 	data, err := repo.ExportProfileData(ctx, exportJobsProfileID)
 	if err == nil {
@@ -201,7 +210,7 @@ from generate_series(1, 201) n`, exportJobsProfileID); err != nil {
 		t.Fatalf("export error = %v, want it to say the Jobs section is unavailable", err)
 	}
 
-	repo.SetLegacyJobsPrivacy(nil)
+	WithLegacyJobsPrivacy(nil)(repo)
 	data, err = repo.ExportProfileData(ctx, exportJobsProfileID)
 	if err != nil || data["account"] == nil {
 		t.Fatalf("export without a Jobs service: %v, keys %v", err, exportKeys(data))

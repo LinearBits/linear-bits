@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
@@ -18,84 +17,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
 )
-
-// StudioAIProfileStore is the slice of the profile store the studio assistant
-// reads and writes member AI-provider keys through.
-type StudioAIProfileStore interface {
-	GetAIProviderForProfile(ctx context.Context, profileID, provider string) (aikit.AIProviderCredential, bool, error)
-	GetActiveAIProviderForProfile(ctx context.Context, profileID string) (aikit.AIProviderCredential, bool, error)
-	SetAIProviderForProfile(ctx context.Context, profileID, provider, rawKey, model string, makeActive bool) error
-	DeleteAIProviderForProfile(ctx context.Context, profileID, provider string) error
-}
-
-func (h *Handler) studioProfileAIStore() StudioAIProfileStore {
-	if h == nil {
-		return nil
-	}
-	return h.studioAIProfiles
-}
-
-// YouTubeStudioAIStatusResponse describes OpenAI availability for YouTube & Articles Studio.
-type YouTubeStudioAIStatusResponse struct {
-	Configured        bool     `json:"configured"`
-	ServerConfigured  bool     `json:"serverConfigured"`
-	ProfileConfigured bool     `json:"profileConfigured"`
-	SessionConfigured bool     `json:"sessionConfigured"`
-	Provider          string   `json:"provider"`
-	ActiveModel       string   `json:"activeModel"`
-	AvailableModels   []string `json:"availableModels"`
-	KeyHint           string   `json:"keyHint,omitempty"`
-}
-
-// YouTubeStudioAIGenerateRequest represents an AI generation request for Scripts or Articles.
-type YouTubeStudioAIGenerateRequest struct {
-	Action            string `json:"action"`
-	Title             string `json:"title"`
-	Transcript        string `json:"transcript"`
-	ProblemTranscript string `json:"problemTranscript,omitempty"`
-	MethodTranscript  string `json:"methodTranscript,omitempty"`
-	ArticleMarkdown   string `json:"articleMarkdown,omitempty"`
-	Pattern           string `json:"pattern,omitempty"`
-	Difficulty        string `json:"difficulty,omitempty"`
-	KeyConcept        string `json:"keyConcept,omitempty"`
-	CustomPrompt      string `json:"customPrompt,omitempty"`
-	TargetWPM         int    `json:"targetWpm,omitempty"`
-	Model             string `json:"model,omitempty"`
-	APIKey            string `json:"apiKey,omitempty"`
-}
-
-// YouTubeStudioAIGenerateResponse contains structured output from OpenAI / Studio Copilot.
-type YouTubeStudioAIGenerateResponse struct {
-	Action        string              `json:"action"`
-	Source        string              `json:"source"` // "openai" | "studio-engine"
-	Provider      string              `json:"provider"`
-	Model         string              `json:"model"`
-	Title         string              `json:"title"`
-	Subtitle      string              `json:"subtitle,omitempty"`
-	Transcript    string              `json:"transcript,omitempty"`
-	ArticleBody   string              `json:"articleBody,omitempty"`
-	Summary       string              `json:"summary,omitempty"`
-	KeyConcept    string              `json:"keyConcept,omitempty"`
-	YouTubeDesc   string              `json:"youtubeDesc,omitempty"`
-	ThumbnailIdea string              `json:"thumbnailIdea,omitempty"`
-	Hooks         []string            `json:"hooks,omitempty"`
-	Titles        []string            `json:"titles,omitempty"`
-	Shorts        []map[string]string `json:"shorts,omitempty"`
-	Tags          []string            `json:"tags,omitempty"`
-	ReviewNotes   []string            `json:"reviewNotes,omitempty"`
-	GeneratedAt   time.Time           `json:"generatedAt"`
-}
-
-func maskKeyHint(key string) string {
-	runes := []rune(strings.TrimSpace(key))
-	if len(runes) <= 8 {
-		if len(runes) == 0 {
-			return ""
-		}
-		return "sk-•••"
-	}
-	return string(runes[:4]) + "•••" + string(runes[len(runes)-4:])
-}
 
 func (h *Handler) resolveYouTubeStudioAIClient(
 	ctx context.Context,
@@ -245,184 +166,6 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 	return client, status
 }
 
-// SetStudioAISpend wires the platform AI spend guard and meter into the
-// studio's server-keyed AI calls. Nil leaves them unmetered and uncapped.
-func (h *Handler) SetStudioAISpend(guard resumeopenai.SpendGuard, meter resumeopenai.UsageMeter) {
-	h.studioAIGuard = guard
-	h.studioAIMeter = meter
-}
-
-// studioAIDailyCeilingEnv sets the per-account daily ceiling in cents for
-// server-paid studio AI; 0 turns it off. Unset is the default below: at gpt-4o
-// list prices a studio call costs a few cents, so 500 is on the order of a
-// hundred calls per admin per day.
-const (
-	studioAIDailyCeilingEnv     = "YOUTUBE_STUDIO_AI_DAILY_CEILING_CENTS"
-	studioAIDailyCeilingDefault = 500
-)
-
-// studioAIDailyCeiling is the handler's lazily built per-account guard.
-type studioAIDailyCeiling struct {
-	once  sync.Once
-	guard *aispend.AccountGuard
-	mem   aispend.MemoryAccountLedger
-}
-
-// studioAIDailyGuard is the per-account daily guard, built on first use. Its
-// ledger is the day's tally on the admin's youtube_studio_preferences row
-// (migration 348), or process memory when the handler has no database.
-func (h *Handler) studioAIDailyGuard() *aispend.AccountGuard {
-	h.studioAIDaily.once.Do(func() {
-		h.studioAIDaily.guard = aispend.NewAccountGuard(aispend.AccountGuardOptions{
-			Ledger:       studioAIDailyLedger{h: h},
-			CeilingCents: aispend.AccountDailyCeilingFromEnv(studioAIDailyCeilingEnv, studioAIDailyCeilingDefault),
-		})
-	})
-	return h.studioAIDaily.guard
-}
-
-// studioAIDailyLedger implements aispend.AccountLedger on the admin's studio
-// preferences row, which holds one UTC day's tally: a call on a later day
-// starts it again. The preferences writes never touch these columns, and a
-// row it creates carries the same defaults a missing row reads as.
-type studioAIDailyLedger struct{ h *Handler }
-
-func (l studioAIDailyLedger) ReserveAccountDay(ctx context.Context, account string, day time.Time, cost float64, ceiling int64) error {
-	if !l.h.dbAvailable() {
-		return l.h.studioAIDaily.mem.ReserveAccountDay(ctx, account, day, cost, ceiling)
-	}
-	if ceiling > 0 && cost > float64(ceiling) {
-		return aispend.ErrAccountDailyCeiling
-	}
-	result, err := l.h.db.Pool().Exec(ctx, `
-		INSERT INTO public.youtube_studio_preferences (profile_id, ai_spend_day, ai_spend_cents, ai_spend_calls)
-		VALUES ($1, $2::date, $3, 1)
-		ON CONFLICT (profile_id) DO UPDATE SET
-			ai_spend_cents = CASE WHEN youtube_studio_preferences.ai_spend_day = EXCLUDED.ai_spend_day
-				THEN youtube_studio_preferences.ai_spend_cents + EXCLUDED.ai_spend_cents ELSE EXCLUDED.ai_spend_cents END,
-			ai_spend_calls = CASE WHEN youtube_studio_preferences.ai_spend_day = EXCLUDED.ai_spend_day
-				THEN youtube_studio_preferences.ai_spend_calls + 1 ELSE 1 END,
-			ai_spend_day = EXCLUDED.ai_spend_day
-		WHERE (youtube_studio_preferences.ai_spend_day IS NULL OR youtube_studio_preferences.ai_spend_day <= EXCLUDED.ai_spend_day)
-		AND ($4::bigint <= 0 OR CASE WHEN youtube_studio_preferences.ai_spend_day = EXCLUDED.ai_spend_day
-			THEN youtube_studio_preferences.ai_spend_cents ELSE 0 END + EXCLUDED.ai_spend_cents <= $4::numeric)
-	`, account, day.UTC().Format("2006-01-02"), cost, ceiling)
-	if err != nil {
-		return err
-	}
-	if result.RowsAffected() == 0 {
-		return aispend.ErrAccountDailyCeiling
-	}
-	return nil
-}
-
-func (l studioAIDailyLedger) AdjustAccountDay(ctx context.Context, account string, day time.Time, delta float64) error {
-	if !l.h.dbAvailable() {
-		return l.h.studioAIDaily.mem.AdjustAccountDay(ctx, account, day, delta)
-	}
-	_, err := l.h.db.Pool().Exec(ctx, `UPDATE public.youtube_studio_preferences
-		SET ai_spend_cents = greatest(0, ai_spend_cents + $3::numeric)
-		WHERE profile_id = $1 AND ai_spend_day = $2::date`, account, day.UTC().Format("2006-01-02"), delta)
-	return err
-}
-
-func (l studioAIDailyLedger) AddAccountDay(ctx context.Context, account string, day time.Time, costCents float64) error {
-	if !l.h.dbAvailable() {
-		return l.h.studioAIDaily.mem.AddAccountDay(ctx, account, day, costCents)
-	}
-	_, err := l.h.db.Pool().Exec(ctx, `
-		INSERT INTO public.youtube_studio_preferences (profile_id, ai_spend_day, ai_spend_cents, ai_spend_calls)
-		VALUES ($1, $2::date, $3, 1)
-		ON CONFLICT (profile_id) DO UPDATE SET
-			ai_spend_cents = CASE WHEN public.youtube_studio_preferences.ai_spend_day = EXCLUDED.ai_spend_day
-				THEN public.youtube_studio_preferences.ai_spend_cents + EXCLUDED.ai_spend_cents
-				ELSE EXCLUDED.ai_spend_cents END,
-			ai_spend_calls = CASE WHEN public.youtube_studio_preferences.ai_spend_day = EXCLUDED.ai_spend_day
-				THEN public.youtube_studio_preferences.ai_spend_calls + 1
-				ELSE 1 END,
-			ai_spend_day = EXCLUDED.ai_spend_day
-	`, account, day.UTC().Format("2006-01-02"), max(costCents, 0))
-	return err
-}
-
-func (l studioAIDailyLedger) AccountDayCents(ctx context.Context, account string, day time.Time) (float64, error) {
-	if !l.h.dbAvailable() {
-		return l.h.studioAIDaily.mem.AccountDayCents(ctx, account, day)
-	}
-	var cents float64
-	err := l.h.db.Pool().QueryRow(ctx, `
-		SELECT coalesce(sum(ai_spend_cents) FILTER (WHERE ai_spend_day = $2::date), 0)::float8
-		FROM public.youtube_studio_preferences
-		WHERE profile_id = $1
-	`, account, day.UTC().Format("2006-01-02")).Scan(&cents)
-	return cents, err
-}
-
-// studioAISpend gates and meters one admin's server-paid studio AI call.
-type studioAISpend struct {
-	platformGuard resumeopenai.SpendGuard
-	platformMeter resumeopenai.UsageMeter
-	account       *aispend.AccountGuard
-	accountID     string
-}
-
-type studioAIReservedSpend struct{ studioAISpend }
-
-func (s studioAIReservedSpend) ReserveSpend(ctx context.Context, model, kind, source string, input, output int) (func(context.Context, int, int, bool) error, error) {
-	account, err := s.account.ReserveSpend(ctx, s.accountID, model, input, output)
-	if err != nil {
-		return nil, err
-	}
-	platform, ok := s.platformGuard.(resumeopenai.ReservingSpendGuard)
-	if !ok {
-		_ = account(ctx, 0, 0, true)
-		return nil, aispend.ErrSpendUnavailable
-	}
-	settle, err := platform.ReserveSpend(ctx, model, kind, source, input, output)
-	if err != nil {
-		_ = account(ctx, 0, 0, true)
-		return nil, err
-	}
-	return func(ctx context.Context, input, output int, known bool) error {
-		return errors.Join(settle(ctx, input, output, known), account(ctx, input, output, known))
-	}, nil
-}
-
-// Allow checks the platform's monthly ceiling, then the account's daily one.
-func (s studioAISpend) Allow(ctx context.Context) error {
-	if s.platformGuard != nil {
-		if err := s.platformGuard.Allow(ctx); err != nil {
-			return err
-		}
-	}
-	return s.account.Allow(ctx, s.accountID)
-}
-
-// RecordUsage meters the call against the platform ledger and the account's day.
-func (s studioAISpend) RecordUsage(ctx context.Context, u resumeopenai.Usage) {
-	if s.platformMeter != nil {
-		s.platformMeter.RecordUsage(ctx, u)
-	}
-	s.account.Record(ctx, s.accountID, aispend.Usage{
-		Provider: u.Provider, Model: u.Model, Kind: u.Kind,
-		PromptTokens: u.PromptTokens, CompletionTokens: u.CompletionTokens,
-		Source: "youtube-studio",
-	})
-}
-
-// studioAIModelFor keeps an OpenAI model name off another provider. The studio
-// picker lists only OpenAI models and every default it sends is "gpt-4o", so a
-// member whose only AI key is, say, Anthropic had every request sent to
-// Anthropic as gpt-4o, rejected, and silently replaced by the template output.
-// On a non-OpenAI key an OpenAI picker value yields to the model stored with
-// that key, or to the provider's default when none was stored.
-func studioAIModelFor(provider, chosen, credentialModel string, openAIModels []string) string {
-	if provider == "openai" || !slices.Contains(openAIModels, chosen) {
-		return chosen
-	}
-	return strings.TrimSpace(credentialModel)
-}
-
 // GET /api/admin/youtube/ai/status
 func (h *Handler) studioAIActor(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {
 	if strings.HasPrefix(r.URL.Path, "/api/studio/youtube/ai/") {
@@ -444,10 +187,6 @@ func (h *Handler) handleYouTubeStudioAIStatus(w http.ResponseWriter, r *http.Req
 	_, status := h.resolveYouTubeStudioAIClient(r.Context(), p, "", "")
 	httputil.WriteJSON(w, http.StatusOK, status)
 }
-
-// errStudioAIKeyNotEncrypted refuses a key that only the plain-text
-// preferences row could hold.
-var errStudioAIKeyNotEncrypted = errors.New("studio AI key not stored encrypted")
 
 // POST /api/admin/youtube/ai/config
 func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Request) {
@@ -508,7 +247,7 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 		legacyKey := strings.TrimSpace(pref.AIAPIKey)
 		if aiProfiles := h.studioProfileAIStore(); aiProfiles != nil && profileID != "" {
 			store := func(key string, enabled bool) {
-				if err := aiProfiles.SetAIProviderForProfile(r.Context(), profileID, "openai", key, model, enabled); err != nil {
+				if err := aiProfiles.SaveAIProviderForProfile(r.Context(), profileID, "openai", key, model, enabled); err != nil {
 					slog.Warn("admin: youtube studio AI key not stored encrypted", "error", err)
 					return
 				}

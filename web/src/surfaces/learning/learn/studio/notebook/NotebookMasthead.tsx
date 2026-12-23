@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { CheckCircle2, Circle, Clock3 } from 'lucide-react';
+import { CheckCircle2Icon, CircleIcon, Clock3Icon } from 'lucide-react';
 import { MicroCodingLogoMark } from '@/content/microCodingLogos';
 import { cn } from '@/lib/utils/cn';
 import { BookAppearancePopover, BookMastheadFrame } from '@/surfaces/learning/book';
@@ -141,6 +141,7 @@ export function NotebookMasthead({
               />
               <BookAppearancePopover className="lesson-book-masthead__appearance nb-chip nb-chip--purple nb-chip--button" />
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onToggleComplete}
                 aria-pressed={done || typeAlongPending}
@@ -151,7 +152,7 @@ export function NotebookMasthead({
                   done && 'lesson-topbar__complete--done nb-chip--on',
                 )}
               >
-                {done ? <CheckCircle2 aria-hidden="true" /> : <Circle aria-hidden="true" />}
+                {done ? <CheckCircle2Icon aria-hidden="true" /> : <CircleIcon aria-hidden="true" />}
                 <span>{typeAlongPending ? LESSON_TYPE_ALONG_PENDING_LABEL : 'Read'}</span>
               </button>
             </div>
@@ -159,7 +160,7 @@ export function NotebookMasthead({
               <div className="nb-masthead__signals">
                 {minutes ? (
                   <span className="nb-masthead__runtime nb-chip nb-chip--orange">
-                    <Clock3 aria-hidden="true" />
+                    <Clock3Icon aria-hidden="true" />
                     {minutes} min
                   </span>
                 ) : null}

@@ -135,7 +135,7 @@ func TestProCheckoutTrialAndBillingMeEligibility(t *testing.T) {
 			prior: prior,
 		}
 		h := NewHandler(store, addonTestAuth{p: viewer}, checkoutEnabledConfig())
-		h.SetEngine(entitlement.NewMemoryEngineWithPlans(plans))
+		WithEngine(entitlement.NewMemoryEngineWithPlans(plans))(h)
 		mux := http.NewServeMux()
 		h.Register(mux)
 		return mux

@@ -109,6 +109,7 @@ export function ReactionChips({
           const tipText = `${reaction.label} (${peopleLabel}) — ${reaction.description}`;
           return (
             <button
+              tabIndex={0}
               key={reaction.id}
               type="button"
               className={

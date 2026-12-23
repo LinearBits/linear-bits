@@ -1,4 +1,4 @@
-import { Check, Lock } from 'lucide-react';
+import { CheckIcon, LockIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useProCodeInsights } from './useProCodeInsights';
 
@@ -45,6 +45,7 @@ export function ProCodeInsightsBar({
         const selected = activeTool === tool.id;
         return (
           <button
+            tabIndex={0}
             key={tool.id}
             type="button"
             aria-pressed={selected}
@@ -60,9 +61,9 @@ export function ProCodeInsightsBar({
             )}
           >
             {allowed ? (
-              <Check className="h-3 w-3 text-good" aria-hidden />
+              <CheckIcon className="h-3 w-3 text-good" aria-hidden />
             ) : (
-              <Lock className="h-3 w-3 text-ink3" aria-hidden />
+              <LockIcon className="h-3 w-3 text-ink3" aria-hidden />
             )}
             <span>{tool.label}</span>
           </button>

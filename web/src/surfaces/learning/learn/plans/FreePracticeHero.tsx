@@ -1,4 +1,4 @@
-import { Loader2, Lock, Play } from 'lucide-react';
+import { Loader2Icon, LockIcon, PlayIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { studioChrome } from '@/shell/studioChrome';
@@ -63,7 +63,7 @@ export function FreePracticeHero({
             // The card advertises the whole plan, so it also has to say what
             // a signed-out visitor can actually open of it today.
             <span className="inline-flex items-center gap-1">
-              <Lock className="h-3 w-3" aria-hidden />
+              <LockIcon className="h-3 w-3" aria-hidden />
               {countLabel(lockedCount, 'problem')} {lockedCount === 1 ? 'needs' : 'need'} a free
               account
             </span>
@@ -74,15 +74,16 @@ export function FreePracticeHero({
       </div>
 
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onUse(template)}
         disabled={disabled || busy || template.problemCount === 0}
         className="plans-hub__free-hero-cta"
       >
         {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden />
         ) : (
-          <Play className="h-4 w-4" aria-hidden />
+          <PlayIcon className="h-4 w-4" aria-hidden />
         )}
         Start the free Practice set
       </button>

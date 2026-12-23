@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Library } from 'lucide-react';
+import { useMemo } from 'react';
+import { LibraryIcon } from 'lucide-react';
 import type { EncyclopediaEntryName } from '@/content/encyclopediaLessonLinks';
 import { useLiveTechSkills } from '@/content/techSkillsLive';
 import { navigateToAppUrl, pagePath } from '@/lib/navigation/appRoute';
 import { cn } from '@/lib/utils/cn';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { TechSkillHoverTrigger } from '@/components/shared/TechSkillHoverCard';
 
 const NO_ENTRIES: readonly EncyclopediaEntryName[] = [];
@@ -21,42 +22,33 @@ export function LessonEncyclopediaChips({
   lessonId: string;
   className?: string;
 }) {
-  // Kept with the lesson they belong to: paging between lessons keeps this
-  // mounted, and one lesson's entries must never show on the next.
-  const [found, setFound] = useState<{
-    readonly lessonId: string;
-    readonly entries: readonly EncyclopediaEntryName[];
-  } | null>(null);
   const { skills: liveSkills } = useLiveTechSkills();
   const skillById = useMemo(
     () => new Map(liveSkills.map((skill) => [skill.id, skill])),
     [liveSkills],
   );
-
-  useEffect(() => {
-    let live = true;
-    import('@/content/encyclopediaLessonLinks')
-      .then(({ encyclopediaEntriesForLesson }) => encyclopediaEntriesForLesson(lessonId))
-      .then(
-        (entries) => {
-          if (live) setFound({ lessonId, entries });
-        },
-        // An optional row: when the encyclopedia cannot load, the lesson simply omits it.
-        () => undefined,
-      );
-    return () => {
-      live = false;
-    };
-  }, [lessonId]);
-
-  const entries = found?.lessonId === lessonId ? found.entries : NO_ENTRIES;
+  const entriesQuery = useMemo(
+    () =>
+      accountQuery<readonly EncyclopediaEntryName[]>(
+        ['learning', 'lesson-encyclopedia-chips', lessonId],
+        () =>
+          import('@/content/encyclopediaLessonLinks')
+            .then(({ encyclopediaEntriesForLesson }) => encyclopediaEntriesForLesson(lessonId))
+            // An optional row: when the encyclopedia cannot load, the lesson simply omits it.
+            .catch(() => NO_ENTRIES),
+        { staleTime: Infinity },
+      ),
+    [lessonId],
+  );
+  const entriesResult = useAccountQuery(entriesQuery);
+  const entries = entriesResult.data ?? NO_ENTRIES;
   if (!entries.length) return null;
   return (
     <nav
       className={cn('flex flex-wrap items-center gap-1.5 text-xs text-ink3', className)}
       aria-label="In the Tech Encyclopedia"
     >
-      <Library className="size-3.5" aria-hidden="true" />
+      <LibraryIcon className="size-3.5" aria-hidden="true" />
       {entries.map((entry) => {
         const href = `${pagePath('tech')}/${encodeURIComponent(entry.id)}`;
         const liveSkill = skillById.get(entry.id);

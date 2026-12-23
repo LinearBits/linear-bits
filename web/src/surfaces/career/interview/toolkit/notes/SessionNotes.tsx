@@ -1,15 +1,15 @@
 /** Session notes — agenda, decisions, action items, parking lot, and the asked-question log. */
 import { useState } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  ClipboardCopy,
-  Download,
-  HelpCircle,
-  NotebookPen,
-  Plus,
-  Trash2,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  ClipboardCopyIcon,
+  DownloadIcon,
+  HelpCircleIcon,
+  NotebookPenIcon,
+  PlusIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import { downloadText, newId } from '../shared';
 import { useToolkitTool, type ToolkitRoomFacts } from '../toolkitStore';
@@ -127,7 +127,7 @@ function ListCard({
               confirmLabel="Clear?"
               onConfirm={() => dispatch({ type: 'clear', list })}
             >
-              <Trash2 size={12} />
+              <Trash2Icon size={12} />
             </ConfirmBtn>
           ) : null}
         </span>
@@ -169,7 +169,7 @@ function ListCard({
           disabled={!draft.trim() || draft.length > MAX_NOTE_LEN}
           onClick={submit}
         >
-          <Plus size={13} />
+          <PlusIcon size={13} />
         </Btn>
       </div>
       <div
@@ -180,6 +180,7 @@ function ListCard({
         <div className="flex items-center gap-1">
           <span>Format:</span>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => insertFormat('**', '**')}
             title="Bold"
@@ -189,6 +190,7 @@ function ListCard({
             B
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => insertFormat('`', '`')}
             title="Code"
@@ -198,6 +200,7 @@ function ListCard({
             ` `
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => insertFormat('- ')}
             title="Bullet item"
@@ -252,7 +255,7 @@ function ListCard({
                           dispatch({ type: 'move', list, id: item.id, direction: 'up' })
                         }
                       >
-                        <ArrowUp size={12} />
+                        <ArrowUpIcon size={12} />
                       </Btn>
                       <Btn
                         size="sm"
@@ -264,7 +267,7 @@ function ListCard({
                           dispatch({ type: 'move', list, id: item.id, direction: 'down' })
                         }
                       >
-                        <ArrowDown size={12} />
+                        <ArrowDownIcon size={12} />
                       </Btn>
                     </>
                   ) : null}
@@ -276,7 +279,7 @@ function ListCard({
                       aria-label={`Remove: ${item.text}`}
                       onClick={() => dispatch({ type: 'remove', list, id: item.id })}
                     >
-                      <Trash2 size={12} />
+                      <Trash2Icon size={12} />
                     </Btn>
                   ) : null}
                   <ToBoardButton
@@ -309,7 +312,7 @@ export function SessionNotes() {
   return (
     <div className="tk-tool" role="region" aria-label="Session notes">
       <ToolHeader
-        icon={NotebookPen}
+        icon={NotebookPenIcon}
         badge="Session notes"
         title="Agenda, decisions, actions, parking lot"
         blurb="A shared running record everyone can add to. Questions you ask from the question bank land here too."
@@ -320,7 +323,7 @@ export function SessionNotes() {
             </span>
             <PinToRailButton tool="notes" />
             <Btn onClick={() => void exportMarkdown()}>
-              {copied ? <Check size={14} /> : <ClipboardCopy size={14} />}{' '}
+              {copied ? <CheckIcon size={14} /> : <ClipboardCopyIcon size={14} />}{' '}
               {copied ? 'Copied' : 'Copy markdown'}
             </Btn>
             <Btn
@@ -328,7 +331,7 @@ export function SessionNotes() {
               aria-label="Download markdown"
               onClick={() => downloadText('session-notes.md', notesToMarkdown(state))}
             >
-              <Download size={14} />
+              <DownloadIcon size={14} />
             </Btn>
           </>
         }
@@ -345,7 +348,11 @@ export function SessionNotes() {
       <section className="tk-card is-soft" aria-label="Questions asked">
         <div className="tk-card-head">
           <h4>
-            <HelpCircle size={14} aria-hidden style={{ verticalAlign: '-2px', marginRight: 4 }} />
+            <HelpCircleIcon
+              size={14}
+              aria-hidden
+              style={{ verticalAlign: '-2px', marginRight: 4 }}
+            />
             Questions asked
           </h4>
           <span className="tk-label">{state.asked.length}</span>
@@ -376,7 +383,7 @@ export function SessionNotes() {
                     aria-label="Remove from asked log"
                     onClick={() => dispatch({ type: 'unask', id: entry.id })}
                   >
-                    <Trash2 size={12} />
+                    <Trash2Icon size={12} />
                   </Btn>
                 ) : (
                   <span />

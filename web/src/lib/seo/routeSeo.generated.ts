@@ -67,7 +67,7 @@ export const ROUTE_SEO_ROWS = [
     path: '/pricing',
     title: 'Pricing · LinearBits',
     description:
-      'Learn with free problems, Python solutions, Memory Rooms, and recall. Pro adds hosted code execution, learning saved to your account, AI coaching, and Jobs tools.',
+      'Learn with free problems, Python solutions, Memory Rooms, and recall. Pro adds hosted code execution, cloud sync, AI coaching, and Jobs tools.',
     summary:
       'Plan comparison and prices. Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds Go and Java solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.',
     changefreq: 'monthly',
@@ -116,7 +116,8 @@ export const ROUTE_SEO_ROWS = [
     key: 'learn-dojo',
     path: '/learn/dojo',
     title: 'Game Dojos · LinearBits',
-    description: 'Play every published pattern game with Pro.',
+    description:
+      'Hands-on pattern games for recognizing algorithm moves under time pressure. Game Dojos come with Pro, which saves your results to your account.',
     summary:
       'Hands-on pattern games for recognizing algorithm moves under time pressure. Game Dojos come with Pro, which saves your results to your account.',
     changefreq: 'weekly',

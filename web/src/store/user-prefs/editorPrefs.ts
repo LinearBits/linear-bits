@@ -1,4 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { readStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { createSyncStore } from '@/store/createSyncStore';
@@ -62,15 +64,20 @@ const DEFAULTS: Readonly<EditorPrefs> = {
   strictRecall: false,
 };
 
-let sessionPrefs: EditorPrefs = { ...DEFAULTS };
-const sessionListeners = new Set<() => void>();
-function subscribeSession(listener: () => void): () => void {
-  sessionListeners.add(listener);
-  return () => sessionListeners.delete(listener);
+interface SessionEditorPrefsState {
+  prefs: EditorPrefs;
+  listeners: Set<() => void>;
 }
-function setSessionPrefs(patch: Partial<EditorPrefs>): void {
-  sessionPrefs = normalizePrefs({ ...sessionPrefs, ...patch });
-  for (const listener of sessionListeners) listener();
+
+const SESSION_EDITOR_PREFS_TOKEN = createRuntimeToken<SessionEditorPrefsState>(
+  'store/editorPrefs/session',
+);
+
+function getSessionEditorPrefsState(runtime: AppRuntime): SessionEditorPrefsState {
+  return runtime.get(SESSION_EDITOR_PREFS_TOKEN, () => ({
+    prefs: { ...DEFAULTS },
+    listeners: new Set(),
+  }));
 }
 
 function booleanPref(value: unknown, fallback: boolean): boolean {
@@ -126,18 +133,28 @@ export function loadEditorPrefs(): EditorPrefs {
 export function useEditorPrefs(
   saveDefaults = true,
 ): [EditorPrefs, (patch: Partial<EditorPrefs>) => void] {
+  const runtime = useAppRuntime();
+  const session = getSessionEditorPrefsState(runtime);
   const persisted = store.use();
-  const temporary = useSyncExternalStore(
-    subscribeSession,
-    () => sessionPrefs,
-    () => DEFAULTS,
+  const subscribeSession = useCallback(
+    (listener: () => void) => {
+      session.listeners.add(listener);
+      return () => session.listeners.delete(listener);
+    },
+    [session],
   );
+  const getSessionSnapshot = useCallback(() => session.prefs, [session]);
+  const temporary = useSyncExternalStore(subscribeSession, getSessionSnapshot, () => DEFAULTS);
   const set = useCallback(
     (patch: Partial<EditorPrefs>) => {
-      if (saveDefaults) store.set(normalizePrefs({ ...store.get(), ...patch }));
-      else setSessionPrefs(patch);
+      if (saveDefaults) {
+        store.set(normalizePrefs({ ...store.get(), ...patch }));
+      } else {
+        session.prefs = normalizePrefs({ ...session.prefs, ...patch });
+        for (const listener of session.listeners) listener();
+      }
     },
-    [saveDefaults],
+    [saveDefaults, session],
   );
   return [saveDefaults ? persisted : temporary, set];
 }

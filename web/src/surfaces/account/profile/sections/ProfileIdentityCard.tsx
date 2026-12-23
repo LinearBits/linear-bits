@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  CalendarDays,
-  Check,
-  ChevronRight,
-  Loader2,
-  Pencil,
-  Shield,
-  Sparkles,
-  TrendingUp,
-  X,
-  Zap,
+  CalendarDaysIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  Loader2Icon,
+  PencilIcon,
+  ShieldIcon,
+  SparklesIcon,
+  TrendingUpIcon,
+  XIcon,
+  ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { resolveAdminRole } from '@linearbits/shared';
@@ -102,21 +102,28 @@ export function ProfileIdentityCard({
   const stats: { label: string; value: string; icon: LucideIcon; hue: ProfileHue }[] =
     showLearnStats
       ? [
-          { label: 'Level', value: String(currentLevel), icon: TrendingUp, hue: 'teal' },
-          { label: 'Total XP', value: totalXp.toLocaleString(), icon: Sparkles, hue: 'amber' },
+          { label: 'Level', value: String(currentLevel), icon: TrendingUpIcon, hue: 'teal' },
+          { label: 'Total XP', value: totalXp.toLocaleString(), icon: SparklesIcon, hue: 'amber' },
           ...(memberSince
             ? [
                 {
                   label: 'Member since',
                   value: memberSince,
-                  icon: CalendarDays,
+                  icon: CalendarDaysIcon,
                   hue: 'sky',
                 } as const,
               ]
             : []),
         ]
       : memberSince
-        ? [{ label: 'Member since', value: memberSince, icon: CalendarDays, hue: 'sky' } as const]
+        ? [
+            {
+              label: 'Member since',
+              value: memberSince,
+              icon: CalendarDaysIcon,
+              hue: 'sky',
+            } as const,
+          ]
         : [];
   const eyebrowLabel =
     mode === 'erp' ? 'ERP account' : mode === 'jobs' ? 'Jobs profile' : 'Learning profile';
@@ -161,6 +168,7 @@ export function ProfileIdentityCard({
                   className="pf-input min-w-0 flex-1 border-border-control bg-field !text-base font-semibold"
                 />
                 <button
+                  tabIndex={savingName || readOnly ? -1 : 0}
                   type="button"
                   onClick={() => void saveName()}
                   disabled={savingName || readOnly}
@@ -171,12 +179,13 @@ export function ProfileIdentityCard({
                   aria-label="Save name"
                 >
                   {savingName ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2Icon className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Check className="h-4 w-4" />
+                    <CheckIcon className="h-4 w-4" />
                   )}
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={closeNameEditor}
                   className={cn(
@@ -185,7 +194,7 @@ export function ProfileIdentityCard({
                   )}
                   aria-label="Cancel"
                 >
-                  <X className="h-4 w-4" />
+                  <XIcon className="h-4 w-4" />
                 </button>
               </div>
             ) : (
@@ -194,6 +203,7 @@ export function ProfileIdentityCard({
                   {profile.display_name}
                 </h2>
                 <button
+                  tabIndex={readOnly ? -1 : 0}
                   ref={editNameTriggerRef}
                   type="button"
                   onClick={startEdit}
@@ -204,16 +214,16 @@ export function ProfileIdentityCard({
                     focusRing,
                   )}
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <PencilIcon className="h-3.5 w-3.5" />
                 </button>
                 {staffRole ? (
                   <span aria-label={`Staff role: ${staffRole}`} className="pf-pill capitalize">
-                    <Shield className="h-3 w-3" /> {staffRole}
+                    <ShieldIcon className="h-3 w-3" /> {staffRole}
                   </span>
                 ) : null}
                 {readOnly ? (
                   <span className="pf-pill" data-tone="muted">
-                    <Shield className="h-3 w-3" /> Read-only view
+                    <ShieldIcon className="h-3 w-3" /> Read-only view
                   </span>
                 ) : null}
               </div>
@@ -254,7 +264,7 @@ export function ProfileIdentityCard({
           {...tourAnchor(TOUR_ANCHORS.profileMomentum)}
         >
           <div className="pf-card__head">
-            <IconChip icon={Zap} solid />
+            <IconChip icon={ZapIcon} solid />
             <div className="min-w-0 flex-1">
               <p className="pf-card__title">Learning momentum</p>
               <p className="pf-card__desc">
@@ -279,6 +289,7 @@ export function ProfileIdentityCard({
             />
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={onOpenToolkit}
             className={cn(
@@ -287,7 +298,7 @@ export function ProfileIdentityCard({
             )}
           >
             Continue practicing
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+            <ChevronRightIcon className="h-3.5 w-3.5" aria-hidden />
           </button>
         </aside>
       ) : null}

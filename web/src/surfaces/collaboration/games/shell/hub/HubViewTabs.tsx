@@ -1,12 +1,12 @@
-import { LayoutGrid, Map as MapIcon, Rows3, type LucideIcon } from 'lucide-react';
+import { LayoutGridIcon, MapIcon as MapIcon, Rows3Icon, type LucideIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
 import { useArcadeStrings } from '../locale';
 import type { HubViewMode } from './hubPrefs';
 
 const VIEW_ICON: Record<HubViewMode, LucideIcon> = {
-  deck: Rows3,
-  grid: LayoutGrid,
+  deck: Rows3Icon,
+  grid: LayoutGridIcon,
   map: MapIcon,
 };
 
@@ -37,6 +37,7 @@ export function HubViewTabs({
         const active = view === value;
         return (
           <button
+            tabIndex={0}
             key={view}
             type="button"
             onClick={() => onChange(view)}

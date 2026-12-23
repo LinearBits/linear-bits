@@ -115,7 +115,13 @@ export function JoinCompanyPage() {
               ? 'Your company pays for Pro, so you have nothing to buy.'
               : 'You already have a seat there.'}
           </p>
-          <button type="button" onClick={goHome} disabled={joining} className={PRIMARY}>
+          <button
+            tabIndex={joining ? -1 : 0}
+            type="button"
+            onClick={goHome}
+            disabled={joining}
+            className={PRIMARY}
+          >
             Start learning
           </button>
         </div>
@@ -132,6 +138,7 @@ export function JoinCompanyPage() {
             {unavailable} Ask the person who invited you to send a new one.
           </p>
           <button
+            tabIndex={0}
             type="button"
             onClick={goHome}
             className="block min-h-11 w-full text-xs text-ink3 hover:text-accent"
@@ -168,6 +175,7 @@ export function JoinCompanyPage() {
           {accountId ? (
             <>
               <button
+                tabIndex={joining ? -1 : 0}
                 type="button"
                 disabled={joining}
                 onClick={() => void join()}
@@ -185,6 +193,7 @@ export function JoinCompanyPage() {
           ) : (
             <>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => openAuthDialog({ tab: 'login', source: 'enterprise-join' })}
                 className={PRIMARY}

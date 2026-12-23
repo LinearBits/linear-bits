@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"sort"
 	"strings"
-	"sync"
 	"testing"
 )
 
@@ -154,24 +153,6 @@ func TestRecallDojoCatalogRejectsDigestAndIdentityDrift(t *testing.T) {
 	}
 }
 
-// resetRecallDojoCatalogForTest points the lazy catalog at raw and clears what a
-// previous load left behind. The returned func restores the shipped catalog.
-func resetRecallDojoCatalogForTest(raw []byte) (restore func()) {
-	saved := recallDojoJSON
-	recallDojoJSON = raw
-	recallDojoCatalogOnce = sync.Once{}
-	recallDojoCatalog = nil
-	recallDojoPluginIDs = nil
-	recallDojoCatalogErr = nil
-	return func() {
-		recallDojoJSON = saved
-		recallDojoCatalogOnce = sync.Once{}
-		recallDojoCatalog = nil
-		recallDojoPluginIDs = nil
-		recallDojoCatalogErr = nil
-	}
-}
-
 func captureLogs(t *testing.T) *bytes.Buffer {
 	t.Helper()
 	var logs bytes.Buffer
@@ -189,13 +170,14 @@ func captureLogs(t *testing.T) *bytes.Buffer {
 func TestCorruptEmbeddedRecallDojoCatalogIsReportedNotSilent(t *testing.T) {
 	logs := captureLogs(t)
 	truncated := append([]byte(nil), recallDojoJSON[:len(recallDojoJSON)/2]...)
-	t.Cleanup(resetRecallDojoCatalogForTest(truncated))
+	state := recallDojoCatalogState{source: truncated}
 
-	err := ValidateRecallDojoCatalog()
+	state.load()
+	err := state.err
 	if err == nil {
 		t.Fatal("a truncated embedded catalog validated")
 	}
-	if _, found := LookupRecallDojo("binary-search"); found || len(RecallDojoPluginIDs()) != 0 {
+	if _, found := state.lookup("binary-search"); found || len(state.allPluginIDs()) != 0 {
 		t.Fatal("a catalog that did not validate must expose no definitions")
 	}
 	out := logs.String()
@@ -205,21 +187,23 @@ func TestCorruptEmbeddedRecallDojoCatalogIsReportedNotSilent(t *testing.T) {
 	if n := strings.Count(out, "level=ERROR"); n != 1 {
 		t.Fatalf("decode failure logged %d times, want once (lookups must not repeat it): %q", n, out)
 	}
-	if again := ValidateRecallDojoCatalog(); again == nil || again.Error() != err.Error() {
+	state.load()
+	if again := state.err; again == nil || again.Error() != err.Error() {
 		t.Fatalf("validation result changed on a second call: %v", again)
 	}
 }
 
 func TestShippedRecallDojoCatalogValidatesWithoutLogging(t *testing.T) {
 	logs := captureLogs(t)
-	t.Cleanup(resetRecallDojoCatalogForTest(recallDojoJSON))
-	if err := ValidateRecallDojoCatalog(); err != nil {
-		t.Fatalf("shipped catalog: %v", err)
+	var state recallDojoCatalogState
+	state.load()
+	if state.err != nil {
+		t.Fatalf("shipped catalog: %v", state.err)
 	}
 	if logs.Len() != 0 {
 		t.Fatalf("a valid catalog logged: %q", logs.String())
 	}
-	if len(RecallDojoPluginIDs()) == 0 {
+	if len(state.allPluginIDs()) == 0 {
 		t.Fatal("validated catalog is empty")
 	}
 }

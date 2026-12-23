@@ -1,19 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { requestAlert } from '@/lib/chrome/confirmDialogStore';
 import {
-  Archive,
-  ArchiveRestore,
-  Edit3,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  FilePlus2,
-  Film,
-  Layers,
-  PanelLeftOpen,
-  Sparkles,
-  Trash2,
-  Zap,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  Edit3Icon,
+  ExternalLinkIcon,
+  EyeIcon,
+  EyeOffIcon,
+  FilePlus2Icon,
+  FilmIcon,
+  LayersIcon,
+  PanelLeftOpenIcon,
+  SparklesIcon,
+  Trash2Icon,
+  ZapIcon,
 } from 'lucide-react';
 import type { StudioArticleStatus } from './articleDrafts';
 import {
@@ -76,7 +76,7 @@ export function StudioEditorialBar({
         <strong>{record.title}</strong>
         {record.isArchived ? (
           <span className="yt-article-status-badge" data-testid="article-archived-badge">
-            <Archive size={11} aria-hidden="true" /> Archived
+            <ArchiveIcon size={11} aria-hidden="true" /> Archived
           </span>
         ) : null}
         <span
@@ -89,11 +89,11 @@ export function StudioEditorialBar({
         >
           {record.status === 'published' ? (
             <>
-              <Eye size={13} aria-hidden="true" /> Public
+              <EyeIcon size={13} aria-hidden="true" /> Public
             </>
           ) : (
             <>
-              <EyeOff size={13} aria-hidden="true" /> Hidden from readers
+              <EyeOffIcon size={13} aria-hidden="true" /> Hidden from readers
             </>
           )}
         </span>
@@ -101,35 +101,39 @@ export function StudioEditorialBar({
 
       <div className="yt-editorial-bar-actions">
         <button
+          tabIndex={0}
           type="button"
           className="yt-btn yt-btn-secondary yt-btn-sm"
           onClick={onToggleList}
           aria-expanded={listOpen}
           data-testid="toggle-article-list-btn"
         >
-          <PanelLeftOpen size={13} aria-hidden="true" /> Articles ({formatCount(articleCount)})
+          <PanelLeftOpenIcon size={13} aria-hidden="true" /> Articles ({formatCount(articleCount)})
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="yt-btn yt-btn-secondary yt-btn-sm"
           onClick={onOpenStack}
           data-testid="open-simulator-stack-btn"
         >
-          <Layers size={13} aria-hidden="true" /> Simulator Stack (
+          <LayersIcon size={13} aria-hidden="true" /> Simulator Stack (
           {formatCount(SIMULATOR_STACK.length)})
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="yt-btn yt-btn-accent yt-btn-sm"
           onClick={onEdit}
           data-testid="edit-studio-article-btn"
         >
-          <Edit3 size={13} aria-hidden="true" /> Edit article
+          <Edit3Icon size={13} aria-hidden="true" /> Edit article
         </button>
         <details ref={articleOptionsRef} className="yt-article-options">
           <summary className="yt-btn yt-btn-secondary yt-btn-sm">Article options</summary>
           <div className="yt-article-options-content">
             <button
+              tabIndex={0}
               type="button"
               className="yt-btn yt-btn-secondary yt-btn-sm"
               onClick={onNewArticle}
@@ -137,11 +141,12 @@ export function StudioEditorialBar({
               title="New article (N)"
               data-testid="new-studio-article-btn"
             >
-              <FilePlus2 size={13} aria-hidden="true" /> New article
+              <FilePlus2Icon size={13} aria-hidden="true" /> New article
             </button>
             <div className="yt-status-segmented" role="group" aria-label="Set article status">
               {(['published', 'review', 'unpublished'] as const).map((st) => (
                 <button
+                  tabIndex={statusPending ? -1 : 0}
                   key={st}
                   type="button"
                   className={`yt-seg-btn ${record.status === st ? 'is-active' : ''}`}
@@ -155,6 +160,7 @@ export function StudioEditorialBar({
             </div>
 
             <button
+              tabIndex={0}
               type="button"
               className={`yt-btn yt-btn-sm ${
                 record.isStaged ? 'yt-btn-accent' : 'yt-btn-secondary'
@@ -162,11 +168,12 @@ export function StudioEditorialBar({
               onClick={onToggleStaged}
               data-testid="header-stage-article-btn"
             >
-              <Zap size={13} aria-hidden="true" />
+              <ZapIcon size={13} aria-hidden="true" />
               {record.isStaged ? 'In Current story' : 'Add to Current story'}
             </button>
 
             <button
+              tabIndex={0}
               type="button"
               className="yt-btn yt-btn-secondary yt-btn-sm"
               onClick={onToggleArchived}
@@ -179,11 +186,11 @@ export function StudioEditorialBar({
             >
               {record.isArchived ? (
                 <>
-                  <ArchiveRestore size={13} aria-hidden="true" /> Restore
+                  <ArchiveRestoreIcon size={13} aria-hidden="true" /> Restore
                 </>
               ) : (
                 <>
-                  <Archive size={13} aria-hidden="true" /> Archive
+                  <ArchiveIcon size={13} aria-hidden="true" /> Archive
                 </>
               )}
             </button>
@@ -216,6 +223,7 @@ export function StudioEditorialBar({
 
             {canDelete ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="yt-btn yt-btn-ghost yt-btn-sm"
                 onClick={onDelete}
@@ -223,7 +231,7 @@ export function StudioEditorialBar({
                 aria-label={`Delete article ${record.title}`}
                 data-testid="delete-studio-article-btn"
               >
-                <Trash2 size={13} aria-hidden="true" />
+                <Trash2Icon size={13} aria-hidden="true" />
                 Delete
               </button>
             ) : null}
@@ -231,21 +239,23 @@ export function StudioEditorialBar({
             {onCopilot ? (
               <>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="yt-btn yt-btn-sm"
                   onClick={() => onCopilot('article_copilot')}
                   data-testid="article-openai-copilot-btn"
                 >
-                  <Sparkles size={13} aria-hidden="true" />
+                  <SparklesIcon size={13} aria-hidden="true" />
                   AI polish
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="yt-btn yt-btn-sm"
                   onClick={() => onCopilot('article_to_script')}
                   data-testid="article-to-script-btn"
                 >
-                  <Film size={13} aria-hidden="true" />
+                  <FilmIcon size={13} aria-hidden="true" />
                   Make a script
                 </button>
               </>
@@ -258,7 +268,7 @@ export function StudioEditorialBar({
                 rel="noopener noreferrer"
                 className="yt-btn yt-btn-ghost yt-btn-sm"
               >
-                <ExternalLink size={13} aria-hidden="true" />
+                <ExternalLinkIcon size={13} aria-hidden="true" />
                 Open public page
               </a>
             ) : null}

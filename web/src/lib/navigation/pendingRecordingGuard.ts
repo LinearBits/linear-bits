@@ -1,37 +1,64 @@
-const pendingSources = new Set<string>();
-let beforeUnloadInstalled = false;
+const RECORDING_RISK_QUERY_EVENT = 'linearbits:recording-risk-query';
+const RECORDING_RISK_HAS_EVENT = 'linearbits:recording-risk-has';
+const RECORDING_RISK_CLEAR_EVENT = 'linearbits:recording-risk-clear';
+const RECORDING_CONFIRM_DEPTH_EVENT = 'linearbits:recording-confirm-depth';
 
-const beforeUnload = (event: BeforeUnloadEvent) => {
-  if (pendingSources.size === 0) return;
-  event.preventDefault();
-  event.returnValue = '';
-};
-
-function syncBeforeUnload(): void {
-  if (typeof window === 'undefined') return;
-  const shouldInstall = pendingSources.size > 0;
-  if (shouldInstall === beforeUnloadInstalled) return;
-  if (shouldInstall) window.addEventListener('beforeunload', beforeUnload);
-  else window.removeEventListener('beforeunload', beforeUnload);
-  beforeUnloadInstalled = shouldInstall;
+function isSourcePending(source: string): boolean {
+  if (typeof window === 'undefined') return false;
+  const detail = { source, found: false };
+  window.dispatchEvent(new CustomEvent(RECORDING_RISK_QUERY_EVENT, { detail }));
+  return detail.found;
 }
 
 export function setPendingRecordingRisk(source: string, pending: boolean): void {
-  const hadSource = pendingSources.has(source);
-  if (hadSource === pending) return;
-  if (pending) pendingSources.add(source);
-  else pendingSources.delete(source);
-  syncBeforeUnload();
+  if (typeof window === 'undefined') return;
+  if (!pending) {
+    window.dispatchEvent(new CustomEvent(RECORDING_RISK_CLEAR_EVENT, { detail: { source } }));
+    return;
+  }
+  if (isSourcePending(source)) return;
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    event.preventDefault();
+    event.returnValue = '';
+  };
+  const onQuery = (event: Event) => {
+    const detail = (event as CustomEvent<{ source: string; found: boolean }>).detail;
+    if (detail?.source === source) detail.found = true;
+  };
+  const onHas = (event: Event) => {
+    const detail = (event as CustomEvent<{ pending: boolean }>).detail;
+    if (detail) detail.pending = true;
+  };
+  const onClear = (event: Event) => {
+    const detail = (event as CustomEvent<{ source: string }>).detail;
+    if (detail?.source !== source && detail?.source !== '*') return;
+    window.removeEventListener(RECORDING_RISK_QUERY_EVENT, onQuery);
+    window.removeEventListener(RECORDING_RISK_HAS_EVENT, onHas);
+    window.removeEventListener(RECORDING_RISK_CLEAR_EVENT, onClear);
+    window.removeEventListener('beforeunload', onBeforeUnload);
+  };
+  window.addEventListener(RECORDING_RISK_QUERY_EVENT, onQuery);
+  window.addEventListener(RECORDING_RISK_HAS_EVENT, onHas);
+  window.addEventListener(RECORDING_RISK_CLEAR_EVENT, onClear);
+  window.addEventListener('beforeunload', onBeforeUnload);
 }
 
 export function hasPendingRecordingRisk(): boolean {
-  return pendingSources.size > 0;
+  if (typeof window === 'undefined') return false;
+  const detail = { pending: false };
+  window.dispatchEvent(new CustomEvent(RECORDING_RISK_HAS_EVENT, { detail }));
+  return detail.pending;
 }
 
-let confirmedSyncDepth = 0;
+function isConfirmedSyncActive(): boolean {
+  if (typeof window === 'undefined') return false;
+  const detail = { active: false };
+  window.dispatchEvent(new CustomEvent(RECORDING_CONFIRM_DEPTH_EVENT, { detail }));
+  return detail.active;
+}
 
 export function confirmPendingRecordingNavigation(): boolean {
-  if (confirmedSyncDepth > 0 || pendingSources.size === 0) return true;
+  if (isConfirmedSyncActive() || !hasPendingRecordingRisk()) return true;
   if (typeof window === 'undefined') return true;
   if (typeof window.confirm !== 'function') return false;
   return window.confirm(
@@ -41,16 +68,20 @@ export function confirmPendingRecordingNavigation(): boolean {
 
 export function withPendingRecordingConfirmation<T>(action: () => T): T | false {
   if (!confirmPendingRecordingNavigation()) return false;
-  confirmedSyncDepth += 1;
+  if (typeof window === 'undefined') return action();
+  const markActive = (event: Event) => {
+    const detail = (event as CustomEvent<{ active: boolean }>).detail;
+    if (detail) detail.active = true;
+  };
+  window.addEventListener(RECORDING_CONFIRM_DEPTH_EVENT, markActive);
   try {
     return action();
   } finally {
-    confirmedSyncDepth -= 1;
+    window.removeEventListener(RECORDING_CONFIRM_DEPTH_EVENT, markActive);
   }
 }
 
 export function __resetPendingRecordingGuardForTests(): void {
-  confirmedSyncDepth = 0;
-  pendingSources.clear();
-  syncBeforeUnload();
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(RECORDING_RISK_CLEAR_EVENT, { detail: { source: '*' } }));
 }

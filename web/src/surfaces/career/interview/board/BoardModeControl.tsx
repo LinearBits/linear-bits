@@ -12,7 +12,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { BOARD_MODES, type BoardModeDefinition, type BoardModeId } from './boardModeRegistry';
 import { useChromeMenu } from './IdeaBoardInfoPopover';
 import { menuKeyDown } from './IdeaNodeActionMenu';
@@ -81,6 +81,7 @@ export function BoardModeMenu({
         const checked = mode.id === current;
         return (
           <button
+            tabIndex={0}
             key={mode.id}
             type="button"
             role="menuitemradio"
@@ -150,6 +151,7 @@ export function BoardModeControl({
   return (
     <div className="relative inline-flex items-center" data-keep={persistent || undefined}>
       <button
+        tabIndex={inactive ? -1 : 0}
         ref={buttonRef}
         type="button"
         className="idea-board__pill-btn idea-board__pill-btn--mode"
@@ -170,7 +172,7 @@ export function BoardModeControl({
       >
         <CurrentIcon size={14} className="shrink-0 text-current" />
         <span className="idea-board__mode-label font-medium">{currentMode.label}</span>
-        <ChevronDown size={11} className="opacity-70" />
+        <ChevronDownIcon size={11} className="opacity-70" />
       </button>
       <BoardModeMenu
         open={open}

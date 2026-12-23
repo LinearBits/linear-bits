@@ -4,18 +4,15 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// SetDefaultMemoryRoom serializes default changes for one item and preserves
+// SaveDefaultMemoryRoom serializes default changes for one item and preserves
 // the selected room's publication status, note, and order.
-func (r *Repository) SetDefaultMemoryRoom(
+func (r *Repository) SaveDefaultMemoryRoom(
 	ctx context.Context, itemID, roomID string, expectedVersion int64, audit memoryRoomAuditContext,
 ) ([]memoryRoomOverrideRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errMemoryRoomOverrideStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -24,12 +21,12 @@ func (r *Repository) SetDefaultMemoryRoom(
 	if err := lockMemoryRoomOverrideItem(ctx, tx, itemID); err != nil {
 		return nil, err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 	current, err := q.ListMemoryRoomOverridesForItemForUpdate(ctx, itemID)
 	if err != nil {
 		return nil, err
 	}
-	var target *postgres.MemoryRoomOverride
+	var target *sqlcgen.MemoryRoomOverride
 	before := make([]memoryRoomOverrideRow, 0, len(current))
 	for i := range current {
 		before = append(before, memoryRoomOverrideRowFromDB(current[i]))
@@ -53,7 +50,7 @@ func (r *Repository) SetDefaultMemoryRoom(
 		return nil, err
 	}
 	actorEmail := database.OptionalText(nullIfEmptyString(audit.ActorEmail))
-	if err := q.ClearMemoryRoomOverrideDefaults(ctx, postgres.ClearMemoryRoomOverrideDefaultsParams{
+	if err := q.ClearMemoryRoomOverrideDefaults(ctx, sqlcgen.ClearMemoryRoomOverrideDefaultsParams{
 		UpdatedByProfileID: actorProfileID, UpdatedByEmail: actorEmail,
 		ItemID: itemID, RoomID: roomID,
 	}); err != nil {
@@ -67,7 +64,7 @@ func (r *Repository) SetDefaultMemoryRoom(
 		version = target.Version + 1
 		note = target.StatusNote
 	}
-	if _, err := q.UpsertMemoryRoomOverride(ctx, postgres.UpsertMemoryRoomOverrideParams{
+	if _, err := q.UpsertMemoryRoomOverride(ctx, sqlcgen.UpsertMemoryRoomOverrideParams{
 		ItemID: itemID, RoomID: roomID, PublishStatus: status,
 		StatusNote: note, IsDefault: true, SortOrder: existingSortOrderValue(target),
 		Version: version, UpdatedByProfileID: actorProfileID, UpdatedByEmail: actorEmail,
@@ -91,7 +88,7 @@ func (r *Repository) SetDefaultMemoryRoom(
 	return after, nil
 }
 
-func existingSortOrderValue(row *postgres.MemoryRoomOverride) pgtype.Int4 {
+func existingSortOrderValue(row *sqlcgen.MemoryRoomOverride) pgtype.Int4 {
 	if row == nil {
 		return pgtype.Int4{}
 	}

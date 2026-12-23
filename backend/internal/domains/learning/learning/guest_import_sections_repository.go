@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -31,7 +31,7 @@ func clampNonNegInt32(n int) int32 {
 
 func upsertProgressRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	items []ProblemProgressDTO,
 ) ([]ProblemProgressDTO, error) {
@@ -47,10 +47,10 @@ func upsertProgressRows(
 	slices.SortStableFunc(order, func(a, b int) int {
 		return cmp.Compare(items[a].ProblemID, items[b].ProblemID)
 	})
-	args := make([]postgres.UpsertProblemProgressParams, 0, len(items))
+	args := make([]sqlcgen.UpsertProblemProgressParams, 0, len(items))
 	for _, i := range order {
 		it := items[i]
-		args = append(args, postgres.UpsertProblemProgressParams{
+		args = append(args, sqlcgen.UpsertProblemProgressParams{
 			ProfileID:        uid,
 			ProblemID:        it.ProblemID,
 			Attempts:         clampNonNegInt32(it.Attempts),
@@ -65,7 +65,7 @@ func upsertProgressRows(
 			DojoLevels:       normalizeDojoLevels(it.ProblemID, it.DojoLevels),
 		})
 	}
-	rows, err := postgres.UpsertProblemProgressBatch(ctx, conn, args)
+	rows, err := sqlcgen.UpsertProblemProgressBatch(ctx, conn, args)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func upsertProgressRows(
 
 func upsertReviewRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	cards []ReviewCardDTO,
 ) ([]ReviewCardDTO, error) {
@@ -89,10 +89,10 @@ func upsertReviewRows(
 	slices.SortStableFunc(order, func(a, b int) int {
 		return cmp.Compare(cards[a].ProblemID, cards[b].ProblemID)
 	})
-	args := make([]postgres.UpsertReviewCardParams, 0, len(cards))
+	args := make([]sqlcgen.UpsertReviewCardParams, 0, len(cards))
 	for _, i := range order {
 		c := cards[i]
-		args = append(args, postgres.UpsertReviewCardParams{
+		args = append(args, sqlcgen.UpsertReviewCardParams{
 			ProfileID:    uid,
 			ProblemID:    c.ProblemID,
 			Due:          pgTime(c.Due),
@@ -101,7 +101,7 @@ func upsertReviewRows(
 			Fsrs:         jsonbIn(c.Fsrs),
 		})
 	}
-	rows, err := postgres.UpsertReviewCardBatch(ctx, conn, args)
+	rows, err := sqlcgen.UpsertReviewCardBatch(ctx, conn, args)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +114,7 @@ func upsertReviewRows(
 
 func upsertNoteRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	notes []NoteDTO,
 ) ([]NoteDTO, error) {
@@ -131,14 +131,14 @@ func upsertNoteRows(
 		return cmp.Compare(kinds[a], kinds[b])
 	})
 	now := time.Now()
-	args := make([]postgres.UpsertNoteParams, 0, len(notes))
+	args := make([]sqlcgen.UpsertNoteParams, 0, len(notes))
 	for _, i := range order {
 		n := notes[i]
 		updated := n.UpdatedAt
 		if updated.IsZero() {
 			updated = now
 		}
-		args = append(args, postgres.UpsertNoteParams{
+		args = append(args, sqlcgen.UpsertNoteParams{
 			ProfileID: uid,
 			ItemID:    n.ItemID,
 			Kind:      kinds[i],
@@ -146,7 +146,7 @@ func upsertNoteRows(
 			UpdatedAt: pgTime(updated),
 		})
 	}
-	rows, err := postgres.UpsertNoteBatch(ctx, conn, args)
+	rows, err := sqlcgen.UpsertNoteBatch(ctx, conn, args)
 	if err != nil {
 		return nil, err
 	}
@@ -162,11 +162,11 @@ func upsertNoteRows(
 // it wiped bookmarks saved from every other device.
 func mergeBookmarkRows(
 	ctx context.Context,
-	q *postgres.Queries,
+	q *sqlcgen.Queries,
 	uid pgtype.UUID,
 	itemIDs []string,
 ) (int, error) {
-	existingRows, err := q.ListBookmarks(ctx, postgres.ListBookmarksParams{
+	existingRows, err := q.ListBookmarks(ctx, sqlcgen.ListBookmarksParams{
 		ProfileID: uid,
 		Lim:       maxBookmarks,
 	})
@@ -191,7 +191,7 @@ func mergeBookmarkRows(
 	}
 	if len(unique) > 0 {
 		slices.Sort(unique)
-		if err := q.InsertBookmarks(ctx, postgres.InsertBookmarksParams{
+		if err := q.InsertBookmarks(ctx, sqlcgen.InsertBookmarksParams{
 			ProfileID: uid,
 			ItemIds:   unique,
 		}); err != nil {
@@ -203,26 +203,26 @@ func mergeBookmarkRows(
 
 func replaceProblemTagRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
-	q *postgres.Queries,
+	conn sqlcgen.BatchSender,
+	q *sqlcgen.Queries,
 	uid pgtype.UUID,
 	items []ProblemTagDTO,
 ) (int, error) {
 	if err := q.DeleteProblemTagsForOwner(ctx, uid); err != nil {
 		return 0, err
 	}
-	args := make([]postgres.UpsertProblemTagParams, 0, len(items))
+	args := make([]sqlcgen.UpsertProblemTagParams, 0, len(items))
 	for _, item := range items {
-		args = append(args, postgres.UpsertProblemTagParams{
+		args = append(args, sqlcgen.UpsertProblemTagParams{
 			ProfileID: uid,
 			ItemID:    item.ItemID,
 			Tags:      item.Tags,
 		})
 	}
-	slices.SortStableFunc(args, func(a, b postgres.UpsertProblemTagParams) int {
+	slices.SortStableFunc(args, func(a, b sqlcgen.UpsertProblemTagParams) int {
 		return cmp.Compare(a.ItemID, b.ItemID)
 	})
-	if err := postgres.UpsertProblemTagBatch(ctx, conn, args); err != nil {
+	if err := sqlcgen.UpsertProblemTagBatch(ctx, conn, args); err != nil {
 		return 0, err
 	}
 	return len(args), nil
@@ -230,15 +230,15 @@ func replaceProblemTagRows(
 
 func mergeProblemTagRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
-	q *postgres.Queries,
+	conn sqlcgen.BatchSender,
+	q *sqlcgen.Queries,
 	uid pgtype.UUID,
 	items []ProblemTagDTO,
 ) (int, error) {
 	if len(items) == 0 {
 		return 0, nil
 	}
-	rows, err := q.ListProblemTags(ctx, postgres.ListProblemTagsParams{
+	rows, err := q.ListProblemTags(ctx, sqlcgen.ListProblemTagsParams{
 		ProfileID: uid,
 		Lim:       maxProblemTagItems,
 	})
@@ -273,15 +273,15 @@ func mergeProblemTagRows(
 	slices.SortStableFunc(merged, func(a, b ProblemTagDTO) int {
 		return cmp.Compare(a.ItemID, b.ItemID)
 	})
-	args := make([]postgres.UpsertProblemTagParams, 0, len(merged))
+	args := make([]sqlcgen.UpsertProblemTagParams, 0, len(merged))
 	for _, item := range merged {
-		args = append(args, postgres.UpsertProblemTagParams{
+		args = append(args, sqlcgen.UpsertProblemTagParams{
 			ProfileID: uid,
 			ItemID:    item.ItemID,
 			Tags:      item.Tags,
 		})
 	}
-	if err := postgres.UpsertProblemTagBatch(ctx, conn, args); err != nil {
+	if err := sqlcgen.UpsertProblemTagBatch(ctx, conn, args); err != nil {
 		return 0, err
 	}
 	return len(args), nil
@@ -289,11 +289,11 @@ func mergeProblemTagRows(
 
 func upsertEnrollmentRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	items []EnrollmentDTO,
 ) ([]EnrollmentDTO, error) {
-	args := make([]postgres.UpsertEnrollmentParams, len(items))
+	args := make([]sqlcgen.UpsertEnrollmentParams, len(items))
 	order := make([]int, len(items))
 	for i := range order {
 		order[i] = i
@@ -302,7 +302,7 @@ func upsertEnrollmentRows(
 	slices.SortStableFunc(order, func(i, j int) int { return cmp.Compare(items[i].CourseID, items[j].CourseID) })
 	for i, original := range order {
 		e := items[original]
-		args[i] = postgres.UpsertEnrollmentParams{
+		args[i] = sqlcgen.UpsertEnrollmentParams{
 			ProfileID:        uid,
 			CourseID:         e.CourseID,
 			LastItemID:       pgTextPtr(e.LastItemID),
@@ -311,7 +311,7 @@ func upsertEnrollmentRows(
 			PointerUpdatedAt: pgtype.Timestamptz{Time: e.UpdatedAt, Valid: !e.UpdatedAt.IsZero()},
 		}
 	}
-	rows, err := postgres.UpsertEnrollmentBatch(ctx, conn, args)
+	rows, err := sqlcgen.UpsertEnrollmentBatch(ctx, conn, args)
 	if err != nil {
 		return nil, err
 	}
@@ -324,9 +324,10 @@ func upsertEnrollmentRows(
 
 func upsertReadRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	items []LessonReadDTO,
+	meta map[string]ItemVersionCourseInfo,
 ) ([]LessonReadDTO, error) {
 	order := make([]int, 0, len(items))
 	for i, it := range items {
@@ -338,20 +339,25 @@ func upsertReadRows(
 		return cmp.Compare(items[a].ItemID, items[b].ItemID)
 	})
 	now := time.Now().UTC()
-	args := make([]postgres.UpsertLessonReadParams, 0, len(order))
+	args := make([]sqlcgen.UpsertLessonReadParams, 0, len(order))
 	for _, i := range order {
 		it := items[i]
 		readAt := it.ReadAt
 		if readAt.IsZero() {
 			readAt = now
 		}
-		args = append(args, postgres.UpsertLessonReadParams{
-			ProfileID: uid,
-			ItemID:    it.ItemID,
-			ReadAt:    pgTime(readAt),
+		var ver pgtype.Text
+		if info, ok := meta[it.ItemID]; ok {
+			ver = pgtype.Text{String: info.ContentVersion, Valid: true}
+		}
+		args = append(args, sqlcgen.UpsertLessonReadParams{
+			ProfileID:      uid,
+			ItemID:         it.ItemID,
+			ReadAt:         pgTime(readAt),
+			ContentVersion: ver,
 		})
 	}
-	rows, err := postgres.UpsertLessonReadBatch(ctx, conn, args)
+	rows, err := sqlcgen.UpsertLessonReadBatch(ctx, conn, args)
 	if err != nil {
 		return nil, err
 	}
@@ -364,7 +370,7 @@ func upsertReadRows(
 
 func upsertAssessmentRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	items []AssessmentResultDTO,
 ) ([]AssessmentResultDTO, error) {
@@ -377,10 +383,10 @@ func upsertAssessmentRows(
 	slices.SortStableFunc(order, func(a, b int) int {
 		return cmp.Compare(items[a].CheckpointID, items[b].CheckpointID)
 	})
-	args := make([]postgres.UpsertAssessmentResultParams, 0, len(order))
+	args := make([]sqlcgen.UpsertAssessmentResultParams, 0, len(order))
 	for _, i := range order {
 		it := items[i]
-		args = append(args, postgres.UpsertAssessmentResultParams{
+		args = append(args, sqlcgen.UpsertAssessmentResultParams{
 			ProfileID:    uid,
 			CheckpointID: it.CheckpointID,
 			BestPct:      int32(clampPct(it.BestPct)),
@@ -391,7 +397,7 @@ func upsertAssessmentRows(
 			CorrectQuestionIds: it.CorrectQuestionIds,
 		})
 	}
-	rows, err := postgres.UpsertAssessmentResultBatch(ctx, conn, args)
+	rows, err := sqlcgen.UpsertAssessmentResultBatch(ctx, conn, args)
 	if err != nil {
 		return nil, err
 	}
@@ -404,7 +410,7 @@ func upsertAssessmentRows(
 
 func upsertActivityRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	ownerID string,
 	items []ActivityDayDTO,
@@ -418,7 +424,7 @@ func upsertActivityRows(
 	slices.SortStableFunc(order, func(a, b int) int {
 		return cmp.Compare(items[a].Date, items[b].Date)
 	})
-	args := make([]postgres.UpsertActivityDayParams, 0, len(order))
+	args := make([]sqlcgen.UpsertActivityDayParams, 0, len(order))
 	for _, i := range order {
 		it := items[i]
 		// Clamp before narrowing: the column is int4 and Count arrives from a
@@ -426,14 +432,14 @@ func upsertActivityRows(
 		// 3e9 lands as a negative day total and poisons every streak and heatmap
 		// sum derived from it. Shared by the PUT and guest-import paths.
 		count := min(it.Count, maxActivityDayCount)
-		args = append(args, postgres.UpsertActivityDayParams{
+		args = append(args, sqlcgen.UpsertActivityDayParams{
 			ID:        activityDayUUID(ownerID, it.Date),
 			ProfileID: uid,
 			Day:       it.Date,
 			Count:     int32(count),
 		})
 	}
-	rows, err := postgres.UpsertActivityDayBatch(ctx, conn, args)
+	rows, err := sqlcgen.UpsertActivityDayBatch(ctx, conn, args)
 	if err != nil {
 		return nil, err
 	}
@@ -446,7 +452,7 @@ func upsertActivityRows(
 
 func upsertTypeAlongRows(
 	ctx context.Context,
-	conn postgres.BatchSender,
+	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	items []TypeAlongProgressDTO,
 ) ([]TypeAlongProgressDTO, error) {

@@ -20,7 +20,7 @@ vi.mock('@/shell/config/loadProblemVerifications', () => ({
 }));
 vi.mock('@/surfaces/learning/learn/orbit/OrbitButton', () => ({
   OrbitButton: ({ caption, className }: { caption?: string; className?: string }) => (
-    <button type="button" className={className} data-testid="orbit-trigger">
+    <button tabIndex={0} type="button" className={className} data-testid="orbit-trigger">
       {caption}
     </button>
   ),

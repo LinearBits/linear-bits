@@ -1,12 +1,12 @@
 import {
-  BadgeCheck,
-  CalendarCheck,
-  GraduationCap,
-  Layers,
-  Puzzle,
-  Repeat,
-  TrendingUp,
-  UserPlus,
+  BadgeCheckIcon,
+  CalendarCheckIcon,
+  GraduationCapIcon,
+  LayersIcon,
+  PuzzleIcon,
+  RepeatIcon,
+  TrendingUpIcon,
+  UserPlusIcon,
 } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -57,21 +57,21 @@ export function LearningEngagementPanel({
         <StatCard
           label="Active problems"
           value={content.problems.toLocaleString()}
-          icon={Puzzle}
+          icon={PuzzleIcon}
           tone="info"
           info={{ summary: 'Problems live in the learner catalog.', note: COUNTS_NOTE }}
         />
         <StatCard
           label="Active courses"
           value={content.courses.toLocaleString()}
-          icon={GraduationCap}
+          icon={GraduationCapIcon}
           tone="accent"
           info={{ summary: 'Courses live in the learner catalog.', note: COUNTS_NOTE }}
         />
         <StatCard
           label="Active items"
           value={content.items.toLocaleString()}
-          icon={Layers}
+          icon={LayersIcon}
           tone="neutral"
           info={{
             summary: 'Lessons, readings, quizzes and problems inside live courses.',
@@ -83,7 +83,7 @@ export function LearningEngagementPanel({
           label="New learners · 7d"
           value={users.new7d.toLocaleString()}
           sub={`${users.prev7d.toLocaleString()} the week before · ${users.total.toLocaleString()} in all`}
-          icon={UserPlus}
+          icon={UserPlusIcon}
           tone="good"
           delta={{ value: users.new7d - users.prev7d, label: 'vs prev 7d', goodWhen: 'up' }}
           info={{
@@ -129,7 +129,7 @@ function RetentionSection({ metrics }: { metrics: AdminMetrics }) {
       label={label}
       value={metric.eligible > 0 ? metric.retained.toLocaleString() : '—'}
       sub={`of ${metric.eligible.toLocaleString()} back on day ${day}`}
-      icon={Repeat}
+      icon={RepeatIcon}
       tone="info"
       {...ratio(metric.retained, metric.eligible, `${label} retention`)}
     />
@@ -137,7 +137,7 @@ function RetentionSection({ metrics }: { metrics: AdminMetrics }) {
   return (
     <MetricSection
       title={`Retention · activated in ${acquisition.windowDays}d`}
-      icon={Repeat}
+      icon={RepeatIcon}
       data-testid="retention"
       aria-label="Retention"
       meta={`${acquisition.activated.toLocaleString()} activated`}
@@ -160,7 +160,7 @@ function RetentionSection({ metrics }: { metrics: AdminMetrics }) {
           label="Free → Pro"
           value={freeToPro.converted.toLocaleString()}
           sub={`of ${freeToPro.eligible.toLocaleString()} activated while free`}
-          icon={TrendingUp}
+          icon={TrendingUpIcon}
           tone="good"
           {...ratio(freeToPro.converted, freeToPro.eligible, 'Free to Pro conversion')}
         />
@@ -168,7 +168,7 @@ function RetentionSection({ metrics }: { metrics: AdminMetrics }) {
           label="Paid D30"
           value={paidD30.retained.toLocaleString()}
           sub={`of ${paidD30.eligible.toLocaleString()} paid 30–90 days ago`}
-          icon={BadgeCheck}
+          icon={BadgeCheckIcon}
           tone="good"
           {...ratio(paidD30.retained, paidD30.eligible, 'Paid members back on day 30')}
         />
@@ -176,7 +176,7 @@ function RetentionSection({ metrics }: { metrics: AdminMetrics }) {
           label={`Active days · ${acquisition.windowDays}d`}
           value={active.toLocaleString()}
           sub={`1 day ${activityDays.one} · 2 ${activityDays.two} · 3–5 ${activityDays.threeToFive} · 6–10 ${activityDays.sixToTen} · 11+ ${activityDays.elevenPlus}`}
-          icon={CalendarCheck}
+          icon={CalendarCheckIcon}
           tone="accent"
           bars={habit}
         />

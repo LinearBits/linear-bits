@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Archive, ArchiveRestore, Plus, Save, Trash2 } from 'lucide-react';
+import { ArchiveIcon, ArchiveRestoreIcon, PlusIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 import {
   archiveQuestion,
   createQuestion,
@@ -242,8 +242,14 @@ export function QuizEditor({
     <div className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface)_50%,transparent)] p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h4 className="text-xs font-semibold text-ink">Quiz ({questions.length})</h4>
-        <button type="button" className={btnCls} disabled={saving} onClick={startNew}>
-          <Plus className="h-3.5 w-3.5" /> Question
+        <button
+          tabIndex={saving ? -1 : 0}
+          type="button"
+          className={btnCls}
+          disabled={saving}
+          onClick={startNew}
+        >
+          <PlusIcon className="h-3.5 w-3.5" /> Question
         </button>
       </div>
 
@@ -264,6 +270,7 @@ export function QuizEditor({
           >
             <div className="min-w-0 flex-1">
               <button
+                tabIndex={0}
                 type="button"
                 className="w-full min-w-0 text-left"
                 onClick={() => startEdit(q)}
@@ -282,6 +289,7 @@ export function QuizEditor({
               </button>
             </div>
             <button
+              tabIndex={saving ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={saving}
@@ -290,13 +298,14 @@ export function QuizEditor({
               title={q.archived ? 'Unarchive' : 'Archive'}
             >
               {q.archived ? (
-                <ArchiveRestore className="h-3 w-3" />
+                <ArchiveRestoreIcon className="h-3 w-3" />
               ) : (
-                <Archive className="h-3 w-3" />
+                <ArchiveIcon className="h-3 w-3" />
               )}
             </button>
             {canDelete ? (
               <button
+                tabIndex={saving ? -1 : 0}
                 type="button"
                 className={dangerCls}
                 disabled={saving}
@@ -304,7 +313,7 @@ export function QuizEditor({
                 aria-label="Delete question"
                 title="Delete permanently"
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2Icon className="h-3 w-3" />
               </button>
             ) : null}
           </li>
@@ -351,6 +360,7 @@ export function QuizEditor({
                 Choices
               </span>
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 onClick={() =>
@@ -365,7 +375,7 @@ export function QuizEditor({
                   ])
                 }
               >
-                <Plus className="h-3 w-3" /> Choice
+                <PlusIcon className="h-3 w-3" /> Choice
               </button>
             </div>
             {choices.map((c, i) => (
@@ -391,6 +401,7 @@ export function QuizEditor({
                   aria-label={`Choice ${i + 1}`}
                 />
                 <button
+                  tabIndex={0}
                   type="button"
                   className={dangerCls}
                   onClick={() => setChoices((cs) => cs.filter((_, j) => j !== i))}
@@ -402,21 +413,23 @@ export function QuizEditor({
                       : 'Delete choice'
                   }
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2Icon className="h-3 w-3" />
                 </button>
               </div>
             ))}
           </div>
           <div className="flex gap-2">
             <button
+              tabIndex={saving || !dirty ? -1 : 0}
               type="button"
               className={primaryBtnCls}
               disabled={saving || !dirty}
               onClick={() => void save()}
             >
-              <Save className="h-3.5 w-3.5" /> Save question
+              <SaveIcon className="h-3.5 w-3.5" /> Save question
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => guardDiscard(() => setEditing(null))}

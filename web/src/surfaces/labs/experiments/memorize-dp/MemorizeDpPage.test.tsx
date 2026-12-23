@@ -3,6 +3,8 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import {
   addMemorizeDpNote,
   createEmptyMemorizeDpState,
@@ -12,14 +14,23 @@ import {
 import { MemorizeDpPage } from './MemorizeDpPage';
 
 describe('MemorizeDpPage', () => {
+  let runtime = createTestRuntime();
+  const renderPage = () =>
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <MemorizeDpPage onBack={vi.fn()} />
+      </RuntimeProvider>,
+    );
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     localStorage.clear();
-    writeMemorizeDpState(createEmptyMemorizeDpState());
+    writeMemorizeDpState(runtime, createEmptyMemorizeDpState());
     window.history.replaceState({}, '', '/experiments/memorize-dp');
   });
 
   it('turns each pattern into a swipeable state-transition-base recipe', () => {
-    render(<MemorizeDpPage onBack={vi.fn()} />);
+    renderPage();
 
     expect(screen.getByRole('heading', { name: 'Memorize DP' })).toBeTruthy();
     expect(screen.getByText('Climbing Stairs')).toBeTruthy();
@@ -46,7 +57,7 @@ describe('MemorizeDpPage', () => {
   });
 
   it('adds and removes a persistent personal memory card from the bottom composer', () => {
-    render(<MemorizeDpPage onBack={vi.fn()} />);
+    renderPage();
 
     fireEvent.change(screen.getByLabelText('Anchor name'), {
       target: { value: 'My off-by-one check' },
@@ -63,19 +74,23 @@ describe('MemorizeDpPage', () => {
   });
 
   it('returns to the last viewed personal card after a reload', () => {
-    const next = addMemorizeDpNote({ title: 'Last card', body: 'Resume from my own anchor.' }, 100);
+    const next = addMemorizeDpNote(
+      runtime,
+      { title: 'Last card', body: 'Resume from my own anchor.' },
+      100,
+    );
     const note = next.notes[0];
     if (!note) throw new Error('Expected a stored note');
-    setMemorizeDpLastCard(`note:${note.id}`);
+    setMemorizeDpLastCard(runtime, `note:${note.id}`);
 
-    render(<MemorizeDpPage onBack={vi.fn()} />);
+    renderPage();
     expect(screen.getByText('Last card')).toBeTruthy();
     expect(screen.getByText('Card 17 of 17')).toBeTruthy();
   });
 
   it('opens the card from a deep link and updates the URL when navigating', () => {
     window.history.replaceState({}, '', '/experiments/memorize-dp/card/coin-change');
-    render(<MemorizeDpPage onBack={vi.fn()} />);
+    renderPage();
 
     expect(screen.getByRole('heading', { name: 'Coin Change' })).toBeTruthy();
     expect(window.location.pathname).toBe('/experiments/memorize-dp/card/coin-change');

@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { Check, type LucideIcon } from 'lucide-react';
+import { CheckIcon, type LucideIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import {
   TOOLKIT_ICONS,
@@ -105,6 +105,7 @@ export const RailButton = memo(function RailButton({
   return (
     <Tooltip label={<ToolPeek tool={tool} states={states} />} side="left" disabled={open || !peek}>
       <button
+        tabIndex={0}
         type="button"
         className="idea-tool-rail__btn"
         data-tool={tool.id}
@@ -213,6 +214,7 @@ export function RailPicker({
                 style={{ ['--tool-accent' as string]: tool.accent } as CSSProperties}
               >
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-tool-rail__pick-open"
                   aria-label={tool.title}
@@ -228,13 +230,14 @@ export function RailPicker({
                 </button>
                 {pinned && !forEveryone ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="idea-tool-rail__pick-unpin"
                     aria-label={`Unpin ${tool.title}`}
                     title="Unpin from your rail"
                     onClick={() => onUnpin(id)}
                   >
-                    <Check size={15} aria-hidden />
+                    <CheckIcon size={15} aria-hidden />
                   </button>
                 ) : (
                   <span
@@ -334,6 +337,7 @@ export function RailMenu({
     >
       {items.map((item) => (
         <button
+          tabIndex={item.disabled ? -1 : 0}
           key={item.id}
           type="button"
           role="menuitem"

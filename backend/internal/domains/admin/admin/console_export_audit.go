@@ -150,10 +150,6 @@ func (h *Handler) handleConsoleExportAudit(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusForbidden, "forbidden")
 		return
 	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	after, err := json.Marshal(entry)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
@@ -168,5 +164,5 @@ func (h *Handler) handleConsoleExportAudit(w http.ResponseWriter, r *http.Reques
 			"audit failed; the export was not recorded", "surface", entry.Surface)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"ok": true})
+	httputil.WriteJSON(w, http.StatusCreated, okResponse{OK: true})
 }

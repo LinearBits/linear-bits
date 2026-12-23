@@ -112,7 +112,7 @@ func TestPutProgressAddsIncrementsFromTwoDevices(t *testing.T) {
 	store.rows["two-sum"] = ProblemProgressDTO{ProblemID: "two-sum", Attempts: 2, Correct: 1}
 	days := newMemoryActivityDays()
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("11111111-1111-4111-8111-111111111111")}))
-	h.SetActivityDayStore(days)
+	h.activityDays = days
 
 	deviceA := `{"problems":[{"problemId":"two-sum","attempts":3,"correct":2,"attemptsDelta":1,"correctDelta":1,"incrementId":"` + incA1 + `"}]}`
 	deviceB := `{"problems":[{"problemId":"two-sum","attempts":3,"correct":1,"attemptsDelta":1,"correctDelta":0,"incrementId":"` + incB1 + `"}]}`

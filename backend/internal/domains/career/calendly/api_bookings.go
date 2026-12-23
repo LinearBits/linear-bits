@@ -104,7 +104,7 @@ func (h *Handler) handleUpsertOverride(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"override": ov})
+	httputil.WriteJSON(w, http.StatusOK, overrideResponse{Override: ov})
 }
 
 func (h *Handler) handleDeleteOverride(w http.ResponseWriter, r *http.Request) {
@@ -123,7 +123,7 @@ func (h *Handler) handleDeleteOverride(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": true})
+	httputil.WriteJSON(w, http.StatusOK, deletedResponse{Deleted: true})
 }
 
 // ---------------------------------------------------------------------------
@@ -198,9 +198,9 @@ func (h *Handler) handleListBookings(w http.ResponseWriter, r *http.Request) {
 	// The query has no paging yet: newest-first, capped. hasMore tells the
 	// client the oldest bookings were left out instead of letting it render a
 	// truncated history as the whole record.
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"bookings": bookings,
-		"hasMore":  hasMore,
+	httputil.WriteJSON(w, http.StatusOK, ownerBookingsResponse{
+		Bookings: bookings,
+		HasMore:  hasMore,
 	})
 }
 
@@ -287,7 +287,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusNotFound, "not found")
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"canceled": true})
+		httputil.WriteJSON(w, http.StatusOK, canceledResponse{Canceled: true})
 	case "linkJob":
 		jobID := strings.TrimSpace(body.JobID)
 		appID := strings.TrimSpace(body.ApplicationID)
@@ -304,7 +304,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusNotFound, "not found")
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"booking": ownerBookingProjection(*bk)})
+		httputil.WriteJSON(w, http.StatusOK, ownerBookingEnvelope{Booking: ownerBookingProjection(*bk)})
 	case "linkInterview":
 		sessionID := strings.TrimSpace(body.InterviewSessionID)
 		if sessionID == "" {
@@ -333,7 +333,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusNotFound, "not found")
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"booking": ownerBookingProjection(*bk)})
+		httputil.WriteJSON(w, http.StatusOK, ownerBookingEnvelope{Booking: ownerBookingProjection(*bk)})
 	case "complete", "noShow":
 		existing, err := h.repo.GetBooking(ctx, id, p.ID)
 		if err != nil {
@@ -356,7 +356,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 		if body.Action == "noShow" {
 			status = "no_show"
 		}
-		ok, err := h.repo.SetBookingStatus(ctx, id, p.ID, status)
+		ok, err := h.repo.UpdateBookingStatus(ctx, id, p.ID, status)
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 			return
@@ -378,7 +378,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusNotFound, "not found")
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"status": status})
+		httputil.WriteJSON(w, http.StatusOK, statusResponse{Status: status})
 	default:
 		httputil.WriteErr(w, http.StatusBadRequest, "unknown action")
 	}

@@ -9,8 +9,7 @@ import (
 )
 
 func TestFeedbackFlagGatesOnlyNewSubmission(t *testing.T) {
-	h := NewHandler(nil, nil, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Feedback: false})
+	h := NewHandler(nil, nil, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Feedback: false}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	submit := httptest.NewRecorder()

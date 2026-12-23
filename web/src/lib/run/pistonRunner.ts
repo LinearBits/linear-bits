@@ -94,9 +94,6 @@ function isAllowedPistonUrl(raw: string): boolean {
   }
 }
 
-let lastRawPistonUrl: unknown = undefined;
-let cachedPistonBaseUrl = PISTON_DEFAULT_URL;
-
 /** Piston API base URL: allowlisted VITE_PISTON_URL, else the same-origin proxy. */
 export function pistonBaseUrl(): string {
   // Literal access only — a computed env key makes Vite inline the entire
@@ -104,17 +101,13 @@ export function pistonBaseUrl(): string {
   // contexts (plain-node tests) from crashing on import.meta.env.
   try {
     const url = import.meta.env.VITE_PISTON_URL as unknown;
-    if (url === lastRawPistonUrl) return cachedPistonBaseUrl;
-    lastRawPistonUrl = url;
     if (typeof url === 'string' && isAllowedPistonUrl(url)) {
-      cachedPistonBaseUrl = url.trim();
-      return cachedPistonBaseUrl;
+      return url.trim();
     }
   } catch {
     // ignore
   }
-  cachedPistonBaseUrl = PISTON_DEFAULT_URL;
-  return cachedPistonBaseUrl;
+  return PISTON_DEFAULT_URL;
 }
 
 /** Java source file name from the declared class (Piston requires it to match), else Main.java. */

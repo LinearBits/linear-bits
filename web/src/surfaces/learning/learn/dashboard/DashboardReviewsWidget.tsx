@@ -79,7 +79,7 @@ export function DashboardReviewsWidget({
           <span>due now</span>
         </p>
         {onStartReview ? (
-          <button type="button" className="lw-btn" onClick={onStartReview}>
+          <button tabIndex={0} type="button" className="lw-btn" onClick={onStartReview}>
             Start review
           </button>
         ) : null}

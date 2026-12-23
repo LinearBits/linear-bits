@@ -14,6 +14,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -43,7 +44,7 @@ func countedLearningDB(t *testing.T) (*pgxpool.Pool, *dbtest.RoundTrips) {
 func TestSyncPullsReadRowsAndDeleteRecordsInOneRoundTrip(t *testing.T) {
 	pool, trips := countedLearningDB(t)
 	ctx := context.Background()
-	owner := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	owner := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	repo := NewRepository(database.NewDB(pool))
 	at := time.Now().UTC().Add(-time.Hour)
 	if _, err := repo.UpsertNotes(ctx, owner, []NoteDTO{
@@ -116,7 +117,7 @@ func TestSyncPullsReadRowsAndDeleteRecordsInOneRoundTrip(t *testing.T) {
 func TestRewardEvidenceTakesOneRoundTripAndARecomputeServesTheNextRead(t *testing.T) {
 	pool, trips := countedLearningDB(t)
 	ctx := context.Background()
-	owner := dbtest.EngagementProfile(t, ctx, pool, "pro", false)
+	owner := profiletest.EngagementProfile(t, ctx, pool, "pro", false)
 	repo := NewRepository(database.NewDB(pool))
 	h := NewHandler(repo, coachingTestAuth{profile: &identitykit.Profile{ID: owner, PlanID: "pro"}})
 	mux := http.NewServeMux()
@@ -160,7 +161,7 @@ func TestRewardStreakMatchesTheStreakRouteInEveryZone(t *testing.T) {
 	repo := NewRepository(database.NewDB(pool))
 	for _, zone := range []string{"", "UTC", "Pacific/Kiritimati", "Pacific/Pago_Pago", "Asia/Kolkata"} {
 		for _, hour := range []int{0, 9, 10, 11, 14, 23} {
-			owner := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+			owner := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 			now := time.Date(2026, 12, 20, hour, 30, 0, 0, time.UTC)
 			if zone != "" {
 				if err := repo.SaveActivityTimeZone(ctx, owner, zone); err != nil {

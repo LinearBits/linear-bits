@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeftIcon, HomeIcon } from 'lucide-react';
 import type { Frame, Player, ProblemPlugin } from '@/core';
 import type { Item } from '@/content';
 import { CatalogItemGate } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -15,15 +15,20 @@ import {
   WorkspaceUnavailableFallback,
 } from './RuntimeErrorFallback';
 
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { ensurePanelNodeRegistered } from '@/surfaces/learning/panels/registerPanelNode';
+
 const ProblemPage = lazy(() => import('./ProblemPlayStage'));
-const CanvasStage = lazy(async () => {
-  const [stage, registry] = await Promise.all([
-    import('@/surfaces/collaboration/canvas/CanvasStage'),
-    import('@/surfaces/learning/panels/registerPanelNode'),
-  ]);
-  registry.ensurePanelNodeRegistered();
-  return { default: stage.CanvasStage };
-});
+const LazyCanvasStage = lazy(() =>
+  import('@/surfaces/collaboration/canvas/CanvasStage').then((stage) => ({
+    default: stage.CanvasStage,
+  })),
+);
+function CanvasStage(props: Parameters<typeof LazyCanvasStage>[0]) {
+  const runtime = useAppRuntime();
+  ensurePanelNodeRegistered(runtime);
+  return <LazyCanvasStage {...props} />;
+}
 // The collaboration board draws its own cards: no React Flow panel nodes, so
 // no panel-node registry (CanvasStage registers it for the canvases that do).
 const InterviewBoardStage = lazy(
@@ -135,9 +140,9 @@ export function ModeRouter(props: ModeRouterProps) {
           actionLabel={returnsToCatalog ? 'Back to catalog' : 'Go home'}
           actionIcon={
             returnsToCatalog ? (
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeftIcon className="h-3.5 w-3.5" />
             ) : (
-              <Home className="h-3.5 w-3.5" />
+              <HomeIcon className="h-3.5 w-3.5" />
             )
           }
           onAction={returnsToCatalog ? props.backToBrowse : props.goHome}

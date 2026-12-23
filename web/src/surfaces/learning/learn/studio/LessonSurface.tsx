@@ -1,5 +1,4 @@
 import {
-  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -7,16 +6,13 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type ReactNode,
 } from 'react';
-import { BookOpen, CheckCircle2, CircleAlert, Clock3, RefreshCw } from 'lucide-react';
 import type { Item } from '@/content/types';
 import type { LessonDef } from '@/content/lessons/types';
 import { catalog, catalogCacheKey } from '@/content/catalogStore';
 import { useCatalog } from '@/content/catalogLive';
 import { lockPlanLabel } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { useAuthOptional } from '@/platform/session/authContext';
-import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { lessonFromBody } from '@/content/lessonBody';
 import { isPublicOfflineLessonItem, loadOfflineLesson } from '@/content/offlineLessonSnapshot';
 import { isMicroCodingCourseId, microCodingLanguageLabel } from '@/content/microCodingCourses';
@@ -26,6 +22,7 @@ import {
   loadContentItemResult,
   subscribeContentBodyCacheEpoch,
 } from '@/platform/api/contentBodyCache';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useNeighborPrefetch } from '@/surfaces/learning/learn/studio/prefetchStudioNeighbors';
 import { markLearnLessonBodyReady } from '@/lib/performance/learnLoadTiming';
 import { useBookAppearancePrefs } from '@/store/user-prefs/bookAppearancePrefs';
@@ -48,14 +45,19 @@ import {
   type IndexedLessonBlock,
 } from './lessonPagePartition';
 import { BookSpreadShell } from '@/surfaces/learning/book';
-import { OrbitButton } from '@/surfaces/learning/learn/orbit/OrbitButton';
-import { BOOK_PAGE_LESSON_IDS } from './lessonBookLayout';
-import type { LessonBookViewProps } from './LessonBookView';
-import { LESSON_TYPE_ALONG_PENDING_LABEL, LessonClassicView } from './LessonClassicView';
-import { LessonEncyclopediaChips } from './LessonEncyclopediaChips';
+import { LessonClassicView } from './LessonClassicView';
+import {
+  LessonGuideAside,
+  LessonState,
+  lessonHeadingId,
+  type LessonActivityCounts,
+} from './LessonGuideAside';
 import { courseReadingItems } from '@/store/study/pagerItems';
 import { isNotebookSkinLesson } from '@/lib/content/notebookSkin';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { NOTEBOOK_SKIN_LESSON_IDS } from './notebook/notebookSkinLessonIds';
+import { BOOK_PAGE_LESSON_IDS } from './lessonBookLayout';
+import type { LessonBookViewProps } from './LessonBookView';
 import { LessonBlockView } from './LessonBlockView';
 import { FeedbackPrompt } from '@linearbits/shared/feedback/FeedbackPrompt';
 import { FeatureGate } from '@/shell/config/FeatureGate';
@@ -70,162 +72,6 @@ const NotebookLessonView = lazyOf(notebookLessonViewImport, (module) => module.d
 const LessonBookView = preloadableLazy(() =>
   import('./LessonBookView').then((module) => module.LessonBookView),
 );
-const AddToBoardButton = preloadableLazy(() =>
-  import('@/shell/chrome/AddToBoardButton').then((module) => module.AddToBoardButton),
-);
-
-function lessonHeadingId(text: string, index: number): string {
-  const slug = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-  return `lesson-${slug || 'section'}-${index}`;
-}
-
-type LessonOutlineEntry = {
-  id: string;
-  level: 2 | 3;
-  text: string;
-};
-
-type LessonActivityCounts = {
-  codeCount: number;
-  problemCount: number;
-  keyPointCount: number;
-};
-
-function LessonGuideAside({
-  itemId,
-  title,
-  done,
-  typeAlongPending = false,
-  minutes,
-  tags,
-  outline,
-  activityCounts,
-  coach,
-  bookFallback = false,
-  encyclopediaChips = true,
-}: {
-  itemId: string;
-  title: string;
-  done: boolean;
-  /** Marked read, but a code snippet still needs its type-along pass. */
-  typeAlongPending?: boolean;
-  minutes?: number;
-  tags: string[];
-  outline: LessonOutlineEntry[];
-  activityCounts?: LessonActivityCounts;
-  coach?: ReactNode;
-  bookFallback?: boolean;
-  /**
-   * Off for notebook-skin lessons: their masthead carries the Tech Encyclopedia
-   * chips, and this guide also shows as the book's narrow-width fallback.
-   */
-  encyclopediaChips?: boolean;
-}) {
-  return (
-    <aside
-      className={cn('lesson-guide', bookFallback && 'lesson-guide--book-fallback')}
-      aria-label="Lesson guide"
-    >
-      <div className="lesson-guide__flare" aria-hidden="true" />
-      <div className="lesson-guide__header">
-        <span className="lesson-guide__icon">
-          <BookOpen aria-hidden="true" />
-        </span>
-        <div>
-          <span>Guided lesson</span>
-          <strong>
-            {done ? 'Complete' : typeAlongPending ? 'Type along to finish' : 'Ready when you are'}
-          </strong>
-        </div>
-        {done ? <CheckCircle2 className="lesson-guide__done" aria-hidden="true" /> : null}
-        <OrbitButton entityType="item" entityId={itemId} title={title} variant="chip" />
-      </div>
-
-      <div className="lesson-guide__meta" aria-label="Lesson details">
-        {minutes ? (
-          <span>
-            <Clock3 aria-hidden="true" /> {minutes} min
-          </span>
-        ) : null}
-        {tags.map((tag) => (
-          <span key={tag}>{tag.replaceAll('-', ' ')}</span>
-        ))}
-        <Suspense fallback={null}>
-          <AddToBoardButton compact entity={{ kind: 'app', type: 'lesson', id: itemId, title }} />
-        </Suspense>
-      </div>
-      {encyclopediaChips ? <LessonEncyclopediaChips lessonId={itemId} /> : null}
-
-      <div className="lesson-guide__rule" />
-      {activityCounts &&
-      (activityCounts.codeCount > 0 ||
-        activityCounts.problemCount > 0 ||
-        activityCounts.keyPointCount > 0) ? (
-        <div
-          className="mb-2 flex flex-wrap gap-1.5 text-xs text-ink3"
-          data-testid="lesson-guide-breakdown"
-          aria-label="Lesson activity breakdown"
-        >
-          {activityCounts.codeCount > 0 ? (
-            <span className="rounded bg-panel2 px-2 py-0.5">
-              {activityCounts.codeCount} {activityCounts.codeCount === 1 ? 'code lab' : 'code labs'}
-            </span>
-          ) : null}
-          {activityCounts.problemCount > 0 ? (
-            <span className="rounded bg-panel2 px-2 py-0.5">
-              {activityCounts.problemCount}{' '}
-              {activityCounts.problemCount === 1 ? 'practice link' : 'practice links'}
-            </span>
-          ) : null}
-          {activityCounts.keyPointCount > 0 ? (
-            <span className="rounded bg-panel2 px-2 py-0.5">
-              {activityCounts.keyPointCount}{' '}
-              {activityCounts.keyPointCount === 1 ? 'key point' : 'key points'}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-      <p className="lesson-guide__label">In this lesson</p>
-      {outline.length ? (
-        <nav className="lesson-outline" aria-label="Lesson outline">
-          {outline.map((entry, index) => (
-            <a
-              key={entry.id}
-              href={`#${entry.id}`}
-              className={cn(entry.level === 3 && 'lesson-outline__subsection')}
-            >
-              <span>{String(index + 1).padStart(2, '0')}</span>
-              {entry.text}
-            </a>
-          ))}
-        </nav>
-      ) : (
-        <p className="lesson-guide__empty">One focused read, from idea to application.</p>
-      )}
-
-      {coach}
-
-      <div className="lesson-guide__finish">
-        <CheckCircle2 aria-hidden="true" />
-        <p>
-          <strong>
-            {done ? 'Lesson captured' : typeAlongPending ? 'One step left' : 'Close the loop'}
-          </strong>
-          <span>
-            {done
-              ? 'Come back when this pattern is due for review.'
-              : typeAlongPending
-                ? LESSON_TYPE_ALONG_PENDING_LABEL
-                : 'Mark it read when you can explain the key invariant.'}
-          </span>
-        </p>
-      </div>
-    </aside>
-  );
-}
 
 function LessonCoachEntry({ item }: { item: Item }) {
   return <AiCoachPopover item={item} context="lesson" />;
@@ -233,6 +79,7 @@ function LessonCoachEntry({ item }: { item: Item }) {
 
 /** Renders a `kind:'reading'` lesson — no plugin, no frame. */
 export function LessonSurface({ item }: { item: Item }) {
+  const runtime = useAppRuntime();
   const { backToBrowse, enterCourseMap, openProblem, enterStore } = useWorkspaceNavigation();
   const coachAvailable = useAiCoachAvailable();
   // Memoized blocks need a callback that keeps its identity across navigation re-renders.
@@ -271,164 +118,156 @@ export function LessonSurface({ item }: { item: Item }) {
     getContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
   );
-  const [bodyState, setBodyState] = useState<{
-    itemId: string;
-    contentVersion: string;
-    epoch: number;
-    body: unknown;
-  }>(() => ({
-    itemId: item.id,
-    contentVersion: item.contentVersion,
-    epoch: cacheEpoch,
-    body: trustEmbeddedBody ? item.lessonBody : null,
-  }));
-  const bodyCurrent =
-    bodyState.itemId === item.id &&
-    bodyState.contentVersion === item.contentVersion &&
-    bodyState.epoch === cacheEpoch;
-  // Paging to a lesson whose trusted body already rides on the catalog item:
-  // the body effect has not run for it yet, but nothing it does changes what
-  // renders. Waiting for it unmounted the whole book for a skeleton commit and
-  // mounted it again. Same cache epoch only — a dropped cache must refetch.
-  const embeddedBodyCurrent =
-    !bodyCurrent && bodyState.epoch === cacheEpoch && trustEmbeddedBody && item.lessonBody != null;
-  const lazyBody = bodyCurrent ? bodyState.body : embeddedBodyCurrent ? item.lessonBody : null;
-  const [loadingBody, setLoadingBody] = useState(!trustEmbeddedBody || item.lessonBody == null);
-  const [fallbackLesson, setFallbackLesson] = useState<LessonDef | null>(null);
-  const [loadingFallback, setLoadingFallback] = useState(false);
-  const [bodyLoadError, setBodyLoadError] = useState(false);
-  const [locked, setLocked] = useState(item.locked === true);
-  const [unlockHint, setUnlockHint] = useState(item.unlock);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const seenCacheEpoch = useRef(cacheEpoch);
+  const seenCacheEpoch = useRef({ itemId: item.id, epoch: cacheEpoch });
+  if (seenCacheEpoch.current.itemId !== item.id) {
+    seenCacheEpoch.current = { itemId: item.id, epoch: cacheEpoch };
+  }
+  const cacheDropped = seenCacheEpoch.current.epoch !== cacheEpoch;
+  const useEmbeddedBody = !cacheDropped && trustEmbeddedBody && item.lessonBody != null;
+
+  type LessonLoadResult = {
+    body: unknown;
+    fallbackLesson: LessonDef | null;
+    bodyLoadError: boolean;
+    locked: boolean;
+    unlockHint: Item['unlock'];
+  };
+
+  const lessonQuery = useMemo(
+    () =>
+      authReady && !useEmbeddedBody
+        ? accountQuery<LessonLoadResult>(
+            [
+              'learning',
+              'lesson-body',
+              item.id,
+              item.contentVersion,
+              lessonId,
+              cacheEpoch,
+              loadAttempt,
+            ],
+            async (signal) => {
+              const loadFallback = async (): Promise<LessonLoadResult> => {
+                if (!trustEmbeddedBody || !isPublicOfflineLessonItem(item.id)) {
+                  return {
+                    body: null,
+                    fallbackLesson: null,
+                    bodyLoadError: true,
+                    locked: item.locked === true,
+                    unlockHint: item.unlock,
+                  };
+                }
+                try {
+                  const offlineLesson = await loadOfflineLesson(item.id, lessonId);
+                  if (offlineLesson) {
+                    markLearnLessonBodyReady(item.id);
+                    neighborPrefetch.curriculum(item.id);
+                  }
+                  return {
+                    body: null,
+                    fallbackLesson: offlineLesson,
+                    bodyLoadError: offlineLesson == null,
+                    locked: item.locked === true,
+                    unlockHint: item.unlock,
+                  };
+                } catch {
+                  return {
+                    body: null,
+                    fallbackLesson: null,
+                    bodyLoadError: true,
+                    locked: item.locked === true,
+                    unlockHint: item.unlock,
+                  };
+                }
+              };
+
+              try {
+                const result = await loadContentItemResult(item.id, { signal });
+                if (!result.ok) {
+                  if (result.status === 0 || result.status >= 500) return loadFallback();
+                  return {
+                    body: null,
+                    fallbackLesson: null,
+                    bodyLoadError: result.status === 408 || result.status === 429,
+                    locked: item.locked === true,
+                    unlockHint: item.unlock,
+                  };
+                }
+                const row = result.data;
+                if (row?.locked) {
+                  const hint = row.unlock;
+                  return {
+                    body: null,
+                    fallbackLesson: null,
+                    bodyLoadError: false,
+                    locked: true,
+                    unlockHint: hint
+                      ? {
+                          ...(hint.min_plan
+                            ? { required_plan: hint.min_plan, min_plan: hint.min_plan }
+                            : {}),
+                          ...(hint.required_offer_id
+                            ? { required_offer_id: hint.required_offer_id }
+                            : {}),
+                          ...(hint.required_entitlement
+                            ? { required_entitlement: hint.required_entitlement }
+                            : {}),
+                          ...(hint.requires_auth ? { requires_auth: true } : {}),
+                        }
+                      : item.unlock,
+                  };
+                }
+                const nextBody = row?.lessonBody ?? null;
+                if (nextBody != null) {
+                  markLearnLessonBodyReady(item.id);
+                  neighborPrefetch.curriculum(item.id);
+                }
+                return {
+                  body: nextBody,
+                  fallbackLesson: null,
+                  bodyLoadError: false,
+                  locked: false,
+                  unlockHint: item.unlock,
+                };
+              } catch {
+                return loadFallback();
+              }
+            },
+            { staleTime: Infinity },
+          )
+        : null,
+    [
+      authReady,
+      cacheEpoch,
+      item.contentVersion,
+      item.id,
+      item.locked,
+      item.unlock,
+      lessonId,
+      loadAttempt,
+      neighborPrefetch,
+      trustEmbeddedBody,
+      useEmbeddedBody,
+    ],
+  );
+  const lessonResult = useAccountQuery(lessonQuery);
 
   useEffect(() => {
-    if (!authReady) return;
-    let cancelled = false;
-    const setLazyBody = (body: unknown) =>
-      setBodyState({
-        itemId: item.id,
-        contentVersion: item.contentVersion,
-        epoch: cacheEpoch,
-        body,
-      });
-    const cacheDropped = seenCacheEpoch.current !== cacheEpoch;
-    seenCacheEpoch.current = cacheEpoch;
-    setFallbackLesson(null);
-    setLoadingFallback(false);
-    setBodyLoadError(false);
-    setLocked(item.locked === true);
-    setUnlockHint(item.unlock);
-    // A dropped body cache means the embedded lesson was painted for the
-    // previous viewer. Refetch it instead of putting that body back on screen.
-    if (!cacheDropped && trustEmbeddedBody && item.lessonBody != null) {
-      setLazyBody(item.lessonBody);
-      setLoadingBody(false);
+    if (authReady && useEmbeddedBody) {
       markLearnLessonBodyReady(item.id);
       neighborPrefetch.curriculum(item.id);
-      return;
     }
+  }, [authReady, item.id, neighborPrefetch, useEmbeddedBody]);
 
-    // Catalog omits lesson_body, or the body isn't trustworthy yet (static
-    // catalog / unconfirmed entitlement) — always confirm via the per-item
-    // endpoint, which applies server-side paywall gating on every request.
-    setLazyBody(null);
-    setLoadingBody(true);
-    const loadFallback = async () => {
-      setLazyBody(null);
-      setLoadingBody(false);
-      if (!trustEmbeddedBody || !isPublicOfflineLessonItem(item.id)) {
-        setBodyLoadError(true);
-        setLoadingFallback(false);
-        return;
-      }
-      setLoadingFallback(true);
-      let offlineLesson: Awaited<ReturnType<typeof loadOfflineLesson>> = null;
-      try {
-        offlineLesson = await loadOfflineLesson(item.id, lessonId);
-      } catch {
-        if (cancelled) return;
-        setFallbackLesson(null);
-        setBodyLoadError(true);
-        setLoadingFallback(false);
-        return;
-      }
-      if (cancelled) return;
-      setFallbackLesson(offlineLesson);
-      setBodyLoadError(offlineLesson == null);
-      setLoadingFallback(false);
-      if (offlineLesson) {
-        markLearnLessonBodyReady(item.id);
-        neighborPrefetch.curriculum(item.id);
-      }
-    };
-    const bodyRequest = new AbortController();
-    void loadContentItemResult(item.id, { signal: bodyRequest.signal })
-      .then(async (result) => {
-        if (cancelled) return;
-        if (!result.ok) {
-          if (result.status === 0 || result.status >= 500) await loadFallback();
-          else {
-            setLazyBody(null);
-            // 401/402/404 are authoritative answers. A rate limit or a request
-            // timeout is a failed load and gets the Retry affordance.
-            setBodyLoadError(result.status === 408 || result.status === 429);
-            setLoadingFallback(false);
-            setLoadingBody(false);
-          }
-          return;
-        }
-        const row = result.data;
-        if (row?.locked) {
-          setLocked(true);
-          if (row.unlock) {
-            const hint = row.unlock;
-            setUnlockHint({
-              ...(hint.min_plan ? { required_plan: hint.min_plan, min_plan: hint.min_plan } : {}),
-              ...(hint.required_offer_id ? { required_offer_id: hint.required_offer_id } : {}),
-              ...(hint.required_entitlement
-                ? { required_entitlement: hint.required_entitlement }
-                : {}),
-              ...(hint.requires_auth ? { requires_auth: true } : {}),
-            });
-          }
-          setLazyBody(null);
-          setLoadingFallback(false);
-          setLoadingBody(false);
-          return;
-        }
-        const nextBody = row?.lessonBody ?? null;
-        setLazyBody(nextBody);
-        setLoadingFallback(false);
-        setLoadingBody(false);
-        if (nextBody != null) {
-          markLearnLessonBodyReady(item.id);
-          neighborPrefetch.curriculum(item.id);
-        }
-      })
-      .catch(async () => {
-        if (cancelled) return;
-        await loadFallback();
-      });
-    return () => {
-      cancelled = true;
-      // Paging past a lesson withdraws its body request; the cache cancels the GET
-      // once no other reader still waits for it (prefetch hints do not count).
-      bodyRequest.abort();
-    };
-  }, [
-    item.id,
-    item.contentVersion,
-    item.lessonBody,
-    item.locked,
-    item.unlock,
-    lessonId,
-    trustEmbeddedBody,
-    loadAttempt,
-    authReady,
-    cacheEpoch,
-    neighborPrefetch,
-  ]);
+  const bodyCurrent = useEmbeddedBody || (Boolean(lessonQuery) && !lessonResult.isPending);
+  const loaded = !useEmbeddedBody && lessonResult.data ? lessonResult.data : null;
+  const lazyBody = useEmbeddedBody ? item.lessonBody : (loaded?.body ?? null);
+  const fallbackLesson = loaded?.fallbackLesson ?? null;
+  const bodyLoadError = loaded?.bodyLoadError ?? false;
+  const locked = loaded ? loaded.locked : item.locked === true;
+  const unlockHint = loaded?.unlockHint ?? item.unlock;
+  const loadingBody = !bodyCurrent;
 
   // Coercing the body walks every block; memoized so readings writes, appearance
   // prefs and catalog flips re-render without rebuilding the lesson and its pages.
@@ -436,15 +275,10 @@ export function LessonSurface({ item }: { item: Item }) {
     () => lessonFromBody(lessonId, item.title, item.summary, item.estimatedMinutes, lazyBody),
     [lessonId, item.title, item.summary, item.estimatedMinutes, lazyBody],
   );
-  // Until the body effect has run for this item, `locked` and the load flags
+  // Until the body resolves for this item, `locked` and the load flags
   // still describe the lesson paged away from: read that window as loading.
   const paywalled = ((bodyCurrent && locked) || item.locked === true) && !staff;
-  // The offline fallback still belongs to the lesson paged away from until the
-  // effect clears it.
-  const lesson =
-    paywalled || !(bodyCurrent || embeddedBodyCurrent)
-      ? null
-      : (fromDb ?? (bodyCurrent ? fallbackLesson : null));
+  const lesson = paywalled || !bodyCurrent ? null : (fromDb ?? fallbackLesson);
   const breadcrumb = catalog.breadcrumb(item.id);
   const course = breadcrumb.course;
   const topicTitle = breadcrumb.topic?.title;
@@ -455,7 +289,7 @@ export function LessonSurface({ item }: { item: Item }) {
       : undefined;
   const microLanguage = microCodingLanguageLabel(microCourseId);
   const isMicroCodingLesson = microCourseId !== undefined;
-  const notebookSkin = isNotebookSkinLesson(item.id);
+  const notebookSkin = isNotebookSkinLesson(item.id, runtime);
   /** Lesson books read as one numbered sequence ("Lesson 3 of 7") through their course. */
   const isSequencedLessonCourse =
     notebookSkin || isMicroCodingLesson || course?.id === 'algorithm-patterns';
@@ -519,7 +353,7 @@ export function LessonSurface({ item }: { item: Item }) {
   if (!lesson) {
     const state = (
       <LessonState
-        loading={!paywalled && (!bodyCurrent || loadingBody || loadingFallback)}
+        loading={!paywalled && (!bodyCurrent || loadingBody)}
         notebook={notebookSkin}
         failed={bodyCurrent && bodyLoadError}
         locked={paywalled}
@@ -700,120 +534,6 @@ export function LessonSurface({ item }: { item: Item }) {
           />
         )}
       </BookSpreadShell>
-    </div>
-  );
-}
-
-function LessonState({
-  loading,
-  notebook = false,
-  failed,
-  locked = false,
-  unlock,
-  planUnconfirmed = false,
-  planPending = false,
-  onRecheckPlan,
-  onRetry,
-  onDone,
-  onUnlock,
-}: {
-  loading: boolean;
-  /** Paint the notebook spread's skeleton while the body loads. */
-  notebook?: boolean;
-  failed: boolean;
-  locked?: boolean;
-  unlock?: Item['unlock'];
-  planUnconfirmed?: boolean;
-  planPending?: boolean;
-  onRecheckPlan?: () => void;
-  onRetry: () => void;
-  onDone: () => void;
-  onUnlock: () => void;
-}) {
-  const auth = useAuthOptional();
-  const guest = !auth?.profile || auth.isAnonymous;
-  const askSignIn = locked && guest;
-  const planUnread = locked && !askSignIn && planUnconfirmed;
-  const planWaiting = locked && !askSignIn && planPending && !planUnread;
-  if (loading && !locked) {
-    // The lesson page's own shape while the body loads. A centered spinner
-    // card here was one more layout between the route skeleton and the page.
-    return (
-      <div className="lesson-state-shell" role="status" aria-live="polite">
-        <h1 className="sr-only">Loading lesson</h1>
-        <p className="sr-only">Preparing the latest lesson content…</p>
-        <div className="flex min-w-0 flex-1">
-          {notebook ? <NotebookLessonPageSkeleton /> : <LessonPageSkeleton />}
-        </div>
-      </div>
-    );
-  }
-  const title = locked
-    ? askSignIn
-      ? 'This lesson starts with a free account'
-      : planWaiting
-        ? 'Checking your plan…'
-        : planUnread
-          ? 'We could not confirm your plan'
-          : // Not the literal "Pro": the body directly below already names the real
-            // plan via `lockPlanLabel`, so a Starter lock read "part of Pro" over
-            // "Upgrade to Starter".
-            `This lesson is part of ${lockPlanLabel(unlock)}`
-    : failed
-      ? 'Lesson could not be loaded'
-      : 'Lesson content unavailable';
-  const detail = locked
-    ? askSignIn
-      ? 'Sign in free to keep reading — no card needed. Your progress has not been changed.'
-      : planWaiting
-        ? 'Nothing was charged.'
-        : planUnread
-          ? 'A subscription you already have stays open. Nothing was charged.'
-          : `Upgrade to ${lockPlanLabel(unlock)} to read this lesson — your progress has not been changed.`
-    : failed
-      ? 'Check your connection and try again. Your progress has not been changed.'
-      : 'This lesson has no published content yet. Your progress has not been changed.';
-
-  return (
-    <div className="lesson-state-shell">
-      <div
-        className="lesson-state"
-        role={failed || locked ? 'alert' : 'status'}
-        {...(!failed && !locked ? { 'aria-live': 'polite' as const } : {})}
-      >
-        <CircleAlert aria-hidden="true" />
-        <h1>{title}</h1>
-        <p>{detail}</p>
-        <div className="lesson-state__actions">
-          <button type="button" onClick={onDone}>
-            Back to learning
-          </button>
-          {locked ? (
-            askSignIn ? (
-              <button
-                type="button"
-                onClick={() => openAuthDialog({ tab: 'signup', source: 'locked-lesson' })}
-                className="lesson-state__primary"
-              >
-                Sign in free
-              </button>
-            ) : planWaiting ? null : planUnread ? (
-              <button type="button" onClick={onRecheckPlan} className="lesson-state__primary">
-                Check again
-              </button>
-            ) : (
-              <button type="button" onClick={onUnlock} className="lesson-state__primary">
-                Unlock with {lockPlanLabel(unlock)}
-              </button>
-            )
-          ) : failed ? (
-            <button type="button" onClick={onRetry} className="lesson-state__primary">
-              <RefreshCw aria-hidden="true" />
-              Try again
-            </button>
-          ) : null}
-        </div>
-      </div>
     </div>
   );
 }

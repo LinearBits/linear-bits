@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  ChevronDown,
-  Film,
-  Pause,
-  Play,
-  RotateCcw,
-  SkipBack,
-  SkipForward,
-  Users,
+  ChevronDownIcon,
+  FilmIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { loadPlugin } from '@/core/registry';
 import type { Frame, ProblemPlugin } from '@/core/types';
@@ -204,10 +204,11 @@ export function AnimationCardNodeBody({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
+                <ChevronDownIcon className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
               </div>
               {inputPicker}
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setFollowHost((f) => !f)}
                 aria-pressed={followHost}
@@ -217,7 +218,7 @@ export function AnimationCardNodeBody({
                 )}
                 title={followHost ? 'Following shared room playback' : 'Independent scrubber mode'}
               >
-                <Users size={11} />
+                <UsersIcon size={11} />
                 <span>{followHost ? 'Follow' : 'Solo'}</span>
               </button>
             </div>
@@ -241,11 +242,12 @@ export function AnimationCardNodeBody({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
+              <ChevronDownIcon className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
             </div>
             {inputPicker}
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setFollowHost((f) => !f)}
             aria-pressed={followHost}
@@ -255,7 +257,7 @@ export function AnimationCardNodeBody({
             )}
             title={followHost ? 'Following shared room playback' : 'Independent scrubber mode'}
           >
-            <Users size={11} />
+            <UsersIcon size={11} />
             <span>{followHost ? 'Follow' : 'Solo'}</span>
           </button>
         </div>
@@ -265,7 +267,7 @@ export function AnimationCardNodeBody({
       <div className="nodrag relative flex-1 min-h-[180px] overflow-hidden bg-[var(--surface-code,#090d16)] p-3">
         {loading ? (
           <div className="grid h-full place-items-center text-ink3 text-xs">
-            <Film className="mb-2 h-8 w-8 animate-pulse text-accent" />
+            <FilmIcon className="mb-2 h-8 w-8 animate-pulse text-accent" />
             <span>Loading algorithm visualizer…</span>
           </div>
         ) : View && currentFrame ? (
@@ -279,7 +281,7 @@ export function AnimationCardNodeBody({
           </div>
         ) : (
           <div className="grid h-full place-items-center text-center text-xs text-ink3">
-            <Film className="mb-1 h-8 w-8 text-ink3" />
+            <FilmIcon className="mb-1 h-8 w-8 text-ink3" />
             <span>Visualizer preview unavailable for this problem</span>
           </div>
         )}
@@ -440,15 +442,17 @@ export function AnimationCardNodeBody({
         <div className="flex items-center justify-between pt-0.5">
           <div className="flex items-center gap-1.5">
             <button
+              tabIndex={0}
               type="button"
               onClick={player.prev}
               disabled={player.index <= 0}
               className="rounded-lg p-1.5 text-ink2 hover:bg-panel2 hover:text-ink disabled:opacity-30 transition border border-transparent hover:border-edge active:scale-95"
               aria-label="Previous step"
             >
-              <SkipBack size={14} />
+              <SkipBackIcon size={14} />
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 if (!player.isPlaying && player.index < frames.length - 1) {
@@ -466,27 +470,29 @@ export function AnimationCardNodeBody({
               aria-label={player.isPlaying ? 'Pause' : 'Play'}
             >
               {player.isPlaying ? (
-                <Pause size={13} />
+                <PauseIcon size={13} />
               ) : (
-                <Play size={13} className="ml-0.5" fill="currentColor" />
+                <PlayIcon size={13} className="ml-0.5" fill="currentColor" />
               )}
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={player.next}
               disabled={player.index >= frames.length - 1}
               className="rounded-lg p-1.5 text-ink2 hover:bg-panel2 hover:text-ink disabled:opacity-30 transition border border-transparent hover:border-edge active:scale-95"
               aria-label="Next step"
             >
-              <SkipForward size={14} />
+              <SkipForwardIcon size={14} />
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={player.reset}
               className="rounded-lg p-1.5 text-ink3 hover:bg-panel2 hover:text-ink transition border border-transparent hover:border-edge ml-0.5 active:scale-95"
               aria-label="Reset to beginning"
             >
-              <RotateCcw size={13} />
+              <RotateCcwIcon size={13} />
             </button>
           </div>
 
@@ -494,6 +500,7 @@ export function AnimationCardNodeBody({
           <div className="flex items-center gap-1 text-xs font-mono text-ink2 bg-panel2/60 p-0.5 rounded-lg border border-edge/60">
             {[0.5, 1, 2].map((s) => (
               <button
+                tabIndex={0}
                 key={s}
                 type="button"
                 onClick={() => player.setSpeed(s)}

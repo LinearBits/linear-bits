@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ArrowDown, ArrowUp, ChevronsUpDown, type LucideIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
 import { AdminDetailSection, type AdminDetailField } from '@admin/shell/detail/AdminDetailHost';
@@ -391,9 +391,9 @@ export function AdminTable<Row>({
               const active = sort?.id === column.id;
               const Icon = active
                 ? sort.direction === 'asc'
-                  ? ArrowUp
-                  : ArrowDown
-                : ChevronsUpDown;
+                  ? ArrowUpIcon
+                  : ArrowDownIcon
+                : ChevronsUpDownIcon;
               return (
                 <th
                   key={column.id}
@@ -410,6 +410,7 @@ export function AdminTable<Row>({
                 >
                   {sortable ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => cycleSort(column.id)}
                       title={

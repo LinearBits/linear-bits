@@ -11,10 +11,12 @@ import (
 
 var extFlagKeyPattern = regexp.MustCompile(`^ext_[a-z0-9]+(?:_[a-z0-9]+)*$`)
 
-var (
-	extFlagsMu sync.RWMutex
-	extFlags   = map[Key]Definition{}
-)
+type extFlagRegistry struct {
+	mu   sync.RWMutex
+	defs map[Key]Definition
+}
+
+var extFlags = extFlagRegistry{defs: map[Key]Definition{}}
 
 // RegisterExtensionFlag registers a drop-in extension feature flag (`ext_*`) so
 // backend modules, GET /api/config/site, and Admin → Platform → Extensions can
@@ -63,15 +65,15 @@ func RegisterExtensionFlag(def Definition) error {
 		normalized.FailureMode = FailClosed
 	}
 
-	extFlagsMu.Lock()
-	defer extFlagsMu.Unlock()
-	if existing, exists := extFlags[key]; exists {
+	extFlags.mu.Lock()
+	defer extFlags.mu.Unlock()
+	if existing, exists := extFlags.defs[key]; exists {
 		if reflect.DeepEqual(existing, normalized) {
 			return nil
 		}
 		return fmt.Errorf("featureflags: duplicate extension flag registration for %q", key)
 	}
-	extFlags[key] = normalized
+	extFlags.defs[key] = normalized
 	return nil
 }
 
@@ -124,9 +126,9 @@ func MustRegisterExtensionFlag(def Definition) {
 
 // ExtensionDefinitionFor looks up a registered `ext_*` flag definition.
 func ExtensionDefinitionFor(key Key) (Definition, bool) {
-	extFlagsMu.RLock()
-	defer extFlagsMu.RUnlock()
-	def, ok := extFlags[key]
+	extFlags.mu.RLock()
+	defer extFlags.mu.RUnlock()
+	def, ok := extFlags.defs[key]
 	return cloneDefinition(def), ok
 }
 
@@ -140,19 +142,19 @@ func AnyDefinitionFor(key Key) (Definition, bool) {
 
 // ExtensionDefinitions returns all registered `ext_*` flag definitions in key order.
 func ExtensionDefinitions() []Definition {
-	extFlagsMu.RLock()
-	defer extFlagsMu.RUnlock()
-	if len(extFlags) == 0 {
+	extFlags.mu.RLock()
+	defer extFlags.mu.RUnlock()
+	if len(extFlags.defs) == 0 {
 		return nil
 	}
-	keys := make([]string, 0, len(extFlags))
-	for k := range extFlags {
+	keys := make([]string, 0, len(extFlags.defs))
+	for k := range extFlags.defs {
 		keys = append(keys, string(k))
 	}
 	sort.Strings(keys)
 	out := make([]Definition, 0, len(keys))
 	for _, k := range keys {
-		out = append(out, cloneDefinition(extFlags[Key(k)]))
+		out = append(out, cloneDefinition(extFlags.defs[Key(k)]))
 	}
 	return out
 }

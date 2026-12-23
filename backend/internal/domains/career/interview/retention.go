@@ -2,7 +2,6 @@ package interview
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -72,9 +71,6 @@ type Sweeper struct {
 }
 
 func NewSweeper(db *database.DB) *Sweeper {
-	if db == nil {
-		return nil
-	}
 	return &Sweeper{store: NewRepository(db), cfg: IdleConfigFromEnv()}
 }
 
@@ -157,10 +153,9 @@ func sessionMayBeIdle(s *InterviewSession, cutoff time.Time) bool {
 
 // idleCloseWhere is the shared close predicate. cutoffParam is the placeholder
 // for the idle cutoff — the same instant for updated_at, last_seen_at, and
-// booking.ends_at. A confirmed booking whose meeting has not finished, or
-// finished inside the window, keeps the room open: reserve creates the session
-// days or weeks before the slot, and a 7-day idle rule must not kill it.
-func idleCloseWhere(alias, cutoffParam string) string {
+// booking.ends_at. bookedParam is a uuid[] of session IDs with a confirmed
+// booking whose meeting has not finished, or finished inside the window.
+func idleCloseWhere(alias, cutoffParam, bookedParam string) string {
 	return `
   ` + alias + `.status = 'active'
   and ` + alias + `.updated_at < ` + cutoffParam + `
@@ -170,12 +165,21 @@ func idleCloseWhere(alias, cutoffParam string) string {
       and p.admission_status = 'approved'
       and p.last_seen_at >= ` + cutoffParam + `
   )
-  and not exists (
-    select 1 from crm_ops.appointments b
-    where b.interview_session_id = ` + alias + `.id
-      and b.status = 'confirmed'
-      and b.appointment_end >= ` + cutoffParam + `
-  )`
+  and not (` + alias + `.id = any(` + bookedParam + `::uuid[]))`
+}
+
+func (r *Repository) loadBookedSessionIDs(ctx context.Context, minEnd time.Time) ([]string, error) {
+	if r == nil || r.bookedSessionIDs == nil {
+		return []string{}, nil
+	}
+	ids, err := r.bookedSessionIDs(ctx, r.db.Pool(), minEnd)
+	if err != nil {
+		return nil, err
+	}
+	if ids == nil {
+		return []string{}, nil
+	}
+	return ids, nil
 }
 
 func idleCloseActiveDocsClause(alias, activeDocsParam string) string {
@@ -219,9 +223,6 @@ func (r *Repository) closeIfIdle(ctx context.Context, session *InterviewSession)
 }
 
 func (r *Repository) endIdleSession(ctx context.Context, id string, cutoff time.Time) (*InterviewSession, error) {
-	if r == nil || r.db == nil {
-		return nil, errors.New("interview storage unavailable")
-	}
 	uid, ok := database.ResourceUUID(id)
 	if !ok {
 		return nil, nil
@@ -230,12 +231,16 @@ func (r *Repository) endIdleSession(ctx context.Context, id string, cutoff time.
 	if err != nil {
 		return nil, err
 	}
+	bookedIDs, err := r.loadBookedSessionIDs(ctx, cutoff)
+	if err != nil {
+		return nil, err
+	}
 	row := r.db.Pool().QueryRow(ctx, `
 update public.interview_sessions s
 set status = 'ended', ended_at = coalesce(s.ended_at, now()), updated_at = now()
 where s.id = $1
-  and `+idleCloseWhere("s", "$2")+idleCloseActiveDocsClause("s", "$3")+`
-returning `+interviewCols, uid, cutoff, activeDocs)
+  and `+idleCloseWhere("s", "$2", "$4")+idleCloseActiveDocsClause("s", "$3")+`
+returning `+interviewCols, uid, cutoff, activeDocs, bookedIDs)
 	return scanInterviewSession(row)
 }
 
@@ -249,10 +254,11 @@ func (r *Repository) EndSessionsIdleSince(
 	cutoff time.Time,
 	limit int,
 ) (int64, error) {
-	if r == nil || r.db == nil {
-		return 0, errors.New("interview storage unavailable")
-	}
 	activeDocs, err := r.loadActiveYjsDocs(ctx, cutoff)
+	if err != nil {
+		return 0, err
+	}
+	bookedIDs, err := r.loadBookedSessionIDs(ctx, cutoff)
 	if err != nil {
 		return 0, err
 	}
@@ -261,11 +267,11 @@ update public.interview_sessions s
 set status = 'ended', ended_at = coalesce(s.ended_at, now()), updated_at = now()
 where s.ctid = any (array(
   select cand.ctid from public.interview_sessions cand
-  where `+idleCloseWhere("cand", "$1")+idleCloseActiveDocsClause("cand", "$3")+`
+  where `+idleCloseWhere("cand", "$1", "$4")+idleCloseActiveDocsClause("cand", "$3")+`
   order by cand.updated_at
   limit $2
 ))
-  and `+idleCloseWhere("s", "$1")+idleCloseActiveDocsClause("s", "$3"), cutoff, limit, activeDocs)
+  and `+idleCloseWhere("s", "$1", "$4")+idleCloseActiveDocsClause("s", "$3"), cutoff, limit, activeDocs, bookedIDs)
 	if err != nil {
 		return 0, err
 	}

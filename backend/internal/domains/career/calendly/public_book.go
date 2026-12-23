@@ -124,7 +124,7 @@ func (h *Handler) handlePublicEventType(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"eventType": h.publicProjection(ctx, et, false)})
+	httputil.WriteJSON(w, http.StatusOK, publicEventTypeResponse{EventType: h.publicProjection(ctx, et, false)})
 }
 
 func (h *Handler) handlePublicSlots(w http.ResponseWriter, r *http.Request) {
@@ -264,12 +264,12 @@ func (h *Handler) handlePublicReserve(w http.ResponseWriter, r *http.Request) {
 }
 
 func writePublicBooking(w http.ResponseWriter, status int, bk *Booking, location string) {
-	httputil.WriteJSON(w, status, map[string]any{"booking": map[string]any{
-		"id":          bk.ID,
-		"startsAt":    bk.StartsAt,
-		"endsAt":      bk.EndsAt,
-		"manageToken": bk.ManageToken,
-		"location":    location,
+	httputil.WriteJSON(w, status, publicBookingResponse{Booking: publicBookingItem{
+		ID:          bk.ID,
+		StartsAt:    bk.StartsAt,
+		EndsAt:      bk.EndsAt,
+		ManageToken: bk.ManageToken,
+		Location:    location,
 	}})
 }
 
@@ -300,25 +300,26 @@ func (h *Handler) handleManageGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	publicOK := h.publicBookable(ctx, et)
-	resp := map[string]any{
-		"canReschedule": featureflags.Enabled(ctx, h.flags, featureflags.Interview) && publicOK && bookingCanReschedule(bk, et, time.Now()),
-		"booking": map[string]any{
-			"id":              bk.ID,
-			"status":          bk.Status,
-			"startsAt":        bk.StartsAt,
-			"endsAt":          bk.EndsAt,
-			"inviteeName":     bk.InviteeName,
-			"inviteeEmail":    bk.InviteeEmail,
-			"inviteeNotes":    bk.InviteeNotes,
-			"inviteeTimezone": bk.InviteeTimezone,
-			"manageToken":     bk.ManageToken,
+	resp := manageBookingResponse{
+		CanReschedule: featureflags.Enabled(ctx, h.flags, featureflags.Interview) && publicOK && bookingCanReschedule(bk, et, time.Now()),
+		Booking: manageBookingItem{
+			ID:              bk.ID,
+			Status:          bk.Status,
+			StartsAt:        bk.StartsAt,
+			EndsAt:          bk.EndsAt,
+			InviteeName:     bk.InviteeName,
+			InviteeEmail:    bk.InviteeEmail,
+			InviteeNotes:    bk.InviteeNotes,
+			InviteeTimezone: bk.InviteeTimezone,
+			ManageToken:     bk.ManageToken,
 		},
 	}
 	if et != nil {
 		// The private meeting URL is for an upcoming meeting only; a canceled
 		// or past booking's link (or a suspended owner's link) must not keep opening the owner's room.
 		reveal := h.ownerActive(ctx, et.OwnerProfileID) && bk.Status == "confirmed" && !bookingHasEnded(bk, time.Now())
-		resp["eventType"] = h.publicProjection(ctx, et, reveal)
+		projected := h.publicProjection(ctx, et, reveal)
+		resp.EventType = &projected
 	}
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }
@@ -408,7 +409,7 @@ func (h *Handler) handleManageCancel(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"canceled": true})
+	httputil.WriteJSON(w, http.StatusOK, canceledResponse{Canceled: true})
 }
 
 func (h *Handler) handleManageReschedule(w http.ResponseWriter, r *http.Request) {

@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useMlGate } from '@/hooks/useMlInsight';
 import { fetchMlTool } from '@/platform/api/mlApi';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
   approachLabel,
   codeInsightPayload,
@@ -32,6 +34,7 @@ export function SubmissionApproachChip({
   /** The row is visible in the list or expanded. */
   active: boolean;
 }) {
+  const runtime = useAppRuntime();
   const { gate, owner } = useMlGate('tools');
   const payload = useMemo(
     () => (code ? codeInsightPayload(code, language) : null),
@@ -39,31 +42,31 @@ export function SubmissionApproachChip({
   );
   const answerKey =
     gate === 'open' && owner && payload ? `${owner}\0${JSON.stringify(payload)}` : null;
-  const [answer, setAnswer] = useState<{ key: string; label: string | null } | null>(null);
-  const settled = answer !== null && answer.key === answerKey;
-  const shouldAsk = answerKey !== null && active && !settled;
-
-  useEffect(() => {
-    if (!shouldAsk || !answerKey || !payload) return;
-    const controller = new AbortController();
-    void scheduleApproachRead(() => fetchMlTool('approach', payload), controller.signal).then(
-      (outcome) => {
-        if (!outcome || controller.signal.aborted) return;
-        const result = outcome.available ? outcome.result : null;
-        const named =
-          result &&
-          typeof result.approach === 'string' &&
-          typeof result.confidence === 'number' &&
-          result.confidence >= MIN_PASSIVE_CONFIDENCE
-            ? approachLabel(result.approach)
-            : null;
-        setAnswer({ key: answerKey, label: named });
-      },
-    );
-    return () => controller.abort();
-  }, [answerKey, payload, shouldAsk]);
-
-  const label = settled ? (answer?.label ?? null) : null;
+  const query = useMemo(
+    () =>
+      answerKey && payload
+        ? accountQuery(
+            ['learning', 'submission-approach', answerKey],
+            async (signal) => {
+              const outcome = await scheduleApproachRead(
+                () => fetchMlTool('approach', payload, runtime),
+                signal,
+              );
+              if (!outcome) return null;
+              const result = outcome.available ? outcome.result : null;
+              return result &&
+                typeof result.approach === 'string' &&
+                typeof result.confidence === 'number' &&
+                result.confidence >= MIN_PASSIVE_CONFIDENCE
+                ? approachLabel(result.approach)
+                : null;
+            },
+            { staleTime: Infinity },
+          )
+        : null,
+    [answerKey, payload, runtime],
+  );
+  const { data: label } = useAccountQuery(query, { enabled: active && query !== null });
   if (!label) return null;
   return (
     <span

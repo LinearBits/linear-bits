@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { APP_NODE } from './IdeaAppCardBody';
 import { IdeaAppEntityPeekHost } from './IdeaAppEntityPeek';
 import { resetAppEntityCacheForTests } from './appEntities/appEntityStore';
@@ -99,6 +102,7 @@ function makeBoard(overrides: Record<string, unknown> = {}): IdeaBoardApi {
 
 function makeEnv(board: IdeaBoardApi): IdeaNodeEnv {
   return {
+    runtime,
     board: () => board,
     selfName: () => 'Ada',
     peers: () => [],
@@ -129,11 +133,15 @@ function props(note: IdeaNote, board = makeBoard()): IdeaNodeBodyProps {
 const Body = APP_NODE.Body;
 const Badge = APP_NODE.Badge!;
 
+let runtime: AppRuntime;
+const wrap = (ui: React.ReactElement) => <RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>;
+
 beforeEach(() => {
-  resetAppEntityCacheForTests();
+  runtime = createTestRuntime();
+  resetAppEntityCacheForTests(runtime);
   access.verdict = { locked: false, read: true, practice: true };
 });
-afterEach(() => resetAppEntityCacheForTests());
+afterEach(() => resetAppEntityCacheForTests(runtime));
 
 describe('app entity card', () => {
   it('loads the entity face lazily and shows its facts and summary', async () => {
@@ -221,7 +229,13 @@ describe('app entity card', () => {
     expect(actions.filter((action) => action.primary).length).toBeLessThanOrEqual(3);
     expect(APP_NODE.href!(makeNote())).toContain('item=arrays-intro');
 
-    render(<IdeaAppEntityPeekHost />);
+    render(
+      wrap(
+        <>
+          <IdeaAppEntityPeekHost />
+        </>,
+      ),
+    );
     act(() => actions.find((action) => action.id === 'peek')!.run());
     const sheet = await screen.findByTestId('idea-app-peek');
     expect(sheet.textContent).toContain('Arrays: an introduction');
@@ -231,7 +245,7 @@ describe('app entity card', () => {
 
   it('refresh reloads the face and reports what it found', async () => {
     const p = props(makeNote());
-    render(<Body {...p} />);
+    render(wrap(<Body {...p} />));
     await screen.findByText('PRO-ONLY lesson summary');
     act(() =>
       APP_NODE.actions!(p)
@@ -245,7 +259,7 @@ describe('app entity card', () => {
 
   it('shows a clear error with a retry when the entity fails to load', async () => {
     const load = vi.spyOn(lessonAdapter, 'load').mockRejectedValueOnce(new Error('offline'));
-    render(<Body {...props(makeNote())} />);
+    render(wrap(<Body {...props(makeNote())} />));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Could not load this lesson just now.');
     expect(screen.getByTestId('idea-app-card-lesson-arrays-intro').dataset.state).toBe('error');
@@ -295,7 +309,7 @@ describe('app entity card', () => {
     const ids = actions.map((action) => action.id);
     expect(ids).not.toContain('open-in-app');
     expect(ids).not.toContain('copy-app-link');
-    render(<IdeaAppEntityPeekHost />);
+    render(wrap(<IdeaAppEntityPeekHost />));
     act(() => actions.find((action) => action.id === 'peek')!.run());
     expect(await screen.findByText('Two Sum spread')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();

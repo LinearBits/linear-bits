@@ -280,12 +280,12 @@ func TestValidateResyncCheckoutOwnership(t *testing.T) {
 // withProPriceCatalog gives h a catalog whose Standard Pro month cycle is
 // Stripe price "price_pro", the only way a webhook price resolves to Pro.
 func withProPriceCatalog(h *Handler) *Handler {
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{{
+	WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{{
 		ID: PlanPro, Visible: true, Active: true,
 		Prices: []entitlement.PlanPrice{{
 			PriceBook: PriceBookStandard, Interval: IntervalMonth, PriceCents: 1700,
 			Currency: "usd", StripePriceID: "price_pro", Active: true, Visible: true,
 		}},
-	}}))
+	}}))(h)
 	return h
 }

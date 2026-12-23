@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Plus, Save, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2Icon, PlusIcon, SaveIcon, Trash2Icon } from 'lucide-react';
+import {
+  accountQuery,
+  setAccountQueryData,
+  useAccountQuery,
+} from '@/platform/api/query/accountQuery';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { cn } from '@admin/lib/cn';
 import {
@@ -74,24 +80,44 @@ function RewardSelect({
 }
 
 export function ReferralSettingsPanel({ reload }: { reload: number }) {
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [retry, setRetry] = useState(0);
-  const again = useCallback(() => setRetry((n) => n + 1), []);
-
+  const identity = useAccountIdentity();
+  const settingsQuery = useMemo(
+    () =>
+      accountQuery(['admin', 'growth', 'referral-settings'], () => getReferralSettings(), {
+        staleTime: 0,
+      }),
+    [],
+  );
+  const query = useAccountQuery(settingsQuery);
+  const { refetch } = query;
+  const prevReloadRef = useRef(reload);
   useEffect(() => {
-    let live = true;
-    // A refetch keeps the form on screen; only a first load shows the spinner.
-    setLoad((current) => (current.status === 'ready' ? current : { status: 'loading' }));
-    void getReferralSettings().then((res) => {
-      if (!live) return;
-      if (res.ok) setLoad({ status: 'ready', settings: res.data });
-      else if (growthUnavailable(res)) setLoad({ status: 'unavailable', code: res.status });
-      else setLoad({ status: 'error', error: res.error });
-    });
-    return () => {
-      live = false;
-    };
-  }, [reload, retry]);
+    if (prevReloadRef.current !== reload) {
+      prevReloadRef.current = reload;
+      void refetch();
+    }
+  }, [reload, refetch]);
+  const again = useCallback(() => {
+    void refetch();
+  }, [refetch]);
+
+  const res = query.data;
+  const load: Load =
+    query.isPending && !query.isError
+      ? { status: 'loading' }
+      : query.isError
+        ? {
+            status: 'error',
+            error:
+              query.error instanceof Error
+                ? query.error.message
+                : 'Could not load program settings',
+          }
+        : res?.ok
+          ? { status: 'ready', settings: res.data }
+          : res && growthUnavailable(res)
+            ? { status: 'unavailable', code: res.status }
+            : { status: 'error', error: res?.error ?? 'Could not load program settings' };
 
   if (load.status === 'loading') {
     return (
@@ -121,7 +147,9 @@ export function ReferralSettingsPanel({ reload }: { reload: number }) {
   return (
     <SettingsForm
       saved={load.settings}
-      onSaved={(settings) => setLoad({ status: 'ready', settings })}
+      onSaved={(settings) =>
+        setAccountQueryData(identity, settingsQuery, { ok: true, status: 200, data: settings })
+      }
     />
   );
 }
@@ -338,6 +366,7 @@ function SettingsForm({
                         </select>
                       </Field>
                       <button
+                        tabIndex={0}
                         type="button"
                         className={cn(btnCls, 'mt-[18px]')}
                         aria-label={`Remove milestone ${index + 1}`}
@@ -347,7 +376,7 @@ function SettingsForm({
                           })
                         }
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </li>
                   );
@@ -360,12 +389,13 @@ function SettingsForm({
               </p>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={draft.milestones.length >= REFERRAL_MILESTONES_MAX}
               onClick={addMilestone}
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add milestone
+              <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" /> Add milestone
             </button>
           </section>
 
@@ -399,17 +429,23 @@ function SettingsForm({
               </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-1.5 border-t border-edge pt-2.5">
-              <button type="submit" className={primaryBtnCls} disabled={saving || !dirty}>
+              <button
+                tabIndex={saving || !dirty ? -1 : 0}
+                type="submit"
+                className={primaryBtnCls}
+                disabled={saving || !dirty}
+              >
                 {saving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
                 Save program
               </button>
               {dirty ? (
                 <>
                   <button
+                    tabIndex={saving ? -1 : 0}
                     type="button"
                     className={btnCls}
                     disabled={saving}

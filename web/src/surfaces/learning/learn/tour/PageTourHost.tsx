@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useToast } from '@/shell/ToastProvider';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -47,6 +48,7 @@ function modalOpen(): boolean {
 }
 
 export function PageTourHost() {
+  const runtime = useAppRuntime();
   const { route, hubPage, problemFocused } = useWorkspaceNavigation();
   const surface = tourSurfaceOf({ route, hubPage, problemFocused });
   const auth = useAuthOptional();
@@ -143,8 +145,8 @@ export function PageTourHost() {
   // Claimed against the screen it was asked on. A claim only succeeds once per
   // request, so re-running on a screen change claims nothing new.
   useEffect(() => {
-    if (claimPageTourRequest(requests)) setRequestedOn(surface);
-  }, [requests, surface]);
+    if (claimPageTourRequest(requests, runtime)) setRequestedOn(surface);
+  }, [requests, runtime, surface]);
 
   useEffect(() => {
     if (requestedOn == null) return;

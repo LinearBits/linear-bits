@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2Icon, SparklesIcon } from 'lucide-react';
 import type { Item } from '@/content';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import {
@@ -158,6 +158,7 @@ export function AiSolutionReview({
     >
       <div className="flex flex-wrap items-center gap-2">
         <button
+          tabIndex={0}
           type="button"
           className={cn(CTRL_BTN, nodeText['2xs'])}
           onClick={() => void start()}
@@ -168,9 +169,9 @@ export function AiSolutionReview({
         >
           <ProLockGlyph locked={locked}>
             {state.kind === 'loading' ? (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden />
             ) : (
-              <Sparkles className="h-3 w-3" aria-hidden />
+              <SparklesIcon className="h-3 w-3" aria-hidden />
             )}
           </ProLockGlyph>
           {state.kind === 'done' ? 'Review again' : 'Interviewer review'}

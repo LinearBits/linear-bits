@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  MapPinned,
-  Route,
-  Target,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  EyeIcon,
+  EyeOffIcon,
+  LockKeyholeIcon,
+  MapPinnedIcon,
+  RouteIcon,
+  TargetIcon,
 } from 'lucide-react';
 import {
   ARRAY_MEMORY_FAMILIES,
@@ -100,6 +100,7 @@ export function StoryCanvas(props: MemorizeArrayCanvasesProps) {
               <h3>{district.title}</h3>
               {getArrayMemoryProblemsByFamily(district.id).map((entry) => (
                 <button
+                  tabIndex={0}
                   key={entry.id}
                   type="button"
                   data-active={entry.id === problem.memory.id || undefined}
@@ -115,7 +116,7 @@ export function StoryCanvas(props: MemorizeArrayCanvasesProps) {
         </nav>
         <article className="memory-story-scene">
           <div className="memory-story-scene__district">
-            <MapPinned size={18} />
+            <MapPinnedIcon size={18} />
             <span>{family.storyLocation}</span>
           </div>
           <div className="memory-story-scene__hero">
@@ -141,7 +142,7 @@ export function StoryCanvas(props: MemorizeArrayCanvasesProps) {
           </blockquote>
           <label className="memory-self-test">
             <span>
-              <Target size={15} /> Self-test blank
+              <TargetIcon size={15} /> Self-test blank
             </span>
             <strong>
               {landmark?.selfTestPrompt ?? 'Recognition cue → invariant → first move'}
@@ -157,12 +158,13 @@ export function StoryCanvas(props: MemorizeArrayCanvasesProps) {
           </label>
           {!mechanismRevealed ? (
             <button
+              tabIndex={!hasSelfTest ? -1 : 0}
               type="button"
               className="memory-mechanism-toggle"
               disabled={!hasSelfTest}
               onClick={() => setMechanismRevealed(true)}
             >
-              <Eye size={16} /> Reveal nested mechanism canvas
+              <EyeIcon size={16} /> Reveal nested mechanism canvas
             </button>
           ) : (
             <>
@@ -246,8 +248,12 @@ export function StoryCanvas(props: MemorizeArrayCanvasesProps) {
                     <p>5-item active-recall quiz</p>
                     <h3>Answer aloud before opening the key</h3>
                   </div>
-                  <button type="button" onClick={() => setAnswersRevealed((visible) => !visible)}>
-                    {answersRevealed ? <EyeOff size={15} /> : <Eye size={15} />}
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    onClick={() => setAnswersRevealed((visible) => !visible)}
+                  >
+                    {answersRevealed ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
                     {answersRevealed ? 'Hide key' : 'Reveal key'}
                   </button>
                 </header>
@@ -264,7 +270,7 @@ export function StoryCanvas(props: MemorizeArrayCanvasesProps) {
             </>
           )}
           <section className="memory-story-scene__transition">
-            <Route size={18} />
+            <RouteIcon size={18} />
             <div>
               <p>Transition to the next landmark</p>
               <span>{problem.memory.transition}</span>
@@ -272,7 +278,7 @@ export function StoryCanvas(props: MemorizeArrayCanvasesProps) {
           </section>
           <label className="memory-private-note">
             <span>
-              <LockKeyhole size={14} /> My private story anchor
+              <LockKeyholeIcon size={14} /> My private story anchor
             </span>
             <ProblemNoteField
               problemId={problem.memory.id}
@@ -283,15 +289,21 @@ export function StoryCanvas(props: MemorizeArrayCanvasesProps) {
           </label>
           <footer>
             <button
+              tabIndex={!previous ? -1 : 0}
               type="button"
               disabled={!previous}
               onClick={() => previous && onSelectProblem(previous.id)}
             >
-              <ArrowLeft size={15} /> Previous
+              <ArrowLeftIcon size={15} /> Previous
             </button>
             <span>{family.mnemonic}</span>
-            <button type="button" disabled={!next} onClick={() => next && onSelectProblem(next.id)}>
-              Next <ArrowRight size={15} />
+            <button
+              tabIndex={!next ? -1 : 0}
+              type="button"
+              disabled={!next}
+              onClick={() => next && onSelectProblem(next.id)}
+            >
+              Next <ArrowRightIcon size={15} />
             </button>
           </footer>
         </article>

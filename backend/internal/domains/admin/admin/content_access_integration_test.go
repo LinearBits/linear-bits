@@ -105,11 +105,10 @@ values ('problem', 'zz-ca-p3', null, false)`)
 
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: actorID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
-		}})
-	h.SetEntitlementEngine(entitlement.NewEngine(db))
+		}}, admin.WithEntitlementEngine(entitlement.NewEngine(db)))
 	h.Register(mux)
 
 	call := func(t *testing.T, method, body string) (int, string) {

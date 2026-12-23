@@ -1,6 +1,14 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { UserCheck, UserX, CalendarX, Home, Loader2, RefreshCw, WifiOff } from 'lucide-react';
+import {
+  UserCheckIcon,
+  UserXIcon,
+  CalendarXIcon,
+  HomeIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  WifiOffIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { RADIUS_CTRL } from '@/components/shared/nodeui';
@@ -59,7 +67,7 @@ export function GuestNameGate() {
         chromeText.sm,
       )}
     >
-      <Home className="h-3.5 w-3.5" />
+      <HomeIcon className="h-3.5 w-3.5" />
       Back to home
     </a>
   );
@@ -108,7 +116,7 @@ export function GuestNameGate() {
           className={cn('inline-flex items-center gap-2 text-muted-foreground', chromeText.sm)}
           role="status"
         >
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2Icon className="h-4 w-4 animate-spin" />
           {label}…
         </span>
       ) : gate.phase === 'waiting' ? (
@@ -127,14 +135,14 @@ export function GuestNameGate() {
           className="guest-name-gate__card w-[min(92vw,22rem)]"
           media={
             <div className="rounded-lg bg-primary/10 p-2 text-primary">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden />
             </div>
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
               {gate.admitted ? (
                 <Button variant="ghost" size="sm" onClick={gate.retryConnection}>
-                  <RefreshCw className="h-3.5 w-3.5" />
+                  <RefreshCwIcon className="h-3.5 w-3.5" />
                   Reconnect
                 </Button>
               ) : null}
@@ -164,7 +172,7 @@ export function GuestNameGate() {
           className="guest-name-gate__card w-[min(92vw,22rem)]"
           media={
             <div className="rounded-lg bg-warnbg p-2 text-warn">
-              <WifiOff className="h-4 w-4" aria-hidden />
+              <WifiOffIcon className="h-4 w-4" aria-hidden />
             </div>
           }
           actions={
@@ -175,7 +183,7 @@ export function GuestNameGate() {
                 onClick={gate.retry}
                 className="w-min border border-border bg-card hover:bg-muted"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCwIcon className="h-3.5 w-3.5" />
                 Retry
               </Button>
               {homeAction}
@@ -191,7 +199,7 @@ export function GuestNameGate() {
           className="guest-name-gate__card w-[min(92vw,22rem)]"
           media={
             <div className="rounded-lg bg-badbg p-2 text-bad">
-              <UserX className="h-4 w-4" aria-hidden />
+              <UserXIcon className="h-4 w-4" aria-hidden />
             </div>
           }
           actions={homeAction}
@@ -209,7 +217,7 @@ export function GuestNameGate() {
           className="guest-name-gate__card w-[min(92vw,22rem)]"
           media={
             <div className="rounded-lg bg-badbg p-2 text-bad">
-              <CalendarX className="h-4 w-4" aria-hidden />
+              <CalendarXIcon className="h-4 w-4" aria-hidden />
             </div>
           }
           actions={homeAction}
@@ -226,7 +234,7 @@ export function GuestNameGate() {
           className="guest-name-gate__card w-[min(92vw,22rem)]"
           media={
             <div className="rounded-lg bg-primary/10 p-2 text-primary">
-              <UserCheck className="h-4 w-4" aria-hidden />
+              <UserCheckIcon className="h-4 w-4" aria-hidden />
             </div>
           }
           actions={
@@ -240,9 +248,9 @@ export function GuestNameGate() {
                 className="w-min border border-border bg-card hover:bg-muted"
               >
                 {gate.submitting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <UserCheck className="h-3.5 w-3.5" />
+                  <UserCheckIcon className="h-3.5 w-3.5" />
                 )}
                 {gate.submitting ? 'Joining…' : study ? 'Join board' : 'Join interview'}
               </Button>

@@ -15,12 +15,11 @@ import (
 )
 
 type ProgressSummaryWorker struct {
-	pool    *pgxpool.Pool
-	baseURL string
-	// quiet holds the learners whose week (quietKey) had nothing to report,
-	// and queued holds learners already confirmed in the outbox for quietKey.
-	// The week is over, so neither answer can change across remaining hourly
-	// passes that Monday.
+	pool     *pgxpool.Pool
+	baseURL  string
+	profiles ProfilePort
+	auth     AuthPort
+	learning LearningPort
 	quiet    map[string]bool
 	queued   map[string]bool
 	quietKey string
@@ -31,12 +30,18 @@ const (
 	maxProgressCacheEntries    = 50_000
 )
 
-func NewProgressSummaryWorker(pool *pgxpool.Pool, baseURL string) *ProgressSummaryWorker {
+func NewProgressSummaryWorker(pool *pgxpool.Pool, baseURL string, opts ...ProgressSummaryOption) *ProgressSummaryWorker {
 	endpoint, err := url.Parse(config.LoadOrigins().APIPublicURL)
 	if pool == nil || err != nil || endpoint.Scheme != "https" || endpoint.Host == "" {
 		return nil
 	}
-	return &ProgressSummaryWorker{pool: pool, baseURL: strings.TrimRight(baseURL, "/")}
+	w := &ProgressSummaryWorker{pool: pool, baseURL: strings.TrimRight(baseURL, "/")}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(w)
+		}
+	}
+	return w
 }
 
 func (w *ProgressSummaryWorker) Run(ctx context.Context) {
@@ -98,36 +103,33 @@ type progressWeekBucket struct {
 }
 
 func (w *ProgressSummaryWorker) pass(ctx context.Context, now time.Time) {
-	// The nil uuid sorts first. Paging on the uuid itself keeps each page an
-	// index range; p.id::text > $1 scanned every profile on every page.
+	if w.profiles == nil || w.auth == nil || w.learning == nil {
+		slog.Warn("progress summary ownership ports not configured")
+		return
+	}
 	cursor := "00000000-0000-0000-0000-000000000000"
 	for {
 		if ctx.Err() != nil {
 			return
 		}
 		rows, err := w.pool.Query(ctx, `
-select p.id::text, lower(btrim(p.email)), coalesce(nullif(btrim(pref.timezone), ''), 'UTC'), pref.unsubscribe_token
+select pref.profile_id::text, coalesce(nullif(btrim(pref.timezone), ''), 'UTC'), pref.unsubscribe_token
 from public.learning_engagement_email_preferences pref
-join public.profiles p on p.id=pref.profile_id
-where pref.progress_summary and p.id > $1::uuid
-  and not p.is_anonymous and not p.is_test and p.account_status = 'active'
-  and nullif(btrim(p.email),'') is not null
-  and (p.email_verified_at is not null or exists (
-    select 1 from public.auth_identities i where i.profile_id=p.id
-      and i.email_verified and lower(btrim(i.email))=lower(btrim(p.email))
-  ))
-order by p.id limit 200`, cursor)
+where pref.progress_summary and pref.profile_id > $1::uuid
+order by pref.profile_id limit 200`, cursor)
 		if err != nil {
 			slog.Warn("progress summary recipient query failed", "error", err)
 			return
 		}
-		recipients := make([]progressRecipient, 0, 200)
+		raw := make([]progressRecipient, 0, 200)
+		ids := make([]string, 0, 200)
 		for rows.Next() {
 			var item progressRecipient
-			if err = rows.Scan(&item.ID, &item.Email, &item.Timezone, &item.Token); err != nil {
+			if err = rows.Scan(&item.ID, &item.Timezone, &item.Token); err != nil {
 				break
 			}
-			recipients = append(recipients, item)
+			raw = append(raw, item)
+			ids = append(ids, item.ID)
 		}
 		if err == nil {
 			err = rows.Err()
@@ -137,13 +139,48 @@ order by p.id limit 200`, cursor)
 			slog.Warn("progress summary recipient scan failed", "error", err)
 			return
 		}
+		if len(raw) == 0 {
+			return
+		}
+		cursor = raw[len(raw)-1].ID
+		profs, err := w.profiles.DripProfilesByIDs(ctx, ids)
+		if err != nil {
+			slog.Warn("progress summary profile lookup failed", "error", err)
+			return
+		}
+		needVerify := make(map[string]string)
+		for _, item := range raw {
+			p, ok := profs[item.ID]
+			if !ok || p.IsAnonymous || p.IsTest || p.AccountStatus != "active" || p.Email == "" {
+				continue
+			}
+			if p.EmailVerifiedAt == nil {
+				needVerify[item.ID] = p.Email
+			}
+		}
+		verifiedIDs, err := w.auth.VerifiedEmailIdentityProfileIDs(ctx, needVerify)
+		if err != nil {
+			slog.Warn("progress summary identity lookup failed", "error", err)
+			return
+		}
+		recipients := make([]progressRecipient, 0, len(raw))
+		for _, item := range raw {
+			p, ok := profs[item.ID]
+			if !ok || p.IsAnonymous || p.IsTest || p.AccountStatus != "active" || p.Email == "" {
+				continue
+			}
+			if p.EmailVerifiedAt == nil && !verifiedIDs[item.ID] {
+				continue
+			}
+			item.Email = p.Email
+			recipients = append(recipients, item)
+		}
 		if len(recipients) > 0 {
-			cursor = recipients[len(recipients)-1].ID
 			if err := w.enqueuePage(ctx, w.pool, now, recipients); err != nil {
 				slog.Warn("progress summary page enqueue failed", "error", err)
 			}
 		}
-		if len(recipients) < 200 {
+		if len(raw) < 200 {
 			return
 		}
 	}
@@ -242,11 +279,14 @@ func (w *ProgressSummaryWorker) enqueueBucket(ctx context.Context, db notificati
 	}
 
 	// Batch 2 & 3: aggregate weekly activity and verified solves per profile.
-	activityByID, err := loadProgressActivityStats(ctx, db, unqueuedIDs, bucket.weekStart, bucket.weekEnd)
+	if w.learning == nil {
+		return fmt.Errorf("progress summary learning port not configured")
+	}
+	statsByID, err := w.learning.LoadProgressActivityStats(ctx, unqueuedIDs, bucket.weekStart, bucket.weekEnd)
 	if err != nil {
 		return err
 	}
-	solvesByID, err := loadProgressSolveCounts(ctx, db, unqueuedIDs, bucket.weekStart, bucket.weekEnd)
+	solvesByID, err := w.learning.LoadProgressSolveCounts(ctx, unqueuedIDs, bucket.weekStart, bucket.weekEnd)
 	if err != nil {
 		return err
 	}
@@ -255,9 +295,9 @@ func (w *ProgressSummaryWorker) enqueueBucket(ctx context.Context, db notificati
 	var missingEmailIDs []string
 	active := make([]progressRecipient, 0, len(unqueued))
 	for _, r := range unqueued {
-		stats := activityByID[r.ID]
+		stats := statsByID[r.ID]
 		solves := solvesByID[r.ID]
-		if stats.runs+stats.recalls+stats.rooms+solves == 0 {
+		if stats.Runs+stats.Recalls+stats.Rooms+solves == 0 {
 			if len(w.quiet) < maxProgressCacheEntries {
 				w.quiet[r.ID] = true
 			}
@@ -273,7 +313,10 @@ func (w *ProgressSummaryWorker) enqueueBucket(ctx context.Context, db notificati
 	}
 	var resolvedEmails map[string]string
 	if len(missingEmailIDs) > 0 {
-		resolvedEmails, err = loadRecipientEmails(ctx, db, missingEmailIDs)
+		if w.profiles == nil {
+			return fmt.Errorf("progress summary profile port not configured")
+		}
+		resolvedEmails, err = w.profiles.ActiveRecipientEmailsByIDs(ctx, missingEmailIDs)
 		if err != nil {
 			return err
 		}
@@ -298,13 +341,13 @@ func (w *ProgressSummaryWorker) enqueueBucket(ctx context.Context, db notificati
 			slog.Warn("progress summary unsubscribe URL unavailable", "profile_id", r.ID)
 			continue
 		}
-		stats := activityByID[r.ID]
+		stats := statsByID[r.ID]
 		solves := solvesByID[r.ID]
-		subject := progressSummarySubject(stats.activeDays)
+		subject := progressSummarySubject(stats.ActiveDays)
 		body := fmt.Sprintf(
 			"Your learning week (%s, UTC)\n\nActive days: %d\nCode runs recorded: %d\nPractice reviews: %d\nLearning introductions: %d\nVerified problems solved: %d\n\nContinue learning: %s/learn\n%s\nStop these weekly summaries: %s\n",
 			rangeText,
-			stats.activeDays, stats.runs, stats.recalls, stats.rooms, solves, w.baseURL,
+			stats.ActiveDays, stats.Runs, stats.Recalls, stats.Rooms, solves, w.baseURL,
 			suggestions, unsubscribe,
 		)
 		entries = append(entries, notificationemail.ResolvedEntry{
@@ -332,80 +375,6 @@ func (w *ProgressSummaryWorker) enqueueBucket(ctx context.Context, db notificati
 		w.queued[entry.Params.ProfileID] = true
 	}
 	return nil
-}
-
-func loadProgressActivityStats(ctx context.Context, db notificationemail.DBTX, profileIDs []string, weekStart, weekEnd time.Time) (map[string]progressActivityStats, error) {
-	rows, err := db.Query(ctx, `
-select d.profile_id::text,
-       coalesce(sum(d.count) filter (where d.kind='run'), 0)::int,
-       coalesce(sum(d.count) filter (where d.kind='recall'), 0)::int,
-       coalesce(sum(d.count) filter (where d.kind='onboarding_room'), 0)::int,
-       count(distinct d.day)::int
-from public.learning_activity_days d
-where d.profile_id = any($1::uuid[])
-  and d.day >= $2::date and d.day < $3::date
-group by d.profile_id`,
-		profileIDs, weekStart.Format("2006-01-02"), weekEnd.Format("2006-01-02"))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make(map[string]progressActivityStats)
-	for rows.Next() {
-		var id string
-		var stats progressActivityStats
-		if err := rows.Scan(&id, &stats.runs, &stats.recalls, &stats.rooms, &stats.activeDays); err != nil {
-			return nil, err
-		}
-		out[id] = stats
-	}
-	return out, rows.Err()
-}
-
-func loadProgressSolveCounts(ctx context.Context, db notificationemail.DBTX, profileIDs []string, weekStart, weekEnd time.Time) (map[string]int, error) {
-	rows, err := db.Query(ctx, `
-select c.profile_id::text, count(distinct c.problem_id)::int
-from public.learning_run_challenges c
-where c.profile_id = any($1::uuid[])
-  and c.consumed_at >= $2 and c.consumed_at < $3
-group by c.profile_id`,
-		profileIDs, weekStart, weekEnd)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make(map[string]int)
-	for rows.Next() {
-		var id string
-		var solves int
-		if err := rows.Scan(&id, &solves); err != nil {
-			return nil, err
-		}
-		out[id] = solves
-	}
-	return out, rows.Err()
-}
-
-func loadRecipientEmails(ctx context.Context, db notificationemail.DBTX, profileIDs []string) (map[string]string, error) {
-	rows, err := db.Query(ctx, `
-select p.id::text, lower(btrim(p.email))
-from public.profiles p
-where p.id = any($1::uuid[])
-  and not p.is_anonymous
-  and nullif(btrim(p.email), '') is not null`, profileIDs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make(map[string]string, len(profileIDs))
-	for rows.Next() {
-		var id, email string
-		if err := rows.Scan(&id, &email); err != nil {
-			return nil, err
-		}
-		out[id] = email
-	}
-	return out, rows.Err()
 }
 
 // progressSummaryRange names the counted days. weekEnd is the exclusive bound

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuth } from '@/platform/session/authContext';
 import { getUserSettings, mergeSettingsNamespace } from '@/platform/api/userSettingsApi';
 import {
@@ -31,6 +33,7 @@ function stampOf(value: unknown): number {
  * searches). Guests and impersonating admins stay local.
  */
 export function useJobSearchPrefsSync(): void {
+  const runtime = useAppRuntime();
   const { userId, isAnonymous, loading, impersonating } = useAuth();
   const prefs = useJobSearchPrefs();
   const account = !loading && userId && !isAnonymous && !impersonating ? userId : null;
@@ -38,12 +41,27 @@ export function useJobSearchPrefsSync(): void {
   const syncedStamp = useRef(0);
   // A failed read leaves the account unhydrated (nothing is pushed over a copy
   // we could not see); it is read again on the next focus, visibility or reconnect.
-  const [loadAttempt, setLoadAttempt] = useState(0);
   const loadFailedForRef = useRef<string | null>(null);
   // A failed push only reset a ref, which re-runs nothing: the account copy
   // stayed stale until some other pref changed. Retry it on the same signals.
   const [pushAttempt, setPushAttempt] = useState(0);
   const pushFailedRef = useRef(false);
+
+  const settingsQuery = useQuery(
+    {
+      queryKey: ['account', 'job-search-prefs-settings', account],
+      enabled: Boolean(account && hydratedFor !== account),
+      staleTime: 0,
+      retry: false,
+      queryFn: async () => {
+        const read = await getUserSettings();
+        if (!read.ok) throw new Error('settings-read-failed');
+        return read.data;
+      },
+    },
+    runtime.queryClient,
+  );
+  const refetchSettings = settingsQuery.refetch;
 
   useEffect(() => {
     if (!account) return;
@@ -55,7 +73,7 @@ export function useJobSearchPrefsSync(): void {
       }
       if (loadFailedForRef.current !== account) return;
       loadFailedForRef.current = null;
-      setLoadAttempt((n) => n + 1);
+      void refetchSettings();
     };
     window.addEventListener('focus', retry);
     window.addEventListener('online', retry);
@@ -65,7 +83,7 @@ export function useJobSearchPrefsSync(): void {
       window.removeEventListener('online', retry);
       document.removeEventListener('visibilitychange', retry);
     };
-  }, [account]);
+  }, [account, refetchSettings]);
 
   const signedOut = !loading && !impersonating && account === null;
 
@@ -84,26 +102,26 @@ export function useJobSearchPrefsSync(): void {
     // The live copy becomes this account's before anything is read or pushed:
     // another account's copy is set aside, this account's own comes back.
     claimJobSearchPrefs(account);
-    let cancelled = false;
-    const failed = () => {
-      if (!cancelled) loadFailedForRef.current = account;
-    };
-    void getUserSettings().then((read) => {
-      if (cancelled) return;
-      if (!read.ok) {
-        failed();
-        return;
-      }
-      loadFailedForRef.current = null;
-      const remote = remotePrefsOf(read.data);
-      adoptJobSearchPrefs(remote);
-      syncedStamp.current = stampOf(remote);
-      setHydratedFor(account);
-    }, failed);
-    return () => {
-      cancelled = true;
-    };
-  }, [account, hydratedFor, loadAttempt, signedOut]);
+    if (settingsQuery.isError) {
+      loadFailedForRef.current = account;
+      return;
+    }
+    if (!settingsQuery.isSuccess || settingsQuery.isFetching) return;
+    loadFailedForRef.current = null;
+    const remote = remotePrefsOf(settingsQuery.data);
+    adoptJobSearchPrefs(remote);
+    syncedStamp.current = stampOf(remote);
+    setHydratedFor(account);
+  }, [
+    account,
+    hydratedFor,
+    signedOut,
+    settingsQuery.data,
+    settingsQuery.dataUpdatedAt,
+    settingsQuery.isError,
+    settingsQuery.isFetching,
+    settingsQuery.isSuccess,
+  ]);
 
   // The debounced push still waiting, run as the host unmounts: leaving the
   // page inside the debounce dropped the change from the account copy, so

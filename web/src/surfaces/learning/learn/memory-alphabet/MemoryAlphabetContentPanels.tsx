@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { Lightbulb, Sparkles, X } from 'lucide-react';
+import { LightbulbIcon, SparklesIcon, XIcon } from 'lucide-react';
 import type { MemoryAlphabetMode } from '@/lib/navigation/memoryAlphabetRoute';
 import type {
   MemoryAlphabetChoices,
@@ -125,7 +125,7 @@ export function MemoryAlphabetContentPanels({
         hidden={mode !== 'spell'}
       >
         <div className="mas-tool-intro">
-          <Sparkles aria-hidden />
+          <SparklesIcon aria-hidden />
           <h2>{t.tryTitle}</h2>
           <p>{t.tryDetail}</p>
         </div>
@@ -144,7 +144,7 @@ export function MemoryAlphabetContentPanels({
         hidden={mode !== 'drill'}
       >
         <div className="mas-tool-intro">
-          <Lightbulb aria-hidden />
+          <LightbulbIcon aria-hidden />
           <h2>{t.practiceTitle}</h2>
           <p>{t.practiceDetail}</p>
         </div>
@@ -173,12 +173,13 @@ export function MemoryAlphabetContentPanels({
             <header className="flex items-center justify-between border-b border-edge bg-panel px-4 py-3">
               <h2 className="text-sm font-semibold text-ink">{t.rules}</h2>
               <button
+                tabIndex={0}
                 type="button"
                 aria-label="Close rules drawer"
                 onClick={() => onGoToMode('build')}
                 className="grid size-8 place-items-center rounded-md border border-edge bg-studio text-ink hover:bg-panel-2"
               >
-                <X size={16} aria-hidden="true" />
+                <XIcon size={16} aria-hidden="true" />
               </button>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">

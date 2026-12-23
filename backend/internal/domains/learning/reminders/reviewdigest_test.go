@@ -158,8 +158,11 @@ func TestReviewDigestIncludesFreeAndProRecipients(t *testing.T) {
 func TestReviewDigestReleaseFlagStopsTheSweep(t *testing.T) {
 	store := newFakeReviewDigestStore(optedInDaily("profile-free"))
 	store.signal = reviewSignal{DueCount: 3, TrackedCount: 12}
-	w := &ReviewDigestWorker{store: store, cfg: testDigestConfig()}
-	w.SetFeatureGate(featureflags.StaticGate{featureflags.Memorization: false})
+	w := &ReviewDigestWorker{
+		store: store,
+		cfg:   testDigestConfig(),
+		flags: featureflags.StaticGate{featureflags.Memorization: false},
+	}
 	w.runPass(t.Context())
 	if store.listCalls != 0 || len(store.enqueued) != 0 || len(store.records) != 0 {
 		t.Fatalf("disabled sweep listCalls=%d enqueued=%+v records=%+v",

@@ -17,15 +17,15 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Cable,
-  Files,
-  Frame,
-  Grid3x3,
-  Keyboard,
-  MousePointerClick,
-  Search,
-  Settings2,
-  X,
+  CableIcon,
+  FilesIcon,
+  FrameIcon,
+  Grid3x3Icon,
+  KeyboardIcon,
+  MousePointerClickIcon,
+  SearchIcon,
+  Settings2Icon,
+  XIcon,
 } from 'lucide-react';
 import { TOOLKIT_CATALOG, type ToolkitToolId } from '../toolkit/toolkitCatalog';
 import type { IdeaKind, IdeaSection } from './ideaBoardDocument';
@@ -101,17 +101,17 @@ function SettingsDialog({
 
   const tabs = useMemo<TabEntry[]>(() => {
     const list: TabEntry[] = [
-      { id: 'canvas', label: 'Canvas', icon: Grid3x3, group: 'Board' },
-      { id: 'links', label: 'Connections', icon: Cable, group: 'Board' },
-      { id: 'pages', label: 'Pages', icon: Files, group: 'Board' },
-      { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard, group: 'Board' },
+      { id: 'canvas', label: 'Canvas', icon: Grid3x3Icon, group: 'Board' },
+      { id: 'links', label: 'Connections', icon: CableIcon, group: 'Board' },
+      { id: 'pages', label: 'Pages', icon: FilesIcon, group: 'Board' },
+      { id: 'shortcuts', label: 'Shortcuts', icon: KeyboardIcon, group: 'Board' },
     ];
     if (cardProps)
       list.push({
         id: 'card',
         label: cardProps.note.title || 'Untitled card',
         hint: nodeKind(cardProps.note.kind).label,
-        icon: MousePointerClick,
+        icon: MousePointerClickIcon,
         group: 'Selection',
       });
     if (section)
@@ -119,7 +119,7 @@ function SettingsDialog({
         id: 'section',
         label: section.title || 'Untitled section',
         hint: 'Section',
-        icon: Frame,
+        icon: FrameIcon,
         group: 'Selection',
       });
     for (const module of settingsKinds())
@@ -210,21 +210,22 @@ function SettingsDialog({
         }}
       >
         <header className="idea-settings__head">
-          <Settings2 size={15} aria-hidden />
+          <Settings2Icon size={15} aria-hidden />
           <h2 id={titleId}>Board settings</h2>
           <button
+            tabIndex={0}
             type="button"
             className="idea-chrome-icon-btn"
             aria-label="Close board settings"
             onClick={close}
           >
-            <X size={15} aria-hidden />
+            <XIcon size={15} aria-hidden />
           </button>
         </header>
         <div className="idea-settings__main">
           <nav className="idea-settings__nav" aria-label="Settings sections">
             <label className="idea-settings__search">
-              <Search size={12} aria-hidden />
+              <SearchIcon size={12} aria-hidden />
               <input
                 type="search"
                 placeholder="Find a setting"

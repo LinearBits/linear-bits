@@ -4,7 +4,7 @@
  * Notes panel reads (tag + beat + active question), so nothing forks.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Check, Link2, NotebookPen } from 'lucide-react';
+import { CheckIcon, Link2Icon, NotebookPenIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -20,6 +20,7 @@ import {
   NOTE_TAGS,
   type NoteTag,
 } from './logic/noteEntries';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { currentBeatSeconds, recordEvent } from './sessionTimeline';
 import { useStudioSessionActions } from './StudioSessionProvider';
 import { useStudioField } from './studioStore';
@@ -27,6 +28,7 @@ import { isImeComposing } from '@/lib/utils/keyboard';
 import { leadingChars } from '@/lib/utils/codePoints';
 
 export function QuickNotePopover() {
+  const runtime = useAppRuntime();
   const enabled = useFeatureEnabled('quickNotes');
   // Actions only: notes are read when a note is saved, not on every Notes keystroke.
   const session = useStudioSessionActions();
@@ -62,7 +64,7 @@ export function QuickNotePopover() {
   // Preview only. The timestamp actually stored is read when the note is saved:
   // this value is from whenever the popover last rendered, which for a note typed
   // over a minute is well behind the moment it describes.
-  const beat = currentBeatSeconds();
+  const beat = currentBeatSeconds(runtime);
   // Match the save-time link rule so the header shows exactly what will be linked.
   const linkTarget = activeCue && !activeCue.asked ? activeCue : null;
 
@@ -73,7 +75,7 @@ export function QuickNotePopover() {
     const next = addNoteEntry(
       entries,
       {
-        at: currentBeatSeconds(),
+        at: currentBeatSeconds(runtime),
         tag,
         text: trimmed,
         ...(linkTarget ? { questionId: linkTarget.id } : {}),
@@ -81,7 +83,7 @@ export function QuickNotePopover() {
       newId('note'),
     );
     session.patch({ notes: serializeNotes(next, freeText, blocksJson) });
-    recordEvent('marker', `Note: ${trimmed.slice(0, 60)}`);
+    recordEvent('marker', `Note: ${trimmed.slice(0, 60)}`, undefined, runtime);
     setText('');
     // Keep the popover open briefly so the saved confirmation is actually seen,
     // then close (the flash previously landed after the popover had closed).
@@ -97,6 +99,7 @@ export function QuickNotePopover() {
     <div className="relative shrink-0">
       <Tooltip label="Quick note — saved to private notes with a timestamp">
         <button
+          tabIndex={0}
           type="button"
           aria-label="Quick note — saved to private notes with a timestamp"
           aria-haspopup="dialog"
@@ -112,7 +115,7 @@ export function QuickNotePopover() {
             savedFlash && 'border-good/50 text-good',
           )}
         >
-          <NotebookPen className="h-3.5 w-3.5" />
+          <NotebookPenIcon className="h-3.5 w-3.5" />
         </button>
       </Tooltip>
       <ConsolePopover
@@ -136,7 +139,7 @@ export function QuickNotePopover() {
                 chromeText['2xs'],
               )}
             >
-              <Link2 className="h-2.5 w-2.5 shrink-0" />
+              <Link2Icon className="h-2.5 w-2.5 shrink-0" />
               <span className="min-w-0 truncate">Links to: {linkTarget.text}</span>
             </span>
           ) : (
@@ -169,6 +172,7 @@ export function QuickNotePopover() {
           <div className="flex items-center gap-1">
             {NOTE_TAGS.map((t) => (
               <button
+                tabIndex={0}
                 key={t.value}
                 type="button"
                 aria-pressed={tag === t.value}
@@ -188,6 +192,7 @@ export function QuickNotePopover() {
             ))}
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={save}
             disabled={!text.trim() || savedFlash}
@@ -202,7 +207,7 @@ export function QuickNotePopover() {
           >
             {savedFlash ? (
               <>
-                <Check className="h-3.5 w-3.5" /> Saved to private notes
+                <CheckIcon className="h-3.5 w-3.5" /> Saved to private notes
               </>
             ) : (
               'Save to private notes'

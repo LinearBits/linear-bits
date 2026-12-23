@@ -6,7 +6,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "profiles", Label: "Profiles", Group: "Users", Icon: "Users",
 			Description: "User accounts, roles, XP, and billing state.",
-			Table:       "public.profiles", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			DefaultSort: "created_at", DefaultOrder: "desc",
 			Searchable:   []string{"email", "display_name", "personal_room_code"},
 			Perm:         permAdmin,
@@ -53,7 +53,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "courses", Label: "Courses", Group: "Content", Icon: "GraduationCap",
 			Description: "Top-level learning courses.",
-			Table:       "public.courses", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "title", "summary"},
 			Perm:       permContent,
@@ -73,7 +73,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "topics", Label: "Topics", Group: "Content", Icon: "FolderTree",
 			Description: "Sections within a course.",
-			Table:       "public.topics", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "title", "summary", "course_id"},
 			Perm:       permContent,
@@ -89,7 +89,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "story_regions", Label: "Story regions", Group: "Content", Icon: "Map",
 			Description: "Narrative regions layered over a course.",
-			Table:       "public.story_regions", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "title", "course_id"},
 			Perm:       permContent,
@@ -106,7 +106,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "problems", Label: "Problems", Group: "Content", Icon: "Binary",
 			Description: "Canonical content units (problems, patterns).",
-			Table:       "public.problems", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "updated_at", DefaultOrder: "desc",
 			Searchable: []string{"id", "title", "summary", "pattern"},
 			Perm:       permContent,
@@ -137,7 +137,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "items", Label: "Catalog items", Group: "Content", Icon: "Boxes",
 			Description: "Placement of a problem/reading/quiz inside a topic.",
-			Table:       "public.items", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "title", "summary", "course_id"},
 			Perm:       permContent,
@@ -167,7 +167,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "solutions", Label: "Solutions", Group: "Content", Icon: "Code",
 			Description: "Reference solutions per problem/language.",
-			Table:       "public.solutions", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"problem_id", "language", "file"},
 			Perm:       permContent,
@@ -184,7 +184,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "tags", Label: "Tags", Group: "Content", Icon: "Tags",
 			Description: "Shared tag catalog.",
-			Table:       "public.tags", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "id", DefaultOrder: "asc",
 			Searchable: []string{"id", "label"},
 			Perm:       permContent,
@@ -197,7 +197,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "quiz_questions", Label: "Quiz questions", Group: "Content", Icon: "HelpCircle",
 			Description: "Multiple-choice questions.",
-			Table:       "public.quiz_questions", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "prompt", "problem_id"},
 			Perm:       permContent,
@@ -214,7 +214,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "quiz_choices", Label: "Quiz choices", Group: "Content", Icon: "ListChecks",
 			Description: "Answer choices for quiz questions.",
-			Table:       "public.quiz_choices", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "label", "question_id"},
 			Perm:       permContent,
@@ -229,7 +229,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "tech_skill_categories", Label: "Tech skill categories", Group: "Content", Icon: "FolderTree",
 			Description: "Groupings for the Tech Skills knowledge base. Read-only here: edit them in Content Studio → Tech skills, which validates the entry and drops the API cache. The embedded tech_skills.json is a bootstrap fallback used only while these tables are empty; `npm run export-tech-skills` rewrites that file and never touches Postgres.",
-			Table:       "public.tech_skill_categories", PK: "id", PKType: ftText, ReadOnly: true,
+			PK:          "id", PKType: ftText, ReadOnly: true,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "title", "summary"},
 			Perm:       permContent,
@@ -242,7 +242,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "tech_skills", Label: "Tech skills", Group: "Content", Icon: "Boxes",
 			Description: "Tech Skills knowledge-base entries served by GET /api/tech-skills. Read-only here: edit them in Content Studio → Tech skills, which validates relations and drops the API cache. The embedded tech_skills.json is a bootstrap fallback used only while these tables are empty; `npm run export-tech-skills` rewrites that file and never touches Postgres.",
-			Table:       "public.tech_skills", PK: "id", PKType: ftText, ReadOnly: true,
+			PK:          "id", PKType: ftText, ReadOnly: true,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "name", "lexicon_name", "summary"},
 			Perm:       permContent,
@@ -263,7 +263,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "games", Label: "Games", Group: "Arcade", Icon: "Gamepad2",
 			Description: "Arcade game catalog.",
-			Table:       "public.games", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "title"},
 			Perm:       permAdmin,
@@ -278,7 +278,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "achievements", Label: "Achievements", Group: "Arcade", Icon: "Trophy",
 			Description: "Achievement catalog.",
-			Table:       "public.achievements", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "title", "description"},
 			Perm:       permAdmin,
@@ -294,7 +294,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "daily_challenges", Label: "Daily challenges", Group: "Arcade", Icon: "CalendarDays",
 			Description: "One challenge per day.",
-			Table:       "public.daily_challenges", PK: "challenge_date", PKType: ftDate,
+			PK:          "challenge_date", PKType: ftDate,
 			DefaultSort: "challenge_date", DefaultOrder: "desc",
 			Searchable: []string{"game_id", "seed"},
 			Perm:       permAdmin,
@@ -309,7 +309,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "rooms", Label: "Rooms", Group: "Arcade", Icon: "DoorOpen",
 			Description: "Persistent multiplayer rooms.",
-			Table:       "public.rooms", PK: "code", PKType: ftText,
+			PK:          "code", PKType: ftText,
 			DefaultSort: "last_active_at", DefaultOrder: "desc",
 			Searchable: []string{"code", "title", "game_id"},
 			Perm:       permAdmin,
@@ -328,7 +328,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "matches", Label: "Matches", Group: "Arcade", Icon: "Swords",
 			Description: "Finished game records (read-only).",
-			Table:       "public.matches", PK: "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "created_at", DefaultOrder: "desc",
 			Searchable: []string{"game_id", "room_code"},
 			Perm:       permAdmin,

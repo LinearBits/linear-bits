@@ -4,7 +4,14 @@
  * Centralized configuration for block types, languages, and styling
  */
 
-import { Info, AlertTriangle, AlertCircle, CheckCircle, Sparkles, FileText } from 'lucide-react';
+import {
+  InfoIcon,
+  AlertTriangleIcon,
+  AlertCircleIcon,
+  CheckCircleIcon,
+  SparklesIcon,
+  FileTextIcon,
+} from 'lucide-react';
 
 // Block type identifiers
 export const BLOCK_TYPES = {
@@ -120,7 +127,7 @@ export const CALLOUT_TYPES = [
   {
     id: 'info',
     label: 'Info',
-    icon: Info,
+    icon: InfoIcon,
     bg: 'bg-blue-50 dark:bg-blue-900/20',
     border: 'border-blue-200 dark:border-blue-800',
     text: 'text-blue-900 dark:text-blue-100',
@@ -129,7 +136,7 @@ export const CALLOUT_TYPES = [
   {
     id: 'warning',
     label: 'Warning',
-    icon: AlertTriangle,
+    icon: AlertTriangleIcon,
     bg: 'bg-amber-50 dark:bg-amber-900/20',
     border: 'border-amber-200 dark:border-amber-800',
     text: 'text-amber-900 dark:text-amber-100',
@@ -138,7 +145,7 @@ export const CALLOUT_TYPES = [
   {
     id: 'error',
     label: 'Error',
-    icon: AlertCircle,
+    icon: AlertCircleIcon,
     bg: 'bg-red-50 dark:bg-red-900/20',
     border: 'border-red-200 dark:border-red-800',
     text: 'text-red-900 dark:text-red-100',
@@ -147,7 +154,7 @@ export const CALLOUT_TYPES = [
   {
     id: 'success',
     label: 'Success',
-    icon: CheckCircle,
+    icon: CheckCircleIcon,
     bg: 'bg-emerald-50 dark:bg-emerald-900/20',
     border: 'border-emerald-200 dark:border-emerald-800',
     text: 'text-emerald-900 dark:text-emerald-100',
@@ -156,7 +163,7 @@ export const CALLOUT_TYPES = [
   {
     id: 'tip',
     label: 'Tip',
-    icon: Sparkles,
+    icon: SparklesIcon,
     bg: 'bg-purple-50 dark:bg-purple-900/20',
     border: 'border-purple-200 dark:border-purple-800',
     text: 'text-purple-900 dark:text-purple-100',
@@ -165,7 +172,7 @@ export const CALLOUT_TYPES = [
   {
     id: 'note',
     label: 'Note',
-    icon: FileText,
+    icon: FileTextIcon,
     bg: 'bg-slate-50 dark:bg-slate-800/50',
     border: 'border-slate-200 dark:border-slate-700',
     text: 'text-slate-900 dark:text-slate-100',

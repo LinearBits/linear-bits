@@ -74,7 +74,7 @@ function DeleteRow({ kind }: { readonly kind: 'confirm' | 'sheet' }) {
         Invoices
       </h2>
       {!deleted && (
-        <button type="button" onClick={() => setOpen(true)}>
+        <button tabIndex={0} type="button" onClick={() => setOpen(true)}>
           Delete INV-1
         </button>
       )}
@@ -95,7 +95,7 @@ function DeleteRow({ kind }: { readonly kind: 'confirm' | 'sheet' }) {
           restoreFocusTo={headingRef}
           onClose={() => setOpen(false)}
           footer={
-            <button type="button" onClick={close}>
+            <button tabIndex={0} type="button" onClick={close}>
               Delete invoice
             </button>
           }

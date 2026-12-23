@@ -1,7 +1,6 @@
 package youtubestudio
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,7 +10,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // POST /api/admin/youtube/scripts
@@ -20,30 +18,7 @@ func (h *Handler) handleYouTubeStudioCreateScript(w http.ResponseWriter, r *http
 	if !h.youtubeTranscriptViewer(w, r) {
 		return
 	}
-	var input struct {
-		ID               string          `json:"id"`
-		Title            string          `json:"title"`
-		CategoryID       string          `json:"categoryId"`
-		Series           string          `json:"series"`
-		Pattern          string          `json:"pattern"`
-		Difficulty       string          `json:"difficulty"`
-		LeetcodeNumber   *int            `json:"leetcodeNumber"`
-		ProductionStatus string          `json:"productionStatus"`
-		IsStaged         bool            `json:"isStaged"`
-		StagedNote       string          `json:"stagedNote"`
-		KeyConcept       string          `json:"keyConcept"`
-		ThumbnailIdea    string          `json:"thumbnailIdea"`
-		YouTubeDesc      string          `json:"youtubeDesc"`
-		Transcript       string          `json:"transcript"`
-		Blocks           json.RawMessage `json:"blocks"`
-		Chapters         json.RawMessage `json:"chapters"`
-		VersionLabel     string          `json:"versionLabel"`
-		Stage            string          `json:"stage"`
-		Tags             []struct {
-			Tag   string `json:"tag"`
-			Color string `json:"color"`
-		} `json:"tags"`
-	}
+	var input studioCreateScriptInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid script payload")
 		return
@@ -88,27 +63,7 @@ func (h *Handler) handleYouTubeStudioCreateScript(w http.ResponseWriter, r *http
 		Notes:          "Created in Studio Block Editor",
 		CreatedAt:      now,
 	}
-	var tags []YouTubeScriptTag
-	seenTags := make(map[string]bool, len(input.Tags))
-	for _, t := range input.Tags {
-		tagName := strings.TrimSpace(t.Tag)
-		tagNorm := strings.ToLower(tagName)
-		if tagNorm == "" || seenTags[tagNorm] {
-			continue
-		}
-		seenTags[tagNorm] = true
-		color := strings.TrimSpace(t.Color)
-		if color == "" {
-			color = "emerald"
-		}
-		tags = append(tags, YouTubeScriptTag{
-			ID:        fmt.Sprintf("%s:tag:%s", id, tagNorm),
-			ScriptID:  id,
-			Tag:       tagName,
-			Color:     color,
-			CreatedAt: now,
-		})
-	}
+	tags := buildStudioScriptTags(id, input.Tags, now)
 
 	rec := &YouTubeScriptRecord{
 		ID:                  id,
@@ -161,81 +116,6 @@ func (h *Handler) handleYouTubeStudioCreateScript(w http.ResponseWriter, r *http
 	httputil.WriteJSON(w, http.StatusCreated, rec)
 }
 
-// findScriptRecordIn returns the script, nil when it does not exist, or a
-// studioReadError when it could not be read. A failed read used to come back
-// as "no such script", and the update handler then rebuilt the script from an
-// empty record and saved that over the real one.
-func (h *Handler) findScriptRecordIn(ctx context.Context, q studioQuerier, id string) (*YouTubeScriptRecord, error) {
-	if h.dbAvailable() {
-		rec, err := loadScriptByID(ctx, q, id)
-		if err == nil {
-			return rec, nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, studioReadError{err}
-		}
-		h.youtubeDBSeedMu.Lock()
-		alreadySeeded := h.youtubeDBSeededRoot == youtubeStudioRootDir()
-		h.youtubeDBSeedMu.Unlock()
-		if !alreadySeeded {
-			list, err := h.getScriptsList(ctx)
-			if err != nil {
-				return nil, studioReadError{err}
-			}
-			for _, s := range list {
-				if s.ID == id {
-					return s, nil
-				}
-			}
-		}
-		return nil, nil
-	}
-	ensureMemStoreSeeded()
-	globalYouTubeMemStore.mu.RLock()
-	defer globalYouTubeMemStore.mu.RUnlock()
-	if s, ok := globalYouTubeMemStore.scripts[id]; ok {
-		return cloneScriptRecord(s), nil
-	}
-	return nil, nil
-}
-
-// mutateStudioScript is one save of one script as a unit: the read, change and
-// write run under the script's lock, so two saves of the same script (the
-// block editor and a retake mark, two tabs) can no longer interleave and drop
-// the fields the other one changed. change gets nil for a missing script and
-// returns the record to write, or an error (errStudioNotFound for a 404,
-// studioConflictError for a 409). A save never brings back a deleted id: a
-// stale tab's autosave used to rebuild the script from its partial payload and
-// lift the tombstone. Only POST /scripts re-creates a deleted id.
-func (h *Handler) mutateStudioScript(ctx context.Context, id string, change func(existing *YouTubeScriptRecord) (*YouTubeScriptRecord, error)) (*YouTubeScriptRecord, error) {
-	var saved *YouTubeScriptRecord
-	err := h.withStudioLock(ctx, "script:"+id, func(q studioQuerier) error {
-		existing, err := h.findScriptRecordIn(ctx, q, id)
-		if err != nil {
-			return err
-		}
-		next, err := change(existing)
-		if err != nil {
-			return err
-		}
-		if existing == nil {
-			deleted, err := scriptTombstonedIn(ctx, q, id)
-			if err != nil {
-				return err
-			}
-			if deleted {
-				return studioConflictError{"this script was deleted; create it again instead of saving over it"}
-			}
-		}
-		if err := h.saveScriptRecordIn(ctx, q, next); err != nil {
-			return err
-		}
-		saved = next
-		return nil
-	})
-	return saved, err
-}
-
 // PUT /api/admin/youtube/scripts/{id}
 func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -279,11 +159,8 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 		Notes               *string                `json:"notes"`
 		ActiveVersionNumber *int                   `json:"activeVersionNumber"`
 		ActiveVersionID     *string                `json:"activeVersionId"`
-		Tags                *[]struct {
-			Tag   string `json:"tag"`
-			Color string `json:"color"`
-		} `json:"tags"`
-		ExpectedUpdatedAt string `json:"expectedUpdatedAt"`
+		Tags                *[]studioScriptTagInput `json:"tags"`
+		ExpectedUpdatedAt   string                  `json:"expectedUpdatedAt"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid update payload")
@@ -543,39 +420,6 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 	httputil.WriteJSON(w, http.StatusOK, saved)
 }
 
-// setScriptActiveVersion moves the active pointer to a saved version, named by
-// id or else by number. A pointer to no version used to be stored as given,
-// and the next transcript save then edited the last version instead of the
-// one the editor showed.
-func setScriptActiveVersion(rec *YouTubeScriptRecord, id *string, number *int) error {
-	wantID := strings.TrimSpace(derefStr(id))
-	wantNumber := 0
-	if number != nil {
-		wantNumber = *number
-	}
-	if wantID == "" && wantNumber < 1 {
-		return nil
-	}
-	if len(rec.Versions) == 0 {
-		return nil
-	}
-	for _, v := range rec.Versions {
-		if (wantID != "" && v.ID == wantID) || (wantID == "" && v.VersionNumber == wantNumber) {
-			rec.ActiveVersionID = v.ID
-			rec.ActiveVersionNumber = v.VersionNumber
-			return nil
-		}
-	}
-	return studioInputError{"the active version is not a saved version of this script"}
-}
-
-func derefStr(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
 // DELETE /api/admin/youtube/scripts/{id}
 func (h *Handler) handleYouTubeStudioDeleteScript(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -611,18 +455,10 @@ func (h *Handler) handleYouTubeStudioDeleteScript(w http.ResponseWriter, r *http
 				}
 			}
 		}
-		if q != nil {
-			tag, err := q.Exec(r.Context(), `DELETE FROM public.youtube_scripts WHERE id = $1`, id)
-			if err != nil {
-				return err
-			}
-			removed = tag.RowsAffected() > 0
-		} else {
-			ensureMemStoreSeeded()
-			globalYouTubeMemStore.mu.Lock()
-			_, removed = globalYouTubeMemStore.scripts[id]
-			delete(globalYouTubeMemStore.scripts, id)
-			globalYouTubeMemStore.mu.Unlock()
+		var deleteErr error
+		removed, deleteErr = deleteScriptRecordIn(r.Context(), q, id)
+		if deleteErr != nil {
+			return deleteErr
 		}
 		return tombstoneScript(r.Context(), q, id, time.Now().UTC())
 	})
@@ -642,5 +478,5 @@ func (h *Handler) handleYouTubeStudioDeleteScript(w http.ResponseWriter, r *http
 			Summary: "Deleted studio script " + id,
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": id})
+	httputil.WriteJSON(w, http.StatusOK, studioDeletedResponse{Deleted: id})
 }

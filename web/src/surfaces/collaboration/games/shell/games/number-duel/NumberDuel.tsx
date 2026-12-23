@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Eye, Lock } from 'lucide-react';
+import { EyeIcon, LockIcon } from 'lucide-react';
 import {
   GameBody,
   GameArena,
@@ -10,7 +10,7 @@ import {
 } from '../../ui/gamesUi';
 import { Confetti, CountdownRing } from '../../ui/effects';
 import { usePrefersReducedMotion } from '../../ui/hooks';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 import { hapticError, hapticSuccess } from '@linearbits/shared/ui/haptic';
 import { clampNumber, decideWinner, MAX_NUMBER, MIN_NUMBER } from './logic';
 import type { NumberDuelStrings } from './strings';
@@ -118,7 +118,7 @@ export function NumberDuel() {
             variant="primary"
             size="md"
             className="w-full"
-            icon={<Lock aria-hidden="true" className="h-4 w-4" />}
+            icon={<LockIcon aria-hidden="true" className="h-4 w-4" />}
             onClick={lockSecret}
           >
             {strings.lockItIn}
@@ -261,6 +261,7 @@ function Over({
   const title =
     tone === 'win' ? strings.youWin : tone === 'lose' ? strings.peerWins(peerName) : strings.tie;
   const rematchRef = useRef<HTMLButtonElement>(null);
+  const playCue = usePlayCue();
   useAnnounceResult(title);
   useReclaimFocus(rematchRef, true);
 
@@ -310,7 +311,7 @@ function SpectatorView({
     <GameBody className="gap-3">
       <div className="flex flex-wrap items-center justify-center gap-2">
         <TurnBadge tone="wait">
-          <Eye aria-hidden="true" className="h-3.5 w-3.5" /> {strings.spectating}
+          <EyeIcon aria-hidden="true" className="h-3.5 w-3.5" /> {strings.spectating}
         </TurnBadge>
         {snapshot ? (
           <span className={EYEBROW}>{strings.roundOf(snapshot.round, ND_TOTAL_ROUNDS)}</span>

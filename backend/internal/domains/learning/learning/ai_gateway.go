@@ -210,33 +210,21 @@ type dailyUsage struct {
 	count int
 }
 
-func NewSafeLearningAIGateway(provider LearningAIProvider, dailyLimit int) *SafeLearningAIGateway {
+func NewSafeLearningAIGateway(provider LearningAIProvider, dailyLimit int, opts ...AIGatewayOption) *SafeLearningAIGateway {
 	if dailyLimit <= 0 {
 		dailyLimit = 20
 	}
-	return &SafeLearningAIGateway{
+	g := &SafeLearningAIGateway{
 		provider: provider, dailyLimit: dailyLimit, now: time.Now,
 		usage: map[string]dailyUsage{}, hints: map[string]int{}, requests: map[string]bool{},
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(g)
+		}
+	}
+	return g
 }
-
-func (g *SafeLearningAIGateway) SetSafetyStore(store LearningAISafetyStore) {
-	g.safetyStore = store
-}
-
-// SetLimitResolver overrides the fixed dailyLimit per owner (from entitlement grants).
-func (g *SafeLearningAIGateway) SetLimitResolver(fn aiLimitResolver) { g.limitResolver = fn }
-
-// SetMeterSpender spends against the entitlement ai_requests meter when set.
-func (g *SafeLearningAIGateway) SetMeterSpender(fn aiMeterSpender) { g.meterSpender = fn }
-
-// SetMeterRefunder refunds a spent ai_requests unit when the provider fails or
-// the response is withheld.
-func (g *SafeLearningAIGateway) SetMeterRefunder(fn aiMeterRefunder) { g.meterRefunder = fn }
-
-// SetMeterRemaining reads the entitlement meter balance for fallback responses
-// that do not reserve a request.
-func (g *SafeLearningAIGateway) SetMeterRemaining(fn aiMeterRemaining) { g.meterRemaining = fn }
 
 func (g *SafeLearningAIGateway) fallback(req LearningAIRequest, reason string, citations []LearningAICitation, remaining int) LearningAIResponse {
 	now := g.now().UTC()

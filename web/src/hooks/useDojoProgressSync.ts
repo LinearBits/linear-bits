@@ -1,4 +1,8 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useSyncExternalStore } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useOnPageHidden } from '@/lib/utils/onPageHidden';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -11,7 +15,9 @@ import {
 } from '@/store/dojo/dojoProgressSync';
 
 /** Mounted surfaces sharing the one sync: the last to unmount suspends it. */
-let mountedHosts = 0;
+const DOJO_PROGRESS_SYNC_HOSTS_TOKEN = createRuntimeToken<{ mountedHosts: number }>(
+  'hooks/dojoProgressSyncHosts',
+);
 
 /**
  * Starts progress sync for a signed-in learner entitled to save progress. Returns
@@ -19,6 +25,7 @@ let mountedHosts = 0;
  * starting level after that restore attempt so a cold launch honors saved unlocks.
  */
 export function useDojoProgressSync(): boolean {
+  const runtime = useAppRuntime();
   // AuthProvider already resolved (or is resolving) identity for the whole app —
   // pass it straight through instead of dojoProgressSync issuing its own duplicate
   // /api/auth/me. enableDojoProgressSync is safe to call repeatedly (generation
@@ -37,20 +44,26 @@ export function useDojoProgressSync(): boolean {
     dojoProgressClearedEpoch,
     dojoProgressClearedEpoch,
   );
+  const mountId = useId();
   const syncUserId = !isAnonymous && savesToAccount ? userId : null;
   const scope = JSON.stringify([userId, auth?.identityEpoch ?? null, clearedEpoch]);
-  const [restoredScope, setRestoredScope] = useState<string | null>(null);
-  useEffect(() => {
-    if (authLoading || pending) return;
-    let active = true;
-    const settle = () => {
-      if (active) setRestoredScope(syncUserId ? scope : null);
-    };
-    void enableDojoProgressSync(syncUserId).then(settle, settle);
-    return () => {
-      active = false;
-    };
-  }, [syncUserId, scope, authLoading, pending]);
+  const restoreQuery = useQuery(
+    {
+      queryKey: ['dojo', 'progress-sync', syncUserId, scope, mountId],
+      queryFn: () => {
+        const settled = syncUserId ? scope : null;
+        return enableDojoProgressSync(syncUserId).then(
+          () => settled,
+          () => settled,
+        );
+      },
+      enabled: !authLoading && !pending,
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+  const restoredScope = restoreQuery.data ?? null;
 
   useEffect(() => {
     // Flush first (it captures pending ids synchronously), then suspend: pushes
@@ -58,13 +71,14 @@ export function useDojoProgressSync(): boolean {
     // retries survive, so reopening a Dojo does not re-pull and re-PUT every row.
     // Suspending also invalidates an enable still in flight, so it waits for the
     // last surface: closing a game dialog must not cut the Library's pull short.
-    mountedHosts += 1;
+    const hosts = runtime.get(DOJO_PROGRESS_SYNC_HOSTS_TOKEN, () => ({ mountedHosts: 0 }));
+    hosts.mountedHosts += 1;
     return () => {
       flushDojoProgressSync();
-      mountedHosts -= 1;
-      if (mountedHosts === 0) suspendDojoProgressSync();
+      hosts.mountedHosts -= 1;
+      if (hosts.mountedHosts === 0) suspendDojoProgressSync();
     };
-  }, []);
+  }, [runtime]);
 
   useOnPageHidden(flushDojoProgressSync);
   return restoredScope !== scope && (authLoading || pending || syncUserId !== null);

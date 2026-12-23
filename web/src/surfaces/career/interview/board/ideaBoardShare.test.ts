@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import * as Y from 'yjs';
 import {
   IDEA_NOTE_LIMIT,
@@ -538,8 +539,9 @@ describe('row keys and reference code in copies', () => {
       body: 'class Secret {}',
       meta: { reference: true, problem: 'two-sum' },
     });
+    const runtime = createTestRuntime();
     expect(toSharedBoard(readIdeaBoard(doc)).notes[0]!.body).toBeUndefined();
-    setReferenceAccess('two-sum', true);
-    expect(toSharedBoard(readIdeaBoard(doc)).notes[0]!.body).toBe('class Secret {}');
+    setReferenceAccess('two-sum', true, runtime);
+    expect(toSharedBoard(readIdeaBoard(doc), { runtime }).notes[0]!.body).toBe('class Secret {}');
   });
 });

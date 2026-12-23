@@ -36,10 +36,25 @@ func (f *fakeExec) DeleteBatch(_ context.Context, t Target, cutoff time.Time, li
 	return n, nil
 }
 
+func testTargets() []Target {
+	return append(Targets(stubGuestPurge),
+		AuthTokenTarget("password_reset_tokens", stubGuestPurge),
+		AuthTokenTarget("email_activation_tokens", stubGuestPurge),
+		AuthTokenTarget("daily_challenge_attempts", stubGuestPurge),
+		OutboxTarget("notification_email_outbox", stubGuestPurge),
+		OutboxTarget("calendly_booking_outbox", stubGuestPurge),
+		EngagementTarget(stubGuestPurge),
+		OutboxTarget("learning_email_preference_changes", stubGuestPurge),
+		OutboxTarget("admin_feedback_digest_deliveries", stubGuestPurge),
+		OutboxTarget("admin_product_update_campaigns", stubGuestPurge),
+		ProblemCanvasVersionsTarget(stubGuestPurge),
+	)
+}
+
 func newSweeper(f *fakeExec, now time.Time) *Sweeper {
 	return &Sweeper{
 		exec:    f,
-		targets: Targets(stubGuestPurge),
+		targets: testTargets(),
 		now:     func() time.Time { return now },
 		pause:   func(context.Context, time.Duration) {},
 	}
@@ -63,7 +78,7 @@ func TestPassDrainsFullBatchesAndStopsOnAShortOne(t *testing.T) {
 
 func TestRetentionTargetNamesAreUnique(t *testing.T) {
 	tables := make(map[string]string)
-	for _, target := range Targets(stubGuestPurge) {
+	for _, target := range testTargets() {
 		if other, exists := tables[target.Name]; exists {
 			t.Errorf("retention targets %s and %s share name %q", other, target.Table, target.Name)
 		}
@@ -114,7 +129,7 @@ func TestEachTargetUsesItsOwnWindow(t *testing.T) {
 func TestAnOutOfRangeWindowFallsBackInsteadOfDisablingRetention(t *testing.T) {
 	t.Setenv("AUTH_TOKEN_RETENTION_DAYS", "0")
 	t.Setenv("NOTIFICATION_OUTBOX_RETENTION_DAYS", "nonsense")
-	for _, target := range Targets(stubGuestPurge) {
+	for _, target := range testTargets() {
 		if target.Window < 7*24*time.Hour {
 			t.Fatalf("%s window = %v", target.Name, target.Window)
 		}
@@ -123,7 +138,7 @@ func TestAnOutOfRangeWindowFallsBackInsteadOfDisablingRetention(t *testing.T) {
 
 func targetNamed(t *testing.T, name string) Target {
 	t.Helper()
-	for _, target := range Targets(stubGuestPurge) {
+	for _, target := range testTargets() {
 		if target.Name == name {
 			return target
 		}
@@ -157,11 +172,10 @@ func TestAbandonedGuestsArePurgedInSmallBatchesOutsideTheSessionLifetime(t *test
 	}
 }
 
-// Booking notices kept the invitee's contact details forever. Only finished
-// rows age out; a queued or retrying notice is never touched.
+// Booking notices are wired through their owner purge on the outbox window.
 func TestFinishedBookingNoticesAgeOut(t *testing.T) {
 	outbox := targetNamed(t, "calendly_booking_outbox")
-	if outbox.Table != "crm_ops.calendly_booking_outbox" || outbox.Where != "coalesce(delivered_at, dead_lettered_at) < $1" {
+	if outbox.Purge == nil || !outbox.StopOnShort || outbox.Window != defaultOutboxDays*24*time.Hour {
 		t.Fatalf("booking notice target = %+v", outbox)
 	}
 }

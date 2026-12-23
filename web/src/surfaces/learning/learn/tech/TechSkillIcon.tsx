@@ -1,47 +1,49 @@
 import type { CSSProperties } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  Layers,
-  Activity,
-  Atom,
-  Boxes,
-  BrainCircuit,
-  CheckCircle2,
-  Cloud,
-  Code2,
-  Coffee,
-  Container,
-  Cpu,
-  Database,
-  Eye,
-  FileCode,
-  Flame,
-  GitBranch,
-  Hexagon,
-  LayoutDashboard,
-  Leaf,
-  Lightbulb,
-  LineChart,
-  MessageSquare,
-  MonitorSmartphone,
-  Network,
-  Palette,
-  Radio,
-  Search,
-  Server,
-  Settings,
-  Shield,
-  ShieldCheck,
-  Ship,
-  Sigma,
-  Smartphone,
-  Snowflake,
-  Sparkles,
-  Sprout,
-  Terminal,
-  Waves,
-  Webhook,
-  Workflow,
-  Zap,
+  LayersIcon,
+  ActivityIcon,
+  AtomIcon,
+  BoxesIcon,
+  BrainCircuitIcon,
+  CheckCircle2Icon,
+  CloudIcon,
+  Code2Icon,
+  CoffeeIcon,
+  ContainerIcon,
+  CpuIcon,
+  DatabaseIcon,
+  EyeIcon,
+  FileCodeIcon,
+  FlameIcon,
+  GitBranchIcon,
+  HexagonIcon,
+  LayoutDashboardIcon,
+  LeafIcon,
+  LightbulbIcon,
+  LineChartIcon,
+  MessageSquareIcon,
+  MonitorSmartphoneIcon,
+  NetworkIcon,
+  PaletteIcon,
+  RadioIcon,
+  SearchIcon,
+  ServerIcon,
+  SettingsIcon,
+  ShieldIcon,
+  ShieldCheckIcon,
+  ShipIcon,
+  SigmaIcon,
+  SmartphoneIcon,
+  SnowflakeIcon,
+  SparklesIcon,
+  SproutIcon,
+  TerminalIcon,
+  WavesIcon,
+  WebhookIcon,
+  WorkflowIcon,
+  ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { sanitizeSvg } from '@linearbits/shared/ui/sanitizeSvg';
@@ -52,8 +54,12 @@ import { TECH_SKILL_MARKS } from './techSkillMarks';
 // goes through sanitizeSvg and this one must not be the exception the next
 // admin-editable mark source slips through. Cached because skill rails render
 // dozens of icons per frame off a small, fixed set of mark strings.
-const sanitizedPaths = new Map<string, string>();
-function safeMarkPaths(paths: string): string {
+const SANITIZED_TECH_PATHS_TOKEN = createRuntimeToken<Map<string, string>>(
+  'learning/tech-skill-sanitized-paths',
+);
+
+function safeMarkPaths(runtime: AppRuntime, paths: string): string {
+  const sanitizedPaths = runtime.get(SANITIZED_TECH_PATHS_TOKEN, () => new Map<string, string>());
   const hit = sanitizedPaths.get(paths);
   if (hit !== undefined) return hit;
   const clean = sanitizeSvg(paths);
@@ -92,53 +98,53 @@ export type TechSkillIconSize = keyof typeof SIZE;
  * TechSkillIcon.test.tsx fails if the checked-in catalog drifts past this map.
  */
 export const TECH_LUCIDE_ICONS: Readonly<Record<string, LucideIcon>> = {
-  Activity,
-  Atom,
-  Boxes,
-  BrainCircuit,
-  CheckCircle2,
-  Cloud,
-  Code2,
-  Coffee,
-  Container,
-  Cpu,
-  Database,
-  Eye,
-  FileCode,
-  Flame,
-  GitBranch,
-  Hexagon,
-  Layers,
-  LayoutDashboard,
-  Leaf,
-  Lightbulb,
-  LineChart,
-  MessageSquare,
-  MonitorSmartphone,
-  Network,
-  Palette,
-  Radio,
-  Search,
-  Server,
-  Settings,
-  Shield,
-  ShieldCheck,
-  Ship,
-  Sigma,
-  Smartphone,
-  Snowflake,
-  Sparkles,
-  Sprout,
-  Terminal,
-  Waves,
-  Webhook,
-  Workflow,
-  Zap,
+  Activity: ActivityIcon,
+  Atom: AtomIcon,
+  Boxes: BoxesIcon,
+  BrainCircuit: BrainCircuitIcon,
+  CheckCircle2: CheckCircle2Icon,
+  Cloud: CloudIcon,
+  Code2: Code2Icon,
+  Coffee: CoffeeIcon,
+  Container: ContainerIcon,
+  Cpu: CpuIcon,
+  Database: DatabaseIcon,
+  Eye: EyeIcon,
+  FileCode: FileCodeIcon,
+  Flame: FlameIcon,
+  GitBranch: GitBranchIcon,
+  Hexagon: HexagonIcon,
+  Layers: LayersIcon,
+  LayoutDashboard: LayoutDashboardIcon,
+  Leaf: LeafIcon,
+  Lightbulb: LightbulbIcon,
+  LineChart: LineChartIcon,
+  MessageSquare: MessageSquareIcon,
+  MonitorSmartphone: MonitorSmartphoneIcon,
+  Network: NetworkIcon,
+  Palette: PaletteIcon,
+  Radio: RadioIcon,
+  Search: SearchIcon,
+  Server: ServerIcon,
+  Settings: SettingsIcon,
+  Shield: ShieldIcon,
+  ShieldCheck: ShieldCheckIcon,
+  Ship: ShipIcon,
+  Sigma: SigmaIcon,
+  Smartphone: SmartphoneIcon,
+  Snowflake: SnowflakeIcon,
+  Sparkles: SparklesIcon,
+  Sprout: SproutIcon,
+  Terminal: TerminalIcon,
+  Waves: WavesIcon,
+  Webhook: WebhookIcon,
+  Workflow: WorkflowIcon,
+  Zap: ZapIcon,
 };
 
 function resolveLucide(name: string | undefined): LucideIcon {
-  if (!name) return Layers;
-  return TECH_LUCIDE_ICONS[name] ?? Layers;
+  if (!name) return LayersIcon;
+  return TECH_LUCIDE_ICONS[name] ?? LayersIcon;
 }
 
 /** Soft brand-tinted tile + mark (brand SVG or Lucide fallback). */
@@ -157,6 +163,7 @@ export function TechSkillIcon({
   style?: CSSProperties | undefined;
   title?: string | undefined;
 }) {
+  const runtime = useAppRuntime();
   const box = SIZE[size];
   const mark = skillId ? TECH_SKILL_MARKS[skillId] : undefined;
 
@@ -181,7 +188,7 @@ export function TechSkillIcon({
           fill={mark.mono === false ? mark.color : 'currentColor'}
           xmlns="http://www.w3.org/2000/svg"
           preserveAspectRatio="xMidYMid meet"
-          dangerouslySetInnerHTML={{ __html: safeMarkPaths(mark.paths) }}
+          dangerouslySetInnerHTML={{ __html: safeMarkPaths(runtime, mark.paths) }}
         />
       </span>
     );

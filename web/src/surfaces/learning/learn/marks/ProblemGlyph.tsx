@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import { sanitizeSvg } from '@linearbits/shared/ui/sanitizeSvg';
 import type { Item } from '@/content/types';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { glyphFor } from '@/content/problemShape';
 
@@ -9,9 +11,12 @@ import { glyphFor } from '@/content/problemShape';
  * course page draws hundreds of glyphs per render; the set of distinct glyphs
  * is small (bespoke ids plus ten shapes), so the cache stays bounded.
  */
-const sanitized = new Map<string, string>();
+const SANITIZED_GLYPHS_TOKEN = createRuntimeToken<Map<string, string>>(
+  'learning/problem-glyph-sanitized',
+);
 
-function safeGlyph(item: Item): string {
+function safeGlyph(runtime: AppRuntime, item: Item): string {
+  const sanitized = runtime.get(SANITIZED_GLYPHS_TOKEN, () => new Map<string, string>());
   const raw = glyphFor(item);
   let clean = sanitized.get(raw);
   if (clean === undefined) {
@@ -36,6 +41,7 @@ export function ProblemGlyph({
   style?: CSSProperties;
   strokeWidth?: number;
 }) {
+  const runtime = useAppRuntime();
   return (
     <svg
       viewBox="0 0 48 48"
@@ -48,7 +54,7 @@ export function ProblemGlyph({
       strokeLinejoin="round"
       role="img"
       aria-hidden
-      dangerouslySetInnerHTML={{ __html: safeGlyph(item) }}
+      dangerouslySetInnerHTML={{ __html: safeGlyph(runtime, item) }}
     />
   );
 }

@@ -36,7 +36,7 @@ type learnProgressStore interface {
 	LearnProgressChangedAfter(ctx context.Context, profileIDs []string, after learnCursor, limit int) ([]LearnProgress, error)
 	LearnProgressFor(ctx context.Context, pairs []erp.LearnAssignment) ([]LearnProgress, error)
 	SyncWatermark(ctx context.Context, source string) (time.Time, bool, error)
-	SetSyncWatermark(ctx context.Context, source string, at time.Time) error
+	SaveSyncWatermark(ctx context.Context, source string, at time.Time) error
 }
 
 const (
@@ -226,7 +226,7 @@ func (s *learnSync) catchUp(ctx context.Context) (int, error) {
 		}
 	}
 	if next.After(watermark) || watermark.IsZero() {
-		if err := s.store.SetSyncWatermark(ctx, learnWatermarkSource, next); err != nil {
+		if err := s.store.SaveSyncWatermark(ctx, learnWatermarkSource, next); err != nil {
 			return synced, err
 		}
 	}

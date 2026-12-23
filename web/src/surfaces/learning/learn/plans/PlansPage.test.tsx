@@ -2,8 +2,19 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useEffect, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
+import { useEffect } from 'react';
 import { readGalleryPagerSession } from '@/store/study/galleryPagerSession';
 import { GUEST_DATA_MIGRATED_EVENT } from '@/store/guestPersistence/events';
 
@@ -145,25 +156,29 @@ vi.mock('./PlansHub', () => ({
     <div data-testid="plans-hub">
       {studyTools}
       <span data-testid="plan-ids">{plans.map((plan) => plan.id).join(',')}</span>
-      <button type="button" onClick={() => onOpenPlan('plan-1')}>
+      <button tabIndex={0} type="button" onClick={() => onOpenPlan('plan-1')}>
         Open saved session
       </button>
-      <button type="button" onClick={() => onStartPlan('plan-1')}>
+      <button tabIndex={0} type="button" onClick={() => onStartPlan('plan-1')}>
         Start saved session
       </button>
-      <button type="button" onClick={() => onDeletePlan('plan-1')}>
+      <button tabIndex={0} type="button" onClick={() => onDeletePlan('plan-1')}>
         Delete saved session
       </button>
-      <button type="button" onClick={() => onArchivePlan?.('plan-1', true)}>
+      <button tabIndex={0} type="button" onClick={() => onArchivePlan?.('plan-1', true)}>
         Archive saved session
       </button>
-      <button type="button" onClick={() => onSessionStartRun({ id: 'session-1' })}>
+      <button tabIndex={0} type="button" onClick={() => onSessionStartRun({ id: 'session-1' })}>
         Build my session
       </button>
-      <button type="button" onClick={() => onOpenProblem(curatedTemplate, 'binary-search')}>
+      <button
+        tabIndex={0}
+        type="button"
+        onClick={() => onOpenProblem(curatedTemplate, 'binary-search')}
+      >
         Open company problem
       </button>
-      <button type="button" onClick={() => onUseTemplate(curatedTemplate)}>
+      <button tabIndex={0} type="button" onClick={() => onUseTemplate(curatedTemplate)}>
         Use curated set
       </button>
     </div>
@@ -180,7 +195,7 @@ vi.mock('./companyLoops/CompanyLoopRouteHost', async (importOriginal) => ({
   }) => (
     <div data-testid="company-loop">
       {route.companyId}
-      <button type="button" onClick={() => onUseTemplate(curatedTemplate)}>
+      <button tabIndex={0} type="button" onClick={() => onUseTemplate(curatedTemplate)}>
         Start Coding Plan
       </button>
     </div>
@@ -197,7 +212,7 @@ vi.mock('./PlanStudyTools', () => ({
 vi.mock('./PlanDetailView', () => ({
   PlanDetailView: ({ onBack }: { onBack: () => void }) => (
     <div data-testid="plan-detail">
-      <button type="button" onClick={onBack}>
+      <button tabIndex={0} type="button" onClick={onBack}>
         Back
       </button>
     </div>
@@ -253,10 +268,10 @@ function AccessProbe() {
 
 async function renderSurface() {
   render(
-    <>
+    <RuntimeProvider runtime={testRuntime}>
       <PlansSurface />
       <AccessProbe />
-    </>,
+    </RuntimeProvider>,
   );
   // Flush the initial summaries fetch so state updates settle inside act.
   await act(async () => {});
@@ -264,6 +279,7 @@ async function renderSurface() {
 
 describe('PlansSurface', () => {
   beforeEach(() => {
+    testRuntime = createTestRuntime();
     plansAccess.open = true;
     plansAccess.locked = false;
     plansAccess.prompt.mockReset();
@@ -299,7 +315,7 @@ describe('PlansSurface', () => {
     navApi.openProblem.mockReset();
     toastApi.push.mockReset();
     itemVerdicts.clear();
-    resetPlanProblemAccessForTests();
+    resetPlanProblemAccessForTests(testRuntime);
   });
 
   // Free Practice and Junior company playbooks stay open even when `plans` is
@@ -761,7 +777,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>
@@ -848,7 +864,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     expect(planApi.repo.refreshFreePractice).toHaveBeenCalledWith('plan-1', [
@@ -878,7 +894,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>
@@ -909,7 +925,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     expect(planApi.resumeRun).toHaveBeenCalledWith(loaded, expect.any(Function));
@@ -935,7 +951,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>
@@ -951,7 +967,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>
@@ -980,7 +996,7 @@ describe('PlansSurface', () => {
       },
     ]);
     planApi.loadPlan.mockResolvedValue({ id: 'plan-1', items: [{ itemId: 'two-sum-sorted' }] });
-    requestFreePracticeStart();
+    requestFreePracticeStart(testRuntime);
 
     await renderSurface();
 
@@ -1007,7 +1023,7 @@ describe('PlansSurface', () => {
     const fetchesBefore = summaries.mock.calls.length;
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() => expect(summaries.mock.calls.length).toBeGreaterThan(fetchesBefore));
@@ -1189,7 +1205,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>

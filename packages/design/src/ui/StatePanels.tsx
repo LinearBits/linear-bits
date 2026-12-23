@@ -4,7 +4,7 @@
  *   monospace `<pre>` error band, optional recovery slot, help/support footer)
  * - `EmptyStatePresentational`: crisp dashed `surface-75` first-run onboarding card.
  */
-import { AlertTriangle, HelpCircle, SquarePlus, type LucideIcon } from 'lucide-react';
+import { AlertTriangleIcon, HelpCircleIcon, SquarePlusIcon, type LucideIcon } from 'lucide-react';
 import {
   createElement,
   forwardRef,
@@ -70,7 +70,7 @@ export const ErrorDisplay = forwardRef<HTMLDivElement, ErrorDisplayProps>(functi
                 : 'bg-warn text-[var(--warn-contrast)]',
             )}
           >
-            {icon ?? <AlertTriangle className="size-3" strokeWidth={2} aria-hidden="true" />}
+            {icon ?? <AlertTriangleIcon className="size-3" strokeWidth={2} aria-hidden="true" />}
           </span>
           <h3 id={titleId} className="m-0 truncate text-xs font-semibold text-ink">
             {title}
@@ -98,7 +98,7 @@ export const ErrorDisplay = forwardRef<HTMLDivElement, ErrorDisplayProps>(functi
 
       {helpLabel && (helpHref || onHelpClick) ? (
         <div className="flex items-center gap-1.5 border-t border-edge bg-surface-75 px-3.5 py-2 text-xs text-ink3">
-          <HelpCircle className="size-3.5 shrink-0" aria-hidden="true" />
+          <HelpCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
           <span>Need help?</span>
           {helpHref ? (
             <a
@@ -110,6 +110,7 @@ export const ErrorDisplay = forwardRef<HTMLDivElement, ErrorDisplayProps>(functi
             </a>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               onClick={onHelpClick}
               className={cn(focusRing, 'rounded font-medium text-ink underline hover:text-ink2')}
@@ -142,7 +143,7 @@ export function EmptyStatePresentational({
   className,
   ...props
 }: EmptyStatePresentationalProps) {
-  const iconNode = icon === undefined ? SquarePlus : icon;
+  const iconNode = icon === undefined ? SquarePlusIcon : icon;
   const renderedIcon = isValidElement(iconNode)
     ? iconNode
     : typeof iconNode === 'function' ||

@@ -471,13 +471,13 @@ func (h *Handler) handleRecomputeRewards(w http.ResponseWriter, r *http.Request)
 		h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"xpAwarded":    awarded,
-		"unlocked":     unlocked,
-		"xp":           rewards.XP,
-		"level":        rewards.Level,
-		"achievements": rewards.Achievements,
-		"recentXp":     rewards.RecentXP,
-		"evidence":     rewards.Evidence,
+	httputil.WriteJSON(w, http.StatusOK, rewardsRecomputeResponse{
+		XPAwarded:    awarded,
+		Unlocked:     unlocked,
+		XP:           rewards.XP,
+		Level:        rewards.Level,
+		Achievements: rewards.Achievements,
+		RecentXP:     rewards.RecentXP,
+		Evidence:     rewards.Evidence,
 	})
 }

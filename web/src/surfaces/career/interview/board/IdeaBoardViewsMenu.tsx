@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { LayoutTemplate, ListOrdered, PanelBottom } from 'lucide-react';
+import { LayoutTemplateIcon, ListOrderedIcon, PanelBottomIcon } from 'lucide-react';
 import { BoardCaret } from './BoardCaret';
 import { useChromeMenu } from './IdeaBoardInfoPopover';
 import { MenuItem, menuKeyDown } from './IdeaNodeActionMenu';
@@ -31,6 +31,7 @@ export function IdeaBoardViewsMenu({
   return (
     <span className="idea-board__views-anchor" data-keep="">
       <button
+        tabIndex={0}
         ref={buttonRef}
         type="button"
         className="idea-board__pill-btn"
@@ -39,7 +40,7 @@ export function IdeaBoardViewsMenu({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <LayoutTemplate size={14} /> Board <BoardCaret open={open} />
+        <LayoutTemplateIcon size={14} /> Board <BoardCaret open={open} />
       </button>
       {open ? (
         <div
@@ -50,19 +51,19 @@ export function IdeaBoardViewsMenu({
           onKeyDown={menuKeyDown}
         >
           <MenuItem
-            icon={<LayoutTemplate size={14} />}
+            icon={<LayoutTemplateIcon size={14} />}
             label="Template gallery"
             disabled={!canEdit}
             onSelect={pick(onTemplates)}
           />
           <MenuItem
-            icon={<PanelBottom size={14} />}
+            icon={<PanelBottomIcon size={14} />}
             label="Board outline"
             checked={outlineOpen}
             onSelect={pick(onOutline)}
           />
           <MenuItem
-            icon={<ListOrdered size={14} />}
+            icon={<ListOrderedIcon size={14} />}
             label="Edit slides"
             checked={slidesOpen}
             onSelect={pick(onSlides)}

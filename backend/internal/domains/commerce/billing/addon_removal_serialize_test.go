@@ -14,7 +14,7 @@ import (
 func TestHandleRemoveAddonSerializesWithSubscriptionWebhooks(t *testing.T) {
 	store := &serializingAddonStore{addonSubStore: addonSubStore{subID: "sub_active"}}
 	h := NewHandler(store, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()

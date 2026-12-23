@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react';
+import { ExternalLinkIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
@@ -35,7 +35,7 @@ export function EntityCell({
           title={`Open ${entityLabel(entityType).toLowerCase()} ${entityId} in the app`}
         >
           {id}
-          <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <ExternalLinkIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
         </a>
       ) : (
         id

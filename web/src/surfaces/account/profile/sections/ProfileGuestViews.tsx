@@ -1,5 +1,13 @@
 import { useRef, type RefObject, type ReactNode } from 'react';
-import { CalendarClock, Check, Shield, Sparkles, User, Zap, type LucideIcon } from 'lucide-react';
+import {
+  CalendarClockIcon,
+  CheckIcon,
+  ShieldIcon,
+  SparklesIcon,
+  UserIcon,
+  ZapIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { Notice } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -26,7 +34,7 @@ export function SignInGate({ mode = 'learn' }: { mode?: ActiveProductMode }) {
     return (
       <ProductAuthGate
         variant="profile"
-        icon={<User className="h-6 w-6" strokeWidth={1.5} />}
+        icon={<UserIcon className="h-6 w-6" strokeWidth={1.5} />}
         eyebrow="Your account"
         title={
           isErp
@@ -40,8 +48,8 @@ export function SignInGate({ mode = 'learn' }: { mode?: ActiveProductMode }) {
         }
         headingLevel="h1"
         features={[
-          { icon: <Shield className="h-5 w-5" />, label: 'Account settings & security' },
-          { icon: <Zap className="h-5 w-5" />, label: 'Billing & connected integrations' },
+          { icon: <ShieldIcon className="h-5 w-5" />, label: 'Account settings & security' },
+          { icon: <ZapIcon className="h-5 w-5" />, label: 'Billing & connected integrations' },
         ]}
       />
     );
@@ -49,7 +57,7 @@ export function SignInGate({ mode = 'learn' }: { mode?: ActiveProductMode }) {
   return (
     <ProductAuthGate
       variant="profile"
-      icon={<User className="h-6 w-6" strokeWidth={1.5} />}
+      icon={<UserIcon className="h-6 w-6" strokeWidth={1.5} />}
       eyebrow="Your account"
       title="Keep your learning with Pro."
       lede={freeTierText.profileLede}
@@ -65,7 +73,7 @@ export function SignInGate({ mode = 'learn' }: { mode?: ActiveProductMode }) {
       preview={
         <AuthGatePreview
           eyebrow="Your profile"
-          eyebrowIcon={<Sparkles className="h-4 w-4" />}
+          eyebrowIcon={<SparklesIcon className="h-4 w-4" />}
           progressWidth="64%"
           rows={[
             {
@@ -211,7 +219,7 @@ const GUEST_PROFILE_FEATURES: readonly {
     badge: 'Account & pace',
     description:
       'Track your level and XP across rooms and reviews, and configure daily or weekly email reminders in your timezone.',
-    icon: Zap,
+    icon: ZapIcon,
     hue: 'teal',
     highlights: ['Level & XP progression', 'Timezone-aware email nudges'],
   },
@@ -220,7 +228,7 @@ const GUEST_PROFILE_FEATURES: readonly {
     badge: 'Pro sync',
     description:
       'Keep your problem notes, bookmarks, custom #tags, and FSRS spaced-repetition schedule synced across every browser.',
-    icon: User,
+    icon: UserIcon,
     hue: 'violet',
     highlights: ['Markdown notes & #tags', 'FSRS spaced-review queue'],
   },
@@ -229,7 +237,7 @@ const GUEST_PROFILE_FEATURES: readonly {
     badge: 'Host & schedule',
     description:
       'Publish shareable /book/ links, auto-provision live interview rooms, and keep every candidate rubric scorecard.',
-    icon: CalendarClock,
+    icon: CalendarClockIcon,
     hue: 'sky',
     highlights: ['Shareable /book/ URLs', 'Live code + whiteboard rooms'],
   },
@@ -238,7 +246,7 @@ const GUEST_PROFILE_FEATURES: readonly {
     badge: 'Privacy-first',
     description:
       'Receive targeted practice sets from coaches, control granular evidence-sharing scopes, and claim signed certificates.',
-    icon: Shield,
+    icon: ShieldIcon,
     hue: 'rose',
     highlights: ['Private by default', 'Signed DSA credentials'],
   },
@@ -358,7 +366,7 @@ export function GuestProfilePreview({
               {['Cross-device sync', 'Hosted code runs', 'AI Coach', 'Verifiable certificates'].map(
                 (pill) => (
                   <span key={pill} className="pf-pill">
-                    <Check className="h-3 w-3" />
+                    <CheckIcon className="h-3 w-3" />
                     {pill}
                   </span>
                 ),
@@ -368,6 +376,7 @@ export function GuestProfilePreview({
               <AuthButton variant="default" signInLabel="Sign in" signInTab="signup" />
               {showToolkit ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="rounded-md border border-edge bg-panel px-3 py-2 text-sm font-medium text-ink hover:bg-panel2 focus-visible:outline-accent"
                   onClick={() => toolkitHeading.current?.focus()}
@@ -385,7 +394,7 @@ export function GuestProfilePreview({
         </div>
       </section>
 
-      <ProfileSection eyebrow="What lives here" title="Everything in your account" icon={User}>
+      <ProfileSection eyebrow="What lives here" title="Everything in your account" icon={UserIcon}>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),1fr))] gap-3">
           {GUEST_PROFILE_FEATURES.map((feat) => (
             <div
@@ -418,7 +427,7 @@ export function GuestProfilePreview({
           headingRef={toolkitHeading}
           eyebrow="Jump back in"
           title="Interview toolkit"
-          icon={Sparkles}
+          icon={SparklesIcon}
           hue="violet"
         >
           <InterviewToolkitGrid onSelect={openTool} showLabel={false} />

@@ -1,12 +1,12 @@
 import {
-  AlertTriangle,
-  CheckCircle2,
-  Info,
-  Loader2,
-  RefreshCw,
-  RotateCcw,
-  Save,
-  X,
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  InfoIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  XIcon,
 } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
@@ -32,7 +32,11 @@ const BANNER_TONE_CLASS: Record<AnnouncementBannerTone, string> = {
   success:
     'border-[color:color-mix(in_srgb,var(--good)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--good)_10%,transparent)] text-good',
 };
-const BANNER_TONE_ICON = { info: Info, warning: AlertTriangle, success: CheckCircle2 } as const;
+const BANNER_TONE_ICON = {
+  info: InfoIcon,
+  warning: AlertTriangleIcon,
+  success: CheckCircle2Icon,
+} as const;
 
 /** What the learner sees: one line, a tone glyph, an optional link and dismiss. */
 export function AnnouncementBannerPreview({
@@ -66,7 +70,7 @@ export function AnnouncementBannerPreview({
           {message.trim() || 'Your announcement appears here.'}
         </span>
         {href.trim() ? <span className="shrink-0 font-semibold underline">Learn more</span> : null}
-        {dismissible ? <X className="h-3.5 w-3.5 shrink-0" aria-label="Dismissible" /> : null}
+        {dismissible ? <XIcon className="h-3.5 w-3.5 shrink-0" aria-label="Dismissible" /> : null}
       </div>
     </div>
   );
@@ -97,7 +101,7 @@ export function SaveConflictBanner({
       className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-xl space-y-2 rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] bg-panel p-3 text-xs text-ink2 shadow-lg"
     >
       <p className="flex items-start gap-1.5 font-semibold text-warn">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {conflict.reloaded
           ? 'The form now shows the latest stored config. Your refused draft is below.'
           : 'Someone saved site config after you loaded it. Nothing was saved.'}
@@ -114,19 +118,25 @@ export function SaveConflictBanner({
         </ul>
       </div>
       <div className="flex flex-wrap justify-end gap-1.5">
-        <button type="button" className={btnCls} onClick={onDismiss}>
+        <button tabIndex={0} type="button" className={btnCls} onClick={onDismiss}>
           Dismiss
         </button>
         {conflict.reloaded ? (
-          <button type="button" className={primaryBtnCls} onClick={onReapply}>
-            <RotateCcw className="h-3 w-3" aria-hidden="true" /> Re-apply my draft
+          <button tabIndex={0} type="button" className={primaryBtnCls} onClick={onReapply}>
+            <RotateCcwIcon className="h-3 w-3" aria-hidden="true" /> Re-apply my draft
           </button>
         ) : (
-          <button type="button" className={primaryBtnCls} onClick={onReload} disabled={reloading}>
+          <button
+            tabIndex={reloading ? -1 : 0}
+            type="button"
+            className={primaryBtnCls}
+            onClick={onReload}
+            disabled={reloading}
+          >
             {reloading ? (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
             ) : (
-              <RefreshCw className="h-3 w-3" aria-hidden="true" />
+              <RefreshCwIcon className="h-3 w-3" aria-hidden="true" />
             )}
             Reload latest
           </button>
@@ -160,7 +170,7 @@ export function PendingChangesTable({ changes }: { changes: readonly ConfigChang
     rows: changes,
     keyOf: (change) => change.key,
     build: (change) => ({
-      icon: Save,
+      icon: SaveIcon,
       title: change.label,
       subtitle: `Pending change · ${changeSection(change.key)}`,
       badges: <span className={cn(consoleChrome.badge, 'text-accent')}>publishes on Save</span>,

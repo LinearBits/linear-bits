@@ -84,12 +84,7 @@ function normalizedView(progress: DojoProgress): DojoProgress {
   return normalizedProgress.has(progress) ? progress : normalizeProgress(progress);
 }
 
-/** Level id lists are static per level set, so each is cleaned once. */
-const normalizedLevelIds = new WeakMap<readonly string[], readonly string[]>();
-
 function normalizeLevelIds(levelIds: readonly string[]): readonly string[] {
-  const cached = normalizedLevelIds.get(levelIds);
-  if (cached) return cached;
   const seen = new Set<string>();
   const ids: string[] = [];
   for (const rawId of levelIds) {
@@ -98,7 +93,6 @@ function normalizeLevelIds(levelIds: readonly string[]): readonly string[] {
     seen.add(id);
     ids.push(id);
   }
-  normalizedLevelIds.set(levelIds, ids);
   return ids;
 }
 

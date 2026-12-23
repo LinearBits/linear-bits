@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ProblemPlugin, SampleInput } from '@linear-anim/runtime/core/types';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { countPluginFrames, recordPluginFrames } from './pluginRecordCache';
 import { MAX_EFFECT_FRAMES } from './trace';
 
@@ -20,17 +22,18 @@ function countSample<I, S>(
   input: SampleInput<I>,
   counts: Map<string, number | null>,
   record: boolean,
+  runtime?: AppRuntime,
 ): void {
   const id = input.id.trim();
   if (!id) return;
   try {
     if (record) {
-      const frames = recordPluginFrames(plugin, input.value);
+      const frames = recordPluginFrames(plugin, input.value, runtime);
       // Bound the count so a pathological recorder can't push an unbounded number into
       // the map (mirrors the player's own MAX_EFFECT_FRAMES clamp).
       counts.set(id, Array.isArray(frames) ? Math.min(frames.length, MAX_EFFECT_FRAMES) : 0);
     } else {
-      counts.set(id, countPluginFrames(plugin, input.value));
+      counts.set(id, countPluginFrames(plugin, input.value, runtime));
     }
   } catch {
     counts.set(id, null);
@@ -44,11 +47,12 @@ function countSample<I, S>(
 export function computeInputFrameCounts<I, S>(
   plugin: ProblemPlugin<I, S>,
   options: ComputeInputFrameCountsOptions = {},
+  runtime?: AppRuntime,
 ): InputFrameCounts {
   const counts = new Map<string, number | null>();
   for (const inp of plugin.inputs) {
     if (options.ids && !options.ids.has(inp.id.trim())) continue;
-    countSample(plugin, inp, counts, false);
+    countSample(plugin, inp, counts, false, runtime);
   }
   return counts;
 }
@@ -69,15 +73,16 @@ function primaryInputId<I, S>(
 export function computePrimaryInputFrameCounts<I, S>(
   plugin: ProblemPlugin<I, S>,
   preferredId?: string,
+  runtime?: AppRuntime,
 ): InputFrameCounts {
   const id = primaryInputId(plugin, preferredId);
   const counts = new Map<string, number | null>();
   const input = id ? plugin.inputs.find((inp) => inp.id.trim() === id) : undefined;
-  if (input) countSample(plugin, input, counts, true);
+  if (input) countSample(plugin, input, counts, true, runtime);
   return counts;
 }
 
-const EMPTY_INPUT_FRAME_COUNTS: InputFrameCounts = new Map();
+const EMPTY_INPUT_FRAME_COUNTS: InputFrameCounts = new Map<string, number | null>([]);
 
 const REMAINING_FRAME_COUNT_TIMEOUT_MS = 1000;
 
@@ -105,6 +110,7 @@ export function useInputFrameCounts<I, S>(
   plugin: ProblemPlugin<I, S> | null | undefined,
   preferredId?: string,
 ): InputFrameCounts {
+  const runtime = useAppRuntime();
   const [completeFor, setCompleteFor] = useState<ProblemPlugin<I, S> | null>(null);
   const [all, setAll] = useState<InputFrameCounts>(EMPTY_INPUT_FRAME_COUNTS);
   const [primaryFor, setPrimaryFor] = useState<{
@@ -122,11 +128,11 @@ export function useInputFrameCounts<I, S>(
       setPrimaryFor({
         plugin,
         preferredId,
-        counts: computePrimaryInputFrameCounts(plugin, preferredId),
+        counts: computePrimaryInputFrameCounts(plugin, preferredId, runtime),
       });
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [plugin, preferredId, completeFor]);
+  }, [plugin, preferredId, completeFor, runtime]);
   const primary =
     primaryFor != null && primaryFor.plugin === plugin && primaryFor.preferredId === preferredId
       ? primaryFor.counts
@@ -153,7 +159,7 @@ export function useInputFrameCounts<I, S>(
       // Always make progress, even on a timed-out callback with no idle time.
       do {
         const input = remaining[next++];
-        if (input) countSample(plugin, input, counts, false);
+        if (input) countSample(plugin, input, counts, false, runtime);
       } while (next < remaining.length && deadline.timeRemaining() > MIN_IDLE_SLICE_MS);
       if (next < remaining.length) {
         cancel = scheduleIdle(step);
@@ -163,7 +169,7 @@ export function useInputFrameCounts<I, S>(
       setCompleteFor(plugin);
     });
     return () => cancel();
-  }, [plugin, primary, completeFor]);
+  }, [plugin, primary, completeFor, runtime]);
 
   return completeFor === plugin ? all : primary;
 }

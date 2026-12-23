@@ -18,7 +18,7 @@ func TestAnnounceCreatedAccountPublishesOnlyNewAccounts(t *testing.T) {
 	h, _ := welcomeHandler()
 	bus := domainevents.New(domainevents.Options{})
 	t.Cleanup(func() { bus.Close(time.Second) })
-	h.SetEventBus(bus)
+	WithEventBus(bus)(h)
 
 	var mu sync.Mutex
 	var got []domainevents.Event[domainevents.AccountCreatedPayload]

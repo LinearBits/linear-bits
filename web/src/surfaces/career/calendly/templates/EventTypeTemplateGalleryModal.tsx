@@ -1,15 +1,15 @@
 import { useId, useRef, useState } from 'react';
 import {
-  Briefcase,
-  Check,
-  Clock,
-  Compass,
-  Layers,
-  MessagesSquare,
-  Sparkles,
-  Users,
-  X,
-  Zap,
+  BriefcaseIcon,
+  CheckIcon,
+  ClockIcon,
+  CompassIcon,
+  LayersIcon,
+  MessagesSquareIcon,
+  SparklesIcon,
+  UsersIcon,
+  XIcon,
+  ZapIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
@@ -33,17 +33,17 @@ const CATEGORIES: ReadonlyArray<{ id: TemplateCategory; label: string }> = [
 function getCategoryIcon(cat: TemplateCategory) {
   switch (cat) {
     case 'technical':
-      return <Layers className="h-3.5 w-3.5" />;
+      return <LayersIcon className="h-3.5 w-3.5" />;
     case 'system-design':
-      return <Compass className="h-3.5 w-3.5" />;
+      return <CompassIcon className="h-3.5 w-3.5" />;
     case 'culture':
-      return <Users className="h-3.5 w-3.5" />;
+      return <UsersIcon className="h-3.5 w-3.5" />;
     case 'mentorship':
-      return <Briefcase className="h-3.5 w-3.5" />;
+      return <BriefcaseIcon className="h-3.5 w-3.5" />;
     case 'quick-sync':
-      return <Zap className="h-3.5 w-3.5" />;
+      return <ZapIcon className="h-3.5 w-3.5" />;
     default:
-      return <Sparkles className="h-3.5 w-3.5" />;
+      return <SparklesIcon className="h-3.5 w-3.5" />;
   }
 }
 
@@ -96,7 +96,7 @@ export function EventTypeTemplateGalleryModal({
         <div className="flex items-start justify-between border-b border-edge px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accentbg studio-accent-ink">
-              <Sparkles className="h-5 w-5" />
+              <SparklesIcon className="h-5 w-5" />
             </span>
             <div>
               <h2 id={titleId} className="text-base font-semibold text-ink sm:text-lg">
@@ -108,12 +108,13 @@ export function EventTypeTemplateGalleryModal({
             </div>
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={onClose}
             aria-label="Close modal"
             className="rounded-lg p-1.5 text-ink3 transition hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <X className="h-5 w-5" />
+            <XIcon className="h-5 w-5" />
           </button>
         </div>
 
@@ -121,6 +122,7 @@ export function EventTypeTemplateGalleryModal({
         <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-edge bg-bg/50 px-5 py-2.5 sm:px-6">
           {CATEGORIES.map((cat) => (
             <button
+              tabIndex={0}
               key={cat.id}
               type="button"
               onClick={() => setActiveCategory(cat.id)}
@@ -159,9 +161,9 @@ export function EventTypeTemplateGalleryModal({
                           }}
                         >
                           {isInterview ? (
-                            <MessagesSquare className="h-4 w-4" />
+                            <MessagesSquareIcon className="h-4 w-4" />
                           ) : (
-                            <Clock className="h-4 w-4" />
+                            <ClockIcon className="h-4 w-4" />
                           )}
                         </span>
                         <div>
@@ -199,7 +201,7 @@ export function EventTypeTemplateGalleryModal({
                       <ul className="mt-3 space-y-1 border-t border-edge/60 pt-2.5 text-[0.6875rem] text-ink3">
                         {template.features.slice(0, 3).map((feat, idx) => (
                           <li key={idx} className="flex items-center gap-1.5">
-                            <Check className="h-3 w-3 shrink-0 text-accent" />
+                            <CheckIcon className="h-3 w-3 shrink-0 text-accent" />
                             <span className="truncate">{feat}</span>
                           </li>
                         ))}

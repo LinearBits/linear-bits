@@ -1,5 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformFetchStatus, type FetchResult } from '@linearbits/shared/api/client';
-import { registerAccountSessionReset } from '@/lib/session/accountSession';
 
 /**
  * Staff reads of the self-owned pad ML models, behind the learning API's staff
@@ -163,15 +163,52 @@ export async function fetchMlAnomalies(days = 90): Promise<FetchResult<MlAnomali
 
 const UNAVAILABLE_BACKOFF_MS = 5 * 60_000;
 const MAX_CACHED = 100;
-let quietUntil = 0;
-const moduleQuietUntil = new Map<string, number>();
-const cache = new Map<string, Promise<unknown>>();
+
+interface MlLabCacheState {
+  quietUntil: number;
+  moduleQuietUntil: Map<string, number>;
+  cache: Map<string, Promise<unknown>>;
+  triageQuietUntil: number;
+  duplicatesQuietUntil: number;
+  triageCache: Map<string, Promise<FeedbackSignals | null>>;
+  duplicateCache: Map<
+    string,
+    { at: number; promise: Promise<FeedbackDuplicateSuggestion[] | null> }
+  >;
+}
+
+const ML_LAB_TOKEN = createRuntimeToken<MlLabCacheState>('admin/ml-lab-cache');
+
+function mlCacheOf(runtime: AppRuntime): MlLabCacheState {
+  return runtime.get(ML_LAB_TOKEN, (rt) => {
+    const state: MlLabCacheState = {
+      quietUntil: 0,
+      moduleQuietUntil: new Map(),
+      cache: new Map(),
+      triageQuietUntil: 0,
+      duplicatesQuietUntil: 0,
+      triageCache: new Map(),
+      duplicateCache: new Map(),
+    };
+    rt.onAccountReset(() => {
+      state.quietUntil = 0;
+      state.moduleQuietUntil.clear();
+      state.cache.clear();
+      state.triageQuietUntil = 0;
+      state.duplicatesQuietUntil = 0;
+      state.triageCache.clear();
+      state.duplicateCache.clear();
+    });
+    return state;
+  });
+}
 
 /** Test seam: forget cached answers and any unavailability back-off. */
-export function resetMlLabCache(): void {
-  quietUntil = 0;
-  moduleQuietUntil.clear();
-  cache.clear();
+export function resetMlLabCache(runtime: AppRuntime): void {
+  const state = mlCacheOf(runtime);
+  state.quietUntil = 0;
+  state.moduleQuietUntil.clear();
+  state.cache.clear();
 }
 
 /**
@@ -182,28 +219,35 @@ export function resetMlLabCache(): void {
  * `available:false` answer quiets only its own module: one untrained model
  * (item analysis) must not mute another that is live (feedback triage).
  */
-export function quietPredict(module: string, payload: unknown): Promise<unknown> {
+export function quietPredict(
+  runtime: AppRuntime,
+  module: string,
+  payload: unknown,
+): Promise<unknown> {
+  const state = mlCacheOf(runtime);
   const now = Date.now();
-  if (now < quietUntil || now < (moduleQuietUntil.get(module) ?? 0)) return Promise.resolve(null);
+  if (now < state.quietUntil || now < (state.moduleQuietUntil.get(module) ?? 0)) {
+    return Promise.resolve(null);
+  }
   const key = `${module}\n${JSON.stringify(payload)}`;
-  const hit = cache.get(key);
+  const hit = state.cache.get(key);
   if (hit) return hit;
   const promise = predictMl(module, payload).then(
     (res) => {
       if (res.ok && res.data.available) return res.data.result ?? null;
       const until = Date.now() + UNAVAILABLE_BACKOFF_MS;
-      if (res.ok) moduleQuietUntil.set(module, until);
-      else quietUntil = until;
-      cache.delete(key);
+      if (res.ok) state.moduleQuietUntil.set(module, until);
+      else state.quietUntil = until;
+      state.cache.delete(key);
       return null;
     },
     () => {
-      cache.delete(key);
+      state.cache.delete(key);
       return null;
     },
   );
-  if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!);
-  cache.set(key, promise);
+  if (state.cache.size >= MAX_CACHED) state.cache.delete(state.cache.keys().next().value!);
+  state.cache.set(key, promise);
   return promise;
 }
 
@@ -247,26 +291,14 @@ export type FeedbackDuplicateSuggestion = {
 /** A report as the suggestions key it: its id and the version the inbox holds. */
 export type FeedbackMlSubject = { id: string; updatedAt?: string | undefined };
 
-let triageQuietUntil = 0;
-let duplicatesQuietUntil = 0;
-const triageCache = new Map<string, Promise<FeedbackSignals | null>>();
-const duplicateCache = new Map<
-  string,
-  { at: number; promise: Promise<FeedbackDuplicateSuggestion[] | null> }
->();
-
 /** Test seam: forget the feedback suggestions and their back-off. */
-export function resetFeedbackMlCache(): void {
-  triageQuietUntil = 0;
-  duplicatesQuietUntil = 0;
-  triageCache.clear();
-  duplicateCache.clear();
+export function resetFeedbackMlCache(runtime: AppRuntime): void {
+  const state = mlCacheOf(runtime);
+  state.triageQuietUntil = 0;
+  state.duplicatesQuietUntil = 0;
+  state.triageCache.clear();
+  state.duplicateCache.clear();
 }
-
-registerAccountSessionReset(() => {
-  resetMlLabCache();
-  resetFeedbackMlCache();
-});
 
 function subjectKey(subject: FeedbackMlSubject): string {
   return `${subject.id}@${subject.updatedAt ?? ''}`;
@@ -299,14 +331,17 @@ function feedbackSignals(raw: unknown): FeedbackSignals | null {
 }
 
 /** One POST for a chunk of reports; null (and a back-off) when the models cannot answer. */
-async function requestFeedbackTriage(ids: string[]): Promise<Map<string, FeedbackSignals> | null> {
+async function requestFeedbackTriage(
+  state: MlLabCacheState,
+  ids: string[],
+): Promise<Map<string, FeedbackSignals> | null> {
   try {
     const res = await platformFetchStatus<unknown>(`${FEEDBACK_ML_BASE}/ml/triage`, {
       method: 'POST',
       body: JSON.stringify({ ids }),
     });
     if (!res.ok || unavailable(res.data)) {
-      triageQuietUntil = Date.now() + UNAVAILABLE_BACKOFF_MS;
+      state.triageQuietUntil = Date.now() + UNAVAILABLE_BACKOFF_MS;
       return null;
     }
     const rows: Record<string, unknown> =
@@ -330,30 +365,35 @@ async function requestFeedbackTriage(ids: string[]): Promise<Map<string, Feedbac
  */
 export async function fetchFeedbackTriage(
   reports: readonly FeedbackMlSubject[],
+  runtime: AppRuntime,
 ): Promise<Map<string, FeedbackSignals>> {
+  const state = mlCacheOf(runtime);
   const out = new Map<string, FeedbackSignals>();
-  if (reports.length === 0 || Date.now() < triageQuietUntil) return out;
+  if (reports.length === 0 || Date.now() < state.triageQuietUntil) return out;
   const pending: { id: string; promise: Promise<FeedbackSignals | null> }[] = [];
   const misses: FeedbackMlSubject[] = [];
   const seen = new Set<string>();
   for (const report of reports) {
     if (!report.id || seen.has(report.id)) continue;
     seen.add(report.id);
-    const hit = triageCache.get(subjectKey(report));
+    const hit = state.triageCache.get(subjectKey(report));
     if (hit) pending.push({ id: report.id, promise: hit });
     else misses.push(report);
   }
   for (let i = 0; i < misses.length; i += FEEDBACK_TRIAGE_BATCH) {
     const chunk = misses.slice(i, i + FEEDBACK_TRIAGE_BATCH);
-    const batch = requestFeedbackTriage(chunk.map((report) => report.id));
+    const batch = requestFeedbackTriage(
+      state,
+      chunk.map((report) => report.id),
+    );
     for (const report of chunk) {
       const key = subjectKey(report);
       const promise = batch.then((rows) => {
         // Not cached as "nothing": asked again once the back-off passes.
-        if (!rows) triageCache.delete(key);
+        if (!rows) state.triageCache.delete(key);
         return rows?.get(report.id) ?? null;
       });
-      remember(triageCache, key, promise);
+      remember(state.triageCache, key, promise);
       pending.push({ id: report.id, promise });
     }
   }
@@ -387,26 +427,28 @@ function duplicateSuggestions(body: unknown): FeedbackDuplicateSuggestion[] {
  */
 export function fetchFeedbackDuplicates(
   report: FeedbackMlSubject,
+  runtime: AppRuntime,
 ): Promise<FeedbackDuplicateSuggestion[] | null> {
+  const state = mlCacheOf(runtime);
   const now = Date.now();
-  if (!report.id || now < duplicatesQuietUntil) return Promise.resolve(null);
+  if (!report.id || now < state.duplicatesQuietUntil) return Promise.resolve(null);
   const key = subjectKey(report);
-  const hit = duplicateCache.get(key);
+  const hit = state.duplicateCache.get(key);
   if (hit && now - hit.at < FEEDBACK_DUPLICATE_TTL_MS) return hit.promise;
   const promise = platformFetchStatus<unknown>(
     `${FEEDBACK_ML_BASE}/${encodeURIComponent(report.id)}/possible-duplicates`,
   ).then(
     (res) => {
       if (res.ok && !unavailable(res.data)) return duplicateSuggestions(res.data);
-      duplicatesQuietUntil = Date.now() + UNAVAILABLE_BACKOFF_MS;
-      duplicateCache.delete(key);
+      state.duplicatesQuietUntil = Date.now() + UNAVAILABLE_BACKOFF_MS;
+      state.duplicateCache.delete(key);
       return null;
     },
     () => {
-      duplicateCache.delete(key);
+      state.duplicateCache.delete(key);
       return null;
     },
   );
-  remember(duplicateCache, key, { at: now, promise });
+  remember(state.duplicateCache, key, { at: now, promise });
   return promise;
 }

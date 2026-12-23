@@ -42,7 +42,9 @@ describe('GlobalSearchHost', () => {
   it('keeps the touch opener even when the browser leaves focus on the document', async () => {
     const view = render(
       <>
-        <button id="touch-opener">Open search</button>
+        <button tabIndex={0} id="touch-opener">
+          Open search
+        </button>
         <GlobalSearchHost />
       </>,
     );

@@ -4,7 +4,9 @@
  * via the analysis-provider seam. Extraction is best-effort by design: every
  * applied field is marked "unconfirmed" so the Brief card asks for review.
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   defaultInterviewPrepDraft,
   type InterviewFocus,
@@ -108,8 +110,12 @@ const EMPTY_MAPPING: ResumeMapping = {
 };
 
 /** Suggested probing questions from JD text alone (no résumé needed). */
-function suggestQuestionsFromJobText(text: string, role?: string): SuggestedQuestion[] {
-  return getConfiguredAnalysisProvider(getConsoleConfig())
+function suggestQuestionsFromJobText(
+  text: string,
+  role?: string,
+  runtime?: AppRuntime,
+): SuggestedQuestion[] {
+  return getConfiguredAnalysisProvider(getConsoleConfig(runtime))
     .extractQuestions({
       mapping: EMPTY_MAPPING,
       jobDescription: text,
@@ -142,7 +148,7 @@ export function looksLikeJobText(text: string): boolean {
  * fields that are still at their defaults (never clobbers host edits) and
  * marks each applied field unconfirmed for the Review badge.
  */
-export function applyJobTextToDraft(text: string): JobTextApplication {
+export function applyJobTextToDraft(text: string, runtime?: AppRuntime): JobTextApplication {
   const none: JobTextApplication = {
     applied: [],
     role: null,
@@ -193,8 +199,8 @@ export function applyJobTextToDraft(text: string): JobTextApplication {
     markPrepUnconfirmed(applied);
   }
 
-  const suggested = suggestQuestionsFromJobText(text, role ?? next.role);
-  if (suggested.length > 0) setSuggestedQuestions(suggested);
+  const suggested = suggestQuestionsFromJobText(text, role ?? next.role, runtime);
+  if (suggested.length > 0) setSuggestedQuestions(suggested, runtime);
 
   const effectiveRole = next.role.trim() || role;
   const effectiveCompany = next.company.trim() || company;
@@ -243,33 +249,58 @@ function sameFocus(a: InterviewFocus[], b: InterviewFocus[]): boolean {
 
 /* ── Suggested-question tray (shared between the drop site and the panel) ── */
 
-let suggestedTray: SuggestedQuestion[] = [];
-const trayListeners = new Set<() => void>();
-const emitTray = () => trayListeners.forEach((listener) => listener());
-
-function subscribeSuggestedQuestions(listener: () => void): () => void {
-  trayListeners.add(listener);
-  return () => trayListeners.delete(listener);
+interface SuggestedTrayStore {
+  items: SuggestedQuestion[];
+  listeners: Set<() => void>;
 }
 
-export function getSuggestedQuestions(): SuggestedQuestion[] {
-  return suggestedTray;
+const SUGGESTED_TRAY_TOKEN = createRuntimeToken<SuggestedTrayStore>(
+  'career/prep-autofill-suggested-tray',
+);
+
+function trayStoreOf(runtime: AppRuntime): SuggestedTrayStore {
+  return runtime.get(SUGGESTED_TRAY_TOKEN, (rt) => {
+    const store: SuggestedTrayStore = { items: [], listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.items = [];
+      store.listeners.forEach((listener) => listener());
+    });
+    return store;
+  });
 }
 
-export function setSuggestedQuestions(items: SuggestedQuestion[]): void {
-  suggestedTray = items;
-  emitTray();
+export function getSuggestedQuestions(runtime?: AppRuntime): SuggestedQuestion[] {
+  return runtime ? trayStoreOf(runtime).items : [];
 }
 
-export function dismissSuggestedQuestion(id: string): void {
-  suggestedTray = suggestedTray.filter((item) => item.id !== id);
-  emitTray();
+export function setSuggestedQuestions(items: SuggestedQuestion[], runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = trayStoreOf(runtime);
+  store.items = items;
+  store.listeners.forEach((listener) => listener());
 }
+
+export function dismissSuggestedQuestion(id: string, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = trayStoreOf(runtime);
+  store.items = store.items.filter((item) => item.id !== id);
+  store.listeners.forEach((listener) => listener());
+}
+
+const NO_SUGGESTED: SuggestedQuestion[] = [];
 
 export function useSuggestedQuestions(): SuggestedQuestion[] {
-  return useSyncExternalStore(
-    subscribeSuggestedQuestions,
-    getSuggestedQuestions,
-    getSuggestedQuestions,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = trayStoreOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
   );
+  const read = useCallback(() => trayStoreOf(runtime).items, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => NO_SUGGESTED);
 }

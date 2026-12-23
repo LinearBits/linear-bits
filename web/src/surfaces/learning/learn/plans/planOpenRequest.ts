@@ -7,10 +7,11 @@
 import { readCurrentPage } from '@/lib/navigation/appRoute';
 import { armKeepPlansHash, takeKeepPlansHash, writePlansHash } from '@/lib/navigation/plansRoute';
 
-const listeners = new Set<() => void>();
+const PLAN_OPEN_REQUEST_EVENT = 'linearbits:plan-open-request';
 
 function notify(): void {
-  for (const listener of [...listeners]) listener();
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(PLAN_OPEN_REQUEST_EVENT));
 }
 
 export function requestPlanOpen(planId: string): void {
@@ -28,8 +29,10 @@ export function requestPlansHub(): void {
 }
 
 export function subscribePlanOpenRequest(listener: () => void): () => void {
-  listeners.add(listener);
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => listener();
+  window.addEventListener(PLAN_OPEN_REQUEST_EVENT, handler);
   return () => {
-    listeners.delete(listener);
+    window.removeEventListener(PLAN_OPEN_REQUEST_EVENT, handler);
   };
 }

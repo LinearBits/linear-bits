@@ -2,7 +2,10 @@ import type { ApiContentCourse, ApiContentItem, ApiContentProblem } from '@/lib/
 import type { ApiContentCheckpoint, ApiContentPatternQuest } from '@linearbits/shared';
 import { EMPTY_RESPONSE_ERROR_MESSAGE, requestAbortScope } from '@linearbits/shared/api';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { takeFreshCatalogAfterCheckout } from './catalogFreshness';
+import type { ApiTechSkillCatalog } from './techSkillsApiTypes';
+export type { ApiTechSkillCatalog } from './techSkillsApiTypes';
 import {
   getPlatformFetchAudience,
   getPlatformFetchAudienceKey,
@@ -96,10 +99,54 @@ export interface ApiContentPattern {
   tradeoff?: string;
 }
 
-const catalogFlights = new Map<string, Promise<PlatformResult<ApiContentCourse[]>>>();
-const freshCatalogFlights = new Map<string, Promise<PlatformResult<ApiContentCourse[]>>>();
-const browseFlights = new Map<string, Promise<PlatformResult<ApiContentBrowse>>>();
-const patternsFlights = new Map<string, Promise<PlatformResult<ApiContentPattern[]>>>();
+interface ContentApiState {
+  readonly catalogFlights: Map<string, Promise<PlatformResult<ApiContentCourse[]>>>;
+  readonly freshCatalogFlights: Map<string, Promise<PlatformResult<ApiContentCourse[]>>>;
+  readonly browseFlights: Map<string, Promise<PlatformResult<ApiContentBrowse>>>;
+  readonly patternsFlights: Map<string, Promise<PlatformResult<ApiContentPattern[]>>>;
+  techSkillsRequest: {
+    promise: Promise<PlatformResult<ApiTechSkillCatalog>>;
+    startedAt: number;
+  } | null;
+  certificationRulesRequest: Promise<PlatformResult<ApiCertificationRuleCatalog>> | null;
+  readonly problemRequests: AsyncLruCache<string, PlatformResult<ApiContentProblem>>;
+  readonly problemFlights: Map<string, AbortController>;
+}
+
+const CONTENT_API_TOKEN = createRuntimeToken<ContentApiState>('platform/api/contentApi');
+
+function clearProblemEntries(state: ContentApiState): void {
+  state.problemRequests.clear();
+  const abandoned = Array.from(state.problemFlights.values());
+  state.problemFlights.clear();
+  for (const controller of abandoned) controller.abort();
+}
+
+function contentApiStateFor(runtime: AppRuntime): ContentApiState {
+  return runtime.get(CONTENT_API_TOKEN, (rt) => {
+    const state: ContentApiState = {
+      catalogFlights: new Map(),
+      freshCatalogFlights: new Map(),
+      browseFlights: new Map(),
+      patternsFlights: new Map(),
+      techSkillsRequest: null,
+      certificationRulesRequest: null,
+      problemRequests: new AsyncLruCache<string, PlatformResult<ApiContentProblem>>({
+        keep: (result) => result.ok && result.data != null,
+      }),
+      problemFlights: new Map(),
+    };
+    rt.onAccountReset(() => {
+      state.catalogFlights.clear();
+      state.freshCatalogFlights.clear();
+      state.browseFlights.clear();
+      state.patternsFlights.clear();
+      state.techSkillsRequest = null;
+      clearProblemEntries(state);
+    });
+    return state;
+  });
+}
 
 function abortedPlatformResult<T>(): PlatformResult<T> {
   return {
@@ -155,118 +202,39 @@ function shareAudienceFlight<T>(
 
 export async function pullContentBrowse(
   signal?: AbortSignal,
+  runtime?: AppRuntime,
 ): Promise<PlatformResult<ApiContentBrowse>> {
-  return shareAudienceFlight(
-    browseFlights,
-    () => platformFetchResult<ApiContentBrowse>('/api/content/browse', { cache: 'no-store' }),
-    signal,
-  );
+  const load = () =>
+    platformFetchResult<ApiContentBrowse>('/api/content/browse', { cache: 'no-store' });
+  if (!runtime) return awaitWithSignal(load(), signal);
+  return shareAudienceFlight(contentApiStateFor(runtime).browseFlights, load, signal);
 }
 
-/** Wire shape of GET /api/tech-skills (backend internal/techskills). */
-export interface ApiTechSkillCatalog {
-  categories: Array<{
-    id: string;
-    title: string;
-    summary?: string;
-    icon?: string;
-    sortOrder?: number;
-  }>;
-  skills: Array<{
-    id: string;
-    name: string;
-    lexiconName?: string;
-    kind: string;
-    categoryIds?: string[];
-    aliases?: string[];
-    summary: string;
-    description?: string;
-    whenToUse?: string[];
-    whenNot?: string[];
-    pitfalls?: Array<{ title: string; detail?: string }>;
-    interviewAngles?: Array<{ prompt: string; notes?: string }>;
-    interviewQuestions?: Array<{
-      id: string;
-      kind: 'concept' | 'tradeoff' | 'pitfall' | 'system_design' | 'debugging' | 'resume_verify';
-      difficulty: 'core' | 'production' | 'staff';
-      question: string;
-      whyAsked: string;
-      keyPoints: string[];
-      conciseAnswer: string;
-      deepAnswer: string;
-      redFlags: string[];
-      followUps: string[];
-      roles?: string[];
-      source: 'curated' | 'derived';
-    }>;
-    resumeSignals?: {
-      canonicalCategory: string;
-      typicalRoles: string[];
-      expertiseLevels: Array<{
-        level: 'foundational' | 'production' | 'staff';
-        signals: string[];
-      }>;
-      strongBulletPatterns: string[];
-      weakBulletFlags: string[];
-      verificationHints: string[];
-      atsAliases: string[];
-    };
-    cheatSheet?: Array<{ term: string; meaning: string }>;
-    docsUrl?: string;
-    usageExamples?: Array<{ title: string; lang?: string; code?: string; note?: string }>;
-    reviewPoints?: Array<{ point: string; detail?: string }>;
-    productionChecklist?: string[];
-    scaleProfile?: {
-      latencyTier: 'sub-ms' | 'low-ms' | 'tens-ms' | 'batch-seconds' | 'compile-time';
-      opsComplexity: 'low' | 'moderate' | 'high';
-      learningCurve: 'gentle' | 'moderate' | 'steep';
-      maturity: 'foundational' | 'mainstream' | 'emerging';
-      bestForWorkload: string;
-    };
-    incidentPlaybooks?: Array<{
-      symptom: string;
-      rootCause: string;
-      mitigation: string;
-      locked?: boolean;
-    }>;
-    courseLinks?: Array<{
-      courseSlug: string;
-      title: string;
-      path: string;
-      focus: string;
-    }>;
-    related?: Array<{ toId: string; kind: string }>;
-    icon?: string;
-    sortOrder?: number;
-  }>;
-}
-
-/**
- * The KB payload is large and the encyclopedia pulls it on every mount. Share
- * one in-flight request and reuse a settled success briefly, so a route bounce
- * (list -> home -> back, StrictMode remount) does not re-download it; after
- * the window the next mount revalidates with no-store. Failures are not kept.
- */
 const TECH_SKILLS_FRESH_MS = 30_000;
-let techSkillsRequest: {
-  promise: Promise<PlatformResult<ApiTechSkillCatalog>>;
-  startedAt: number;
-} | null = null;
 
-export function pullTechSkills({ fresh = false }: { fresh?: boolean } = {}): Promise<
-  PlatformResult<ApiTechSkillCatalog>
-> {
+export function pullTechSkills({
+  fresh = false,
+  runtime,
+}: { fresh?: boolean; runtime?: AppRuntime } = {}): Promise<PlatformResult<ApiTechSkillCatalog>> {
+  if (!runtime) {
+    return platformFetchResult<ApiTechSkillCatalog>('/api/tech-skills', { cache: 'no-store' });
+  }
+  const state = contentApiStateFor(runtime);
   const now = Date.now();
-  if (!fresh && techSkillsRequest && now - techSkillsRequest.startedAt < TECH_SKILLS_FRESH_MS) {
-    return techSkillsRequest.promise;
+  if (
+    !fresh &&
+    state.techSkillsRequest &&
+    now - state.techSkillsRequest.startedAt < TECH_SKILLS_FRESH_MS
+  ) {
+    return state.techSkillsRequest.promise;
   }
   const promise = platformFetchResult<ApiTechSkillCatalog>('/api/tech-skills', {
     cache: 'no-store',
   }).then((result) => {
-    if (!result.ok && techSkillsRequest?.promise === promise) techSkillsRequest = null;
+    if (!result.ok && state.techSkillsRequest?.promise === promise) state.techSkillsRequest = null;
     return result;
   });
-  techSkillsRequest = { promise, startedAt: now };
+  state.techSkillsRequest = { promise, startedAt: now };
   return promise;
 }
 
@@ -284,17 +252,23 @@ export interface ApiCertificationRuleCatalog {
 
 // Resolved + in-flight cache: this rule catalog is effectively static per
 // session but was refetched in full on every mount.
-let certificationRulesRequest: Promise<PlatformResult<ApiCertificationRuleCatalog>> | null = null;
-
-export function pullCertificationRules(): Promise<PlatformResult<ApiCertificationRuleCatalog>> {
-  if (certificationRulesRequest) return certificationRulesRequest;
+export function pullCertificationRules(
+  runtime?: AppRuntime,
+): Promise<PlatformResult<ApiCertificationRuleCatalog>> {
+  if (!runtime) {
+    return platformFetchResult<ApiCertificationRuleCatalog>('/api/certifications/rules');
+  }
+  const state = contentApiStateFor(runtime);
+  if (state.certificationRulesRequest) return state.certificationRulesRequest;
   const request = platformFetchResult<ApiCertificationRuleCatalog>(
     '/api/certifications/rules',
   ).then((result) => {
-    if (!result.ok && certificationRulesRequest === request) certificationRulesRequest = null;
+    if (!result.ok && state.certificationRulesRequest === request) {
+      state.certificationRulesRequest = null;
+    }
     return result;
   });
-  certificationRulesRequest = request;
+  state.certificationRulesRequest = request;
   return request;
 }
 
@@ -316,41 +290,39 @@ const CONTENT_CATALOG_PATH = '/api/content/catalog?view=index';
  */
 export async function pullContentCatalog(
   signal?: AbortSignal,
-  options?: { fresh?: boolean },
+  options?: { fresh?: boolean; runtime?: AppRuntime },
 ): Promise<PlatformResult<ApiContentCourse[]>> {
-  const fresh = takeFreshCatalogAfterCheckout() || options?.fresh === true;
+  const runtime = options?.runtime;
+  const fresh = takeFreshCatalogAfterCheckout(runtime) || options?.fresh === true;
+  const load = () =>
+    platformFetchResult<ApiContentCourse[]>(
+      CONTENT_CATALOG_PATH,
+      fresh ? { cache: 'no-cache' } : {},
+    );
+  if (!runtime) return awaitWithSignal(load(), signal);
+  const state = contentApiStateFor(runtime);
   if (!fresh) {
-    const activeFresh = freshCatalogFlights.get(getPlatformFetchAudienceKey());
+    const activeFresh = state.freshCatalogFlights.get(getPlatformFetchAudienceKey());
     if (activeFresh) {
-      return shareAudienceFlight(freshCatalogFlights, () => activeFresh, signal);
+      return shareAudienceFlight(state.freshCatalogFlights, () => activeFresh, signal);
     }
   }
   return shareAudienceFlight(
-    fresh ? freshCatalogFlights : catalogFlights,
-    () =>
-      platformFetchResult<ApiContentCourse[]>(
-        CONTENT_CATALOG_PATH,
-        fresh ? { cache: 'no-cache' } : {},
-      ),
+    fresh ? state.freshCatalogFlights : state.catalogFlights,
+    load,
     signal,
   );
 }
 
 export async function pullContentPatterns(
   signal?: AbortSignal,
+  runtime?: AppRuntime,
 ): Promise<PlatformResult<ApiContentPattern[]>> {
-  return shareAudienceFlight(
-    patternsFlights,
-    () => platformFetchResult<ApiContentPattern[]>('/api/content/patterns', { cache: 'no-store' }),
-    signal,
-  );
+  const load = () =>
+    platformFetchResult<ApiContentPattern[]>('/api/content/patterns', { cache: 'no-store' });
+  if (!runtime) return awaitWithSignal(load(), signal);
+  return shareAudienceFlight(contentApiStateFor(runtime).patternsFlights, load, signal);
 }
-
-/** Resolved + in-flight cache — reopen / overlay callers reuse the same GET. */
-const problemRequests = new AsyncLruCache<string, PlatformResult<ApiContentProblem>>({
-  keep: (result) => result.ok && result.data != null,
-});
-const problemFlights = new Map<string, AbortController>();
 
 function normalizeProblemIds(id: string, itemId?: string): { problemId: string; itemId: string } {
   const problemId = id.trim();
@@ -388,21 +360,26 @@ async function loadProblemResult(
   key: string,
   path: string,
   rereads = 3,
+  runtime?: AppRuntime,
 ): Promise<PlatformResult<ApiContentProblem>> {
+  if (!runtime) return platformFetchResult<ApiContentProblem>(path);
+  const state = contentApiStateFor(runtime);
   const audience = getPlatformFetchAudience();
-  const result = await problemRequests.getOrLoad(key, () => {
+  const result = await state.problemRequests.getOrLoad(key, () => {
     const controller = new AbortController();
-    problemFlights.set(key, controller);
-    return platformFetchResult<ApiContentProblem>(path, { signal: controller.signal }).finally(
-      () => {
-        if (problemFlights.get(key) === controller) problemFlights.delete(key);
-      },
-    );
+    state.problemFlights.set(key, controller);
+    return platformFetchResult<ApiContentProblem>(
+      path,
+      { signal: controller.signal },
+      runtime,
+    ).finally(() => {
+      if (state.problemFlights.get(key) === controller) state.problemFlights.delete(key);
+    });
   });
   const abandoned =
     !result.ok && (result.reason === 'aborted' || result.reason === 'audience-changed');
   if (!abandoned || rereads === 0 || audience !== getPlatformFetchAudience()) return result;
-  return loadProblemResult(key, path, rereads - 1);
+  return loadProblemResult(key, path, rereads - 1, runtime);
 }
 
 /**
@@ -413,12 +390,15 @@ async function loadProblemResult(
 export function pullContentProblemResult(
   id: string,
   itemId?: string,
+  runtime?: AppRuntime,
 ): Promise<PlatformResult<ApiContentProblem>> {
   const normalized = normalizeProblemIds(id, itemId);
   const key = problemCacheKey(normalized.problemId, normalized.itemId);
   return loadProblemResult(
     key,
     `/api/content/problems/${encodeURIComponent(normalized.problemId)}${problemQuery(normalized.itemId)}`,
+    3,
+    runtime,
   );
 }
 
@@ -426,17 +406,24 @@ export function pullContentProblemResult(
 export function pullContentProblemBriefResult(
   id: string,
   itemId?: string,
+  runtime?: AppRuntime,
 ): Promise<PlatformResult<ApiContentProblem>> {
   const normalized = normalizeProblemIds(id, itemId);
   const key = problemCacheKey(normalized.problemId, normalized.itemId, 'brief');
   return loadProblemResult(
     key,
     `/api/content/problems/${encodeURIComponent(normalized.problemId)}${problemQuery(normalized.itemId, 'brief')}`,
+    3,
+    runtime,
   );
 }
 
-export function pullContentProblem(id: string, itemId?: string): Promise<ApiContentProblem | null> {
-  return pullContentProblemResult(id, itemId).then((result) => {
+export function pullContentProblem(
+  id: string,
+  itemId?: string,
+  runtime?: AppRuntime,
+): Promise<ApiContentProblem | null> {
+  return pullContentProblemResult(id, itemId, runtime).then((result) => {
     // A failed or empty read is not a problem with no solution. Callers that
     // flatten this to null deal a blank block or hide database variants for
     // the rest of the mount. Reject so their existing failure path runs.
@@ -494,8 +481,9 @@ export function pullProblemSolutions(
 export function pullContentProblemBrief(
   id: string,
   itemId?: string,
+  runtime?: AppRuntime,
 ): Promise<ApiContentProblem | null> {
-  return pullContentProblemBriefResult(id, itemId).then((result) => {
+  return pullContentProblemBriefResult(id, itemId, runtime).then((result) => {
     if (!result.ok || result.data == null) {
       throw new Error(result.ok ? EMPTY_RESPONSE_ERROR_MESSAGE : result.error);
     }
@@ -504,11 +492,13 @@ export function pullContentProblemBrief(
 }
 
 /** Drop a cached problem payload so the next pull issues a fresh GET. */
-export function invalidateContentProblem(id: string): void {
-  problemRequests.deleteWhere((key) => problemCacheKeyMatches(key, id));
-  for (const [key, controller] of problemFlights) {
+export function invalidateContentProblem(id: string, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = contentApiStateFor(runtime);
+  state.problemRequests.deleteWhere((key) => problemCacheKeyMatches(key, id));
+  for (const [key, controller] of state.problemFlights) {
     if (!problemCacheKeyMatches(key, id)) continue;
-    problemFlights.delete(key);
+    state.problemFlights.delete(key);
     controller.abort();
   }
 }
@@ -518,11 +508,9 @@ export function invalidateContentProblem(id: string): void {
  * are stripped), so an identity change must not keep serving the previous
  * viewer's payloads.
  */
-export function clearContentProblemCache(): void {
-  problemRequests.clear();
-  const abandoned = Array.from(problemFlights.values());
-  problemFlights.clear();
-  for (const controller of abandoned) controller.abort();
+export function clearContentProblemCache(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  clearProblemEntries(contentApiStateFor(runtime));
 }
 
 /**
@@ -533,11 +521,12 @@ export function clearContentProblemCache(): void {
  */
 export function pullContentItemResult(
   id: string,
-  init: { signal?: AbortSignal } = {},
+  init: { signal?: AbortSignal; runtime?: AppRuntime } = {},
 ): Promise<PlatformResult<ApiContentItem>> {
   return platformFetchResult<ApiContentItem>(
     `/api/content/items/${encodeURIComponent(id)}`,
     init.signal ? { signal: init.signal } : {},
+    init.runtime,
   );
 }
 

@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { HeaderMenuPanel } from './HeaderMenuPanel';
-import { Check, ChevronDown } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import type { NavItem } from './navItems';
 import { useHeaderSplitMenu } from './useHeaderSplitMenu';
 
@@ -43,6 +43,7 @@ export function HeaderSplitNav({ item, trigger }: { item: NavItem; trigger: Reac
       {trigger}
       <span className="app-header-split-nav__divider" aria-hidden />
       <button
+        tabIndex={0}
         ref={caretRef}
         type="button"
         className="app-header-nav__pill app-header-split-nav__caret"
@@ -53,7 +54,7 @@ export function HeaderSplitNav({ item, trigger }: { item: NavItem; trigger: Reac
         onClick={onCaretClick}
         onKeyDown={onCaretKeyDown}
       >
-        <ChevronDown className="app-header-split-nav__caret-icon" aria-hidden />
+        <ChevronDownIcon className="app-header-split-nav__caret-icon" aria-hidden />
       </button>
 
       <HeaderMenuPanel
@@ -94,7 +95,9 @@ export function HeaderSplitNav({ item, trigger }: { item: NavItem; trigger: Reac
                   <span className="app-header-memory-menu__desc">{entry.description}</span>
                 ) : null}
               </span>
-              {entry.active && <Check className="app-header-menu__current" aria-hidden="true" />}
+              {entry.active && (
+                <CheckIcon className="app-header-menu__current" aria-hidden="true" />
+              )}
             </button>
           );
         })}

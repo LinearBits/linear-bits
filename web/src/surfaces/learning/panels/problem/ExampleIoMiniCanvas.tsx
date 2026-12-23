@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 import { clipboardWriteSupported, writeClipboardText } from '@/platform/clipboard';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -132,6 +132,7 @@ function ExampleIoPortCard({
         {canCopy ? (
           <Tooltip label={copyLabel} side="left">
             <button
+              tabIndex={0}
               type="button"
               className="example-io-node__copy nodrag nopan"
               onPointerDown={stopPaneEvent}
@@ -142,9 +143,9 @@ function ExampleIoPortCard({
               aria-label={copyLabel}
             >
               {copied ? (
-                <Check className="example-io-node__copy-icon" strokeWidth={2.4} aria-hidden />
+                <CheckIcon className="example-io-node__copy-icon" strokeWidth={2.4} aria-hidden />
               ) : (
-                <Copy className="example-io-node__copy-icon" strokeWidth={2.4} aria-hidden />
+                <CopyIcon className="example-io-node__copy-icon" strokeWidth={2.4} aria-hidden />
               )}
             </button>
           </Tooltip>

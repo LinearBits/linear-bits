@@ -18,9 +18,7 @@ func sceneIDList(scenes []adminMemoryScene) []string {
 }
 
 func TestReorderAdminMemorySceneRequiresEditorAndValidatesSceneIDs(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	problem := firstSceneProblemWithSamples()
 	if len(problem.Samples) < 2 {
 		t.Fatalf("test fixture problem %q needs at least 2 samples", problem.ProblemID)
@@ -97,9 +95,7 @@ func TestReorderAdminMemorySceneRequiresEditorAndValidatesSceneIDs(t *testing.T)
 }
 
 func TestSetDefaultAdminMemorySceneValidatesAndMapsConflict(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	problem := firstSceneProblemWithSamples()
 	sceneID := problem.Samples[0].ID
 	path := "/api/admin/memory-scenes/" + problem.ProblemID + "/" + sceneID + "/set-default"
@@ -170,11 +166,9 @@ func TestSetDefaultAdminMemorySceneValidatesAndMapsConflict(t *testing.T) {
 }
 
 func TestSetDefaultAdminMemorySceneAcceptsFrontOnlyProblem(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	var problem sceneCatalogProblem
-	for _, candidate := range sceneProblems {
+	for _, candidate := range testSceneBook(t).problems {
 		if len(candidate.Samples) == 0 {
 			problem = candidate
 			break
@@ -210,10 +204,8 @@ func TestSetDefaultAdminMemorySceneAcceptsFrontOnlyProblem(t *testing.T) {
 }
 
 func TestSetDefaultAdminMemorySceneRejectsRemovedFront(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
-	if _, exists := sceneProblemByID["binary-search"]; !exists || !isRemovedIllustration("binary-search", platformFrontSceneID) {
+	_ = testSceneBook(t)
+	if _, exists := testSceneBook(t).problemByID["binary-search"]; !exists || !isRemovedIllustration("binary-search", platformFrontSceneID) {
 		t.Fatal("binary-search must be a Scene Book problem with a removed front illustration")
 	}
 	store := &sceneAdminTestStore{}

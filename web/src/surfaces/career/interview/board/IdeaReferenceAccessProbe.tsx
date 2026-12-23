@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCatalogItemAccess } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import {
   mergeCatalogItemAccess,
@@ -41,13 +42,14 @@ export default function IdeaReferenceAccessProbe({
 }
 
 function ProblemProbe({ problem, hostHides }: { problem: string; hostHides: boolean }) {
+  const runtime = useAppRuntime();
   const access = mergeCatalogItemAccess(usePracticeAccess(), useCatalogItemAccess(problem));
   const resolved = access.state !== 'resolving';
   const open = !hostHides && access.state === 'open';
   useEffect(() => {
     // Until the check resolves (and after the board drops it), it reads as hidden.
-    setReferenceAccess(problem, resolved ? open : null);
-    return () => setReferenceAccess(problem, null);
-  }, [problem, resolved, open]);
+    setReferenceAccess(problem, resolved ? open : null, runtime);
+    return () => setReferenceAccess(problem, null, runtime);
+  }, [problem, resolved, open, runtime]);
   return null;
 }

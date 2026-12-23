@@ -3,7 +3,9 @@
  * surface. Kept apart from the rail's Yjs code so light senders (a "to board"
  * button's feedback) can read it without loading the board.
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ToolkitToolId } from '../toolkit/toolkitCatalog';
 
 export interface ToolRailSession {
@@ -45,44 +47,69 @@ export interface RailSnapshot {
   available?: boolean | undefined;
 }
 
-let snapshot: RailSnapshot = {
-  tools: new Set(),
+const EMPTY_RAIL_SNAPSHOT: RailSnapshot = {
+  tools: new Set<ToolkitToolId>([]),
   shared: EMPTY_SHARED_RAIL,
   sharedLayer: false,
 };
-const listeners = new Set<() => void>();
+
+interface RailSnapshotStore {
+  snapshot: RailSnapshot;
+  listeners: Set<() => void>;
+}
+
+const RAIL_SNAPSHOT_TOKEN = createRuntimeToken<RailSnapshotStore>('career/rail-snapshot');
+
+function storeOf(runtime: AppRuntime): RailSnapshotStore {
+  return runtime.get(RAIL_SNAPSHOT_TOKEN, (rt) => {
+    const store: RailSnapshotStore = { snapshot: EMPTY_RAIL_SNAPSHOT, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.snapshot = EMPTY_RAIL_SNAPSHOT;
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
 
 export function sharedPinsOf(rail: RailSnapshot): readonly ToolkitToolId[] {
   return rail.sharedLayer ? rail.shared.pins : [];
 }
 
-export function publishRailSnapshot(next: RailSnapshot): void {
+export function publishRailSnapshot(next: RailSnapshot, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = storeOf(runtime);
+  const current = store.snapshot;
   const same =
-    next.sharedLayer === snapshot.sharedLayer &&
-    next.shared === snapshot.shared &&
-    !!next.present === !!snapshot.present &&
-    next.canEdit === snapshot.canEdit &&
-    next.available === snapshot.available &&
-    next.tools.size === snapshot.tools.size &&
-    [...next.tools].every((tool) => snapshot.tools.has(tool));
+    next.sharedLayer === current.sharedLayer &&
+    next.shared === current.shared &&
+    !!next.present === !!current.present &&
+    next.canEdit === current.canEdit &&
+    next.available === current.available &&
+    next.tools.size === current.tools.size &&
+    [...next.tools].every((tool) => current.tools.has(tool));
   if (same) return;
-  snapshot = next;
-  for (const listener of listeners) listener();
+  store.snapshot = next;
+  for (const listener of store.listeners) listener();
 }
 
-export function getRailSnapshot(): RailSnapshot {
-  return snapshot;
+export function getRailSnapshot(runtime?: AppRuntime): RailSnapshot {
+  return runtime ? storeOf(runtime).snapshot : EMPTY_RAIL_SNAPSHOT;
 }
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-const getSnapshot = () => snapshot;
 
 export function useRailSnapshot(): RailSnapshot {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => storeOf(runtime).snapshot, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => EMPTY_RAIL_SNAPSHOT);
 }
 
 /**

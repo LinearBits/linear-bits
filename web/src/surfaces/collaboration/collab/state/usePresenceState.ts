@@ -7,51 +7,34 @@ import {
   type CanvasOp,
   type PeerLocationPayload,
   type PeerWire,
-  type PingOp,
-  type ReactOp,
 } from '../protocol/collabProtocol';
 import {
   cleanCursorChat,
   cleanPeerLocation,
   cleanPeerWire,
   cleanReactionEmoji,
-  finite,
   safeCoord,
-  safeZoom,
   thinTrail,
 } from './presenceSanitizers';
-import { resolveSubDocSenderRole } from '../protocol/subdocPermissions';
 import type { CanvasPing, CanvasReaction, PeerPresence, PeerSelection } from './collabTypes';
 import {
-  MAX_DRAGS,
   MAX_PINGS,
-  isSafeDragKey,
   patchPeer,
   samePeerSelections,
   type PresencePatch,
 } from './presencePatchHelpers';
+import {
+  CURSOR_CHAT_IDLE_MS,
+  EDITING_STALE_MS,
+  MAX_REACTIONS,
+  REACTION_MS,
+  applyInboundPresenceOp,
+} from './presenceOpHandler';
 
 export { cleanPeerWire };
 
-/** How long a reaction floats before it is dropped. */
-const REACTION_MS = 2400;
-/** Cursor chat that has not changed for this long is closed for everyone. */
-const CURSOR_CHAT_IDLE_MS = 12_000;
-/** An editing mark not refreshed for this long is stale (the sender went away). */
-const EDITING_STALE_MS = 25_000;
-const MAX_REACTIONS = 40;
-/** Node ids one selection frame may highlight. */
-const MAX_SELECTION = 500;
 /** Outbound reactions per second, under the relay's per-peer budget. */
 const REACTION_GAP_MS = 120;
-/**
- * One outbound budget for all streamed presence (cursor, view, drag, laser,
- * selection, cursor chat): a frame at most every `PRESENCE_MS`, ~15 a second
- * sustained. The relay drops every frame a peer sends past 20 a second (burst
- * 40) — editing marks, summons and the host's session envelope too — and kinds
- * throttled one by one added up past that whenever two moved at once (panning
- * moves the cursor and the view).
- */
 const PRESENCE_RATE_PER_S = 15;
 const PRESENCE_BURST = 8;
 
@@ -81,16 +64,12 @@ export function usePresenceState({
   const [pings, setPings] = useState<CanvasPing[]>([]);
   const [reactions, setReactions] = useState<CanvasReaction[]>([]);
   const [followId, setFollowId] = useState<string | null>(null);
-  // Whose spotlight pulled this screen along: their "off" lets it go, and a
-  // follow the viewer chose themselves is never undone by someone else's off.
   const [summonedBy, setSummonedBy] = useState<string | null>(null);
   const summonedByRef = useRef(summonedBy);
   summonedByRef.current = summonedBy;
-  // Read by the inbound handler, which keeps its identity across roster changes.
   const rosterRef = useRef({ players, spectators });
   rosterRef.current = { players, spectators };
 
-  // Roster order → stable peer color assignment shared across clients.
   const colorForRef = useRef<(id: string) => string>(() => peerColor('', -1));
   const colorOrderRef = useRef<{ players: Peer[]; index: Map<string, number> } | null>(null);
   colorForRef.current = (id: string) => {
@@ -104,18 +83,6 @@ export function usePresenceState({
   };
   const colorFor = useCallback((id: string) => colorForRef.current(id), []);
 
-  /**
-   * Inbound presence is coalesced to one state write per animation frame.
-   *
-   * The outbound pace limits what we *broadcast*, not what we receive, so every
-   * arriving cursor op used to replace `peerMap` on its own — a new `peers`
-   * array, a new `presence` memo, a new `CanvasCollabApi` value, and therefore a
-   * re-render of every `useCanvasCollab()` consumer, including CanvasStage's
-   * ~800-line render body. Two peers moving cursors meant ~45 full re-renders a
-   * second. Cursor/selection/viewport are last-write-wins and drags merge into
-   * the accumulated peer, so a frame's worth of ops collapses to one write with
-   * no loss.
-   */
   const peerMapRef = useRef(peerMap);
   peerMapRef.current = peerMap;
   const pendingPeersRef = useRef(new Map<string, PeerPresence>());
@@ -129,9 +96,6 @@ export function usePresenceState({
     pending.clear();
     setPeerMap((m) => {
       const next = { ...m, ...batch };
-      // Keep the mirror current here, not just on the next render: ops that
-      // arrive between this flush and React re-rendering would otherwise build
-      // their patch on the pre-flush peer and drop the drags we just applied.
       peerMapRef.current = next;
       return next;
     });
@@ -165,164 +129,18 @@ export function usePresenceState({
 
   const applyPresenceOp = useCallback(
     (op: CanvasOp, fromId: string, name: string) => {
-      switch (op[CANVAS_TAG]) {
-        case 'presence-request':
-          return; // answered by the broadcasters below via their own effects
-        case 'cursor':
-          if (!safeCoord(op.x) || !safeCoord(op.y)) break;
-          queuePeerPatch(fromId, name, { cursor: { x: op.x, y: op.y } });
-          break;
-        case 'selection': {
-          // Rendered as `selection.map(...)` by every halo layer: a peer frame
-          // carrying anything but a list of ids crashed each viewer's board.
-          if (!Array.isArray(op.ids)) break;
-          const ids = (op.ids as unknown[])
-            .filter((id): id is string => typeof id === 'string')
-            .slice(0, MAX_SELECTION);
-          queuePeerPatch(fromId, name, { selection: ids });
-          break;
-        }
-        case 'viewport': {
-          if (!safeCoord(op.x) || !safeCoord(op.y) || !safeZoom(op.zoom)) break;
-          const sized =
-            finite(op.w) && finite(op.h) && op.w > 0 && op.h > 0 && op.w <= 1e5 && op.h <= 1e5;
-          const page =
-            typeof op.page === 'string' && op.page && op.page.length <= 64 ? op.page : undefined;
-          queuePeerPatch(fromId, name, {
-            viewport: {
-              x: op.x,
-              y: op.y,
-              zoom: op.zoom,
-              ...(sized ? { w: op.w!, h: op.h! } : {}),
-              ...(page ? { page } : {}),
-            },
-          });
-          break;
-        }
-        case 'chat': {
-          const text = cleanCursorChat(op.text);
-          if (text === null) break;
-          queuePeerPatch(fromId, name, {
-            chat: text.trim() ? { text, at: Date.now() } : undefined,
-          });
-          break;
-        }
-        case 'editing': {
-          const id = typeof op.id === 'string' && op.id.length <= 128 ? op.id : null;
-          queuePeerPatch(fromId, name, { editing: id ? { id, at: Date.now() } : undefined });
-          break;
-        }
-        case 'summon': {
-          if (typeof op.on !== 'boolean') break;
-          // Only the host may pull everyone's screen along: any peer, a
-          // spectator included, could otherwise pin every viewer's canvas to
-          // its own viewport. The hub drops anyone else's too.
-          if (op.on && resolveSubDocSenderRole(fromId, rosterRef.current) !== 'host') break;
-          queuePeerPatch(fromId, name, { summoning: op.on || undefined });
-          if (op.on) {
-            setSummonedBy(fromId);
-            setFollowId(fromId);
-          } else if (summonedByRef.current === fromId) {
-            setSummonedBy(null);
-            setFollowId((current) => (current === fromId ? null : current));
-          }
-          break;
-        }
-        case 'react': {
-          const reactOp = op as ReactOp;
-          const emoji = cleanReactionEmoji(reactOp.emoji);
-          if (!emoji || !safeCoord(reactOp.x) || !safeCoord(reactOp.y)) break;
-          const now = Date.now();
-          const reaction: CanvasReaction = {
-            id: `react-${fromId}-${now}-${Math.random().toString(36).slice(2, 6)}`,
-            peerId: fromId,
-            name,
-            color: colorForRef.current(fromId),
-            emoji,
-            x: reactOp.x,
-            y: reactOp.y,
-            createdAt: now,
-          };
-          setReactions((prev) =>
-            [...prev.filter((item) => now - item.createdAt < REACTION_MS), reaction].slice(
-              -MAX_REACTIONS,
-            ),
-          );
-          break;
-        }
-        case 'drag': {
-          if (
-            typeof op.id !== 'string' ||
-            !isSafeDragKey(op.id) ||
-            !safeCoord(op.x) ||
-            !safeCoord(op.y)
-          )
-            break;
-          const prev = pendingPeersRef.current.get(fromId) ?? peerMapRef.current[fromId];
-          const nextDrags: PeerPresence['drags'] = { ...(prev?.drags ?? {}) };
-          delete nextDrags[op.id];
-          const keys = Object.keys(nextDrags);
-          if (keys.length >= MAX_DRAGS) {
-            for (const oldKey of keys.slice(0, keys.length - MAX_DRAGS + 1)) {
-              delete nextDrags[oldKey];
-            }
-          }
-          nextDrags[op.id] = { x: op.x, y: op.y, at: Date.now() };
-          queuePeerPatch(fromId, name, { drags: nextDrags });
-          break;
-        }
-        case 'connect': {
-          queuePeerPatch(fromId, name, { connecting: cleanPeerWire(op.wire) });
-          break;
-        }
-        case 'location': {
-          const loc = cleanPeerLocation(op);
-          if (!loc) break;
-          queuePeerPatch(fromId, name, { location: { ...loc, at: Date.now() } });
-          break;
-        }
-        case 'laser': {
-          const raw = Array.isArray((op as { points?: unknown }).points)
-            ? (op as { points: { x: number; y: number; t: number }[] }).points
-            : [];
-          const points = thinTrail(
-            raw.filter((p) => p && safeCoord(p.x) && safeCoord(p.y) && finite(p.t)),
-          );
-          queuePeerPatch(fromId, name, {
-            laser: points.length ? { points, at: Date.now() } : undefined,
-          });
-          break;
-        }
-        case 'ping': {
-          const pingOp = op as PingOp;
-          if (!safeCoord(pingOp.x) || !safeCoord(pingOp.y)) break;
-          // `text` is rendered as a React child: an object there threw for
-          // every viewer of the room, so only a short plain string is kept.
-          const text = cleanCursorChat(pingOp.text)?.trim();
-          const rawId =
-            typeof pingOp.id === 'string' && pingOp.id && pingOp.id.length <= 64
-              ? pingOp.id
-              : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-          const pingId = `${fromId}:${rawId}`;
-          const now = Date.now();
-          const newPing: CanvasPing = {
-            id: pingId,
-            peerId: fromId,
-            name,
-            color: colorForRef.current(fromId),
-            x: pingOp.x,
-            y: pingOp.y,
-            ...(text ? { text } : {}),
-            createdAt: now,
-          };
-          setPings((prev) =>
-            [...prev.filter((p) => now - p.createdAt < 3500 && p.id !== pingId), newPing].slice(
-              -MAX_PINGS,
-            ),
-          );
-          break;
-        }
-      }
+      applyInboundPresenceOp(op, fromId, name, {
+        rosterRef,
+        colorForRef,
+        summonedByRef,
+        pendingPeersRef,
+        peerMapRef,
+        queuePeerPatch,
+        setSummonedBy,
+        setFollowId,
+        setReactions,
+        setPings,
+      });
     },
     [queuePeerPatch],
   );
@@ -336,24 +154,15 @@ export function usePresenceState({
     setSummonedBy(null);
   }, [cancelPendingPresence]);
 
-  // Prune presence for peers who left; clear all when we disconnect. Spectator
-  // events are a trigger too: a watcher's ops ride the relay, and its leaving
-  // does not give `players` a new identity.
   useEffect(() => {
     if (!isCollaborating) {
       resetPresence();
       return;
     }
-    // Spectators broadcast presence too; built from players alone, every
-    // join/leave/role change pruned their cursors until their next op.
     const live = new Set([...players, ...spectators].map((p) => p.id));
-    // Drop queued patches for peers who left, or the next frame's flush would
-    // put them straight back.
     for (const id of pendingPeersRef.current.keys()) {
       if (!live.has(id) || id === selfId) pendingPeersRef.current.delete(id);
     }
-    // A follow target who left has no roster row to unfollow from; a reload
-    // with the same session id would yank the viewport again.
     setFollowId((cur) => (cur && !live.has(cur) ? null : cur));
     setSummonedBy((cur) => (cur && !live.has(cur) ? null : cur));
     setPeerMap((m) => {
@@ -363,12 +172,10 @@ export function usePresenceState({
         if (live.has(id) && id !== selfId) next[id] = p;
         else pruned = true;
       }
-      // Most roster events remove no one: keep the map, so presence readers do not re-render.
       return pruned ? next : m;
     });
   }, [players, spectators, isCollaborating, selfId, resetPresence]);
 
-  // Prune stale drag ghosts while collaborating (idle when tab hidden).
   useEffect(() => {
     if (!isCollaborating) return;
     const iv = setInterval(() => {
@@ -380,7 +187,6 @@ export function usePresenceState({
         const next: Record<string, PeerPresence> = {};
         for (const [id, original] of Object.entries(m)) {
           let p = original;
-          // A quiet cursor chat or an editing mark nobody refreshed has gone stale.
           if (p.chat && now - p.chat.at > CURSOR_CHAT_IDLE_MS) {
             p = { ...p };
             delete p.chat;
@@ -430,7 +236,6 @@ export function usePresenceState({
     return () => clearInterval(iv);
   }, [isCollaborating]);
 
-  // Prune finished reactions & expired radar pings.
   const hasReactions = reactions.length > 0;
   useEffect(() => {
     if (!hasReactions) return;
@@ -456,10 +261,8 @@ export function usePresenceState({
     return () => clearInterval(iv);
   }, [hasPings]);
 
-  // ---- outbound presence (one paced slot for every streamed kind) ----
   const sendRef = useRef(send);
   sendRef.current = send;
-  /** The newest op of each kind waiting to go, longest-waiting first. */
   const queuedOut = useRef(new Map<string, CanvasOp>());
   const pace = useRef({ tokens: PRESENCE_BURST, refilledAt: 0, sentAt: -Infinity });
   const paceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -489,11 +292,6 @@ export function usePresenceState({
     sendRef.current(op);
     if (queue.size) paceTimer.current = setTimeout(sendPaced, PRESENCE_MS);
   }, []);
-  /**
-   * Last write wins per kind, and the last one always goes out: a throttle
-   * that only dropped left peers on a cursor, view or chat line short of
-   * where it stopped. A kind that just went rejoins the back of the line.
-   */
   const paced = useCallback(
     (kind: string, op: CanvasOp) => {
       queuedOut.current.set(kind, op);
@@ -501,7 +299,6 @@ export function usePresenceState({
     },
     [sendPaced],
   );
-  // Leaving the room drops what had not gone out: it belongs to that room.
   useEffect(() => {
     if (isCollaborating) return;
     queuedOut.current.clear();
@@ -520,7 +317,6 @@ export function usePresenceState({
     (x: number, y: number) => paced('cursor', { [CANVAS_TAG]: 'cursor', x, y }),
     [paced],
   );
-  // A marquee re-selects on every pointer move.
   const broadcastSelection = useCallback(
     (ids: string[]) => paced('selection', { [CANVAS_TAG]: 'selection', ids }),
     [paced],
@@ -567,7 +363,6 @@ export function usePresenceState({
     [send, selfId],
   );
 
-  // Sent as it is typed: the pace keeps a fast typist under the relay's budget.
   const broadcastChat = useCallback(
     (text: string) => {
       const clean = cleanCursorChat(text) ?? '';
@@ -639,8 +434,6 @@ export function usePresenceState({
 
   const peers = useMemo(() => Object.values(peerMap), [peerMap]);
 
-  // Same array until a selection, name or color changes: cursor, viewport and
-  // drag flushes must not wake the readers of every panel header.
   const peerSelectionsRef = useRef<PeerSelection[]>([]);
   const peerSelections = useMemo(() => {
     if (samePeerSelections(peerSelectionsRef.current, peers)) {
@@ -656,7 +449,6 @@ export function usePresenceState({
     return next;
   }, [peers]);
 
-  // Memoized so the provider's context value stays referentially stable.
   return useMemo(
     () => ({
       peers,

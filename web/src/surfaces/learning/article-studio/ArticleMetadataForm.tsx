@@ -248,6 +248,7 @@ export function ArticleMetadataForm({
               <AutotagMlBadge title="Tags suggested by a LinearBits machine-learning model" />
               {tagSuggestions.tags.map((tag) => (
                 <button
+                  tabIndex={0}
                   key={tag}
                   type="button"
                   aria-label={`Add suggested tag ${tag}`}
@@ -296,6 +297,7 @@ export function ArticleMetadataForm({
               const selected = coverSupport.includes(member.id);
               return (
                 <button
+                  tabIndex={0}
                   key={member.id}
                   type="button"
                   aria-pressed={selected}
@@ -321,6 +323,7 @@ export function ArticleMetadataForm({
                 const selected = coverGlimpses.includes(stopNumber);
                 return (
                   <button
+                    tabIndex={0}
                     key={stopNumber}
                     type="button"
                     aria-pressed={selected}

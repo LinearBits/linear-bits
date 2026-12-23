@@ -11,18 +11,18 @@
  * {@link ./useBillingCatalogModel} owns what they share: the fetch, the
  * mutation runner, the "discard this draft?" confirm, and Cmd/Ctrl+S.
  */
-import { Loader2, RefreshCw, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Loader2Icon, RefreshCwIcon, ShieldCheckIcon, type LucideIcon } from 'lucide-react';
 import {
-  Coins,
-  Crown,
-  Gauge,
-  Gift,
-  Layers,
-  Package,
-  Shield,
-  SlidersHorizontal,
-  Sparkles,
-  Tags,
+  CoinsIcon,
+  CrownIcon,
+  GaugeIcon,
+  GiftIcon,
+  LayersIcon,
+  PackageIcon,
+  ShieldIcon,
+  SlidersHorizontalIcon,
+  SparklesIcon,
+  TagsIcon,
 } from 'lucide-react';
 import {
   AdminConsoleCanvas,
@@ -54,7 +54,7 @@ const CHANNELS: AdminChannelDef[] = [
   {
     kind: 'pro-features',
     label: 'Pro features',
-    icon: Crown,
+    icon: CrownIcon,
     accent: '#10b981',
     weight: 1.3,
     fill: true,
@@ -62,35 +62,49 @@ const CHANNELS: AdminChannelDef[] = [
   {
     kind: 'content-access',
     label: 'Content access',
-    icon: ShieldCheck,
+    icon: ShieldCheckIcon,
     accent: '#818cf8',
     weight: 1.3,
     fill: true,
   },
-  { kind: 'services', label: 'Services', icon: Layers, accent: '#38bdf8', weight: 0.9, fill: true },
+  {
+    kind: 'services',
+    label: 'Services',
+    icon: LayersIcon,
+    accent: '#38bdf8',
+    weight: 0.9,
+    fill: true,
+  },
   {
     kind: 'entitlements',
     label: 'Entitlements',
-    icon: Sparkles,
+    icon: SparklesIcon,
     accent: '#34d399',
     weight: 1,
     fill: true,
   },
-  { kind: 'plans', label: 'Plans', icon: Package, accent: '#a78bfa', weight: 1, fill: true },
-  { kind: 'offers', label: 'Offers', icon: Tags, accent: '#fbbf24', weight: 1, fill: true },
+  { kind: 'plans', label: 'Plans', icon: PackageIcon, accent: '#a78bfa', weight: 1, fill: true },
+  { kind: 'offers', label: 'Offers', icon: TagsIcon, accent: '#fbbf24', weight: 1, fill: true },
   {
     kind: 'grant-rules',
     label: 'Grant rules',
-    icon: Gift,
+    icon: GiftIcon,
     accent: '#fb7185',
     weight: 0.9,
     fill: true,
   },
-  { kind: 'paywalls', label: 'Paywalls', icon: Shield, accent: '#818cf8', weight: 0.9, fill: true },
+  {
+    kind: 'paywalls',
+    label: 'Paywalls',
+    icon: ShieldIcon,
+    accent: '#818cf8',
+    weight: 0.9,
+    fill: true,
+  },
   {
     kind: 'grants',
     label: 'Manual grants',
-    icon: Coins,
+    icon: CoinsIcon,
     accent: '#22d3ee',
     weight: 0.85,
     fill: true,
@@ -98,7 +112,7 @@ const CHANNELS: AdminChannelDef[] = [
   {
     kind: 'usage-limits',
     label: 'Usage limits',
-    icon: SlidersHorizontal,
+    icon: SlidersHorizontalIcon,
     accent: '#10b981',
     weight: 1.2,
     fill: true,
@@ -106,7 +120,7 @@ const CHANNELS: AdminChannelDef[] = [
   {
     kind: 'token-prices',
     label: 'Token prices',
-    icon: Gauge,
+    icon: GaugeIcon,
     accent: '#f97316',
     weight: 0.9,
     fill: true,
@@ -225,12 +239,12 @@ const PRESETS: AdminLayoutPreset[] = [
 ];
 
 const READ_ONLY_ICON: Partial<Record<string, LucideIcon>> = {
-  services: Layers,
-  entitlements: Sparkles,
-  plans: Package,
-  offers: Tags,
-  'grant-rules': Gift,
-  paywalls: Shield,
+  services: LayersIcon,
+  entitlements: SparklesIcon,
+  plans: PackageIcon,
+  offers: TagsIcon,
+  'grant-rules': GiftIcon,
+  paywalls: ShieldIcon,
 };
 
 type ReadOnlyRow = { key: string; label: string; detail: string; record: object };
@@ -412,13 +426,13 @@ export function BillingCatalogWorkbench() {
         barExtra={
           <span className="flex items-center gap-2">
             {refreshing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-ink3" aria-label="Refreshing" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin text-ink3" aria-label="Refreshing" />
             ) : null}
             {anyDirty ? <UnsavedPill /> : null}
             {error ? <span className="text-xs font-medium text-bad">{error}</span> : null}
             {error ? (
-              <button type="button" className={btnCls} onClick={() => void reload()}>
-                <RefreshCw className="h-3.5 w-3.5" /> Retry
+              <button tabIndex={0} type="button" className={btnCls} onClick={() => void reload()}>
+                <RefreshCwIcon className="h-3.5 w-3.5" /> Retry
               </button>
             ) : null}
           </span>

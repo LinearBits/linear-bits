@@ -5,6 +5,7 @@ import { useCatalog } from '@/content/catalogLive';
 import { isProOnlyProblem } from '@/content/catalogLock';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { planItemFallbackTitle } from './planItemLabel';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { dismissPlanProblemAccess, usePlanProblemAccessRequest } from './planProblemAccessRequest';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { useStaffAccess } from '@/store/billing/staffAccess';
@@ -28,6 +29,7 @@ const PlanProblemAccessDialog = lazy(() =>
 );
 
 export function PlanProblemAccessDialogHost() {
+  const runtime = useAppRuntime();
   const request = usePlanProblemAccessRequest();
   const { catalog } = useCatalog();
   const premiumUpgrade = useOptionalPremiumUpgrade();
@@ -84,15 +86,15 @@ export function PlanProblemAccessDialogHost() {
 
   useEffect(() => {
     if (!request || !verdict || verdict.locked || reason) return;
-    dismissPlanProblemAccess();
+    dismissPlanProblemAccess(runtime);
     openProblem(request.itemId);
-  }, [openProblem, reason, request, verdict]);
+  }, [openProblem, reason, request, runtime, verdict]);
 
   useEffect(() => {
     if (!request || !staff) return;
-    dismissPlanProblemAccess();
+    dismissPlanProblemAccess(runtime);
     openProblem(request.itemId);
-  }, [openProblem, request, staff]);
+  }, [openProblem, request, runtime, staff]);
 
   useEffect(() => {
     if (!request || staff) return;
@@ -115,7 +117,7 @@ export function PlanProblemAccessDialogHost() {
       featureLabel: item.title || 'this content',
       intent: { kind: 'open-problem', itemId: request.itemId },
     });
-    dismissPlanProblemAccess();
+    dismissPlanProblemAccess(runtime);
   }, [
     alreadyHoldsPlan,
     ask,
@@ -129,17 +131,18 @@ export function PlanProblemAccessDialogHost() {
     premiumUpgrade,
     reason,
     request,
+    runtime,
     staff,
   ]);
 
-  useEffect(() => () => dismissPlanProblemAccess(), []);
+  useEffect(() => () => dismissPlanProblemAccess(runtime), [runtime]);
 
   const itemId = request?.itemId;
   const onUnlocked = useCallback(() => {
     if (!itemId) return;
-    dismissPlanProblemAccess();
+    dismissPlanProblemAccess(runtime);
     openProblem(itemId);
-  }, [itemId, openProblem]);
+  }, [itemId, openProblem, runtime]);
 
   if (!request || !reason) return null;
   if (offer.walletPending || planStillUnread) return null;
@@ -154,7 +157,7 @@ export function PlanProblemAccessDialogHost() {
         item={item}
         reason={planUnread || heldPlanStillLocked ? 'plan-hold' : balanceUnread ? 'unread' : ask}
         proOnly={proOnly}
-        onClose={dismissPlanProblemAccess}
+        onClose={() => dismissPlanProblemAccess(runtime)}
         onUnlocked={onUnlocked}
         {...(ask === 'token' && offer.target ? { token: offer.target } : {})}
       />

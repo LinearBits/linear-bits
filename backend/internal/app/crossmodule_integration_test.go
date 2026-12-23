@@ -193,12 +193,11 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 
 	events := domainevents.New(domainevents.Options{})
 	defer events.Close(time.Second)
-	erpHandler, _, err := openERPSubsystem(ctx, db, config.Config{DatabaseURL: url, ERPEnabledMode: "true"}, nil, nil, nil, events)
+	erpHandler, _, err := openERPSubsystem(ctx, db, config.Config{DatabaseURL: url, ERPEnabledMode: "true"}, nil, nil, nil, events, everyFlag(true))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = erpHandler.Close(context.Background()) }()
-	erpHandler.SetFeatureGate(everyFlag(true))
 	if operations := erpHandler.OperationsPort(); operations == nil {
 		t.Fatal("the mounted ERP does not report stopped work to the alert worker")
 	} else if ops := operations.Operations(ctx); len(ops.Unavailable) != 0 {
@@ -261,11 +260,8 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open jobs runtime: %v", err)
 	}
-	hub := newJobsBridge(jobsRT)
-	hub.SetFeatureGate(everyFlag(true))
-	peopleHandler := people.NewHandler(db, auth)
-	searchHandler := search.NewHandler(search.NewRepository(db), auth)
-	wireCrossModule(peopleHandler, searchHandler, everyFlag(true), learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
+	hub := newJobsBridge(jobsRT, everyFlag(true), withJobsERPHiring(jobsERPHiring{bridge: erpHandler}))
+	peopleHandler, searchHandler := wireCrossModule(db, auth, search.NewRepository(db), auth, everyFlag(true), learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
 	mux := http.NewServeMux()
 	hub.Register(mux)
 	peopleHandler.Register(mux)

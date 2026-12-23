@@ -17,6 +17,12 @@ func PrivacyPlan() privacy.Plan {
 			{Table: "public.learner_synced_records", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.learner_memory_language_progress", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.bookmarks", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.learning_notes", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.course_enrollments", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.lesson_reads", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.learning_sync_tombstones", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.assessment_results", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.code_drafts", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.learning_run_challenges", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.learning_skill_evidence", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.learning_daily_completions", Column: "profile_id", Action: privacy.ErasureDelete},
@@ -61,10 +67,28 @@ func PrivacyPlan() privacy.Plan {
 			{Table: "public.learning_coaching_notes", Column: "educator_profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.learning_coaching_shares", Column: "learner_profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.learning_coaching_shares", Column: "educator_profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.learning_memory_decay_telemetry", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.learning_memory_decay_alert_log", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.study_group_passes", Column: "creator_id", Action: privacy.ErasureDelete,
+				Reason: "The creator's cohort; deleting it cascades its memberships."},
+			{Table: "public.study_group_members", Column: "profile_id", Action: privacy.ErasureDelete,
+				Reason: "Their membership in a cohort created by someone else."},
 			// Every byline below is cleared by the profile column that names the
 			// operator, and only that operator's address goes with it: memory_scene_
 			// overrides carries two bylines, and erasing the author must not blank the
 			// editor's.
+			{Table: "public.problem_memory_cards", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.study_events", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.memory_house_tours", Column: "profile_id", Action: privacy.ErasureDelete},
+			// Memory-room and scene edits are operator authoring. The content is the
+			// product's, not the operator's, so it stays; the byline does not.
+			{
+				Table: "public.memory_room_annotations", Column: "updated_by_profile_id", Action: privacy.ErasureScrub,
+				SQL: `update public.memory_room_annotations
+   set updated_by_profile_id = null, updated_by_email = null
+ where updated_by_profile_id = $1`,
+				Reason: "Authored product content with an operator byline; updated_by_email is a direct identifier.",
+			},
 			{
 				Table: "public.memory_room_overrides", Column: "updated_by_profile_id", Action: privacy.ErasureScrub,
 				SQL: `update public.memory_room_overrides
@@ -290,6 +314,67 @@ func PrivacyPlan() privacy.Plan {
 		                order by updated_at desc`,
 			},
 			{
+				Key: "code_drafts", Table: "public.code_drafts",
+				SQL: `select item_id, language, code, updated_at from public.code_drafts
+		                where profile_id = $1 order by updated_at desc`,
+			},
+			{
+				Key: "learning_notes", Table: "public.learning_notes",
+				SQL: `select item_id, kind, body, updated_at from public.learning_notes
+		                where profile_id = $1 order by updated_at desc`,
+			},
+			{
+				Key: "course_enrollments", Table: "public.course_enrollments",
+				SQL: `select course_id, enrolled_at, last_item_id, progress, completed_at, updated_at
+		                from public.course_enrollments where profile_id = $1
+		                order by enrolled_at`,
+			},
+			{
+				Key: "lesson_reads", Table: "public.lesson_reads",
+				SQL: `select item_id, read_at from public.lesson_reads
+		                where profile_id = $1 order by read_at desc`,
+			},
+			{
+				Key: "assessment_results", Table: "public.assessment_results",
+				SQL: `select checkpoint_id, best_pct, attempts, passed_at, updated_at
+		                from public.assessment_results where profile_id = $1
+		                order by updated_at desc`,
+			},
+			{
+				Key: "memory_decay_telemetry", Table: "public.learning_memory_decay_telemetry",
+				SQL: `select room_slug, last_reviewed_at, stability_days, difficulty,
+                     retention_probability, decay_alert_due_at, decay_alert_sent_at,
+                     created_at, updated_at
+                from public.learning_memory_decay_telemetry where profile_id = $1
+                order by room_slug`,
+			},
+			{
+				Key: "memory_decay_alerts", Table: "public.learning_memory_decay_alert_log",
+				SQL: `select room_slug, sent_at, channel, delivered
+                from public.learning_memory_decay_alert_log where profile_id = $1
+                order by sent_at desc`,
+			},
+			{
+				Key: "study_group_passes", Table: "public.study_group_passes",
+				SQL: `select id, cohort_name, invite_code, required_members, current_members,
+                     unlocked_at, expires_at, created_at
+                from public.study_group_passes where creator_id = $1
+                order by created_at desc`,
+			},
+			{
+				Key: "study_group_memberships", Table: "public.study_group_members",
+				SQL: `select cohort_id, joined_at
+                from public.study_group_members where profile_id = $1
+                order by joined_at desc`,
+			},
+			{
+				Key: "memory_cards", Table: "public.problem_memory_cards",
+				SQL: `select problem_id, personal_title, personal_body, personal_updated_at,
+                     created_at, updated_at
+                from public.problem_memory_cards where profile_id = $1
+                order by updated_at desc`,
+			},
+			{
 				Key: "study_lists", Table: "public.learner_study_lists",
 				SQL: `select l.title, l.description, l.color, l.created_at, l.updated_at,
 		                     coalesce((
@@ -319,8 +404,11 @@ func PrivacyPlan() privacy.Plan {
 			"public.run_token_mints":                  "Per-day count of sandbox runs used for the cost ceiling; an operational tally, not authored content.",
 			"public.learner_memory_language_progress": "Position in a guided sequence, derived from learning_progress.",
 			"public.memory_room_choices":              "Which room art was picked for a problem; a display preference.",
-			"public.learning_assignments":             "A coaching relationship with another person, who has their own export.",
+			"public.learning_sync_tombstones":       "Sync bookkeeping: when a note, draft, read or memory cue was deleted, so devices drop their copy; nothing authored remains.",
+			"public.learning_assignments":           "A coaching relationship with another person, who has their own export.",
 			"public.learning_coaching_shares":         "An access grant between two people.",
+			"public.study_events":                     "High-volume telemetry behind learning_progress and xp_events; the aggregates are exported instead.",
+			"public.memory_house_tours":               "Position in a guided sequence.",
 		},
 	}
 }

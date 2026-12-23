@@ -232,6 +232,7 @@ function MockInterviewRoom({ viewer }: { readonly viewer: LandingViewerState }) 
         </span>
         {reduced ? null : (
           <button
+            tabIndex={0}
             type="button"
             className="lbx-room__toggle"
             aria-pressed={paused}

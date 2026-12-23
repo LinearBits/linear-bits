@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Flame, Play } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { BellRingIcon, FlameIcon, PlayIcon } from 'lucide-react';
 import { track } from '@/lib/analytics/track';
 import {
   refreshLearningStreak,
   useLearningStreak,
 } from '@/platform/api/queries/learningStreakQueries';
+import {
+  accountQuery,
+  setAccountQueryData,
+  useAccountQuery,
+} from '@/platform/api/query/accountQuery';
+import { currentAccountSession } from '@/lib/session/accountSession';
 import {
   getLearningReminderPreferences,
   putLearningReminderPreferences,
@@ -38,14 +44,7 @@ export function HabitStrip() {
   const summary = useLearningStreak(signedIn);
   const quota = useRunQuota();
   const remindersAvailable = settled && config.learningReminders?.available === true;
-  const [prefs, setPrefs] = useState<{ key: string; value: LearningReminderPreferences } | null>(
-    null,
-  );
   const [saving, setSaving] = useState(false);
-  // The account whose preferences read failed: the toggle cannot know what to
-  // flip (and must not overwrite saved choices), so it offers a retry instead.
-  const [readFailed, setReadFailed] = useState<string | null>(null);
-  const [readAttempt, setReadAttempt] = useState(0);
   // The account whose last reminders save failed; cleared by the next try.
   const [saveFailed, setSaveFailed] = useState<string | null>(null);
   const [freezing, setFreezing] = useState(false);
@@ -64,27 +63,29 @@ export function HabitStrip() {
   }, [accountKey, freezing]);
   const freezeSummary = summary?.freezes ?? null;
 
-  useEffect(() => {
-    if (!accountKey || !remindersAvailable) return;
-    let cancelled = false;
-    void getLearningReminderPreferences().then((res) => {
-      if (cancelled) return;
-      if (!res.ok || !res.data) {
-        setReadFailed(accountKey);
-        return;
-      }
-      setReadFailed(null);
-      setPrefs({ key: accountKey, value: res.data });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [accountKey, remindersAvailable, readAttempt]);
-
-  const current = prefs && prefs.key === accountKey ? prefs.value : null;
-  const readUnavailable = current === null && !!accountKey && readFailed === accountKey;
+  const reminderPrefsQuery = useMemo(
+    () =>
+      accountKey && remindersAvailable
+        ? accountQuery<LearningReminderPreferences>(
+            ['learning', 'reminder-prefs', accountKey],
+            async () => {
+              const res = await getLearningReminderPreferences();
+              if (!res.ok || !res.data) {
+                throw new Error('Could not load learning reminder preferences.');
+              }
+              return res.data;
+            },
+            { staleTime: 0 },
+          )
+        : null,
+    [accountKey, remindersAvailable],
+  );
+  const reminderPrefsResult = useAccountQuery(reminderPrefsQuery);
+  const current = reminderPrefsQuery ? (reminderPrefsResult.data ?? null) : null;
+  const readUnavailable =
+    current === null && Boolean(reminderPrefsQuery) && reminderPrefsResult.isError;
   const toggleReminders = useCallback(async () => {
-    if (!accountKey || saving) return;
+    if (!accountKey || !reminderPrefsQuery || saving) return;
     const next: LearningReminderPreferences = {
       optedIn: !(current?.optedIn ?? false),
       cadence: current?.cadence ?? 'daily',
@@ -100,9 +101,9 @@ export function HabitStrip() {
       setSaveFailed(accountKey);
       return;
     }
-    setPrefs({ key: accountKey, value: res.data ?? next });
+    setAccountQueryData(currentAccountSession().identity, reminderPrefsQuery, res.data ?? next);
     if (next.optedIn) track('reminder_opt_in', { surface: 'learning_dashboard' });
-  }, [accountKey, current, saving]);
+  }, [accountKey, current, reminderPrefsQuery, saving]);
 
   if (!signedIn) return null;
   const streak = summary?.streak ?? 0;
@@ -111,7 +112,7 @@ export function HabitStrip() {
   return (
     <ul className="learn-card__habit" aria-label="Your habit">
       <li data-testid="habit-streak">
-        <Flame aria-hidden />
+        <FlameIcon aria-hidden />
         {streak > 0
           ? `${streak}-day streak${freezeSummary && freezeSummary.dates.length > 0 ? ' (freeze-protected)' : ''}`
           : summary
@@ -123,6 +124,7 @@ export function HabitStrip() {
       {freezeSummary ? (
         <li data-testid="habit-freeze">
           <button
+            tabIndex={0}
             type="button"
             className="learn-card__habit-toggle"
             disabled={freezing || freezeSummary.tokensAvailable <= 0}
@@ -158,7 +160,7 @@ export function HabitStrip() {
       ) : null}
       {runs ? (
         <li data-testid="habit-runs">
-          <Play aria-hidden />
+          <PlayIcon aria-hidden />
           {runs}
         </li>
       ) : null}
@@ -166,25 +168,26 @@ export function HabitStrip() {
         <li>
           {readUnavailable ? (
             <button
+              tabIndex={0}
               type="button"
               className="learn-card__habit-toggle"
               onClick={() => {
-                setReadFailed(null);
-                setReadAttempt((attempt) => attempt + 1);
+                void reminderPrefsResult.refetch();
               }}
             >
-              <BellRing aria-hidden />
+              <BellRingIcon aria-hidden />
               Reminders unavailable — retry
             </button>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               className="learn-card__habit-toggle"
               aria-pressed={current?.optedIn === true}
               disabled={saving || current === null}
               onClick={() => void toggleReminders()}
             >
-              <BellRing aria-hidden />
+              <BellRingIcon aria-hidden />
               {current?.optedIn ? 'Reminders on' : 'Remind me'}
             </button>
           )}

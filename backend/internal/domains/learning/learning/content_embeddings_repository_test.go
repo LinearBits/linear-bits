@@ -3,11 +3,33 @@ package learning
 import (
 	"context"
 	"fmt"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
+
+func loadMarkSkippedSQL(t *testing.T) string {
+	t.Helper()
+	b, err := os.ReadFile("../content/ownership_embedding_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	const marker = "const markItemsEmbeddingSkippedPortSQL = `"
+	start := strings.Index(s, marker)
+	if start < 0 {
+		t.Fatal("markItemsEmbeddingSkippedPortSQL not found")
+	}
+	rest := s[start+len(marker):]
+	end := strings.Index(rest, "`")
+	if end < 0 {
+		t.Fatal("unterminated markItemsEmbeddingSkippedPortSQL")
+	}
+	return rest[:end]
+}
 
 type editingEmbedder struct {
 	fixedEmbedder
@@ -73,7 +95,7 @@ func TestEmbeddingPassPreservesEditedContentAndModelSpaces(t *testing.T) {
 		t.Errorf("old response was recorded against edited content: updates=%d dimensions=%d", n, dimensions)
 	}
 	for _, item := range []struct{ id, model string }{{id, "model-a"}, {course + "-same", "model-a"}, {course + "-other", "model-b"}} {
-		if err := repo.SetItemEmbedding(ctx, item.id, []float64{1, 0}, item.model); err != nil {
+		if err := repo.SaveItemEmbedding(ctx, item.id, []float64{1, 0}, item.model); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -167,7 +189,7 @@ select count(*) from public.items where course_id = $1 and embedding_skipped_at 
 		t.Fatalf("skipped = %d, want %d", skipped, emptyCount)
 	}
 
-	if err := repo.SetItemEmbedding(ctx, "embed-skip-real", []float64{1}, "m"); err != nil {
+	if err := repo.SaveItemEmbedding(ctx, "embed-skip-real", []float64{1}, "m"); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := repo.ListItemsNeedingEmbedding(ctx, contentEmbeddingBatch, "m"); err != nil || hasID(got, "embed-skip-real") {
@@ -187,7 +209,7 @@ select count(*) from public.items where course_id = $1 and embedding_skipped_at 
 	}
 
 	// A stamp computed from a row version that has since changed is dropped.
-	tag, err := pool.Exec(ctx, markItemsEmbeddingSkippedQuery,
+	tag, err := pool.Exec(ctx, loadMarkSkippedSQL(t),
 		[]string{"embed-skip-empty-000"}, []string{"0"})
 	if err != nil {
 		t.Fatal(err)
@@ -232,9 +254,10 @@ returning xmin::text`, id, courseID).Scan(&versions[i]); err != nil {
 		t.Fatal(err)
 	}
 
+	markSQL := loadMarkSkippedSQL(t)
 	stamped := make(chan error, 1)
 	go func() {
-		tag, err := pool.Exec(ctx, markItemsEmbeddingSkippedQuery, ids, versions)
+		tag, err := pool.Exec(ctx, markSQL, ids, versions)
 		if err == nil && tag.RowsAffected() != 2 {
 			err = fmt.Errorf("stamped %d rows, want 2", tag.RowsAffected())
 		}

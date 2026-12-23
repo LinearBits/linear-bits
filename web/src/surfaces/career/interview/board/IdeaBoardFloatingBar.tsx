@@ -1,5 +1,11 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { MoreHorizontal, Presentation, Settings2, Share2, Star } from 'lucide-react';
+import {
+  MoreHorizontalIcon,
+  PresentationIcon,
+  Settings2Icon,
+  Share2Icon,
+  StarIcon,
+} from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import type { CanvasCollabApi } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { BoardCaret } from './BoardCaret';
@@ -160,6 +166,7 @@ export function IdeaBoardFloatingBar({
 
       <span className="idea-board__filter-cluster" data-keep="">
         <button
+          tabIndex={0}
           type="button"
           className="idea-board__pill-btn"
           aria-expanded={filtersOpen || kindFilter !== 'all' || statusFilter !== 'all' || focusOnly}
@@ -199,12 +206,13 @@ export function IdeaBoardFloatingBar({
             </select>
             <button
               type="button"
+              tabIndex={0}
               {...focusPeek.anchorProps}
               className="idea-board__focus-filter"
               aria-pressed={focusOnly}
               onClick={() => setFocusOnly((value) => !value)}
             >
-              <Star size={13} /> Focus
+              <StarIcon size={13} /> Focus
             </button>
           </>
         ) : null}
@@ -244,13 +252,14 @@ export function IdeaBoardFloatingBar({
         <button
           ref={shareButtonRef}
           type="button"
+          tabIndex={0}
           {...sharePeek.anchorProps}
           onClick={() => setChromePopover((open) => (open === 'share' ? null : 'share'))}
           aria-expanded={chromePopover === 'share'}
           aria-label="Share or import board"
           className="idea-board__pill-btn idea-board__pill-btn--icon"
         >
-          <Share2 size={14} />
+          <Share2Icon size={14} />
         </button>
         <IdeaBoardSharePopover
           open={chromePopover === 'share'}
@@ -267,6 +276,7 @@ export function IdeaBoardFloatingBar({
         />
       </span>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => openSettings()}
         aria-label="Board settings"
@@ -275,11 +285,12 @@ export function IdeaBoardFloatingBar({
         title={`Settings: canvas, connections, cards, tools, shortcuts (${formatKeys('⌘,')})`}
         className="idea-board__pill-btn idea-board__pill-btn--icon"
       >
-        <Settings2 size={14} />
+        <Settings2Icon size={14} />
       </button>
 
       <button
         type="button"
+        tabIndex={0}
         {...presentPeek.anchorProps}
         onClick={() => {
           if (board.ready) presentation.start();
@@ -294,7 +305,7 @@ export function IdeaBoardFloatingBar({
         }
         className="idea-board__pill-btn idea-board__pill-btn--present"
       >
-        <Presentation size={14} /> Present
+        <PresentationIcon size={14} /> Present
       </button>
 
       <IdeaBoardExportMenu
@@ -313,17 +324,19 @@ export function IdeaBoardFloatingBar({
 
       {compactChrome ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-board__actions-hint"
           aria-label="More board actions"
           aria-expanded={actionsExpanded}
           onClick={() => setActionsExpanded((open) => !open)}
         >
-          <MoreHorizontal size={14} />
+          <MoreHorizontalIcon size={14} />
         </button>
       ) : null}
       {problemCanvas && board.isSolo && !board.persistenceError ? null : offlineRetry ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-board__save idea-board__save--retry"
           data-keep=""

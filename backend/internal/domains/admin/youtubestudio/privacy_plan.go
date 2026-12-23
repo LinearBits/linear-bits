@@ -13,6 +13,10 @@ func PrivacyPlan() privacy.Plan {
 				SQL: `delete from public.youtube_studio_preferences where profile_id = $1::uuid::text`},
 			{Table: "public.member_youtube_scripts", Column: "owner_profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.member_video_creatives_documents", Column: "owner_profile_id", Action: privacy.ErasureDelete},
+			{Table: "crm_ops.documents", Column: "author_profile_id", Action: privacy.ErasureScrub,
+				Reason: "Published knowledge and studio articles outlive their author; only the profile attribution is removed."},
+			{Table: "crm_ops.document_versions", Column: "author_profile_id", Action: privacy.ErasureScrub,
+				Reason: "Document revision history stays for operational continuity; only the profile attribution is removed."},
 		},
 		ExportQueries: []privacy.ExportQuery{
 			{

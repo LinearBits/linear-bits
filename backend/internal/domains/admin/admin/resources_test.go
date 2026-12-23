@@ -35,6 +35,7 @@ func TestRoomsListProjectionKeepsPrimaryKey(t *testing.T) {
 
 func TestPrepareResourceImportRowsUsesOnlyWritableFields(t *testing.T) {
 	def := adminResourceByName["tags"]
+	def.Table = "public.tags"
 	query, args, err := prepareResourceInsert(def, map[string]json.RawMessage{
 		"id": json.RawMessage(`"arrays"`),
 	}, true)
@@ -90,15 +91,30 @@ func TestResourceCatalogJSONNeverNullsSlices(t *testing.T) {
 
 func TestResourceRegistryIntegrity(t *testing.T) {
 	seen := map[string]bool{}
+	externalResources := map[string]bool{
+		"profiles": true, "interview_sessions": true, "interview_participants": true,
+		"canvases": true, "calendly_event_types": true, "calendly_bookings": true,
+		"calendly_availability_rules": true, "product_feedback": true,
+		"site_config": true, "stripe_webhook_events": true, "plan_catalog": true,
+		"admin_audit_log": true,
+		"courses": true, "topics": true, "story_regions": true, "problems": true,
+		"items": true, "solutions": true, "tags": true, "quiz_questions": true,
+		"quiz_choices": true, "tech_skill_categories": true, "tech_skills": true,
+		"games": true, "achievements": true, "daily_challenges": true,
+		"rooms": true, "matches": true, "prep_plans": true, "plan_templates": true,
+		"plan_template_items": true, "problem_attempts": true, "study_events": true,
+		"learning_daily_challenges": true, "problem_submissions": true,
+		"problem_stats": true, "credentials": true,
+	}
 	for _, d := range adminResourceList {
-		if d.Name == "" || d.Table == "" {
+		if d.Name == "" || (d.Table == "" && !externalResources[d.Name]) {
 			t.Fatalf("resource with empty name or table: %+v", d)
 		}
 		if seen[d.Name] {
 			t.Fatalf("duplicate resource name %q", d.Name)
 		}
 		seen[d.Name] = true
-		if !strings.HasPrefix(d.Table, "public.") &&
+		if d.Table != "" && !strings.HasPrefix(d.Table, "public.") &&
 			!strings.HasPrefix(d.Table, "linear_job.") &&
 			!strings.HasPrefix(d.Table, "billing.") &&
 			!strings.HasPrefix(d.Table, "kernel.") &&

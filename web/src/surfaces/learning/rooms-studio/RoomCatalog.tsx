@@ -1,5 +1,5 @@
 import { useRef, type ReactNode, type RefObject } from 'react';
-import { DoorOpen, Search, SearchX, X } from 'lucide-react';
+import { DoorOpenIcon, SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 import { KeyboardShortcut } from '@linearbits/design/ui/ChromePolish';
 import type { Palace, Room } from '@linearbits/rooms-3d/rooms';
 import { countLabel, plural } from '@/lib/utils/plural';
@@ -75,7 +75,7 @@ export function RoomCatalog({
       {!isQuest ? (
         <div className="rooms-studio__find">
           <div className="rooms-studio__search">
-            <Search size={15} aria-hidden="true" />
+            <SearchIcon size={15} aria-hidden="true" />
             <input
               ref={searchRef}
               aria-label="Find a room"
@@ -105,12 +105,13 @@ export function RoomCatalog({
             />
             {query ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="rooms-studio__search-clear"
                 aria-label="Clear room search"
                 onClick={clearSearch}
               >
-                <X size={15} aria-hidden />
+                <XIcon size={15} aria-hidden />
               </button>
             ) : (
               <KeyboardShortcut keys={['/']} variant="pill" className="rooms-studio__kbd" />
@@ -155,6 +156,7 @@ export function RoomCatalog({
             const cue = roomCue(palace, item, unlockedOrder);
             return (
               <button
+                tabIndex={0}
                 key={item.id}
                 type="button"
                 aria-current={item.id === room.id ? 'location' : undefined}
@@ -178,9 +180,14 @@ export function RoomCatalog({
         </div>
       ) : (
         <div className="rooms-studio__empty" role="status">
-          <SearchX size={18} aria-hidden="true" />
+          <SearchXIcon size={18} aria-hidden="true" />
           <p>No rooms match. Try another idea.</p>
-          <button type="button" className="rooms-studio__empty-action" onClick={clearSearch}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="rooms-studio__empty-action"
+            onClick={clearSearch}
+          >
             Clear search
           </button>
         </div>
@@ -203,7 +210,7 @@ export function RoomCatalog({
           onSelect={onMapSelect}
         />
         <p className="rooms-studio__map-note">
-          <DoorOpen size={13} aria-hidden="true" />
+          <DoorOpenIcon size={13} aria-hidden="true" />
           <span>
             {isQuest ? 'Open doors in route order.' : 'Rooms follow the original walking route.'}
           </span>

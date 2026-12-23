@@ -72,7 +72,12 @@ export function RunStudioFooter({
             ) : null}
           </>
         ) : null}
-        <button type="button" className="tal-run__statusbar-btn" onClick={onOpenCommands}>
+        <button
+          tabIndex={0}
+          type="button"
+          className="tal-run__statusbar-btn"
+          onClick={onOpenCommands}
+        >
           <CommandIcon aria-hidden />
           <span className="tal-run__statusbar-label">Commands</span>
           <ShortcutBadge keys={['mod', 'shift', 'p']} variant="inline" />

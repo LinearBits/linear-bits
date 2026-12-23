@@ -161,7 +161,7 @@ func TestCoreModuleWorkersStandDownWithoutDependencies(t *testing.T) {
 	svc.backgroundCtx = background
 
 	want := []string{
-		"subscription-reconciler", "calendly-effects", "calendly-reminders",
+		"subscription-reconciler", "calendly-effects", "calendly-availability-sync", "calendly-reminders",
 		"platform-daily-report", "feedback-digest", "product-updates",
 	}
 	if got := declaredCoreWorkers(svc); !slices.Equal(got, want) {
@@ -187,8 +187,7 @@ func TestCoreModuleWorkersStandDownWithoutDependencies(t *testing.T) {
 func TestCoreModulesDeclareTheirWorkers(t *testing.T) {
 	t.Setenv("CREDENTIAL_ANCHORING_ENABLED", "1")
 	db := database.NewDB(nil)
-	collabHandler := collab.NewHandler(nil, nil)
-	collabHandler.SetRoomStore(collab.NewRoomStore(db))
+	collabHandler := collab.NewHandler(nil, nil, collab.WithRoomStore(collab.NewRoomStore(db)))
 	jobsHub := newInventoryJobsBridge()
 	var jobsWorkers []jobcontract.Worker
 	if jobsHub.rt != nil {
@@ -217,7 +216,7 @@ func TestCoreModulesDeclareTheirWorkers(t *testing.T) {
 		"credential-anchor",
 		"problem-stats",
 		"subscription-reconciler",
-		"calendly-effects", "calendly-reminders",
+		"calendly-effects", "calendly-availability-sync", "calendly-reminders",
 		"feedback-screenshot-retention",
 		"client-error-retention",
 		"review-digest",

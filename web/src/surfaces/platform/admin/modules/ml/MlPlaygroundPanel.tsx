@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Play, RotateCcw } from 'lucide-react';
+import { PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
@@ -136,14 +136,16 @@ export function MlPlaygroundPanel({
         </Field>
         <div className="flex flex-wrap items-center gap-2">
           <button
+            tabIndex={0}
             type="button"
             className={primaryBtnCls}
             onClick={execute}
             disabled={run.status === 'running'}
           >
-            <Play className="h-3.5 w-3.5" aria-hidden="true" /> Run {spec.id}
+            <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" /> Run {spec.id}
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             onClick={() => {
@@ -153,7 +155,7 @@ export function MlPlaygroundPanel({
               abortRef.current?.abort();
             }}
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset sample
+            <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" /> Reset sample
           </button>
           <span className="text-[10px] text-ink3">⌘↵ runs</span>
         </div>

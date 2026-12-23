@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Item } from './types';
 import { preloadAllPublicProblemBriefs, preloadPublicProblemBrief } from './loadProblemBrief';
 
@@ -8,21 +9,22 @@ import { preloadAllPublicProblemBriefs, preloadPublicProblemBrief } from './load
  * loaded, so a memo keyed on it re-derives the brief once they land.
  */
 export function usePublicProblemBriefReady(target: Item | 'all' | null | undefined): boolean {
-  const [readyFor, setReadyFor] = useState<Item | 'all' | null>(null);
-  useEffect(() => {
-    if (!target) return;
-    let cancelled = false;
-    const load =
-      target === 'all' ? preloadAllPublicProblemBriefs() : preloadPublicProblemBrief(target);
-    load.then(
-      () => {
-        if (!cancelled) setReadyFor(target);
+  const runtime = useAppRuntime();
+  const targetKey = !target ? null : target === 'all' ? 'all' : target.id;
+  const query = useQuery(
+    {
+      queryKey: ['public-problem-brief-ready', targetKey],
+      queryFn: async () => {
+        if (!target) return false;
+        await (target === 'all'
+          ? preloadAllPublicProblemBriefs(runtime)
+          : preloadPublicProblemBrief(target, runtime));
+        return true;
       },
-      () => {},
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [target]);
-  return target != null && readyFor === target;
+      enabled: target != null,
+      staleTime: Infinity,
+    },
+    runtime.queryClient,
+  );
+  return target != null && query.data === true;
 }

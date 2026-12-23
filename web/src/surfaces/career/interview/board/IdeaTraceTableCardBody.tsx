@@ -6,9 +6,16 @@
  * the highlighted step is walkthrough state the room shares outside undo.
  */
 import { memo, useEffect, useRef } from 'react';
-import { hasOwn } from '@/lib/runtime/hasOwn';
 import { countLabel } from '@/lib/utils/plural';
-import { ClipboardCopy, Pencil, Play, Plus, RotateCcw, Table, Trash2 } from 'lucide-react';
+import {
+  ClipboardCopyIcon,
+  PencilIcon,
+  PlayIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  TableIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import {
   AlgoButton,
@@ -18,203 +25,38 @@ import {
   AlgoTabs,
   commitJsonMeta,
   commitMeta,
-  readJsonListSafe,
 } from './ideaAlgorithmKit';
-import { ideaRowFlagKey, isIdeaRowKey, type IdeaNote } from './ideaBoardDocument';
+import { ideaRowFlagKey, isIdeaRowKey } from './ideaBoardDocument';
 import { blurLeavesCard, focusCard, useSharedNoteMeta } from './ideaCardBodyKit';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import { SettingsRow, SettingsSelect } from './IdeaSettingsControls';
+import {
+  clearedTraceSteps,
+  PRESET_TRACES,
+  readTracePreset,
+  readTraceRows,
+  TRACE_MAX_ROWS,
+  TRACE_PRESET_OPTIONS,
+  traceMarkdown,
+  tracePresetFor,
+  traceRowEdit,
+  traceRowJson,
+  type TraceRow,
+} from './ideaTraceTableModel';
 
-interface TraceRow {
-  id: string;
-  line: number;
-  vars: string;
-  condition: string;
-  result: string;
-  /** The id is the row's own (stored), not a stand-in for an old id-less row. */
-  stored?: boolean;
-}
+export { traceMarkdown };
 
 type TraceField = 'vars' | 'condition' | 'result';
 
-const MAX_ROWS = 40;
-
-const row = (id: string, line: number, vars: string, condition: string, result: string) => ({
-  id,
-  line,
-  vars,
-  condition,
-  result,
-});
-
-const PRESET_TRACES: Record<string, { title: string; short: string; rows: TraceRow[] }> = {
-  'three-sum': {
-    title: '3Sum Two Pointers',
-    short: '3Sum',
-    rows: [
-      row(
-        'p1',
-        4,
-        'i=0, L=1, R=5 (nums=[-4, -1, -1, 0, 1, 2])',
-        'sum = -4 + -1 + 2 = -3 < 0',
-        'Advance L (L=2)',
-      ),
-      row('p2', 6, 'i=0, L=2, R=5', 'sum = -4 + -1 + 2 = -3 < 0', 'Advance L (L=3)'),
-      row('p3', 6, 'i=0, L=3, R=5', 'sum = -4 + 0 + 2 = -2 < 0', 'Advance L (L=4)'),
-      row(
-        'p4',
-        8,
-        'i=1, L=2, R=5 (nums[1]=-1)',
-        'sum = -1 + -1 + 2 = 0 == Target',
-        'Triplet found: [-1, -1, 2]!',
-      ),
-      row(
-        'p5',
-        10,
-        'i=1, L=3, R=4',
-        'sum = -1 + 0 + 1 = 0 == Target',
-        'Triplet found: [-1, 0, 1]!',
-      ),
-    ],
-  },
-  'binary-search': {
-    title: 'Binary Search (Target=7)',
-    short: 'Binary',
-    rows: [
-      row(
-        'p1',
-        3,
-        'low=0, high=6, mid=3 (nums[3]=5)',
-        '5 < 7 (target in right half)',
-        'low = mid + 1 = 4',
-      ),
-      row(
-        'p2',
-        5,
-        'low=4, high=6, mid=5 (nums[5]=8)',
-        '8 > 7 (target in left half)',
-        'high = mid - 1 = 4',
-      ),
-      row('p3', 7, 'low=4, high=4, mid=4 (nums[4]=7)', '7 == 7 (Match!)', 'Return index 4'),
-    ],
-  },
-  kadane: {
-    title: "Kadane's Algorithm",
-    short: 'Kadane',
-    rows: [
-      row(
-        'p1',
-        3,
-        'num=-2, current_max=-2, global_max=-2',
-        'Start loop',
-        'Initialize with nums[0]',
-      ),
-      row('p2', 4, 'num=1, current_max=max(1, -2+1)=1', '1 > -1', 'global_max = 1'),
-      row('p3', 4, 'num=-3, current_max=max(-3, 1-3)=-2', '-2 < 1', 'global_max stays 1'),
-      row('p4', 5, 'num=4, current_max=max(4, -2+4)=4', '4 > 1', 'global_max = 4'),
-    ],
-  },
-};
-
-const PRESET_OPTIONS = Object.entries(PRESET_TRACES).map(([value, preset]) => ({
-  value,
-  label: preset.short,
-}));
-
-/** A preset by a key peers write: own keys only, never `constructor` or `__proto__`. */
-const presetFor = (key: string) => (hasOwn(PRESET_TRACES, key) ? PRESET_TRACES[key] : undefined);
-
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
-
-function readPreset(note: IdeaNote): string {
-  const preset = note.meta.tracePreset;
-  return typeof preset === 'string' && preset ? preset : 'three-sum';
-}
-
-/**
- * The card's rows; older boards stored `step`/`passed` and no ids. Ids come
- * back unique (a peer's duplicates, or an `r1` fallback beside a real `r1`),
- * so an edit or delete hits one row and React keys never clash.
- */
-function readTraceRows(note: IdeaNote): TraceRow[] {
-  const fallback = presetFor(readPreset(note))?.rows ?? PRESET_TRACES['three-sum']!.rows;
-  const raw = readJsonListSafe<Record<string, unknown>>(
-    note.meta.traceRows,
-    fallback as unknown as Record<string, unknown>[],
-    (item) =>
-      item && typeof item === 'object' && !Array.isArray(item)
-        ? (item as Record<string, unknown>)
-        : null,
-  );
-  const taken = new Set<string>();
-  return raw.slice(0, MAX_ROWS).map((item, index) => {
-    const own = typeof item.id === 'string' && item.id ? item.id : '';
-    const base = own || `r${index}`;
-    let id = base;
-    for (let copy = 2; taken.has(id); copy++) id = `${base}-${copy}`;
-    taken.add(id);
-    // A step edited on its own lives in its `row-<id>` key, over the list's copy.
-    const stored = !!own && id === own;
-    const edit = stored ? rowEdit(note, id) : null;
-    const source = edit ?? item;
-    return {
-      id,
-      line: typeof source.line === 'number' && Number.isFinite(source.line) ? source.line : 1,
-      vars: text(source.vars),
-      condition: text(source.condition),
-      result: text(source.result),
-      stored,
-    };
-  });
-}
-
-/** A step's own edit (`row-<id>`), when there is a valid one. */
-function rowEdit(note: IdeaNote, id: string): Record<string, unknown> | null {
-  const key = ideaRowFlagKey(id);
-  const raw = key ? note.meta[key] : undefined;
-  if (typeof raw !== 'string') return null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-/** A step as its own key holds it (no id, no bookkeeping). */
-const rowJson = (row: TraceRow) =>
-  JSON.stringify({ line: row.line, vars: row.vars, condition: row.condition, result: row.result });
-
-/** Clears the step keys of `rows` (they go with their rows, or a new trace). */
-function clearedSteps(rows: readonly TraceRow[]): Record<string, null> {
-  const patch: Record<string, null> = {};
-  for (const row of rows) {
-    const key = row.stored ? ideaRowFlagKey(row.id) : null;
-    if (key) patch[key] = null;
-  }
-  return patch;
-}
-
-const markdownCell = (value: unknown) => {
-  const str = typeof value === 'string' ? value : String(value ?? '');
-  return str.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
-};
-
-/** The trace as a Markdown table, for a doc, a PR or a chat. */
-export function traceMarkdown(note: IdeaNote): string {
-  return [
-    '| # | Line | Variables | Condition | Action |',
-    '| --- | --- | --- | --- | --- |',
-    ...readTraceRows(note).map(
-      (item, index) =>
-        `| ${index + 1} | L${item.line} | ${[item.vars, item.condition, item.result]
-          .map(markdownCell)
-          .join(' | ')} |`,
-    ),
-  ].join('\n');
-}
+const MAX_ROWS = TRACE_MAX_ROWS;
+const PRESET_OPTIONS = TRACE_PRESET_OPTIONS;
+const presetFor = tracePresetFor;
+const readPreset = readTracePreset;
+const rowEdit = traceRowEdit;
+const rowJson = traceRowJson;
+const clearedSteps = clearedTraceSteps;
 
 /** What one step's own key may hold (the board caps row keys at 2000 characters). */
 const ROW_TEXT_LIMIT = 2000;
@@ -228,7 +70,9 @@ function writeRows(props: IdeaNodeBodyProps, rows: TraceRow[], extra = {}) {
 }
 
 /** Cards whose new blank step should take the keyboard once its row renders. */
-const focusNewStep = new Set<string>();
+const FOCUS_NEW_STEP_TOKEN = createRuntimeToken<Set<string>>('career/trace-focus-new-step');
+const focusNewStepSet = (runtime: AppRuntime | undefined) =>
+  runtime?.get(FOCUS_NEW_STEP_TOKEN, () => new Set());
 
 /** A blank step after the last one, made current and opened for editing. */
 function addTraceRow(props: IdeaNodeBodyProps) {
@@ -245,7 +89,7 @@ function addTraceRow(props: IdeaNodeBodyProps) {
     result: '',
   };
   if (writeRows(props, [...rows, next], { activeStep: rows.length })) {
-    focusNewStep.add(props.note.id);
+    focusNewStepSet(props.env.runtime)?.add(props.note.id);
     props.setEditing(true);
   }
 }
@@ -275,19 +119,21 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
   const edit = editing && canEdit;
   const rootRef = useRef<HTMLDivElement>(null);
 
+  const runtime = useAppRuntime();
   // A step just added (from the card or its menus) opens with its first field focused.
   useEffect(() => {
-    if (!edit || !focusNewStep.has(note.id)) return;
-    focusNewStep.delete(note.id);
+    const pending = focusNewStepSet(runtime);
+    if (!edit || !pending?.has(note.id)) return;
+    pending.delete(note.id);
     rootRef.current
       ?.querySelector<HTMLInputElement>('tbody tr:last-child input[aria-label$="variables"]')
       ?.focus({ preventScroll: true });
-  }, [edit, note.id, rows.length]);
+  }, [edit, note.id, rows.length, runtime]);
 
   if (far) {
     return (
       <AlgoFar
-        icon={Table}
+        icon={TableIcon}
         title={rows.length ? `Step ${activeStep + 1} of ${rows.length}` : 'No steps'}
         detail={presetFor(preset)?.title ?? 'Custom trace'}
       />
@@ -370,7 +216,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
         />
         {canEdit ? (
           <AlgoButton
-            icon={Pencil}
+            icon={PencilIcon}
             label={edit ? 'Done editing steps' : 'Edit steps'}
             pressed={edit}
             onClick={toggleEdit}
@@ -382,7 +228,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
         <AlgoEmpty
           action={
             canEdit ? (
-              <AlgoButton icon={Plus} onClick={addRow}>
+              <AlgoButton icon={PlusIcon} onClick={addRow}>
                 Add step
               </AlgoButton>
             ) : null
@@ -415,6 +261,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
                   <tr key={item.id} data-current={current || undefined}>
                     <td>
                       <button
+                        tabIndex={0}
                         type="button"
                         className="idea-trace__step"
                         aria-label={`Go to step ${step}`}
@@ -465,7 +312,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
                     {edit ? (
                       <td>
                         <AlgoButton
-                          icon={Trash2}
+                          icon={Trash2Icon}
                           label={`Delete step ${step}`}
                           tone="bad"
                           onClick={() => deleteRow(item.id)}
@@ -482,7 +329,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
 
       <div className="idea-algo__bar idea-algo__bar--foot">
         <AlgoButton
-          icon={Play}
+          icon={PlayIcon}
           tone="accent"
           disabled={rows.length === 0}
           onClick={() => setStep((activeStep + 1) % Math.max(1, rows.length))}
@@ -490,13 +337,13 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
           Step {rows.length ? activeStep + 1 : 0}/{rows.length}
         </AlgoButton>
         <AlgoButton
-          icon={RotateCcw}
+          icon={RotateCcwIcon}
           label="Back to the first step"
           disabled={rows.length === 0 || activeStep === 0}
           onClick={() => setStep(0)}
         />
         {canEdit && rows.length ? (
-          <AlgoButton icon={Plus} onClick={addRow}>
+          <AlgoButton icon={PlusIcon} onClick={addRow}>
             Add step
           </AlgoButton>
         ) : null}
@@ -541,7 +388,7 @@ function traceTableActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'edit-steps',
       label: edit ? 'Done editing steps' : 'Edit steps',
-      icon: Pencil,
+      icon: PencilIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -552,7 +399,7 @@ function traceTableActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'add-step',
       label: 'Add step',
-      icon: Plus,
+      icon: PlusIcon,
       group: 'edit',
       primary: true,
       disabled: !canEdit,
@@ -561,7 +408,7 @@ function traceTableActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'copy-markdown',
       label: 'Copy as Markdown table',
-      icon: ClipboardCopy,
+      icon: ClipboardCopyIcon,
       group: 'share',
       run: () => {
         void copyTextToClipboard(traceMarkdown(note)).then((ok) =>
@@ -575,7 +422,7 @@ function traceTableActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
 export const TRACE_TABLE_NODE: IdeaNodeKindModule = {
   kind: 'trace-table',
   label: 'Trace table',
-  icon: Table,
+  icon: TableIcon,
   size: { width: 460, height: 280 },
   minSize: { width: 340, height: 200 },
   Body: IdeaTraceTableCardBody,

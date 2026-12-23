@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
 import { CHANNELS } from './configWorkbenchModel';
 
@@ -103,11 +103,12 @@ export function ConfigSectionNavigation({
             onChange={(event) => setQuery(event.target.value)}
           />
           <button
+            tabIndex={0}
             type="submit"
             aria-label="Go to matching setting"
             className="absolute inset-y-0 end-0 grid w-8 place-items-center rounded-md text-ink3 hover:text-ink"
           >
-            <Search aria-hidden="true" className="size-3.5" />
+            <SearchIcon aria-hidden="true" className="size-3.5" />
           </button>
         </form>
       </div>

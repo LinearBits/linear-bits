@@ -13,16 +13,16 @@
  */
 import { lazy, Suspense, useMemo, useState, type ComponentType } from 'react';
 import {
-  ArrowUpRight,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsDownUp,
-  DoorOpen,
-  GitFork,
-  Loader2,
-  Plus,
-  Star,
+  ArrowUpRightIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsDownUpIcon,
+  DoorOpenIcon,
+  GitForkIcon,
+  Loader2Icon,
+  PlusIcon,
+  StarIcon,
 } from 'lucide-react';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
 import { ensureSimilarProblemsIndex, similarProblemsFor } from '@/content/similarProblems';
@@ -38,6 +38,8 @@ import type {
   IdeaNodeEnv,
   IdeaNodeKindModule,
 } from './ideaNodeTypes';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { FAMILY_PROBLEMS, isFamilyStudyCanvas } from './problemCanvasFamilyIds';
 import {
   expandTreeNode,
@@ -86,13 +88,14 @@ const VIEW_BODY: Record<TreeView, ComponentType<IdeaNodeBodyProps>> = {
 
 /** What this viewer sees on the card (re-renders on a read-only viewer's own switch). */
 function useCardView(note: IdeaNote, board: IdeaBoardApi): TreeView {
+  const runtime = useAppRuntime();
   useLocalTreeViews();
-  return shownView(note, treeRootOf(board.notes), board.canEdit);
+  return shownView(note, treeRootOf(board.notes), board.canEdit, runtime);
 }
 
-function pickView(note: IdeaNote, board: IdeaBoardApi, view: TreeView): void {
+function pickView(note: IdeaNote, board: IdeaBoardApi, view: TreeView, runtime?: AppRuntime): void {
   if (!board.canEdit) {
-    setLocalTreeView(note.id, view);
+    setLocalTreeView(note.id, view, runtime);
     return;
   }
   board.checkpoint();
@@ -137,6 +140,7 @@ function RoomSwitcher({
   return (
     <div className="idea-tree__rooms nodrag" role="group" aria-label="Memory rooms">
       <button
+        tabIndex={0}
         type="button"
         aria-label="Previous room"
         onClick={(event) => {
@@ -144,7 +148,7 @@ function RoomSwitcher({
           step(-1);
         }}
       >
-        <ChevronLeft size={13} aria-hidden />
+        <ChevronLeftIcon size={13} aria-hidden />
       </button>
       <span title={name}>
         <strong>{name}</strong>
@@ -153,6 +157,7 @@ function RoomSwitcher({
         </em>
       </span>
       <button
+        tabIndex={0}
         type="button"
         aria-label="Next room"
         onClick={(event) => {
@@ -160,7 +165,7 @@ function RoomSwitcher({
           step(1);
         }}
       >
-        <ChevronRight size={13} aria-hidden />
+        <ChevronRightIcon size={13} aria-hidden />
       </button>
     </div>
   );
@@ -196,7 +201,7 @@ function TreeBody(props: IdeaNodeBodyProps) {
           <Suspense
             fallback={
               <p className="idea-study__status" role="status">
-                <Loader2 size={13} className="idea-tree__spin" aria-hidden /> Loading…
+                <Loader2Icon size={13} className="idea-tree__spin" aria-hidden /> Loading…
               </p>
             }
           >
@@ -204,7 +209,7 @@ function TreeBody(props: IdeaNodeBodyProps) {
           </Suspense>
         ) : (
           <p className="idea-study__status idea-tree__empty">
-            <DoorOpen size={14} aria-hidden /> No memory room for this problem yet.
+            <DoorOpenIcon size={14} aria-hidden /> No memory room for this problem yet.
           </p>
         )}
       </div>
@@ -214,6 +219,7 @@ function TreeBody(props: IdeaNodeBodyProps) {
 
 /** After the title: main problem or kinship, difficulty, then the card's own view switch. */
 function TreeBadge({ note, board }: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const view = useCardView(note, board);
   const item = useCatalogItem(note.referenceId);
   const why = typeof note.meta.treeWhy === 'string' ? note.meta.treeWhy : '';
@@ -225,7 +231,7 @@ function TreeBadge({ note, board }: IdeaNodeBodyProps) {
           className="idea-tree__chip idea-tree__chip--root"
           title="The problem this tree grows from"
         >
-          <Star size={10} aria-hidden /> Main
+          <StarIcon size={10} aria-hidden /> Main
         </span>
       ) : why ? (
         <span className="idea-tree__chip" title={`In the tree for: ${why.toLowerCase()}`}>
@@ -240,6 +246,7 @@ function TreeBadge({ note, board }: IdeaNodeBodyProps) {
       <span className="idea-tree__switch nodrag" role="group" aria-label={`${note.title} shows`}>
         {TREE_VIEW_OPTIONS.map(({ id, label, noun, icon: Icon }) => (
           <button
+            tabIndex={0}
             key={id}
             type="button"
             aria-pressed={view === id}
@@ -249,7 +256,7 @@ function TreeBadge({ note, board }: IdeaNodeBodyProps) {
             onDoubleClick={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation();
-              pickView(note, board, id);
+              pickView(note, board, id, runtime);
             }}
           >
             <Icon size={12} aria-hidden />
@@ -262,7 +269,7 @@ function TreeBadge({ note, board }: IdeaNodeBodyProps) {
 }
 
 /** The problems the next level offers under `note`. */
-async function treePicks(note: IdeaNote): Promise<TreePick[]> {
+async function treePicks(note: IdeaNote, runtime?: AppRuntime): Promise<TreePick[]> {
   const catalog = getLiveCatalog();
   if (note.meta.treeRoot === true && isFamilyStudyCanvas(note.referenceId))
     return FAMILY_PROBLEMS.filter((entry) => entry.id !== note.referenceId).map((entry) => ({
@@ -271,10 +278,12 @@ async function treePicks(note: IdeaNote): Promise<TreePick[]> {
       why: 'Same family',
     }));
   // A failed index load is not "no similar problems": openBranch says to try again.
-  if (!(await ensureSimilarProblemsIndex())) throw new Error('Similar problems index not loaded');
+  if (!(await ensureSimilarProblemsIndex(runtime))) {
+    throw new Error('Similar problems index not loaded');
+  }
   const item = catalog.getItem(note.referenceId);
   if (!item) return [];
-  const nearby = similarProblemsFor(item, 8);
+  const nearby = similarProblemsFor(item, 8, runtime);
   const kin = similarDialogNeighbours(catalog.items, item, nearby);
   // A problem with none of the dialog's kinships still branches: to its neighbours in the path.
   return (kin.length ? kin : nearby).map((problem) => ({
@@ -285,14 +294,17 @@ async function treePicks(note: IdeaNote): Promise<TreePick[]> {
 }
 
 /** Branches being opened: a second press while the list loads does nothing. */
-const opening = new Set<string>();
+const OPENING_TOKEN = createRuntimeToken<Set<string>>('career/problem-tree-opening');
+const openingSetOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(OPENING_TOKEN, () => new Set());
 
 /** Opens the level under `note`; resolves to how many cards it added. */
 async function openBranch(note: IdeaNote, env: IdeaNodeEnv): Promise<number> {
-  if (opening.has(note.id)) return 0;
-  opening.add(note.id);
+  const opening = openingSetOf(env.runtime);
+  if (opening?.has(note.id)) return 0;
+  opening?.add(note.id);
   try {
-    const picks = await treePicks(note);
+    const picks = await treePicks(note, env.runtime);
     const board = env.board();
     if (!board.canEdit) return 0;
     board.checkpoint();
@@ -333,7 +345,7 @@ async function openBranch(note: IdeaNote, env: IdeaNodeEnv): Promise<number> {
     env.notify('Could not load similar problems — try again');
     return 0;
   } finally {
-    opening.delete(note.id);
+    opening?.delete(note.id);
   }
 }
 
@@ -364,6 +376,7 @@ function TreeEdge({ note, board, env }: IdeaNodeBodyProps) {
       : `Open the problems like ${note.title}`;
   return (
     <button
+      tabIndex={!board.canEdit || busy ? -1 : 0}
       type="button"
       className="idea-tree__branch nodrag"
       data-layout={layout}
@@ -390,23 +403,23 @@ function TreeEdge({ note, board, env }: IdeaNodeBodyProps) {
       }}
     >
       {busy ? (
-        <Loader2 size={13} className="idea-tree__spin" aria-hidden />
+        <Loader2Icon size={13} className="idea-tree__spin" aria-hidden />
       ) : spent ? (
-        <Check size={13} aria-hidden />
+        <CheckIcon size={13} aria-hidden />
       ) : (
-        <GitFork size={13} aria-hidden />
+        <GitForkIcon size={13} aria-hidden />
       )}
       {open ? (
         <>
           <span className="idea-tree__count">{children}</span>
-          <ChevronsDownUp size={12} className="idea-tree__fold" aria-hidden />
+          <ChevronsDownUpIcon size={12} className="idea-tree__fold" aria-hidden />
         </>
       ) : spent ? (
         <span className="idea-tree__hint">All in tree</span>
       ) : (
         <>
           <span className="idea-tree__hint">Similar</span>
-          <Plus size={12} aria-hidden />
+          <PlusIcon size={12} aria-hidden />
         </>
       )}
     </button>
@@ -415,12 +428,12 @@ function TreeEdge({ note, board, env }: IdeaNodeBodyProps) {
 
 function treeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] {
   const open = treeChildren(board.notes, note.id).length > 0;
-  const view = shownView(note, treeRootOf(board.notes), board.canEdit);
+  const view = shownView(note, treeRootOf(board.notes), board.canEdit, env.runtime);
   return [
     {
       id: 'branch',
       label: open ? 'Fold the problems under this one' : 'Open the problems like this one',
-      icon: open ? ChevronsDownUp : GitFork,
+      icon: open ? ChevronsDownUpIcon : GitForkIcon,
       group: 'create',
       primary: true,
       disabled: !board.canEdit,
@@ -432,12 +445,12 @@ function treeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] 
       icon,
       group: 'edit' as const,
       active: view === id,
-      run: () => pickView(note, board, id),
+      run: () => pickView(note, board, id, env.runtime),
     })),
     {
       id: 'study-canvas',
       label: 'Open its study canvas',
-      icon: ArrowUpRight,
+      icon: ArrowUpRightIcon,
       group: 'app',
       disabled: !note.referenceId || candidatePolicy(env).hideSolutions,
       run: () => {
@@ -450,7 +463,7 @@ function treeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] 
 export const PROBLEM_TREE_NODE: IdeaNodeKindModule = {
   kind: 'problem-tree',
   label: 'Similarity node',
-  icon: GitFork,
+  icon: GitForkIcon,
   size: { width: 620, height: 560 },
   minSize: { width: 360, height: 140 },
   Body: TreeBody,

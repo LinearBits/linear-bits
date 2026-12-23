@@ -1,5 +1,13 @@
 import { type KeyboardEvent, type RefObject } from 'react';
-import { Download, FileText, Loader2, Plus, RefreshCw, Search, X } from 'lucide-react';
+import {
+  DownloadIcon,
+  FileTextIcon,
+  Loader2Icon,
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  XIcon,
+} from 'lucide-react';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { consoleChrome } from '@admin/shell/console';
 import { InfoButton } from '@admin/shell/InfoPopover';
@@ -113,7 +121,7 @@ export function PageLibrarySidebar({
             </p>
             <InfoButton
               label="About the page library"
-              icon={FileText}
+              icon={FileTextIcon}
               info={{
                 title: 'Page library',
                 summary:
@@ -130,6 +138,7 @@ export function PageLibrarySidebar({
           </div>
           <div className="flex items-center gap-1">
             <button
+              tabIndex={interactionBusy ? -1 : 0}
               type="button"
               className={iconBtnCls}
               onClick={onRefresh}
@@ -137,9 +146,10 @@ export function PageLibrarySidebar({
               aria-label="Refresh pages"
               title="Refresh pages"
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={iconBtnCls}
               onClick={onExport}
@@ -147,10 +157,11 @@ export function PageLibrarySidebar({
               aria-label="Export pages CSV"
               title="Export the listed pages as CSV"
             >
-              <Download className="h-3.5 w-3.5" />
+              <DownloadIcon className="h-3.5 w-3.5" />
             </button>
             {canCreatePage ? (
               <button
+                tabIndex={interactionBusy ? -1 : 0}
                 type="button"
                 className={cn(primaryBtnCls, 'min-h-11 px-2.5 sm:min-h-8')}
                 disabled={interactionBusy}
@@ -159,7 +170,7 @@ export function PageLibrarySidebar({
                 aria-expanded={showCreate}
                 title="New page"
               >
-                <Plus className="h-3.5 w-3.5" /> New
+                <PlusIcon className="h-3.5 w-3.5" /> New
               </button>
             ) : null}
           </div>
@@ -174,6 +185,7 @@ export function PageLibrarySidebar({
               <p className={consoleChrome.metaLabel}>New page</p>
               {createOpen ? (
                 <button
+                  tabIndex={creating ? -1 : 0}
                   type="button"
                   className="grid size-7 shrink-0 place-items-center rounded-md text-ink3 transition hover:bg-panel2 hover:text-ink"
                   aria-label="Cancel new page"
@@ -181,7 +193,7 @@ export function PageLibrarySidebar({
                   disabled={creating}
                   onClick={onCloseCreate}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <XIcon className="h-3.5 w-3.5" />
                 </button>
               ) : null}
             </div>
@@ -218,15 +230,16 @@ export function PageLibrarySidebar({
                   : 'Use lowercase letters, numbers, and single hyphens.')}
             </p>
             <button
+              tabIndex={0}
               type="button"
               className={cn(primaryBtnCls, 'min-h-11 w-full justify-center sm:min-h-8')}
               disabled={interactionBusy || !newTitle.trim() || !createSlugValid}
               onClick={onCreate}
             >
               {creating ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Plus className="h-3.5 w-3.5" />
+                <PlusIcon className="h-3.5 w-3.5" />
               )}
               Create page
             </button>
@@ -236,7 +249,7 @@ export function PageLibrarySidebar({
             pure client-side read, and the rows it reveals are disabled anyway. */}
         <label className="relative block">
           <span className="sr-only">Search pages</span>
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
             aria-hidden="true"
           />
@@ -256,6 +269,7 @@ export function PageLibrarySidebar({
         >
           {libraryFilters.map((f) => (
             <button
+              tabIndex={interactionBusy ? -1 : 0}
               key={f.id}
               type="button"
               className={cn(
@@ -284,12 +298,13 @@ export function PageLibrarySidebar({
           >
             <p>{listError}</p>
             <button
+              tabIndex={interactionBusy ? -1 : 0}
               type="button"
               className={`${btnCls} mt-2`}
               disabled={interactionBusy}
               onClick={onRefresh}
             >
-              <RefreshCw className="h-3 w-3" /> Retry
+              <RefreshCwIcon className="h-3 w-3" /> Retry
             </button>
           </div>
         ) : null}
@@ -323,6 +338,7 @@ export function PageLibrarySidebar({
                 return (
                   <li key={p.id}>
                     <button
+                      tabIndex={interactionBusy ? -1 : 0}
                       type="button"
                       className={cn(
                         'flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition sm:min-h-9',

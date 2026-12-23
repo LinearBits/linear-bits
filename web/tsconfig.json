@@ -70,6 +70,7 @@
       "@xyflow/react": ["../node_modules/@xyflow/react/dist/esm/index.d.ts"],
       "@uiw/react-codemirror": ["../node_modules/@uiw/react-codemirror/esm/index.d.ts"],
       "@codemirror/lang-javascript": ["../node_modules/@codemirror/lang-javascript/dist/index.d.ts"],
+      "@tanstack/react-query": ["../node_modules/@tanstack/react-query/build/modern/index.d.ts"],
       "@tanstack/react-virtual": ["../node_modules/@tanstack/react-virtual/dist/esm/index.d.ts"],
       "pdf-lib": ["../node_modules/pdf-lib/cjs/index.d.ts"],
       "@pdf-lib/fontkit": ["../node_modules/@pdf-lib/fontkit/fontkit.d.ts"],

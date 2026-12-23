@@ -375,6 +375,7 @@ export function StudioArticlesTab({
             <p>Select an article from the left pane to preview or edit.</p>
             {showArticleList ? null : (
               <button
+                tabIndex={0}
                 type="button"
                 className="yt-btn yt-btn-secondary yt-btn-sm"
                 onClick={() => setShowArticleList(true)}

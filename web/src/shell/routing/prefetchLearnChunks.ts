@@ -25,6 +25,7 @@ import {
   type LearnBootTarget,
 } from '@/shell/prefetchRouteChunks';
 import { prefetchAppHeader, prefetchLearningHubCanvas } from '@/shell/prefetchFrameChunks';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { prefetchJobsRoute } from './jobsChunks';
 
 // Chrome that AppFrame mounts beside the route (sidebar, sync hooks),
@@ -40,7 +41,22 @@ export function prefetchErpRoute(pathname = window.location.pathname): Promise<u
 
 type LearnBootPreload = () => Promise<unknown>;
 
-let idleChromeScheduled = false;
+interface PrefetchLearnChunksState {
+  idleChromeScheduled: boolean;
+  warmedDeepLinkKey: string | null;
+}
+
+const PREFETCH_LEARN_CHUNKS_TOKEN = createRuntimeToken<PrefetchLearnChunksState>(
+  'shell/prefetchLearnChunks',
+);
+
+function prefetchLearnState(runtime?: AppRuntime): PrefetchLearnChunksState {
+  if (!runtime) return { idleChromeScheduled: false, warmedDeepLinkKey: null };
+  return runtime.get(PREFETCH_LEARN_CHUNKS_TOKEN, () => ({
+    idleChromeScheduled: false,
+    warmedDeepLinkKey: null,
+  }));
+}
 
 export function learnBootRoutePreloads(
   target: LearnBootTarget,
@@ -69,7 +85,10 @@ export function learnBootRoutePreloads(
 }
 
 /** Warm every chunk needed before the hub body can paint; settles when they are in. */
-export function prefetchLearnBoot(target: LearnBootTarget = 'learn'): Promise<unknown> {
+export function prefetchLearnBoot(
+  target: LearnBootTarget = 'learn',
+  runtime?: AppRuntime,
+): Promise<unknown> {
   // Eager imports race Vitest environment teardown; lazy() still works via
   // the shared promise helpers when a route actually mounts.
   if (import.meta.env.MODE === 'test') return Promise.resolve();
@@ -80,6 +99,7 @@ export function prefetchLearnBoot(target: LearnBootTarget = 'learn'): Promise<un
   // Problems, BigO City, Mind Maps, Pricing, and booking are leaf-only.
   const routePreloads = learnBootRoutePreloads(target);
   if (routePreloads) return Promise.allSettled(routePreloads.map((preload) => preload()));
+  const state = prefetchLearnState(runtime);
   // Workspace mounts the hub stage, which mounts the page; start all three so
   // the page does not wait for each parent to arrive and render first.
   const chunks: Promise<unknown>[] = [
@@ -90,13 +110,14 @@ export function prefetchLearnBoot(target: LearnBootTarget = 'learn'): Promise<un
   ];
   if (target === 'learn') chunks.push(prefetchLearnDashboard());
   if (target === 'plans') chunks.push(prefetchPlansSurface());
-  if (target === 'workspace' && !warmStudioDeepLinkItem()) chunks.push(prefetchStudioGallery());
+  if (target === 'workspace' && !warmStudioDeepLinkItem(state))
+    chunks.push(prefetchStudioGallery());
   const ready = Promise.allSettled(chunks);
   // StudioRoute calls this from its render body (so the chunks start before
   // Suspense), so without the guard every studio re-render queued another
   // idle callback.
-  if (!idleChromeScheduled) {
-    idleChromeScheduled = true;
+  if (!state.idleChromeScheduled) {
+    state.idleChromeScheduled = true;
     void ready.then(() =>
       scheduleIdleLearnChrome(() => {
         void prefetchProductSyncHooks();
@@ -107,24 +128,22 @@ export function prefetchLearnBoot(target: LearnBootTarget = 'learn'): Promise<un
   return ready;
 }
 
-let warmedDeepLinkKey: string | null = null;
-
 /**
  * A pasted studio link names its item before the hub can render it. Warm that
  * item now so the problem book chunk downloads beside Workspace and the
  * catalog rather than after the hub's first render. False when the link names
  * no item, so the hub opens the library.
  */
-function warmStudioDeepLinkItem(): boolean {
+function warmStudioDeepLinkItem(state: PrefetchLearnChunksState): boolean {
   if (typeof location === 'undefined') return false;
   const params = new URLSearchParams(location.search);
   const itemId = params.get('item')?.trim() || '';
   const similarId = params.get('similar')?.trim() || '';
   if (!itemId && !similarId) return false;
   const nextKey = `${itemId}\0${similarId}`;
-  if (nextKey === warmedDeepLinkKey) return true;
-  const [prevItem = '', prevSimilar = ''] = (warmedDeepLinkKey ?? '').split('\0');
-  warmedDeepLinkKey = nextKey;
+  if (nextKey === state.warmedDeepLinkKey) return true;
+  const [prevItem = '', prevSimilar = ''] = (state.warmedDeepLinkKey ?? '').split('\0');
+  state.warmedDeepLinkKey = nextKey;
   if (itemId && itemId !== prevItem) {
     const knownProblem = params.get('focus') === 'problem';
     void import('@/surfaces/learning/learn/studio/prefetchStudioSurfaces')

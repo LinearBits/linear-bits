@@ -35,6 +35,7 @@ func WithMCPTokenRevoker(fn TokenRevokerTx) CredentialStoreOption {
 type CredentialStore struct {
 	db              *database.DB
 	profiles        ProfileLoader
+	profileAuth     ProfileAuthPort
 	mcpTokenRevoker TokenRevokerTx
 }
 

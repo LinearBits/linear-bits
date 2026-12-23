@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import { LockIcon } from 'lucide-react';
 import { HeaderSplitNav } from './HeaderSplitNav';
 import { MemoryNavPill } from './MemoryNavPill';
 import { ToolsNavPill } from './ToolsNavPill';
@@ -22,7 +22,7 @@ function NavPill({ item, split = false }: { item: NavItem; split?: boolean }) {
     <>
       <Icon className="app-header-nav__leading-icon h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span className="app-header-nav__label">{item.label}</span>
-      {item.planLocked && <Lock className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />}
+      {item.planLocked && <LockIcon className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />}
     </>
   );
 
@@ -63,7 +63,7 @@ function NavPill({ item, split = false }: { item: NavItem; split?: boolean }) {
   }
 
   return (
-    <button type="button" onClick={item.onSelect} className={cls} {...shared}>
+    <button type="button" onClick={item.onSelect} className={cls} tabIndex={0} {...shared}>
       {content}
     </button>
   );

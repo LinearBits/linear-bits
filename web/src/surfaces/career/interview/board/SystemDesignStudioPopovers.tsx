@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ShieldAlert, X } from 'lucide-react';
+import { ShieldAlertIcon, XIcon } from 'lucide-react';
 import {
   SYSTEM_PRIMITIVE_TYPES,
   type SystemDesignElement,
@@ -53,7 +53,7 @@ export const SystemArchitectureLinterPopover: React.FC<SystemArchitectureLinterP
     >
       <div className="idea-sketch__deep-header">
         <div className="idea-sketch__deep-title-row">
-          <ShieldAlert size={13} className="idea-sketch__deep-icon" />
+          <ShieldAlertIcon size={13} className="idea-sketch__deep-icon" />
           <div>
             <div className="idea-sketch__deep-title">
               {empty
@@ -71,6 +71,7 @@ export const SystemArchitectureLinterPopover: React.FC<SystemArchitectureLinterP
         </div>
         {!readOnly && telemetry.findings.length > 1 ? (
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__studio-ver-btn is-active"
             data-testid="sketch-linter-fix-all"
@@ -80,13 +81,14 @@ export const SystemArchitectureLinterPopover: React.FC<SystemArchitectureLinterP
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__node-note-close"
           data-testid="sketch-linter-close"
           onClick={onClose}
           aria-label="Close Architecture Linter"
         >
-          <X size={13} />
+          <XIcon size={13} />
         </button>
       </div>
 
@@ -117,6 +119,7 @@ export const SystemArchitectureLinterPopover: React.FC<SystemArchitectureLinterP
                 <span style={{ flex: 1, fontWeight: 700 }}>{finding.title}</span>
                 {!readOnly ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="idea-sketch__studio-ver-btn is-active"
                     data-testid={`sketch-linter-autofix-${finding.id}`}
@@ -137,6 +140,7 @@ export const SystemArchitectureLinterPopover: React.FC<SystemArchitectureLinterP
                     if (!target) return null;
                     return (
                       <button
+                        tabIndex={0}
                         key={elId}
                         type="button"
                         className="idea-sketch__studio-btn"
@@ -231,12 +235,13 @@ export const SystemQuickInsertPalette: React.FC<SystemQuickInsertPaletteProps> =
           }}
         />
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__node-note-close"
           onClick={onClose}
           aria-label="Close quick insert"
         >
-          <X size={13} />
+          <XIcon size={13} />
         </button>
       </div>
 
@@ -247,6 +252,7 @@ export const SystemQuickInsertPalette: React.FC<SystemQuickInsertPaletteProps> =
             const cfg = DEFAULT_PRIMITIVE_CONFIGS[type];
             return (
               <button
+                tabIndex={0}
                 key={type}
                 type="button"
                 className="idea-sketch__quick-item"
@@ -274,6 +280,7 @@ export const SystemQuickInsertPalette: React.FC<SystemQuickInsertPaletteProps> =
             <div className="idea-sketch__quick-grid">
               {matchedTemplates.map((tpl) => (
                 <button
+                  tabIndex={0}
                   key={tpl.id}
                   type="button"
                   className="idea-sketch__quick-item"

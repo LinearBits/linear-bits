@@ -1,4 +1,4 @@
-import { Download, Mic } from 'lucide-react';
+import { DownloadIcon, MicIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { hostPanel } from '../hostPanel';
@@ -19,6 +19,7 @@ function ExportBody() {
       <div className="grid grid-cols-2 gap-2">
         {BOARD_EXPORT_FORMATS.map(({ id: fmt, label }) => (
           <button
+            tabIndex={!hasBoard ? -1 : 0}
             key={fmt}
             type="button"
             onClick={() => doExport(fmt, { beat: true })}
@@ -29,7 +30,7 @@ function ExportBody() {
               chromeText.xs,
             )}
           >
-            <Download className="h-3.5 w-3.5" />
+            <DownloadIcon className="h-3.5 w-3.5" />
             {label}
           </button>
         ))}
@@ -43,7 +44,7 @@ function ExportBody() {
             chromeText.xs,
           )}
         >
-          <Mic className="h-3.5 w-3.5" />
+          <MicIcon className="h-3.5 w-3.5" />
           Audio take · {fmtRecClock(take.durationSec)}
         </a>
       ) : null}

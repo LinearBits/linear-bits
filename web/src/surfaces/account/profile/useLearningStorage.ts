@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuthOptional } from '@/platform/session/authContext';
 import {
   PERSONALIZATION,
@@ -46,15 +47,13 @@ export interface LearningStorageState {
 }
 
 function useSyncHealth(): SyncStatus['health'] {
+  const runtime = useAppRuntime();
   const subscribe = useCallback(
-    (onChange: () => void) => subscribeSyncStatus(() => onChange()),
-    [],
+    (onChange: () => void) => subscribeSyncStatus(() => onChange(), runtime),
+    [runtime],
   );
-  return useSyncExternalStore(
-    subscribe,
-    () => getSyncStatus().health,
-    () => 'idle' as const,
-  );
+  const getSnapshot = useCallback(() => getSyncStatus(runtime).health, [runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, () => 'idle' as const);
 }
 
 export function useLearningStorage(): LearningStorageState {

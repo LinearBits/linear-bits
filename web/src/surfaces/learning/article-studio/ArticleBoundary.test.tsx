@@ -27,7 +27,11 @@ function Region() {
 
 function ControlledRegion() {
   if (crash.region) throw new Error('The chart could not lay out');
-  return <button type="button">Zoom the chart</button>;
+  return (
+    <button tabIndex={0} type="button">
+      Zoom the chart
+    </button>
+  );
 }
 
 describe('ArticleBoundary', () => {
@@ -101,11 +105,15 @@ describe('ArticleBoundary', () => {
     crash.region = true;
     render(
       <section>
-        <button type="button">Before the chart</button>
+        <button tabIndex={0} type="button">
+          Before the chart
+        </button>
         <ArticleBoundary what="the chart">
           <ControlledRegion />
         </ArticleBoundary>
-        <button type="button">After the chart</button>
+        <button tabIndex={0} type="button">
+          After the chart
+        </button>
       </section>,
     );
     const retry = screen.getByRole('button', { name: 'Try again' });
@@ -138,7 +146,9 @@ describe('ArticleBoundary', () => {
     crash.region = true;
     render(
       <section>
-        <button type="button">Elsewhere</button>
+        <button tabIndex={0} type="button">
+          Elsewhere
+        </button>
         <ArticleBoundary what="the chart">
           <ControlledRegion />
         </ArticleBoundary>

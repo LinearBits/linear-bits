@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  CheckCircle2,
-  CircleDashed,
-  ClipboardList,
-  Loader2,
-  PlayCircle,
-  RefreshCw,
+  CheckCircle2Icon,
+  CircleDashedIcon,
+  ClipboardListIcon,
+  Loader2Icon,
+  PlayCircleIcon,
+  RefreshCwIcon,
 } from 'lucide-react';
 import type { Assignment } from '@linearbits/shared';
 import { Button } from '@/components/shared/formControls';
@@ -22,6 +22,7 @@ import { getLearnerAssignments, saveLearnerAssignmentStatus } from '@/platform/a
 import { PLUGIN_META_SUMMARY } from '@/core/pluginMetaSummary';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useAuth } from '@/platform/session/authContext';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestPlanProblemAccess } from '@/surfaces/learning/learn/plans/planProblemAccessRequest';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -79,6 +80,7 @@ export function LearnerAssignmentsSection() {
 }
 
 function LearnerAssignmentsSectionBody() {
+  const runtime = useAppRuntime();
   const { enterProblemInMode } = useWorkspaceNavigation();
   const { userId, isAnonymous, loading: authLoading, identityEpoch } = useAuth();
   const accountId = !authLoading && userId && !isAnonymous ? userId : null;
@@ -230,7 +232,7 @@ function LearnerAssignmentsSectionBody() {
     // Same open test as plans (`!locked && !reason`): a walled item must not
     // mark the assignment begun and route the learner onto the wall.
     if (verdict.locked || verdict.reason) {
-      requestPlanProblemAccess(itemId, verdict.reason ?? 'plan');
+      requestPlanProblemAccess(itemId, verdict.reason ?? 'plan', runtime);
       return;
     }
     if (assignment.status === 'assigned') {
@@ -250,7 +252,7 @@ function LearnerAssignmentsSectionBody() {
     <div className="space-y-4">
       <div className="pf-card">
         <CardHeader
-          icon={ClipboardList}
+          icon={ClipboardListIcon}
           title="Assignments from coaches"
           description="Work your coach assigned shows up here. Start an item to mark it in progress; mark complete when you finish the set."
           actions={
@@ -261,7 +263,7 @@ function LearnerAssignmentsSectionBody() {
               disabled={viewLoading || busyIds.size > 0}
               className="active:scale-95 touch-manipulation transition-transform"
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', viewLoading && 'animate-spin')} />
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', viewLoading && 'animate-spin')} />
               Refresh
             </Button>
           }
@@ -316,7 +318,7 @@ function LearnerAssignmentsSectionBody() {
 
       {viewLoading ? (
         <div role="status" className="pf-card flex items-center gap-2.5 text-ink3">
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--ph,var(--accent))]" />
+          <Loader2Icon className="h-4 w-4 animate-spin text-[var(--ph,var(--accent))]" />
           <span className={chromeText.sm}>Loading assignments…</span>
         </div>
       ) : null}
@@ -325,7 +327,7 @@ function LearnerAssignmentsSectionBody() {
           load-failure alert asserted an empty list we never managed to read. */}
       {!viewLoading && !viewError && visibleAssignments.length === 0 ? (
         <div className="pf-empty">
-          <IconChip icon={CircleDashed} size="lg" />
+          <IconChip icon={CircleDashedIcon} size="lg" />
           <p className={cn('max-w-sm text-ink3', chromeText.sm)}>
             No open assignments. When a coach assigns practice, it will appear here.
           </p>
@@ -340,6 +342,7 @@ function LearnerAssignmentsSectionBody() {
         >
           {[null, ...statuses.keys()].map((status) => (
             <button
+              tabIndex={0}
               key={status ?? 'all'}
               type="button"
               onClick={() => setStatusFilter(status)}
@@ -388,7 +391,7 @@ function LearnerAssignmentsSectionBody() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <IconChip icon={ClipboardList} size="sm" />
+                    <IconChip icon={ClipboardListIcon} size="sm" />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h4
@@ -400,12 +403,12 @@ function LearnerAssignmentsSectionBody() {
                         </h4>
                         {assignment.status === 'completed' ? (
                           <span className="pf-pill" data-tone="good">
-                            <CheckCircle2 className="h-3 w-3" />
+                            <CheckCircle2Icon className="h-3 w-3" />
                             Done
                           </span>
                         ) : assignment.status === 'in_progress' ? (
                           <span className="pf-pill">
-                            <PlayCircle className="h-3 w-3" />
+                            <PlayCircleIcon className="h-3 w-3" />
                             Active
                           </span>
                         ) : null}
@@ -425,7 +428,7 @@ function LearnerAssignmentsSectionBody() {
                         disabled={busy}
                         className="active:scale-95 touch-manipulation transition-transform shadow-theme-xs"
                       >
-                        <PlayCircle className="h-3.5 w-3.5" />
+                        <PlayCircleIcon className="h-3.5 w-3.5" />
                         {assignment.status === 'assigned' ? 'Start' : 'Continue'}
                       </Button>
                     ) : null}
@@ -441,9 +444,9 @@ function LearnerAssignmentsSectionBody() {
                         className="active:scale-95 touch-manipulation transition-transform"
                       >
                         {busy ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <CheckCircle2Icon className="h-3.5 w-3.5" />
                         )}
                         Mark complete
                       </Button>
@@ -466,6 +469,7 @@ function LearnerAssignmentsSectionBody() {
                           className="-mx-1.5 flex min-w-0 items-center justify-between gap-2 rounded-md p-1.5 transition-colors hover:bg-[var(--ph-soft)]"
                         >
                           <button
+                            tabIndex={busy ? -1 : 0}
                             type="button"
                             className={cn(
                               'min-w-0 text-start text-ink2 [overflow-wrap:anywhere] underline-offset-2 transition-colors hover:text-ink hover:underline active:scale-[0.99] touch-manipulation',
@@ -509,7 +513,7 @@ function LearnerAssignmentsSectionBody() {
             disabled={loadingMore || busyIds.size > 0}
             className="active:scale-95 touch-manipulation transition-transform"
           >
-            {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {loadingMore ? <Loader2Icon className="h-4 w-4 animate-spin" /> : null}
             {loadingMore ? 'Loading more assignments…' : 'Load more assignments'}
           </Button>
         </div>

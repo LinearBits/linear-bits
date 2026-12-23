@@ -4,7 +4,7 @@
  * mirror the chip order.
  */
 import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react';
 import type { IdeaNote } from './ideaBoardDocument';
 import { boardProgress, pinnedNotes } from './ideaBoardNavigation';
 import { nodeKind } from './ideaNodeKinds';
@@ -122,6 +122,7 @@ function IdeaBoardPinTrayView({
       onDoubleClick={stop}
     >
       <button
+        tabIndex={0}
         type="button"
         className="idea-pins__progress"
         aria-label={`${progress.done} of ${progress.total} cards done — jump to the next unfinished card`}
@@ -165,6 +166,7 @@ function IdeaBoardPinTrayView({
                 data-status={note.status}
               >
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-pins__jump"
                   aria-label={`Go to ${name}${index < 9 ? ` (${index + 1})` : ''}`}
@@ -192,13 +194,14 @@ function IdeaBoardPinTrayView({
                 </button>
                 {canEdit ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="idea-pins__unpin"
                     aria-label={`Unpin ${name}`}
                     title="Unpin"
                     onClick={() => onUnpin(note.id)}
                   >
-                    <X size={9} strokeWidth={2.6} aria-hidden />
+                    <XIcon size={9} strokeWidth={2.6} aria-hidden />
                   </button>
                 ) : null}
               </span>
@@ -208,6 +211,7 @@ function IdeaBoardPinTrayView({
       {!collapsed && extra.length ? (
         <span className="idea-pins__more">
           <button
+            tabIndex={0}
             ref={moreButtonRef}
             type="button"
             className="idea-pins__toggle"
@@ -232,6 +236,7 @@ function IdeaBoardPinTrayView({
                   hideRoomNames && note.kind === 'room' ? 'Memory room' : note.title || 'Untitled';
                 return (
                   <button
+                    tabIndex={0}
                     key={note.id}
                     type="button"
                     role="menuitem"
@@ -256,6 +261,7 @@ function IdeaBoardPinTrayView({
       ) : null}
       {pins.length ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-pins__toggle"
           aria-label={collapsed ? 'Show pinned cards' : 'Hide pinned cards'}
@@ -263,7 +269,11 @@ function IdeaBoardPinTrayView({
           title={collapsed ? 'Show pins' : 'Hide pins'}
           onClick={toggle}
         >
-          {collapsed ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
+          {collapsed ? (
+            <ChevronUpIcon size={12} aria-hidden />
+          ) : (
+            <ChevronDownIcon size={12} aria-hidden />
+          )}
         </button>
       ) : null}
     </div>

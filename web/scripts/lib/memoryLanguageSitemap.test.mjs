@@ -11,6 +11,9 @@ test('owns the Memory hub, grammar chapters, and Memory House, not Recall or loo
   assert.equal(isMemoryLanguagePath('/learn/memory'), true);
   assert.equal(isMemoryLanguagePath('/learn/memory/grammar/keepers-and-first-signs'), true);
   assert.equal(isMemoryLanguagePath('/learn/memory/rooms'), true);
+  assert.equal(isMemoryLanguagePath('/learn/memory/worlds/big-o-city'), true);
+  assert.equal(isMemoryLanguagePath('/learn/memory/worlds/algorithms-house'), false);
+  assert.equal(isMemoryLanguagePath('/learn/memory/worlds'), false);
   assert.equal(isMemoryLanguagePath('/learn/memory-language'), true);
   assert.equal(isMemoryLanguagePath('/learn/memory-language/chapter-1'), true);
   assert.equal(isMemoryLanguagePath('/learn/memory-rooms'), true);

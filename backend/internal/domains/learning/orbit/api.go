@@ -17,17 +17,11 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Authenticator resolves the (optional) signed-in viewer.
 type Authenticator interface {
 	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
-}
-
-// auditExecutor is what audit.Record needs; *pgxpool.Pool satisfies it.
-type auditExecutor interface {
-	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 }
 
 // Handler serves the orbit read and the account-only writes.
@@ -39,14 +33,28 @@ type Handler struct {
 	now   func() time.Time
 }
 
-func NewHandler(repo Store, auth Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth, now: time.Now}
+// HandlerOption configures optional dependencies on an orbit Handler.
+type HandlerOption func(*Handler)
+
+// WithFeatureGate wires the release flag gate for orbit routes.
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
 }
 
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+// WithAuditExecutor turns on the admin audit trail for moderator deletes.
+func WithAuditExecutor(exec auditExecutor) HandlerOption {
+	return func(h *Handler) { h.audit = exec }
+}
 
-// SetAuditExecutor turns on the admin audit trail for moderator deletes.
-func (h *Handler) SetAuditExecutor(exec auditExecutor) { h.audit = exec }
+func NewHandler(repo Store, auth Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{repo: repo, auth: auth, now: time.Now}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
+}
 
 // Register mounts the orbit routes.
 //
@@ -404,15 +412,20 @@ func threadComments(entityType string, comments []Comment) []Comment {
 	return comments
 }
 
+type orbitLevelsResponse struct {
+	Levels []LevelCount `json:"levels"`
+	Mine   *string      `json:"mine"`
+}
+
 func (h *Handler) writeLevels(w http.ResponseWriter, r *http.Request, store Store, entityType, entityID, mine string) {
 	counts, err := store.Levels(r.Context(), entityType, entityID)
 	if err != nil {
 		h.fail(w, r, err, "orbit read failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"levels": levels(counts),
-		"mine":   optionalReaction(mine),
+	httputil.WriteJSON(w, http.StatusOK, orbitLevelsResponse{
+		Levels: levels(counts),
+		Mine:   optionalReaction(mine),
 	})
 }
 

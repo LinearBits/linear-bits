@@ -1,4 +1,4 @@
-import { Building2 } from 'lucide-react';
+import { Building2Icon } from 'lucide-react';
 import { useAppLink } from '@/hooks/useAppLink';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { useCompanyPage } from '@/platform/api/queries/enterpriseQueries';
@@ -23,7 +23,7 @@ export function CompanyCoverageNotice({
       aria-label="Company plan"
       className="flex flex-wrap items-center gap-3 rounded-lg border border-border-default bg-surface-100 px-4 py-3 text-sm text-ink2"
     >
-      <Building2 className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+      <Building2Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
       <p className="min-w-0 flex-1 basis-60">
         {covered
           ? `${page.company_name} pays for your Pro.`

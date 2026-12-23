@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { MessagesSquare, X } from 'lucide-react';
+import { MessagesSquareIcon, XIcon } from 'lucide-react';
 import { orbitCopy } from './orbitCopy';
 import type { OrbitTriggerState } from './useOrbitTrigger';
 
@@ -42,7 +42,7 @@ export function OrbitHead({
   return (
     <header className="orb-head">
       <span className="orb-head__icon" aria-hidden>
-        <MessagesSquare />
+        <MessagesSquareIcon />
       </span>
       <div className="orb-head__text">
         <Heading id={headingId} className="orb-head__title">
@@ -52,13 +52,14 @@ export function OrbitHead({
       </div>
       {onClose ? (
         <button
+          tabIndex={0}
           type="button"
           className="orb-head__close"
           aria-label={orbitCopy.close}
           data-orbit-initial-focus=""
           onClick={dismiss}
         >
-          <X aria-hidden />
+          <XIcon aria-hidden />
         </button>
       ) : null}
     </header>

@@ -1,5 +1,4 @@
 import { pullProblemDoodlesResult } from '@/platform/api/contentApi';
-import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
 import { SCRIBBLE_SPEC_IDS } from '@/content/_generated/scribbleSpecIds';
 import type {
   CodeNote,
@@ -83,31 +82,17 @@ export function doodleLineNotes(
   return notes.length && out.size >= notes.length * 0.6 ? out : new Map();
 }
 
-const specs = new Map<string, Promise<ScribbleSpec | null>>();
-registerContentAudienceCacheClearer(() => specs.clear());
-
 /** The problem's reference doodle spec, or null when it has none or it is locked. */
 export function loadDoodleSpec(itemId: string): Promise<ScribbleSpec | null> {
   if (!IDS.has(itemId)) return Promise.resolve(null);
-  let spec = specs.get(itemId);
-  if (!spec) {
-    spec = pullProblemDoodlesResult(itemId).then(
-      (result) => {
-        const data = result.ok ? (result.data as ScribbleSpec | null) : null;
-        if (!data || data.itemId !== itemId || !Array.isArray(data.steps)) {
-          specs.delete(itemId);
-          return null;
-        }
-        return data;
-      },
-      () => {
-        specs.delete(itemId);
-        return null;
-      },
-    );
-    specs.set(itemId, spec);
-  }
-  return spec;
+  return pullProblemDoodlesResult(itemId).then(
+    (result) => {
+      const data = result.ok ? (result.data as ScribbleSpec | null) : null;
+      if (!data || data.itemId !== itemId || !Array.isArray(data.steps)) return null;
+      return data;
+    },
+    () => null,
+  );
 }
 
 export function hasDoodleSpec(itemId: string): boolean {

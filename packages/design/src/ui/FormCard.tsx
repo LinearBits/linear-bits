@@ -2,7 +2,7 @@
  * Supabase Studio form cards, `FormItemLayout`, dirty-aware `FormCardFooter`,
  * joined `RadioGroupStacked`, and visual `RadioGroupCard` selectors.
  */
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import {
   cloneElement,
   createContext,
@@ -611,6 +611,7 @@ export function CollapsibleCardSection({
       {...props}
     >
       <button
+        tabIndex={0}
         type="button"
         aria-expanded={isOpen}
         aria-controls={isOpen ? contentId : undefined}
@@ -630,7 +631,7 @@ export function CollapsibleCardSection({
             <span className="block text-xs text-foreground-light">{description}</span>
           ) : null}
         </span>
-        <ChevronDown
+        <ChevronDownIcon
           aria-hidden="true"
           className={cn(
             'size-4 shrink-0 text-foreground-lighter transition-transform duration-150',

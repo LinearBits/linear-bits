@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { menuItem } from './boardMenuTestUtils';
 import * as Y from 'yjs';
 import { YjsCollabProvider } from '@/surfaces/collaboration/collab/yjs/YjsCollabContext';
@@ -30,21 +33,29 @@ vi.mock('@/content/catalogStore', () => {
   };
 });
 
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 function renderBoard(doc: Y.Doc) {
   return render(
-    <YjsCollabProvider
-      value={{
-        doc,
-        synced: true,
-        mode: 'transport',
-        status: 'connected',
-        retry: vi.fn(),
-        mirrorSnapshots: vi.fn(),
-        writeGraph: vi.fn(),
-      }}
-    >
-      <IdeaBoardSurface canEdit />
-    </YjsCollabProvider>,
+    <RuntimeProvider runtime={runtime}>
+      <YjsCollabProvider
+        value={{
+          doc,
+          synced: true,
+          mode: 'transport',
+          status: 'connected',
+          retry: vi.fn(),
+          mirrorSnapshots: vi.fn(),
+          writeGraph: vi.fn(),
+        }}
+      >
+        <IdeaBoardSurface canEdit />
+      </YjsCollabProvider>
+    </RuntimeProvider>,
   );
 }
 
@@ -144,7 +155,7 @@ describe('Strudel / CARTO board features', () => {
     const doc = new Y.Doc();
     const a = addIdeaNote(doc, { x: 0, y: 0 }, 'Host', null, { title: 'Join' })!;
     renderBoard(doc);
-    act(() => setBoardAppearance({ density: 'mini', background: 'grid' }));
+    act(() => setBoardAppearance({ density: 'mini', background: 'grid' }, runtime));
     expect(document.querySelector('.idea-board')?.getAttribute('data-background')).toBe('grid');
     expect(card(a).querySelector('.idea-node__mini')).toBeTruthy();
   });

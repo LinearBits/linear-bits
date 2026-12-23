@@ -1,4 +1,4 @@
-import { Pause, Play } from 'lucide-react';
+import { PauseIcon, PlayIcon } from 'lucide-react';
 
 import {
   useCanvasFrame,
@@ -37,7 +37,11 @@ export function HeaderPlay() {
         player.togglePlay();
       }}
     >
-      {player.isPlaying ? <Pause className={nodeIconGlyph} /> : <Play className={nodeIconGlyph} />}
+      {player.isPlaying ? (
+        <PauseIcon className={nodeIconGlyph} />
+      ) : (
+        <PlayIcon className={nodeIconGlyph} />
+      )}
     </PanelHeaderAction>
   );
 }

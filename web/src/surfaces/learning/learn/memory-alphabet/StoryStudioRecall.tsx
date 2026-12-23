@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import type { StoryStudioWords } from './storyStudioEditor';
 
 interface StoryStudioRecallProps {
@@ -38,8 +38,8 @@ export function StoryStudioRecall({
         value={answer}
         onChange={(event) => onAnswerChange(event.target.value)}
       />
-      <button type="submit" disabled={disabled || !answer.trim()}>
-        <Check size={16} aria-hidden />
+      <button tabIndex={0} type="submit" disabled={disabled || !answer.trim()}>
+        <CheckIcon size={16} aria-hidden />
         {words.check}
       </button>
       {verdict !== null && (

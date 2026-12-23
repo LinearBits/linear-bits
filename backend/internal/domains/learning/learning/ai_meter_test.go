@@ -30,11 +30,11 @@ func TestLearningAIFailsClosedWhenQuotaCannotBeResolved(t *testing.T) {
 	})}
 	// An open item gate, so the 503 below can only come from the quota: without
 	// it the nil-gate grounding refusal answers 503 first.
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
 	// A zero Engine has no registry, so every Resolve fails the way an entitlement
 	// outage does. The quota must refuse rather than hand out the free-tier default.
-	handler.SetEntitlementEngine(&entitlement.Engine{})
+	handler.applyEntitlementEngine(&entitlement.Engine{})
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -60,7 +60,7 @@ func TestFreeSavedLearningCannotSpendHostedAIWithZeroAllowance(t *testing.T) {
 		ID: "learner-1", PlanID: "free",
 	}})
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
-	handler.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{{
+	handler.applyEntitlementEngine(entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{{
 		SourceKind: entitlement.RuleSourcePlan, SourceID: "free",
 		EntitlementKey: entitlementkit.FlagPersonalization,
 	}}, map[string]entitlement.EntitlementDef{
@@ -89,7 +89,7 @@ func TestAILimitWithoutAPlanRuleIsNoAllowance(t *testing.T) {
 		entitlementkit.MeterAIRequests: {Key: entitlementkit.MeterAIRequests, Kind: "meter", ResetPeriod: "day"},
 	})
 	h := NewHandler(nil, nil)
-	h.SetEntitlementEngine(engine)
+	h.applyEntitlementEngine(engine)
 	ctx := context.Background()
 	free, err := h.aiLimitForRequest(ctx, LearningAIRequest{
 		OwnerID: "11111111-1111-4111-8111-111111111111", PlanID: "free",
@@ -200,7 +200,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	}()
 	engine := entitlement.NewEngine(database.NewDB(pool))
 	h := NewHandler(nil, nil)
-	h.SetEntitlementEngine(engine)
+	h.applyEntitlementEngine(engine)
 	req := LearningAIRequest{OwnerID: ownerID, PlanID: "free"}
 	if limit, err := h.aiLimitForRequest(ctx, req); err != nil || limit != 0 {
 		t.Fatalf("free limit = %d, %v; want 0", limit, err)

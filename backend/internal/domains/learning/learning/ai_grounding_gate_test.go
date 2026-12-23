@@ -51,7 +51,7 @@ func TestLearningAIRefusesPaywalledItem(t *testing.T) {
 	}})
 	handler.aiGrounding = grounding
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
-	handler.SetAIItemGate(stubAIItemGate{locked: true})
+	handler.aiItemGate = stubAIItemGate{locked: true}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -76,7 +76,7 @@ func TestLearningAIGroundsUnlockedItem(t *testing.T) {
 		ID: "premium-lesson", Title: "Premium Lesson",
 	})}
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -125,7 +125,7 @@ func TestLearningAIGroundingStripsAnswerKeys(t *testing.T) {
 	})}
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
 	// Grounding requires a paywall gate; these cases exercise grounding, not the paywall.
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 

@@ -2,7 +2,7 @@
  * Articles: the memory-article shelf. Only admins can read its card preview.
  * The shelf index loads on first use; article bodies never do.
  */
-import { Newspaper } from 'lucide-react';
+import { NewspaperIcon } from 'lucide-react';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { countLabel } from '@/lib/utils/plural';
 import type { AppEntityAdapter } from './appEntityTypes';
@@ -17,7 +17,7 @@ function articlePath(slug: string): string {
 export const articleAdapter: AppEntityAdapter = {
   type: 'article',
   label: 'Article',
-  icon: Newspaper,
+  icon: NewspaperIcon,
   color: 'rose',
   load: async (slug) => {
     const { articleFor, seriesFor } = await loadShelf();

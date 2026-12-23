@@ -1,10 +1,16 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, ChevronRight, ListRestart, RefreshCw, Sparkles } from 'lucide-react';
+import {
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  ListRestartIcon,
+  RefreshCwIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import {
   patternQuestSummaryFromApi,
   type PatternQuestSummary,
 } from '@/content/patternQuests/fromApi';
 import { pullContentPatternQuests } from '@/platform/api/contentApi';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { countLabel } from '@/lib/utils/plural';
 import { assessmentFor, useAssessments } from '@/store/persistence/assessments';
 import { cn } from '@/lib/utils/cn';
@@ -12,6 +18,16 @@ import { cn } from '@/lib/utils/cn';
 // Titles come from the authored quest, not from title-casing its id: the id
 // derivation rendered 'streams-io' as "Streams Io" and 'stacks-queues' as
 // "Stacks Queues", contradicting the session header on the very next screen.
+
+const patternQuestsQuery = accountQuery<PatternQuestSummary[]>(
+  ['learning', 'pattern-quests'],
+  async () => {
+    const rows = await pullContentPatternQuests();
+    if (!rows) throw new Error('Pattern quests could not be loaded.');
+    return rows.map(patternQuestSummaryFromApi);
+  },
+  { staleTime: 0 },
+);
 
 export function PatternQuestPicker({
   onPick,
@@ -21,34 +37,9 @@ export function PatternQuestPicker({
   onBack: () => void;
 }) {
   const assessments = useAssessments();
-  const [quests, setQuests] = useState<PatternQuestSummary[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [loadAttempt, setLoadAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    setQuests(null);
-    setLoadError(false);
-    void pullContentPatternQuests()
-      .then((rows) => {
-        if (cancelled) return;
-        if (!rows) {
-          setLoadError(true);
-          setQuests([]);
-          return;
-        }
-        setQuests(rows.map(patternQuestSummaryFromApi));
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadError(true);
-          setQuests([]);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadAttempt]);
+  const questsQuery = useAccountQuery(patternQuestsQuery);
+  const quests = questsQuery.isPending ? null : (questsQuery.data ?? []);
+  const loadError = questsQuery.isError;
 
   return (
     <div className="ws-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-10 pt-3">
@@ -65,6 +56,7 @@ export function PatternQuestPicker({
           </p>
         </div>
         <button
+          tabIndex={0}
           type="button"
           onClick={onBack}
           className="shrink-0 rounded-full border border-edge px-3 py-1.5 text-[length:var(--fs-xs)] font-medium text-ink2"
@@ -75,7 +67,7 @@ export function PatternQuestPicker({
 
       <div className="mb-3 grid grid-cols-2 gap-2" aria-label="Quest rules">
         <div className="rounded-2xl border border-accent/25 bg-accentbg/35 p-3">
-          <ListRestart className="h-4 w-4 text-accent" />
+          <ListRestartIcon className="h-4 w-4 text-accent" />
           <p className="mt-2 text-[length:var(--fs-xs)] font-semibold text-ink">Fixed sequence</p>
           {/* Questions keep their authored order; the ANSWERS are reshuffled per
               session by `drawQuestQuestions`, so promising both was wrong. */}
@@ -84,7 +76,7 @@ export function PatternQuestPicker({
           </p>
         </div>
         <div className="rounded-2xl border border-good/25 bg-good/5 p-3">
-          <CheckCircle2 className="h-4 w-4 text-good" />
+          <CheckCircle2Icon className="h-4 w-4 text-good" />
           <p className="mt-2 text-[length:var(--fs-xs)] font-semibold text-ink">Perfect recall</p>
           <p className="mt-0.5 text-[length:var(--fs-2xs)] leading-snug text-ink3">
             One mistake opens review, then restarts at question 1.
@@ -109,11 +101,12 @@ export function PatternQuestPicker({
         >
           <p>Pattern quests could not be loaded.</p>
           <button
+            tabIndex={0}
             type="button"
-            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            onClick={() => void questsQuery.refetch()}
             className="mt-3 inline-flex items-center gap-2 rounded-full border border-edge px-3 py-1.5 font-medium text-ink2"
           >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" /> Retry
+            <RefreshCwIcon className="h-4 w-4" aria-hidden="true" /> Retry
           </button>
         </div>
       ) : null}
@@ -127,26 +120,27 @@ export function PatternQuestPicker({
               className="overflow-hidden rounded-2xl border border-edge bg-panel/80"
             >
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => onPick(quest)}
                 className="flex w-full items-center gap-3 px-3 py-3 text-left transition-colors active:bg-panel2"
               >
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accentbg text-accent">
-                  <Sparkles className="h-4 w-4" />
+                  <SparklesIcon className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="truncate text-[length:var(--fs)] font-medium text-ink">
                       {quest.title}
                     </span>
-                    {passed && <CheckCircle2 className="h-4 w-4 shrink-0 text-good" />}
+                    {passed && <CheckCircle2Icon className="h-4 w-4 shrink-0 text-good" />}
                   </span>
                   <span className="mt-0.5 block text-[length:var(--fs-xs)] text-ink3">
                     {countLabel(quest.questionCount, 'question')} · authored order · perfect run
                     {rec ? ` · best ${rec.bestPct}%` : ''}
                   </span>
                 </span>
-                <ChevronRight className={cn('h-4 w-4 shrink-0 text-ink3')} />
+                <ChevronRightIcon className={cn('h-4 w-4 shrink-0 text-ink3')} />
               </button>
             </li>
           );

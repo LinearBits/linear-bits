@@ -136,9 +136,9 @@ func newRunV2Fixture(t *testing.T) *runV2Fixture {
 	// `run_attestation` ships off, and the handlers no longer skip their release
 	// check when no gate is injected — so the fixture has to switch it on the
 	// way a configured deployment does.
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.RunAttestation: true})
-	h.SetProblemGate(openProblemGate{})
-	h.SetEntitlementEngine(runTokenEngine())
+	h.flags = featureflags.StaticGate{featureflags.RunAttestation: true}
+	h.problemGate = openProblemGate{}
+	h.applyEntitlementEngine(runTokenEngine())
 	h.aiGrounding = staticRunGrounding{item: publishedAIGroundingItem(&content.ContentItem{
 		ID: "two-sum", Kind: "problem", ContentVersion: "content-v3",
 	})}
@@ -272,7 +272,7 @@ func TestRunAttestationV2FailsClosedWithoutAGateAndRejectsAnonymous(t *testing.T
 	// with no signing key would be uncovered.
 	unprovisioned := NewHandler(&memoryRunChallengeStore{},
 		gradeTestAuth{profile: entitledLearner("learner-1")})
-	unprovisioned.SetFeatureGate(featureflags.StaticGate{featureflags.RunAttestation: true})
+	unprovisioned.flags = featureflags.StaticGate{featureflags.RunAttestation: true}
 	rec = httptest.NewRecorder()
 	unprovisioned.handleIssueRunChallenge(rec,
 		httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`)))
@@ -284,7 +284,7 @@ func TestRunAttestationV2FailsClosedWithoutAGateAndRejectsAnonymous(t *testing.T
 	// The flag has to be ON here, or this asserts the release check rather than
 	// the auth check. It used to pass only because a nil gate skipped the check.
 	unauthenticated := NewHandler(&memoryRunChallengeStore{}, nil)
-	unauthenticated.SetFeatureGate(featureflags.StaticGate{featureflags.RunAttestation: true})
+	unauthenticated.flags = featureflags.StaticGate{featureflags.RunAttestation: true}
 	rec = httptest.NewRecorder()
 	unauthenticated.handleIssueRunChallenge(rec, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`)))
 	if rec.Code != http.StatusUnauthorized {
@@ -317,8 +317,8 @@ func TestRunAttestationV2ChallengeIsSignedAndServerOwnsPolicy(t *testing.T) {
 func TestRunAttestationV2UsesHostedAllowanceAndReplaysTheSameChallenge(t *testing.T) {
 	f := newRunV2Fixture(t)
 	*f.now = time.Now().UTC()
-	f.handler.SetEntitlementEngine(tieredQuotaTestEngine(0, 2))
-	f.handler.SetRunQuotaMeter(newMemoryRunQuotaMeter())
+	f.handler.applyEntitlementEngine(tieredQuotaTestEngine(0, 2))
+	f.handler.runQuota = newMemoryRunQuotaMeter()
 
 	body := `{"problemId":"two-sum","contentVersion":"content-v3","language":"go","nonce":"0123456789abcdef"}`
 	request := func() *httptest.ResponseRecorder {
@@ -398,7 +398,7 @@ func TestRunAttestationV2CatalogAndPaywallChecks(t *testing.T) {
 	f.handler.aiGrounding = staticRunGrounding{item: publishedAIGroundingItem(&content.ContentItem{
 		ID: "two-sum", Kind: "problem", ContentVersion: "content-v3",
 	})}
-	f.handler.SetProblemGate(lockedSyncGate{"two-sum": true})
+	f.handler.problemGate = lockedSyncGate{"two-sum": true}
 	if rec, _ := f.issue(t, "two-sum", "content-v3", "go"); rec.Code != http.StatusPaymentRequired {
 		t.Fatalf("locked status=%d body=%s", rec.Code, rec.Body.String())
 	}

@@ -125,10 +125,10 @@ function Harness({
   });
   return (
     <div>
-      <button type="button" onClick={() => checkout.select(paidPlan, cycle)}>
+      <button tabIndex={0} type="button" onClick={() => checkout.select(paidPlan, cycle)}>
         pick pro
       </button>
-      <button type="button" onClick={() => checkout.select(free, cycle)}>
+      <button tabIndex={0} type="button" onClick={() => checkout.select(free, cycle)}>
         pick free
       </button>
       <span data-testid="state">
@@ -641,7 +641,7 @@ describe('usePlanCheckout', () => {
     function Single() {
       const checkout = usePlanCheckout({ onFree });
       return (
-        <button type="button" onClick={() => checkout.select(noAnnual, 'year')}>
+        <button tabIndex={0} type="button" onClick={() => checkout.select(noAnnual, 'year')}>
           pick
         </button>
       );
@@ -675,7 +675,7 @@ describe('usePlanCheckout', () => {
     function Cycle({ cycle }: { cycle: 'week' | 'month' }) {
       const checkout = usePlanCheckout({ onFree });
       return (
-        <button type="button" onClick={() => checkout.select(perCycleTrial, cycle)}>
+        <button tabIndex={0} type="button" onClick={() => checkout.select(perCycleTrial, cycle)}>
           pick
         </button>
       );

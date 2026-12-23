@@ -39,9 +39,11 @@ func TestErrorSpikesNotifyDeduplicateAndRecover(t *testing.T) {
 func TestDroppedErrorReportsAlertAndRecover(t *testing.T) {
 	sink := &fakeSink{}
 	clock := &fakeClock{at: time.Now()}
-	worker := NewWorker(WorkerOptions{Notifier: newTestNotifier(sink, NewMemoryStore(), clock, true)})
 	var dropped uint64
-	worker.SetErrorCollectorHealth(func() uint64 { return dropped })
+	worker := NewWorker(WorkerOptions{
+		Notifier:             newTestNotifier(sink, NewMemoryStore(), clock, true),
+		ErrorCollectorHealth: func() uint64 { return dropped },
+	})
 	worker.checkErrorCollector(context.Background())
 	if len(sink.keys()) != 0 {
 		t.Fatal("healthy collector alerted")
@@ -60,9 +62,11 @@ func TestDroppedErrorReportsAlertAndRecover(t *testing.T) {
 func TestCollectorRecoveryRetriesAfterAFailedSend(t *testing.T) {
 	sink := &fakeSink{}
 	clock := &fakeClock{at: time.Now()}
-	worker := NewWorker(WorkerOptions{Notifier: newTestNotifier(sink, NewMemoryStore(), clock, true)})
 	var dropped uint64 = 3
-	worker.SetErrorCollectorHealth(func() uint64 { return dropped })
+	worker := NewWorker(WorkerOptions{
+		Notifier:             newTestNotifier(sink, NewMemoryStore(), clock, true),
+		ErrorCollectorHealth: func() uint64 { return dropped },
+	})
 	worker.checkErrorCollector(context.Background())
 	sink.mu.Lock()
 	sink.err = errors.New("webhook timeout")
@@ -81,15 +85,19 @@ func TestFreshReplicaDoesNotAnnounceAnotherReplicasCollectorRecovery(t *testing.
 	sink := &fakeSink{}
 	store := NewMemoryStore()
 	clock := &fakeClock{at: time.Now()}
-	dropping := NewWorker(WorkerOptions{Notifier: newTestNotifier(sink, store, clock, true)})
 	var dropped uint64 = 3
-	dropping.SetErrorCollectorHealth(func() uint64 { return dropped })
+	dropping := NewWorker(WorkerOptions{
+		Notifier:             newTestNotifier(sink, store, clock, true),
+		ErrorCollectorHealth: func() uint64 { return dropped },
+	})
 	dropping.checkErrorCollector(context.Background())
 	if len(sink.keys()) != 1 {
 		t.Fatalf("dropped reports did not alert: %v", sink.keys())
 	}
-	fresh := NewWorker(WorkerOptions{Notifier: newTestNotifier(sink, store, clock, true)})
-	fresh.SetErrorCollectorHealth(func() uint64 { return 0 })
+	fresh := NewWorker(WorkerOptions{
+		Notifier:             newTestNotifier(sink, store, clock, true),
+		ErrorCollectorHealth: func() uint64 { return 0 },
+	})
 	fresh.checkErrorCollector(context.Background())
 	if got := sink.keys(); len(got) != 1 {
 		t.Fatalf("a replica that never dropped announced %v", got)

@@ -34,7 +34,7 @@ vi.mock('@admin/shell/overlays', async (importOriginal) => {
     }) =>
       open ? (
         <div>
-          <button type="button" onClick={onClose}>
+          <button tabIndex={0} type="button" onClick={onClose}>
             Close form
           </button>
           {children}
@@ -56,7 +56,7 @@ vi.mock('@admin/shell/overlays', async (importOriginal) => {
       open ? (
         <div role="dialog" aria-label={title}>
           <p data-testid="confirm-description">{description}</p>
-          <button type="button" onClick={onConfirm}>
+          <button tabIndex={0} type="button" onClick={onConfirm}>
             {confirmLabel}
           </button>
         </div>
@@ -86,9 +86,15 @@ vi.mock('./DataTable', () => ({
       data-error={error}
       data-filtered={String(Boolean(filtered))}
     >
-      {rows[0] ? <button onClick={() => onRowClick(rows[0]!)}>Open record</button> : null}
       {rows[0] ? (
-        <button onClick={() => onToggleSelect?.(String(rows[0]!.id))}>Select row</button>
+        <button tabIndex={0} onClick={() => onRowClick(rows[0]!)}>
+          Open record
+        </button>
+      ) : null}
+      {rows[0] ? (
+        <button tabIndex={0} onClick={() => onToggleSelect?.(String(rows[0]!.id))}>
+          Select row
+        </button>
       ) : null}
     </div>
   ),
@@ -106,11 +112,11 @@ vi.mock('./ResourceForm', () => ({
   }) => (
     <div>
       Heavy field: {String(initial?.heavy_payload ?? 'missing')}
-      <button type="button" onClick={() => onDirtyChange?.(true)}>
+      <button tabIndex={0} type="button" onClick={() => onDirtyChange?.(true)}>
         Change field
       </button>
       {onRequestDelete ? (
-        <button type="button" onClick={onRequestDelete}>
+        <button tabIndex={0} type="button" onClick={onRequestDelete}>
           Delete record
         </button>
       ) : null}

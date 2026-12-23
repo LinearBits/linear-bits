@@ -71,9 +71,7 @@ func bridgeEngine() *entitlement.Engine {
 
 func bridgeHandler(t *testing.T, auth stubAuth) *Handler {
 	t.Helper()
-	h := NewHandler(&stubStore{courses: bridgeCourses()}, auth)
-	h.SetEntitlementEngine(bridgeEngine())
-	h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
+	h := NewHandler(&stubStore{courses: bridgeCourses()}, auth, WithEntitlementEngine(bridgeEngine()), WithFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1}))
 	return h
 }
 
@@ -204,7 +202,7 @@ func TestItemsLockedForProfileCompletesProbesFromTheCatalog(t *testing.T) {
 func TestItemsLockedForProfileFailsClosedWhenTheProblemCannotBeNamed(t *testing.T) {
 	ctx := context.Background()
 	h := &Handler{}
-	h.SetEntitlementEngine(bridgeEngine())
+	h.engine = bridgeEngine()
 	got := h.ItemsLockedForProfile(ctx, freeSetFree.profile, map[string]string{
 		"p2": problemItemKind, "r1": "reading",
 	})

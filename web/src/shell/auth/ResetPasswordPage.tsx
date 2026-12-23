@@ -1,5 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import {
+  AlertCircleIcon,
+  ArrowRightIcon,
+  EyeIcon,
+  EyeOffIcon,
+  Loader2Icon,
+  LockIcon,
+  MailIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import {
@@ -172,6 +180,7 @@ export function ResetPasswordPage() {
             <h1 className="text-lg font-bold">{s.forgotSentTitle}</h1>
             <p className="text-sm text-ink3">{s.forgotSentBody}</p>
             <button
+              tabIndex={0}
               type="button"
               className="inline-flex min-h-11 items-center justify-center rounded-md px-3 text-sm font-semibold text-accent hover:underline"
               onClick={goHome}
@@ -190,7 +199,7 @@ export function ResetPasswordPage() {
                 {s.email}
               </span>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3" />
+                <MailIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3" />
                 <input
                   id={emailId}
                   type="email"
@@ -207,11 +216,12 @@ export function ResetPasswordPage() {
                 role="alert"
                 className="flex items-start gap-2 rounded-xl border border-bad/35 bg-badbg px-3 py-2.5 text-sm text-bad"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </p>
             ) : null}
             <button
+              tabIndex={!canSubmitForgot ? -1 : 0}
               type="submit"
               disabled={!canSubmitForgot}
               className={cn(
@@ -221,17 +231,18 @@ export function ResetPasswordPage() {
             >
               {busy ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2Icon className="h-4 w-4 animate-spin" />
                   {s.sendingResetLink}
                 </>
               ) : (
                 <>
                   {s.sendResetLink}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRightIcon className="h-4 w-4" />
                 </>
               )}
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="inline-flex min-h-11 w-full items-center justify-center rounded-md px-3 text-center text-xs font-semibold text-ink3 hover:text-accent"
               onClick={goHome}
@@ -245,12 +256,13 @@ export function ResetPasswordPage() {
           <h1 className="text-lg font-bold">{s.resetSuccessTitle}</h1>
           <p className="text-sm text-ink3">{s.resetSuccessBody}</p>
           <button
+            tabIndex={0}
             type="button"
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-accent px-3 py-2.5 text-sm font-semibold text-[var(--accent-contrast)]"
             onClick={goHome}
           >
             {s.backToApp}
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRightIcon className="h-4 w-4" />
           </button>
         </div>
       ) : (
@@ -264,7 +276,7 @@ export function ResetPasswordPage() {
               {s.newPassword}
             </span>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3" />
+              <LockIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3" />
               <input
                 id={passwordId}
                 type={showPassword ? 'text' : 'password'}
@@ -277,12 +289,17 @@ export function ResetPasswordPage() {
                 maxLength={72}
               />
               <button
+                tabIndex={0}
                 type="button"
                 className="absolute end-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-ink3 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? s.hidePassword : s.showPassword}
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOffIcon className="h-4 w-4" />
+                ) : (
+                  <EyeIcon className="h-4 w-4" />
+                )}
               </button>
             </div>
             {passwordTooLong ? (
@@ -319,7 +336,7 @@ export function ResetPasswordPage() {
               role="alert"
               className="flex items-start gap-2 rounded-xl border border-bad/35 bg-badbg px-3 py-2.5 text-sm text-bad"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 {error}
                 {/* The copy says "Request a new one" and this screen had
@@ -330,6 +347,7 @@ export function ResetPasswordPage() {
                   <>
                     {' '}
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={clearToken}
                       className="font-semibold underline underline-offset-2"
@@ -342,6 +360,7 @@ export function ResetPasswordPage() {
             </div>
           ) : null}
           <button
+            tabIndex={!canSubmitReset ? -1 : 0}
             type="submit"
             disabled={!canSubmitReset}
             className={cn(
@@ -351,13 +370,13 @@ export function ResetPasswordPage() {
           >
             {busy ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2Icon className="h-4 w-4 animate-spin" />
                 {s.resettingPassword}
               </>
             ) : (
               <>
                 {s.resetPasswordCta}
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRightIcon className="h-4 w-4" />
               </>
             )}
           </button>

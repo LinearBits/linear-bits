@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { runEngineFor, type RunDenial } from '@/lib/run';
 import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
 import { CodeRunLockNotice } from '@/surfaces/learning/learn/premium/CodeRunLockNotice';
@@ -40,6 +41,7 @@ export function RunActivationFollowupBanner({
 }: {
   activationFollowup: PublicActivationFollowup | null;
 }) {
+  const runtime = useAppRuntime();
   if (!activationFollowup) return null;
   return (
     <section
@@ -63,12 +65,13 @@ export function RunActivationFollowupBanner({
           title={activationFollowup.nextTitle}
         />
         <button
+          tabIndex={0}
           type="button"
           className="rounded-lg bg-accent px-2.5 py-1.5 font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
           onClick={() => {
             void import('@/surfaces/learning/learn/plans/data/planTemplatesApi').then(
               ({ requestFreePracticeStart }) => {
-                requestFreePracticeStart();
+                requestFreePracticeStart(runtime);
                 pushAppUrl(pagePath('plans'));
               },
               // A failed chunk still takes the learner to Plans.

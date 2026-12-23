@@ -7,34 +7,33 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type ReactNode,
 } from 'react';
 import { subscribeViewportRaf } from '@/lib/performance/animationFrameScheduler';
-import { ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { CompanyAvatar, companyLogoUrl } from '@/components/shared/CompanyAvatar';
-import { getInterviewCompany } from '@/content/interviewCompanies';
-import { microCodingLogo } from '@/content/microCodingLogos';
+import { ChevronDownIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
 import {
   getAllCategories,
   getCategoriesForTrack,
   useContentTracks,
-  type BrowseTrack,
   type TrackId,
 } from '@/content/taxonomy';
-import type { Difficulty } from '@/content/types';
 import { cn } from '@/lib/utils/cn';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
 import { useWorkspaceNavigation } from '@/store/workspace';
-import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
 import { KindMark } from '@/surfaces/learning/learn/marks/LessonMark';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { LibraryFilterGlyph } from './LibraryFilterGlyph';
 import {
-  RailCount as Count,
   RailFindBox as FindBox,
   RailOption as Option,
   RailSection as Section,
 } from './StudioLibraryRailPrimitives';
+import {
+  ActiveBadge,
+  CompanyMark,
+  CourseTreeBranch,
+  DifficultyTile,
+  Segment,
+} from './StudioLibraryRailParts';
 import { StudioLibraryDiscoveryFacets } from './StudioLibraryDiscoveryFacets';
 import {
   GALLERY_DIFFICULTY_FACETS,
@@ -62,100 +61,6 @@ const KIND_TABS = GALLERY_KIND_FACETS.filter(
 /** Room the phone sheet keeps below itself inside the library frame. */
 const SHEET_MARGIN_PX = 14;
 const SHEET_MIN_PX = 160;
-
-const DIFFICULTY_LEVEL: Readonly<Record<Difficulty, 1 | 2 | 3>> = { Easy: 1, Medium: 2, Hard: 3 };
-
-/** The sidebar's own course mark: a brand logo for the micro-coding tracks, else its icon. */
-function CourseMark({ course }: { course: BrowseTrack }) {
-  const Logo = microCodingLogo(course.id);
-  if (Logo) return <Logo className="studio-gallery-rail__course-mark" />;
-  const Icon = courseIcon(course.icon);
-  return <Icon className="studio-gallery-rail__course-mark" strokeWidth={1.85} aria-hidden />;
-}
-
-/** The logo the table's company tags use; a plain dot for a company without one. */
-function CompanyMark({ id }: { id: string }) {
-  const company = getInterviewCompany(id);
-  if (!company || !companyLogoUrl(company.id)) {
-    return <span className="studio-gallery-rail__dot" aria-hidden />;
-  }
-  return <CompanyAvatar company={company} className="studio-gallery-rail__logo" />;
-}
-
-function Segment({
-  pressed,
-  onClick,
-  mark,
-  label,
-  count,
-}: {
-  pressed: boolean;
-  onClick: () => void;
-  mark: ReactNode;
-  label: string;
-  count: number | undefined;
-}) {
-  const countId = useId();
-  return (
-    <button
-      type="button"
-      className="studio-gallery-rail__segment"
-      aria-pressed={pressed}
-      aria-describedby={count == null ? undefined : countId}
-      onClick={onClick}
-    >
-      <span className="studio-gallery-rail__segment-head">
-        {mark}
-        <span className="studio-gallery-rail__segment-label">{label}</span>
-      </span>
-      <Count n={count} id={countId} />
-    </button>
-  );
-}
-
-function DifficultyTile({
-  difficulty,
-  pressed,
-  onClick,
-  count,
-}: {
-  difficulty: Difficulty;
-  pressed: boolean;
-  onClick: () => void;
-  count: number | undefined;
-}) {
-  const countId = useId();
-  return (
-    <button
-      type="button"
-      className={cn('studio-gallery-rail__tile', `is-${difficulty.toLowerCase()}`)}
-      data-empty={count === 0 ? 'true' : undefined}
-      aria-pressed={pressed}
-      aria-describedby={count == null ? undefined : countId}
-      onClick={onClick}
-    >
-      <span className="studio-gallery-rail__tile-label">
-        <LibraryFilterGlyph
-          id="difficulty"
-          level={DIFFICULTY_LEVEL[difficulty]}
-          className="studio-gallery-rail__tile-glyph"
-        />
-        {difficulty}
-      </span>
-      <Count n={count} id={countId} />
-    </button>
-  );
-}
-
-function ActiveBadge({ count }: { count: number }) {
-  if (count === 0) return null;
-  return (
-    <span className="studio-gallery-rail__badge">
-      {count}
-      <span className="sr-only"> active</span>
-    </span>
-  );
-}
 
 /**
  * One control per question the learner asks of the library: what kind, how
@@ -348,6 +253,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
         {...tourAnchor(TOUR_ANCHORS.libraryFilters)}
       >
         <button
+          tabIndex={0}
           type="button"
           onClick={toggleCollapsed}
           data-rail-toggle
@@ -355,7 +261,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
           aria-label={activeCount > 0 ? `Expand filters, ${activeCount} active` : 'Expand filters'}
           title="Show filters"
         >
-          <PanelLeftOpen className="h-4 w-4" aria-hidden />
+          <PanelLeftOpenIcon className="h-4 w-4" aria-hidden />
           {activeCount > 0 ? (
             <span className="studio-gallery-rail__badge is-floating" aria-hidden>
               {activeCount}
@@ -383,6 +289,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
       <div className="studio-gallery-rail__head">
         {compact ? (
           <button
+            tabIndex={0}
             ref={sheetToggleRef}
             type="button"
             className="studio-gallery-rail__title is-toggle"
@@ -393,7 +300,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
             <LibraryFilterGlyph id="filters" className="studio-gallery-rail__title-glyph" />
             Filters
             <ActiveBadge count={activeCount} />
-            <ChevronDown
+            <ChevronDownIcon
               className={cn('studio-gallery-rail__caret', sheetOpen && 'is-open')}
               aria-hidden
             />
@@ -407,6 +314,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
         )}
         {canReset ? (
           <button
+            tabIndex={0}
             type="button"
             className="studio-gallery-rail__reset"
             onClick={() => {
@@ -422,6 +330,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
         ) : null}
         {onToggleCollapsed && !compact ? (
           <button
+            tabIndex={0}
             type="button"
             className="studio-gallery-rail__icon-btn"
             onClick={toggleCollapsed}
@@ -429,7 +338,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
             aria-label="Collapse filters"
             title="Hide filters"
           >
-            <PanelLeftClose className="h-3.5 w-3.5" aria-hidden />
+            <PanelLeftCloseIcon className="h-3.5 w-3.5" aria-hidden />
           </button>
         ) : null}
       </div>
@@ -536,6 +445,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
             glyph="course"
             action={
               <button
+                tabIndex={0}
                 type="button"
                 className="studio-gallery-rail__link"
                 onClick={() => (trackId ? enterCourseMap(trackId) : enterCourseMap())}
@@ -553,49 +463,18 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
                   <FindBox value={topicQuery} onChange={setTopicQuery} label="Find topic" />
                 ) : null}
                 <div className="studio-gallery-rail__tree" role="group" aria-labelledby={labelId}>
-                  {branches.map(({ course, topics }) => {
-                    const active = trackId === course.id;
-                    const open = topicNeedle ? topics.length > 0 : active;
-                    return (
-                      <div key={course.id} className="studio-gallery-rail__branch">
-                        <button
-                          type="button"
-                          className="studio-gallery-rail__option is-course"
-                          aria-pressed={active && !categoryId}
-                          data-trail={active && categoryId ? 'true' : undefined}
-                          onClick={() => onPickCourse(active && !categoryId ? null : course.id)}
-                        >
-                          <CourseMark course={course} />
-                          <span className="studio-gallery-rail__option-label">{course.title}</span>
-                          <ChevronDown
-                            className={cn('studio-gallery-rail__caret', open && 'is-open')}
-                            aria-hidden
-                          />
-                        </button>
-                        {open ? (
-                          <div className="studio-gallery-rail__children">
-                            {topics.map((topic) => (
-                              <button
-                                key={topic.id}
-                                type="button"
-                                className="studio-gallery-rail__option is-topic"
-                                aria-pressed={categoryId === topic.id}
-                                onClick={() =>
-                                  categoryId === topic.id
-                                    ? onPickCourse(trackId)
-                                    : onPickTopic(topic.id)
-                                }
-                              >
-                                <span className="studio-gallery-rail__option-label">
-                                  {topic.title}
-                                </span>
-                              </button>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                  {branches.map(({ course, topics }) => (
+                    <CourseTreeBranch
+                      key={course.id}
+                      course={course}
+                      topics={topics}
+                      trackId={trackId}
+                      categoryId={categoryId}
+                      topicNeedle={topicNeedle}
+                      onPickCourse={onPickCourse}
+                      onPickTopic={onPickTopic}
+                    />
+                  ))}
                   {topicNeedle && branches.length === 0 ? (
                     <p className="studio-gallery-rail__empty">No topic matches</p>
                   ) : null}
@@ -635,6 +514,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
                   </div>
                   {!companySearch && companyList.hidden > 0 ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="studio-gallery-rail__more"
                       aria-expanded={allCompanies}
@@ -674,6 +554,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
 
           {compact ? (
             <button
+              tabIndex={0}
               type="button"
               className="studio-gallery-rail__done"
               onClick={() => closeSheet(true)}

@@ -4,7 +4,15 @@
  * JD-autofill suggestion tray and "place on board" live here too.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { HelpCircle, Library, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
+import {
+  HelpCircleIcon,
+  LibraryIcon,
+  PlusIcon,
+  SearchIcon,
+  SparklesIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -22,6 +30,7 @@ import {
   setQuestionsOverride,
   usePrepConfig,
 } from '@/store/interview/prepDraftStore';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { dismissSuggestedQuestion, useSuggestedQuestions } from '../../prepAutofill';
 import { StudioMetaLabel } from '@/shell/studioPrimitives';
 import { DerivedBadge, PrepSection } from './prepUi';
@@ -47,12 +56,13 @@ function appendQuestion(text: string, category: QuestionCategory) {
 }
 
 function SuggestedTray() {
+  const runtime = useAppRuntime();
   const suggested = useSuggestedQuestions();
   if (suggested.length === 0) return null;
   return (
     <div className="flex flex-col gap-1 rounded-theme border border-warn bg-warnbg p-1.5">
       <span className={cn('flex items-center gap-1 font-semibold text-warn', chromeText['2xs'])}>
-        <Sparkles className="h-2.5 w-2.5" />
+        <SparklesIcon className="h-2.5 w-2.5" />
         Suggested from the job post
       </span>
       {suggested.map((item) => (
@@ -65,25 +75,27 @@ function SuggestedTray() {
           </span>
           <Tooltip label="Add to bank">
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Add suggested question to bank`}
               onClick={() => {
                 appendQuestion(item.text, item.category as QuestionCategory);
-                dismissSuggestedQuestion(item.id);
+                dismissSuggestedQuestion(item.id, runtime);
               }}
               className={ICON_BTN}
             >
-              <Plus className="h-3 w-3" />
+              <PlusIcon className="h-3 w-3" />
             </button>
           </Tooltip>
           <Tooltip label="Dismiss">
             <button
+              tabIndex={0}
               type="button"
               aria-label="Dismiss suggestion"
-              onClick={() => dismissSuggestedQuestion(item.id)}
+              onClick={() => dismissSuggestedQuestion(item.id, runtime)}
               className={ICON_BTN}
             >
-              <X className="h-3 w-3" />
+              <XIcon className="h-3 w-3" />
             </button>
           </Tooltip>
         </div>
@@ -101,7 +113,7 @@ function LibrarySearch() {
   return (
     <div className="flex flex-col gap-1">
       <span className="relative">
-        <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+        <SearchIcon className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
         <TextInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -122,12 +134,13 @@ function LibrarySearch() {
           </span>
           <Tooltip label="Add to bank">
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Add "${question.text}" to bank`}
               onClick={() => appendQuestion(question.text, question.category)}
               className={ICON_BTN}
             >
-              <Plus className="h-3 w-3" />
+              <PlusIcon className="h-3 w-3" />
             </button>
           </Tooltip>
         </div>
@@ -164,7 +177,7 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
   return (
     <PrepSection
       kind="prep-questions"
-      icon={HelpCircle}
+      icon={HelpCircleIcon}
       title="Questions"
       hideTitle={hideTitle}
       meta={
@@ -184,7 +197,7 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
 
       {questions.length === 0 ? (
         <p className={cn('py-2 text-center text-muted-foreground', chromeText.xs)}>
-          <Library className="mx-auto mb-1 h-4 w-4" />
+          <LibraryIcon className="mx-auto mb-1 h-4 w-4" />
           The bank is empty — add questions below or re-sync to Auto.
         </p>
       ) : (
@@ -203,6 +216,7 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
               {canSend ? (
                 <Tooltip label="Place on the shared board now">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Place "${question.text}" on the board`}
                     onClick={() => place(question)}
@@ -214,12 +228,13 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
               ) : null}
               <Tooltip label="Remove from bank">
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label={`Remove "${question.text}"`}
                   onClick={() => removeQuestion(question.id)}
                   className={cn(ICON_BTN, 'hover:bg-badbg hover:text-bad')}
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2Icon className="h-3 w-3" />
                 </button>
               </Tooltip>
             </li>
@@ -251,6 +266,7 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
             className="min-w-0 flex-1"
           />
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               appendQuestion(text, category);
@@ -262,7 +278,7 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
               chromeText.xs,
             )}
           >
-            <Plus className="h-3 w-3" /> Add
+            <PlusIcon className="h-3 w-3" /> Add
           </button>
         </div>
       </div>

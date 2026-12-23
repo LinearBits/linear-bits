@@ -13,7 +13,7 @@ import { LockedDrillStage } from '@/surfaces/learning/learn/premium/lockedDrillS
 import { STUDIO_CHANNEL_META } from '@/shell/studioChrome';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { nodeIconGlyph } from '@linearbits/design/ui/typography';
-import { FileQuestion } from 'lucide-react';
+import { FileQuestionIcon } from 'lucide-react';
 import { PanelNodeHeader } from './PanelNodeHeader';
 import { VizTransportUiProvider, useVizTransportUi } from './visualize/vizTransportUi';
 import { StudioPanelIconRail } from '@/surfaces/learning/learn/studio/canvas/StudioPanelIconRail';
@@ -280,7 +280,7 @@ function PanelNodeBodyResolved({
       return (
         <StudioPanelIconRail
           label={label}
-          icon={panelKindIcon(kind) ?? <FileQuestion className={nodeIconGlyph} />}
+          icon={panelKindIcon(kind) ?? <FileQuestionIcon className={nodeIconGlyph} />}
           orientation={orientation}
           onExpand={() => actions.toggleCollapsePanel?.(headerProps.id)}
         />

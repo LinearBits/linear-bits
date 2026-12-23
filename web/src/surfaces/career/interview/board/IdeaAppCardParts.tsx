@@ -1,6 +1,6 @@
 /** Pieces shared by the app card and its peek sheet. */
 import { useState } from 'react';
-import { LogIn, ShieldCheck, Sparkles } from 'lucide-react';
+import { LogInIcon, ShieldCheckIcon, SparklesIcon } from 'lucide-react';
 import { lockedLine, type AppEntityAccess } from './appEntities/appEntityAccess';
 import type { AppEntityAdapter } from './appEntities/appEntityTypes';
 
@@ -29,7 +29,11 @@ export function AppLockedLine({
 }) {
   if (!access.reason) return null;
   const Icon =
-    access.reason === 'sign-in' ? LogIn : access.reason === 'admin' ? ShieldCheck : Sparkles;
+    access.reason === 'sign-in'
+      ? LogInIcon
+      : access.reason === 'admin'
+        ? ShieldCheckIcon
+        : SparklesIcon;
   return (
     <p className="idea-app__locked" data-lock={access.reason}>
       <Icon size={11} aria-hidden />

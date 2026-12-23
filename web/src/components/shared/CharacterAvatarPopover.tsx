@@ -13,15 +13,17 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
 import { cn } from '@/lib/utils/cn';
 import './character-avatar-popover.css';
 
 const REVEAL_MS = 280;
 
 /** Opening one character card closes any other, so two bios never stack. */
-const openPopovers = new Set<() => void>();
+const OPEN_POPOVERS_TOKEN = createRuntimeToken<Set<() => void>>('CharacterAvatarPopovers');
 
-function closeOtherPopovers(current: () => void) {
+function closeOtherPopovers(openPopovers: Set<() => void>, current: () => void) {
   for (const close of openPopovers) {
     if (close !== current) close();
   }
@@ -58,6 +60,8 @@ export function CharacterAvatarPopover({
   readonly children: ReactNode;
 }) {
   const text = description.trim();
+  const runtime = useAppRuntime();
+  const openPopovers = runtime.get(OPEN_POPOVERS_TOKEN, () => new Set<() => void>());
   const rootRef = useRef<HTMLSpanElement>(null);
   const delayRef = useRef<number | null>(null);
   const tooltipId = useId();
@@ -112,13 +116,13 @@ export function CharacterAvatarPopover({
     clearDelay();
     delayRef.current = window.setTimeout(
       () => {
-        closeOtherPopovers(dismiss);
+        closeOtherPopovers(openPopovers, dismiss);
         measure();
         setOpen(true);
       },
       reducedMotion() ? 0 : REVEAL_MS,
     );
-  }, [clearDelay, dismiss, measure, text]);
+  }, [clearDelay, dismiss, measure, openPopovers, text]);
 
   useEffect(() => {
     openPopovers.add(dismiss);
@@ -126,7 +130,7 @@ export function CharacterAvatarPopover({
       openPopovers.delete(dismiss);
       clearDelay();
     };
-  }, [clearDelay, dismiss]);
+  }, [clearDelay, dismiss, openPopovers]);
 
   useEffect(() => {
     if (!open) return;

@@ -9,8 +9,10 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
-// SetFeatureGate wires the release-flag gate (see Service.featureGatedHandlers).
-func (s *Handler) SetFeatureGate(flags featureflags.Gate) { s.flags = flags }
+// WithFeatureGate wires the release-flag gate.
+func WithFeatureGate(flags featureflags.Gate) Option {
+	return func(s *Handler) { s.flags = flags }
+}
 
 func (s *Handler) signupsOpen(r *http.Request) bool {
 	return featureflags.Enabled(r.Context(), s.flags, featureflags.Signups)

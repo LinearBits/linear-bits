@@ -111,7 +111,7 @@ func TestUpsertResetAndCapAgainstPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n, err := repo.db.Q.CountProblemCanvases(ctx, uid); err != nil || n != 2 {
+	if n, err := repo.q.CountProblemCanvases(ctx, uid); err != nil || n != 2 {
 		t.Fatalf("count = %d, %v; want 2", n, err)
 	}
 	list, err := repo.ListProblemCanvases(ctx, problemCanvasOwnerID, 10)

@@ -2,6 +2,7 @@ import { apiUrl } from '@linearbits/shared/api';
 import { analyticsAllowed, subscribeConsent } from '@/lib/consent/consentStore';
 import { shouldDispatchToProvider } from '@/lib/analytics/runtimeConfig';
 import type { AnalyticsEvent, AnalyticsParams } from '@/lib/analytics/track';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 export type EngagementName =
   | AnalyticsEvent
@@ -46,34 +47,99 @@ export type EngagementDimensions = {
 };
 
 const SESSION_KEY = 'linear-pad:engagement-session';
-let volatileSession = '';
-let identityReady: Promise<boolean> | null = null;
 /**
  * A refused guest session (impersonation 403, suspension, the per-IP guest
  * limit, a DB outage) is answered the same way for a while; without a pause
  * every screen view and editor action spent another guest POST on it.
  */
 const IDENTITY_RETRY_MS = 60_000;
-let identityRetryAt = 0;
+const MAX_BATCH_SIZE = 20;
+const FLUSH_THRESHOLD = 10;
+const FLUSH_INTERVAL_MS = 2_500;
 
-function ensureIdentity(): Promise<boolean> {
-  if (!identityReady) {
-    if (Date.now() < identityRetryAt) return Promise.resolve(false);
+type QueuedEngagementPayload = EngagementDimensions & {
+  id: string;
+  sessionId: string;
+  name: EngagementName;
+};
+
+interface EngagementState {
+  volatileSession: string;
+  identityReady: Promise<boolean> | null;
+  identityRetryAt: number;
+  pendingBatch: QueuedEngagementPayload[];
+  flushTimer: ReturnType<typeof setTimeout> | null;
+  lifecycleHooked: boolean;
+}
+
+const ENGAGEMENT_TOKEN = createRuntimeToken<EngagementState>('lib/analytics/engagement');
+
+function clearPendingBatch(state: EngagementState): void {
+  state.pendingBatch.length = 0;
+  if (state.flushTimer !== null) {
+    clearTimeout(state.flushTimer);
+    state.flushTimer = null;
+  }
+}
+
+function clearEngagementSession(state: EngagementState): void {
+  clearPendingBatch(state);
+  state.volatileSession = '';
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* storage may be disabled */
+    }
+  }
+}
+
+function engagementState(runtime: AppRuntime): EngagementState {
+  return runtime.get(ENGAGEMENT_TOKEN, (rt) => {
+    const state: EngagementState = {
+      volatileSession: '',
+      identityReady: null,
+      identityRetryAt: 0,
+      pendingBatch: [],
+      flushTimer: null,
+      lifecycleHooked: false,
+    };
+    if (typeof window !== 'undefined') {
+      subscribeConsent(() => {
+        if (analyticsAllowed(rt)) return;
+        clearEngagementSession(state);
+      });
+    }
+    rt.onAccountReset(() => {
+      state.identityReady = null;
+      state.identityRetryAt = 0;
+      clearEngagementSession(state);
+    });
+    return state;
+  });
+}
+
+function ensureIdentity(state: EngagementState): Promise<boolean> {
+  if (!state.identityReady) {
+    if (Date.now() < state.identityRetryAt) return Promise.resolve(false);
     const failed = () => {
-      identityReady = null;
-      identityRetryAt = Date.now() + IDENTITY_RETRY_MS;
+      state.identityReady = null;
+      state.identityRetryAt = Date.now() + IDENTITY_RETRY_MS;
       return false;
     };
     // The Vite dev server does not proxy /api (only the Google callback).
     // apiUrl is the pad API in local dev and this origin where Learn reverse-proxies it.
-    identityReady = fetch(apiUrl('/api/auth/guest'), { method: 'POST', credentials: 'include' })
+    state.identityReady = fetch(apiUrl('/api/auth/guest'), {
+      method: 'POST',
+      credentials: 'include',
+    })
       .then((response) => (response.ok ? true : failed()))
       .catch(failed);
   }
-  return identityReady;
+  return state.identityReady;
 }
 
-function sessionId(): string | null {
+function sessionId(state?: EngagementState): string | null {
   if (typeof window === 'undefined' || typeof crypto.randomUUID !== 'function') return null;
   try {
     const existing = window.sessionStorage.getItem(SESSION_KEY);
@@ -82,43 +148,10 @@ function sessionId(): string | null {
     window.sessionStorage.setItem(SESSION_KEY, next);
     return next;
   } catch {
-    if (!volatileSession) volatileSession = crypto.randomUUID();
-    return volatileSession;
+    if (!state) return crypto.randomUUID();
+    if (!state.volatileSession) state.volatileSession = crypto.randomUUID();
+    return state.volatileSession;
   }
-}
-
-type QueuedEngagementPayload = EngagementDimensions & {
-  id: string;
-  sessionId: string;
-  name: EngagementName;
-};
-
-const MAX_BATCH_SIZE = 20;
-const FLUSH_THRESHOLD = 10;
-const FLUSH_INTERVAL_MS = 2_500;
-const pendingBatch: QueuedEngagementPayload[] = [];
-let flushTimer: ReturnType<typeof setTimeout> | null = null;
-let lifecycleHooked = false;
-
-function clearPendingBatch(): void {
-  pendingBatch.length = 0;
-  if (flushTimer !== null) {
-    clearTimeout(flushTimer);
-    flushTimer = null;
-  }
-}
-
-if (typeof window !== 'undefined') {
-  subscribeConsent(() => {
-    if (analyticsAllowed()) return;
-    clearPendingBatch();
-    volatileSession = '';
-    try {
-      window.sessionStorage.removeItem(SESSION_KEY);
-    } catch {
-      /* storage may be disabled */
-    }
-  });
 }
 
 const slug = /^[a-z0-9][a-z0-9_-]*$/;
@@ -139,9 +172,9 @@ function cleanDimensions(input: EngagementDimensions): EngagementDimensions {
   return out;
 }
 
-function canSendEngagement(): boolean {
+function canSendEngagement(runtime?: AppRuntime): boolean {
   return (
-    analyticsAllowed() &&
+    analyticsAllowed(runtime) &&
     typeof window !== 'undefined' &&
     typeof fetch === 'function' &&
     !/^\/admin(?:\/|$)/.test(window.location.pathname)
@@ -151,9 +184,14 @@ function canSendEngagement(): boolean {
 function buildPayload(
   name: EngagementName,
   dimensions: EngagementDimensions = {},
+  runtime?: AppRuntime,
 ): QueuedEngagementPayload | null {
-  if (!canSendEngagement() || !shouldDispatchToProvider('first_party_engagement')) return null;
-  const session = sessionId();
+  if (
+    !canSendEngagement(runtime) ||
+    !shouldDispatchToProvider('first_party_engagement', undefined, runtime)
+  )
+    return null;
+  const session = sessionId(runtime ? engagementState(runtime) : undefined);
   if (!session) return null;
   return {
     id: crypto.randomUUID(),
@@ -167,59 +205,70 @@ function buildPayload(
 export function recordEngagement(
   name: EngagementName,
   dimensions: EngagementDimensions = {},
+  runtime?: AppRuntime,
 ): void {
-  const payload = buildPayload(name, dimensions);
+  const payload = buildPayload(name, dimensions, runtime);
   if (!payload) return;
   const body = JSON.stringify(payload);
-  void ensureIdentity().then(async (ready) => {
-    if (!ready || !analyticsAllowed()) return;
-    const send = () =>
-      fetch(apiUrl('/api/engagement/events'), {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'X-Analytics-Consent': 'granted' },
-        body,
-        keepalive: true,
-      });
+  const send = () =>
+    fetch(apiUrl('/api/engagement/events'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', 'X-Analytics-Consent': 'granted' },
+      body,
+      keepalive: true,
+    });
+  if (!runtime) {
+    void fetch(apiUrl('/api/auth/guest'), { method: 'POST', credentials: 'include' })
+      .then((res) => (res.ok && analyticsAllowed() ? send() : undefined))
+      .catch(() => undefined);
+    return;
+  }
+  const state = engagementState(runtime);
+  void ensureIdentity(state).then(async (ready) => {
+    if (!ready || !analyticsAllowed(runtime)) return;
     try {
       const response = await send();
-      if (response.status !== 401 || !analyticsAllowed()) return;
-      identityReady = null;
-      if ((await ensureIdentity()) && analyticsAllowed()) await send();
+      if (response.status !== 401 || !analyticsAllowed(runtime)) return;
+      state.identityReady = null;
+      if ((await ensureIdentity(state)) && analyticsAllowed(runtime)) await send();
     } catch {
       /* analytics are best effort */
     }
   });
 }
 
-function installLifecycleFlush(): void {
-  if (lifecycleHooked || typeof window === 'undefined' || typeof document === 'undefined') return;
-  lifecycleHooked = true;
+function installLifecycleFlush(state: EngagementState, runtime: AppRuntime): void {
+  if (state.lifecycleHooked || typeof window === 'undefined' || typeof document === 'undefined')
+    return;
+  state.lifecycleHooked = true;
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') void flushEngagementBatch();
+    if (document.visibilityState === 'hidden') void flushEngagementBatch(runtime);
   });
   window.addEventListener('pagehide', () => {
-    void flushEngagementBatch();
+    void flushEngagementBatch(runtime);
   });
 }
 
-export async function flushEngagementBatch(): Promise<void> {
-  if (flushTimer !== null) {
-    clearTimeout(flushTimer);
-    flushTimer = null;
+export async function flushEngagementBatch(runtime?: AppRuntime): Promise<void> {
+  if (!runtime) return;
+  const state = engagementState(runtime);
+  if (state.flushTimer !== null) {
+    clearTimeout(state.flushTimer);
+    state.flushTimer = null;
   }
-  if (!canSendEngagement()) {
-    clearPendingBatch();
+  if (!canSendEngagement(runtime)) {
+    clearPendingBatch(state);
     return;
   }
-  if (pendingBatch.length === 0) return;
-  const ready = await ensureIdentity();
-  if (!ready || !analyticsAllowed()) {
-    clearPendingBatch();
+  if (state.pendingBatch.length === 0) return;
+  const ready = await ensureIdentity(state);
+  if (!ready || !analyticsAllowed(runtime)) {
+    clearPendingBatch(state);
     return;
   }
-  while (pendingBatch.length > 0 && analyticsAllowed()) {
-    const chunk = pendingBatch.splice(0, MAX_BATCH_SIZE);
+  while (state.pendingBatch.length > 0 && analyticsAllowed(runtime)) {
+    const chunk = state.pendingBatch.splice(0, MAX_BATCH_SIZE);
     const body = JSON.stringify({ events: chunk });
     const send = () =>
       fetch(apiUrl('/api/engagement/events/batch'), {
@@ -231,9 +280,9 @@ export async function flushEngagementBatch(): Promise<void> {
       });
     try {
       const response = await send();
-      if (response.status === 401 && analyticsAllowed()) {
-        identityReady = null;
-        if ((await ensureIdentity()) && analyticsAllowed()) await send();
+      if (response.status === 401 && analyticsAllowed(runtime)) {
+        state.identityReady = null;
+        if ((await ensureIdentity(state)) && analyticsAllowed(runtime)) await send();
       }
     } catch {
       /* analytics are best effort */
@@ -244,96 +293,134 @@ export async function flushEngagementBatch(): Promise<void> {
 export function recordEngagementBatched(
   name: EngagementName,
   dimensions: EngagementDimensions = {},
+  runtime?: AppRuntime,
 ): void {
-  const payload = buildPayload(name, dimensions);
-  if (!payload) return;
-  installLifecycleFlush();
-  pendingBatch.push(payload);
-  if (pendingBatch.length >= FLUSH_THRESHOLD) {
-    void flushEngagementBatch();
+  if (!runtime) {
+    recordEngagement(name, dimensions);
     return;
   }
-  if (flushTimer === null) {
-    flushTimer = setTimeout(() => {
-      flushTimer = null;
-      void flushEngagementBatch();
+  const payload = buildPayload(name, dimensions, runtime);
+  if (!payload) return;
+  const state = engagementState(runtime);
+  installLifecycleFlush(state, runtime);
+  state.pendingBatch.push(payload);
+  if (state.pendingBatch.length >= FLUSH_THRESHOLD) {
+    void flushEngagementBatch(runtime);
+    return;
+  }
+  if (state.flushTimer === null) {
+    state.flushTimer = setTimeout(() => {
+      state.flushTimer = null;
+      void flushEngagementBatch(runtime);
     }, FLUSH_INTERVAL_MS);
   }
 }
 
-export function recordTrackedEngagement(event: AnalyticsEvent, params: AnalyticsParams): void {
+export function recordTrackedEngagement(
+  event: AnalyticsEvent,
+  params: AnalyticsParams,
+  runtime?: AppRuntime,
+): void {
   switch (event) {
     case 'screen_view':
-      recordEngagement('screen_view', { section: params.surface });
+      recordEngagement('screen_view', { section: params.surface }, runtime);
       if (params.surface === 'booking')
-        recordEngagement('schedule_viewed', { section: 'booking', feature: 'scheduling' });
+        recordEngagement('schedule_viewed', { section: 'booking', feature: 'scheduling' }, runtime);
       break;
     case 'sign_in':
     case 'sign_up':
-      recordEngagement(event, { action: params.method });
+      recordEngagement(event, { action: params.method }, runtime);
       break;
     case 'onboarding_step_view':
     case 'onboarding_skip':
-      recordEngagement(event, { section: 'onboarding', action: params.step });
+      recordEngagement(event, { section: 'onboarding', action: params.step }, runtime);
       break;
     case 'onboarding_room_complete':
-      recordEngagement(event, {
-        section: 'onboarding',
-        pattern: params.pattern,
-        outcome: params.outcome,
-      });
+      recordEngagement(
+        event,
+        {
+          section: 'onboarding',
+          pattern: params.pattern,
+          outcome: params.outcome,
+        },
+        runtime,
+      );
       break;
     case 'paywall_view':
     case 'lock_view':
-      recordEngagementBatched(event, {
-        section: 'billing',
-        feature: params.feature,
-        outcome: params.reason,
-        planId: params.plan,
-      });
+      recordEngagementBatched(
+        event,
+        {
+          section: 'billing',
+          feature: params.feature,
+          outcome: params.reason,
+          planId: params.plan,
+        },
+        runtime,
+      );
       break;
     case 'upgrade_dialog_view':
-      recordEngagementBatched(event, {
-        section: 'billing',
-        feature: params.feature,
-        action: params.origin,
-      });
+      recordEngagementBatched(
+        event,
+        {
+          section: 'billing',
+          feature: params.feature,
+          action: params.origin,
+        },
+        runtime,
+      );
       break;
     case 'checkout_start':
     case 'purchase':
-      recordEngagement(event, {
-        section: 'billing',
-        planId: params.plan,
-        action: params.price_book,
-      });
+      recordEngagement(
+        event,
+        {
+          section: 'billing',
+          planId: params.plan,
+          action: params.price_book,
+        },
+        runtime,
+      );
       break;
     case 'run_quota_exhausted':
     case 'quota_wall_view':
-      recordEngagement(event, {
-        section: 'quota',
-        feature: params.feature ?? 'code_run',
-        action: params.origin,
-        outcome: params.signed_in,
-      });
+      recordEngagement(
+        event,
+        {
+          section: 'quota',
+          feature: params.feature ?? 'code_run',
+          action: params.origin,
+          outcome: params.signed_in,
+        },
+        runtime,
+      );
       break;
     case 'billing_portal_open':
-      recordEngagementBatched(event, { section: 'billing', planId: params.plan });
+      recordEngagementBatched(event, { section: 'billing', planId: params.plan }, runtime);
       break;
     case 'token_spend':
-      recordEngagementBatched(event, {
-        section: 'wallet',
-        action: params.token_action,
-      });
+      recordEngagementBatched(
+        event,
+        {
+          section: 'wallet',
+          action: params.token_action,
+        },
+        runtime,
+      );
       break;
     case 'wallet_nudge_view':
     case 'wallet_nudge_click':
-      recordEngagementBatched(event, {
-        section: 'wallet',
-        action: params.level,
-      });
+      recordEngagementBatched(
+        event,
+        {
+          section: 'wallet',
+          action: params.level,
+        },
+        runtime,
+      );
       break;
     case 'first_run':
-      recordEngagementBatched(event, { section: 'practice', action: params.language });
+      recordEngagementBatched(event, { section: 'practice', action: params.language }, runtime);
       break;
     case 'problem_solved':
     case 'guest_to_account':
@@ -347,11 +434,15 @@ export function recordTrackedEngagement(event: AnalyticsEvent, params: Analytics
     case 'reminder_opt_in':
     case 'referral_claim':
     case 'landed_job_pay_it_forward':
-      recordEngagementBatched(event, {
-        section: params.surface ?? 'learn',
-        feature: params.feature,
-        pattern: params.pattern,
-      });
+      recordEngagementBatched(
+        event,
+        {
+          section: params.surface ?? 'learn',
+          feature: params.feature,
+          pattern: params.pattern,
+        },
+        runtime,
+      );
       break;
     case 'hero_cta_click':
     case 'hero_demo_start':
@@ -361,18 +452,26 @@ export function recordTrackedEngagement(event: AnalyticsEvent, params: Analytics
     case 'share_click':
     case 'blindspot_quiz_answer':
     case 'blindspot_quiz_complete':
-      recordEngagementBatched(event, {
-        section: params.placement ?? params.context ?? 'learn',
-        action: params.action ?? params.channel ?? params.question ?? params.step,
-        outcome: params.outcome ?? params.score ?? params.feedback,
-      });
+      recordEngagementBatched(
+        event,
+        {
+          section: params.placement ?? params.context ?? 'learn',
+          action: params.action ?? params.channel ?? params.question ?? params.step,
+          outcome: params.outcome ?? params.score ?? params.feedback,
+        },
+        runtime,
+      );
       break;
     default:
       if (event.startsWith('jobs_')) {
-        recordEngagementBatched(event, {
-          section: 'jobs',
-          action: params.market_action ?? params.surface,
-        });
+        recordEngagementBatched(
+          event,
+          {
+            section: 'jobs',
+            action: params.market_action ?? params.surface,
+          },
+          runtime,
+        );
       }
       break;
   }

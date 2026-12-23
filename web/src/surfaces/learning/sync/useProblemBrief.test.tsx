@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderHook, waitFor, act } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { Item } from '@/content/types';
 import { clearContentProblemCache } from '@/platform/api/contentApi';
 import { clearContentBodyCaches } from '@/platform/api/contentBodyCache';
@@ -107,6 +109,7 @@ describe('useProblemBrief retry', () => {
   });
 
   it('fetches again when cached bodies are dropped for the same item', async () => {
+    const runtime = createTestRuntime();
     let summary = 'Locked line.';
     const fetchMock = vi.fn(async () =>
       jsonResponse({
@@ -117,7 +120,9 @@ describe('useProblemBrief retry', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    const { result } = renderHook(() => useProblemBrief(item, inputs));
+    const { result } = renderHook(() => useProblemBrief(item, inputs), {
+      wrapper: ({ children }) => <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>,
+    });
     await waitFor(() => {
       expect(result.current.brief?.statements.join(' ')).toMatch(/Locked line/i);
     });
@@ -125,7 +130,7 @@ describe('useProblemBrief retry', () => {
 
     summary = 'Unlocked line.';
     act(() => {
-      clearContentBodyCaches();
+      clearContentBodyCaches(runtime);
     });
 
     await waitFor(() => {

@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Eye, EyeOff, GripVertical } from 'lucide-react';
+import { EyeIcon, EyeOffIcon, GripVerticalIcon } from 'lucide-react';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { reorderIds } from '@/lib/dnd';
 import { Tooltip } from '@linearbits/design/components';
@@ -65,7 +65,7 @@ function ManageRow({
       {pinned ? (
         <Tooltip label="Always visible at the bottom">
           <span className="aside-widget-manage__grip aside-widget-manage__grip--static" aria-hidden>
-            <GripVertical className="h-3.5 w-3.5 text-ink3 opacity-25" aria-hidden />
+            <GripVerticalIcon className="h-3.5 w-3.5 text-ink3 opacity-25" aria-hidden />
           </span>
         </Tooltip>
       ) : (
@@ -74,15 +74,17 @@ function ManageRow({
           className="aside-widget-manage__grip nowheel nodrag"
           aria-label={`Reorder ${widget.title}`}
           {...attributes}
+          tabIndex={attributes.tabIndex ?? 0}
           {...listeners}
         >
-          <GripVertical
+          <GripVerticalIcon
             className="h-3.5 w-3.5 text-ink3 opacity-40 group-hover:opacity-80"
             aria-hidden
           />
         </button>
       )}
       <button
+        tabIndex={0}
         type="button"
         className="aside-widget-manage__select nowheel nodrag"
         aria-label={`Show ${widget.title} preview`}
@@ -101,10 +103,11 @@ function ManageRow({
           className="aside-widget-manage__toggle aside-widget-manage__toggle--pinned"
           aria-label={`${widget.title} always visible`}
         >
-          <Eye className="h-3.5 w-3.5" aria-hidden />
+          <EyeIcon className="h-3.5 w-3.5" aria-hidden />
         </span>
       ) : (
         <button
+          tabIndex={0}
           type="button"
           className="aside-widget-manage__toggle nowheel nodrag"
           aria-label={hidden ? `Show ${widget.title}` : `Hide ${widget.title}`}
@@ -112,9 +115,9 @@ function ManageRow({
           onClick={onToggleHidden}
         >
           {hidden ? (
-            <EyeOff className="h-3.5 w-3.5" aria-hidden />
+            <EyeOffIcon className="h-3.5 w-3.5" aria-hidden />
           ) : (
-            <Eye className="h-3.5 w-3.5" aria-hidden />
+            <EyeIcon className="h-3.5 w-3.5" aria-hidden />
           )}
         </button>
       )}

@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Building2 } from 'lucide-react';
+import { Building2Icon } from 'lucide-react';
 
 const CompaniesWorkbench = lazy(() =>
   import('@admin/modules/companies/CompaniesWorkbench').then((m) => ({
@@ -16,7 +16,7 @@ export const companiesModule = {
   group: 'Customers' as const,
   resource: 'billing' as const,
   ownerOnly: true,
-  icon: Building2,
+  icon: Building2Icon,
   path: 'companies',
   component: CompaniesWorkbench,
   accent: '#60a5fa',

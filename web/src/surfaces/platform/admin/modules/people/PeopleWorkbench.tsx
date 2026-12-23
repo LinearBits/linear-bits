@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ContactRound, RefreshCw } from 'lucide-react';
+import { ContactRoundIcon, RefreshCwIcon } from 'lucide-react';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
@@ -231,7 +231,7 @@ export function PeopleWorkbench() {
       data-admin-workbench="people"
     >
       <ModuleHeader
-        icon={ContactRound}
+        icon={ContactRoundIcon}
         title="People"
         subtitle="One account across Learn, Jobs and the ERP"
         accent="#38bdf8"
@@ -243,12 +243,13 @@ export function PeopleWorkbench() {
         }
         actions={
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             onClick={() => setReload((n) => n + 1)}
             disabled={list.status === 'loading'}
           >
-            <RefreshCw
+            <RefreshCwIcon
               className={cn('h-3.5 w-3.5', list.status === 'loading' && 'animate-spin')}
               aria-hidden="true"
             />
@@ -312,6 +313,7 @@ export function PeopleWorkbench() {
         </span>
         {list.nextCursor ? (
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             onClick={loadMore}

@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
 export type LivePatternCard = {
   id: string;
   title: string;
@@ -10,16 +12,29 @@ export type LivePatternCard = {
   tradeoff?: string;
 };
 
-let liveById: ReadonlyMap<string, LivePatternCard> | null = null;
+interface LivePatternsState {
+  byId: ReadonlyMap<string, LivePatternCard> | null;
+}
+
+const LIVE_PATTERNS_TOKEN = createRuntimeToken<LivePatternsState>('content/patternsLive');
+
+function patternsStateFor(runtime: AppRuntime): LivePatternsState {
+  return runtime.get(LIVE_PATTERNS_TOKEN, () => ({ byId: null }));
+}
 
 function normalize(tag: string): string {
   return tag.trim().toLowerCase();
 }
 
-/** Swap in authoritative API cards; null restores the authored offline catalog. */
-export function setLivePatterns(cards: ReadonlyArray<LivePatternCard> | null | undefined): void {
+/** Swap in authoritative API cards on `runtime`; null restores the authored offline catalog. */
+export function setLivePatterns(
+  cards: ReadonlyArray<LivePatternCard> | null | undefined,
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const state = patternsStateFor(runtime);
   if (cards == null) {
-    liveById = null;
+    state.byId = null;
     return;
   }
   const map = new Map<string, LivePatternCard>();
@@ -37,9 +52,11 @@ export function setLivePatterns(cards: ReadonlyArray<LivePatternCard> | null | u
       ...(card.tradeoff ? { tradeoff: card.tradeoff } : {}),
     });
   }
-  liveById = map;
+  state.byId = map;
 }
 
-export function getLivePatternsById(): ReadonlyMap<string, LivePatternCard> | null {
-  return liveById;
+export function getLivePatternsById(
+  runtime?: AppRuntime,
+): ReadonlyMap<string, LivePatternCard> | null {
+  return runtime ? patternsStateFor(runtime).byId : null;
 }

@@ -5,33 +5,19 @@
  * the run launcher and any caller controls. No guide sidebar / panel chrome.
  */
 import { Suspense, lazy, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
-import { Keyboard, Lightbulb, ListOrdered, Lock, RotateCcw, TextQuote } from 'lucide-react';
 import type { LessonCodeRun } from '@/content/lessons/types';
-import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
-import { PROGRAMMING_LANGUAGES } from '@/lib/programmingLanguage';
-import { resolveLanguageMeta } from '@/lib/editor/languageCatalog';
-import { DEFAULT_FREE_SOLUTION_LANGUAGES } from '@/lib/siteConfig';
 import { hasTypeAlongCode } from '@/domain/learn/typeAlongGate';
 import { ensureTypeAlongCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { ensureThemeShellCssLoaded } from '@/styles/ensureThemeCss';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
-import { EnlargeToggle, Enlargeable, useEnlargeable } from '@/components/shared/Enlargeable';
+import { Enlargeable } from '@/components/shared/Enlargeable';
 
 void ensureTypeAlongCssLoaded();
 
-import {
-  patchPrefs,
-  restartSession,
-  useTypeAlongPrefs,
-  useTypeAlongSessionSelector,
-  type TaSessionInputs,
-} from '@/store/typealong/typeAlongSession';
-import { useProgrammingLanguage } from '@/store/user-prefs/programmingLanguage';
+import { useTypeAlongPrefs, type TaSessionInputs } from '@/store/typealong/typeAlongSession';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { curriculumItemIdForTypeAlong } from '@/domain/learn/typeAlongIdentity';
-import { CodeLanguageDock } from '@/shell/chrome/CodeLanguageDock';
-import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import {
   PracticeAccessContext,
@@ -39,15 +25,17 @@ import {
   type CatalogItemAccessState,
 } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { PracticeLockedNotice } from '@/surfaces/learning/learn/premium/PracticeLockedNotice';
-import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
 import { isQuickScratchOpen, subscribeQuickScratch } from '@/store/learn/quickScratchStore';
 import { SnippetRunLauncher } from '../runner/SnippetRunLauncher';
+import { PROGRAMMING_LANGUAGES } from '@/lib/programmingLanguage';
+import { DEFAULT_FREE_SOLUTION_LANGUAGES } from '@/lib/siteConfig';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
+import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
+import { useProSolutionLanguageAccess } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
 import { CodeShapeTrigger } from '@/surfaces/learning/panels/problem/CodeShapeTrigger';
 import { SnippetAnalyzePopover } from '@/surfaces/learning/panels/problem/run-studio/CodeInsightPopover';
-import { useProSolutionLanguageAccess } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
 import { TypeAlongSurface } from './TypeAlongSurface';
-import { TypeAlongPracticeChip } from './TypeAlongPractice';
-import { useMemoryRoomNotes } from './useMemoryRoomNotes';
+import { SnippetHeader } from './SnippetHeader';
 import { OwnedTypeAlongSession } from './useOwnedTypeAlongSession';
 
 const CodeShapeExperiment = lazy(() =>
@@ -100,237 +88,6 @@ function hashCode(code: string): string {
   let h = 0;
   for (let i = 0; i < code.length; i++) h = (Math.imul(31, h) + code.charCodeAt(i)) | 0;
   return `snip-${(h >>> 0).toString(36)}`;
-}
-
-function SnipToggle({
-  pressed,
-  onClick,
-  title,
-  label,
-  children,
-  locked = false,
-  planName,
-}: {
-  pressed?: boolean;
-  onClick: () => void;
-  title: string;
-  label: string;
-  children: ReactNode;
-  locked?: boolean;
-  /** The plan that opens a locked toggle, named in its label. */
-  planName?: string;
-}) {
-  return (
-    <Tooltip label={title}>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={pressed ?? false}
-        aria-label={locked && planName ? `${label} — ${planName}` : label}
-        className={cn('tal-snippet__tog', pressed && 'tal-snippet__tog--on')}
-        onClick={onClick}
-      >
-        {children}
-        {locked ? <Lock aria-hidden="true" /> : null}
-      </button>
-    </Tooltip>
-  );
-}
-
-function SnippetLanguageDock({ lang }: { lang: string | undefined }) {
-  const [, setProgrammingLanguage] = useProgrammingLanguage();
-  const solutionLanguages = useProSolutionLanguageAccess();
-  const configured = useSiteConfig().config.freeSolutionLanguages;
-  // The languages Site Config → Solution languages does not keep free; an
-  // empty stored list reads as Python on the server.
-  const lockedLanguages = useMemo<string[]>(() => {
-    if (!solutionLanguages.resolved || solutionLanguages.allowed) return [];
-    const free = new Set(
-      (configured?.length ? configured : DEFAULT_FREE_SOLUTION_LANGUAGES).map((language) =>
-        language.trim().toLowerCase(),
-      ),
-    );
-    return PROGRAMMING_LANGUAGES.filter((language) => !free.has(language));
-  }, [configured, solutionLanguages.allowed, solutionLanguages.resolved]);
-
-  return (
-    <CodeLanguageDock
-      className="tal-snippet__lang-dock"
-      languages={PROGRAMMING_LANGUAGES}
-      lang={lang}
-      lockedLanguages={lockedLanguages}
-      onSelect={(next) => {
-        if (
-          lockedLanguages.includes(next) &&
-          !solutionLanguages.requestAccess(resolveLanguageMeta(next).title)
-        ) {
-          return;
-        }
-        setProgrammingLanguage(next);
-      }}
-    />
-  );
-}
-
-function SnippetHeader({
-  sessionId,
-  itemId,
-  code,
-  lang,
-  languageSelect,
-  codeShape,
-  typeAlong,
-  lineNumbers,
-  onLineNumbersChange,
-}: {
-  sessionId: string;
-  itemId: string;
-  code: string;
-  lang: string | undefined;
-  languageSelect?: boolean;
-  codeShape?: boolean;
-  /** False when the `typealong` flag is off: the drill's own toggles go. */
-  typeAlong: boolean;
-  lineNumbers?: boolean | undefined;
-  onLineNumbersChange?: ((enabled: boolean) => void) | undefined;
-}) {
-  const prefs = useTypeAlongPrefs();
-  const showLineNumbers = lineNumbers ?? prefs.lineNumbers;
-  const [codeShapeRequested, setCodeShapeRequested] = useState(false);
-  const codeInsights = useProCodeInsights();
-  // Line notes (doodle notes or memory room cues) show while they are on and
-  // this source yields some; otherwise the pane shows section notes. Line
-  // notes stay open to everyone, so a viewer without code insights loads the
-  // notes to know whether the toggle still has something to show.
-  const source = useTypeAlongSessionSelector(sessionId, (session) => session?.state.source);
-  const memoryNotes = useMemoryRoomNotes(
-    itemId,
-    source,
-    prefs.sectionNotes || !codeInsights.allowed,
-  );
-  const hasMemoryCues = prefs.sectionNotes && !!memoryNotes?.size;
-  const notesLocked = !codeInsights.allowed && memoryNotes?.size === 0;
-  const canEnlarge = useEnlargeable() !== null;
-
-  return (
-    <header
-      className="tal-snippet__head"
-      aria-label={typeAlong ? 'Type-along options' : 'Snippet options'}
-    >
-      <span className="tal-snippet__brand">
-        {typeAlong ? (
-          <>
-            <Keyboard className="h-3 w-3" aria-hidden />
-            <span>Type-along</span>
-          </>
-        ) : null}
-        {languageSelect ? (
-          <SnippetLanguageDock lang={lang} />
-        ) : lang ? (
-          <span className="tal-snippet__lang">{lang}</span>
-        ) : null}
-      </span>
-      <div className="tal-snippet__togs" role="toolbar" aria-label="Snippet toggles">
-        {codeShape && lang ? (
-          codeShapeRequested && codeInsights.allowed ? (
-            <Suspense fallback={<span role="status">Opening 3D shape…</span>}>
-              <CodeShapeExperiment code={code} language={lang} initialOpen />
-            </Suspense>
-          ) : (
-            <CodeShapeTrigger
-              expanded={false}
-              locked={!codeInsights.allowed}
-              planName={codeInsights.planName}
-              onOpen={() => {
-                if (codeInsights.requestAccess()) setCodeShapeRequested(true);
-              }}
-            />
-          )
-        ) : null}
-        {typeAlong ? (
-          <>
-            <SnipToggle
-              pressed={!notesLocked && prefs.sectionNotes}
-              onClick={() => {
-                if (notesLocked) codeInsights.requestAccess();
-                else patchPrefs({ sectionNotes: !prefs.sectionNotes });
-              }}
-              title={
-                hasMemoryCues
-                  ? 'Line notes: on'
-                  : notesLocked
-                    ? `In-code notes are a ${codeInsights.planName} feature`
-                    : `In-code notes: ${prefs.sectionNotes ? 'on' : 'off'}`
-              }
-              label={
-                hasMemoryCues
-                  ? 'Hide line notes'
-                  : `${prefs.sectionNotes ? 'Hide' : 'Show'} in-code notes`
-              }
-              locked={notesLocked}
-              planName={codeInsights.planName}
-            >
-              <TextQuote className="h-3 w-3" aria-hidden />
-              <span>Notes</span>
-            </SnipToggle>
-            <SnipToggle
-              pressed={codeInsights.allowed && prefs.explain}
-              onClick={() => {
-                if (codeInsights.requestAccess()) patchPrefs({ explain: !prefs.explain });
-              }}
-              title={
-                !codeInsights.allowed
-                  ? `Line explanations are a ${codeInsights.planName} feature`
-                  : prefs.explain
-                    ? 'Line explain: on'
-                    : 'Line explain: off'
-              }
-              label={prefs.explain ? 'Disable line explanations' : 'Enable line explanations'}
-              locked={!codeInsights.allowed}
-              planName={codeInsights.planName}
-            >
-              <Lightbulb className="h-3 w-3" aria-hidden />
-              <span>Explain</span>
-            </SnipToggle>
-          </>
-        ) : null}
-        <SnipToggle
-          pressed={showLineNumbers}
-          onClick={() =>
-            onLineNumbersChange
-              ? onLineNumbersChange(!showLineNumbers)
-              : patchPrefs({ lineNumbers: !showLineNumbers })
-          }
-          title={showLineNumbers ? 'Line numbers: on' : 'Line numbers: off'}
-          label={showLineNumbers ? 'Hide line numbers' : 'Show line numbers'}
-        >
-          <ListOrdered className="h-3 w-3" aria-hidden />
-        </SnipToggle>
-        {typeAlong ? <TypeAlongPracticeChip sessionId={sessionId} /> : null}
-        {typeAlong ? (
-          <Tooltip label="Restart this snippet">
-            <button
-              type="button"
-              className="tal-snippet__tog"
-              aria-label="Restart type-along"
-              onClick={() => restartSession(sessionId)}
-            >
-              <RotateCcw className="h-3 w-3" aria-hidden />
-            </button>
-          </Tooltip>
-        ) : null}
-        {canEnlarge ? (
-          <>
-            <span className="tal-snippet__sep" aria-hidden />
-            <EnlargeToggle
-              className="tal-snippet__tog tal-snippet__enlarge"
-              enlargeLabel={typeAlong ? 'Enlarge type-along' : 'Enlarge code'}
-            />
-          </>
-        ) : null}
-      </div>
-    </header>
-  );
 }
 
 export function TypeAlongSnippet({
@@ -401,11 +158,6 @@ export function TypeAlongSnippet({
   const typeAlong = useFeatureFlag('typealong');
   const drill = typeAlong && !empty && !withheld;
 
-  // The session is owned from commit (OwnedTypeAlongSession below), so a
-  // render that never commits leaves none behind. Rendering a snippet is not
-  // evidence that the item requires type-along; the gate latches on the first
-  // keystroke instead, so reading the reference code cannot revoke a completion
-  // the learner already earned. Language changes sync in place.
   // `.highlighted-code` lives in the deferred studio stylesheet.
   useEffect(() => {
     if (!typeAlong) void ensureThemeShellCssLoaded();
@@ -515,6 +267,36 @@ function SnippetFrame({
 }) {
   // The dialog fills its room; inline keeps the caller's sizing.
   const filled = fill || enlarged;
+  const [codeShapeRequested, setCodeShapeRequested] = useState(false);
+  const codeInsights = useProCodeInsights();
+  const solutionLanguages = useProSolutionLanguageAccess();
+  const configured = useSiteConfig().config.freeSolutionLanguages;
+  const lockedLanguages = useMemo<string[]>(() => {
+    if (!solutionLanguages.resolved || solutionLanguages.allowed) return [];
+    const free = new Set(
+      (configured?.length ? configured : DEFAULT_FREE_SOLUTION_LANGUAGES).map((language) =>
+        language.trim().toLowerCase(),
+      ),
+    );
+    return PROGRAMMING_LANGUAGES.filter((language) => !free.has(language));
+  }, [configured, solutionLanguages.allowed, solutionLanguages.resolved]);
+  const codeShapeSlot =
+    codeShape && lang ? (
+      codeShapeRequested && codeInsights.allowed ? (
+        <Suspense fallback={<span role="status">Opening 3D shape…</span>}>
+          <CodeShapeExperiment code={code} language={lang} initialOpen />
+        </Suspense>
+      ) : (
+        <CodeShapeTrigger
+          expanded={false}
+          locked={!codeInsights.allowed}
+          planName={codeInsights.planName}
+          onOpen={() => {
+            if (codeInsights.requestAccess()) setCodeShapeRequested(true);
+          }}
+        />
+      )
+    ) : null;
   // A footer bar when its controls are known at first paint (a caller dock, a
   // Run page target, the dialog). A launcher alone waits on an async support
   // check, so it floats over the code instead of pushing the page down later.
@@ -553,10 +335,11 @@ function SnippetFrame({
       <SnippetHeader
         sessionId={sessionId}
         itemId={gateItemId}
-        code={code}
         lang={lang}
         languageSelect={languageSelect}
-        codeShape={codeShape}
+        lockedLanguages={lockedLanguages}
+        requestSolutionLanguageAccess={solutionLanguages.requestAccess}
+        codeShapeSlot={codeShapeSlot}
         typeAlong={typeAlong}
         lineNumbers={lineNumbers}
         onLineNumbersChange={onLineNumbersChange}

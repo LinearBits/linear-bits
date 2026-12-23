@@ -16,6 +16,9 @@ vi.mock('@/platform/api/contentApi', () => ({
   pullContentProblemBrief: async () => null,
 }));
 
+import { createElement, type ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { clearContentBodyCaches } from '@/platform/api/contentBodyCache';
 import { clearMemoryRoomCache, setMemoryRoomCacheAudience } from '@/platform/api/memoryRoomsApi';
 import {
@@ -26,6 +29,14 @@ import {
   useMemoryRoomSolution,
 } from '@/surfaces/learning/learn/memory-room/study/memoryRoomSolutions';
 import { renderHook, waitFor } from '@testing-library/react';
+
+let runtime = createTestRuntime();
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(RuntimeProvider, { runtime, children });
+const load = (itemId: string, contentId: string, opts?: { allowLocalStandalone?: boolean }) =>
+  loadMemoryRoomSolution(itemId, contentId, { ...opts, runtime });
+const peek = (itemId: string, contentId: string, opts?: { allowLocalStandalone?: boolean }) =>
+  peekMemoryRoomSolution(itemId, contentId, { ...opts, runtime });
 
 function problem(code: string) {
   return {
@@ -76,8 +87,9 @@ describe('Memory Room reference approach', () => {
 });
 
 beforeEach(() => {
-  clearMemoryRoomCache();
-  setMemoryRoomCacheAudience('owner-a:pro');
+  runtime = createTestRuntime();
+  clearMemoryRoomCache(runtime);
+  setMemoryRoomCacheAudience('owner-a:pro', runtime);
   readState.unreachable = false;
   pullProblemSolutions.mockReset();
 });
@@ -89,28 +101,22 @@ describe('Memory Room solution cache audience', () => {
       .mockResolvedValueOnce(problem('package ownerB'))
       .mockResolvedValueOnce(null);
 
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      {
-        variants: [{ text: 'package ownerA' }],
-      },
-    );
-    await loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted');
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [{ text: 'package ownerA' }],
+    });
+    await load('two-sum-sorted', 'two-sum-sorted');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
 
-    setMemoryRoomCacheAudience('owner-b:pro');
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      {
-        variants: [{ text: 'package ownerB' }],
-      },
-    );
+    setMemoryRoomCacheAudience('owner-b:pro', runtime);
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [{ text: 'package ownerB' }],
+    });
 
-    setMemoryRoomCacheAudience('owner-b:free');
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      {
-        variants: [],
-        unavailable: true,
-      },
-    );
+    setMemoryRoomCacheAudience('owner-b:free', runtime);
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [],
+      unavailable: true,
+    });
     expect(pullProblemSolutions).toHaveBeenCalledTimes(3);
   });
 
@@ -119,29 +125,31 @@ describe('Memory Room solution cache audience', () => {
       .mockResolvedValueOnce(problem('package locked'))
       .mockResolvedValueOnce(problem('package unlocked'));
 
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      { variants: [{ text: 'package locked' }] },
-    );
-    await loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted');
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [{ text: 'package locked' }],
+    });
+    await load('two-sum-sorted', 'two-sum-sorted');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
 
-    clearContentBodyCaches();
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      { variants: [{ text: 'package unlocked' }] },
-    );
+    clearContentBodyCaches(runtime);
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [{ text: 'package unlocked' }],
+    });
     expect(pullProblemSolutions).toHaveBeenCalledTimes(2);
   });
 
   it('serves a resolved cache hit synchronously without flashing null', async () => {
     pullProblemSolutions.mockResolvedValueOnce(problem('package cached'));
-    expect(peekMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).toBeUndefined();
+    expect(peek('two-sum-sorted', 'two-sum-sorted')).toBeUndefined();
 
-    await loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted');
-    expect(peekMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).toMatchObject({
+    await load('two-sum-sorted', 'two-sum-sorted');
+    expect(peek('two-sum-sorted', 'two-sum-sorted')).toMatchObject({
       variants: [{ text: 'package cached' }],
     });
 
-    const { result } = renderHook(() => useMemoryRoomSolution({ itemId: 'two-sum-sorted' }));
+    const { result } = renderHook(() => useMemoryRoomSolution({ itemId: 'two-sum-sorted' }), {
+      wrapper,
+    });
     expect(result.current.solution).toMatchObject({
       itemId: 'two-sum-sorted',
       variants: [{ text: 'package cached' }],
@@ -158,34 +166,32 @@ describe('Memory Room solution cache audience', () => {
       .mockReturnValueOnce(ownerA)
       .mockResolvedValueOnce(problem('package ownerB'));
 
-    const staleRequest = loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted');
-    setMemoryRoomCacheAudience('owner-b:pro');
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      {
-        variants: [{ text: 'package ownerB' }],
-      },
-    );
+    const staleRequest = load('two-sum-sorted', 'two-sum-sorted');
+    setMemoryRoomCacheAudience('owner-b:pro', runtime);
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [{ text: 'package ownerB' }],
+    });
 
     resolveOwnerA?.(problem('package ownerA'));
     await expect(staleRequest).resolves.toMatchObject({ variants: [], unavailable: true });
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      {
-        variants: [{ text: 'package ownerB' }],
-      },
-    );
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [{ text: 'package ownerB' }],
+    });
     expect(pullProblemSolutions).toHaveBeenCalledTimes(2);
   });
 
   it('serves a resolved cache hit synchronously without flashing null', async () => {
     pullProblemSolutions.mockResolvedValueOnce(problem('package cached'));
-    expect(peekMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).toBeUndefined();
+    expect(peek('two-sum-sorted', 'two-sum-sorted')).toBeUndefined();
 
-    await loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted');
-    expect(peekMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).toMatchObject({
+    await load('two-sum-sorted', 'two-sum-sorted');
+    expect(peek('two-sum-sorted', 'two-sum-sorted')).toMatchObject({
       variants: [{ text: 'package cached' }],
     });
 
-    const { result } = renderHook(() => useMemoryRoomSolution({ itemId: 'two-sum-sorted' }));
+    const { result } = renderHook(() => useMemoryRoomSolution({ itemId: 'two-sum-sorted' }), {
+      wrapper,
+    });
     expect(result.current.solution).toMatchObject({
       itemId: 'two-sum-sorted',
       variants: [{ text: 'package cached' }],
@@ -199,12 +205,12 @@ describe('Memory Room solution cache audience', () => {
     );
 
     for (let index = 0; index < 17; index += 1) {
-      await loadMemoryRoomSolution(`item-${index}`, `item-${index}`);
+      await load(`item-${index}`, `item-${index}`);
     }
-    await loadMemoryRoomSolution('item-16', 'item-16');
+    await load('item-16', 'item-16');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(17);
 
-    await loadMemoryRoomSolution('item-0', 'item-0');
+    await load('item-0', 'item-0');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(18);
   });
 });
@@ -212,24 +218,20 @@ describe('Memory Room solution cache audience', () => {
 describe('Memory Room solution read failures', () => {
   it('separates an unreachable read from a problem with nothing published', async () => {
     readState.unreachable = true;
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      {
-        variants: [],
-        unavailable: true,
-        unreachable: true,
-      },
-    );
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [],
+      unavailable: true,
+      unreachable: true,
+    });
 
     // The failure is never pinned, so the next read is a fresh request.
     readState.unreachable = false;
     pullProblemSolutions.mockResolvedValueOnce(problem('package ownerA'));
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      {
-        variants: [{ text: 'package ownerA' }],
-        unavailable: false,
-        unreachable: false,
-      },
-    );
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [{ text: 'package ownerA' }],
+      unavailable: false,
+      unreachable: false,
+    });
   });
 
   it('reports a paywalled problem as locked, not as unpublished', async () => {
@@ -242,7 +244,7 @@ describe('Memory Room solution read failures', () => {
       solutions: null,
     });
     await expect(
-      loadMemoryRoomSolution(
+      load(
         'prep-linked-lists-find-intersection-of-two-lists',
         'prep-linked-lists-find-intersection-of-two-lists',
       ),
@@ -251,20 +253,20 @@ describe('Memory Room solution read failures', () => {
 
   it('reports an answered-but-empty problem as available-and-absent', async () => {
     pullProblemSolutions.mockResolvedValueOnce(null);
-    await expect(loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject(
-      {
-        variants: [],
-        unavailable: true,
-        unreachable: false,
-      },
-    );
+    await expect(load('two-sum-sorted', 'two-sum-sorted')).resolves.toMatchObject({
+      variants: [],
+      unavailable: true,
+      unreachable: false,
+    });
   });
 });
 
 describe('useMemoryRoomSolution', () => {
   it('settles a thrown read as unreachable instead of loading forever', async () => {
     pullProblemSolutions.mockRejectedValueOnce(new Error('boom'));
-    const { result } = renderHook(() => useMemoryRoomSolution({ itemId: 'two-sum-sorted' }));
+    const { result } = renderHook(() => useMemoryRoomSolution({ itemId: 'two-sum-sorted' }), {
+      wrapper,
+    });
     await waitFor(() => expect(result.current.solution).not.toBeNull());
     expect(result.current.solution).toMatchObject({
       itemId: 'two-sum-sorted',
@@ -282,16 +284,14 @@ describe('useMemoryRoomSolution', () => {
       'lc-327-count-of-range-sum',
     ];
     for (const id of standaloneIds) {
-      await expect(
-        loadMemoryRoomSolution(id, id, { allowLocalStandalone: false }),
-      ).resolves.toMatchObject({
+      await expect(load(id, id, { allowLocalStandalone: false })).resolves.toMatchObject({
         itemId: id,
         variants: [],
         unavailable: true,
         unreachable: false,
       });
 
-      const resolved = await loadMemoryRoomSolution(id, id, { allowLocalStandalone: true });
+      const resolved = await load(id, id, { allowLocalStandalone: true });
       expect(resolved.unavailable).toBe(false);
       expect(resolved.unreachable).toBe(false);
       expect(resolved.variants.map((variant) => variant.lang)).toEqual(['go', 'python', 'java']);

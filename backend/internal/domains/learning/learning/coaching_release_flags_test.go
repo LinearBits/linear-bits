@@ -107,9 +107,9 @@ type coachingReleaseStore struct {
 	writes int
 }
 
-func (s *coachingReleaseStore) SetCoachingShare(ctx context.Context, learner, educator string, scopes []string) (*LearnerSharing, error) {
+func (s *coachingReleaseStore) SaveCoachingShare(ctx context.Context, learner, educator string, scopes []string) (*LearnerSharing, error) {
 	s.writes++
-	return s.coachingTestStore.SetCoachingShare(ctx, learner, educator, scopes)
+	return s.coachingTestStore.SaveCoachingShare(ctx, learner, educator, scopes)
 }
 
 func (s *coachingReleaseStore) UpdateLearnerAssignmentStatus(ctx context.Context, learner, id, status string) (*Assignment, error) {
@@ -153,7 +153,7 @@ func serveCoachingRoute(t *testing.T, pattern string, gate featureflags.Gate) (*
 	h := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{
 		ID: "11111111-1111-4111-8111-111111111111", IsAdmin: true,
 	}})
-	h.SetFeatureGate(gate)
+	h.flags = gate
 	mux := http.NewServeMux()
 	h.Register(mux)
 	method, path := coachingConcreteRoute(pattern)

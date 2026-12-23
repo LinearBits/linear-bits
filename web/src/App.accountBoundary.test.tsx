@@ -41,7 +41,7 @@ vi.mock('./shell/chrome/AppHeader', async () => {
       const [taps, setTaps] = useState(0);
       return (
         <header>
-          <button type="button" onClick={() => setTaps((n) => n + 1)}>
+          <button tabIndex={0} type="button" onClick={() => setTaps((n) => n + 1)}>
             Header taps: {taps}
           </button>
         </header>
@@ -69,7 +69,7 @@ vi.mock('./shell/routing/routes', async () => {
     Shell: () => {
       const [taps, setTaps] = useState(0);
       return (
-        <button type="button" onClick={() => setTaps((n) => n + 1)}>
+        <button tabIndex={0} type="button" onClick={() => setTaps((n) => n + 1)}>
           Screen taps: {taps}
         </button>
       );

@@ -48,12 +48,28 @@ type Handler struct {
 	events           *domainevents.Bus
 }
 
+// HandlerOption configures optional dependencies on a credential Handler.
+type HandlerOption func(*Handler)
+
+// WithFeatureGate injects the process feature gate. This handler owns two
+// flagged routes: POST /api/credentials closes on `credentials` (issuance),
+// and POST /api/interviews/{id}/attest — in the interview product's URL space
+// — closes on `interview`. release_flags_test.go holds the per-route policy.
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
+}
+
+// WithEventBus injects the domain event bus for credential issuance/revocation events.
+func WithEventBus(bus *domainevents.Bus) HandlerOption {
+	return func(h *Handler) { h.events = bus }
+}
+
 // NewHandler builds the credential handler. The signer is read from the
 // environment at construction time so tests that set CREDENTIAL_SIGNING_KEY
 // before app.Open observe the key. When unconfigured, issuance and JWKS
 // report 503. Production also fails closed for issued public credentials;
 // non-production can still inspect a stored public record without a verifier.
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
+func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
 	keys := config.LoadCredentialSigning()
 	signer, err := signerFrom(keys)
 	if err != nil {
@@ -64,22 +80,19 @@ func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
 			slog.Error("credential signing disabled: invalid signing configuration", "error", err)
 		}
 	}
-	return &Handler{
+	h := &Handler{
 		repo:             repo,
 		auth:             auth,
 		signer:           signer,
 		issuanceQuiesced: keys.IssuanceQuiesced,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
-
-// SetFeatureGate injects the process feature gate. This handler owns two
-// flagged routes: POST /api/credentials closes on `credentials` (issuance),
-// and POST /api/interviews/{id}/attest — in the interview product's URL space
-// — closes on `interview`. release_flags_test.go holds the per-route policy.
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
-
-// SetEventBus injects the domain event bus for credential issuance/revocation events.
-func (h *Handler) SetEventBus(bus *domainevents.Bus) { h.events = bus }
 
 // requireInterviewEnabled mirrors internal/interview's drain refusal so a
 // client cannot tell which handler answered.

@@ -23,7 +23,7 @@ func (a bookAuth) IsImpersonating(context.Context) bool           { return a.imp
 
 func bookMux(t *testing.T, auth bookAuth) *http.ServeMux {
 	t.Helper()
-	h := NewHandler(nil, nil, auth)
+	h := NewHandler(nil, nil, auth, WithInMemoryStore())
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux

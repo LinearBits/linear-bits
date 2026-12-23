@@ -8,11 +8,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  pullContentBrowse,
-  pullContentCatalog,
-  pullContentPatterns,
-} from '@/platform/api/contentApi';
-import {
   clearContentBodyCaches,
   setContentBodyCacheAudience,
   setContentProblemAccessAudience,
@@ -21,7 +16,6 @@ import {
   flushMemoryRoomCacheAudienceInvalidation,
   setMemoryRoomCacheAudience,
 } from '@/platform/api/memoryRoomsApi';
-import { catalogFromApi } from '@/content/catalogFromApiCore';
 import {
   CatalogContextProvider,
   getLiveCatalog,
@@ -30,14 +24,6 @@ import {
   setLiveCatalog,
   type CatalogState,
 } from '@/content/catalogLive';
-import { effectivePlanId, hasFeature, type FeatureKey } from '@/platform';
-import { useAuthOptional } from '@/platform/session/authContext';
-import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
-import { hasStaffEntitlements } from '@linearbits/shared/permissions';
-import { useSiteConfig } from '@/platform/config/siteConfigContext';
-import { setLiveTaxonomy } from '@/content/taxonomyLive';
-import { setLivePatterns } from '@/content/patternsLive';
-import { liveCourseGroups } from '@/content/courseGrouping';
 import type { Catalog } from '@/content/catalog';
 import {
   currentFallbackCatalog,
@@ -52,143 +38,58 @@ import {
   markCatalogBootstrapEnd,
   markCatalogBootstrapStart,
 } from '@/lib/performance/learnLoadTiming';
-import { reportCrash } from '@/lib/telemetry/crashReporter';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useBackendStatus } from '@/lib/network/useBackendStatus';
-import type { PlatformResult } from '@/platform/api/platformClient';
+import { isEagerCatalogFallbackPath } from './catalogHelpers';
 import {
-  isCatalogAbortError,
-  isEagerCatalogFallbackPath,
-  isExpectedCatalogCancellation,
-} from './catalogHelpers';
+  bootstrapFromApi,
+  FALLBACK_ENRICHMENT_DELAY_MS,
+  type CatalogSource,
+} from './catalogBootstrap';
+import { useCatalogAudienceKeys } from './useCatalogAudienceKeys';
 
 // Seed outside render so useLiveCatalog subscribers (e.g. AppTabStrip) are not
 // updated while CatalogProvider is mounting — setLiveCatalog inside useState
 // triggered "Cannot update a component while rendering a different component".
 initializeLiveCatalog(runtimeFallbackCatalog(), 'static');
 
-type CatalogSource = 'static' | 'api';
-
-type BootstrapResult = {
-  catalog: Catalog;
-  source: CatalogSource;
-  error: string | null;
-};
-
-/** Audience whose lock decisions are painted into the module-level API catalog. */
-let liveApiAudienceKey: string | null = null;
-
-/**
- * Pull live catalog/taxonomy/patterns; fall back to the static snapshot on failure.
- * `fresh` skips the browser's cached catalog (any refresh after the first pull).
- */
-async function bootstrapFromApi(signal: AbortSignal, fresh: boolean): Promise<BootstrapResult> {
-  try {
-    // Kick the enrichment-meta chunks off alongside the content pulls: a
-    // dynamic import keeps the full PLUGIN_META out of this chunk's static
-    // closure, and starting it here means it never adds wall-clock. Course-pack
-    // problems take their tags and summaries from their own small chunk; if it
-    // fails to load they keep the boot summary rather than failing the pull.
-    const pluginMetaModule = import('@/core/pluginMetaSummary');
-    const packMetaModule = import('@/core/packProblemMeta').catch(() => null);
-    // Browse and patterns do not depend on the course response; fan out.
-    const [coursesRes, browseRes, patternsRes] = await Promise.all([
-      pullContentCatalog(signal, { fresh }),
-      pullContentBrowse(signal),
-      pullContentPatterns(signal),
-    ]);
-    if (signal.aborted) throw new DOMException('Catalog request superseded', 'AbortError');
-
-    // An empty course list is treated as no catalog, exactly like browse below.
-    // The server normalises a missing result to `[]` and answers 200 (and caches
-    // it), and `catalogFromApi([])` returns a real-but-empty catalog object that
-    // is truthy — so an unseeded or truncated content DB used to install a
-    // zero-content catalog, discard the bundled snapshot, report no error and
-    // schedule no retry.
-    const courses = coursesRes.ok && coursesRes.data?.length ? coursesRes.data : null;
-    const browse = browseRes.ok ? browseRes.data : null;
-    const patterns = patternsRes.ok ? patternsRes.data : null;
-
-    // Build groups without mutating live taxonomy yet — a failed catalog must
-    // not leave browse/patterns half-applied from a racing pull.
-    const groups = browse
-      ? browse.categories
-          .filter((category) => category.curriculumContract !== 'lesson-only')
-          .map((category) => ({
-            id: category.id,
-            title: category.title,
-            summary: category.summary ?? '',
-            icon: category.icon ?? '',
-          }))
-      : liveCourseGroups();
-
-    const [{ getPluginMeta: getSummaryMeta }, packMeta] = await Promise.all([
-      pluginMetaModule,
-      packMetaModule,
-    ]);
-    const getPluginMeta = packMeta
-      ? (id: string) => packMeta.getPackProblemMeta(id) ?? getSummaryMeta(id)
-      : getSummaryMeta;
-    const fromApi = catalogFromApi(courses, groups, { getPluginMeta });
-    if (fromApi) {
-      if (browse) setLiveTaxonomy(browse);
-      if (patterns != null) setLivePatterns(patterns);
-      return { catalog: fromApi, source: 'api', error: null };
-    }
-
-    // In this branch, a successful course response that could not build a
-    // catalog is itself invalid, even when the companion requests were cancelled.
-    const invalidSuccessfulCatalog = coursesRes.ok;
-    const message = invalidSuccessfulCatalog
-      ? 'Live catalog response was empty or invalid; using static fallback'
-      : (!coursesRes.ok && coursesRes.error) ||
-        (!browseRes.ok && browseRes.error) ||
-        (!patternsRes.ok && patternsRes.error) ||
-        'Live catalog unavailable; using static fallback';
-    if (import.meta.env.DEV) console.warn('[catalog]', message);
-    // platformClient only reports 5xx/network, so the case this branch was
-    // written for — a 200 carrying an empty course list — reached no sink at
-    // all, and a whole session served bundled content invisibly.
-    const failures: PlatformResult<unknown>[] = [coursesRes, browseRes, patternsRes].filter(
-      (result) => !result.ok,
-    );
-    if (
-      invalidSuccessfulCatalog ||
-      failures.length === 0 ||
-      !failures.every(isExpectedCatalogCancellation)
-    ) {
-      reportCrash(new Error(message), {
-        where: 'catalog-bootstrap',
-        extra: { courses: coursesRes.ok, browse: browseRes.ok, patterns: patternsRes.ok },
-      });
-    }
-    return { catalog: currentFallbackCatalog(), source: 'static', error: message };
-  } catch (err) {
-    // A newer refresh (audience change, unmount, or Strict Mode remount) aborted
-    // this pull. That is not an outage — do not warn, crash-report, or demote.
-    if (signal.aborted || isCatalogAbortError(err)) throw err;
-    const message = err instanceof Error ? err.message : 'catalog load failed';
-    if (import.meta.env.DEV) console.warn('[catalog] API load failed; using static fallback', err);
-    reportCrash(err, { where: 'catalog-bootstrap-crash' });
-    return { catalog: currentFallbackCatalog(), source: 'static', error: message };
-  }
+interface CatalogProviderRuntimeState {
+  /** Audience whose lock decisions are painted into the module-level API catalog. */
+  liveApiAudienceKey: string | null;
+  activeBootstrapFlight: SharedBootstrapFlight | null;
 }
 
-const FALLBACK_ENRICHMENT_DELAY_MS = import.meta.env.PROD ? 30_000 : 0;
+const CATALOG_PROVIDER_STATE_TOKEN = createRuntimeToken<CatalogProviderRuntimeState>(
+  'learning/catalog-provider-state',
+);
 
-/**
- * Serves the static catalog immediately, then upgrades to the live API catalog
- * in the background. Failures keep whatever catalog the UI already has — but they
- * do not end the attempt: a boot that lands on the snapshot retries on backoff, so
- * a blip at startup no longer pins the whole session to bundled content.
- */
-/** Paint the last API catalog immediately while a remount refreshes it. */
-function seedFromLiveApiCatalog(accessAudienceKey: string): {
+function providerStateOf(runtime: AppRuntime): CatalogProviderRuntimeState {
+  return runtime.get(CATALOG_PROVIDER_STATE_TOKEN, (rt) => {
+    const state: CatalogProviderRuntimeState = {
+      liveApiAudienceKey: null,
+      activeBootstrapFlight: null,
+    };
+    rt.onAccountReset(() => {
+      state.liveApiAudienceKey = null;
+      state.activeBootstrapFlight?.controller.abort();
+      state.activeBootstrapFlight = null;
+    });
+    return state;
+  });
+}
+
+function seedFromLiveApiCatalog(
+  runtimeState: CatalogProviderRuntimeState,
+  accessAudienceKey: string,
+): {
   catalog: Catalog;
   source: CatalogSource;
   loading: boolean;
   error: string | null;
 } | null {
-  if (getLiveCatalogSource() !== 'api' || liveApiAudienceKey !== accessAudienceKey) return null;
+  if (getLiveCatalogSource() !== 'api' || runtimeState.liveApiAudienceKey !== accessAudienceKey)
+    return null;
   return {
     catalog: getLiveCatalog(),
     source: 'api',
@@ -208,9 +109,9 @@ type SharedBootstrapFlight = {
   subscribers: number;
 };
 
-let activeBootstrapFlight: SharedBootstrapFlight | null = null;
-
 function startOrJoinBootstrapFlight(
+  runtime: AppRuntime,
+  runtimeState: CatalogProviderRuntimeState,
   audienceKey: string,
   signal: AbortSignal,
   reuseInFlight: boolean,
@@ -222,20 +123,24 @@ function startOrJoinBootstrapFlight(
   if (signal.aborted) {
     return Promise.reject(new DOMException('The operation was aborted.', 'AbortError'));
   }
-  if (!reuseInFlight && activeBootstrapFlight && !activeBootstrapFlight.controller.signal.aborted) {
-    activeBootstrapFlight.controller.abort();
-    activeBootstrapFlight = null;
+  if (
+    !reuseInFlight &&
+    runtimeState.activeBootstrapFlight &&
+    !runtimeState.activeBootstrapFlight.controller.signal.aborted
+  ) {
+    runtimeState.activeBootstrapFlight.controller.abort();
+    runtimeState.activeBootstrapFlight = null;
   }
 
-  let flight = activeBootstrapFlight;
+  let flight = runtimeState.activeBootstrapFlight;
   if (!flight || flight.audienceKey !== audienceKey || flight.controller.signal.aborted) {
     if (flight && !flight.controller.signal.aborted) {
       flight.controller.abort();
     }
     const controller = new AbortController();
-    const promise = bootstrapFromApi(controller.signal, !reuseInFlight).finally(() => {
-      if (activeBootstrapFlight === flight) {
-        activeBootstrapFlight = null;
+    const promise = bootstrapFromApi(controller.signal, !reuseInFlight, runtime).finally(() => {
+      if (runtimeState.activeBootstrapFlight === flight) {
+        runtimeState.activeBootstrapFlight = null;
       }
     });
     flight = {
@@ -244,7 +149,7 @@ function startOrJoinBootstrapFlight(
       promise,
       subscribers: 0,
     };
-    activeBootstrapFlight = flight;
+    runtimeState.activeBootstrapFlight = flight;
   }
 
   const currentFlight = flight;
@@ -260,8 +165,8 @@ function startOrJoinBootstrapFlight(
       release();
       queueMicrotask(() => {
         if (currentFlight.subscribers <= 0 && !currentFlight.controller.signal.aborted) {
-          if (activeBootstrapFlight === currentFlight) {
-            activeBootstrapFlight = null;
+          if (runtimeState.activeBootstrapFlight === currentFlight) {
+            runtimeState.activeBootstrapFlight = null;
           }
           currentFlight.controller.abort();
         }
@@ -292,119 +197,20 @@ export function CatalogProvider({
   /** Bootstrap and publish the live catalog without the layout wrapper or status banner. */
   headless?: boolean;
 }) {
-  const auth = useAuthOptional();
-  const authReady = auth?.loading !== true;
+  const runtime = useAppRuntime();
+  const providerState = providerStateOf(runtime);
   const backendHealth = useBackendStatus().health;
-  const entitlements = useOptionalEntitlements();
-  const { config: siteConfig } = useSiteConfig();
-  const profile = auth?.profile;
-  const contentGrantMap = entitlements?.me?.content;
-  // A failed billing read fail-closes the effective plan to Free. That change
-  // is not a new audience: recovering the real plan would wipe lesson bodies
-  // the profile was already allowed to keep.
-  const billedPlan = entitlements?.effectivePlanId ?? '';
-  const profilePlan = effectivePlanId(
-    profile?.plan_id,
-    profile?.subscription_status,
-    profile?.current_period_end,
-  );
-  const planUnconfirmed =
-    entitlements?.meError === true && (billedPlan === '' || billedPlan === 'free');
-  const heldFeature = (feature: FeatureKey) =>
-    planUnconfirmed
-      ? hasFeature(
-          profile?.plan_id,
-          profile?.subscription_status,
-          feature,
-          false,
-          undefined,
-          profile?.current_period_end,
-        )
-      : (entitlements?.can(feature) ?? false);
-  const canPremiumContent = heldFeature('premium_content');
-  const canProblemScenes = heldFeature('problem_scenes');
-  const canExtraSolutions = heldFeature('extra_solutions');
-  const freeAccess = siteConfig.freeAccess;
-  /**
-   * Who the catalog is for (account switch / guest ↔ signed-in). Body caches
-   * and Memory Rooms follow this plus the lock policy — not in-flight billing
-   * fields, or every `/api/billing/me` settle would wipe lesson bodies.
-   */
-  // The API serves admins an unlocked catalog, so turning staff changes the audience.
-  const staffAudience = hasStaffEntitlements(profile);
-  const identityAudienceKey = useMemo(
-    () => JSON.stringify([auth?.isAnonymous ?? true, profile?.id ?? '', staffAudience]),
-    [auth?.isAnonymous, profile?.id, staffAudience],
-  );
-  const profileLockKey = useMemo(
-    () => JSON.stringify([profile?.plan_id ?? '', profile?.subscription_status ?? '']),
-    [profile?.plan_id, profile?.subscription_status],
-  );
-  const policyAudienceKey = useMemo(
-    () =>
-      JSON.stringify([
-        Boolean(freeAccess?.enabled),
-        freeAccess?.guestTasteCount ?? 0,
-        freeAccess?.itemIds?.join(',') ?? '',
-        freeAccess?.keepStarterProblems ?? true,
-        JSON.stringify(freeAccess?.rules ?? {}),
-      ]),
-    [freeAccess],
-  );
-  /**
-   * Billing/me is a second RTT after auth. Until it lands, treat entitlements
-   * as pending so the first catalog pull is not discarded the moment flags fill
-   * in. Real plan changes after hydration still refresh. A guest has no
-   * billing/me: their flags fill in from the public price list, which says
-   * nothing about what the server already gave this visitor.
-   */
-  const guest = Boolean(auth?.isAnonymous || !profile?.id);
-  const entitlementsHydrated = Boolean(
-    !entitlements || entitlements.meError || (guest ? entitlements.fullCatalog : entitlements.me),
-  );
-  const entitlementsAudienceKey = useMemo(() => {
-    if (!entitlementsHydrated) return 'pending';
-    const contentGrants = Object.entries(contentGrantMap ?? {})
-      .filter(([, granted]) => granted)
-      .map(([key]) => key)
-      .sort()
-      .join(',');
-    return JSON.stringify([
-      planUnconfirmed ? profilePlan : (entitlements?.effectivePlanId ?? ''),
-      planUnconfirmed
-        ? (profile?.subscription_status ?? '')
-        : (entitlements?.subscriptionStatus ?? ''),
-      entitlements?.isAdmin ?? false,
-      canPremiumContent,
-      canProblemScenes,
-      canExtraSolutions,
-      contentGrants,
-    ]);
-  }, [
-    entitlementsHydrated,
-    entitlements?.effectivePlanId,
-    entitlements?.subscriptionStatus,
-    entitlements?.isAdmin,
-    canPremiumContent,
-    canProblemScenes,
-    canExtraSolutions,
-    contentGrantMap,
-    planUnconfirmed,
-    profilePlan,
-    profile?.subscription_status,
-  ]);
-  const hardResetAudienceKey = useMemo(
-    () => JSON.stringify([identityAudienceKey, profileLockKey, policyAudienceKey]),
-    [identityAudienceKey, profileLockKey, policyAudienceKey],
-  );
-  const accessAudienceKey = useMemo(
-    () => JSON.stringify([hardResetAudienceKey, entitlementsAudienceKey]),
-    [hardResetAudienceKey, entitlementsAudienceKey],
-  );
+  const {
+    authReady,
+    identityAudienceKey,
+    entitlementsAudienceKey,
+    hardResetAudienceKey,
+    accessAudienceKey,
+  } = useCatalogAudienceKeys();
   const cacheAudienceRef = useRef<string | null>(null);
   if (authReady && cacheAudienceRef.current !== identityAudienceKey) {
     cacheAudienceRef.current = identityAudienceKey;
-    setContentBodyCacheAudience(identityAudienceKey, { clearOnInitialHydrate: false });
+    setContentBodyCacheAudience(identityAudienceKey, { clearOnInitialHydrate: false, runtime });
   }
   const problemAccessAudienceRef = useRef<string | null>(null);
   const problemAccessPartsRef = useRef<{ hardReset: string; entitlements: string } | null>(null);
@@ -425,7 +231,7 @@ export function CatalogProvider({
       entitlementsAudienceKey !== 'pending';
     setContentProblemAccessAudience(
       accessAudienceKey,
-      entitlementsJustHydrated ? { clear: false } : undefined,
+      entitlementsJustHydrated ? { clear: false, runtime } : { runtime },
     );
   }
   // Memory rooms are painted per plan and free-set. A Pro→Free downgrade must
@@ -434,7 +240,7 @@ export function CatalogProvider({
   const memoryRoomAudienceRef = useRef<string | null>(null);
   if (authReady && memoryRoomAudienceRef.current !== hardResetAudienceKey) {
     memoryRoomAudienceRef.current = hardResetAudienceKey;
-    setMemoryRoomCacheAudience(hardResetAudienceKey);
+    setMemoryRoomCacheAudience(hardResetAudienceKey, runtime);
   }
   const [state, setState] = useState<{
     catalog: Catalog;
@@ -443,8 +249,8 @@ export function CatalogProvider({
     error: string | null;
   }>(
     () =>
-      seedFromLiveApiCatalog(accessAudienceKey) ?? {
-        catalog: runtimeFallbackCatalog(),
+      seedFromLiveApiCatalog(providerState, accessAudienceKey) ?? {
+        catalog: runtimeFallbackCatalog(runtime),
         source: 'static',
         loading: true,
         error: null,
@@ -453,6 +259,7 @@ export function CatalogProvider({
   const stateRef = useRef(state);
   stateRef.current = state;
   const refreshGenRef = useRef(0);
+  const fallbackEnrichGenRef = useRef(0);
   const refreshAbortRef = useRef<AbortController | null>(null);
   const cancelRefresh = useCallback(() => {
     refreshGenRef.current += 1;
@@ -466,17 +273,17 @@ export function CatalogProvider({
   // notify mounted Memory Room hooks only after the new audience has committed.
   useLayoutEffect(() => {
     if (!authReady) return;
-    flushMemoryRoomCacheAudienceInvalidation();
-  }, [authReady, hardResetAudienceKey]);
+    flushMemoryRoomCacheAudienceInvalidation(runtime);
+  }, [authReady, hardResetAudienceKey, runtime]);
 
   // Publish the static seed after commit so already-mounted useLiveCatalog
   // subscribers are not updated while this provider is rendering. Remounts that
   // already hold a live API catalog must not clobber it with the snapshot.
   useLayoutEffect(() => {
     if (stateRef.current.source === 'api' && getLiveCatalogSource() === 'api') return;
-    liveApiAudienceKey = null;
-    setLiveCatalog(runtimeFallbackCatalog(), 'static');
-  }, []);
+    providerState.liveApiAudienceKey = null;
+    setLiveCatalog(runtimeFallbackCatalog(runtime), 'static');
+  }, [providerState, runtime]);
 
   // The sync seed is the thin snapshot without pattern quests. Give the live
   // request time to settle before downloading the full authored fallback: on
@@ -484,22 +291,23 @@ export function CatalogProvider({
   // pulls the whole compile-time catalog into the critical /learn window.
   useEffect(() => {
     if (stateRef.current.source === 'api') return;
-    let cancelled = false;
+    const gen = ++fallbackEnrichGenRef.current;
     let idleHandle: number | null = null;
     let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+    const isCurrent = () => fallbackEnrichGenRef.current === gen;
     const load = (attempt = 0) => {
       idleHandle = null;
       timeoutHandle = null;
-      if (cancelled || stateRef.current.source !== 'static') return;
-      loadEnrichedFallbackCatalog()
+      if (!isCurrent() || stateRef.current.source !== 'static') return;
+      loadEnrichedFallbackCatalog(runtime)
         .then((enriched) => {
-          if (cancelled) return;
+          if (!isCurrent()) return;
           if (stateRef.current.source !== 'static' || stateRef.current.catalog === enriched) return;
           setLiveCatalog(enriched, 'static');
           setState((s) => (s.source === 'static' ? { ...s, catalog: enriched, error: null } : s));
         })
         .catch(() => {
-          if (cancelled) return;
+          if (!isCurrent()) return;
           if (attempt < 1) {
             load(attempt + 1);
             return;
@@ -518,7 +326,7 @@ export function CatalogProvider({
     timeoutHandle = setTimeout(
       () => {
         timeoutHandle = null;
-        if (cancelled || stateRef.current.source !== 'static') return;
+        if (!isCurrent() || stateRef.current.source !== 'static') return;
         if (!eagerFallback && typeof window.requestIdleCallback === 'function') {
           idleHandle = window.requestIdleCallback(() => load());
         } else {
@@ -528,69 +336,79 @@ export function CatalogProvider({
       eagerFallback ? 0 : FALLBACK_ENRICHMENT_DELAY_MS,
     );
     return () => {
-      cancelled = true;
+      fallbackEnrichGenRef.current += 1;
       if (idleHandle != null && typeof window.cancelIdleCallback === 'function') {
         window.cancelIdleCallback(idleHandle);
       }
       if (timeoutHandle != null) clearTimeout(timeoutHandle);
     };
-  }, []);
+  }, [runtime]);
 
-  const runRefresh = useCallback(async (options?: { reuseInFlight?: boolean }) => {
-    refreshAbortRef.current?.abort();
-    const controller = new AbortController();
-    refreshAbortRef.current = controller;
-    const gen = ++refreshGenRef.current;
-    const requestAudienceKey = accessAudienceKeyRef.current;
-    const previous = {
-      catalog: stateRef.current.catalog,
-      source: stateRef.current.source,
-    };
-    setState((s) => ({ ...s, loading: true, error: null }));
-    markCatalogBootstrapStart();
-    try {
-      const next = await startOrJoinBootstrapFlight(
-        requestAudienceKey,
-        controller.signal,
-        options?.reuseInFlight === true,
-      );
-      if (gen !== refreshGenRef.current) return;
+  const runRefresh = useCallback(
+    async (options?: { reuseInFlight?: boolean }) => {
+      refreshAbortRef.current?.abort();
+      const controller = new AbortController();
+      refreshAbortRef.current = controller;
+      const gen = ++refreshGenRef.current;
+      const requestAudienceKey = accessAudienceKeyRef.current;
+      const previous = {
+        catalog: stateRef.current.catalog,
+        source: stateRef.current.source,
+      };
+      setState((s) => ({ ...s, loading: true, error: null }));
+      markCatalogBootstrapStart();
+      try {
+        const next = await startOrJoinBootstrapFlight(
+          runtime,
+          providerState,
+          requestAudienceKey,
+          controller.signal,
+          options?.reuseInFlight === true,
+        );
+        if (gen !== refreshGenRef.current) return;
 
-      // Keep the last successful API catalog on a transient failure so a network
-      // blip cannot silently demote a live session back to the static snapshot.
-      if (next.error && next.source === 'static' && previous.source === 'api' && previous.catalog) {
-        markCatalogBootstrapEnd('api-stale');
+        // Keep the last successful API catalog on a transient failure so a network
+        // blip cannot silently demote a live session back to the static snapshot.
+        if (
+          next.error &&
+          next.source === 'static' &&
+          previous.source === 'api' &&
+          previous.catalog
+        ) {
+          markCatalogBootstrapEnd('api-stale');
+          setState({
+            catalog: previous.catalog,
+            source: 'api',
+            loading: false,
+            error: next.error,
+          });
+          return;
+        }
+
+        providerState.liveApiAudienceKey = next.source === 'api' ? requestAudienceKey : null;
+        setLiveCatalog(next.catalog, next.source);
+        markCatalogBootstrapEnd(next.source);
         setState({
-          catalog: previous.catalog,
-          source: 'api',
+          catalog: next.catalog,
+          source: next.source,
           loading: false,
           error: next.error,
         });
-        return;
+      } catch (e) {
+        if (controller.signal.aborted) return;
+        if (gen !== refreshGenRef.current) return;
+        markCatalogBootstrapEnd('error');
+        setState((s) => ({
+          ...s,
+          loading: false,
+          error: e instanceof Error ? e.message : 'catalog load failed',
+        }));
+      } finally {
+        if (refreshAbortRef.current === controller) refreshAbortRef.current = null;
       }
-
-      liveApiAudienceKey = next.source === 'api' ? requestAudienceKey : null;
-      setLiveCatalog(next.catalog, next.source);
-      markCatalogBootstrapEnd(next.source);
-      setState({
-        catalog: next.catalog,
-        source: next.source,
-        loading: false,
-        error: next.error,
-      });
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      if (gen !== refreshGenRef.current) return;
-      markCatalogBootstrapEnd('error');
-      setState((s) => ({
-        ...s,
-        loading: false,
-        error: e instanceof Error ? e.message : 'catalog load failed',
-      }));
-    } finally {
-      if (refreshAbortRef.current === controller) refreshAbortRef.current = null;
-    }
-  }, []);
+    },
+    [providerState, runtime],
+  );
 
   const refresh = useCallback(async () => {
     await runRefresh({ reuseInFlight: false });
@@ -604,7 +422,7 @@ export function CatalogProvider({
   refreshRef.current = refresh;
 
   const settleStaticWhenDown = useCallback(() => {
-    void loadEnrichedFallbackCatalog()
+    void loadEnrichedFallbackCatalog(runtime)
       .then((enriched) => {
         if (stateRef.current.source !== 'static') return;
         setLiveCatalog(enriched, 'static');
@@ -615,7 +433,7 @@ export function CatalogProvider({
       .catch(() => {
         setState((s) => (s.source === 'static' ? { ...s, loading: false } : s));
       });
-  }, []);
+  }, [runtime]);
 
   useEffect(() => {
     // A remount may follow an Admin edit made while this provider was absent.
@@ -684,18 +502,18 @@ export function CatalogProvider({
     pulledForAudienceRef.current = accessAudienceKey;
 
     if (!identityOrPolicyChanged && entitlementsJustHydrated) {
-      if (stateRef.current.source === 'api') liveApiAudienceKey = accessAudienceKey;
+      if (stateRef.current.source === 'api') providerState.liveApiAudienceKey = accessAudienceKey;
       return;
     }
     if (!identityOrPolicyChanged && entitlementsAudienceKey === 'pending') {
       return;
     }
     if (!identityOrPolicyChanged) {
-      if (stateRef.current.source === 'api') liveApiAudienceKey = accessAudienceKey;
+      if (stateRef.current.source === 'api') providerState.liveApiAudienceKey = accessAudienceKey;
       // A grant or plan change paints a different problem/lesson body for the
       // same account. The catalog can refresh in place; the cached statement
       // and solution payloads cannot.
-      clearContentBodyCaches();
+      clearContentBodyCaches(runtime);
       if (backendHealth === 'ok') void refreshRef.current();
       return;
     }
@@ -703,8 +521,8 @@ export function CatalogProvider({
     // Bodies (problem/item/checkpoint) are painted per viewer just like the
     // catalog's locked bits — a cached payload must not cross an audience.
     cancelRefresh();
-    clearContentBodyCaches();
-    const fallback = currentFallbackCatalog();
+    clearContentBodyCaches(runtime);
+    const fallback = currentFallbackCatalog(runtime);
     const safeState = {
       catalog: fallback,
       source: 'static' as const,
@@ -715,7 +533,7 @@ export function CatalogProvider({
     // state there too so its stale-API-on-network-error branch cannot restore
     // the prior audience's catalog.
     stateRef.current = safeState;
-    liveApiAudienceKey = null;
+    providerState.liveApiAudienceKey = null;
     setLiveCatalog(fallback, 'static');
     setState(safeState);
     if (backendHealth === 'ok') void refreshRef.current();
@@ -726,6 +544,8 @@ export function CatalogProvider({
     entitlementsAudienceKey,
     backendHealth,
     cancelRefresh,
+    providerState,
+    runtime,
   ]);
 
   const value = useMemo<CatalogState>(
@@ -758,6 +578,7 @@ export function CatalogProvider({
                 : 'Could not refresh the live catalog. Showing the bundled snapshot.'}
             </span>
             <button
+              tabIndex={0}
               type="button"
               className="inline-flex min-h-6 shrink-0 items-center underline"
               onClick={() => void refresh()}

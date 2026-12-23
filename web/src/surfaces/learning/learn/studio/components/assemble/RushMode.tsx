@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw, Timer, Trophy } from 'lucide-react';
+import { RotateCcwIcon, TimerIcon, TrophyIcon } from 'lucide-react';
 import { Btn, Meter, useCanvasStatic } from '@/surfaces/collaboration/canvas';
 import {
   useCodeStudioContent,
@@ -39,7 +39,7 @@ function RushClockFace({
   const secs = done ? finalSecs : Math.max(0, (now - startRef.current) / 1000);
   return (
     <HudChip tone={done ? 'good' : 'accent'}>
-      <Timer className="h-3 w-3" />
+      <TimerIcon className="h-3 w-3" />
       {formatSecs(secs * 1000)}
     </HudChip>
   );
@@ -107,11 +107,12 @@ export function RushMode() {
             best !== null ? (
               <span className="inline-flex items-center gap-1.5">
                 <HudChip>
-                  <Trophy className="h-3 w-3" />
+                  <TrophyIcon className="h-3 w-3" />
                   best {formatSecs(best * 1000)}
                 </HudChip>
                 {!canSaveBest && needsSignIn && !pending && !planUnresolved ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="text-xs font-medium text-accent underline hover:opacity-85"
                     onClick={() => {
@@ -128,7 +129,7 @@ export function RushMode() {
             <Btn
               size="xs"
               variant="ghost"
-              icon={<RotateCcw className="h-3.5 w-3.5" />}
+              icon={<RotateCcwIcon className="h-3.5 w-3.5" />}
               onClick={() => setRunKey((k) => k + 1)}
             >
               Restart

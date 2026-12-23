@@ -3,11 +3,14 @@ package learning
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const maxEducatorEvidencePerSource = 100
 
 var (
 	ErrCoachingConsentRequired = errors.New("learner has not shared coaching evidence")
@@ -28,7 +31,7 @@ type AssignmentInput struct {
 type CoachingStore interface {
 	ListEligibleEducators(context.Context, string, int) ([]CoachingPeer, error)
 	ListCoachingShares(context.Context, string) ([]LearnerSharing, error)
-	SetCoachingShare(context.Context, string, string, []string) (*LearnerSharing, error)
+	SaveCoachingShare(context.Context, string, string, []string) (*LearnerSharing, error)
 	ListLearnerAssignments(context.Context, string) ([]Assignment, error)
 	UpdateLearnerAssignmentStatus(context.Context, string, string, string) (*Assignment, error)
 	ListEducatorLearners(context.Context, string, int) ([]CoachingPeer, error)
@@ -40,42 +43,26 @@ type CoachingStore interface {
 	DeleteCoachingNote(context.Context, string, string) (bool, error)
 }
 
-// eligibleEducatorSQL is the "can be granted a coaching share" predicate,
-// factored out so ListEligibleEducators and SetCoachingShare can never drift
-// on who counts as an eligible educator.
-const eligibleEducatorSQL = `is_anonymous = false and (is_admin = true or admin_role in ('admin', 'editor'))`
-
-const maxEducatorEvidencePerSource = 100
-
 func (r *Repository) ListEligibleEducators(
 	ctx context.Context,
 	learnerID string,
 	limit int,
 ) ([]CoachingPeer, error) {
-	learner, err := database.ParseUUID(learnerID)
+	if _, err := database.ParseUUID(learnerID); err != nil {
+		return nil, err
+	}
+	if r.profiles == nil {
+		return nil, errors.New("learning profile port not configured")
+	}
+	rows, err := r.profiles.ListEligibleEducators(ctx, learnerID, limit)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-select id::text, display_name
-from public.profiles
-where id <> $1
-  and `+eligibleEducatorSQL+`
-order by display_name, id
-limit $2`, learner, limit)
-	if err != nil {
-		return nil, err
+	out := make([]CoachingPeer, len(rows))
+	for i, p := range rows {
+		out[i] = CoachingPeer{ID: p.ID, DisplayName: p.DisplayName}
 	}
-	defer rows.Close()
-	out := []CoachingPeer{}
-	for rows.Next() {
-		var educator CoachingPeer
-		if err := rows.Scan(&educator.ID, &educator.DisplayName); err != nil {
-			return nil, err
-		}
-		out = append(out, educator)
-	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func timePointer(value *time.Time) *time.Time {
@@ -91,10 +78,12 @@ func (r *Repository) ListCoachingShares(ctx context.Context, learnerID string) (
 	if err != nil {
 		return nil, err
 	}
+	if r.profiles == nil {
+		return nil, errors.New("learning profile port not configured")
+	}
 	rows, err := r.db.Pool().Query(ctx, `
-select s.educator_profile_id::text, p.display_name, s.granted_at, s.updated_at, s.scopes
+select s.educator_profile_id::text, s.granted_at, s.updated_at, s.scopes
 from public.learning_coaching_shares s
-join public.profiles p on p.id = s.educator_profile_id
 where s.learner_profile_id = $1 and cardinality(s.scopes) > 0
 order by s.updated_at desc`, learner)
 	if err != nil {
@@ -102,24 +91,40 @@ order by s.updated_at desc`, learner)
 	}
 	defer rows.Close()
 
-	out := []LearnerSharing{}
+	raw := []LearnerSharing{}
+	ids := []string{}
 	for rows.Next() {
 		var sharing LearnerSharing
 		var grantedAt *time.Time
 		var updatedAt time.Time
-		if err := rows.Scan(
-			&sharing.EducatorID, &sharing.EducatorName, &grantedAt, &updatedAt, &sharing.Scopes,
-		); err != nil {
+		if err := rows.Scan(&sharing.EducatorID, &grantedAt, &updatedAt, &sharing.Scopes); err != nil {
 			return nil, err
 		}
 		sharing.GrantedAt = timePointer(grantedAt)
 		sharing.UpdatedAt = timePointer(&updatedAt)
-		out = append(out, sharing)
+		raw = append(raw, sharing)
+		ids = append(ids, sharing.EducatorID)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	profs, err := r.profiles.CoachingProfilesByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]LearnerSharing, 0, len(raw))
+	for _, s := range raw {
+		p, ok := profs[s.EducatorID]
+		if !ok {
+			continue
+		}
+		s.EducatorName = p.DisplayName
+		out = append(out, s)
+	}
+	return out, nil
 }
 
-func (r *Repository) SetCoachingShare(
+func (r *Repository) SaveCoachingShare(
 	ctx context.Context,
 	learnerID, educatorID string,
 	scopes []string,
@@ -132,28 +137,22 @@ func (r *Repository) SetCoachingShare(
 	if err != nil {
 		return nil, err
 	}
-	var educatorName string
-	err = r.db.Pool().QueryRow(ctx, `
-select display_name
-from public.profiles
-where id = $1 and `+eligibleEducatorSQL, educator).Scan(&educatorName)
-	if database.IsNoRows(err) {
-		// Revoking is the learner's exit and must not depend on the educator's
-		// current role: a demoted educator's share stayed granted (DELETE
-		// answered 400), and a later re-promotion reopened the learner's data.
-		if len(scopes) == 0 {
-			return r.revokeCoachingShare(ctx, learner, educator)
-		}
-		return nil, ErrEducatorNotEligible
+	if r.profiles == nil {
+		return nil, errors.New("learning profile port not configured")
 	}
+	edProfile, ok, err := r.profiles.EligibleEducator(ctx, educatorID)
 	if err != nil {
 		return nil, err
 	}
-	var learnerExists bool
-	if err := r.db.Pool().QueryRow(ctx,
-		`select exists(select 1 from public.profiles where id = $1 and is_anonymous = false)`,
-		learner,
-	).Scan(&learnerExists); err != nil {
+	if !ok {
+		if len(scopes) == 0 {
+			return r.revokeCoachingShare(ctx, learner, educator, educatorID)
+		}
+		return nil, ErrEducatorNotEligible
+	}
+	educatorName := edProfile.DisplayName
+	learnerExists, err := r.profiles.NonAnonymousProfileExists(ctx, learnerID)
+	if err != nil {
 		return nil, err
 	}
 	if !learnerExists {
@@ -193,24 +192,29 @@ returning educator_profile_id::text, granted_at, updated_at, scopes`,
 // revokeCoachingShare clears an existing share whatever the educator's role.
 // With no share to clear there is nothing to revoke, so an educator who is not
 // eligible still reads as ErrEducatorNotEligible.
-func (r *Repository) revokeCoachingShare(ctx context.Context, learner, educator pgtype.UUID) (*LearnerSharing, error) {
+func (r *Repository) revokeCoachingShare(ctx context.Context, learner, educator pgtype.UUID, educatorID string) (*LearnerSharing, error) {
 	var sharing LearnerSharing
 	var grantedAt *time.Time
 	var updatedAt time.Time
 	err := r.db.Pool().QueryRow(ctx, `
 update public.learning_coaching_shares s
 set scopes = '{}', granted_at = null, updated_at = now()
-from public.profiles p
 where s.learner_profile_id = $1 and s.educator_profile_id = $2
-  and p.id = s.educator_profile_id
-returning s.educator_profile_id::text, p.display_name, s.granted_at, s.updated_at, s.scopes`,
+returning s.educator_profile_id::text, s.granted_at, s.updated_at, s.scopes`,
 		learner, educator,
-	).Scan(&sharing.EducatorID, &sharing.EducatorName, &grantedAt, &updatedAt, &sharing.Scopes)
+	).Scan(&sharing.EducatorID, &grantedAt, &updatedAt, &sharing.Scopes)
 	if database.IsNoRows(err) {
 		return nil, ErrEducatorNotEligible
 	}
 	if err != nil {
 		return nil, err
+	}
+	profs, err := r.profiles.CoachingProfilesByIDs(ctx, []string{educatorID})
+	if err != nil {
+		return nil, err
+	}
+	if p, ok := profs[educatorID]; ok {
+		sharing.EducatorName = p.DisplayName
 	}
 	if sharing.Scopes == nil {
 		sharing.Scopes = []string{}
@@ -249,9 +253,8 @@ func scanAssignment(row interface {
 
 const assignmentSelect = `
 select a.id::text, a.learner_profile_id::text, a.educator_profile_id::text,
-       p.display_name, a.title, a.item_ids, a.due_at, a.status, a.created_at, a.updated_at
-from public.learning_assignments a
-join public.profiles p on p.id = a.educator_profile_id`
+       ''::text, a.title, a.item_ids, a.due_at, a.status, a.created_at, a.updated_at
+from public.learning_assignments a`
 
 func normalizeCoachingPageLimit(limit int) int {
 	if limit <= 0 {
@@ -332,6 +335,9 @@ limit $5`,
 		return nil, nil, err
 	}
 	page, next := assignmentPageResult(out, limit)
+	if err := r.hydrateAssignments(ctx, page); err != nil {
+		return nil, nil, err
+	}
 	return page, next, nil
 }
 
@@ -369,14 +375,16 @@ with updated as (
   returning *
 )
 select u.id::text, u.learner_profile_id::text, u.educator_profile_id::text,
-       p.display_name, u.title, u.item_ids, u.due_at, u.status, u.created_at, u.updated_at
-from updated u
-join public.profiles p on p.id = u.educator_profile_id`, assignment, learner, status)
+       ''::text, u.title, u.item_ids, u.due_at, u.status, u.created_at, u.updated_at
+from updated u`, assignment, learner, status)
 	out, err := scanAssignment(row)
 	if database.IsNoRows(err) {
 		return nil, ErrAssignmentNotFound
 	}
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return r.hydrateAssignment(ctx, out)
 }
 
 func (r *Repository) ListEducatorLearners(
@@ -388,28 +396,63 @@ func (r *Repository) ListEducatorLearners(
 	if err != nil {
 		return nil, err
 	}
+	if r.profiles == nil {
+		return nil, errors.New("learning profile port not configured")
+	}
 	rows, err := r.db.Pool().Query(ctx, `
-select p.id::text, p.display_name, s.scopes
+select s.learner_profile_id::text, s.scopes
 from public.learning_coaching_shares s
-join public.profiles p on p.id = s.learner_profile_id
 where s.educator_profile_id = $1
-  and cardinality(s.scopes) > 0
-  and p.is_anonymous = false
-order by p.display_name, p.id
-limit $2`, educator, limit)
+  and cardinality(s.scopes) > 0`, educator)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := []CoachingPeer{}
+	raw := []CoachingPeer{}
+	ids := []string{}
 	for rows.Next() {
 		var learner CoachingPeer
-		if err := rows.Scan(&learner.ID, &learner.DisplayName, &learner.SharingScopes); err != nil {
+		if err := rows.Scan(&learner.ID, &learner.SharingScopes); err != nil {
 			return nil, err
 		}
-		out = append(out, learner)
+		raw = append(raw, learner)
+		ids = append(ids, learner.ID)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	profs, err := r.profiles.CoachingProfilesByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]CoachingPeer, 0, len(raw))
+	for _, l := range raw {
+		p, ok := profs[l.ID]
+		if !ok || p.IsAnonymous {
+			continue
+		}
+		l.DisplayName = p.DisplayName
+		out = append(out, l)
+	}
+	slices.SortFunc(out, func(a, b CoachingPeer) int {
+		if a.DisplayName != b.DisplayName {
+			if a.DisplayName < b.DisplayName {
+				return -1
+			}
+			return 1
+		}
+		if a.ID < b.ID {
+			return -1
+		}
+		if a.ID > b.ID {
+			return 1
+		}
+		return 0
+	})
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
 }
 
 func (r *Repository) educatorLearner(
@@ -424,26 +467,36 @@ func (r *Repository) educatorLearner(
 	if err != nil {
 		return CoachingPeer{}, LearnerSharing{}, err
 	}
+	if r.profiles == nil {
+		return CoachingPeer{}, LearnerSharing{}, errors.New("learning profile port not configured")
+	}
 	var learner CoachingPeer
 	var sharing LearnerSharing
 	var grantedAt, updatedAt *time.Time
 	err = r.db.Pool().QueryRow(ctx, `
-select p.id::text, p.display_name, coalesce(s.scopes, '{}'::text[]),
+select s.learner_profile_id::text, coalesce(s.scopes, '{}'::text[]),
        s.granted_at, s.updated_at
 from public.learning_coaching_shares s
-join public.profiles p on p.id = s.learner_profile_id
 where s.educator_profile_id = $1
   and s.learner_profile_id = $2
-  and cardinality(s.scopes) > 0
-  and p.is_anonymous = false`,
+  and cardinality(s.scopes) > 0`,
 		educator, learnerIDValue,
-	).Scan(&learner.ID, &learner.DisplayName, &learner.SharingScopes, &grantedAt, &updatedAt)
+	).Scan(&learner.ID, &learner.SharingScopes, &grantedAt, &updatedAt)
 	if database.IsNoRows(err) {
 		return CoachingPeer{}, LearnerSharing{}, ErrCoachingConsentRequired
 	}
 	if err != nil {
 		return CoachingPeer{}, LearnerSharing{}, err
 	}
+	profs, err := r.profiles.CoachingProfilesByIDs(ctx, []string{learner.ID})
+	if err != nil {
+		return CoachingPeer{}, LearnerSharing{}, err
+	}
+	p, ok := profs[learner.ID]
+	if !ok || p.IsAnonymous {
+		return CoachingPeer{}, LearnerSharing{}, ErrCoachingConsentRequired
+	}
+	learner.DisplayName = p.DisplayName
 	sharing = LearnerSharing{
 		EducatorID: educatorID, GrantedAt: timePointer(grantedAt),
 		UpdatedAt: timePointer(updatedAt), Scopes: learner.SharingScopes,

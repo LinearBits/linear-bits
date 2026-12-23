@@ -55,7 +55,9 @@ describe('LearningStudioShell without nested library rail', () => {
     render(
       <AppHeaderProvider>
         <LearningStudioShell problemFocused>
-          <button type="button">Canvas control</button>
+          <button tabIndex={0} type="button">
+            Canvas control
+          </button>
         </LearningStudioShell>
       </AppHeaderProvider>,
     );

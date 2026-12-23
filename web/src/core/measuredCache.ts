@@ -1,5 +1,7 @@
+import { once } from '@/lib/utils/pureMemo';
+
 /** Last measured panel heights from ResizeObserver — used by align/tidy. */
-const heights = new Map<string, number>();
+const getHeights = once(() => new Map<string, number>());
 
 function normalizeId(id: string): string | null {
   const normalized = id.trim();
@@ -9,6 +11,7 @@ function normalizeId(id: string): string | null {
 export function setMeasuredHeight(id: string, height: number) {
   const key = normalizeId(id);
   if (!key) return;
+  const heights = getHeights();
   if (!Number.isFinite(height) || height <= 0) {
     heights.delete(key);
     return;
@@ -18,10 +21,10 @@ export function setMeasuredHeight(id: string, height: number) {
 
 export function getMeasuredHeight(id: string): number | undefined {
   const key = normalizeId(id);
-  return key ? heights.get(key) : undefined;
+  return key ? getHeights().get(key) : undefined;
 }
 
 export function clearMeasuredHeight(id: string): void {
   const key = normalizeId(id);
-  if (key) heights.delete(key);
+  if (key) getHeights().delete(key);
 }

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/stripe/stripe-go/v82"
 )
 
@@ -72,10 +73,7 @@ var errStripeSubscriptionMissing = errors.New("stripe no longer has this subscri
 
 // StaleSubscription is a profile whose Stripe state has been quiet long enough
 // to be worth re-reading.
-type StaleSubscription struct {
-	ProfileID      string
-	SubscriptionID string
-}
+type StaleSubscription = billingkit.StaleSubscription
 
 // staleSubscriptionStore is the reconciler's slice of the repository. Optional
 // so a Store implementation that cannot list stale rows simply disables the

@@ -1,5 +1,5 @@
 import { useState, type SyntheticEvent } from 'react';
-import { ImageOff, RefreshCw } from 'lucide-react';
+import { ImageOffIcon, RefreshCwIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 
 export function AdminArtwork({
@@ -53,9 +53,10 @@ export function AdminArtwork({
       role="img"
       aria-label={fallbackLabel}
     >
-      <ImageOff className="h-6 w-6" aria-hidden />
+      <ImageOffIcon className="h-6 w-6" aria-hidden />
       {src ? (
         <button
+          tabIndex={0}
           type="button"
           className="flex items-center gap-1 rounded-md border border-edge bg-panel px-2 py-1 text-[10px] font-semibold text-ink2 hover:border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] hover:text-accent"
           aria-label={`Retry ${alt}`}
@@ -65,7 +66,7 @@ export function AdminArtwork({
             onRetry?.();
           }}
         >
-          <RefreshCw className="h-3 w-3" aria-hidden /> Retry image
+          <RefreshCwIcon className="h-3 w-3" aria-hidden /> Retry image
         </button>
       ) : null}
     </div>

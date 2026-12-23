@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertTriangleIcon, CheckCircle2Icon, InfoIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { SiteAnnouncementTone } from '@/lib/siteConfig';
 import { readStorageText, writeStorageText } from '@/store/persistence/storage';
@@ -19,10 +19,10 @@ const TONE_DISMISS: Record<SiteAnnouncementTone, string> = {
   success: 'hover:bg-good hover:text-good-foreground',
 };
 
-const TONE_ICON: Record<SiteAnnouncementTone, typeof Info> = {
-  info: Info,
-  warning: AlertTriangle,
-  success: CheckCircle2,
+const TONE_ICON: Record<SiteAnnouncementTone, typeof InfoIcon> = {
+  info: InfoIcon,
+  warning: AlertTriangleIcon,
+  success: CheckCircle2Icon,
 };
 
 function readDismissedId(): string {
@@ -119,6 +119,7 @@ export function AnnouncementBanner() {
       ) : null}
       {announcement.dismissible ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={dismiss}
           aria-label="Dismiss announcement"
@@ -127,7 +128,7 @@ export function AnnouncementBanner() {
             TONE_DISMISS[announcement.tone],
           )}
         >
-          <X className="h-3.5 w-3.5" aria-hidden />
+          <XIcon className="h-3.5 w-3.5" aria-hidden />
         </button>
       ) : null}
     </div>

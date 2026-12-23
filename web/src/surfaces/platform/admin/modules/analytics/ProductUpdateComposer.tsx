@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Megaphone, MailCheck, Send, Sparkles, Users } from 'lucide-react';
+import { MegaphoneIcon, MailCheckIcon, SendIcon, SparklesIcon, UsersIcon } from 'lucide-react';
 import { isPlatformOwner } from '@linearbits/shared/permissions';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { cn } from '@admin/lib/cn';
@@ -245,11 +245,11 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
   return (
     <section className="space-y-3 rounded-xl border border-edge bg-panel p-4">
       <div className="flex flex-wrap items-center gap-1">
-        <Megaphone className="h-4 w-4 text-accent" aria-hidden="true" />
+        <MegaphoneIcon className="h-4 w-4 text-accent" aria-hidden="true" />
         <h2 className="text-sm font-semibold text-ink">Product update email</h2>
         <InfoButton
           label="About product update email"
-          icon={Megaphone}
+          icon={MegaphoneIcon}
           info={{
             title: 'Product update email',
             summary:
@@ -272,13 +272,13 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
             label="Eligible recipients"
             value={view.eligibleRecipients.toLocaleString()}
             sub="Verified and opted in right now"
-            icon={Users}
+            icon={UsersIcon}
           />
           <StatCard
             label="Recent campaigns"
             value={view.campaigns.length.toLocaleString()}
             sub={`${totals.recipients.toLocaleString()} recipients queued`}
-            icon={Send}
+            icon={SendIcon}
             tone="info"
             bars={view.campaigns.map((campaign) => campaign.recipients).reverse()}
           />
@@ -286,7 +286,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
             label="Delivered"
             value={totals.delivered.toLocaleString()}
             sub={view.deliveryAvailable ? 'Delivery available' : 'Delivery unavailable'}
-            icon={MailCheck}
+            icon={MailCheckIcon}
             tone={view.deliveryAvailable ? 'good' : 'warn'}
             ring={{ value: totals.delivered, max: totals.recipients, label: 'Delivered' }}
           />
@@ -301,12 +301,13 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
         <div className="grid gap-2">
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-ink3">
-              <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <SparklesIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               <span>Start from a campaign template</span>
             </div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Campaign templates">
               {starters.map((starter) => (
                 <button
+                  tabIndex={0}
                   key={starter.id}
                   type="button"
                   disabled={Boolean(pending)}
@@ -368,6 +369,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
             I reviewed the message and recipient count.
           </label>
           <button
+            tabIndex={0}
             type="button"
             className={cn(btnCls, 'justify-self-start')}
             disabled={
@@ -380,7 +382,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
             }
             onClick={() => void queue()}
           >
-            <Send className="h-3.5 w-3.5" aria-hidden="true" />
+            <SendIcon className="h-3.5 w-3.5" aria-hidden="true" />
             {busy ? 'Queueing…' : pending ? 'Retry queue request' : 'Queue product update'}
           </button>
         </div>
@@ -414,7 +416,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
               detail={{
                 title: (campaign) => campaign.subject,
                 subtitle: () => 'Product update campaign',
-                icon: Megaphone,
+                icon: MegaphoneIcon,
                 badges: (campaign) => (
                   <span className={consoleChrome.badge}>{campaign.status}</span>
                 ),

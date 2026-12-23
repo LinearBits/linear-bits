@@ -4,7 +4,7 @@
  * card shows the topic masthead, the problem's label and its approved scene.
  * The spread is as open as its problem, so the problem's verdict gates it.
  */
-import { BookImage } from 'lucide-react';
+import { BookImageIcon } from 'lucide-react';
 import { getLiveCatalog } from '@/content/catalogStore';
 import { publicProblemPreviewAsset } from '@/content/publicProblemPreviewAssets';
 import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
@@ -21,7 +21,7 @@ const loadBook = () =>
 export const sceneAdapter: AppEntityAdapter = {
   type: 'scene',
   label: 'Scene',
-  icon: BookImage,
+  icon: BookImageIcon,
   color: 'mint',
   load: async (id) => {
     const book = await loadBook();

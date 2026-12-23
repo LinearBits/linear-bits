@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { copyText } from '@/platform/clipboard';
 import { useTransientValue } from '@/hooks/useTransientValue';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
-import { Copy, FileCode2, Sparkles, X } from 'lucide-react';
+import { CopyIcon, FileCode2Icon, SparklesIcon, XIcon } from 'lucide-react';
 import type {
   SystemCanvasVersionSnapshot,
   SystemDesignElement,
@@ -146,7 +146,7 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
     >
       <div className="idea-sketch__deep-header">
         <div className="idea-sketch__deep-title-row">
-          <Sparkles size={13} className="idea-sketch__deep-icon" />
+          <SparklesIcon size={13} className="idea-sketch__deep-icon" />
           <div>
             <div className="idea-sketch__deep-title">
               {dossierTemplate
@@ -161,13 +161,14 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
           </div>
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__node-note-close"
           data-testid="sketch-deep-thoughts-close"
           onClick={onClose}
           aria-label="Close Deep Thoughts"
         >
-          <X size={13} />
+          <XIcon size={13} />
         </button>
       </div>
 
@@ -186,6 +187,7 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
           .filter((item) => interviewer || item.id !== 'probes')
           .map((item) => (
             <button
+              tabIndex={0}
               key={item.id}
               type="button"
               role="tab"
@@ -262,6 +264,7 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
                   <span>⚠️ {fm.component}</span>
                   {!readOnly && onInjectFault ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="idea-sketch__studio-ver-btn"
                       data-testid={`sketch-inject-fault-${idx}`}
@@ -295,6 +298,7 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
               return (
                 <div key={idx} className="idea-sketch__deep-card">
                   <button
+                    tabIndex={0}
                     type="button"
                     className="idea-sketch__deep-probe-q"
                     data-testid={`sketch-deep-probe-toggle-${idx}`}
@@ -339,6 +343,7 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
                         </span>
                         {!readOnly && onSelectTemplateVersion ? (
                           <button
+                            tabIndex={0}
                             type="button"
                             className={`idea-sketch__studio-ver-btn${isCurrent ? ' is-active' : ''}`}
                             data-testid={`sketch-deep-load-version-${ver.id}`}
@@ -363,21 +368,23 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
             <div className="idea-sketch__deep-subhead">Export Architecture Spec</div>
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-sketch__studio-btn"
                 data-testid="sketch-deep-copy-mermaid"
                 onClick={() => handleCopyExport('mermaid')}
               >
-                <FileCode2 size={12} />
+                <FileCode2Icon size={12} />
                 <span>{copyLabel('mermaid', 'Copied Mermaid!', 'Copy Mermaid Flowchart')}</span>
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-sketch__studio-btn"
                 data-testid="sketch-deep-copy-markdown"
                 onClick={() => handleCopyExport('markdown')}
               >
-                <Copy size={12} />
+                <CopyIcon size={12} />
                 <span>
                   {copyLabel('markdown', 'Copied RFC Markdown!', 'Copy Full RFC Markdown')}
                 </span>

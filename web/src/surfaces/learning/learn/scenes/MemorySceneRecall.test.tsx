@@ -1,6 +1,17 @@
 // @vitest-environment happy-dom
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import { fireEvent, render as rtlRender, screen, within } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as tokenHooks from '@/hooks/useTokens';
 import { readSceneChoice, resetSceneChoicesForTests } from '@/store/user-prefs/sceneChoicePrefs';
@@ -55,13 +66,15 @@ vi.mock('@/content/_generated/sceneBookThumbnails', () => ({
 const PROBLEM_ID = 'prep-arrays-move-all-zeros-to-end';
 
 async function arraysEntry(problemId: string) {
-  const entries = await loadSceneBookTopicEntries('arrays');
+  const entries = await loadSceneBookTopicEntries('arrays', testRuntime);
   const entry = entries.find((candidate) => candidate.problem.id === problemId);
   if (!entry) throw new Error(`test problem is missing from the arrays volume: ${problemId}`);
   return entry;
 }
 
 beforeEach(() => {
+  testRuntime.dispose();
+  testRuntime = createTestRuntime();
   entitlementsState.allowed = true;
   entitlementsState.loading = false;
   billing.includeMe = false;
@@ -73,8 +86,11 @@ beforeEach(() => {
   // component reads. Seeding volumes alone left it holding the entry an earlier
   // test resolved, so a test that re-seeds a redacted volume would silently be
   // handed the unredacted one.
-  clearAllSceneBookCaches();
-  seedSceneBookVolumesForTests(SCENE_BOOK_TOPICS.filter((topic) => topic.id === 'arrays'));
+  clearAllSceneBookCaches(testRuntime);
+  seedSceneBookVolumesForTests(
+    SCENE_BOOK_TOPICS.filter((topic) => topic.id === 'arrays'),
+    testRuntime,
+  );
 });
 
 afterEach(() => {
@@ -375,15 +391,18 @@ describe('MemorySceneRecallButton', () => {
   async function reseedArrays(map: (entry: SceneBookEntry) => SceneBookEntry) {
     const entry = await arraysEntry(PROBLEM_ID);
     const arrays = SCENE_BOOK_TOPICS.find((topic) => topic.id === 'arrays')!;
-    clearAllSceneBookCaches();
-    seedSceneBookVolumesForTests([
-      {
-        ...arrays,
-        entries: arrays.entries.map((candidate) =>
-          candidate.problem.id === PROBLEM_ID ? map(candidate) : candidate,
-        ),
-      },
-    ]);
+    clearAllSceneBookCaches(testRuntime);
+    seedSceneBookVolumesForTests(
+      [
+        {
+          ...arrays,
+          entries: arrays.entries.map((candidate) =>
+            candidate.problem.id === PROBLEM_ID ? map(candidate) : candidate,
+          ),
+        },
+      ],
+      testRuntime,
+    );
     return entry;
   }
 
@@ -481,7 +500,7 @@ describe('MemorySceneRecallButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Memory scene for Move Zeroes' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(
-      within(dialog).getByRole('button', {
+      await within(dialog).findByRole('button', {
         name: `${entry.samples[1]!.title} — token balance could not be read`,
       }),
     );

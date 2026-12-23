@@ -8,61 +8,84 @@ import React from 'react';
 import { Table, TableBody, TableRow, TableCell } from '../ui/table';
 import type { BlockComponentProps } from '../types';
 import {
-  Plus,
-  X,
-  Grid3X3,
-  BarChart3,
-  Activity,
-  TrendingUp,
-  DollarSign,
-  Users,
-  Eye,
-  Target,
+  PlusIcon,
+  XIcon,
+  Grid3X3Icon,
+  BarChart3Icon,
+  ActivityIcon,
+  TrendingUpIcon,
+  DollarSignIcon,
+  UsersIcon,
+  EyeIcon,
+  TargetIcon,
 } from 'lucide-react';
 
 /**
  * Enhanced Table Block with headers and dynamic rows/cols
  */
 export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
-  const rawRows = block.props?.rows as string[][] | undefined;
-  const rows: string[][] =
-    Array.isArray(rawRows) &&
-    rawRows.length > 0 &&
-    Array.isArray(rawRows[0]) &&
-    rawRows[0].length > 0
-      ? rawRows
-      : [
-          ['', '', ''],
-          ['', '', ''],
-        ];
+  const defaultRows: string[][] = [
+    ['', '', ''],
+    ['', '', ''],
+  ];
+  const normalizeRows = (raw: unknown): string[][] =>
+    Array.isArray(raw) && raw.length > 0 && Array.isArray(raw[0]) && raw[0].length > 0
+      ? (raw as string[][])
+      : defaultRows;
+
+  // Keep a synchronous ref so rapid clicks within the same render tick compose cleanly.
+  const latestPropsRef = React.useRef<Record<string, unknown>>({ ...(block.props ?? {}) });
+  latestPropsRef.current = { ...(block.props ?? {}) };
+
+  const rows: string[][] = normalizeRows(block.props?.rows);
+
+  const commitProps = (
+    updater: (curr: Record<string, unknown>, currRows: string[][]) => Record<string, unknown>,
+  ) => {
+    const curr = latestPropsRef.current;
+    const next = updater(curr, normalizeRows(curr.rows));
+    latestPropsRef.current = next;
+    onUpdate({ props: next });
+  };
 
   const updateCell = (rowIndex: number, colIndex: number, value: string) => {
-    const newRows = [...rows];
-    newRows[rowIndex] = [...newRows[rowIndex]];
-    newRows[rowIndex][colIndex] = value;
-    onUpdate({ props: { ...block.props, rows: newRows } });
+    commitProps((curr, currRows) => {
+      const newRows = currRows.map((row, r) =>
+        r === rowIndex ? row.map((cell, c) => (c === colIndex ? value : cell)) : row,
+      );
+      return { ...curr, rows: newRows };
+    });
   };
 
   const addRow = () => {
-    const cols = rows[0].length;
-    onUpdate({ props: { ...block.props, rows: [...rows, Array(cols).fill('')] } });
+    commitProps((curr, currRows) => {
+      const cols = currRows[0].length;
+      return { ...curr, rows: [...currRows, Array(cols).fill('')] };
+    });
   };
 
   const addCol = () => {
-    const newRows = rows.map((row: string[]) => [...row, '']);
-    onUpdate({ props: { ...block.props, rows: newRows } });
+    commitProps((curr, currRows) => ({
+      ...curr,
+      rows: currRows.map((row: string[]) => [...row, '']),
+    }));
   };
 
   const deleteRow = (index: number) => {
-    if (rows.length <= 1) return;
-    const newRows = rows.filter((_: string[], i: number) => i !== index);
-    onUpdate({ props: { ...block.props, rows: newRows } });
+    commitProps((curr, currRows) => {
+      if (currRows.length <= 1) return curr;
+      return { ...curr, rows: currRows.filter((_: string[], i: number) => i !== index) };
+    });
   };
 
   const deleteCol = (index: number) => {
-    if (rows[0].length <= 1) return;
-    const newRows = rows.map((row: string[]) => row.filter((_: string, i: number) => i !== index));
-    onUpdate({ props: { ...block.props, rows: newRows } });
+    commitProps((curr, currRows) => {
+      if (currRows[0].length <= 1) return curr;
+      return {
+        ...curr,
+        rows: currRows.map((row: string[]) => row.filter((_: string, i: number) => i !== index)),
+      };
+    });
   };
 
   return (
@@ -92,22 +115,24 @@ export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
                     />
                     {rIdx === 0 && (
                       <button
+                        tabIndex={0}
                         onClick={() => deleteCol(cIdx)}
                         className="absolute top-1 end-1 p-0.5 opacity-0 group-hover/row:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/30 rounded text-red-500 transition-all"
                         title="Delete column"
                       >
-                        <X className="w-3 h-3" />
+                        <XIcon className="w-3 h-3" />
                       </button>
                     )}
                   </TableCell>
                 ))}
                 <TableCell className="w-7 bg-slate-50 dark:bg-slate-800/50 p-0">
                   <button
+                    tabIndex={0}
                     onClick={() => deleteRow(rIdx)}
                     className="w-full h-full flex items-center justify-center opacity-0 group-hover/row:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-500 transition-all py-2.5"
                     title="Delete row"
                   >
-                    <X className="w-3 h-3" />
+                    <XIcon className="w-3 h-3" />
                   </button>
                 </TableCell>
               </TableRow>
@@ -117,26 +142,29 @@ export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
       </div>
       <div className="flex gap-2 mt-2 text-xs">
         <button
+          tabIndex={0}
           onClick={addRow}
           className="flex items-center gap-1 px-2.5 py-1.5 font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-all"
         >
-          <Plus className="w-3 h-3" /> Row
+          <PlusIcon className="w-3 h-3" /> Row
         </button>
         <button
+          tabIndex={0}
           onClick={addCol}
           className="flex items-center gap-1 px-2.5 py-1.5 font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-all"
         >
-          <Plus className="w-3 h-3" /> Column
+          <PlusIcon className="w-3 h-3" /> Column
         </button>
         <button
-          onClick={() => onUpdate({ props: { ...block.props, headers: !block.props?.headers } })}
+          tabIndex={0}
+          onClick={() => commitProps((curr) => ({ ...curr, headers: !curr.headers }))}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 font-medium rounded-md transition-all ms-auto ${
             block.props?.headers
               ? 'bg-blue-500 text-white shadow-sm'
               : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <Grid3X3 className="w-3 h-3" /> Headers
+          <Grid3X3Icon className="w-3 h-3" /> Headers
         </button>
       </div>
     </div>
@@ -220,12 +248,12 @@ export const MetricsBlock = ({ block, onUpdate }: BlockComponentProps) => {
   ];
 
   const iconMap: Record<string, React.ElementType> = {
-    eye: Eye,
-    dollar: DollarSign,
-    users: Users,
-    target: Target,
-    trending: TrendingUp,
-    activity: Activity,
+    eye: EyeIcon,
+    dollar: DollarSignIcon,
+    users: UsersIcon,
+    target: TargetIcon,
+    trending: TrendingUpIcon,
+    activity: ActivityIcon,
   };
 
   const addMetric = () => {
@@ -255,7 +283,7 @@ export const MetricsBlock = ({ block, onUpdate }: BlockComponentProps) => {
         style={{ gridTemplateColumns: `repeat(${Math.min(metrics.length, 4)}, 1fr)` }}
       >
         {(metrics as Record<string, string>[]).map((metric, i) => {
-          const Icon = iconMap[metric.icon] || BarChart3;
+          const Icon = iconMap[metric.icon] || BarChart3Icon;
           const isPositive = metric.change?.startsWith('+');
 
           return (
@@ -266,12 +294,13 @@ export const MetricsBlock = ({ block, onUpdate }: BlockComponentProps) => {
               className="relative group/metric p-4 bg-white dark:bg-slate-900/50 rounded-xl border border-slate-200/50 dark:border-slate-700/50 hover:shadow-lg hover:border-blue-200 dark:hover:border-blue-800 transition-all"
             >
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Remove metric ${metric.label || i + 1}`}
                 onClick={() => removeMetric(i)}
                 className="absolute top-2 end-2 p-1 opacity-0 group-hover/metric:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/30 rounded text-red-500 transition-all"
               >
-                <X className="w-3 h-3" />
+                <XIcon className="w-3 h-3" />
               </button>
 
               <div className="flex items-center gap-2 mb-3">
@@ -306,10 +335,11 @@ export const MetricsBlock = ({ block, onUpdate }: BlockComponentProps) => {
         })}
       </div>
       <button
+        tabIndex={0}
         onClick={addMetric}
         className="mt-3 flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all"
       >
-        <Plus className="w-3.5 h-3.5" /> Add Metric
+        <PlusIcon className="w-3.5 h-3.5" /> Add Metric
       </button>
     </div>
   );

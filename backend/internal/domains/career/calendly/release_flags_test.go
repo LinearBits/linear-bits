@@ -197,9 +197,10 @@ func releaseHandler(t *testing.T, interviewOn bool) (*Handler, *releaseStore, *r
 		},
 	}
 	creator := &releaseInterviewCreator{created: make(chan string, 1)}
-	h := NewHandler(store, releaseAuth{}, nil, nil)
-	h.SetInterviewCreator(creator)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: interviewOn})
+	h := NewHandler(store, releaseAuth{}, nil, nil,
+		WithInterviewCreator(creator),
+		WithFeatureGate(featureflags.StaticGate{featureflags.Interview: interviewOn}),
+	)
 	return h, store, creator
 }
 
@@ -394,8 +395,9 @@ func releaseAdminHandler(t *testing.T, interviewOn bool) (*Handler, *releaseAdmi
 	store := &releaseAdminStore{}
 	// role "owner" is what clears fullAdmin's CanManageSiteConfig check, so a
 	// 503 here can only have come from the release gate, never from authz.
-	h := NewHandler(store, schedulingAdminAuth{role: "owner"}, nil, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: interviewOn})
+	h := NewHandler(store, schedulingAdminAuth{role: "owner"}, nil, nil,
+		WithFeatureGate(featureflags.StaticGate{featureflags.Interview: interviewOn}),
+	)
 	return h, store
 }
 

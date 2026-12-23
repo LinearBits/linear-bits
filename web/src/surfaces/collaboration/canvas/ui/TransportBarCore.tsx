@@ -1,19 +1,20 @@
 import {
-  SkipBack,
-  SkipForward,
-  Play,
-  Pause,
-  Rewind,
-  RotateCcw,
-  NotebookText,
-  ImageDown,
-  Film,
+  SkipBackIcon,
+  SkipForwardIcon,
+  PlayIcon,
+  PauseIcon,
+  RewindIcon,
+  RotateCcwIcon,
+  NotebookTextIcon,
+  ImageDownIcon,
+  FilmIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useWorkspaceChrome } from '@/store/workspace';
 import { useCanvasFrame, useCanvasStatic } from '../CanvasContext';
 import { captureElementPng, exportRunSnapshot } from '@/lib/export';
 import { decodeExportBitmap } from '@/lib/export/gifSnapshot';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   downloadMp4Blob,
   exportRunAsMp4,
@@ -148,9 +149,10 @@ export function TransportBar({
     }
   }, [item.title, player.index]);
 
+  const runtime = useAppRuntime();
   const onExportMp4 = useCallback(async () => {
     setExportError(null);
-    if (!isMp4ExportAvailable()) {
+    if (!isMp4ExportAvailable(runtime)) {
       setExportError('Video export needs MediaRecorder — use GIF instead.');
       return;
     }
@@ -189,6 +191,7 @@ export function TransportBar({
         fps: 6,
         signal: controller.signal,
         closeFrames: true,
+        runtime,
       });
       downloadMp4Blob(blob, `${slug}-run`);
     } catch (err) {
@@ -202,7 +205,7 @@ export function TransportBar({
         player.goTo(start);
       }
     }
-  }, [frames.length, item.title, player]);
+  }, [frames.length, item.title, player, runtime]);
 
   const hybridHidesTransport = useDesignHybridHidesTransport(plugin.meta.designHybrid);
   if (plugin.meta.static || hybridHidesTransport) return null;
@@ -215,13 +218,14 @@ export function TransportBar({
       title="Step back"
       disabled={playbackLocked || (disableAtBoundary && player.index <= 0)}
     >
-      <SkipBack className={icon} aria-hidden />
+      <SkipBackIcon className={icon} aria-hidden />
     </HudBtn>
   );
 
   const playButton = (
     <Tooltip label={player.isPlaying ? 'Pause (Space)' : 'Play (Space)'}>
       <button
+        tabIndex={playbackLocked ? -1 : 0}
         type="button"
         onClick={player.togglePlay}
         disabled={playbackLocked}
@@ -233,9 +237,9 @@ export function TransportBar({
         )}
       >
         {player.isPlaying ? (
-          <Pause className={icon} aria-hidden />
+          <PauseIcon className={icon} aria-hidden />
         ) : (
-          <Play className={icon} aria-hidden />
+          <PlayIcon className={icon} aria-hidden />
         )}
       </button>
     </Tooltip>
@@ -249,7 +253,7 @@ export function TransportBar({
       title="Step forward"
       disabled={playbackLocked || (disableAtBoundary && player.index >= player.total - 1)}
     >
-      <SkipForward className={icon} aria-hidden />
+      <SkipForwardIcon className={icon} aria-hidden />
     </HudBtn>
   );
 
@@ -262,7 +266,7 @@ export function TransportBar({
         title="Reset to start"
         disabled={playbackLocked}
       >
-        <Rewind className={icon} aria-hidden />
+        <RewindIcon className={icon} aria-hidden />
       </HudBtn>
       {stepBackButton()}
       {playButton}
@@ -274,7 +278,7 @@ export function TransportBar({
         title="Jump to end"
         disabled={playbackLocked}
       >
-        <RotateCcw className={cn(icon, 'rotate-180')} aria-hidden />
+        <RotateCcwIcon className={cn(icon, 'rotate-180')} aria-hidden />
       </HudBtn>
     </>
   );
@@ -371,7 +375,7 @@ export function TransportBar({
       onClick={() => setTracePreviewOpen(true)}
       title="Generated trace preview"
     >
-      <NotebookText className={icon} aria-hidden />
+      <NotebookTextIcon className={icon} aria-hidden />
     </HudBtn>
   );
 
@@ -382,7 +386,7 @@ export function TransportBar({
       onClick={() => void onExportSnapshot()}
       title="Export current frame as GIF"
     >
-      <ImageDown className={icon} aria-hidden />
+      <ImageDownIcon className={icon} aria-hidden />
     </HudBtn>
   );
 
@@ -392,12 +396,12 @@ export function TransportBar({
       variant="solid"
       onClick={() => void onExportMp4()}
       title={
-        isMp4ExportAvailable()
+        isMp4ExportAvailable(runtime)
           ? 'Export run as video (WebM/MP4)'
           : 'Video export unavailable — MediaRecorder missing'
       }
     >
-      <Film className={icon} aria-hidden />
+      <FilmIcon className={icon} aria-hidden />
     </HudBtn>
   );
 

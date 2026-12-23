@@ -24,6 +24,7 @@ func PrivacyPlan() privacy.Plan {
 			{Table: "crm_ops.calendly_event_types", Column: "owner_profile_id", Action: privacy.ErasureDelete},
 			{Table: "crm_ops.calendly_calendar_oauth_states", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "crm_ops.calendly_calendar_connections", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "crm_ops.calendly_calendar_links", Column: "profile_id", Action: privacy.ErasureDelete},
 			{
 				// Before the scrub below, which drops the booker link this finds them by.
 				Table: "crm_ops.calendly_booking_outbox", Column: "booking_id", Action: privacy.ErasureDelete,
@@ -33,8 +34,30 @@ func PrivacyPlan() privacy.Plan {
 					"name, address, phone, notes and the manage token, which the booking " +
 					"scrub below does not reach. Their own calendar's queue goes with its bookings.",
 			},
+			{Table: "crm_ops.appointments", Column: "owner_profile_id", Action: privacy.ErasureDelete},
+			{
+				Table: "crm_ops.appointments", Column: "booker_profile_id", Action: privacy.ErasureScrub,
+				SQL: `update crm_ops.appointments
+   set booker_profile_id = null, invitee_name = '', invitee_email = '',
+       invitee_phone = '', invitee_notes = '',
+       manage_token = 'erased-' || gen_random_uuid()::text,
+       updated_at = now()
+ where booker_profile_id = $1`,
+				Reason: "The slot belongs to whoever owns the calendar, so the row stays. The " +
+					"invitee columns are this person's name, address and phone, and the " +
+					"manage token would let anyone holding the old link act as them. It is " +
+					"replaced rather than cleared because the column is unique, " +
+					"and nobody can present a value they cannot guess.",
+			},
 		},
 		ExportQueries: []privacy.ExportQuery{
+			{
+				Key: "calendar_bookings", Table: "crm_ops.appointments",
+				SQL: `select appointment_start, appointment_end, status, invitee_name, invitee_email,
+                     invitee_notes, invitee_timezone, created_at
+                from crm_ops.appointments where owner_profile_id = $1
+                order by appointment_start desc`,
+			},
 			{
 				Key: "calendar_event_types", Table: "crm_ops.calendly_event_types",
 				SQL: `select title, description, duration_minutes, timezone, status, created_at
@@ -47,7 +70,8 @@ func PrivacyPlan() privacy.Plan {
 			"crm_ops.calendly_availability_rules":     "Recurring availability, carried by calendar_event_types.",
 			"crm_ops.calendly_availability_overrides": "One-off availability edits, carried by calendar_event_types.",
 			"crm_ops.calendly_booking_outbox":         "Delivery queue for booking notices; the bookings are exported.",
-			"crm_ops.calendly_calendar_connections":   "Encrypted Google Calendar credential and its sync settings.",
+			"crm_ops.calendly_calendar_connections":   "Encrypted calendar credential and its sync settings.",
+			"crm_ops.calendly_calendar_links":         "Ids of the events copied to a connected calendar, which holds them.",
 			"crm_ops.calendly_calendar_oauth_states":  "Single-use OAuth state.",
 		},
 	}

@@ -33,10 +33,6 @@ type SessionDraftGenerator interface {
 	GenerateDraft(ctx context.Context, ownerID string, req GenerateSessionRequest) (*sessionplan.SessionDraft, error)
 }
 
-func (h *Handler) SetSessionGenerator(g SessionDraftGenerator) {
-	h.generator = g
-}
-
 // generationParamsEcho is returned to the client, which passes it verbatim
 // into plan create for provenance (capped there at maxGenerationParamsBytes).
 type generationParamsEcho struct {

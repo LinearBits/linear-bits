@@ -34,8 +34,7 @@ func (s *createEventTypeStore) CreateEventType(_ context.Context, _ string, _ Ev
 
 func TestCreateEventTypeRejectsForeignApplication(t *testing.T) {
 	store := &createEventTypeStore{}
-	h := NewHandler(store, bookingContractAuth{ownerID: "owner-1"}, nil, nil)
-	h.SetLinkTargetVerifier(denyApplicationLinks{})
+	h := NewHandler(store, bookingContractAuth{ownerID: "owner-1"}, nil, nil, WithLinkTargetVerifier(denyApplicationLinks{}))
 
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -58,8 +57,7 @@ func TestCreateEventTypeRejectsForeignApplication(t *testing.T) {
 
 func TestCreateEventTypeRejectsForeignJob(t *testing.T) {
 	store := &createEventTypeStore{}
-	h := NewHandler(store, bookingContractAuth{ownerID: "owner-1"}, nil, nil)
-	h.SetLinkTargetVerifier(denyApplicationLinks{})
+	h := NewHandler(store, bookingContractAuth{ownerID: "owner-1"}, nil, nil, WithLinkTargetVerifier(denyApplicationLinks{}))
 
 	mux := http.NewServeMux()
 	h.Register(mux)

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeftIcon, HomeIcon } from 'lucide-react';
 import { getBrowseItemsForCategory } from '@/content/browse';
 import type { CatalogLockReason } from '@/content/catalogLock';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -41,20 +41,22 @@ function QuestExits({ onExit, onHome }: { onExit: () => void; onHome?: () => voi
   return (
     <div className="flex w-full max-w-[260px] flex-col gap-2">
       <button
+        tabIndex={0}
         type="button"
         onClick={onExit}
         className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 text-[length:var(--fs)] font-semibold text-[var(--accent-contrast)]"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeftIcon className="h-4 w-4" />
         All pattern quests
       </button>
       {onHome && (
         <button
+          tabIndex={0}
           type="button"
           onClick={onHome}
           className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-edge px-4 py-2.5 text-[length:var(--fs)] font-medium text-ink2"
         >
-          <Home className="h-4 w-4" />
+          <HomeIcon className="h-4 w-4" />
           Mobile home
         </button>
       )}
@@ -128,6 +130,7 @@ export function PatternQuestSessionGate({
         </p>
         {!loading && failed ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={reload}
             className="rounded-full border border-edge bg-panel px-4 py-1.5 text-sm font-medium text-ink hover:border-accent"

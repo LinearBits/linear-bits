@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type AuthState = {
@@ -95,7 +95,9 @@ describe('useSkillMastery auth audience', () => {
       });
       await replacement.promise;
     });
-    expect(result.current).toEqual({ mastery: { arrays: 10 }, loading: false, failed: false });
+    await waitFor(() =>
+      expect(result.current).toEqual({ mastery: { arrays: 10 }, loading: false, failed: false }),
+    );
   });
 
   it('never renders settled mastery for a replacement account or session', async () => {
@@ -251,6 +253,8 @@ describe('useSkillMastery auth audience', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(result.current).toEqual({ mastery: { arrays: 64 }, loading: false, failed: true });
+    await waitFor(() =>
+      expect(result.current).toEqual({ mastery: { arrays: 64 }, loading: false, failed: true }),
+    );
   });
 });

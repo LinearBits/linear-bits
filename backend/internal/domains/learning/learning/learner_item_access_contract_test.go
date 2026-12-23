@@ -108,9 +108,9 @@ func itemAccessHandler(store Store) *Handler {
 	h := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{
 		ID: "learner-free", PlanID: "free",
 	}})
-	h.SetMemoryRoomItemGate(memoryRoomItemGateStub{
+	h.memoryRoomItems = memoryRoomItemGateStub{
 		"free-item": true, "premium-item": false, "premium-old": false,
-	})
+	}
 	return h
 }
 

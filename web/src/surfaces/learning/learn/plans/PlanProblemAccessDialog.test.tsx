@@ -49,7 +49,7 @@ vi.mock('@/hooks/useTokens', () => ({
 
 vi.mock('@/surfaces/learning/learn/tokens/TokenUnlockButton', () => ({
   TokenUnlockButton: ({ label, onUnlocked }: { label: string; onUnlocked?: () => void }) => (
-    <button type="button" onClick={() => onUnlocked?.()}>
+    <button tabIndex={0} type="button" onClick={() => onUnlocked?.()}>
       Open {label} for 1 token
     </button>
   ),
@@ -154,7 +154,7 @@ function DialogHarness({ children }: { children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}>
+      <button tabIndex={0} type="button" onClick={() => setOpen(true)}>
         Open gate
       </button>
       {open ? (

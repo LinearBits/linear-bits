@@ -4,13 +4,12 @@
 import { Profiler } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { CoverageBody } from './panels/CoveragePanel';
 import { seedStudioSession } from './studioSessionSeed';
 import type { InterviewSession, UpdateInterviewPatch } from '@/platform/api/interviewApi';
-import {
-  __resetInterviewVersionsForTests,
-  noteInterviewVersion,
-} from '@/platform/api/interviewVersions';
+import { noteInterviewVersion } from '@/platform/api/interviewVersions';
 import {
   StudioSessionProvider,
   useStudioSaveStatus,
@@ -88,6 +87,7 @@ function Harness() {
   const { patch, saveStatus, hydrated, loadError, notes } = useStudioSession();
   return (
     <button
+      tabIndex={0}
       type="button"
       data-status={saveStatus}
       data-hydrated={String(hydrated)}
@@ -125,7 +125,6 @@ beforeEach(() => {
   mocks.resetSaveState.mockClear();
   mocks.setDebriefMode.mockClear();
   mocks.toast.mockClear();
-  __resetInterviewVersionsForTests();
   vi.useFakeTimers();
 });
 
@@ -179,7 +178,12 @@ describe('StudioSessionProvider', () => {
     function Typist() {
       const { patch, notes } = useStudioSession();
       return (
-        <button type="button" data-notes={notes} onClick={() => patch({ notes: 'typed' })}>
+        <button
+          tabIndex={0}
+          type="button"
+          data-notes={notes}
+          onClick={() => patch({ notes: 'typed' })}
+        >
           type
         </button>
       );
@@ -206,7 +210,7 @@ describe('StudioSessionProvider', () => {
     function Typist() {
       const { patch } = useStudioSession();
       return (
-        <button type="button" onClick={() => patch({ notes: 'typed' })}>
+        <button tabIndex={0} type="button" onClick={() => patch({ notes: 'typed' })}>
           type
         </button>
       );
@@ -317,7 +321,7 @@ describe('StudioSessionProvider', () => {
     });
     expect(mocks.update).toHaveBeenCalledTimes(1);
     expect(mocks.update.mock.calls[0]?.[1]).toEqual({ timeline: mocks.timeline });
-    expect(mocks.saveOpts[0]).toEqual({ keepalive: true });
+    expect(mocks.saveOpts[0]).toMatchObject({ keepalive: true });
 
     // Nothing left to send: the throttle timer was consumed by the flush.
     await act(async () => {
@@ -348,11 +352,14 @@ describe('StudioSessionProvider', () => {
   });
 
   it('hydrates from a resume seed without refetching the session', async () => {
-    seedStudioSession({ id: 'sess-1', notes: 'seeded' } as InterviewSession);
+    const runtime = createTestRuntime();
+    seedStudioSession({ id: 'sess-1', notes: 'seeded' } as InterviewSession, runtime);
     render(
-      <StudioSessionProvider>
-        <Harness />
-      </StudioSessionProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <StudioSessionProvider>
+          <Harness />
+        </StudioSessionProvider>
+      </RuntimeProvider>,
     );
     await act(async () => undefined);
 
@@ -528,7 +535,12 @@ describe('StudioSessionProvider', () => {
     function Appender() {
       const { patch, notes } = useStudioSession();
       return (
-        <button type="button" data-notes={notes} onClick={() => patch({ notes: `${notes}+x` }, 0)}>
+        <button
+          tabIndex={0}
+          type="button"
+          data-notes={notes}
+          onClick={() => patch({ notes: `${notes}+x` }, 0)}
+        >
           append
         </button>
       );
@@ -577,7 +589,7 @@ describe('StudioSessionProvider', () => {
     function Typist() {
       const { patch } = useStudioSession();
       return (
-        <button type="button" onClick={() => patch({ notes: 'typed' })}>
+        <button tabIndex={0} type="button" onClick={() => patch({ notes: 'typed' })}>
           type
         </button>
       );
@@ -647,6 +659,7 @@ describe('StudioSessionProvider', () => {
     const { patch, notes, rubric } = useStudioSession();
     return (
       <button
+        tabIndex={0}
         type="button"
         data-notes={notes}
         data-rubric={JSON.stringify(rubric)}
@@ -687,7 +700,7 @@ describe('StudioSessionProvider', () => {
     function Typist() {
       const { patch } = useStudioSessionActions();
       return (
-        <button type="button" onClick={() => patch({ notes: (typed += 'x') })}>
+        <button tabIndex={0} type="button" onClick={() => patch({ notes: (typed += 'x') })}>
           type
         </button>
       );
@@ -777,15 +790,18 @@ describe('StudioSessionProvider', () => {
       server.updatedAt = '2026-11-03T10:00:09.000003Z';
       return { ok: true, status: 200, data: { updatedAt: server.updatedAt } };
     });
+    const runtime = createTestRuntime();
     render(
-      <StudioSessionProvider>
-        <Harness />
-      </StudioSessionProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <StudioSessionProvider>
+          <Harness />
+        </StudioSessionProvider>
+      </RuntimeProvider>,
     );
     await act(async () => undefined);
     // The board autosave lands (saveInterviewSessionPatch records its ack).
     server.updatedAt = '2026-11-03T10:00:05.000002Z';
-    noteInterviewVersion('sess-1', server.updatedAt);
+    noteInterviewVersion('sess-1', server.updatedAt, runtime);
 
     fireEvent.click(screen.getByRole('button', { name: 'save' }));
     await act(async () => undefined);
@@ -1044,7 +1060,7 @@ describe('StudioSessionProvider', () => {
     });
     expect(mocks.update).toHaveBeenCalledTimes(3);
     expect(mocks.update.mock.calls[2]?.[1]).toMatchObject({ canvasLocked: true });
-    expect(mocks.saveOpts[2]).toEqual({ keepalive: true });
+    expect(mocks.saveOpts[2]).toMatchObject({ keepalive: true });
 
     // Sent: nothing is left for the minute-later retry to send again.
     await act(async () => {

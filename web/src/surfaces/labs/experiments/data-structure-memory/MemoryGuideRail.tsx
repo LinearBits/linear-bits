@@ -1,4 +1,4 @@
-import { BookOpenCheck, ChevronLeft, ChevronRight, PenLine } from 'lucide-react';
+import { BookOpenCheckIcon, ChevronLeftIcon, ChevronRightIcon, PenLineIcon } from 'lucide-react';
 import { useId, type CSSProperties } from 'react';
 import './MemoryGuideRail.css';
 
@@ -79,43 +79,46 @@ export function MemoryGuideRail({
       style={style}
     >
       <header className="memory-guide-rail__header">
-        <BookOpenCheck size={20} aria-hidden="true" />
+        <BookOpenCheckIcon size={20} aria-hidden="true" />
         <div>
           <span>One rhythm for every card</span>
           <strong>Cue → invariant → moves → anchor</strong>
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="memory-guide-rail__toggle"
           aria-label={`Guided mode ${enabled ? 'On' : 'Off'}`}
           aria-pressed={enabled}
           onClick={() => onEnabledChange(!enabled)}
         >
-          <PenLine size={16} aria-hidden="true" />
+          <PenLineIcon size={16} aria-hidden="true" />
           <span>Guide</span>
           <b>{enabled ? 'On' : 'Off'}</b>
         </button>
         <footer className="memory-guide-rail__controls">
           <button
+            tabIndex={0}
             type="button"
             aria-label="Previous guided focus"
             aria-describedby={statusId}
             disabled={!enabled || currentIndex === 0}
             onClick={() => move(-1)}
           >
-            <ChevronLeft size={17} aria-hidden="true" />
+            <ChevronLeftIcon size={17} aria-hidden="true" />
           </button>
           <p id={statusId} role="status" aria-live="polite" aria-atomic="true">
             {status}
           </p>
           <button
+            tabIndex={0}
             type="button"
             aria-label="Next guided focus"
             aria-describedby={statusId}
             disabled={!enabled || currentIndex === MEMORY_GUIDE_STEPS.length - 1}
             onClick={() => move(1)}
           >
-            <ChevronRight size={17} aria-hidden="true" />
+            <ChevronRightIcon size={17} aria-hidden="true" />
           </button>
         </footer>
       </header>
@@ -126,6 +129,7 @@ export function MemoryGuideRail({
           return (
             <li key={guideStep.id} data-state={state}>
               <button
+                tabIndex={!enabled ? -1 : 0}
                 type="button"
                 aria-current={state === 'current' ? 'step' : undefined}
                 aria-label={`${guideStep.label}, step ${index + 1}: ${guideStep.description}`}

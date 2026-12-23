@@ -1,5 +1,5 @@
 import { useDeferredValue, useRef, useState } from 'react';
-import { ArrowUpRight, Code2 } from 'lucide-react';
+import { ArrowUpRightIcon, Code2Icon } from 'lucide-react';
 import {
   analyzeCodeSnippet,
   MAX_CODE_TO_PATTERN_CHARS,
@@ -77,6 +77,7 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
               Try an example
             </span>
             <button
+              tabIndex={0}
               type="button"
               className="lb-c2p-preset-btn"
               aria-pressed={code === SAMPLE_SNIPPETS.nested}
@@ -85,6 +86,7 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
               Nested Loops O(N²)
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="lb-c2p-preset-btn"
               aria-pressed={code === SAMPLE_SNIPPETS.recursion}
@@ -93,6 +95,7 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
               Un-memoized Recursion O(2ᴺ)
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="lb-c2p-preset-btn"
               aria-pressed={code === SAMPLE_SNIPPETS.monotonic}
@@ -102,6 +105,7 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
             </button>
             {draft && draft !== code ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="lb-c2p-preset-btn"
                 onClick={() => {
@@ -117,10 +121,11 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
 
           <div className="lb-c2p-editor-header">
             <label htmlFor="c2p-textarea">
-              <Code2 size={16} aria-hidden /> Algorithm Code Input
+              <Code2Icon size={16} aria-hidden /> Algorithm Code Input
             </label>
             {code ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="lb-c2p-preset-btn"
                 onClick={() => {
@@ -151,6 +156,7 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
           <div className="lb-c2p-summary">
             {hasInput ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="lb-c2p-preset-btn lb-c2p-jump"
                 aria-controls="c2p-result"
@@ -216,10 +222,11 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
                       ? `Open the ${analysis.recommendedRoom} lesson`
                       : `Walk ${analysis.recommendedRoom} in BigO City`}
                   </span>
-                  <ArrowUpRight className="size-4 shrink-0" aria-hidden />
+                  <ArrowUpRightIcon className="size-4 shrink-0" aria-hidden />
                 </a>
               </footer>
               <button
+                tabIndex={0}
                 type="button"
                 className="lb-c2p-preset-btn lb-c2p-jump"
                 aria-controls="c2p-textarea"

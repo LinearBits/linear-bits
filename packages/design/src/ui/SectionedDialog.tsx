@@ -5,7 +5,7 @@
  * - `TextConfirmDialog` ("Type <token> to confirm" destructive safeguard with optional copy pill)
  * - `SheetSection` & `SheetSeparator` for structured side-panel forms.
  */
-import { Check, Copy, X } from 'lucide-react';
+import { CheckIcon, CopyIcon, XIcon } from 'lucide-react';
 import {
   useEffect,
   useId,
@@ -141,6 +141,7 @@ export function DialogHeader({
       </div>
       {onClose ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
@@ -150,7 +151,7 @@ export function DialogHeader({
             '-me-1 -mt-0.5 grid size-7 shrink-0 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink pointer-coarse:size-11',
           )}
         >
-          <X className="size-3.5" aria-hidden="true" />
+          <XIcon className="size-3.5" aria-hidden="true" />
         </button>
       ) : null}
     </header>
@@ -344,6 +345,7 @@ export function TextConfirmDialog({
               Type{' '}
               {enableCopy ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={handleCopy}
                   className={cn(
@@ -353,9 +355,9 @@ export function TextConfirmDialog({
                 >
                   <span className="break-all">{confirmString}</span>
                   {copied ? (
-                    <Check className="size-3 text-good" aria-hidden="true" />
+                    <CheckIcon className="size-3 text-good" aria-hidden="true" />
                   ) : (
-                    <Copy className="size-3 text-ink3" aria-hidden="true" />
+                    <CopyIcon className="size-3 text-ink3" aria-hidden="true" />
                   )}
                 </button>
               ) : (

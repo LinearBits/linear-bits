@@ -6,26 +6,30 @@
  * open/neighbor prefetch and the canvas hook resolve the same module instance.
  */
 
+import { once } from '@/lib/utils/pureMemo';
 import type { ProblemPlugin } from './types';
 
 type RegistryModule = typeof import('@/core/registry');
 
-let registryPromise: Promise<RegistryModule> | null = null;
-let registryMod: RegistryModule | null = null;
+const registryImportState = once(() => ({
+  registryPromise: null as Promise<RegistryModule> | null,
+  registryMod: null as RegistryModule | null,
+}));
 
 /** Shared dynamic import of the plugin registry (prefetch + workspace hook). */
 export function loadPluginRegistry(): Promise<RegistryModule> {
-  if (registryPromise) return registryPromise;
+  const cache = registryImportState();
+  if (cache.registryPromise) return cache.registryPromise;
   const pending = import('@/core/registry')
     .then((mod) => {
-      if (registryPromise === pending) registryMod = mod;
+      if (cache.registryPromise === pending) cache.registryMod = mod;
       return mod;
     })
     .catch((error) => {
-      if (registryPromise === pending) registryPromise = null;
+      if (cache.registryPromise === pending) cache.registryPromise = null;
       throw error;
     });
-  registryPromise = pending;
+  cache.registryPromise = pending;
   return pending;
 }
 
@@ -33,6 +37,7 @@ export function loadPluginRegistry(): Promise<RegistryModule> {
 export function getPrefetchedPlugin(
   pluginId: string | undefined,
 ): ProblemPlugin<any, any> | undefined {
+  const { registryMod } = registryImportState();
   const id = pluginId?.trim();
   if (!id || !registryMod) return undefined;
   return registryMod.getLoadedPlugin(id);
@@ -56,6 +61,7 @@ export function prefetchPlugin(pluginId: string | undefined): void {
 
 /** Test-only: drop the registry import cache between cases. */
 export function resetPrefetchPluginForTests(): void {
-  registryPromise = null;
-  registryMod = null;
+  const cache = registryImportState();
+  cache.registryPromise = null;
+  cache.registryMod = null;
 }

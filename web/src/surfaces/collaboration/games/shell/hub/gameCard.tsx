@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Play, Star } from 'lucide-react';
+import { PlayIcon, StarIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
 import { gameEmoji } from '../gamePresentation';
@@ -57,6 +57,7 @@ export function GameCardArtButton({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       disabled={disabled}
       onClick={onClick}
@@ -83,7 +84,7 @@ export function GameCardArtButton({
             className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-white shadow-lg"
             style={{ background: color }}
           >
-            <Play aria-hidden="true" className="h-3 w-3" /> {cta}
+            <PlayIcon aria-hidden="true" className="h-3 w-3" /> {cta}
           </span>
         </span>
       ) : null}
@@ -120,6 +121,7 @@ export function FavoriteStarButton({
   const label = favorite ? labels.unfavorite : labels.favorite;
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       onClick={onToggle}
       disabled={disabled}
@@ -135,7 +137,7 @@ export function FavoriteStarButton({
           'opacity-0 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 group-hover:opacity-100',
       )}
     >
-      <Star aria-hidden="true" className={cn('h-4 w-4', favorite && 'fill-current')} />
+      <StarIcon aria-hidden="true" className={cn('h-4 w-4', favorite && 'fill-current')} />
     </button>
   );
 }

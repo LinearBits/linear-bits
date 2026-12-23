@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
 /**
  * The newest `updatedAt` this tab has seen per interview session, from its own
  * acknowledged writes and the reads the console merged. It is what the
@@ -11,7 +13,19 @@
  * answer adopted regardless spanned whatever another device saved in between,
  * and the next notes save then overwrote it without a 409.
  */
-const latest = new Map<string, string>();
+const INTERVIEW_VERSIONS_TOKEN = createRuntimeToken<Map<string, string>>(
+  'platform/api/interviewVersions',
+);
+
+function versionsFor(runtime: AppRuntime): Map<string, string> {
+  return runtime.get(INTERVIEW_VERSIONS_TOKEN, (rt) => {
+    const map = new Map<string, string>();
+    rt.onAccountReset(() => {
+      map.clear();
+    });
+    return map;
+  });
+}
 
 /** Microsecond sort key; the server sends up to six fractional digits. */
 function versionKey(updatedAt: string): number {
@@ -21,8 +35,13 @@ function versionKey(updatedAt: string): number {
   return ms * 1000 + micros;
 }
 
-export function noteInterviewVersion(sessionId: string, updatedAt: unknown): void {
-  if (typeof updatedAt !== 'string' || !updatedAt) return;
+export function noteInterviewVersion(
+  sessionId: string,
+  updatedAt: unknown,
+  runtime?: AppRuntime,
+): void {
+  if (!runtime || typeof updatedAt !== 'string' || !updatedAt) return;
+  const latest = versionsFor(runtime);
   const known = latest.get(sessionId);
   // An ack that arrives after a newer one must not move the version back.
   if (known && versionKey(known) > versionKey(updatedAt)) return;
@@ -40,18 +59,20 @@ export function noteUnversionedWrite(
   sessionId: string,
   updatedAt: unknown,
   previousUpdatedAt: unknown,
+  runtime?: AppRuntime,
 ): void {
-  if (typeof previousUpdatedAt !== 'string' || !previousUpdatedAt) return;
-  const known = latest.get(sessionId);
+  if (!runtime || typeof previousUpdatedAt !== 'string' || !previousUpdatedAt) return;
+  const known = versionsFor(runtime).get(sessionId);
   if (!known || versionKey(known) !== versionKey(previousUpdatedAt)) return;
-  noteInterviewVersion(sessionId, updatedAt);
+  noteInterviewVersion(sessionId, updatedAt, runtime);
 }
 
 /** The version to send as `expectedUpdatedAt`, exactly as the server sent it; null when unknown. */
-export function latestInterviewVersion(sessionId: string): string | null {
-  return latest.get(sessionId) ?? null;
+export function latestInterviewVersion(sessionId: string, runtime?: AppRuntime): string | null {
+  return runtime ? (versionsFor(runtime).get(sessionId) ?? null) : null;
 }
 
-export function __resetInterviewVersionsForTests(): void {
-  latest.clear();
+export function __resetInterviewVersionsForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  versionsFor(runtime).clear();
 }

@@ -1,11 +1,11 @@
-import { Bug } from 'lucide-react';
+import { BugIcon } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
 export const debugTrace = defineProFeature({
   id: 'debug-trace',
   group: 'code',
-  icon: Bug,
+  icon: BugIcon,
   title: 'Debug Trace',
   tagline: 'Step through your own code line by line and watch each value change.',
   entitlement: { kind: 'flag', key: 'debug_trace' },

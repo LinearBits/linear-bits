@@ -10,6 +10,7 @@ import type { PluginGroup } from '@linear-anim/animations';
 import problemVariants from '@linear-anim/animations/problemVariants.json';
 import { PACK_VARIANTS } from '@/lib/_generated/catalogBoot';
 import { hasOwn } from '@/lib/runtime/hasOwn';
+import { once } from '@/lib/utils/pureMemo';
 import { getPackProblemSummary, PLUGIN_META_SUMMARY } from './pluginMetaSummary';
 
 export type { PluginMetaEntry } from './pluginMetaLookup';
@@ -63,12 +64,15 @@ export function problemIdFor(animationId: string): string {
   return problemIdByAnimation.get(id) ?? id;
 }
 
-const loaded = new Map<string, ProblemPlugin<any, any>>();
 const MAX_LOADED_PLUGINS = 8;
-const pending = new Map<string, Promise<ProblemPlugin<any, any> | undefined>>();
+const pluginLoaderState = once(() => ({
+  loaded: new Map<string, ProblemPlugin<any, any>>(),
+  pending: new Map<string, Promise<ProblemPlugin<any, any> | undefined>>(),
+}));
 
 /** The full plugin implementation, loaded by animation ID. */
 export function loadPlugin(id: string): Promise<ProblemPlugin<any, any> | undefined> {
+  const { loaded, pending } = pluginLoaderState();
   const pluginId = normalizePluginId(id);
   const cached = loaded.get(pluginId);
   if (cached) {
@@ -107,6 +111,7 @@ export function loadPlugin(id: string): Promise<ProblemPlugin<any, any> | undefi
 
 /** A plugin only if already loaded (sync, no fetch). */
 export function getLoadedPlugin(id: string): ProblemPlugin<any, any> | undefined {
+  const { loaded } = pluginLoaderState();
   const pluginId = normalizePluginId(id);
   const plugin = loaded.get(pluginId);
   // A sync hit is a use too (the studio reads its plugin here on every

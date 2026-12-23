@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { TrackId } from '@/content/browse';
 import { catalog } from '@/content/catalogStore';
 import { type CatalogLockViewer } from '@/content/catalogLock';
 import type { CanvasMode } from '@/core/types';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pagePath, pushAppUrl, type SimpleEnters } from '@/lib/navigation/appRoute';
 import { parsePlansHash, armKeepPlansHash } from '@/lib/navigation/plansRoute';
 import { reopenMemoryRoomIfUnchanged } from '@/lib/navigation/memoryRoomRequest';
@@ -98,6 +100,7 @@ export function useProblemOpenNavigation({
   setRoute: (route: AppRoute) => void;
   showProblemSourceNotice: (itemId: string, itemTitle: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const problemOpenRequestRef = useRef(0);
   const lastProblemOpenAt = useRef(Number.NEGATIVE_INFINITY);
   const burstWarmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -206,14 +209,14 @@ export function useProblemOpenNavigation({
       if (item.kind !== 'problem') return finish(replace);
 
       const sourceId = problemSourceLookupId(item);
-      const source = getProblemSourceAvailability(sourceId);
+      const source = getProblemSourceAvailability(sourceId, runtime);
       if (source === 'available') return finish(replace);
       if (source === 'unavailable') {
         showProblemSourceNotice(itemId, item.title);
         return false;
       }
 
-      void resolveProblemSourceAvailability(sourceId).then((available) => {
+      void resolveProblemSourceAvailability(sourceId, runtime).then((available) => {
         if (problemOpenRequestRef.current !== requestId) return;
         if (
           requestedAtUrl !== null &&
@@ -224,7 +227,7 @@ export function useProblemOpenNavigation({
           return;
         }
         if (!available) {
-          if (getProblemSourceAvailability(sourceId) === 'unavailable') {
+          if (getProblemSourceAvailability(sourceId, runtime) === 'unavailable') {
             showProblemSourceNotice(itemId, item.title);
           } else {
             finish();
@@ -235,7 +238,7 @@ export function useProblemOpenNavigation({
       });
       return false;
     },
-    [commitProblemOpen, showProblemSourceNotice],
+    [commitProblemOpen, runtime, showProblemSourceNotice],
   );
 
   const openProblem = useCallback(
@@ -368,45 +371,57 @@ export function useProblemOpenNavigation({
     ],
   );
 
-  useEffect(() => {
+  const focusedProblemItem = useMemo(() => {
     void catalogGeneration;
-    if (!problemFocused || mode !== 'learn') return;
+    if (!problemFocused || mode !== 'learn') return undefined;
     const item = catalog.getItem(activeItemId);
-    if (!item || item.kind !== 'problem') return;
-    const sourceId = problemSourceLookupId(item);
-    const source = getProblemSourceAvailability(sourceId);
-    if (source === 'available') return;
-    if (source === 'unavailable') {
-      reportProblemSourceUnavailable(activeItemId, item.title);
+    return item && item.kind === 'problem' ? item : undefined;
+  }, [activeItemId, catalogGeneration, mode, problemFocused]);
+  const focusedSourceId = focusedProblemItem
+    ? problemSourceLookupId(focusedProblemItem)
+    : undefined;
+  const focusedSourceAvailability = focusedSourceId
+    ? getProblemSourceAvailability(focusedSourceId, runtime)
+    : undefined;
+  const sourceCheckQuery = useQuery<boolean>(
+    {
+      queryKey: ['problem-source-availability', focusedSourceId ?? null, catalogGeneration],
+      queryFn: () => resolveProblemSourceAvailability(focusedSourceId!, runtime),
+      enabled: Boolean(focusedSourceId && focusedSourceAvailability === 'unknown'),
+      staleTime: 0,
+      gcTime: 0,
+    },
+    runtime.queryClient,
+  );
+
+  useEffect(() => {
+    if (!focusedProblemItem || !focusedSourceId) return;
+    if (focusedSourceAvailability === 'available') return;
+    if (focusedSourceAvailability === 'unavailable') {
+      reportProblemSourceUnavailable(activeItemId, focusedProblemItem.title);
       return;
     }
-
-    let cancelled = false;
-    void resolveProblemSourceAvailability(sourceId).then((available) => {
-      if (
-        cancelled ||
-        available ||
-        getProblemSourceAvailability(sourceId) !== 'unavailable' ||
-        !problemFocusedRef.current ||
-        modeRef.current !== 'learn' ||
-        activeItemIdRef.current !== activeItemId
-      ) {
-        return;
-      }
-      reportProblemSourceUnavailable(activeItemId, item.title);
-    });
-    return () => {
-      cancelled = true;
-    };
+    if (
+      sourceCheckQuery.data !== false ||
+      getProblemSourceAvailability(focusedSourceId, runtime) !== 'unavailable' ||
+      !problemFocusedRef.current ||
+      modeRef.current !== 'learn' ||
+      activeItemIdRef.current !== activeItemId
+    ) {
+      return;
+    }
+    reportProblemSourceUnavailable(activeItemId, focusedProblemItem.title);
   }, [
     activeItemId,
     activeItemIdRef,
-    catalogGeneration,
-    mode,
+    focusedProblemItem,
+    focusedSourceAvailability,
+    focusedSourceId,
     modeRef,
-    problemFocused,
     problemFocusedRef,
     reportProblemSourceUnavailable,
+    runtime,
+    sourceCheckQuery.data,
   ]);
 
   const enterBrowse = useCallback(

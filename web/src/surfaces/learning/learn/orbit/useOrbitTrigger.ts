@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { orbitOffersReactions, type OrbitEntityType } from '@/lib/orbit/reactions';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -25,6 +26,7 @@ export interface OrbitTriggerState {
  * read runs for guests too, because that is how a comment becomes visible.
  */
 export function useOrbitTrigger(entityType: OrbitEntityType, entityId: string): OrbitTriggerState {
+  const runtime = useAppRuntime();
   const enabled = useFeatureFlag('orbit');
   const auth = useAuthOptional();
   const authReady = auth?.loading !== true;
@@ -34,8 +36,8 @@ export function useOrbitTrigger(entityType: OrbitEntityType, entityId: string): 
 
   useEffect(() => {
     if (!enabled || !entityId || !authReady) return;
-    void loadOrbit(entityType, entityId, { audience });
-  }, [authReady, enabled, entityType, entityId, audience]);
+    void loadOrbit(runtime, entityType, entityId, { audience });
+  }, [runtime, authReady, enabled, entityType, entityId, audience]);
 
   const reactions = orbitOffersReactions(entityType);
   const commentCount = entry.snapshot?.commentCount ?? 0;

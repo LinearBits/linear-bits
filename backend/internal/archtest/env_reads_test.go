@@ -34,23 +34,7 @@ var envReadAllowedDirs = []string{
 // count, and one that reads nothing must be deleted from the list, so a fixed
 // read cannot come back. Move a read into internal/platform/config rather than
 // raising a number here.
-var envReadBaseline = map[string]int{
-	"internal/domains/collab/collabrelay/relay_health.go": 1,
-	"internal/platform/database/dbtest/scratch.go":        1,
-	"shared/aispend/account.go":                           1,
-	"shared/aispend/aispend.go":                           3,
-	"shared/clientip/clientip.go":                         1,
-	"shared/crypto/secrets.go":                            2,
-	"shared/jobcontract/entitlement.go":                   1,
-	"shared/llm/client.go":                                3,
-	"shared/llm/embed.go":                                 1,
-	"shared/mail/config.go":                               23,
-	"shared/mail/service.go":                              1,
-	"shared/migrate/approval.go":                          1,
-	"shared/migrate/tree.go":                              2,
-	"shared/mlgateway/config.go":                          5,
-	"shared/padml/client.go":                              2,
-}
+var envReadBaseline = map[string]int{}
 
 // envReadFuncs are the os functions that read the process environment.
 var envReadFuncs = map[string]bool{"Getenv": true, "LookupEnv": true, "Environ": true}

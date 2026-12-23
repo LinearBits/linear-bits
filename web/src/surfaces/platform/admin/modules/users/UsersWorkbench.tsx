@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Award,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Download,
-  Loader2,
-  RefreshCw,
-  Users,
-  X,
+  AwardIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { type Profile } from '@linearbits/shared/api/types';
@@ -17,26 +15,26 @@ import {
   listAdminUsers,
   type AdminUserDetail,
 } from '@linearbits/shared/api/adminUsersApi';
-import { copyText } from '@linearbits/shared/browser/clipboard';
 import {
   isPlatformOwner,
   profileCanAccessModule,
   resolveAdminRole,
 } from '@linearbits/shared/permissions';
 import { btnCls, Pager } from '@admin/shell/forms/adminFormUi';
-import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
+import { AdminTabs } from '@admin/shell/AdminTabs';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
 import type { AdminTableSort } from '@admin/shell/AdminTable';
-import { downloadCsv } from '@admin/lib/csv';
 import { UsersTable } from './UsersTable';
 import { CredentialTrustPanel } from './CredentialTrustPanel';
 import { AccountFilters } from './UserAccountFilters';
 import { UserWorkspacePane, type UserDetailTab } from './UserWorkspacePane';
+import { UsersSelectionBar } from './UsersSelectionBar';
+import { buildUsersPageTabs, type UsersPageTab } from './usersWorkbenchTabs';
+import { useUsersExport } from './useUsersExport';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { useAuth } from '@admin/shell/adminAuth';
 import { useGuardedAction } from '@admin/shell/navigationGuard';
-import { useToast } from '@admin/shell/ToastProvider';
 import { usePlanOptions } from '../billing/usePlanOptions';
 import {
   EMPTY_ACCOUNT_FILTERS,
@@ -57,17 +55,13 @@ import {
   type AccountFilterValues,
   type UsersSort,
 } from './usersUrlState';
-import { USERS_CSV_COLUMNS, USERS_EXPORT_CAP, collectUsersForExport } from './usersExport';
-import { recordConsoleExport } from '@admin/lib/exportAudit';
+import { USERS_EXPORT_CAP } from './usersExport';
 
 const PAGE_SIZE = USERS_PAGE_SIZE;
-
-type UsersPageTab = 'accounts' | 'credentials';
 
 export function UsersWorkbench() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { profile } = useAuth();
-  const { toast } = useToast();
   const canEditAdminRole = isPlatformOwner(profile);
   const canEditUsers = profileCanAccessModule(profile, 'users', 'manage');
   // Mirrors the server's CanManageUserCredentials: the Users write grant, minus
@@ -90,7 +84,6 @@ export function UsersWorkbench() {
   // Checked rows, kept with their record so a selection survives paging and
   // "Export selected" needs no refetch.
   const [checked, setChecked] = useState<ReadonlyMap<string, Profile>>(() => new Map());
-  const [exporting, setExporting] = useState(false);
   const detailRequestRef = useRef(0);
   const selectedIdRef = useRef<string | null>(null);
   const listReq = useLatestRequest();
@@ -351,101 +344,18 @@ export function UsersWorkbench() {
     [rows],
   );
 
-  const exportFiltered = async () => {
-    setExporting(true);
-    try {
-      const params = listParamsFor(appliedFilters, sort);
-      const result = await collectUsersForExport(params);
-      // The audit row comes first: if the server cannot record it, no file.
-      await recordConsoleExport('accounts', result.rows.length, {
-        ...params,
-        ...(result.capped ? { capped_at: USERS_EXPORT_CAP } : {}),
-      });
-      downloadCsv('accounts', USERS_CSV_COLUMNS, result.rows);
-      toast(
-        result.capped
-          ? `Exported the first ${USERS_EXPORT_CAP.toLocaleString()} of ${result.total.toLocaleString()} accounts — narrow the filter for the rest`
-          : `Exported ${result.rows.length.toLocaleString()} accounts`,
-        result.capped ? 'info' : 'good',
-      );
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Export failed', 'bad');
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const exportChecked = async () => {
-    const selectedRows = [...checked.values()];
-    setExporting(true);
-    try {
-      await recordConsoleExport('accounts', selectedRows.length, { selection: true });
-      downloadCsv('accounts-selected', USERS_CSV_COLUMNS, selectedRows);
-      toast(`Exported ${selectedRows.length.toLocaleString()} accounts`, 'good');
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Export failed', 'bad');
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const copyCheckedEmails = async () => {
-    const emails = [...checked.values()].map((row) => row.email).filter(Boolean) as string[];
-    if (emails.length === 0) {
-      toast('No email addresses in the selection', 'info');
-      return;
-    }
-    const ok = await copyText(emails.join('\n'));
-    toast(
-      ok ? `Copied ${emails.length.toLocaleString()} emails` : 'Clipboard unavailable',
-      ok ? 'good' : 'bad',
-    );
-  };
+  const { exporting, exportFiltered, exportChecked, copyCheckedEmails } = useUsersExport({
+    appliedFilters,
+    sort,
+    checked,
+  });
 
   const appliedSummary = filterSummary(appliedFilters);
   const activeFilterCount = popoverFilterCount(appliedFilters);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const rangeStart = total === 0 ? 0 : page * PAGE_SIZE + 1;
   const rangeEnd = Math.min((page + 1) * PAGE_SIZE, total);
-  const pageTabs: readonly AdminTabOption<UsersPageTab>[] = [
-    {
-      id: 'accounts',
-      label: 'Accounts',
-      icon: Users,
-      badge: total.toLocaleString(),
-      info: {
-        summary:
-          'Every learner and staff account. Pick one to open it in the account workspace on the right.',
-        points: [
-          'Search by email, name or exact profile id; filter by plan, status, staff and signup date.',
-          'Filters, sort, page and the open account live in the URL, so a view can be shared.',
-          'Export CSV takes the current filter (up to 5,000 rows); check rows to export them or copy their emails.',
-          'Billing for an account lives in Revenue — Open billing on Security & activity.',
-        ],
-        note: 'Every export is written to the audit log before the file is made.',
-      },
-    },
-    ...(canManageCredentials
-      ? [
-          {
-            id: 'credentials' as const,
-            label: 'Credential trust',
-            icon: Award,
-            info: {
-              summary:
-                'Issued certificates and their signed proof. Inspect a credential and revoke one that is compromised or wrong.',
-              points: [
-                'Search by holder email, subject, public slug or id; narrow to the selected account.',
-                'Click a credential for its signing key, slug and dates in the details sidebar.',
-                'Verify view opens the public page a holder shares.',
-                'Revoke needs a reason, recorded in the immutable admin history; it cannot be undone here.',
-              ],
-              note: 'Needs the Accounts edit grant (legacy support excluded).',
-            },
-          },
-        ]
-      : []),
-  ];
+  const pageTabs = buildUsersPageTabs({ total, canManageCredentials });
 
   const openCredentialsForUser = useCallback(
     (id: string) => {
@@ -471,7 +381,7 @@ export function UsersWorkbench() {
       data-admin-workbench-state={loading ? 'loading' : listError ? 'error' : 'ready'}
     >
       <ModuleHeader
-        icon={Users}
+        icon={UsersIcon}
         title="Accounts"
         subtitle="Users, access, account security, and trust signals"
         tabs={
@@ -487,6 +397,7 @@ export function UsersWorkbench() {
           <>
             {pageTab === 'accounts' ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 disabled={exporting || loading || total === 0}
@@ -494,15 +405,21 @@ export function UsersWorkbench() {
                 onClick={() => void exportFiltered()}
               >
                 {exporting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Download className="h-3.5 w-3.5" />
+                  <DownloadIcon className="h-3.5 w-3.5" />
                 )}
                 Export CSV
               </button>
             ) : null}
-            <button type="button" className={btnCls} disabled={loading} onClick={requestRefresh}>
-              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+            <button
+              tabIndex={loading ? -1 : 0}
+              type="button"
+              className={btnCls}
+              disabled={loading}
+              onClick={requestRefresh}
+            >
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
             </button>
           </>
         }
@@ -536,33 +453,13 @@ export function UsersWorkbench() {
               />
 
               {checked.size > 0 ? (
-                <div
-                  role="toolbar"
-                  aria-label="Selected accounts"
-                  className="flex flex-wrap items-center gap-1.5 border-b border-border-brand bg-brand-200/20 px-3 py-1.5 text-[11px]"
-                >
-                  <span className="font-semibold text-ink2">
-                    {checked.size.toLocaleString()} selected
-                  </span>
-                  <button
-                    type="button"
-                    className={btnCls}
-                    disabled={exporting}
-                    onClick={() => void exportChecked()}
-                  >
-                    <Download className="h-3.5 w-3.5" /> Export selected
-                  </button>
-                  <button type="button" className={btnCls} onClick={() => void copyCheckedEmails()}>
-                    <Copy className="h-3.5 w-3.5" /> Copy emails
-                  </button>
-                  <button
-                    type="button"
-                    className={cn(btnCls, 'ms-auto')}
-                    onClick={() => setChecked(new Map())}
-                  >
-                    <X className="h-3.5 w-3.5" /> Clear selection
-                  </button>
-                </div>
+                <UsersSelectionBar
+                  count={checked.size}
+                  exporting={exporting}
+                  onExportChecked={() => void exportChecked()}
+                  onCopyEmails={() => void copyCheckedEmails()}
+                  onClear={() => setChecked(new Map())}
+                />
               ) : null}
 
               <UsersTable
@@ -601,12 +498,12 @@ export function UsersWorkbench() {
                   onPage={setPage}
                   previous={
                     <>
-                      <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                      <ChevronLeftIcon className="h-3.5 w-3.5" /> Previous
                     </>
                   }
                   next={
                     <>
-                      Next <ChevronRight className="h-3.5 w-3.5" />
+                      Next <ChevronRightIcon className="h-3.5 w-3.5" />
                     </>
                   }
                 />
@@ -642,7 +539,7 @@ export function UsersWorkbench() {
           >
             <div className="mb-3 flex shrink-0 items-center gap-2.5 border-b border-border-default pb-2.5">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] text-bad">
-                <Award className="h-4 w-4" />
+                <AwardIcon className="h-4 w-4" />
               </span>
               <h2 className="min-w-0 text-sm font-semibold text-ink">Credential trust</h2>
             </div>

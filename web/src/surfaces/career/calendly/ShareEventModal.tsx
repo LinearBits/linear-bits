@@ -1,16 +1,16 @@
 import { useId, useRef, useState } from 'react';
 import {
-  Check,
-  Code2,
-  Copy,
-  Download,
-  ExternalLink,
-  Link2,
-  Mail,
-  QrCode,
-  Share2,
-  Sliders,
-  X,
+  CheckIcon,
+  Code2Icon,
+  CopyIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  Link2Icon,
+  MailIcon,
+  QrCodeIcon,
+  Share2Icon,
+  SlidersIcon,
+  XIcon,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
@@ -150,7 +150,7 @@ Looking forward to connecting!`;
                 color: eventType.color ?? 'var(--accent)',
               }}
             >
-              <Share2 className="h-4 w-4" />
+              <Share2Icon className="h-4 w-4" />
             </span>
             <div>
               <h2 id={titleId} className="text-sm font-semibold text-ink sm:text-base">
@@ -163,12 +163,13 @@ Looking forward to connecting!`;
             </div>
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={onClose}
             aria-label="Close share modal"
             className="rounded-lg p-1.5 text-ink3 transition hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <X className="h-5 w-5" />
+            <XIcon className="h-5 w-5" />
           </button>
         </div>
 
@@ -179,6 +180,7 @@ Looking forward to connecting!`;
           className="flex shrink-0 border-b border-edge bg-bg px-5 sm:px-6"
         >
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={tab === 'link'}
@@ -189,9 +191,10 @@ Looking forward to connecting!`;
                 : 'border-transparent text-ink3 hover:text-ink'
             }`}
           >
-            <Link2 className="h-3.5 w-3.5" /> Direct link
+            <Link2Icon className="h-3.5 w-3.5" /> Direct link
           </button>
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={tab === 'email'}
@@ -202,9 +205,10 @@ Looking forward to connecting!`;
                 : 'border-transparent text-ink3 hover:text-ink'
             }`}
           >
-            <Mail className="h-3.5 w-3.5" /> Email invite
+            <MailIcon className="h-3.5 w-3.5" /> Email invite
           </button>
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={tab === 'embed'}
@@ -215,9 +219,10 @@ Looking forward to connecting!`;
                 : 'border-transparent text-ink3 hover:text-ink'
             }`}
           >
-            <Code2 className="h-3.5 w-3.5" /> Website embed
+            <Code2Icon className="h-3.5 w-3.5" /> Website embed
           </button>
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={tab === 'qr'}
@@ -228,7 +233,7 @@ Looking forward to connecting!`;
                 : 'border-transparent text-ink3 hover:text-ink'
             }`}
           >
-            <QrCode className="h-3.5 w-3.5" /> QR Code
+            <QrCodeIcon className="h-3.5 w-3.5" /> QR Code
           </button>
         </div>
 
@@ -242,11 +247,12 @@ Looking forward to connecting!`;
                     Public Booking URL
                   </label>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => setShowOptions((v) => !v)}
                     className="inline-flex items-center gap-1 text-[length:var(--fs-tight)] font-medium text-accent hover:underline"
                   >
-                    <Sliders className="h-3 w-3" />
+                    <SlidersIcon className="h-3 w-3" />
                     {showOptions ? 'Hide prefill options' : 'Add prefill info'}
                   </button>
                 </div>
@@ -266,11 +272,11 @@ Looking forward to connecting!`;
                   >
                     {copiedKey === 'direct-link' ? (
                       <>
-                        <Check className="h-3.5 w-3.5" /> Copied
+                        <CheckIcon className="h-3.5 w-3.5" /> Copied
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3.5 w-3.5" /> Copy link
+                        <CopyIcon className="h-3.5 w-3.5" /> Copy link
                       </>
                     )}
                   </Button>
@@ -332,7 +338,7 @@ Looking forward to connecting!`;
                   </div>
                   <Button variant="ghost" size="sm" asChild>
                     <a href={bookingUrl} target="_blank" rel="noreferrer" className="gap-1.5">
-                      <ExternalLink className="h-3.5 w-3.5" /> Open preview
+                      <ExternalLinkIcon className="h-3.5 w-3.5" /> Open preview
                     </a>
                   </Button>
                 </div>
@@ -355,11 +361,11 @@ Looking forward to connecting!`;
                   >
                     {copiedKey === 'email-text' ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-good" /> Copied message
+                        <CheckIcon className="h-3.5 w-3.5 text-good" /> Copied message
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3.5 w-3.5" /> Copy message
+                        <CopyIcon className="h-3.5 w-3.5" /> Copy message
                       </>
                     )}
                   </Button>
@@ -422,11 +428,11 @@ Looking forward to connecting!`;
                   >
                     {copiedKey === 'iframe-code' ? (
                       <>
-                        <Check className="h-3 w-3 text-good" /> Copied
+                        <CheckIcon className="h-3 w-3 text-good" /> Copied
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3 w-3" /> Copy snippet
+                        <CopyIcon className="h-3 w-3" /> Copy snippet
                       </>
                     )}
                   </Button>
@@ -447,11 +453,11 @@ Looking forward to connecting!`;
                   >
                     {copiedKey === 'badge-code' ? (
                       <>
-                        <Check className="h-3 w-3 text-good" /> Copied
+                        <CheckIcon className="h-3 w-3 text-good" /> Copied
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3 w-3" /> Copy button code
+                        <CopyIcon className="h-3 w-3" /> Copy button code
                       </>
                     )}
                   </Button>
@@ -489,7 +495,7 @@ Looking forward to connecting!`;
 
               <div className="mt-4 flex items-center gap-2">
                 <Button variant="primary" size="sm" onClick={downloadQrSvg} className="gap-1.5">
-                  <Download className="h-3.5 w-3.5" /> Download QR (SVG)
+                  <DownloadIcon className="h-3.5 w-3.5" /> Download QR (SVG)
                 </Button>
                 <Button
                   variant="quiet"
@@ -499,11 +505,11 @@ Looking forward to connecting!`;
                 >
                   {copiedKey === 'qr-link' ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-good" /> Copied URL
+                      <CheckIcon className="h-3.5 w-3.5 text-good" /> Copied URL
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" /> Copy link
+                      <CopyIcon className="h-3.5 w-3.5" /> Copy link
                     </>
                   )}
                 </Button>

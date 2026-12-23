@@ -5,14 +5,15 @@
 
 import React, { memo, Suspense, Component, useState } from 'react';
 import {
-  Plus,
-  GripVertical,
-  Trash2,
-  Layout,
-  AlertTriangle,
-  Copy,
-  MessageSquare,
-  Terminal,
+  PlusIcon,
+  GripVerticalIcon,
+  Trash2Icon,
+  LayoutIcon,
+  AlertTriangleIcon,
+  CopyIcon,
+  MessageSquareIcon,
+  TerminalIcon,
+  ChevronRightIcon,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -69,7 +70,7 @@ class PluginErrorBoundary extends Component<PluginErrorBoundaryProps, PluginErro
       return (
         <div className="my-2 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 flex items-center justify-between gap-3 text-red-700 dark:text-red-300 text-sm">
           <div className="flex items-center gap-2 min-w-0">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <AlertTriangleIcon className="w-4 h-4 shrink-0" />
             <span className="truncate">
               Block <code className="font-mono text-xs">{this.props.blockType}</code> failed to
               render.
@@ -77,6 +78,7 @@ class PluginErrorBoundary extends Component<PluginErrorBoundaryProps, PluginErro
           </div>
           {this.props.onReset && (
             <button
+              tabIndex={0}
               type="button"
               onClick={this.handleReset}
               className="shrink-0 px-2 py-1 rounded-md bg-red-100 dark:bg-red-800/40 hover:bg-red-200 dark:hover:bg-red-800/70 text-xs font-medium transition-colors"
@@ -174,6 +176,7 @@ const Block = ({
           contentEditable={false}
         >
           <button
+            tabIndex={0}
             type="button"
             className="p-0.5 text-slate-300 hover:text-slate-500 dark:text-slate-600 dark:hover:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 rounded transition-all"
             onMouseDown={(e) => e.preventDefault()}
@@ -181,7 +184,7 @@ const Block = ({
             aria-label="Add new block below"
             title="Add block (click or press Enter)"
           >
-            <Plus className="w-3 h-3" aria-hidden="true" />
+            <PlusIcon className="w-3 h-3" aria-hidden="true" />
           </button>
           <div
             {...(dragHandleProps ?? {})}
@@ -192,6 +195,7 @@ const Block = ({
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="p-0.5 text-slate-300 hover:text-slate-500 dark:text-slate-600 dark:hover:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 rounded cursor-grab active:cursor-grabbing transition-all"
                   onMouseDown={(e) => e.preventDefault()}
@@ -202,7 +206,7 @@ const Block = ({
                   aria-label="Drag to reorder or click for options"
                   title="⋮⋮ Drag or click for options"
                 >
-                  <GripVertical className="w-3 h-3" aria-hidden="true" />
+                  <GripVerticalIcon className="w-3 h-3" aria-hidden="true" />
                 </button>
               </DropdownMenuTrigger>
               {menuOpen ? (
@@ -214,23 +218,27 @@ const Block = ({
                     Actions
                   </DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => onDuplicate?.()} className="cursor-pointer">
-                    <Copy className="w-3.5 h-3.5 me-2" /> Duplicate block
+                    <CopyIcon className="w-3.5 h-3.5 me-2" /> Duplicate block
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => onAddComment?.()} className="cursor-pointer">
-                    <MessageSquare className="w-3.5 h-3.5 me-2" /> Add Comment
+                    <MessageSquareIcon className="w-3.5 h-3.5 me-2" /> Add Comment
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => onRemove?.()}
                     className="text-red-600 cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5 me-2" /> Delete block
+                    <Trash2Icon className="w-3.5 h-3.5 me-2" /> Delete block
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-slate-200 dark:bg-slate-700/50 my-1 h-px" />
                   <DropdownMenuSub>
-                    <DropdownMenuSubTrigger className="cursor-pointer flex items-center justify-between">
+                    <DropdownMenuSubTrigger className="cursor-pointer flex items-center justify-between gap-2">
                       <div className="flex items-center">
-                        <Layout className="w-3.5 h-3.5 me-2" /> Turn into
+                        <LayoutIcon className="w-3.5 h-3.5 me-2" /> Turn into
                       </div>
+                      <ChevronRightIcon
+                        className="w-3.5 h-3.5 ms-auto opacity-60 shrink-0"
+                        aria-hidden="true"
+                      />
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="w-48 max-h-72 overflow-y-auto p-1 block-editor-root block-editor-context-menu">
                       {blockRegistry
@@ -273,7 +281,7 @@ const Block = ({
                               ) : React.isValidElement(plugin.icon) ? (
                                 <span className="me-2 shrink-0">{plugin.icon}</span>
                               ) : (
-                                <Terminal className="w-3.5 h-3.5 me-2 shrink-0" />
+                                <TerminalIcon className="w-3.5 h-3.5 me-2 shrink-0" />
                               )}
                               <span className="truncate">{plugin.label}</span>
                             </DropdownMenuItem>
@@ -298,11 +306,12 @@ const Block = ({
       {Array.isArray(block.props?.comments) && block.props!.comments.length > 0 && (
         <div className="absolute inset-y-0 -end-8 flex items-center pr-2">
           <button
+            tabIndex={0}
             className="p-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 transition-colors shadow-sm"
             onClick={() => onAddComment?.()}
             title="View Comments"
           >
-            <MessageSquare className="w-3.5 h-3.5" />
+            <MessageSquareIcon className="w-3.5 h-3.5" />
           </button>
         </div>
       )}

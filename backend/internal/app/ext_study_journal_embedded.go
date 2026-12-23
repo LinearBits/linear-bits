@@ -12,7 +12,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/extcontract"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func init() {
@@ -92,10 +91,7 @@ func newStudyJournalModule(deps ModuleDeps) (Module, error) {
 		}
 		return featureflags.Enabled(ctx, deps.Gate, featureflags.Key(key))
 	}
-	var pool *pgxpool.Pool
-	if deps.DB != nil {
-		pool = deps.DB.Pool()
-	}
+	pool := deps.DB.Pool()
 	var store extstudyjournal.Store
 	if repo := extstudyjournal.NewRepository(pool); repo != nil {
 		store = repo

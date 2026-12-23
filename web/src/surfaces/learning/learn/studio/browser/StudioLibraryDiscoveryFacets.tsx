@@ -161,6 +161,7 @@ export function StudioLibraryDiscoveryFacets({
               </div>
               {!patternSearch && patternList.hidden > 0 ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="studio-gallery-rail__more"
                   aria-expanded={allPatterns}

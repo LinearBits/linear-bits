@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { GripVertical } from 'lucide-react';
+import { GripVerticalIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { nodeText, nodeTextWrap } from '@linearbits/design/ui/typography';
 import {
@@ -54,7 +54,7 @@ export function PanelHeaderGrip({ density = 'compact' }: { density?: HeaderDensi
       )}
       aria-hidden
     >
-      <GripVertical
+      <GripVerticalIcon
         className={cn(
           density === 'spacious'
             ? 'h-[calc(var(--node-icon,1.125rem)*1.1)] w-[calc(var(--node-icon,1.125rem)*1.1)]'

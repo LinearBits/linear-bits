@@ -10,7 +10,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowRight, BellRing, Bot, BriefcaseBusiness, GraduationCap } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  BellRingIcon,
+  BotIcon,
+  BriefcaseBusinessIcon,
+  GraduationCapIcon,
+} from 'lucide-react';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { cn } from '@/lib/utils/cn';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
@@ -34,7 +40,6 @@ import {
   readStorageOAuthReturn,
   type StorageOAuthReturn,
 } from '@/surfaces/account/settings/storageOAuthReturn';
-import { SavedAiCoachDataSection } from '@/surfaces/account/settings/SavedAiCoachDataSection';
 import { LearningDataSection } from './LearningDataSection';
 import { ProfileSchedulingSection } from '@/surfaces/career/calendly/ProfileSchedulingSection';
 import { BillingSection } from '@/surfaces/commerce/billing';
@@ -77,6 +82,13 @@ const McpHubSection = lazy(() =>
   import('@/surfaces/account/mcp/McpHubSection').then(({ McpHubSection }) => ({
     default: McpHubSection,
   })),
+);
+const SavedAiCoachDataSection = lazy(() =>
+  import('@/surfaces/account/settings/SavedAiCoachDataSection').then(
+    ({ SavedAiCoachDataSection }) => ({
+      default: SavedAiCoachDataSection,
+    }),
+  ),
 );
 
 export function ProfilePage() {
@@ -342,7 +354,7 @@ export function ProfilePage() {
               <NotificationGroup
                 title="Learn"
                 description="Practice reminders and optional emails about your learning."
-                icon={GraduationCap}
+                icon={GraduationCapIcon}
                 hue="fuchsia"
               >
                 <div className="grid items-start gap-4 @3xl/profile-stage:grid-cols-2">
@@ -355,7 +367,7 @@ export function ProfilePage() {
               <NotificationGroup
                 title="Jobs"
                 description="Job alerts: replies, interviews, stage changes, and new matches."
-                icon={BriefcaseBusiness}
+                icon={BriefcaseBusinessIcon}
                 hue="indigo"
               >
                 <JobsNotificationPreferencesSection readOnly={impersonating} />
@@ -388,7 +400,11 @@ export function ProfilePage() {
             <SupportSection />
             {!impersonating ? (
               <div className="grid items-start gap-4 @4xl/profile-stage:grid-cols-3">
-                {originMode === 'learn' ? <SavedAiCoachDataSection /> : null}
+                {originMode === 'learn' ? (
+                  <Suspense fallback={null}>
+                    <SavedAiCoachDataSection />
+                  </Suspense>
+                ) : null}
                 <div
                   className={
                     originMode === 'learn'
@@ -412,7 +428,7 @@ export function ProfilePage() {
                 focusRing,
               )}
             >
-              <IconChip icon={BellRing} />
+              <IconChip icon={BellRingIcon} />
               <span className="min-w-0 flex-1">
                 <span className="pf-card__title block">Job alerts</span>
                 <span className="pf-card__desc block">
@@ -420,7 +436,7 @@ export function ProfilePage() {
                   Notifications.
                 </span>
               </span>
-              <ArrowRight
+              <ArrowRightIcon
                 className="h-4 w-4 shrink-0 text-[var(--ph-ink)] transition-transform group-hover:translate-x-0.5"
                 aria-hidden
               />
@@ -432,14 +448,14 @@ export function ProfilePage() {
                 focusRing,
               )}
             >
-              <IconChip icon={BriefcaseBusiness} />
+              <IconChip icon={BriefcaseBusinessIcon} />
               <span className="min-w-0 flex-1">
                 <span className="pf-card__title block">Jobs settings</span>
                 <span className="pf-card__desc block">
                   Weekly target, match preferences, pipeline, AI Apply and saved lists.
                 </span>
               </span>
-              <ArrowRight
+              <ArrowRightIcon
                 className="h-4 w-4 shrink-0 text-[var(--ph-ink)] transition-transform group-hover:translate-x-0.5"
                 aria-hidden
               />
@@ -457,14 +473,14 @@ export function ProfilePage() {
                 href={`${jobsLink('settings')}#connected-apps`}
                 className={cn('pf-card pf-card--interactive flex items-center gap-3', focusRing)}
               >
-                <IconChip icon={Bot} />
+                <IconChip icon={BotIcon} />
                 <span className="min-w-0 flex-1">
                   <span className="pf-card__title block">AI assistants · LinearBits MCP</span>
                   <span className="pf-card__desc block">
                     Connect an assistant, review its permissions or disconnect it across LinearBits.
                   </span>
                 </span>
-                <ArrowRight className="size-4 shrink-0 text-[var(--ph-ink)]" aria-hidden />
+                <ArrowRightIcon className="size-4 shrink-0 text-[var(--ph-ink)]" aria-hidden />
               </a>
             ) : null}
             <ProfileIntegrationsSection storageReturn={storageReturn} />

@@ -23,8 +23,7 @@ func TestERPSyncDispatcherCoalescesAndDrains(t *testing.T) {
 	var mu sync.Mutex
 	seen := make([]string, 0, 3)
 
-	h := &Handler{profiles: stubProfileStore{}}
-	h.SetERPSyncHook(func(_ context.Context, profileID, _, _ string) {
+	h := NewHandler(nil, stubProfileStore{}, nil, nil, nil, WithERPSyncHook(func(_ context.Context, profileID, _, _ string) {
 		mu.Lock()
 		first := len(seen) == 0
 		seen = append(seen, profileID)
@@ -33,7 +32,7 @@ func TestERPSyncDispatcherCoalescesAndDrains(t *testing.T) {
 			close(started)
 			<-release
 		}
-	})
+	}))
 
 	h.enqueueERPSync("p1")
 	<-started

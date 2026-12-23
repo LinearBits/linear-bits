@@ -3,7 +3,7 @@
  * footer. Opens a popover; closes on outside click or Escape.
  */
 import { useCallback, useRef, useState } from 'react';
-import { HelpCircle } from 'lucide-react';
+import { HelpCircleIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { shortcutHint } from '@/lib/utils/keyboard';
@@ -39,6 +39,7 @@ export function TypeAlongHelp({
     <div className="tal-help tal-help--below" ref={rootRef}>
       <Tooltip label="Keyboard & modes">
         <button
+          tabIndex={0}
           type="button"
           className={cn('tal-ctl', compact && 'tal-ctl--icon', open && 'tal-ctl--on')}
           aria-expanded={open}
@@ -46,7 +47,7 @@ export function TypeAlongHelp({
           onClick={() => setOpen((o) => !o)}
           onPointerDownCapture={(e) => e.stopPropagation()}
         >
-          <HelpCircle className="h-3.5 w-3.5" />
+          <HelpCircleIcon className="h-3.5 w-3.5" />
           {!compact && <span>Help</span>}
         </button>
       </Tooltip>

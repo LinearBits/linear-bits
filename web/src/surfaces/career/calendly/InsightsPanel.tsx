@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import {
-  BarChart3,
-  CalendarCheck,
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  TrendingUp,
-  TriangleAlert,
+  BarChart3Icon,
+  CalendarCheckIcon,
+  CheckCircle2Icon,
+  ClockIcon,
+  SparklesIcon,
+  TrendingUpIcon,
+  TriangleAlertIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/shared/formControls';
@@ -102,20 +102,20 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
       return {
         label: 'Excellent Attendance',
         tone: 'text-good bg-good/10 border-good/20',
-        icon: CheckCircle2,
+        icon: CheckCircle2Icon,
       };
     }
     if (attendanceRate >= 75) {
       return {
         label: 'Healthy Attendance',
         tone: 'studio-accent-ink bg-accentbg border-accent/20',
-        icon: TrendingUp,
+        icon: TrendingUpIcon,
       };
     }
     return {
       label: 'Attention Recommended',
       tone: 'text-warn bg-warn/10 border-warn/20',
-      icon: TriangleAlert,
+      icon: TriangleAlertIcon,
     };
   }, [attendanceRate]);
 
@@ -125,7 +125,7 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
     return (
       <div className="flex flex-col gap-3">
         <CalEmpty
-          icon={<BarChart3 />}
+          icon={<BarChart3Icon />}
           title="Sign in free to see insights"
           body="Booking analytics live with your account, so there’s nothing to show while you’re signed out."
         />
@@ -138,7 +138,7 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
               Sample booking analytics preview
             </span>
             <span className="flex items-center gap-1 rounded-full border border-good/20 bg-good/10 px-2 py-0.5 text-[0.6875rem] font-medium text-good">
-              <CheckCircle2 className="h-3 w-3" /> 95% Excellent Attendance
+              <CheckCircle2Icon className="h-3 w-3" /> 95% Excellent Attendance
             </span>
           </div>
           <div className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-edge bg-edge sm:grid-cols-6">
@@ -172,7 +172,7 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
             <div className="rounded-lg border border-edge bg-panel2 p-3 text-xs">
               <div className="flex items-center justify-between font-semibold text-ink">
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 text-accent" /> Morning (9–12)
+                  <ClockIcon className="h-3.5 w-3.5 text-accent" /> Morning (9–12)
                 </span>
                 <span className="font-mono tabular-nums text-ink3">42%</span>
               </div>
@@ -183,7 +183,7 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
             <div className="rounded-lg border border-edge bg-panel2 p-3 text-xs">
               <div className="flex items-center justify-between font-semibold text-ink">
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 text-accent" /> Afternoon (12–4)
+                  <ClockIcon className="h-3.5 w-3.5 text-accent" /> Afternoon (12–4)
                 </span>
                 <span className="font-mono tabular-nums text-ink3">46%</span>
               </div>
@@ -195,7 +195,7 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
             <div className="rounded-lg border border-edge bg-panel2 p-3 text-xs">
               <div className="flex items-center justify-between font-semibold text-ink">
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 text-accent" /> Evening (4–8)
+                  <ClockIcon className="h-3.5 w-3.5 text-accent" /> Evening (4–8)
                 </span>
                 <span className="font-mono tabular-nums text-ink3">12%</span>
               </div>
@@ -212,7 +212,7 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
   if (data === 'error') {
     return (
       <CalEmpty
-        icon={<TriangleAlert />}
+        icon={<TriangleAlertIcon />}
         title="Couldn’t load insights"
         body="Something went wrong loading your booking analytics. Try again."
         action={
@@ -226,7 +226,7 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
   if (data.stats.total === 0) {
     return (
       <CalEmpty
-        icon={<BarChart3 />}
+        icon={<BarChart3Icon />}
         title="No booking insights yet"
         body="Once people start booking your links, you’ll see volume, attendance, and no-show trends here."
       />
@@ -299,7 +299,7 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
       <div className="grid gap-4 md:grid-cols-2">
         <CalCard>
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-accent" />
+            <ClockIcon className="h-4 w-4 text-accent" />
             <h3 className="text-sm font-semibold text-ink">Peak Booking Distribution</h3>
           </div>
           <p className="mt-0.5 text-xs text-ink3">
@@ -344,7 +344,7 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
 
         <CalCard>
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" />
+            <SparklesIcon className="h-4 w-4 text-accent" />
             <h3 className="text-sm font-semibold text-ink">Host Optimization Tips</h3>
           </div>
           <p className="mt-0.5 text-xs text-ink3">
@@ -352,21 +352,21 @@ export function InsightsPanel({ canWrite = true }: { canWrite?: boolean }) {
           </p>
           <ul className="mt-4 flex flex-col gap-2.5 text-xs text-ink2">
             <li className="flex items-start gap-2">
-              <CalendarCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good" />
+              <CalendarCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good" />
               <span>
                 <strong>Buffer Times:</strong> Adding 10-minute buffers prevents meeting fatigue and
                 preserves interview evaluation notes.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+              <TrendingUpIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
               <span>
                 <strong>Prime Windows:</strong> Midday slots (10am–2pm) see the lowest no-show rates
                 across technical interviews.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good" />
+              <CheckCircle2Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good" />
               <span>
                 <strong>Calendar Sync:</strong> Automated Google/Outlook invites include direct
                 links to your Linear-Pad studio room.

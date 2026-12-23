@@ -18,7 +18,7 @@ func TestOpenERPSubsystemWithoutRegisteredProvider(t *testing.T) {
 	defer restore()
 
 	t.Run("auto mode degrades gracefully when no provider is compiled", func(t *testing.T) {
-		h, required, err := openERPSubsystem(context.Background(), nil, config.Config{ERPEnabledMode: "auto"}, nil, nil, nil, nil)
+		h, required, err := openERPSubsystem(context.Background(), nil, config.Config{ERPEnabledMode: "auto"}, nil, nil, nil, nil, nil)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -31,7 +31,7 @@ func TestOpenERPSubsystemWithoutRegisteredProvider(t *testing.T) {
 	})
 
 	t.Run("true mode fails closed with ErrNotCompiled", func(t *testing.T) {
-		h, required, err := openERPSubsystem(context.Background(), nil, config.Config{ERPEnabledMode: "true"}, nil, nil, nil, nil)
+		h, required, err := openERPSubsystem(context.Background(), nil, config.Config{ERPEnabledMode: "true"}, nil, nil, nil, nil, nil)
 		if !errors.Is(err, erpcontract.ErrNotCompiled) {
 			t.Fatalf("err = %v, want erpcontract.ErrNotCompiled", err)
 		}
@@ -44,7 +44,7 @@ func TestOpenERPSubsystemWithoutRegisteredProvider(t *testing.T) {
 	})
 
 	t.Run("false mode stays off without error", func(t *testing.T) {
-		h, required, err := openERPSubsystem(context.Background(), nil, config.Config{ERPEnabledMode: "false"}, nil, nil, nil, nil)
+		h, required, err := openERPSubsystem(context.Background(), nil, config.Config{ERPEnabledMode: "false"}, nil, nil, nil, nil, nil)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -114,7 +114,7 @@ func TestAutoModeFailsWhenItCannotLookForTheERPSchema(t *testing.T) {
 	}
 	defer pool.Close()
 	h, _, err := openERPSubsystem(t.Context(), database.NewDB(pool),
-		config.Config{ERPEnabledMode: "auto", DatabaseURL: dsn}, nil, nil, nil, nil)
+		config.Config{ERPEnabledMode: "auto", DatabaseURL: dsn}, nil, nil, nil, nil, nil)
 	if err == nil || h != nil {
 		t.Fatalf("got handler=%v err=%v, want an error", h, err)
 	}

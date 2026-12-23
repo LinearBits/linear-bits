@@ -1,5 +1,11 @@
 import { useId, type ReactNode } from 'react';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
+  MinusIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
@@ -304,7 +310,11 @@ export function StatCard({
         : 'border-border-destructive bg-badbg/45 text-bad'
       : 'border-border-muted bg-surface-200 text-foreground-lighter';
   const DeltaIcon =
-    !delta || delta.value === 0 ? Minus : delta.value > 0 ? ArrowUpRight : ArrowDownRight;
+    !delta || delta.value === 0
+      ? MinusIcon
+      : delta.value > 0
+        ? ArrowUpRightIcon
+        : ArrowDownRightIcon;
   const formattedDelta = delta
     ? (delta.format ?? ((v: number) => `${v > 0 ? '+' : ''}${v.toLocaleString()}`))(delta.value)
     : '';
@@ -328,7 +338,7 @@ export function StatCard({
           )}
         >
           {alarm ? (
-            <AlertTriangle
+            <AlertTriangleIcon
               className="mr-1 inline h-3 w-3 shrink-0 align-[-2px] text-bad"
               aria-hidden="true"
             />

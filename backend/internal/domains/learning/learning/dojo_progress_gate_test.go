@@ -44,10 +44,9 @@ func (s placedProblemsStore) PublicItemIDsByProblemIDs(
 func realCatalogGate() *content.Handler {
 	gate := content.NewHandler(placedProblemsStore{placements: map[string][]string{
 		"two-sum": {"arrays-two-sum"},
-	}}, nil)
-	gate.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, nil, map[string]entitlement.EntitlementDef{
+	}}, nil, content.WithEntitlementEngine(entitlement.NewMemoryEngine(nil, nil, map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagLearn: {Key: entitlementkit.FlagLearn, Kind: "flag"},
-	}))
+	})))
 	return gate
 }
 
@@ -74,8 +73,8 @@ func dojoProgressEngine() *entitlement.Engine {
 func TestPutProgressStoresDojoAggregateRowsForProAccounts(t *testing.T) {
 	store := &runEvidenceStore{}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: proSignedInLearner()}))
-	h.SetProblemGate(realCatalogGate())
-	h.SetEntitlementEngine(dojoProgressEngine())
+	h.problemGate = realCatalogGate()
+	h.applyEntitlementEngine(dojoProgressEngine())
 
 	req := httptest.NewRequest(http.MethodPut, "/api/progress", strings.NewReader(`{
 		"problems": [
@@ -126,8 +125,8 @@ func TestGetProgressReturnsDojoAggregateRowsToProAccounts(t *testing.T) {
 		{ProblemID: "dojo:binary-search", Attempts: 4, Correct: 9},
 		{ProblemID: "retired-problem", Attempts: 1, Correct: 1},
 	}}, gradeTestAuth{profile: proSignedInLearner()}))
-	h.SetProblemGate(realCatalogGate())
-	h.SetEntitlementEngine(dojoProgressEngine())
+	h.problemGate = realCatalogGate()
+	h.applyEntitlementEngine(dojoProgressEngine())
 
 	rec := httptest.NewRecorder()
 	h.handleGetProgress(rec, httptest.NewRequest(http.MethodGet, "/api/progress", nil))
@@ -161,8 +160,8 @@ func TestFreeStarterAndLapsedProCannotSyncDojoAggregateRows(t *testing.T) {
 		t.Run(viewer.ID, func(t *testing.T) {
 			store := &runEvidenceStore{}
 			h := openEvidence(NewHandler(store, gradeTestAuth{profile: viewer}))
-			h.SetProblemGate(realCatalogGate())
-			h.SetEntitlementEngine(dojoProgressEngine())
+			h.problemGate = realCatalogGate()
+			h.applyEntitlementEngine(dojoProgressEngine())
 			rec := httptest.NewRecorder()
 			h.handlePutProgress(rec, httptest.NewRequest(http.MethodPut, "/api/progress", strings.NewReader(`{
 				"problems":[{"problemId":"two-sum","attempts":1,"correct":1},
@@ -175,8 +174,8 @@ func TestFreeStarterAndLapsedProCannotSyncDojoAggregateRows(t *testing.T) {
 			read := openEvidence(NewHandler(progressListStore{rows: []ProblemProgressDTO{
 				{ProblemID: "two-sum"}, {ProblemID: "dojo:two-pointers"},
 			}}, gradeTestAuth{profile: viewer}))
-			read.SetProblemGate(realCatalogGate())
-			read.SetEntitlementEngine(dojoProgressEngine())
+			read.problemGate = realCatalogGate()
+			read.applyEntitlementEngine(dojoProgressEngine())
 			rec = httptest.NewRecorder()
 			read.handleGetProgress(rec, httptest.NewRequest(http.MethodGet, "/api/progress", nil))
 			var body struct {
@@ -194,8 +193,8 @@ func TestAdminCanSyncDojoProgressWithoutAPlanGrant(t *testing.T) {
 	viewer := &identitykit.Profile{ID: "55555555-5555-4555-8555-555555555555", PlanID: "free", IsAdmin: true}
 	store := &runEvidenceStore{}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: viewer}))
-	h.SetProblemGate(realCatalogGate())
-	h.SetEntitlementEngine(dojoProgressEngine())
+	h.problemGate = realCatalogGate()
+	h.applyEntitlementEngine(dojoProgressEngine())
 	rec := httptest.NewRecorder()
 	h.handlePutProgress(rec, httptest.NewRequest(http.MethodPut, "/api/progress", strings.NewReader(`{
 		"problems":[{"problemId":"dojo:binary-search","attempts":1,"correct":1}]
@@ -288,8 +287,8 @@ func (s *dojoCapStore) storedIDs() []string {
 func putProgressRows(t *testing.T, store Store, ids ...string) *httptest.ResponseRecorder {
 	t.Helper()
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: proSignedInLearner()}))
-	h.SetProblemGate(realCatalogGate())
-	h.SetEntitlementEngine(dojoProgressEngine())
+	h.problemGate = realCatalogGate()
+	h.applyEntitlementEngine(dojoProgressEngine())
 	rows := make([]map[string]any, len(ids))
 	for i, id := range ids {
 		rows[i] = map[string]any{"problemId": id, "attempts": 1, "correct": 1}
@@ -328,8 +327,8 @@ func TestGuestImportDropsNewDojoRowsOnceTheAccountIsAtTheCap(t *testing.T) {
 		dojoRows: maxDojoProgressRows - 1,
 	}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: proSignedInLearner()}))
-	h.SetProblemGate(realCatalogGate())
-	h.SetEntitlementEngine(dojoProgressEngine())
+	h.problemGate = realCatalogGate()
+	h.applyEntitlementEngine(dojoProgressEngine())
 	rec := httptest.NewRecorder()
 	h.handleGuestImport(rec, httptest.NewRequest(http.MethodPost, "/api/learning/guest-import", strings.NewReader(`{
 		"progress": [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BookOpen } from 'lucide-react';
+import { BookOpenIcon } from 'lucide-react';
 import {
   areBackendCodesEnabled,
   canAccessPermission,
@@ -89,7 +89,7 @@ describe('@linearbits/sdk unified module contract', () => {
       id: 'study-notes',
       title: 'Study Notes',
       description: 'Personal notes integrated into the unified shell.',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       category: 'Learning',
       scope: 'personal',
       pages: [
@@ -117,7 +117,7 @@ describe('@linearbits/sdk unified module contract', () => {
       suite: 'people',
       title: 'Tips',
       description: 'Cashier tips',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       category: 'Sales',
       entities: [
         defineEntitySurface({
@@ -143,7 +143,7 @@ describe('@linearbits/sdk unified module contract', () => {
       id: 'Bad_ID',
       title: '',
       description: 'broken',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       category: 'Learning',
       pages: [{ path: '', title: 'Missing target' }],
     });
@@ -252,7 +252,7 @@ describe('@linearbits/sdk unified module contract', () => {
       id: 'learn-editorial',
       title: 'Studios',
       description: 'Editorial studio',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       category: 'Learning',
       scope: 'both',
       pages: [{ path: '', title: 'Articles', href: '/learn/articles' }],
@@ -263,7 +263,7 @@ describe('@linearbits/sdk unified module contract', () => {
       id: 'career-jobs',
       title: 'Jobs',
       description: 'Jobs suite',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       category: 'Career',
       scope: 'both',
       basePath: '/jobs',
@@ -276,7 +276,7 @@ describe('@linearbits/sdk unified module contract', () => {
       id: 'habit-log',
       title: 'Habits',
       description: 'Personal tracker',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       category: 'Workspace',
       scope: 'personal',
       pages: [{ path: '', title: 'Home', load: async () => ({ default: () => null }) }],

@@ -69,7 +69,7 @@ func TestRefundedOneTimeOfferIsFullyRevokedPostgres(t *testing.T) {
 	}))
 	engine := entitlement.NewEngine(repo.db)
 	h := NewHandler(repo, nil, config.Config{StripeSecretKey: "sk_test"})
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 
 	fulfill := func() {
 		t.Helper()
@@ -262,7 +262,7 @@ func TestOfferPurchaseRecordsCheckoutAmountPostgres(t *testing.T) {
 	offerID, _, _ := seedRefundableOffer(t, pool, profileID)
 	sessionID := "cs_amount_" + profileID
 	h := NewHandler(repo, nil, config.Config{})
-	h.SetEngine(entitlement.NewEngine(repo.db))
+	WithEngine(entitlement.NewEngine(repo.db))(h)
 	if err := h.fulfillOfferCheckoutSession(scopedRequest(), profileID, &stripe.CheckoutSession{
 		ID: sessionID, AmountTotal: 1700, Metadata: map[string]string{"offer_id": offerID},
 	}); err != nil {
@@ -293,7 +293,7 @@ values ($1, 'pack_one_time', 'Shown', true, true, 500, 'price_' || $1),
 		t.Fatal(err)
 	}
 	h := NewHandler(repo, nil, config.Config{})
-	h.SetEngine(entitlement.NewEngine(repo.db))
+	WithEngine(entitlement.NewEngine(repo.db))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()

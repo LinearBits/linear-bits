@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   clearContentProblemCache,
   invalidateContentProblem,
@@ -28,10 +29,12 @@ function jsonResponse(body: unknown): Response {
 }
 
 describe('pullContentItemResult cancellation', () => {
+  let runtime = createTestRuntime();
   beforeEach(() => {
-    resetPlatformConfiguredCache();
-    setPlatformFetchAudience('anon');
-    clearContentProblemCache();
+    runtime = createTestRuntime();
+    resetPlatformConfiguredCache(runtime);
+    setPlatformFetchAudience('anon', { runtime });
+    clearContentProblemCache(runtime);
   });
 
   afterEach(() => {
@@ -51,10 +54,10 @@ describe('pullContentItemResult cancellation', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    const shared = pullContentItemResult('lesson-a');
-    const joined = pullContentItemResult('lesson-a');
+    const shared = pullContentItemResult('lesson-a', { runtime });
+    const joined = pullContentItemResult('lesson-a', { runtime });
     const controller = new AbortController();
-    const own = pullContentItemResult('lesson-a', { signal: controller.signal });
+    const own = pullContentItemResult('lesson-a', { signal: controller.signal, runtime });
     // The two unsigned reads coalesce; the signal-bearing one is its own GET.
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
@@ -95,9 +98,15 @@ describe('pullContentCheckpointResult cancellation', () => {
 });
 
 describe('problem body prefetch', () => {
+  let runtime = createTestRuntime();
+  beforeEach(() => {
+    runtime = createTestRuntime();
+    clearContentProblemCache(runtime);
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
-    clearContentProblemCache();
+    clearContentProblemCache(runtime);
   });
 
   it('shares the catalog-item-scoped read with the mounted code view', async () => {
@@ -106,8 +115,10 @@ describe('problem body prefetch', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    prefetchContentProblem('imp-26-subsets', 'subsets');
-    await expect(pullContentProblemResult('imp-26-subsets', 'subsets')).resolves.toMatchObject({
+    prefetchContentProblem('imp-26-subsets', 'subsets', runtime);
+    await expect(
+      pullContentProblemResult('imp-26-subsets', 'subsets', runtime),
+    ).resolves.toMatchObject({
       ok: true,
       data: { id: 'imp-26-subsets' },
     });
@@ -152,22 +163,22 @@ describe('problem body prefetch', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    await pullContentProblemBriefResult('two-sum', 'item');
-    await pullContentProblemResult('two-sum', 'item');
-    await pullContentProblemBriefResult('two-sum', 'item');
+    await pullContentProblemBriefResult('two-sum', 'item', runtime);
+    await pullContentProblemResult('two-sum', 'item', runtime);
+    await pullContentProblemBriefResult('two-sum', 'item', runtime);
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
-    invalidateContentProblem('two-sum');
+    invalidateContentProblem('two-sum', runtime);
 
-    const brief = await pullContentProblemBriefResult('two-sum', 'item');
-    const body = await pullContentProblemResult('two-sum', 'item');
+    const brief = await pullContentProblemBriefResult('two-sum', 'item', runtime);
+    const body = await pullContentProblemResult('two-sum', 'item', runtime);
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(brief).toMatchObject({ ok: true, data: { summary: 'v3' } });
     expect(body).toMatchObject({ ok: true, data: { summary: 'v4' } });
 
-    await pullContentProblemBriefResult('other', 'item');
-    invalidateContentProblem('two-sum');
-    await pullContentProblemBriefResult('other', 'item');
+    await pullContentProblemBriefResult('other', 'item', runtime);
+    invalidateContentProblem('two-sum', runtime);
+    await pullContentProblemBriefResult('other', 'item', runtime);
     expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
@@ -192,21 +203,21 @@ describe('problem body prefetch', () => {
       ),
     );
 
-    const stale = pullContentProblemBriefResult('two-sum', 'item');
-    const other = pullContentProblemResult('other', 'item');
+    const stale = pullContentProblemBriefResult('two-sum', 'item', runtime);
+    const other = pullContentProblemResult('other', 'item', runtime);
     expect(signals).toHaveLength(2);
-    invalidateContentProblem('two-sum');
+    invalidateContentProblem('two-sum', runtime);
     expect(signals[0]!.aborted).toBe(true);
     expect(signals[1]!.aborted).toBe(false);
     await expect(stale).resolves.toMatchObject({ ok: true, data: { id: 'reread' } });
 
-    clearContentProblemCache();
+    clearContentProblemCache(runtime);
     expect(signals[1]!.aborted).toBe(true);
     await expect(other).resolves.toMatchObject({ ok: true, data: { id: 'reread' } });
   });
 
   it('coalesces all four problem open callers into one brief GET and one full GET', async () => {
-    resetContentBodyCacheForTests();
+    resetContentBodyCacheForTests(runtime);
     let releaseBrief!: () => void;
     let releaseFull!: () => void;
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
@@ -238,14 +249,14 @@ describe('problem body prefetch', () => {
 
     const problemId = 'prep-math-add-two-big-string-numbers';
     // 1. Studio / route open prefetch
-    prefetchStudioItem({ id: problemId, kind: 'problem', pluginId: problemId });
+    prefetchStudioItem({ id: problemId, kind: 'problem', pluginId: problemId }, runtime);
     // 2. useWorkspaceRuntime brief warm-up
-    prefetchContentProblemBrief(problemId, problemId);
+    prefetchContentProblemBrief(problemId, problemId, runtime);
     // 3. ProblemDetailContent / useProblemBrief statement read
-    const briefPromise = pullContentProblemBrief(problemId, problemId);
+    const briefPromise = pullContentProblemBrief(problemId, problemId, runtime);
     // 4. useProblemCodeVariants + VariantSwitcher full reads (with and without explicit itemId)
-    const fullWithItemPromise = pullContentProblem(problemId, problemId);
-    const fullWithoutItemPromise = pullContentProblem(problemId);
+    const fullWithItemPromise = pullContentProblem(problemId, problemId, runtime);
+    const fullWithoutItemPromise = pullContentProblem(problemId, undefined, runtime);
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('view=brief');
@@ -267,9 +278,11 @@ describe('problem body prefetch', () => {
 });
 
 describe('catalog, browse, and patterns single-flight deduplication', () => {
+  let runtime = createTestRuntime();
   beforeEach(() => {
-    resetPlatformConfiguredCache();
-    setPlatformFetchAudience('anon');
+    runtime = createTestRuntime();
+    resetPlatformConfiguredCache(runtime);
+    setPlatformFetchAudience('anon', { runtime });
   });
 
   afterEach(() => {
@@ -290,16 +303,16 @@ describe('catalog, browse, and patterns single-flight deduplication', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const firstMount = new AbortController();
-    const c1 = pullContentCatalog(firstMount.signal);
-    const b1 = pullContentBrowse(firstMount.signal);
-    const p1 = pullContentPatterns(firstMount.signal);
+    const c1 = pullContentCatalog(firstMount.signal, { runtime });
+    const b1 = pullContentBrowse(firstMount.signal, runtime);
+    const p1 = pullContentPatterns(firstMount.signal, runtime);
 
     // Simulate StrictMode unmount + remount with a fresh AbortController.
     firstMount.abort();
     const secondMount = new AbortController();
-    const c2 = pullContentCatalog(secondMount.signal);
-    const b2 = pullContentBrowse(secondMount.signal);
-    const p2 = pullContentPatterns(secondMount.signal);
+    const c2 = pullContentCatalog(secondMount.signal, { runtime });
+    const b2 = pullContentBrowse(secondMount.signal, runtime);
+    const p2 = pullContentPatterns(secondMount.signal, runtime);
 
     await expect(c1).resolves.toMatchObject({ ok: false, reason: 'aborted' });
     await expect(b1).resolves.toMatchObject({ ok: false, reason: 'aborted' });
@@ -358,10 +371,12 @@ describe('a problem read the app cancels itself', () => {
     return fetchMock;
   }
 
+  let runtime = createTestRuntime();
   beforeEach(() => {
-    resetPlatformConfiguredCache();
-    setPlatformFetchAudience('anon');
-    clearContentProblemCache();
+    runtime = createTestRuntime();
+    resetPlatformConfiguredCache(runtime);
+    setPlatformFetchAudience('anon', { runtime });
+    clearContentProblemCache(runtime);
   });
 
   afterEach(() => {
@@ -370,24 +385,24 @@ describe('a problem read the app cancels itself', () => {
 
   it('answers the waiting reader from a fresh read when the cache is cleared', async () => {
     const fetchMock = stubFirstReadHeld();
-    const reading = pullContentProblemResult(PROBLEM.id);
-    clearContentProblemCache();
+    const reading = pullContentProblemResult(PROBLEM.id, undefined, runtime);
+    clearContentProblemCache(runtime);
     await expect(reading).resolves.toMatchObject({ ok: true, data: PROBLEM });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('answers the waiting reader when the same guest is confirmed', async () => {
     stubFirstReadHeld();
-    const reading = pullContentProblemResult(PROBLEM.id);
-    setPlatformFetchAudience('anon');
+    const reading = pullContentProblemResult(PROBLEM.id, undefined, runtime);
+    setPlatformFetchAudience('anon', { runtime });
     await expect(reading).resolves.toMatchObject({ ok: true, data: PROBLEM });
   });
 
   it('does not hand one viewer the body read for the next', async () => {
     const fetchMock = stubFirstReadHeld();
-    const reading = pullContentProblemResult(PROBLEM.id);
-    setPlatformFetchAudience('user:next');
-    clearContentProblemCache();
+    const reading = pullContentProblemResult(PROBLEM.id, undefined, runtime);
+    setPlatformFetchAudience('user:next', { runtime });
+    clearContentProblemCache(runtime);
     await expect(reading).resolves.toMatchObject({ ok: false, status: 0 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

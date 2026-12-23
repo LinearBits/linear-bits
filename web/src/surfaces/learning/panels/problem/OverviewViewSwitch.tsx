@@ -1,4 +1,4 @@
-import { Boxes, Film, Keyboard } from 'lucide-react';
+import { BoxesIcon, FilmIcon, KeyboardIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 
@@ -22,7 +22,7 @@ export function OverviewViewSwitch({
   if (!canToggle) return null;
 
   const boardIcon =
-    boardLabel === 'Design' ? <Boxes className="h-3 w-3" /> : <Film className="h-3 w-3" />;
+    boardLabel === 'Design' ? <BoxesIcon className="h-3 w-3" /> : <FilmIcon className="h-3 w-3" />;
 
   return (
     <div
@@ -42,7 +42,7 @@ export function OverviewViewSwitch({
       <TabBtn
         active={view === 'recall'}
         onClick={() => onView('recall')}
-        icon={<Keyboard className="h-3 w-3" />}
+        icon={<KeyboardIcon className="h-3 w-3" />}
         title="Recall (Alt+2)"
       >
         Recall
@@ -67,6 +67,7 @@ function TabBtn({
   return (
     <Tooltip label={title} className="flex-1">
       <button
+        tabIndex={0}
         type="button"
         onClick={onClick}
         aria-label={title}

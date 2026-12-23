@@ -22,6 +22,8 @@ import {
 } from '@linearbits/shared/api/adminUsersApi';
 import { fetchAdminBillingCatalog } from '@linearbits/shared/billing/adminApi';
 import { fetchAdminFeedbackStats } from '@linearbits/shared/feedback/adminFeedbackApi';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { ToastProvider } from '@admin/shell/ToastProvider';
 import {
   resetConsoleChannelProbe,
@@ -322,8 +324,11 @@ const WORKBENCHES: readonly {
 ];
 
 describe('console channel coverage', () => {
+  let probeRuntime = createTestRuntime();
+
   beforeEach(() => {
-    resetConsoleChannelProbe();
+    probeRuntime = createTestRuntime();
+    resetConsoleChannelProbe(probeRuntime);
     serveFlagSnapshot(makeFlagSnapshot());
     vi.mocked(fetchFlagHistory).mockResolvedValue({ ok: true, data: { rows: [], total: 0 } });
     vi.mocked(listAdminUsers).mockResolvedValue({
@@ -386,23 +391,25 @@ describe('console channel coverage', () => {
 
   afterEach(() => {
     cleanup();
-    resetConsoleChannelProbe();
+    resetConsoleChannelProbe(probeRuntime);
     vi.clearAllMocks();
   });
 
   for (const workbench of WORKBENCHES) {
     it(`${workbench.name} renders a panel for every channel it declares`, async () => {
       render(
-        <MemoryRouter>
-          <ToastProvider>{workbench.element}</ToastProvider>
-        </MemoryRouter>,
+        <RuntimeProvider runtime={probeRuntime}>
+          <MemoryRouter>
+            <ToastProvider>{workbench.element}</ToastProvider>
+          </MemoryRouter>
+        </RuntimeProvider>,
       );
 
       await workbench.settled();
 
-      expect(unrenderedConsoleChannels()).toEqual([]);
+      expect(unrenderedConsoleChannels(probeRuntime)).toEqual([]);
       // …and every one of those panels is reachable from some view tab.
-      expect(unreachableConsoleChannels()).toEqual([]);
+      expect(unreachableConsoleChannels(probeRuntime)).toEqual([]);
     });
   }
 });

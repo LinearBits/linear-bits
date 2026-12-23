@@ -96,6 +96,7 @@ export function DesignLabDojoPage({
           <div className="grid gap-2 sm:grid-cols-2">
             {step.choices.map((choice, index) => (
               <button
+                tabIndex={complete ? -1 : 0}
                 key={`${index}-${choice}`}
                 type="button"
                 disabled={complete}

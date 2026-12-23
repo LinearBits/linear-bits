@@ -336,8 +336,7 @@ func TestStudioAIOnTheServerKeyIsMeteredAndCapped(t *testing.T) {
 
 	guard := &stubStudioSpendGuard{err: aispend.ErrSpendCeiling}
 	meter := &stubStudioMeter{}
-	h := NewHandler(nil, nil, bookAuth{profile: &identitykit.Profile{ID: "studio-spend-guard-admin", AdminRole: "owner"}})
-	h.SetStudioAISpend(guard, meter)
+	h := NewHandler(nil, nil, bookAuth{profile: &identitykit.Profile{ID: "studio-spend-guard-admin", AdminRole: "owner"}}, WithInMemoryStore(), WithStudioAISpend(guard, meter))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	const body = `{"action":"script_polish","title":"Two Sum","transcript":"[00:00] Hook"}`

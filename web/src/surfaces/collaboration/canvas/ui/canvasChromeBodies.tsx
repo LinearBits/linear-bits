@@ -1,7 +1,7 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Palette } from 'lucide-react';
-import { Maximize, Maximize2 } from 'lucide-react';
+import { CheckIcon, PaletteIcon } from 'lucide-react';
+import { MaximizeIcon, Maximize2Icon } from 'lucide-react';
 import {
   useWorkspaceAppearance,
   useWorkspaceCanvasProject,
@@ -48,6 +48,7 @@ function Segmented<T extends string>({
     >
       {options.map((o) => (
         <button
+          tabIndex={0}
           key={o.v}
           type="button"
           aria-pressed={value === o.v}
@@ -94,6 +95,7 @@ function ThemePicker({
   return (
     <div className="theme-picker relative">
       <button
+        tabIndex={0}
         ref={triggerRef}
         aria-haspopup="dialog"
         aria-label={`Canvas theme: ${current?.label ?? value}`}
@@ -110,7 +112,7 @@ function ThemePicker({
         <span className={cn('min-w-0 flex-1 truncate font-medium text-ink', chromeText.sm)}>
           {current?.label ?? value}
         </span>
-        <Palette className="theme-picker__icon h-3 w-3 shrink-0 text-ink3" />
+        <PaletteIcon className="theme-picker__icon h-3 w-3 shrink-0 text-ink3" />
       </button>
       {open &&
         typeof document !== 'undefined' &&
@@ -131,6 +133,7 @@ function ThemePicker({
                 const selected = t.id === value;
                 return (
                   <button
+                    tabIndex={0}
                     key={t.id}
                     type="button"
                     aria-pressed={selected}
@@ -157,7 +160,7 @@ function ThemePicker({
                     >
                       {t.label}
                     </span>
-                    {selected && <Check className="h-3 w-3 shrink-0 text-accent" />}
+                    {selected && <CheckIcon className="h-3 w-3 shrink-0 text-accent" />}
                   </button>
                 );
               })}
@@ -295,10 +298,10 @@ export function CanvasActionsBody() {
         />
       )}
       <HudBtn onClick={requestFitCanvas} title="Fit view (Z)">
-        <Maximize />
+        <MaximizeIcon />
       </HudBtn>
       <HudBtn onClick={toggleFocusCanvas} title="Focus canvas (C)" active={focusCanvas}>
-        <Maximize2 />
+        <Maximize2Icon />
       </HudBtn>
     </div>
   );

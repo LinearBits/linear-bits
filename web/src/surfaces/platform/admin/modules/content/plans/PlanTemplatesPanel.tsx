@@ -1,40 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Download,
-  AlertTriangle,
-  Archive,
-  ArchiveRestore,
-  ArrowDown,
-  ArrowUp,
-  BookMarked,
-  CheckCircle2,
-  Clock3,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Save,
-  Search,
-  Send,
-  Trash2,
-  X,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  Loader2Icon,
+  SaveIcon,
+  SendIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pullAdminCatalogShared } from '../contentSelection';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
-import { cn } from '@admin/lib/cn';
-import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
+import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
-import { consoleChrome } from '@admin/shell/console';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { useDraft } from '@admin/lib/useDraft';
 import {
-  Field,
   UnsavedPill,
   btnCls,
   dangerCls,
-  inputCls,
   LoadingLine,
   primaryBtnCls,
-  slugify,
   useAdminSaveShortcut,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
@@ -42,8 +28,6 @@ import { ConfirmDialog } from '@admin/shell/overlays';
 import { useAdminPermission } from '@admin/shell/useAdminPermission';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useDiscardGuard } from '../adminUi';
-import { SummaryBlockEditor } from '../SummaryBlockEditor';
-import { StatCard } from '@admin/shell/StatCard';
 import {
   archiveAdminPlanTemplate,
   createAdminPlanTemplate,
@@ -55,127 +39,26 @@ import {
   restoreAdminPlanTemplate,
   updateAdminPlanTemplate,
   type AdminPlanTemplate,
-  type PlanTemplateWrite,
 } from './planTemplatesApi';
-
-type Draft = {
-  id: string;
-  title: string;
-  tagline: string;
-  icon: string;
-  accent: string;
-  targetMinutes: string;
-  sortOrder: number;
-  itemIds: string[];
-};
-
-const PLAN_TEMPLATE_CSV_COLUMNS: readonly CsvColumn<AdminPlanTemplate>[] = [
-  { header: 'id', value: (t) => t.id },
-  { header: 'title', value: (t) => t.title },
-  { header: 'tagline', value: (t) => t.tagline },
-  { header: 'status', value: (t) => t.status },
-  { header: 'sort_order', value: (t) => t.sortOrder },
-  { header: 'is_free_set', value: (t) => t.isFreeSet },
-  { header: 'target_minutes', value: (t) => t.targetMinutes },
-  { header: 'item_count', value: (t) => t.stats.itemCount },
-  { header: 'unresolved_count', value: (t) => t.stats.unresolvedCount },
-  { header: 'referenced_plan_count', value: (t) => t.referencedPlanCount },
-  { header: 'version', value: (t) => t.version },
-  { header: 'published_at', value: (t) => t.publishedAt },
-  { header: 'archived_at', value: (t) => t.archivedAt },
-  { header: 'created_at', value: (t) => t.createdAt },
-  { header: 'updated_at', value: (t) => t.updatedAt },
-];
-
-const EMPTY_DRAFT: Draft = {
-  id: '',
-  title: '',
-  tagline: '',
-  icon: 'BookMarked',
-  accent: '',
-  targetMinutes: '',
-  sortOrder: 0,
-  itemIds: [],
-};
-
-function draftFromTemplate(template: AdminPlanTemplate): Draft {
-  return {
-    id: template.id,
-    title: template.title,
-    tagline: template.tagline,
-    icon: template.icon,
-    accent: template.accent ?? '',
-    targetMinutes: template.targetMinutes?.toString() ?? '',
-    sortOrder: template.sortOrder,
-    itemIds: template.items.map((item) => item.itemId),
-  };
-}
-
-function normalizeDraft(draft: Draft, creating: boolean): PlanTemplateWrite {
-  return {
-    ...(creating ? { id: slugify(draft.id || draft.title) } : {}),
-    title: draft.title.trim(),
-    tagline: draft.tagline.trim(),
-    icon: draft.icon.trim() || 'BookMarked',
-    accent: draft.accent.trim() || null,
-    targetMinutes: draft.targetMinutes.trim() ? Number(draft.targetMinutes) : null,
-    sortOrder: Number(draft.sortOrder) || 0,
-    itemIds: draft.itemIds,
-  };
-}
-
-function validateDraft(draft: Draft, creating: boolean) {
-  if (!draft.title.trim()) return 'Title is required.';
-  if (creating && !slugify(draft.id || draft.title)) return 'A valid template id is required.';
-  if (draft.accent && !/^#[0-9a-f]{6}$/i.test(draft.accent)) {
-    return 'Accent must be a six-digit hex color.';
-  }
-  const minutes = Number(draft.targetMinutes);
-  if (
-    draft.targetMinutes.trim() &&
-    (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080)
-  ) {
-    return 'Target minutes must be a whole number between 1 and 10080.';
-  }
-  if (
-    !Number.isInteger(draft.sortOrder) ||
-    draft.sortOrder < -1_000_000 ||
-    draft.sortOrder > 1_000_000
-  ) {
-    return 'Sort order must be a whole number between -1000000 and 1000000.';
-  }
-  return '';
-}
-
-type CatalogOption = {
-  id: string;
-  title: string;
-  live: boolean;
-  difficulty: string | undefined;
-  estimatedMinutes: number;
-};
-
-function flattenCatalog(courses: ApiContentCourse[] | null): CatalogOption[] {
-  const items: CatalogOption[] = [];
-  for (const course of courses ?? []) {
-    for (const topic of course.topics ?? []) {
-      for (const item of topic.items ?? []) {
-        items.push({
-          id: item.id,
-          title: item.title || item.id,
-          live: !course.archived && !topic.archived && !item.archived && item.published !== false,
-          difficulty: item.difficulty,
-          estimatedMinutes: item.estimatedMinutes ?? 15,
-        });
-      }
-    }
-  }
-  return items.sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
-}
-
-type PendingAction = 'publish' | 'archive' | 'restore' | 'delete' | null;
+import {
+  actionDescription,
+  actionLabel,
+  actionTitle,
+  draftFromTemplate,
+  EMPTY_DRAFT,
+  flattenCatalog,
+  normalizeDraft,
+  PLAN_TEMPLATE_CSV_COLUMNS,
+  validateDraft,
+  type Draft,
+  type PendingAction,
+} from './planTemplatesHelpers';
+import { PlanTemplateItemsEditor, StatusBadge } from './PlanTemplateItemsEditor';
+import { PlanTemplatesSidebar } from './PlanTemplatesSidebar';
+import { PlanTemplateFieldsGrid } from './PlanTemplateFieldsGrid';
 
 export function PlanTemplatesPanel() {
+  const runtime = useAppRuntime();
   const { toast } = useToast();
   const canEdit = useAdminPermission('content', 'edit');
   const request = useLatestRequest();
@@ -215,7 +98,7 @@ export function PlanTemplatesPanel() {
       try {
         const [rows, nextCatalog] = await Promise.all([
           fetchAdminPlanTemplates(),
-          pullAdminCatalogShared({ reuseSettled: true }),
+          pullAdminCatalogShared(runtime, { reuseSettled: true }),
         ]);
         // The list opens on "Draft + published", so an archived first row would be
         // selected while no row in the list shows as selected.
@@ -242,7 +125,7 @@ export function PlanTemplatesPanel() {
         if (request.isLatest(requestID)) setLoading(false);
       }
     },
-    [applyTemplate, commitDraft, request],
+    [applyTemplate, commitDraft, request, runtime],
   );
 
   useEffect(() => {
@@ -509,12 +392,13 @@ export function PlanTemplatesPanel() {
         >
           <span>{error}</span>
           <button
+            tabIndex={0}
             type="button"
             className="rounded p-0.5 hover:bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--bad)_40%,transparent)]"
             aria-label="Dismiss error"
             onClick={() => setError('')}
           >
-            <X className="h-3.5 w-3.5" />
+            <XIcon className="h-3.5 w-3.5" />
           </button>
         </div>
       ) : null}
@@ -526,121 +410,27 @@ export function PlanTemplatesPanel() {
           gridAutoRows: 'minmax(24rem, 1fr)',
         }}
       >
-        <aside className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_25%,transparent)] p-2">
-          {canEdit ? (
-            <button type="button" className={btnCls} disabled={saving} onClick={startNew}>
-              <Plus className="h-3.5 w-3.5" /> New template
-            </button>
-          ) : null}
-          <label className="relative block">
-            <span className="sr-only">Search plan templates</span>
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
-            <input
-              className={cn(inputCls, 'pl-8')}
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Title or id"
-            />
-          </label>
-          <select
-            className={inputCls}
-            aria-label="Filter plan template status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="active">Draft + published</option>
-            <option value="published">Published</option>
-            <option value="draft">Draft</option>
-            <option value="archived">Archived</option>
-            <option value="all">All</option>
-          </select>
-          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-ink3">
-            <span>{filteredTemplates.length} templates</span>
-            <span className="inline-flex gap-1.5">
-              <button
-                type="button"
-                className={btnCls}
-                disabled={exporting || loading || filteredTemplates.length === 0}
-                onClick={() => void exportTemplates()}
-                aria-label="Export plan templates CSV"
-                title="Export the listed templates as CSV"
-              >
-                <Download className="h-3 w-3" aria-hidden="true" /> CSV
-              </button>
-              <button
-                type="button"
-                className={btnCls}
-                disabled={loading}
-                onClick={() => guardDiscard(() => void load(selected?.id))}
-              >
-                <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
-              </button>
-            </span>
-          </div>
-          <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto" aria-label="Plan templates">
-            {filteredTemplates.length === 0 ? (
-              <li className={consoleChrome.empty}>
-                {templates.length === 0
-                  ? canEdit
-                    ? 'No plan templates yet. Create the first draft to get started.'
-                    : 'No plan templates yet.'
-                  : 'No templates match this search and status filter.'}
-              </li>
-            ) : null}
-            {filteredTemplates.map((template, index) => {
-              return (
-                <li key={template.id} className="flex items-stretch gap-1">
-                  <button
-                    type="button"
-                    className={cn(
-                      'min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-left transition',
-                      selected?.id === template.id && !creating
-                        ? 'border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)]'
-                        : 'border-edge bg-panel hover:border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)]',
-                    )}
-                    onClick={() => openTemplate(template.id)}
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span
-                        className="truncate text-xs font-semibold text-ink"
-                        title={template.title}
-                      >
-                        {template.title}
-                      </span>
-                      <StatusBadge status={template.status} />
-                    </span>
-                    <span className="mt-0.5 block truncate font-mono text-[9px] text-ink3">
-                      {template.id} · {template.stats.resolvedCount}/{template.stats.itemCount}
-                    </span>
-                  </button>
-                  {canEdit ? (
-                    <span className="grid shrink-0 grid-rows-2 gap-0.5">
-                      <button
-                        type="button"
-                        className="rounded border border-edge px-1 text-ink3 hover:text-accent disabled:opacity-30"
-                        aria-label={`Move ${template.title} up`}
-                        disabled={reordering || dirty || index <= 0}
-                        onClick={() => void moveTemplate(template.id, -1)}
-                      >
-                        <ArrowUp className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        className="rounded border border-edge px-1 text-ink3 hover:text-accent disabled:opacity-30"
-                        aria-label={`Move ${template.title} down`}
-                        disabled={reordering || dirty || index >= filteredTemplates.length - 1}
-                        onClick={() => void moveTemplate(template.id, 1)}
-                      >
-                        <ArrowDown className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </aside>
+        <PlanTemplatesSidebar
+          canEdit={canEdit}
+          saving={saving}
+          loading={loading}
+          exporting={exporting}
+          reordering={reordering}
+          dirty={dirty}
+          query={query}
+          status={status}
+          templatesCount={templates.length}
+          filteredTemplates={filteredTemplates}
+          selectedId={selected?.id ?? null}
+          creating={creating}
+          onStartNew={startNew}
+          onQueryChange={setQuery}
+          onStatusChange={setStatus}
+          onExport={() => void exportTemplates()}
+          onRefresh={() => guardDiscard(() => void load(selected?.id))}
+          onOpenTemplate={openTemplate}
+          onMoveTemplate={(id, delta) => void moveTemplate(id, delta)}
+        />
 
         <section
           ref={saveScope}
@@ -662,334 +452,106 @@ export function PlanTemplatesPanel() {
             {dirty ? <UnsavedPill /> : selected ? <StatusBadge status={selected.status} /> : null}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field
-              label="Template id"
-              required
-              hint={creating ? 'Permanent lowercase slug.' : 'IDs cannot change after creation.'}
-            >
-              <input
-                className={inputCls}
-                value={draft.id}
-                disabled={!creating || !canEdit || saving}
-                onChange={(event) =>
-                  // Not `slugify`: it trims a trailing hyphen, so "tree-" typed
-                  // key by key came back as "tree" and the id became "treemastery".
-                  // Save slugifies the finished id.
-                  setDraft((current) => ({
-                    ...current,
-                    id: event.target.value
-                      .toLowerCase()
-                      .replace(/[^a-z0-9]+/g, '-')
-                      .replace(/^-+/, '')
-                      .slice(0, 120),
-                  }))
-                }
-              />
-            </Field>
-            <Field label="Title" required>
-              <input
-                className={inputCls}
-                value={draft.title}
-                disabled={fieldsDisabled}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, title: event.target.value }))
-                }
-              />
-            </Field>
-            <Field label="Tagline" className="sm:col-span-2">
-              <SummaryBlockEditor
-                value={draft.tagline}
-                disabled={fieldsDisabled}
-                minHeightClass="min-h-20 resize-y"
-                placeholder="Write template tagline or type / for commands..."
-                onChange={(tagline) => setDraft((current) => ({ ...current, tagline }))}
-              />
-            </Field>
-            <Field label="Icon" hint="Lucide icon name, for example BookMarked.">
-              <input
-                className={inputCls}
-                value={draft.icon}
-                disabled={fieldsDisabled}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, icon: event.target.value }))
-                }
-              />
-            </Field>
-            <Field label="Accent" hint="Optional six-digit hex color.">
-              <div className="flex gap-2">
-                <input
-                  className="h-8 w-10 shrink-0 rounded-lg border border-edge bg-panel2 p-0.5"
-                  type="color"
-                  aria-label="Accent color picker"
-                  value={draft.accent || '#38bdf8'}
-                  disabled={fieldsDisabled}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, accent: event.target.value }))
-                  }
-                />
-                <input
-                  className={inputCls}
-                  value={draft.accent}
-                  disabled={fieldsDisabled}
-                  placeholder="No accent"
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, accent: event.target.value }))
-                  }
-                />
-              </div>
-            </Field>
-            <Field label="Target minutes" hint="Optional learner-facing time budget.">
-              <input
-                className={inputCls}
-                type="number"
-                min={1}
-                max={10080}
-                value={draft.targetMinutes}
-                disabled={fieldsDisabled}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, targetMinutes: event.target.value }))
-                }
-              />
-            </Field>
-            <Field label="Sort order" hint="Sidebar arrows update this across all templates.">
-              <input
-                className={inputCls}
-                type="number"
-                min={-1000000}
-                max={1000000}
-                value={draft.sortOrder}
-                disabled={fieldsDisabled}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    sortOrder: Number(event.target.value) || 0,
-                  }))
-                }
-              />
-            </Field>
-          </div>
+          <PlanTemplateFieldsGrid
+            draft={draft}
+            setDraft={setDraft}
+            creating={creating}
+            canEdit={canEdit}
+            saving={saving}
+            fieldsDisabled={fieldsDisabled}
+          />
 
-          <div className="mt-3 space-y-2 border-t border-edge pt-3">
-            {itemsManagedInFreeSet ? (
-              <p className="rounded-lg border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] px-2.5 py-1.5 text-xs text-accent">
-                Free Practice v1 has a fixed ordered list. Template metadata remains editable here.
-              </p>
-            ) : null}
-            <div className="flex flex-wrap items-end gap-2">
-              <Field
-                label="Add catalog item"
-                className="min-w-52 flex-1"
-                hint="Only catalog-backed IDs can be added from this control."
-              >
-                <select
-                  className={inputCls}
-                  value={selectedAddID}
-                  disabled={itemControlsDisabled}
-                  onChange={(event) => setAddItemID(event.target.value)}
-                >
-                  {!selectedAddID ? <option value="">Select a problem or lesson…</option> : null}
-                  {addableOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.title} · {option.id}
-                      {option.live ? '' : ' · not live'}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <button
-                type="button"
-                className={btnCls}
-                disabled={!selectedAddID || itemControlsDisabled}
-                onClick={addItem}
-              >
-                <Plus className="h-3.5 w-3.5" /> Add
-              </button>
-            </div>
-
-            {draft.itemIds.length === 0 ? (
-              <p className={consoleChrome.empty}>
-                Add at least one catalog item before publishing.
-              </p>
-            ) : (
-              <ol className="space-y-1" aria-label="Ordered plan template items">
-                {draft.itemIds.map((id, index) => {
-                  const item = previewByID.get(id);
-                  return (
-                    <li
-                      key={id}
-                      className={cn(
-                        'flex items-center gap-2 rounded-lg border px-2 py-1.5',
-                        item?.live
-                          ? 'border-edge bg-panel'
-                          : 'border-[color:color-mix(in_srgb,var(--warn)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)]',
-                      )}
-                    >
-                      <span className="w-5 text-center font-mono text-[10px] text-ink3">
-                        {index + 1}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-ink">
-                          {item?.title ?? id}
-                        </span>
-                        <span className="block truncate font-mono text-[9px] text-ink3">{id}</span>
-                      </span>
-                      {!item?.live ? (
-                        <span className="flex items-center gap-1 text-[9px] font-bold uppercase text-warn">
-                          <AlertTriangle className="h-3 w-3" /> Unresolved
-                        </span>
-                      ) : null}
-                      <button
-                        type="button"
-                        className={btnCls}
-                        aria-label={`Move ${id} up`}
-                        disabled={itemControlsDisabled || index === 0}
-                        onClick={() => moveItem(index, -1)}
-                      >
-                        <ArrowUp className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        className={btnCls}
-                        aria-label={`Move ${id} down`}
-                        disabled={itemControlsDisabled || index === draft.itemIds.length - 1}
-                        onClick={() => moveItem(index, 1)}
-                      >
-                        <ArrowDown className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        className={dangerCls}
-                        aria-label={`Remove ${id}`}
-                        disabled={itemControlsDisabled}
-                        onClick={() =>
-                          setDraft((current) => ({
-                            ...current,
-                            itemIds: current.itemIds.filter((itemID) => itemID !== id),
-                          }))
-                        }
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <StatCard
-              icon={BookMarked}
-              label="Items"
-              value={draft.itemIds.length}
-              {...(draft.itemIds.length > 0
-                ? { bars: [draftStats.easy, draftStats.medium, draftStats.hard] }
-                : {})}
-              sub="Easy · medium · hard"
-            />
-            <StatCard
-              icon={CheckCircle2}
-              label="Resolved"
-              value={draft.itemIds.length - unresolvedDraftIDs.length}
-              tone="good"
-              {...(draft.itemIds.length > 0
-                ? {
-                    ring: {
-                      value: draft.itemIds.length - unresolvedDraftIDs.length,
-                      max: draft.itemIds.length,
-                      label: 'Items resolved',
-                    },
-                  }
-                : {})}
-            />
-            <StatCard
-              icon={AlertTriangle}
-              label="Unresolved"
-              value={unresolvedDraftIDs.length}
-              tone={unresolvedDraftIDs.length ? 'warn' : 'good'}
-              sub={unresolvedDraftIDs.length ? 'Blocks publishing' : 'All items live'}
-            />
-            <StatCard
-              icon={Clock3}
-              label="Preview time"
-              value={`${draftStats.estimatedMinutes}m`}
-              tone="info"
-              sub="Sum of item estimates"
-            />
-          </div>
-          {selected ? (
-            <p className="mt-2 text-[11px] text-ink3">
-              Difficulty preview: {draftStats.easy} easy · {draftStats.medium} medium ·{' '}
-              {draftStats.hard} hard. {selected.referencedPlanCount} learner plan
-              {selected.referencedPlanCount === 1 ? '' : 's'} reference this template.
-            </p>
-          ) : null}
+          <PlanTemplateItemsEditor
+            itemsManagedInFreeSet={itemsManagedInFreeSet}
+            selectedAddID={selectedAddID}
+            addableOptions={addableOptions}
+            itemControlsDisabled={itemControlsDisabled}
+            itemIds={draft.itemIds}
+            previewByID={previewByID}
+            unresolvedDraftIDs={unresolvedDraftIDs}
+            draftStats={draftStats}
+            referencedPlanCount={selected ? selected.referencedPlanCount : null}
+            onSelectAddID={setAddItemID}
+            onAddItem={addItem}
+            onMoveItem={moveItem}
+            onRemoveItem={(id) =>
+              setDraft((current) => ({
+                ...current,
+                itemIds: current.itemIds.filter((itemID) => itemID !== id),
+              }))
+            }
+          />
 
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-edge pt-2.5">
             {canEdit ? (
               <>
                 <button
+                  tabIndex={0}
                   type="button"
                   className={primaryBtnCls}
                   disabled={!dirty || saving || !editorReady || selected?.status === 'archived'}
                   onClick={() => void save()}
                 >
                   {saving ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Save className="h-3.5 w-3.5" />
+                    <SaveIcon className="h-3.5 w-3.5" />
                   )}
                   {creating ? 'Create draft' : 'Save changes'}
                 </button>
                 {!creating && selected?.status === 'draft' ? (
                   <>
                     <button
+                      tabIndex={!canPublish ? -1 : 0}
                       type="button"
                       className={btnCls}
                       disabled={!canPublish}
                       title={publishBlocked || 'Publish this template to learners'}
                       onClick={() => setPendingAction('publish')}
                     >
-                      <Send className="h-3.5 w-3.5" /> Publish
+                      <SendIcon className="h-3.5 w-3.5" /> Publish
                     </button>
                     <button
+                      tabIndex={dirty || selected.isFreeSet ? -1 : 0}
                       type="button"
                       className={btnCls}
                       disabled={dirty || selected.isFreeSet}
                       onClick={() => setPendingAction('archive')}
                     >
-                      <Archive className="h-3.5 w-3.5" /> Archive
+                      <ArchiveIcon className="h-3.5 w-3.5" /> Archive
                     </button>
                   </>
                 ) : null}
                 {!creating && selected?.status === 'published' ? (
                   <button
+                    tabIndex={dirty || selected.isFreeSet ? -1 : 0}
                     type="button"
                     className={btnCls}
                     disabled={dirty || selected.isFreeSet}
                     onClick={() => setPendingAction('archive')}
                   >
-                    <Archive className="h-3.5 w-3.5" /> Archive
+                    <ArchiveIcon className="h-3.5 w-3.5" /> Archive
                   </button>
                 ) : null}
                 {!creating && selected?.status === 'archived' ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className={btnCls}
                     onClick={() => setPendingAction('restore')}
                   >
-                    <ArchiveRestore className="h-3.5 w-3.5" /> Restore to draft
+                    <ArchiveRestoreIcon className="h-3.5 w-3.5" /> Restore to draft
                   </button>
                 ) : null}
                 {!creating && selected && selected.status !== 'published' && !selected.isFreeSet ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className={dangerCls}
                     disabled={dirty || selected.referencedPlanCount > 0}
                     onClick={() => setPendingAction('delete')}
                   >
-                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                    <Trash2Icon className="h-3.5 w-3.5" /> Delete
                   </button>
                 ) : null}
               </>
@@ -1017,51 +579,4 @@ export function PlanTemplatesPanel() {
       ) : null}
     </div>
   );
-}
-
-function StatusBadge({ status }: { status: AdminPlanTemplate['status'] }) {
-  return (
-    <span
-      className={cn(
-        'shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider',
-        status === 'published'
-          ? 'bg-[color:color-mix(in_srgb,var(--good)_10%,transparent)] text-good'
-          : status === 'archived'
-            ? 'bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] text-warn'
-            : 'bg-panel2 text-ink3',
-      )}
-    >
-      {status}
-    </span>
-  );
-}
-
-function actionTitle(action: Exclude<PendingAction, null>, title: string) {
-  if (action === 'publish') return `Publish ${title}?`;
-  if (action === 'archive') return `Archive ${title}?`;
-  if (action === 'restore') return `Restore ${title}?`;
-  return `Delete ${title}?`;
-}
-
-function actionLabel(action: Exclude<PendingAction, null>) {
-  if (action === 'publish') return 'Publish template';
-  if (action === 'archive') return 'Archive template';
-  if (action === 'restore') return 'Restore template';
-  return 'Delete template';
-}
-
-function actionDescription(
-  action: Exclude<PendingAction, null>,
-  template: AdminPlanTemplate | null,
-) {
-  if (action === 'publish') {
-    return 'This makes the validated ordered plan available to every learner immediately.';
-  }
-  if (action === 'archive') {
-    return 'Learners can no longer start this template. Existing learner plans keep their history.';
-  }
-  if (action === 'restore') {
-    return 'This returns the template to draft. Review it before publishing again.';
-  }
-  return `This permanently removes “${template?.title ?? 'this template'}” and its ordered items. It cannot be undone.`;
 }

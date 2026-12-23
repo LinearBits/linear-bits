@@ -8,7 +8,16 @@
  * candidate whose host hides solutions gets the rows without the app links.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, ListPlus, Lock, Plus, Shapes, type LucideIcon } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import {
+  ArrowUpRightIcon,
+  ListPlusIcon,
+  LockIcon,
+  PlusIcon,
+  ShapesIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import {
   ensureSimilarProblemsIndex,
   useSimilarProblems,
@@ -32,6 +41,7 @@ import type {
   IdeaNodeEnv,
   IdeaNodeKindModule,
 } from './ideaNodeTypes';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 import './idea-node-study.css';
 
@@ -50,7 +60,7 @@ const toRow = (problem: SimilarProblem): SimilarRow => ({
   title: problem.title,
   difficulty: problem.difficulty,
   label: problem.relationLabel,
-  icon: RELATION_ICON[problem.relation] ?? Shapes,
+  icon: RELATION_ICON[problem.relation] ?? ShapesIcon,
 });
 
 /**
@@ -59,17 +69,23 @@ const toRow = (problem: SimilarProblem): SimilarRow => ({
  * in the path, so the card is never empty. Null while the index loads.
  */
 function useSimilarRows(item: Item): SimilarRow[] | null {
-  const [indexReady, setIndexReady] = useState(false);
-  useEffect(() => {
-    let live = true;
-    const done = () => {
-      if (live) setIndexReady(true);
-    };
-    ensureSimilarProblemsIndex().then(done, done);
-    return () => {
-      live = false;
-    };
-  }, []);
+  const runtime = useAppRuntime();
+  const indexQuery = useQuery(
+    {
+      queryKey: ['similar-problems-index'],
+      staleTime: Infinity,
+      queryFn: async () => {
+        try {
+          await ensureSimilarProblemsIndex(runtime);
+        } catch {
+          // Index may fall back to path neighbours.
+        }
+        return true;
+      },
+    },
+    runtime.queryClient,
+  );
+  const indexReady = indexQuery.isSuccess;
   const neighbours = useSimilarDialogNeighbours(item);
   const nearby = useSimilarProblems(item, ROWS);
   return useMemo(() => {
@@ -114,30 +130,36 @@ function placeSimilar(row: SimilarRow, note: IdeaNote, board: IdeaBoardApi, env:
 }
 
 /** The rows each card lists right now, so its "Add all" adds exactly those. */
-const listedRows = new Map<string, readonly SimilarRow[]>();
-
+const LISTED_ROWS_TOKEN = createRuntimeToken<Map<string, readonly SimilarRow[]>>(
+  'career/similar-listed-rows',
+);
 /**
  * Cards whose "Add all" just ran: `env.board()` is the last render's board, so
  * a second run before the next render would add the same problems again.
  */
-const addingAll = new Set<string>();
+const ADDING_ALL_TOKEN = createRuntimeToken<Set<string>>('career/similar-adding-all');
+const listedRowsOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(LISTED_ROWS_TOKEN, () => new Map());
+const addingAllOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(ADDING_ALL_TOKEN, () => new Set());
 
 /** Every listed problem not on the board yet, fanned out below this card. */
 function addAllSimilar(note: IdeaNote, env: IdeaNodeEnv): void {
-  const rows = listedRows.get(note.id);
+  const rows = listedRowsOf(env.runtime)?.get(note.id);
   if (!rows) {
     env.notify('Similar problems are still loading');
     return;
   }
-  if (addingAll.has(note.id)) return;
+  const addingAll = addingAllOf(env.runtime);
+  if (addingAll?.has(note.id)) return;
   const here = problemsOnBoard(env.board().notes);
-  const missing = rows.filter((row) => !here.has(row.itemId));
+  const missing = rows.filter((row: SimilarRow) => !here.has(row.itemId));
   if (!missing.length) {
     env.notify('Every similar problem is already on the board');
     return;
   }
-  addingAll.add(note.id);
-  setTimeout(() => addingAll.delete(note.id), 500);
+  addingAll?.add(note.id);
+  setTimeout(() => addingAll?.delete(note.id), 500);
   const added = env.addLinkedMany(note.id, missing.map(similarCard), 'bottom').length;
   env.notify(
     added ? `Added ${countLabel(added, 'similar problem')}` : 'Could not add similar problems',
@@ -145,14 +167,16 @@ function addAllSimilar(note: IdeaNote, env: IdeaNodeEnv): void {
 }
 
 function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item: Item }) {
+  const runtime = useAppRuntime();
   const loaded = useSimilarRows(item);
   useEffect(() => {
     if (!loaded) return;
+    const listedRows = listedRowsOf(runtime)!;
     listedRows.set(note.id, loaded.slice(0, ROWS));
     return () => {
       listedRows.delete(note.id);
     };
-  }, [note.id, loaded]);
+  }, [note.id, loaded, runtime]);
   // Rows ask "is it here?" against one set, rebuilt only when the board's cards change.
   const notes = board.notes;
   const here = useMemo(() => problemsOnBoard(notes), [notes]);
@@ -166,7 +190,7 @@ function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item
   if (far) {
     return (
       <p className="idea-study__status">
-        <Shapes size={12} aria-hidden /> {loaded ? `${all.length} similar` : 'Similar'}
+        <ShapesIcon size={12} aria-hidden /> {loaded ? `${all.length} similar` : 'Similar'}
       </p>
     );
   }
@@ -212,13 +236,13 @@ function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item
                   <span className="idea-similar__title">{row.title}</span>
                   <span className="idea-similar__why">{row.label}</span>
                 </span>
-                {locked ? <Lock size={11} aria-hidden className="idea-similar__add" /> : null}
+                {locked ? <LockIcon size={11} aria-hidden className="idea-similar__add" /> : null}
                 {row.difficulty ? (
                   <span className="idea-similar__level" data-level={row.difficulty.toLowerCase()}>
                     {row.difficulty}
                   </span>
                 ) : null}
-                {onBoard ? null : <Plus size={12} aria-hidden className="idea-similar__add" />}
+                {onBoard ? null : <PlusIcon size={12} aria-hidden className="idea-similar__add" />}
               </div>
               {appLinks && studyCanvasOn ? (
                 <a
@@ -230,7 +254,7 @@ function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item
                   title="Open its study canvas"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  <ArrowUpRight size={12} aria-hidden />
+                  <ArrowUpRightIcon size={12} aria-hidden />
                 </a>
               ) : null}
             </li>
@@ -246,7 +270,7 @@ function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item
           onClick={(event) => event.stopPropagation()}
         >
           {all.length - rows.length} more like this
-          <ArrowUpRight size={11} aria-hidden />
+          <ArrowUpRightIcon size={11} aria-hidden />
         </a>
       ) : null}
     </div>
@@ -271,7 +295,7 @@ function SimilarBody(props: IdeaNodeBodyProps) {
   if (!seen) {
     return (
       <p className="idea-study__status">
-        <Shapes size={12} aria-hidden /> Similar
+        <ShapesIcon size={12} aria-hidden /> Similar
       </p>
     );
   }
@@ -285,21 +309,22 @@ function similarActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction
       )
     : undefined;
   // Unknown until the rows load; the action says so when run.
-  const listed = listedRows.get(note.id);
+  const listed = listedRowsOf(env.runtime)?.get(note.id);
   const here = problemsOnBoard(board.notes);
   return [
     {
       id: 'add-all',
       label: 'Add all similar problems',
-      icon: ListPlus,
+      icon: ListPlusIcon,
       group: 'create',
-      disabled: !board.canEdit || (!!listed && listed.every((row) => here.has(row.itemId))),
+      disabled:
+        !board.canEdit || (!!listed && listed.every((row: SimilarRow) => here.has(row.itemId))),
       run: () => addAllSimilar(note, env),
     },
     {
       id: 'problem',
       label: 'Show the problem card',
-      icon: Shapes,
+      icon: ShapesIcon,
       group: 'create',
       disabled: !problem,
       run: () => {
@@ -314,7 +339,7 @@ function similarActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction
 export const SIMILAR_NODE: IdeaNodeKindModule = {
   kind: 'similar',
   label: 'Similar problems',
-  icon: Shapes,
+  icon: ShapesIcon,
   size: { width: 360, height: 220 },
   minSize: { width: 240, height: 120 },
   Body: SimilarBody,

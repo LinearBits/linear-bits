@@ -348,14 +348,17 @@ func (placedProblemStore) PublicItemIDsByProblemID(context.Context, string) ([]s
 
 func TestPlatformMCPWithholdsProSolutionLanguagesFromFree(t *testing.T) {
 	ext := &mcpExtendedFake{}
-	handler := content.NewHandler(placedProblemStore{}, nil)
-	handler.SetFreeSolutionLanguages(func(context.Context) []string { return []string{"python"} })
-	handler.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
-		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagExtraSolutions},
-	}, map[string]entitlement.EntitlementDef{
-		entitlementkit.FlagExtraSolutions:  {Key: entitlementkit.FlagExtraSolutions, Kind: "flag", Active: true},
-		entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
-	}))
+	handler := content.NewHandler(
+		placedProblemStore{},
+		nil,
+		content.WithFreeSolutionLanguages(func(context.Context) []string { return []string{"python"} }),
+		content.WithEntitlementEngine(entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
+			{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagExtraSolutions},
+		}, map[string]entitlement.EntitlementDef{
+			entitlementkit.FlagExtraSolutions:  {Key: entitlementkit.FlagExtraSolutions, Kind: "flag", Active: true},
+			entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
+		})),
+	)
 	host := platformMCP{
 		flags: featureflags.StaticGate{featureflags.Learn: true}, content: ext, contentGate: openProblemGate{handler},
 	}

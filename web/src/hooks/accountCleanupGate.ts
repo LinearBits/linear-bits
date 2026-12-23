@@ -17,6 +17,7 @@ import {
   safeLocalStorage,
   safeSessionStorage,
 } from '@/lib/persistence/safeStorage';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { IDEA_BOARD_INBOX_KEY } from '@/lib/navigation/ideaBoardInbox';
 import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { announceStorageKey } from '@/store/persistence/announceStorageKey';
@@ -36,9 +37,21 @@ import {
   STORAGE_TYPEALONG_RECORD_PREFIXES,
 } from '@/store/storageKeys';
 
-let cleanup: ((accountId?: string | null, deferred?: boolean) => void) | null = null;
-let prepareCleanup: (() => boolean | void | Promise<boolean | void>) | null = null;
-let keepUnsentSyncWrites = false;
+interface AccountCleanupGateState {
+  cleanup: ((accountId?: string | null, deferred?: boolean, keepUnsent?: boolean) => void) | null;
+  prepareCleanup: (() => boolean | void | Promise<boolean | void>) | null;
+  keepUnsentSyncWrites: boolean;
+}
+const ACCOUNT_CLEANUP_GATE_TOKEN = createRuntimeToken<AccountCleanupGateState>(
+  'hooks/accountCleanupGate',
+);
+function cleanupGate(runtime: AppRuntime): AccountCleanupGateState {
+  return runtime.get(ACCOUNT_CLEANUP_GATE_TOKEN, () => ({
+    cleanup: null,
+    prepareCleanup: null,
+    keepUnsentSyncWrites: false,
+  }));
+}
 
 const ACCOUNT_LOCAL_KEYS: ReadonlySet<string> = new Set([
   STORAGE_KEYS.PROJECTS,
@@ -445,9 +458,11 @@ function announceRemoved(key: string, storageArea: Storage | null): void {
  * The marker below still resets module state on its next mount; this immediate
  * sweep closes the shared-browser window between sign-out and that mount.
  */
-export function clearAccountOnlyBrowserState(accountId?: string | null): void {
+export function clearAccountOnlyBrowserState(
+  accountId?: string | null,
+  keepUnsent?: boolean,
+): void {
   setMemorizationAllowed(false);
-  clearTemporaryCodeDrafts();
   abandonPersistedDraftWrites();
   const owner = accountId?.trim();
   const ownerQueueKeys = owner
@@ -457,7 +472,7 @@ export function clearAccountOnlyBrowserState(accountId?: string | null): void {
   eachStorageKey('', (key, storage) => {
     if (
       ACCOUNT_DEVICE_KEYS.has(key) ||
-      (keepUnsentSyncWrites && key === STORAGE_KEYS.PENDING_UNLOAD_FLUSHES) ||
+      (keepUnsent === true && key === STORAGE_KEYS.PENDING_UNLOAD_FLUSHES) ||
       (!isAccountLocal(key) && !ownerQueueKeys?.has(key))
     ) {
       return;
@@ -492,47 +507,47 @@ export function clearAccountOnlyBrowserState(accountId?: string | null): void {
   }
 }
 
-/** Called once, at useLearningSync module load. */
+/** Called once, when useLearningSync initializes on a runtime. */
 export function registerAccountCleanup(
-  fn: (accountId?: string | null, deferred?: boolean) => void,
+  fn: (accountId?: string | null, deferred?: boolean, keepUnsent?: boolean) => void,
   prepare?: () => boolean | void | Promise<boolean | void>,
+  runtime?: AppRuntime,
 ): void {
-  cleanup = fn;
-  prepareCleanup = prepare ?? null;
+  if (!runtime) return;
+  const state = cleanupGate(runtime);
+  state.cleanup = fn;
+  state.prepareCleanup = prepare ?? null;
 }
 
 /** Flush account writes while the current session cookie is still valid. */
-export async function prepareAccountCleanup(): Promise<boolean> {
-  return (await prepareCleanup?.()) !== false;
+export async function prepareAccountCleanup(runtime?: AppRuntime): Promise<boolean> {
+  if (!runtime) return true;
+  return (await cleanupGate(runtime).prepareCleanup?.()) !== false;
 }
 
-/**
- * Run the account cleanup now if its module is loaded; otherwise leave a
- * persistent marker so the next sync-hook mount runs it. Call only when a real
- * (non-anonymous) session signs out — guests keep their local state.
- *
- * `keepUnsentSyncWrites` is for a forced sign-out: the writes its last flush
- * could not deliver sit in the pending-unload stash, tagged with the account
- * that owns them, and must outlive this cleanup so that account's next sign-in
- * replays them. The replay never sends them under any other account.
- */
-export function requestAccountCleanup(options?: {
-  keepUnsentSyncWrites?: boolean;
-  accountId?: string | null;
-  deferred?: boolean;
-}): void {
-  keepUnsentSyncWrites = options?.keepUnsentSyncWrites === true;
+export function requestAccountCleanup(
+  options?: {
+    keepUnsentSyncWrites?: boolean;
+    accountId?: string | null;
+    deferred?: boolean;
+  },
+  runtime?: AppRuntime,
+): void {
+  const keepUnsent = options?.keepUnsentSyncWrites === true;
+  const state = runtime ? cleanupGate(runtime) : null;
+  if (state) state.keepUnsentSyncWrites = keepUnsent;
   try {
-    if (cleanup) {
-      cleanup(options?.accountId, options?.deferred === true);
+    clearTemporaryCodeDrafts(runtime);
+    if (state?.cleanup) {
+      state.cleanup(options?.accountId, options?.deferred === true, keepUnsent);
       return;
     }
     // A tagged local learning set means a Free session wrote it: it moves under
     // its account first, the same as the sync module's own Free sign-out.
     stashAccountLearningState(localLearningOwner());
-    clearAccountOnlyBrowserState(options?.accountId);
+    clearAccountOnlyBrowserState(options?.accountId, keepUnsent);
   } finally {
-    keepUnsentSyncWrites = false;
+    if (state) state.keepUnsentSyncWrites = false;
     announceAccountStateCleared();
   }
   try {
@@ -554,9 +569,13 @@ export function consumePendingAccountCleanup(): boolean {
 }
 
 /** Test helper. */
-export function resetAccountCleanupGateForTests(): void {
-  cleanup = null;
-  prepareCleanup = null;
+export function resetAccountCleanupGateForTests(runtime?: AppRuntime): void {
+  if (runtime) {
+    const state = cleanupGate(runtime);
+    state.cleanup = null;
+    state.prepareCleanup = null;
+    state.keepUnsentSyncWrites = false;
+  }
   try {
     localStorage.removeItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP);
   } catch {

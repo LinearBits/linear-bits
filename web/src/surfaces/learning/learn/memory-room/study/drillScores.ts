@@ -21,6 +21,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { canonicalItemId } from '@/lib/content/itemAliases';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 // Storage goes through `@/store/persistence/storage`, not bare `localStorage`:
@@ -54,7 +56,7 @@ export type MemoryRoomDrillScore = Readonly<{
 }>;
 
 type DrillLog = Readonly<Record<string, readonly MemoryRoomDrillScore[]>>;
-let temporaryLog: DrillLog = {};
+const TEMPORARY_DRILL_SCORES_KEY = `${MEMORY_ROOM_DRILL_SCORES_KEY}:session`;
 
 /** Attempts kept per room — enough to read a trend, small enough to never matter. */
 const MAX_SCORES = 20;
@@ -66,55 +68,19 @@ const MAX_SCORES = 20;
 const MAX_ROOMS = 400;
 
 const DRILL_KINDS = new Set<string>(['dots', 'pairs', 'blitz']);
+const DRILL_SCORES_EVENT = 'linearbits:drill-scores-changed';
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
-
-function emit() {
-  for (const listener of listeners) listener();
-}
-
-onAccountStateCleared(() => {
-  temporaryLog = {};
-  emit();
-});
-
-function onStorageEvent(event: StorageEvent) {
-  if (event.key === MEMORY_ROOM_DRILL_SCORES_KEY || event.key === null) emit();
-}
-
-function subscribe(listener: Listener) {
-  if (listeners.size === 0) window.addEventListener('storage', onStorageEvent);
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener('storage', onStorageEvent);
-  };
-}
-
-function isScore(value: unknown): value is MemoryRoomDrillScore {
-  if (typeof value !== 'object' || value === null) return false;
-  const score = value as { at?: unknown; kind?: unknown; score?: unknown; rounds?: unknown };
-  return (
-    typeof score.at === 'number' &&
-    Number.isFinite(score.at) &&
-    typeof score.kind === 'string' &&
-    DRILL_KINDS.has(score.kind) &&
-    typeof score.score === 'number' &&
-    Number.isFinite(score.score) &&
-    typeof score.rounds === 'number' &&
-    Number.isFinite(score.rounds)
-  );
-}
-
-/** Garbage in storage must not reach state — normalize on read. */
-function readLog(): DrillLog {
-  let raw: string | null = null;
+function readRawTemporaryLog(): string | null {
   try {
-    raw = readStorageText(MEMORY_ROOM_DRILL_SCORES_KEY);
+    return typeof sessionStorage === 'undefined'
+      ? null
+      : sessionStorage.getItem(TEMPORARY_DRILL_SCORES_KEY);
   } catch {
-    return {};
+    return null;
   }
+}
+
+function parseLog(raw: string | null): DrillLog {
   if (!raw) return {};
   let parsed: unknown;
   try {
@@ -137,6 +103,78 @@ function readLog(): DrillLog {
   return log;
 }
 
+function readTemporaryLog(): DrillLog {
+  return parseLog(readRawTemporaryLog());
+}
+
+function writeTemporaryLog(log: DrillLog): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(TEMPORARY_DRILL_SCORES_KEY, JSON.stringify(log));
+    }
+  } catch {
+    // Private mode or blocked sessionStorage: ignore gracefully.
+  }
+}
+
+function clearTemporaryLog(): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(TEMPORARY_DRILL_SCORES_KEY);
+    }
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+function emit() {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(DRILL_SCORES_EVENT));
+}
+
+onAccountStateCleared(() => {
+  clearTemporaryLog();
+  emit();
+});
+
+function subscribe(listener: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  const onEvent = () => listener();
+  const onStorageEvent = (event: StorageEvent) => {
+    if (event.key === MEMORY_ROOM_DRILL_SCORES_KEY || event.key === null) listener();
+  };
+  window.addEventListener(DRILL_SCORES_EVENT, onEvent);
+  window.addEventListener('storage', onStorageEvent);
+  return () => {
+    window.removeEventListener(DRILL_SCORES_EVENT, onEvent);
+    window.removeEventListener('storage', onStorageEvent);
+  };
+}
+
+function isScore(value: unknown): value is MemoryRoomDrillScore {
+  if (typeof value !== 'object' || value === null) return false;
+  const score = value as { at?: unknown; kind?: unknown; score?: unknown; rounds?: unknown };
+  return (
+    typeof score.at === 'number' &&
+    Number.isFinite(score.at) &&
+    typeof score.kind === 'string' &&
+    DRILL_KINDS.has(score.kind) &&
+    typeof score.score === 'number' &&
+    Number.isFinite(score.score) &&
+    typeof score.rounds === 'number' &&
+    Number.isFinite(score.rounds)
+  );
+}
+
+/** Garbage in storage must not reach state — normalize on read. */
+function readLog(): DrillLog {
+  try {
+    return parseLog(readStorageText(MEMORY_ROOM_DRILL_SCORES_KEY));
+  } catch {
+    return {};
+  }
+}
+
 /** One room's scores from two keys, in time order, without a score twice. */
 function foldScores(
   held: readonly MemoryRoomDrillScore[],
@@ -154,13 +192,16 @@ function writeLog(log: DrillLog): void {
     // Private mode or a full quota: the drill still ran, it is just not
     // remembered. Losing a score is not worth breaking the drill over.
   }
-  cacheRaw = undefined;
   emit();
 }
 
 /** Most recent first. */
-export function drillScoresFor(itemId: string): readonly MemoryRoomDrillScore[] {
-  return drillLogCache()[canonicalItemId(itemId)] ?? EMPTY_SCORES;
+export function drillScoresFor(
+  itemId: string,
+  runtime?: AppRuntime,
+): readonly MemoryRoomDrillScore[] {
+  const log = runtime ? drillLogCache(runtime) : readLog();
+  return log[canonicalItemId(itemId)] ?? EMPTY_SCORES;
 }
 
 /**
@@ -182,7 +223,7 @@ export function recordDrillScore(
 ): void {
   if (!rawItemId) return;
   const itemId = canonicalItemId(rawItemId);
-  const log = { ...(savePersonalization ? readLog() : temporaryLog) };
+  const log = { ...(savePersonalization ? readLog() : readTemporaryLog()) };
   const kept = [...(log[itemId] ?? []), score].slice(-MAX_SCORES);
   log[itemId] = kept;
   evict(log);
@@ -190,7 +231,7 @@ export function recordDrillScore(
     writeLog(log);
     announceStudyLocalWrite();
   } else {
-    temporaryLog = log;
+    writeTemporaryLog(log);
     emit();
   }
 }
@@ -223,30 +264,60 @@ export function drillWeakness(scores: readonly MemoryRoomDrillScore[]): number |
 const EMPTY_SCORES: readonly MemoryRoomDrillScore[] = [];
 const EMPTY_LOG: DrillLog = {};
 
-/**
- * Identity-stable snapshots: getSnapshot must return the same reference until
- * the store actually changes, or React re-renders forever.
- *
- * `undefined` means "re-read": no storage read returns it. A write used to
- * reset this to `null`, which IS a read result (key absent), so an account
- * cleanup that removed the key before the next read served the previous
- * account's log.
- */
-let cacheRaw: string | null | undefined;
-let cacheParsed: DrillLog = {};
-function drillLogCache(): DrillLog {
+interface DrillLogCacheState {
+  cacheRaw: string | null | undefined;
+  cacheParsed: DrillLog;
+  tempRaw: string | null | undefined;
+  tempParsed: DrillLog;
+}
+
+const DRILL_LOG_TOKEN = createRuntimeToken<DrillLogCacheState>('learning/memory-room/drillScores');
+
+function cacheStateOf(runtime: AppRuntime): DrillLogCacheState {
+  return runtime.get(DRILL_LOG_TOKEN, (rt) => {
+    const state: DrillLogCacheState = {
+      cacheRaw: undefined,
+      cacheParsed: EMPTY_LOG,
+      tempRaw: undefined,
+      tempParsed: EMPTY_LOG,
+    };
+    rt.onAccountReset(() => {
+      state.cacheRaw = undefined;
+      state.cacheParsed = EMPTY_LOG;
+      state.tempRaw = undefined;
+      state.tempParsed = EMPTY_LOG;
+      clearTemporaryLog();
+      emit();
+    });
+    return state;
+  });
+}
+
+function drillLogCache(runtime: AppRuntime): DrillLog {
+  const state = cacheStateOf(runtime);
   let raw: string | null = null;
   try {
     raw = readStorageText(MEMORY_ROOM_DRILL_SCORES_KEY);
   } catch {
     raw = null;
   }
-  if (raw !== cacheRaw) {
-    cacheRaw = raw;
-    cacheParsed = keepUnchangedRooms(cacheParsed, { ...readLog() }, sameScore);
+  if (raw !== state.cacheRaw) {
+    state.cacheRaw = raw;
+    state.cacheParsed = keepUnchangedRooms(state.cacheParsed, { ...parseLog(raw) }, sameScore);
   }
-  return cacheParsed;
+  return state.cacheParsed;
 }
+
+function temporaryDrillLogCache(runtime: AppRuntime): DrillLog {
+  const state = cacheStateOf(runtime);
+  const raw = readRawTemporaryLog();
+  if (raw !== state.tempRaw) {
+    state.tempRaw = raw;
+    state.tempParsed = keepUnchangedRooms(state.tempParsed, { ...parseLog(raw) }, sameScore);
+  }
+  return state.tempParsed;
+}
+
 function sameScore(held: MemoryRoomDrillScore, fresh: MemoryRoomDrillScore): boolean {
   return (
     held.at === fresh.at &&
@@ -258,19 +329,26 @@ function sameScore(held: MemoryRoomDrillScore, fresh: MemoryRoomDrillScore): boo
 }
 
 export function useDrillScores(rawItemId: string): readonly MemoryRoomDrillScore[] {
+  const runtime = useAppRuntime();
   const { canSave } = usePersonalizationAccess();
   const itemId = canonicalItemId(rawItemId);
   const read = useCallback(
-    () => (canSave ? drillLogCache()[itemId] : temporaryLog[itemId]) ?? EMPTY_SCORES,
-    [canSave, itemId],
+    () =>
+      (canSave ? drillLogCache(runtime)[itemId] : temporaryDrillLogCache(runtime)[itemId]) ??
+      EMPTY_SCORES,
+    [canSave, itemId, runtime],
   );
   return useSyncExternalStore(subscribe, read, () => EMPTY_SCORES);
 }
 
 /** The whole log, for the surfaces that rank rooms against each other. */
 export function useDrillLog(): DrillLog {
+  const runtime = useAppRuntime();
   const { canSave } = usePersonalizationAccess();
-  const read = useCallback(() => (canSave ? drillLogCache() : temporaryLog), [canSave]);
+  const read = useCallback(
+    () => (canSave ? drillLogCache(runtime) : temporaryDrillLogCache(runtime)),
+    [canSave, runtime],
+  );
   return useSyncExternalStore(subscribe, read, () => EMPTY_LOG);
 }
 
@@ -293,7 +371,6 @@ export function applyDrillLogFromSync(
     } catch {
       // Nothing to clear.
     }
-    cacheRaw = undefined;
     emit();
     return;
   }
@@ -307,8 +384,6 @@ export function resetMemoryRoomDrillScoresForTests(): void {
   } catch {
     // Nothing to clear.
   }
-  cacheRaw = undefined;
-  cacheParsed = {};
-  temporaryLog = {};
+  clearTemporaryLog();
   emit();
 }

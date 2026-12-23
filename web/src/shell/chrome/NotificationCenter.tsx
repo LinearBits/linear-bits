@@ -1,20 +1,11 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, Loader2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { BellIcon } from 'lucide-react';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { NotificationInboxHeader } from './NotificationInboxHeader';
-import { NotificationItemRow } from './NotificationItemRow';
-import { NotificationSourceTabs } from './NotificationSourceTabs';
+import { NotificationInboxPanel } from './NotificationInboxPanel';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
-import { SpotIllustration } from '@linearbits/design/ui/feedback';
-import { Pager } from '@linearbits/design/ui/Pager';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { productModeForPathname } from '@/lib/navigation/productMode';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
@@ -43,8 +34,50 @@ const PANEL_WIDTH_REM = 25;
 const PAGE_SIZE = 25;
 const BADGE_REFRESH_GAP_MS = 30_000; // between refreshes on window focus
 const EMPTY_INBOX: readonly UnifiedNotification[] = [];
-const RECOVERY_BUTTON =
-  'mt-2 min-h-11 rounded-lg border border-edge px-3 text-xs font-semibold text-ink transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent';
+
+function startBadgePolling({
+  productMode,
+  readVersion,
+  onUnreadCount,
+}: {
+  productMode: ReturnType<typeof productModeForPathname>;
+  readVersion: { current: number };
+  onUnreadCount: (count: number) => void;
+}): () => void {
+  const controller = new AbortController();
+  let latestRequest = 0;
+  let refreshedAt = 0;
+  const refreshBadge = () => {
+    refreshedAt = Date.now();
+    const request = ++latestRequest;
+    const requestVersion = readVersion.current;
+    void fetchNotifications(
+      { countOnly: true, limit: 1, ...(productMode !== 'learn' && { scope: productMode }) },
+      controller.signal,
+    )
+      .then((res) => {
+        if (
+          !controller.signal.aborted &&
+          request === latestRequest &&
+          requestVersion === readVersion.current &&
+          res.ok &&
+          res.data
+        ) {
+          onUnreadCount(res.data.unreadCount);
+        }
+      })
+      .catch(() => undefined);
+  };
+  refreshBadge();
+  const onFocus = () => {
+    if (Date.now() - refreshedAt >= BADGE_REFRESH_GAP_MS) refreshBadge();
+  };
+  window.addEventListener('focus', onFocus);
+  return () => {
+    controller.abort();
+    window.removeEventListener('focus', onFocus);
+  };
+}
 
 export function NotificationCenter({
   onNavigate,
@@ -95,7 +128,6 @@ export function NotificationCenter({
   const pageCount = Math.ceil((group?.total ?? 0) / PAGE_SIZE);
   const inboxFailed = failedScope === scope;
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
   const [busyAll, setBusyAll] = useState(false);
   const [markingId, setMarkingId] = useState<string>();
   const [readError, setReadError] = useState<{ scope: string; message: string }>();
@@ -170,111 +202,100 @@ export function NotificationCenter({
     };
   }, [open]);
 
-  const loadInbox = useCallback(
-    async (
-      filter: NotificationSourceModule,
-      onlyUnread: boolean,
-      index: number,
-      signal: AbortSignal,
-    ) => {
-      const requestedScope = `${filter}:${onlyUnread}:${index}`;
-      const requestVersion = readVersion.current;
-      setLoading(true);
-      setFailedScope(undefined);
-      try {
+  const inboxEnabled = open && tab === 'inbox';
+  const inboxQuery = useQuery(
+    {
+      queryKey: [
+        'notifications',
+        'inbox',
+        productMode,
+        moduleFilter,
+        unreadOnly,
+        page,
+        inboxReload,
+      ],
+      queryFn: async ({ signal }) => {
+        const requestVersion = readVersion.current;
         const res = await fetchNotifications(
           {
-            sourceModule: filter,
+            sourceModule: moduleFilter,
             ...(productMode !== 'learn' ? { scope: productMode } : {}),
-            unreadOnly: onlyUnread,
+            unreadOnly,
             limit: PAGE_SIZE,
-            ...(index > 0 ? { offset: index * PAGE_SIZE } : {}),
+            ...(page > 0 ? { offset: page * PAGE_SIZE } : {}),
           },
           signal,
         );
-        if (signal.aborted) return;
-        if (requestVersion !== readVersion.current) {
-          setInboxReload((value) => value + 1);
-          return;
-        }
-        if (res.ok && res.data) {
-          const modeItems = res.data.notifications.filter((n) =>
-            isNotificationSourceAllowedInMode(n.sourceModule, productMode),
-          );
-          const lastPage = Math.max(0, Math.ceil(res.data.total / PAGE_SIZE) - 1);
-          if (index > lastPage) {
-            focusPage.current = activityRef.current === document.activeElement;
-            setPage(lastPage);
-            return;
-          }
-          setInbox({
-            scope: requestedScope,
-            source: filter,
-            total: res.data.total,
-            unread: res.data.unreadCount,
-            unreadOnly: onlyUnread,
-            items: modeItems,
-          });
-          if (filter === 'all') {
-            setUnreadCount(res.data.unreadCount);
-          }
-        } else {
-          setFailedScope(requestedScope);
-        }
-      } catch {
-        if (!signal.aborted) setFailedScope(requestedScope);
-      } finally {
-        if (!signal.aborted) setLoading(false);
-      }
+        return {
+          requestedScope: scope,
+          filter: moduleFilter,
+          onlyUnread: unreadOnly,
+          index: page,
+          requestVersion,
+          res,
+        };
+      },
+      enabled: inboxEnabled,
+      staleTime: 0,
+      gcTime: 0,
     },
-    [productMode],
+    queryClient,
   );
+  const loading = inboxEnabled && inboxQuery.isFetching;
+
+  useEffect(() => {
+    if (!inboxEnabled) return;
+    setReadError(undefined);
+    setFailedScope(undefined);
+  }, [inboxEnabled, scope, inboxReload]);
+
+  useEffect(() => {
+    if (!inboxEnabled) return;
+    if (inboxQuery.isError) {
+      setFailedScope(scope);
+      return;
+    }
+    const payload = inboxQuery.data;
+    if (!payload || payload.requestedScope !== scope) return;
+    if (payload.requestVersion !== readVersion.current) {
+      setInboxReload((value) => value + 1);
+      return;
+    }
+    const { res, filter, onlyUnread, index, requestedScope } = payload;
+    if (res.ok && res.data) {
+      const modeItems = res.data.notifications.filter((n) =>
+        isNotificationSourceAllowedInMode(n.sourceModule, productMode),
+      );
+      const lastPage = Math.max(0, Math.ceil(res.data.total / PAGE_SIZE) - 1);
+      if (index > lastPage) {
+        focusPage.current = activityRef.current === document.activeElement;
+        setPage(lastPage);
+        return;
+      }
+      setInbox({
+        scope: requestedScope,
+        source: filter,
+        total: res.data.total,
+        unread: res.data.unreadCount,
+        unreadOnly: onlyUnread,
+        items: modeItems,
+      });
+      if (filter === 'all') {
+        setUnreadCount(res.data.unreadCount);
+      }
+    } else {
+      setFailedScope(requestedScope);
+    }
+  }, [inboxEnabled, inboxQuery.data, inboxQuery.isError, productMode, scope]);
 
   useEffect(() => {
     if (!pollBadge) return;
-    const controller = new AbortController();
-    let latestRequest = 0,
-      refreshedAt = 0;
-    const refreshBadge = () => {
-      refreshedAt = Date.now();
-      const request = ++latestRequest;
-      const requestVersion = readVersion.current;
-      void fetchNotifications(
-        { countOnly: true, limit: 1, ...(productMode !== 'learn' && { scope: productMode }) },
-        controller.signal,
-      )
-        .then((res) => {
-          if (
-            !controller.signal.aborted &&
-            request === latestRequest &&
-            requestVersion === readVersion.current &&
-            res.ok &&
-            res.data
-          ) {
-            setUnreadCount(res.data.unreadCount);
-          }
-        })
-        .catch(() => undefined);
-    };
-    refreshBadge();
-    const onFocus = () => {
-      if (Date.now() - refreshedAt >= BADGE_REFRESH_GAP_MS) refreshBadge();
-    };
-    window.addEventListener('focus', onFocus);
-    return () => {
-      controller.abort();
-      window.removeEventListener('focus', onFocus);
-    };
+    return startBadgePolling({
+      productMode,
+      readVersion,
+      onUnreadCount: setUnreadCount,
+    });
   }, [pollBadge, productMode]);
-
-  // Load full list whenever opened or filter changes.
-  useEffect(() => {
-    if (!open || tab !== 'inbox') return;
-    const controller = new AbortController();
-    setReadError(undefined);
-    void loadInbox(moduleFilter, unreadOnly, page, controller.signal);
-    return () => controller.abort();
-  }, [open, tab, moduleFilter, unreadOnly, page, inboxReload, loadInbox]);
 
   // Dismiss on Escape or outside click.
   useEffect(() => {
@@ -396,6 +417,7 @@ export function NotificationCenter({
   return (
     <div ref={rootRef} className="relative">
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((was) => !was)}
@@ -406,7 +428,7 @@ export function NotificationCenter({
         aria-haspopup="dialog"
         title="Notifications"
       >
-        <Bell className="size-5" aria-hidden="true" />
+        <BellIcon className="size-5" aria-hidden="true" />
         {unreadCount > 0 ? (
           <span
             aria-hidden="true"
@@ -455,134 +477,42 @@ export function NotificationCenter({
               />
 
               {tab === 'inbox' ? (
-                <>
-                  <div className="flex shrink-0 items-start justify-between gap-1.5 border-b border-edge/60 bg-panel2/40 px-2 py-1">
-                    <NotificationSourceTabs
-                      options={moduleFilters}
-                      value={moduleFilter}
-                      onChange={(source) => {
-                        if (source !== moduleFilter) setPage(0);
-                        setModuleFilter(source);
-                      }}
-                      panelId={activityId}
-                    />
-                    <button
-                      ref={unreadToggleRef}
-                      type="button"
-                      aria-pressed={unreadOnly}
-                      className={cn(
-                        chromeText.tight,
-                        'shrink-0 rounded-md border px-2 py-0.5 font-medium transition hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11',
-                        unreadOnly
-                          ? 'border-accent/50 bg-accent/15 text-ink'
-                          : 'border-edge/70 bg-panel/60 text-ink3 hover:text-ink',
-                      )}
-                      onClick={() => {
-                        setPage(0);
-                        setUnreadOnly((previous) => !previous);
-                      }}
-                    >
-                      Unread only
-                    </button>
-                  </div>
-
-                  <div
-                    id={activityId}
-                    ref={activityRef}
-                    key={scope}
-                    role="tabpanel"
-                    aria-label={sourceLabel ?? moduleFilter}
-                    aria-busy={loading}
-                    tabIndex={0}
-                    className="max-h-96 min-h-24 divide-y divide-edge/60 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                  >
-                    {readError?.scope === scope ? (
-                      <p role="alert" className="px-3 py-2 text-xs text-bad">
-                        {readError.message}
-                      </p>
-                    ) : null}
-                    {inboxFailed ? (
-                      <div className="px-4 py-3 text-center">
-                        <p role="alert" className="text-xs text-bad">
-                          {items.length
-                            ? 'Notifications couldn’t refresh. Showing the last loaded activity.'
-                            : 'Notifications couldn’t load.'}
-                        </p>
-                        <button
-                          type="button"
-                          className={RECOVERY_BUTTON}
-                          onClick={() => {
-                            panelRef.current?.focus();
-                            setInboxReload((value) => value + 1);
-                          }}
-                        >
-                          Retry notifications
-                        </button>
-                      </div>
-                    ) : null}
-                    {!inboxFailed && (loading || inbox?.scope !== scope) && items.length === 0 ? (
-                      <div
-                        role="status"
-                        className="flex items-center justify-center gap-2 py-8 text-xs text-ink3"
-                      >
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        Loading activity…
-                      </div>
-                    ) : inboxFailed && items.length === 0 ? null : items.length === 0 ? (
-                      <div className="flex flex-col items-center px-4 py-5 text-center">
-                        <SpotIllustration name="empty-inbox" size="sm" className="mb-1.5" />
-                        <p className="text-xs font-medium text-ink2">
-                          {unreadOnly
-                            ? 'No unread notifications'
-                            : moduleFilter === 'all'
-                              ? 'You are all caught up'
-                              : `No activity from ${sourceLabel ?? moduleFilter}`}
-                        </p>
-                        <p className={cn(chromeText.tight, 'mt-0.5 text-ink3')}>
-                          {unreadOnly
-                            ? 'Turn off the unread filter to see earlier activity.'
-                            : 'New activity for this view will appear here.'}
-                        </p>
-                      </div>
-                    ) : (
-                      items.map((item) => (
-                        <NotificationItemRow
-                          key={item.id}
-                          item={item}
-                          showPreviews={showPreviews}
-                          disabled={Boolean(markingId) || busyAll}
-                          source={
-                            moduleFilter === 'all'
-                              ? (moduleFilters.find((entry) => entry.key === item.sourceModule)
-                                  ?.label ?? item.sourceModule)
-                              : null
-                          }
-                          onOpen={(notification, button) =>
-                            void handleOpenItem(notification, button)
-                          }
-                        />
-                      ))
-                    )}
-                  </div>
-                  {pageCount > 1 && (
-                    <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-edge bg-panel2/40 px-2 py-1.5">
-                      <span className={cn(chromeText.tight, 'tabular-nums text-ink2')}>
-                        {group?.total} notifications
-                      </span>
-                      <Pager
-                        label="Notification pages"
-                        previousLabel="Newer notifications"
-                        nextLabel="Older notifications"
-                        page={page}
-                        pageCount={pageCount}
-                        onPageChange={(next) => {
-                          focusPage.current = next !== page;
-                          setPage(next);
-                        }}
-                      />
-                    </div>
-                  )}
-                </>
+                <NotificationInboxPanel
+                  activityId={activityId}
+                  activityRef={activityRef}
+                  unreadToggleRef={unreadToggleRef}
+                  panelRef={panelRef}
+                  scope={scope}
+                  inboxScope={inbox?.scope}
+                  moduleFilter={moduleFilter}
+                  sourceLabel={sourceLabel}
+                  moduleFilters={moduleFilters}
+                  unreadOnly={unreadOnly}
+                  loading={loading}
+                  inboxFailed={inboxFailed}
+                  items={items}
+                  readError={readError}
+                  showPreviews={showPreviews}
+                  markingId={markingId}
+                  busyAll={busyAll}
+                  page={page}
+                  pageCount={pageCount}
+                  total={group?.total}
+                  onModuleFilterChange={(source) => {
+                    if (source !== moduleFilter) setPage(0);
+                    setModuleFilter(source);
+                  }}
+                  onToggleUnreadOnly={() => {
+                    setPage(0);
+                    setUnreadOnly((previous) => !previous);
+                  }}
+                  onRetry={() => setInboxReload((value) => value + 1)}
+                  onOpenItem={(notification, button) => void handleOpenItem(notification, button)}
+                  onPageChange={(next) => {
+                    focusPage.current = next !== page;
+                    setPage(next);
+                  }}
+                />
               ) : (
                 <NotificationPreferences
                   events={preferenceEvents}

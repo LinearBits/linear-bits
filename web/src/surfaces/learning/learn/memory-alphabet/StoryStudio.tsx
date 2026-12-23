@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Play, Plus, Sparkles } from 'lucide-react';
+import { PlayIcon, PlusIcon, SparklesIcon } from 'lucide-react';
 import { writeClipboardText } from '@/platform/clipboard';
 import type {
   MemoryAlphabetChoices,
@@ -302,23 +302,38 @@ export const StoryStudio = memo(function StoryStudio({
       <header className="mas-stories__header">
         <div>
           <span className="mas-stories__eyebrow">
-            <Sparkles size={15} aria-hidden /> {words.world}
+            <SparklesIcon size={15} aria-hidden /> {words.world}
           </span>
           <h2>{words.title}</h2>
           <p>{words.intro}</p>
         </div>
-        <button type="button" disabled={disabled} onClick={() => requestEditor({ kind: 'new' })}>
-          <Plus size={16} aria-hidden />
+        <button
+          tabIndex={disabled ? -1 : 0}
+          type="button"
+          disabled={disabled}
+          onClick={() => requestEditor({ kind: 'new' })}
+        >
+          <PlusIcon size={16} aria-hidden />
           {words.newStory}
         </button>
       </header>
       {pendingEditor && (
         <div className="mas-stories__discard" role="alert">
           <p>{words.discardDraft}</p>
-          <button type="button" disabled={disabled} onClick={() => replaceEditor(pendingEditor)}>
+          <button
+            tabIndex={disabled ? -1 : 0}
+            type="button"
+            disabled={disabled}
+            onClick={() => replaceEditor(pendingEditor)}
+          >
             {words.discard}
           </button>
-          <button type="button" ref={cancelDiscardRef} onClick={() => setPendingEditor(null)}>
+          <button
+            tabIndex={0}
+            type="button"
+            ref={cancelDiscardRef}
+            onClick={() => setPendingEditor(null)}
+          >
             {words.cancel}
           </button>
         </div>
@@ -361,6 +376,7 @@ export const StoryStudio = memo(function StoryStudio({
             <strong>{words.frames}</strong>
             {!recall ? (
               <button
+                tabIndex={!canKeep || disabled ? -1 : 0}
                 type="button"
                 disabled={!canKeep || disabled}
                 onClick={() => {
@@ -371,11 +387,11 @@ export const StoryStudio = memo(function StoryStudio({
                   setCopyFallback('');
                 }}
               >
-                <Play size={15} aria-hidden />
+                <PlayIcon size={15} aria-hidden />
                 {words.recall}
               </button>
             ) : (
-              <button type="button" onClick={() => setRecall(false)}>
+              <button tabIndex={0} type="button" onClick={() => setRecall(false)}>
                 {words.reveal}
               </button>
             )}

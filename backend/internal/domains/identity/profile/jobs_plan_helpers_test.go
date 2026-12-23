@@ -5,6 +5,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/app/privacyplan"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
 
@@ -69,4 +70,21 @@ func jobsSchemaCovers(key tableColumn, foreignKey bool) bool {
 	}
 	return foreignKey || key.column == "profile_id" || len(key.column) > len("_profile_id") &&
 		key.column[len(key.column)-len("_profile_id"):] == "_profile_id"
+}
+
+// erpPrivacyTables lists the ERP-only tables whose erasure rules are registered
+// by github.com/LinearBits/linear-erp/erp when built with -tags erp_embedded.
+var erpPrivacyTables = map[tableColumn]bool{
+	{"kernel.users", "pad_profile_id"}:              true,
+	{"kernel.tenants", "owner_profile_id"}:          true,
+	{"people.employees", "profile_id"}:              true,
+	{"people.employee_certifications", "profile_id"}: true,
+	{"crm_ops.customers", "profile_id"}:             true,
+}
+
+func erpCovers(key tableColumn) bool {
+	if _, ok := erpcontract.RegisteredPrivacyPlan(); ok {
+		return false
+	}
+	return erpPrivacyTables[key]
 }

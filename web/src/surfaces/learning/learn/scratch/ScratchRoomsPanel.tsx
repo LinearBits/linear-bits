@@ -98,6 +98,7 @@ export function ScratchRoomsPanel({
       {rows.map((row) => (
         <li key={row.itemId}>
           <button
+            tabIndex={0}
             type="button"
             className="scratch-page__room"
             aria-label={`Open your memory room for ${row.title}: ${row.roomName}`}

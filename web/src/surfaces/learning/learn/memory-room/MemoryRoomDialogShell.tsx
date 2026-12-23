@@ -9,7 +9,7 @@ import {
   type HTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Maximize2, Minimize2, MonitorUp, X } from 'lucide-react';
+import { Maximize2Icon, Minimize2Icon, MonitorUpIcon, XIcon } from 'lucide-react';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useMemoryRoomPresentation } from './useMemoryRoomPresentation';
@@ -212,6 +212,7 @@ export function MemoryRoomDialogShell({
           <div className="memory-room-dialog-shell__actions">
             {renderSlot(actions, context)}
             <button
+              tabIndex={0}
               type="button"
               className="memory-room-dialog-shell__control"
               aria-label={presentation.showExpandedContent ? collapseLabel : expandLabel}
@@ -222,13 +223,14 @@ export function MemoryRoomDialogShell({
               }}
             >
               {presentation.showExpandedContent ? (
-                <Minimize2 aria-hidden="true" />
+                <Minimize2Icon aria-hidden="true" />
               ) : (
-                <Maximize2 aria-hidden="true" />
+                <Maximize2Icon aria-hidden="true" />
               )}
             </button>
             {nativeFullscreen ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="memory-room-dialog-shell__control"
                 aria-label={
@@ -240,17 +242,18 @@ export function MemoryRoomDialogShell({
                 title="Let this dialog use the whole computer screen"
                 onClick={presentation.toggleNativeFullscreen}
               >
-                <MonitorUp aria-hidden="true" />
+                <MonitorUpIcon aria-hidden="true" />
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className="memory-room-dialog-shell__control memory-room-dialog-shell__close"
               data-memory-room-close
               aria-label={closeLabel}
               onClick={closeDialog}
             >
-              <X aria-hidden="true" />
+              <XIcon aria-hidden="true" />
             </button>
           </div>
         </header>

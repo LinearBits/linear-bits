@@ -1,4 +1,5 @@
 import { navigateToAppUrl, replaceAppUrl } from '@/lib/navigation/appRoute';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 
 export function accountEntryDeepLinkTab(search?: string): 'login' | 'signup' | null {
@@ -61,45 +62,60 @@ export type AuthEntryHost = {
   priority: number;
 };
 
-const entryHosts: AuthEntryHost[] = [];
-const entryHostListeners = new Set<() => void>();
-let entryHostSeq = 0;
-
-function notifyEntryHosts(): void {
-  for (const listener of [...entryHostListeners]) listener();
+interface AuthEntryHostState {
+  entryHosts: AuthEntryHost[];
+  entryHostListeners: Set<() => void>;
+  entryHostSeq: number;
 }
 
-function primaryEntryHost(): AuthEntryHost | null {
+const AUTH_ENTRY_HOST_TOKEN = createRuntimeToken<AuthEntryHostState>('shell/authEntryHosts');
+
+function entryHostState(runtime: AppRuntime): AuthEntryHostState {
+  return runtime.get(AUTH_ENTRY_HOST_TOKEN, () => ({
+    entryHosts: [],
+    entryHostListeners: new Set(),
+    entryHostSeq: 0,
+  }));
+}
+
+function notifyEntryHosts(state: AuthEntryHostState): void {
+  for (const listener of [...state.entryHostListeners]) listener();
+}
+
+function primaryEntryHost(state: AuthEntryHostState): AuthEntryHost | null {
   let best: AuthEntryHost | null = null;
   // `>=` over registration order: the most recently mounted host wins a tie.
-  for (const host of entryHosts) if (!best || host.priority >= best.priority) best = host;
+  for (const host of state.entryHosts) if (!best || host.priority >= best.priority) best = host;
   return best;
 }
 
-export function createAuthEntryHostId(): number {
-  entryHostSeq += 1;
-  return entryHostSeq;
+export function createAuthEntryHostId(runtime: AppRuntime): number {
+  const state = entryHostState(runtime);
+  state.entryHostSeq += 1;
+  return state.entryHostSeq;
 }
 
-export function registerAuthEntryHost(host: AuthEntryHost): () => void {
-  entryHosts.push(host);
-  notifyEntryHosts();
+export function registerAuthEntryHost(runtime: AppRuntime, host: AuthEntryHost): () => void {
+  const state = entryHostState(runtime);
+  state.entryHosts.push(host);
+  notifyEntryHosts(state);
   return () => {
-    const index = entryHosts.indexOf(host);
-    if (index >= 0) entryHosts.splice(index, 1);
-    notifyEntryHosts();
+    const index = state.entryHosts.indexOf(host);
+    if (index >= 0) state.entryHosts.splice(index, 1);
+    notifyEntryHosts(state);
   };
 }
 
-export function subscribeAuthEntryHosts(listener: () => void): () => void {
-  entryHostListeners.add(listener);
+export function subscribeAuthEntryHosts(runtime: AppRuntime, listener: () => void): () => void {
+  const state = entryHostState(runtime);
+  state.entryHostListeners.add(listener);
   return () => {
-    entryHostListeners.delete(listener);
+    state.entryHostListeners.delete(listener);
   };
 }
 
-export function primaryAuthEntryHostId(): number | null {
-  return primaryEntryHost()?.id ?? null;
+export function primaryAuthEntryHostId(runtime: AppRuntime): number | null {
+  return primaryEntryHost(entryHostState(runtime))?.id ?? null;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { ArrowLeftIcon, PanelRightCloseIcon, PanelRightOpenIcon } from 'lucide-react';
 import { announce } from '@linearbits/sdk/ui';
 import { PALACES, type Palace, type Room } from '@linearbits/rooms-3d/rooms';
 import { countLabel } from '@/lib/utils/plural';
@@ -337,11 +337,12 @@ export function RoomsStudioContent({
           <div className="flex min-w-0 items-center gap-2">
             {onExitWorld ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onExitWorld}
                 className="inline-flex h-8 items-center gap-1.5 rounded-md border border-edge bg-studio px-2.5 text-xs font-medium text-ink hover:bg-panel-2"
               >
-                <ArrowLeft size={14} aria-hidden="true" />
+                <ArrowLeftIcon size={14} aria-hidden="true" />
                 <span>All Worlds</span>
               </button>
             ) : null}
@@ -381,15 +382,16 @@ export function RoomsStudioContent({
               hideIndexOption
             />
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={guideOpen}
               onClick={() => setGuideOpen((open) => !open)}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-edge bg-studio px-2.5 text-xs font-medium text-ink hover:bg-panel-2"
             >
               {guideOpen ? (
-                <PanelRightClose size={14} aria-hidden="true" />
+                <PanelRightCloseIcon size={14} aria-hidden="true" />
               ) : (
-                <PanelRightOpen size={14} aria-hidden="true" />
+                <PanelRightOpenIcon size={14} aria-hidden="true" />
               )}
               <span>Guide</span>
             </button>

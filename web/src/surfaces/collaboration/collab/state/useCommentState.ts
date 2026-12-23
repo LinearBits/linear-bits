@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { SessionMeta } from '@/lib/session/types';
 import type { Peer, Role } from '@/surfaces/collaboration/realtime';
 import {
@@ -9,9 +9,6 @@ import {
   type EditOp,
 } from '../protocol/collabProtocol';
 import { yjsCanvasGraphEnabled } from '../yjs/yjsConfig';
-
-let cseq = 0;
-const cid = () => `c${Date.now().toString(36)}${(cseq++).toString(36)}`;
 
 /**
  * Longest comment, reply or frame comment body. Bodies go straight into the
@@ -89,6 +86,11 @@ export function useCommentState({
   emit: (op: CanvasOp) => void;
 }) {
   const [comments, setComments] = useState<CanvasComment[]>([]);
+  const seqRef = useRef(0);
+  const nextCommentId = useCallback(
+    () => `c${Date.now().toString(36)}${(seqRef.current++).toString(36)}`,
+    [],
+  );
   // The relay path already drops a spectator's ops in `emit` and on the host;
   // the Yjs path syncs the local array straight into the shared document, so
   // the local write itself has to be refused.
@@ -108,7 +110,7 @@ export function useCommentState({
       const body = commentBody(text);
       if (!body || !self || !canWrite) return;
       const comment: CanvasComment = {
-        id: cid(),
+        id: nextCommentId(),
         authorId: peerAuthorId(self),
         authorName: self.name,
         text: body,
@@ -121,7 +123,7 @@ export function useCommentState({
       setComments((cs) => [...cs, comment]);
       emitEdit({ [CANVAS_TAG]: 'comment-add', comment });
     },
-    [self, canWrite, emitEdit],
+    [self, canWrite, emitEdit, nextCommentId],
   );
 
   const replyComment = useCallback(
@@ -129,7 +131,7 @@ export function useCommentState({
       const body = commentBody(text);
       if (!body || !self || !canWrite) return;
       const reply: CanvasCommentReply = {
-        id: cid(),
+        id: nextCommentId(),
         authorId: peerAuthorId(self),
         authorName: self.name,
         text: body,
@@ -140,7 +142,7 @@ export function useCommentState({
       );
       emitEdit({ [CANVAS_TAG]: 'comment-reply', id, reply });
     },
-    [self, canWrite, emitEdit],
+    [self, canWrite, emitEdit, nextCommentId],
   );
 
   const resolveComment = useCallback(

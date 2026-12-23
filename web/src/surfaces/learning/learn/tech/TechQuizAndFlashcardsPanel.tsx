@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, HelpCircle, Layers, RotateCcw, Sparkles, XCircle } from 'lucide-react';
+import {
+  CheckCircle2Icon,
+  HelpCircleIcon,
+  LayersIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+  XCircleIcon,
+} from 'lucide-react';
 import flashcardsData from '@linearbits/encyclopedia/flashcards.json';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { buildSkillQuizQuestions } from './techPrepModel';
@@ -182,24 +189,26 @@ export function TechQuizAndFlashcardsPanel({
       <div className="tech-subbar">
         <div className="tech-depth-pills" role="tablist" aria-label="Drill mode">
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={subMode === 'quiz'}
             className={subMode === 'quiz' ? 'is-active' : undefined}
             onClick={() => setSubMode('quiz')}
           >
-            <Sparkles className="mr-1 inline h-3 w-3" aria-hidden />
+            <SparklesIcon className="mr-1 inline h-3 w-3" aria-hidden />
             Keyboard Quiz ({accessibleQuestions.length}
             {lockedCount > 0 && controller.proDrillsLocked ? ` + ${lockedCount} Pro` : ''})
           </button>
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={subMode === 'flashcards'}
             className={subMode === 'flashcards' ? 'is-active' : undefined}
             onClick={() => setSubMode('flashcards')}
           >
-            <Layers className="mr-1 inline h-3 w-3" aria-hidden />
+            <LayersIcon className="mr-1 inline h-3 w-3" aria-hidden />
             Flashcards ({skillCards.length})
           </button>
         </div>
@@ -225,11 +234,12 @@ export function TechQuizAndFlashcardsPanel({
             </h4>
             <p className="mt-1 text-xs text-ink3">{scoreSaveLine(controller)}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" className="tech-primary-btn" onClick={restartQuiz}>
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+              <button tabIndex={0} type="button" className="tech-primary-btn" onClick={restartQuiz}>
+                <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden />
                 Retry quiz
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="tech-header-action"
                 onClick={() => setSubMode('flashcards')}
@@ -284,6 +294,7 @@ export function TechQuizAndFlashcardsPanel({
                 }
                 return (
                   <button
+                    tabIndex={answered ? -1 : 0}
                     key={`${currentQuestion.id}:${idx}`}
                     type="button"
                     role="radio"
@@ -301,8 +312,13 @@ export function TechQuizAndFlashcardsPanel({
 
             {!answered ? (
               <div className="mt-3 flex justify-end">
-                <button type="button" className="tech-header-action" onClick={markDontKnow}>
-                  <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="tech-header-action"
+                  onClick={markDontKnow}
+                >
+                  <HelpCircleIcon className="h-3.5 w-3.5" aria-hidden />
                   Don&apos;t know — show explanation
                 </button>
               </div>
@@ -315,9 +331,9 @@ export function TechQuizAndFlashcardsPanel({
               >
                 <div className="flex items-start gap-2">
                   {selectedIdx === currentQuestion.correctIndex ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-good" aria-hidden />
+                    <CheckCircle2Icon className="mt-0.5 h-4 w-4 shrink-0 text-good" aria-hidden />
                   ) : (
-                    <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden />
+                    <XCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold text-ink">
@@ -333,7 +349,12 @@ export function TechQuizAndFlashcardsPanel({
                   </div>
                 </div>
                 <div className="mt-3 flex justify-end">
-                  <button type="button" className="tech-primary-btn" onClick={goNextQuestion}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="tech-primary-btn"
+                    onClick={goNextQuestion}
+                  >
                     {qIndex + 1 >= accessibleQuestions.length ? 'See score' : 'Next question ↵'}
                   </button>
                 </div>
@@ -363,6 +384,7 @@ export function TechQuizAndFlashcardsPanel({
                 </span>
               </div>
               <button
+                tabIndex={0}
                 type="button"
                 className={`tech-flashcard ${flipped ? 'is-flipped' : ''}`}
                 onClick={() => setFlipped((f) => !f)}
@@ -377,6 +399,7 @@ export function TechQuizAndFlashcardsPanel({
               {flipped ? (
                 <div className="tech-flashcard__actions">
                   <button
+                    tabIndex={0}
                     type="button"
                     className="tech-grade-btn"
                     onClick={() => rateFlashcard('again')}
@@ -384,6 +407,7 @@ export function TechQuizAndFlashcardsPanel({
                     Again
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="tech-grade-btn"
                     onClick={() => rateFlashcard('good')}
@@ -391,6 +415,7 @@ export function TechQuizAndFlashcardsPanel({
                     Good
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="tech-primary-btn"
                     onClick={() => rateFlashcard('easy')}

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   checklistOf,
   checklistProgress,
@@ -43,7 +45,10 @@ export function decidedAtOf(note: Pick<IdeaNote, 'meta'>): number | null {
   return typeof at === 'number' && Number.isFinite(at) && at > 0 && at <= 8.64e15 ? at : null;
 }
 
-let decidedDateFormatter: Intl.DateTimeFormat | null = null;
+const decidedDateFormatter = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+});
 
 /** "Decided just now", "Decided 3m ago", "Decided 2h ago", "Decided 4d ago", else the date. */
 export function decidedAgo(at: number, now: number): string {
@@ -54,44 +59,57 @@ export function decidedAgo(at: number, now: number): string {
   if (hours < 24) return `Decided ${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `Decided ${days}d ago`;
-  decidedDateFormatter ??= new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
   return `Decided ${decidedDateFormatter.format(at)}`;
 }
 
-// Single shared minute clock across all decision cards on the board.
-const minuteClockListeners = new Set<(now: number) => void>();
-let minuteClockTimer: number | null = null;
+// Single shared minute clock across all decision cards in a runtime.
+interface MinuteClockService {
+  subscribe: (listener: (now: number) => void) => () => void;
+}
 
-function subscribeMinuteClock(listener: (now: number) => void): () => void {
-  minuteClockListeners.add(listener);
-  if (minuteClockTimer === null && typeof window !== 'undefined') {
-    minuteClockTimer = window.setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      const now = Date.now();
-      for (const cb of minuteClockListeners) cb(now);
-    }, 60_000);
-  }
-  return () => {
-    minuteClockListeners.delete(listener);
-    if (
-      minuteClockListeners.size === 0 &&
-      minuteClockTimer !== null &&
-      typeof window !== 'undefined'
-    ) {
-      window.clearInterval(minuteClockTimer);
-      minuteClockTimer = null;
+const MINUTE_CLOCK_TOKEN = createRuntimeToken<MinuteClockService>('career/idea-minute-clock');
+
+function createMinuteClockService(runtime: AppRuntime): MinuteClockService {
+  const listeners = new Set<(now: number) => void>();
+  let timer: number | null = null;
+  const stop = () => {
+    if (timer !== null && typeof window !== 'undefined') {
+      window.clearInterval(timer);
+      timer = null;
     }
+  };
+  runtime.onAccountReset(() => {
+    listeners.clear();
+    stop();
+  });
+  return {
+    subscribe: (listener) => {
+      listeners.add(listener);
+      if (timer === null && typeof window !== 'undefined') {
+        timer = window.setInterval(() => {
+          if (typeof document !== 'undefined' && document.hidden) return;
+          const now = Date.now();
+          for (const cb of listeners) cb(now);
+        }, 60_000);
+      }
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) stop();
+      };
+    },
   };
 }
 
 /** Clock for relative times; ticks once a minute while `active` (shared timer). */
 export function useMinuteClock(active: boolean): number {
+  const runtime = useAppRuntime();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
     setNow(Date.now());
-    return subscribeMinuteClock(setNow);
-  }, [active]);
+    const clock = runtime.get(MINUTE_CLOCK_TOKEN, createMinuteClockService);
+    return clock.subscribe(setNow);
+  }, [active, runtime]);
   return now;
 }
 

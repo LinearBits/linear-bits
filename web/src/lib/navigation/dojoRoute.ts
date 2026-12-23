@@ -127,13 +127,15 @@ export function writeDojoHash(target?: DojoHashTarget | null, opts?: { replace?:
 
 /** Close anyway if the browser never reports the traversal. */
 const RETURN_TO_HUB_FALLBACK_MS = 600;
+const RETURN_TO_HUB_CHECK_EVENT = 'dojo:return-to-hub-check';
+const RETURN_TO_HUB_RESET_EVENT = 'dojo:return-to-hub-reset';
 
-/**
- * A traversal back to the hub is in flight. The dialog stays open until it
- * lands, so a second Escape or Close read the same depth and went back again,
- * past the hub and off the site when the learner had arrived from elsewhere.
- */
-let returningToHub = false;
+function isReturningToHub(): boolean {
+  if (typeof window === 'undefined') return false;
+  const detail = { busy: false };
+  window.dispatchEvent(new CustomEvent(RETURN_TO_HUB_CHECK_EVENT, { detail }));
+  return detail.busy;
+}
 
 /**
  * Leave a game for the hub grid, then run `onArrive`. A game opened from the
@@ -143,7 +145,7 @@ let returningToHub = false;
  * game has no hub entry under it and is rewritten in place, as before.
  */
 export function returnToDojoHub(onArrive: () => void): void {
-  if (returningToHub) return;
+  if (isReturningToHub()) return;
   const depth = typeof history === 'undefined' ? null : hubDepthOf(history.state);
   if (depth === null || typeof window === 'undefined') {
     writeDojoHash(null, { replace: true });
@@ -152,19 +154,28 @@ export function returnToDojoHub(onArrive: () => void): void {
   }
   let settled = false;
   let timer = 0;
+  const markBusy = (event: Event) => {
+    const detail = (event as CustomEvent<{ busy: boolean }>).detail;
+    if (detail) detail.busy = true;
+  };
+  const cleanup = () => {
+    settled = true;
+    window.removeEventListener('popstate', arrive);
+    window.removeEventListener(RETURN_TO_HUB_CHECK_EVENT, markBusy);
+    window.removeEventListener(RETURN_TO_HUB_RESET_EVENT, cleanup);
+    window.clearTimeout(timer);
+  };
   const arrive = () => {
     if (settled) return;
-    settled = true;
-    returningToHub = false;
-    window.removeEventListener('popstate', arrive);
-    window.clearTimeout(timer);
+    cleanup();
     // A traversal that did not land on the hub grid is corrected in place.
     if (parseDojoHash(location.hash, location.pathname)?.gameId) {
       writeDojoHash(null, { replace: true });
     }
     onArrive();
   };
-  returningToHub = true;
+  window.addEventListener(RETURN_TO_HUB_CHECK_EVENT, markBusy);
+  window.addEventListener(RETURN_TO_HUB_RESET_EVENT, cleanup);
   window.addEventListener('popstate', arrive);
   timer = window.setTimeout(arrive, RETURN_TO_HUB_FALLBACK_MS);
   history.go(-depth);
@@ -172,5 +183,5 @@ export function returnToDojoHub(onArrive: () => void): void {
 
 /** Test seam: forget a traversal a test left in flight. */
 export function resetDojoRouteForTests(): void {
-  returningToHub = false;
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(RETURN_TO_HUB_RESET_EVENT));
 }

@@ -158,6 +158,7 @@ export function TapZone({
 
   return (
     <button
+      tabIndex={!interactive ? -1 : 0}
       ref={buttonRef}
       type="button"
       onClick={onTap}

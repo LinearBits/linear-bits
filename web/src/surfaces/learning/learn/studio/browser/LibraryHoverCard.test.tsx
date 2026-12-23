@@ -14,7 +14,9 @@ describe('LibraryHoverCard', () => {
     vi.useFakeTimers();
     render(
       <LibraryHoverCard content={<p>Filter the table to Arrays</p>}>
-        <button type="button">Arrays</button>
+        <button tabIndex={0} type="button">
+          Arrays
+        </button>
       </LibraryHoverCard>,
     );
     const trigger = screen.getByRole('button', { name: 'Arrays' });

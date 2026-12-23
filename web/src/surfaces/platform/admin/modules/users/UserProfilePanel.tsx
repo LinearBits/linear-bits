@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Save, Sparkles, Trophy } from 'lucide-react';
+import { Loader2Icon, SaveIcon, SparklesIcon, TrophyIcon } from 'lucide-react';
 import { type Profile } from '@linearbits/shared/api/types';
 import { patchAdminUser, type AdminUserDetail } from '@linearbits/shared/api/adminUsersApi';
 import { resolveAdminRole, type AdminRole } from '@linearbits/shared/permissions';
@@ -139,7 +139,7 @@ export function ProfilePanel({
         <StatCard
           label="XP"
           value={countText(detail.xp)}
-          icon={Sparkles}
+          icon={SparklesIcon}
           tone="accent"
           info={{
             summary: 'The account’s XP total. Adjust it on Security & activity (Accounts edit).',
@@ -148,7 +148,7 @@ export function ProfilePanel({
         <StatCard
           label="Level"
           value={countText(detail.level)}
-          icon={Trophy}
+          icon={TrophyIcon}
           tone="good"
           info={{ summary: 'The level the learner app derives from XP.' }}
         />
@@ -200,13 +200,14 @@ export function ProfilePanel({
         type="button"
         className={primaryBtnCls}
         disabled={!nameDirty || savingName || !canEditUsers}
+        tabIndex={!nameDirty || savingName || !canEditUsers ? -1 : 0}
         {...(canEditUsers ? {} : { title: 'Requires Accounts edit access' })}
         onClick={() => void commitDisplayName()}
       >
         {savingName ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
         ) : (
-          <Save className="h-3.5 w-3.5" />
+          <SaveIcon className="h-3.5 w-3.5" />
         )}
         Save name
       </button>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BundledLanguage } from 'shiki';
+import { once } from '@/lib/utils/pureMemo';
 import { ENTRY_SIG, funcLineTone, type FuncLineTone } from './snippetMeta';
 import { normalizeEditorLanguage } from './languageAliases';
 
@@ -90,10 +91,13 @@ function tokensToSpans(tokens: ShikiToken[]): ReactNode {
   });
 }
 
-let highlighterPromise: ReturnType<typeof createHighlighterLazy> | null = null;
-const loadedLangs = new Set<BundledLanguage>();
-const languageLoadPromises = new Map<BundledLanguage, Promise<void>>();
-let languageLoadQueue: Promise<void> = Promise.resolve();
+const getShikiState = once(() => ({
+  highlighterPromise: null as ReturnType<typeof createHighlighterLazy> | null,
+  loadedLangs: new Set<BundledLanguage>(),
+  languageLoadPromises: new Map<BundledLanguage, Promise<void>>(),
+  languageLoadQueue: Promise.resolve(),
+  snippets: new Map<string, ReactNode>(),
+}));
 
 /**
  * The bundled `shiki/bundle/web` highlighter statically pulls in the ~225 KiB
@@ -115,35 +119,37 @@ async function createHighlighterLazy() {
 }
 
 async function getHighlighter() {
-  if (!highlighterPromise) {
-    highlighterPromise = createHighlighterLazy().catch((error: unknown) => {
-      highlighterPromise = null;
+  const state = getShikiState();
+  if (!state.highlighterPromise) {
+    state.highlighterPromise = createHighlighterLazy().catch((error: unknown) => {
+      state.highlighterPromise = null;
       throw error;
     });
   }
-  return highlighterPromise;
+  return state.highlighterPromise;
 }
 
 async function ensureLang(lang: BundledLanguage) {
+  const state = getShikiState();
   const highlighter = await getHighlighter();
-  if (!loadedLangs.has(lang)) {
-    let pending = languageLoadPromises.get(lang);
+  if (!state.loadedLangs.has(lang)) {
+    let pending = state.languageLoadPromises.get(lang);
     if (!pending) {
-      pending = languageLoadQueue.then(async () => {
-        if (loadedLangs.has(lang)) return;
+      pending = state.languageLoadQueue.then(async () => {
+        if (state.loadedLangs.has(lang)) return;
         const loader = LANG_IMPORTS[lang];
         if (!loader) throw new Error(`Unsupported Shiki language: ${lang}`);
         const mod = await loader();
         await highlighter.loadLanguage(mod.default as never);
-        loadedLangs.add(lang);
+        state.loadedLangs.add(lang);
       });
-      languageLoadPromises.set(lang, pending);
-      languageLoadQueue = pending.catch(() => {});
+      state.languageLoadPromises.set(lang, pending);
+      state.languageLoadQueue = pending.catch(() => {});
     }
     try {
       await pending;
     } finally {
-      if (languageLoadPromises.get(lang) === pending) languageLoadPromises.delete(lang);
+      if (state.languageLoadPromises.get(lang) === pending) state.languageLoadPromises.delete(lang);
     }
   }
   return highlighter;
@@ -206,7 +212,6 @@ function renderSignatureLine(line: string, tone: FuncLineTone, bodySpans: ReactN
  * includeExplanation path. Map insertion order is the LRU order.
  */
 const SNIPPET_CACHE_MAX = 200;
-const snippetCache = new Map<string, ReactNode>();
 
 function fnv1a(str: string): number {
   let hash = 0x811c9dc5;
@@ -231,19 +236,21 @@ export function peekSnippetShiki(
   lang = 'go',
   opts?: { gutter?: boolean },
 ): ReactNode | undefined {
+  const { snippets } = getShikiState();
   const key = snippetCacheKey(code, lang, opts?.gutter);
-  const hit = snippetCache.get(key);
+  const hit = snippets.get(key);
   if (hit === undefined) return undefined;
-  snippetCache.delete(key);
-  snippetCache.set(key, hit);
+  snippets.delete(key);
+  snippets.set(key, hit);
   return hit;
 }
 
 function rememberSnippet(key: string, node: ReactNode): ReactNode {
-  snippetCache.delete(key);
-  snippetCache.set(key, node);
-  while (snippetCache.size > SNIPPET_CACHE_MAX) {
-    snippetCache.delete(snippetCache.keys().next().value as string);
+  const { snippets } = getShikiState();
+  snippets.delete(key);
+  snippets.set(key, node);
+  while (snippets.size > SNIPPET_CACHE_MAX) {
+    snippets.delete(snippets.keys().next().value as string);
   }
   return node;
 }
@@ -319,10 +326,11 @@ export async function highlightSnippetShiki(
   try {
     return rememberSnippet(cacheKey, renderLines(highlighter));
   } catch {
-    highlighterPromise = null;
-    loadedLangs.clear();
-    languageLoadPromises.clear();
-    languageLoadQueue = Promise.resolve();
+    const state = getShikiState();
+    state.highlighterPromise = null;
+    state.loadedLangs.clear();
+    state.languageLoadPromises.clear();
+    state.languageLoadQueue = Promise.resolve();
     try {
       return rememberSnippet(cacheKey, renderLines(await ensureLang(shikiLang)));
     } catch {

@@ -37,7 +37,7 @@ type Store interface {
 	ProfilesByIDs(ctx context.Context, ids []string) ([]identitykit.Profile, error)
 	ProfileByID(ctx context.Context, id string) (*identitykit.Profile, error)
 	GetProfileSettings(ctx context.Context, profileID string) (json.RawMessage, error)
-	SetProfileSettings(ctx context.Context, profileID string, settings json.RawMessage) error
+	SaveProfileSettings(ctx context.Context, profileID string, settings json.RawMessage) error
 	OpenAIKeyStatus(ctx context.Context, profileID string) (OpenAIKeyIntegrationStatus, error)
 }
 
@@ -77,26 +77,25 @@ type ERPAdminCheck func(ctx context.Context, profileID, verifiedEmail string) ([
 // ERPExportHook returns the member's ERP workspace memberships for account export.
 type ERPExportHook func(ctx context.Context, profileID, verifiedEmail string) ([]map[string]any, error)
 
-// SetERPSyncHook synchronizes profile edits with the embedded ERP runtime.
-func (h *Handler) SetERPSyncHook(fn func(ctx context.Context, profileID, email, displayName string)) {
-	if h != nil {
-		h.erpSync = fn
-	}
+// HandlerOption configures optional Handler dependencies at construction time.
+type HandlerOption func(*Handler)
+
+// WithERPSyncHook synchronizes profile edits with the embedded ERP runtime.
+func WithERPSyncHook(fn func(ctx context.Context, profileID, email, displayName string)) HandlerOption {
+	return func(h *Handler) { h.erpSync = fn }
 }
 
-// SetERPClosureHooks wires the admin preflight and account detachment together.
-func (h *Handler) SetERPClosureHooks(check ERPAdminCheck, detach ERPDetachHook) {
-	if h != nil {
+// WithERPClosureHooks wires the admin preflight and account detachment together.
+func WithERPClosureHooks(check ERPAdminCheck, detach ERPDetachHook) HandlerOption {
+	return func(h *Handler) {
 		h.erpAdminCheck = check
 		h.erpDetach = detach
 	}
 }
 
-// SetERPExportHook wires ERP workspace membership lookup into GDPR Art. 20 exports.
-func (h *Handler) SetERPExportHook(fn ERPExportHook) {
-	if h != nil {
-		h.erpExport = fn
-	}
+// WithERPExportHook wires ERP workspace membership lookup into GDPR Art. 20 exports.
+func WithERPExportHook(fn ERPExportHook) HandlerOption {
+	return func(h *Handler) { h.erpExport = fn }
 }
 
 // DetachERPAccounts runs the ERP erasure step when a hook is wired. Only a
@@ -112,11 +111,14 @@ func DetachERPAccounts(ctx context.Context, hook ERPDetachHook, profileID, email
 	return hook(ctx, profileID, strings.TrimSpace(email))
 }
 
-// SetFeatureGate wires the release-flag gate (see Service.featureGatedHandlers).
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+// WithFeatureGate wires the release-flag gate.
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
+}
 
-func (h *Handler) SetAIWriteAccess(check func(context.Context, *identitykit.Profile, bool, bool) (int, string)) {
-	h.aiWriteAccess = check
+// WithAIWriteAccess wires the entitlement check for AI provider writes.
+func WithAIWriteAccess(check func(context.Context, *identitykit.Profile, bool, bool) (int, string)) HandlerOption {
+	return func(h *Handler) { h.aiWriteAccess = check }
 }
 
 // Reads and deletes stay open so an account can always remove a stored key.
@@ -152,13 +154,19 @@ func (h *Handler) requireAIIntegrationAccess(w http.ResponseWriter, r *http.Requ
 }
 
 // NewHandler constructs a profile HTTP handler.
-func NewHandler(repo Store, authenticator identitykit.Authenticator) *Handler {
-	return &Handler{
+func NewHandler(repo Store, authenticator identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{
 		repo:               repo,
 		auth:               authenticator,
 		lookupLimit:        newProfileLookupLimiter(),
 		validateAIProvider: validateAIProviderConfig,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
 
 func requireSignedInProfile(p *identitykit.Profile) (int, string) {

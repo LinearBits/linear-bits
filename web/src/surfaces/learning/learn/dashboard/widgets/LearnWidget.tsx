@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 function readWidgetFold(id: string): boolean {
@@ -117,6 +117,7 @@ export function LearnWidget({
           {action ? <span className="lw__action">{action}</span> : null}
           {canFold ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={toggleFold}
               aria-expanded={!folded}
@@ -128,7 +129,7 @@ export function LearnWidget({
                 stat == null && !action && 'ms-auto',
               )}
             >
-              <ChevronDown
+              <ChevronDownIcon
                 className={cn(
                   'size-3.5 transition-transform duration-150 motion-reduce:transition-none',
                   folded && '-rotate-90',

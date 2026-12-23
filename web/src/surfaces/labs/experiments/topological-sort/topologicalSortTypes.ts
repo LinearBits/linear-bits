@@ -1,6 +1,6 @@
 import type { Edge, Node } from '@xyflow/react';
 import { countLabel } from '@/lib/utils/plural';
-import { ListOrdered, Network, Tally4, Waypoints } from 'lucide-react';
+import { ListOrderedIcon, NetworkIcon, Tally4Icon, WaypointsIcon } from 'lucide-react';
 import type { PuzzleJoint } from '@/surfaces/collaboration/canvas/nodes/puzzleChrome';
 import type { KahnStep, SortTieBreak } from './topologicalSortData';
 
@@ -79,11 +79,11 @@ export const PANEL_COPY: Record<
 };
 
 export const PANEL_ICONS = {
-  dag: Network,
-  ledger: Tally4,
-  frontier: Waypoints,
-  order: ListOrdered,
-} satisfies Record<SortPanelKind, typeof Network>;
+  dag: NetworkIcon,
+  ledger: Tally4Icon,
+  frontier: WaypointsIcon,
+  order: ListOrderedIcon,
+} satisfies Record<SortPanelKind, typeof NetworkIcon>;
 
 export const NODE_WIDTH = 112;
 export const NODE_HEIGHT = 64;

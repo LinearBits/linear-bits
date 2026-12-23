@@ -13,10 +13,6 @@ type JobsMetricsSource interface {
 	DashboardMetrics(ctx context.Context) (jobcontract.DashboardMetrics, error)
 }
 
-// SetJobsMetrics wires the Jobs dashboard KPIs. Unset (Jobs not mounted), the
-// dashboard reports them unavailable.
-func (h *Handler) SetJobsMetrics(src JobsMetricsSource) { h.jobsOverlay.source = src }
-
 func (h *Handler) nativeJobsDashboardMetrics(ctx context.Context) (jobsDashboardOverlay, bool) {
 	if h == nil || h.jobsOverlay.source == nil {
 		return jobsDashboardOverlay{}, false

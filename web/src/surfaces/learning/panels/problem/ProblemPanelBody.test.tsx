@@ -80,7 +80,7 @@ vi.mock('@/surfaces/collaboration/canvas', async () => {
 
 vi.mock('@/surfaces/learning/learn/orbit/OrbitButton', () => ({
   OrbitButton: ({ className }: { className?: string }) => (
-    <button type="button" className={className} aria-label="Comments">
+    <button tabIndex={0} type="button" className={className} aria-label="Comments">
       Comments
     </button>
   ),

@@ -16,7 +16,7 @@ afterEach(() => localStorage.clear());
 function Folded() {
   const [folded, setFolded] = useScreenPref<boolean>('folded', false, { scope: 'demo' });
   return (
-    <button type="button" onClick={() => setFolded(!folded)}>
+    <button tabIndex={0} type="button" onClick={() => setFolded(!folded)}>
       {folded ? 'folded' : 'open'}
     </button>
   );

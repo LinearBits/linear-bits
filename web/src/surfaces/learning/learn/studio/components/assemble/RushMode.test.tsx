@@ -39,7 +39,11 @@ vi.mock('@/surfaces/learning/learn/studio/hooks/useCodeStudio', () => ({
   }),
 }));
 vi.mock('@/surfaces/collaboration/canvas', () => ({
-  Btn: ({ children }: { children: ReactNode }) => <button type="button">{children}</button>,
+  Btn: ({ children }: { children: ReactNode }) => (
+    <button tabIndex={0} type="button">
+      {children}
+    </button>
+  ),
   Meter: () => null,
   useCanvasStatic: () => ({ item: { id: 'rush-item' } }),
 }));
@@ -58,7 +62,7 @@ vi.mock('./shared', () => ({
   OrderBoard: ({ onSolved }: { onSolved: () => void }) => {
     orderBoard.onSolved = onSolved;
     return (
-      <button type="button" onClick={() => onSolved()}>
+      <button tabIndex={0} type="button" onClick={() => onSolved()}>
         Solve
       </button>
     );

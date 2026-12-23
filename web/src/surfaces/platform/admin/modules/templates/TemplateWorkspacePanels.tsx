@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FileCode2, Send } from 'lucide-react';
+import { FileCode2Icon, SendIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { useAuth } from '@admin/shell/adminAuth';
 import { consoleChrome } from '@admin/shell/console';
@@ -93,13 +93,14 @@ function SendTestButton({ row, configured }: { row: TemplateRow; configured: boo
   return (
     <>
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         disabled={Boolean(blocked)}
         title={blocked || `Send a test of ${row.name} to ${email}`}
         onClick={() => setConfirmOpen(true)}
       >
-        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+        <SendIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Send test to me
       </button>
       <ConfirmDialog
@@ -220,6 +221,7 @@ export function DetailsPanel({ model }: { model: TemplatesModel }) {
             {row.usedBy.map((id) => (
               <li key={id}>
                 <button
+                  tabIndex={0}
                   type="button"
                   className={cn(
                     consoleChrome.badge,
@@ -241,11 +243,12 @@ export function DetailsPanel({ model }: { model: TemplatesModel }) {
           preview and these details with no way back. */}
       {row.templateId && model.rows.some((r) => r.key === `template:${row.templateId}`) ? (
         <button
+          tabIndex={0}
           type="button"
           className={cn(btnCls, 'self-start')}
           onClick={() => goTo(`template:${row.templateId}`)}
         >
-          <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <FileCode2Icon className="h-3.5 w-3.5" aria-hidden="true" />
           Open the {row.templateId} template
         </button>
       ) : row.templateId ? (

@@ -1,10 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   composeSessionCanvas,
   flushInterviewBoard,
   queueInterviewCanvasSave,
   registerInterviewBoardFlush,
 } from './boardFlushRegistry';
+
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
 
 describe('flushInterviewBoard', () => {
   // The whiteboard and the room board can both be mounted; End used to flush
@@ -21,11 +29,17 @@ describe('flushInterviewBoard', () => {
             resolve();
           };
         }),
+      undefined,
+      runtime,
     );
-    const second = registerInterviewBoardFlush(async () => {
-      order.push('room');
-    });
-    const done = flushInterviewBoard();
+    const second = registerInterviewBoardFlush(
+      async () => {
+        order.push('room');
+      },
+      undefined,
+      runtime,
+    );
+    const done = flushInterviewBoard(undefined, runtime);
     await Promise.resolve();
     expect(order).toEqual(['whiteboard:start']);
     releaseFirst();
@@ -37,15 +51,27 @@ describe('flushInterviewBoard', () => {
 
   it('keeps flushing the others when one rejects, and forgets an unregistered writer', async () => {
     const calls: string[] = [];
-    const failing = registerInterviewBoardFlush(() => Promise.reject(new Error('offline')));
-    const gone = registerInterviewBoardFlush(async () => {
-      calls.push('gone');
-    });
-    const kept = registerInterviewBoardFlush(async () => {
-      calls.push('kept');
-    });
+    const failing = registerInterviewBoardFlush(
+      () => Promise.reject(new Error('offline')),
+      undefined,
+      runtime,
+    );
+    const gone = registerInterviewBoardFlush(
+      async () => {
+        calls.push('gone');
+      },
+      undefined,
+      runtime,
+    );
+    const kept = registerInterviewBoardFlush(
+      async () => {
+        calls.push('kept');
+      },
+      undefined,
+      runtime,
+    );
     gone();
-    await expect(flushInterviewBoard()).resolves.toBeUndefined();
+    await expect(flushInterviewBoard(undefined, runtime)).resolves.toBeUndefined();
     expect(calls).toEqual(['kept']);
     failing();
     kept();
@@ -62,18 +88,24 @@ describe('flushInterviewBoard', () => {
           order.push('whiteboard');
           settleWhiteboard = resolve;
         }),
+      runtime,
     );
-    const roomBoard = queueInterviewCanvasSave('first', async () => {
-      order.push('room board');
-    });
+    const roomBoard = queueInterviewCanvasSave(
+      'first',
+      async () => {
+        order.push('room board');
+      },
+      runtime,
+    );
     const other = queueInterviewCanvasSave(
       'second',
       () =>
         new Promise<void>((resolve) => {
           settleOtherSession = resolve;
         }),
+      runtime,
     );
-    const end = flushInterviewBoard('first').then(() => {
+    const end = flushInterviewBoard('first', runtime).then(() => {
       order.push('end');
     });
     await Promise.resolve();
@@ -91,25 +123,30 @@ describe('flushInterviewBoard', () => {
 describe('composeSessionCanvas', () => {
   it('keeps the other writer’s part of the canvas', () => {
     const seed = { code: { language: 'go' }, elements: [{ id: 'old' }] };
-    const board = composeSessionCanvas('compose-1', { ideaBoard: { notes: [] } }, seed);
+    const board = composeSessionCanvas('compose-1', { ideaBoard: { notes: [] } }, seed, runtime);
     expect(board).toEqual({ ...seed, ideaBoard: { notes: [] } });
-    const scene = composeSessionCanvas('compose-1', { elements: [{ id: 'new' }] });
+    const scene = composeSessionCanvas(
+      'compose-1',
+      { elements: [{ id: 'new' }] },
+      undefined,
+      runtime,
+    );
     expect(scene).toEqual({
       code: { language: 'go' },
       elements: [{ id: 'new' }],
       ideaBoard: { notes: [] },
     });
     // The stored canvas only seeds the first write: later ones build on this tab's copy.
-    expect(composeSessionCanvas('compose-1', { ideaBoard: {} }, seed).elements).toEqual([
+    expect(composeSessionCanvas('compose-1', { ideaBoard: {} }, seed, runtime).elements).toEqual([
       { id: 'new' },
     ]);
   });
 
   it('builds on a newly loaded canvas, so a reopened session keeps its end snapshot', () => {
     const loaded = { elements: [] };
-    composeSessionCanvas('compose-4', { ideaBoard: { v: 1 } }, loaded);
+    composeSessionCanvas('compose-4', { ideaBoard: { v: 1 } }, loaded, runtime);
     const reopened = { elements: [], ideaBoard: { v: 1 }, code: { language: 'go' } };
-    expect(composeSessionCanvas('compose-4', { ideaBoard: { v: 2 } }, reopened)).toEqual({
+    expect(composeSessionCanvas('compose-4', { ideaBoard: { v: 2 } }, reopened, runtime)).toEqual({
       elements: [],
       code: { language: 'go' },
       ideaBoard: { v: 2 },
@@ -117,7 +154,9 @@ describe('composeSessionCanvas', () => {
   });
 
   it('keeps sessions apart and ignores a seed that is not an object', () => {
-    composeSessionCanvas('compose-2', { ideaBoard: { a: 1 } });
-    expect(composeSessionCanvas('compose-3', { elements: [] }, [1, 2])).toEqual({ elements: [] });
+    composeSessionCanvas('compose-2', { ideaBoard: { a: 1 } }, undefined, runtime);
+    expect(composeSessionCanvas('compose-3', { elements: [] }, [1, 2], runtime)).toEqual({
+      elements: [],
+    });
   });
 });

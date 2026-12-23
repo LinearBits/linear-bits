@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Bot, KeyRound, ShieldCheck, Terminal } from 'lucide-react';
+import { BotIcon, KeyRoundIcon, ShieldCheckIcon, TerminalIcon } from 'lucide-react';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { appOrigin } from '@/lib/env';
 import { breadcrumbNode, webPageNode } from '@/lib/seo';
@@ -11,6 +11,7 @@ import { McpClientSetup } from './McpClientSetup';
 import { DEFAULT_MCP_SCOPE_CATALOG, LINEAR_MCP_REPO_URL } from './mcpPermissions';
 
 const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly string[] }> = [
+  { scope: 'profile:read', tools: ['get_my_profile'] },
   {
     scope: 'learn:read',
     tools: [
@@ -42,7 +43,18 @@ const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly st
     ],
   },
   { scope: 'workspace:write', tools: ['create_canvas', 'append_canvas_note'] },
-  { scope: 'erp:read', tools: ['list_erp_workspaces', 'search_erp'] },
+  {
+    scope: 'erp:read',
+    tools: [
+      'list_erp_workspaces',
+      'search_erp',
+      'list_erp_entities',
+      'describe_erp_entity',
+      'list_erp_records',
+      'get_erp_record',
+    ],
+  },
+  { scope: 'erp:write', tools: ['create_erp_record', 'update_erp_record'] },
   {
     scope: 'jobs:read',
     tools: [
@@ -60,11 +72,28 @@ const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly st
       'get_resume',
       'list_cover_letters',
       'list_answers',
+      'list_contacts',
+      'get_contact',
+      'list_application_timeline',
+      'list_application_reminders',
     ],
   },
   {
     scope: 'jobs:write',
-    tools: ['save_job', 'decide_match', 'set_autopilot', 'update_application_note'],
+    tools: [
+      'save_job',
+      'decide_match',
+      'set_autopilot',
+      'update_application_note',
+      'create_application',
+      'update_application',
+      'log_follow_up',
+      'create_contact',
+      'update_contact',
+      'log_contact_touch',
+      'create_application_timeline_event',
+      'create_application_reminder',
+    ],
   },
 ];
 
@@ -167,7 +196,7 @@ export function McpLandingPage() {
                 href="/profile#integrations"
                 className="inline-flex items-center gap-1.5 text-ink underline-offset-4 hover:underline"
               >
-                <KeyRound className="size-3.5" aria-hidden />
+                <KeyRoundIcon className="size-3.5" aria-hidden />
                 Manage connections and tokens
               </a>
               <a
@@ -176,7 +205,7 @@ export function McpLandingPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-ink underline-offset-4 hover:underline"
               >
-                <Terminal className="size-3.5" aria-hidden />
+                <TerminalIcon className="size-3.5" aria-hidden />
                 Setup guide on GitHub
               </a>
             </div>
@@ -195,7 +224,7 @@ export function McpLandingPage() {
                   key={request}
                   className="flex items-start gap-2 rounded-lg border border-border-default bg-surface-75 p-3"
                 >
-                  <Bot className="mt-0.5 size-4 shrink-0 text-foreground-light" aria-hidden />
+                  <BotIcon className="mt-0.5 size-4 shrink-0 text-foreground-light" aria-hidden />
                   {request}
                 </li>
               ))}
@@ -309,7 +338,7 @@ export function McpLandingPage() {
             className="flex flex-col gap-3 rounded-xl border border-border-default bg-surface-100 p-6 shadow-theme-sm"
           >
             <div className="flex items-center gap-2">
-              <ShieldCheck className="size-5 text-good" aria-hidden />
+              <ShieldCheckIcon className="size-5 text-good" aria-hidden />
               <h2 id="mcp-security-heading" className="text-lg font-semibold text-ink">
                 Security, privacy & machine-readable discovery
               </h2>

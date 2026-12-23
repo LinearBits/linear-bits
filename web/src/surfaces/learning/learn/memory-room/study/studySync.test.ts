@@ -61,6 +61,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(T0);
   localStorage.clear();
+  sessionStorage.clear();
   pullMock.mockReset();
   pushMock.mockReset();
   pushMock.mockResolvedValue(OK);

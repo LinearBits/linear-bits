@@ -11,7 +11,7 @@ vi.mock('@admin/modules/ml/MlTagSuggestions', () => ({
   MlTagSuggestions: (props: { onAdd: (tag: string) => void } & Record<string, unknown>) => {
     suggestions.props = props;
     return (
-      <button type="button" onClick={() => props.onAdd('two-pointers')}>
+      <button tabIndex={0} type="button" onClick={() => props.onAdd('two-pointers')}>
         Add suggested tag two-pointers
       </button>
     );

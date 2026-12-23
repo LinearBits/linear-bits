@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { BookOpen, Briefcase, Compass, Gamepad2 } from 'lucide-react';
+import { BookOpenIcon, BriefcaseIcon, CompassIcon, Gamepad2Icon } from 'lucide-react';
 import { AppHeaderMobileDrawer } from './AppHeaderMobileDrawer';
 import type { NavItem } from './navItems';
 
@@ -9,7 +9,7 @@ const samplePrimary = (onJobs = vi.fn()): NavItem[] => [
   {
     id: 'library',
     label: 'Problems',
-    icon: BookOpen,
+    icon: BookOpenIcon,
     tier: 'core',
     active: false,
     onSelect: vi.fn(),
@@ -17,7 +17,7 @@ const samplePrimary = (onJobs = vi.fn()): NavItem[] => [
   {
     id: 'memory-language',
     label: 'BigO City',
-    icon: BookOpen,
+    icon: BookOpenIcon,
     skin: 'memory',
     tier: 'core',
     active: true,
@@ -26,7 +26,7 @@ const samplePrimary = (onJobs = vi.fn()): NavItem[] => [
       {
         id: 'memory-rooms',
         label: 'Memory Rooms',
-        icon: BookOpen,
+        icon: BookOpenIcon,
         active: false,
         onSelect: vi.fn(),
       },
@@ -35,7 +35,7 @@ const samplePrimary = (onJobs = vi.fn()): NavItem[] => [
   {
     id: 'tools',
     label: 'More Tools',
-    icon: Compass,
+    icon: CompassIcon,
     skin: 'tools',
     tier: 'secondary',
     active: false,
@@ -44,7 +44,7 @@ const samplePrimary = (onJobs = vi.fn()): NavItem[] => [
       {
         id: 'dojo',
         label: 'Algorithm Arcade',
-        icon: Gamepad2,
+        icon: Gamepad2Icon,
         badge: '02 Rebuild',
         active: false,
         onSelect: vi.fn(),
@@ -55,7 +55,7 @@ const samplePrimary = (onJobs = vi.fn()): NavItem[] => [
     id: 'jobs',
     label: 'Jobs',
     badge: 'Career',
-    icon: Briefcase,
+    icon: BriefcaseIcon,
     skin: 'jobs',
     tier: 'secondary',
     active: false,
@@ -213,7 +213,9 @@ describe('AppHeaderMobileDrawer', () => {
     };
     const view = render(
       <>
-        <button type="button">Menu</button>
+        <button tabIndex={0} type="button">
+          Menu
+        </button>
         <AppHeaderMobileDrawer {...props} open={false} />
       </>,
     );
@@ -221,7 +223,9 @@ describe('AppHeaderMobileDrawer', () => {
     opener.focus();
     view.rerender(
       <>
-        <button type="button">Menu</button>
+        <button tabIndex={0} type="button">
+          Menu
+        </button>
         <AppHeaderMobileDrawer {...props} open />
       </>,
     );
@@ -229,7 +233,9 @@ describe('AppHeaderMobileDrawer', () => {
     expect(document.activeElement).not.toBe(opener);
     view.rerender(
       <>
-        <button type="button">Menu</button>
+        <button tabIndex={0} type="button">
+          Menu
+        </button>
         <AppHeaderMobileDrawer {...props} open={false} />
       </>,
     );
@@ -246,7 +252,7 @@ describe('AppHeaderMobileDrawer', () => {
           {
             id: 'courses',
             label: 'Courses',
-            icon: BookOpen,
+            icon: BookOpenIcon,
             tier: 'core',
             active: true,
             onSelect: vi.fn(),
@@ -254,7 +260,7 @@ describe('AppHeaderMobileDrawer', () => {
               {
                 id: 'course-map',
                 label: 'Courses',
-                icon: BookOpen,
+                icon: BookOpenIcon,
                 active: true,
                 sameAsParent: true,
                 onSelect: vi.fn(),
@@ -262,7 +268,7 @@ describe('AppHeaderMobileDrawer', () => {
               {
                 id: 'library',
                 label: 'Problems',
-                icon: BookOpen,
+                icon: BookOpenIcon,
                 active: false,
                 onSelect: vi.fn(),
               },

@@ -102,7 +102,9 @@ describe('DueReviewBar', () => {
     expect(onRevealAnswer).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Good' }));
 
-    await waitFor(() => expect(mocks.grade).toHaveBeenCalledWith('two-sum', Rating.Good));
+    await waitFor(() =>
+      expect(mocks.grade).toHaveBeenCalledWith('two-sum', Rating.Good, expect.anything()),
+    );
     expect(mocks.continueReview).not.toHaveBeenCalled();
     await act(async () => {
       resolveGrade({
@@ -127,7 +129,9 @@ describe('DueReviewBar', () => {
     const { rerender } = renderBar();
     fireEvent.click(screen.getByRole('button', { name: 'Reveal answer' }));
     fireEvent.click(screen.getByRole('button', { name: 'Good' }));
-    await waitFor(() => expect(mocks.grade).toHaveBeenCalledWith('two-sum', Rating.Good));
+    await waitFor(() =>
+      expect(mocks.grade).toHaveBeenCalledWith('two-sum', Rating.Good, expect.anything()),
+    );
 
     // The learner pages on to another problem before the server answers.
     rerender(

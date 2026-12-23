@@ -94,6 +94,7 @@ export const PegSpeller = memo(function PegSpeller({
                     </span>
                   ) : (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="peg-speller__gap"
                       onClick={() => onSelect(peg.id, gapIds.slice(gapIds.indexOf(peg.id)))}

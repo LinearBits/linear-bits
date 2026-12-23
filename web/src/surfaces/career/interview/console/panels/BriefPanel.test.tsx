@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { BriefBody } from './BriefPanel';
 import { __resetSoloTimerForTests, configureSoloTimer, startSoloTimer } from '../soloTimerStore';
 
@@ -27,9 +30,14 @@ vi.mock('../StudioSessionProvider', () => ({
   useStudioSessionMeta: () => session,
 }));
 
+let runtime: AppRuntime;
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 afterEach(() => {
   cleanup();
-  __resetSoloTimerForTests();
+  __resetSoloTimerForTests(runtime);
   session.hydrated = true;
   session.patch.mockClear();
 });
@@ -37,9 +45,13 @@ afterEach(() => {
 describe('BriefBody practice pacing', () => {
   it('reads the solo clock for the run of show when there is no room', () => {
     // Default agenda is 45 minutes; the solo clock is 44 minutes in.
-    configureSoloTimer(45 * 60_000);
-    startSoloTimer(Date.now() - 44 * 60_000);
-    render(<BriefBody />);
+    configureSoloTimer(45 * 60_000, runtime);
+    startSoloTimer(Date.now() - 44 * 60_000, runtime);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <BriefBody />
+      </RuntimeProvider>,
+    );
     expect(screen.getByText(/left in|Over by/)).toBeTruthy();
   });
 });

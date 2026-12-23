@@ -4,7 +4,15 @@
  * file. A link or file is a copy, never live access to this room.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Check, Download, FileText, Link2, Upload, type LucideIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import {
+  CheckIcon,
+  DownloadIcon,
+  FileTextIcon,
+  Link2Icon,
+  UploadIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import { downloadText } from '../toolkit/shared';
 import { BoardChromePopover, type ChromePlacement } from './IdeaBoardInfoPopover';
@@ -27,8 +35,6 @@ import './idea-board-chrome.css';
 import './idea-board-share.css';
 
 type Status = { tone: 'good' | 'bad'; text: string } | null;
-
-const summarize = cardSummary;
 
 function fileSlug(title: string): string {
   return (
@@ -65,6 +71,7 @@ export function IdeaBoardSharePopover({
   anchorRef,
   placement,
 }: IdeaBoardSharePopoverProps) {
+  const runtime = useAppRuntime();
   const [status, setStatus] = useState<Status>(null);
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
@@ -108,7 +115,11 @@ export function IdeaBoardSharePopover({
 
   const copyMarkdown = async () => {
     const copied = await copyTextToClipboard(
-      boardMarkdown(content, { title, summarize, pages: board.pages }),
+      boardMarkdown(content, {
+        title,
+        summarize: (note) => cardSummary(note, runtime),
+        pages: board.pages,
+      }),
     );
     setStatus(
       copied
@@ -175,7 +186,7 @@ export function IdeaBoardSharePopover({
       id: 'link',
       label: 'Copy share link',
       hint: 'Anyone with it gets a copy, not live access',
-      icon: Link2,
+      icon: Link2Icon,
       disabled: empty || busy,
       run: () => void copyLink(),
     },
@@ -183,7 +194,7 @@ export function IdeaBoardSharePopover({
       id: 'markdown',
       label: 'Copy as Markdown',
       hint: 'Sections as checklists, then connections',
-      icon: FileText,
+      icon: FileTextIcon,
       disabled: empty,
       run: () => void copyMarkdown(),
     },
@@ -191,7 +202,7 @@ export function IdeaBoardSharePopover({
       id: 'json',
       label: 'Download JSON',
       hint: 'Full copy, images included',
-      icon: Download,
+      icon: DownloadIcon,
       disabled: empty,
       run: downloadJson,
     },
@@ -199,7 +210,7 @@ export function IdeaBoardSharePopover({
       id: 'import',
       label: 'Import JSON…',
       hint: canImport ? 'Adds the cards to this board' : NEEDS_EDIT_ACCESS,
-      icon: Upload,
+      icon: UploadIcon,
       disabled: !canImport,
       run: () => fileRef.current?.click(),
     },
@@ -218,6 +229,7 @@ export function IdeaBoardSharePopover({
       <div className="idea-chrome-actions">
         {actions.map(({ id, label, hint, icon: Icon, disabled, run }) => (
           <button
+            tabIndex={disabled ? -1 : 0}
             key={id}
             type="button"
             className="idea-chrome-action"
@@ -255,7 +267,7 @@ export function IdeaBoardSharePopover({
       <p className="idea-chrome-status" role="status" data-tone={status?.tone} aria-live="polite">
         {status ? (
           <>
-            {status.tone === 'good' ? <Check size={13} aria-hidden /> : null}
+            {status.tone === 'good' ? <CheckIcon size={13} aria-hidden /> : null}
             {status.text}
           </>
         ) : empty ? (

@@ -3,7 +3,25 @@
  */
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { ToastProvider } from '@admin/shell/ToastProvider';
 import { hasAdminUnsavedChanges } from '@admin/shell/forms/adminFormUi';
 import type { ProblemMemoryRoom } from '@/lib/memory/problemMemoryRoom';
@@ -34,6 +52,7 @@ vi.mock('@dnd-kit/core', async (importOriginal) => {
           <actual.DndContext {...props} />
           {/* Pointer drags do not run in happy-dom; this replays a drop. */}
           <button
+            tabIndex={0}
             type="button"
             hidden
             aria-label="Simulate drop"
@@ -124,7 +143,6 @@ vi.mock('@linearbits/shared/api/contentApi', async () => ({
 }));
 
 import { pullAdminContentCatalog } from '@linearbits/shared/api/contentApi';
-import { invalidateAdminCatalogPull } from '../contentSelection';
 
 function catalogFixture() {
   return [
@@ -182,8 +200,6 @@ function renderPanel() {
 
 describe('MemoryRoomsPanel', () => {
   beforeEach(() => {
-    // The side panels reuse a settled catalog across mounts; start each test cold.
-    invalidateAdminCatalogPull();
     Object.assign(roomsByProblem, roomsFixture());
     permission.canDelete = true;
     permission.canEdit = true;
@@ -210,6 +226,8 @@ describe('MemoryRoomsPanel', () => {
 
   afterEach(() => {
     cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
     vi.clearAllMocks();
   });
 
@@ -296,7 +314,7 @@ describe('MemoryRoomsPanel', () => {
     // The card absorbs the transition rather than waiting for a refresh, and
     // the problem stays clean — a lifecycle move is not a pending edit.
     expect(await within(twoSum).findByText('In review')).toBeTruthy();
-    expect(hasAdminUnsavedChanges()).toBe(false);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
   });
 
   it('carries the version a transition bumped into the next batch save', async () => {
@@ -430,7 +448,7 @@ describe('MemoryRoomsPanel', () => {
     const twoSum = await screen.findByRole('region', { name: 'Two Sum' });
     const moveUp = { name: 'Move Two Sum — Alternate up' };
     fireEvent.click(within(twoSum).getByRole('button', moveUp));
-    expect(hasAdminUnsavedChanges()).toBe(true);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     const dialog = screen.getByRole('dialog');
@@ -443,7 +461,7 @@ describe('MemoryRoomsPanel', () => {
     fireEvent.click(
       within(twoSum).getByRole('button', { name: 'Discard memory room edits for Two Sum' }),
     );
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
     expect(within(twoSum).getByRole('button', moveUp).hasAttribute('disabled')).toBe(false);
   });
 
@@ -498,7 +516,7 @@ describe('MemoryRoomsPanel', () => {
           .hasAttribute('disabled'),
       ).toBe(true),
     );
-    expect(hasAdminUnsavedChanges()).toBe(true);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
     expect((within(twoSum).getByLabelText('Operation reason') as HTMLInputElement).value).toBe('');
 
     fireEvent.change(within(twoSum).getByLabelText('Operation reason'), {
@@ -526,7 +544,7 @@ describe('MemoryRoomsPanel', () => {
 
     expect(await screen.findByText('network offline')).toBeTruthy();
     await waitFor(() => expect(save.hasAttribute('disabled')).toBe(false));
-    expect(hasAdminUnsavedChanges()).toBe(true);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
   });
 
   it('setting a room as default saves only that room, disabled unless published', async () => {
@@ -678,7 +696,7 @@ describe('MemoryRoomsPanel', () => {
     expect((within(twoSum).getByLabelText('Operation reason') as HTMLInputElement).disabled).toBe(
       true,
     );
-    expect(hasAdminUnsavedChanges()).toBe(false);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
     fireEvent.click(
       within(twoSum).getByRole('button', { name: 'Place dots on Two Sum for Two Sum' }),
     );

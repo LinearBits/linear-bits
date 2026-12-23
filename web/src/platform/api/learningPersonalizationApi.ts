@@ -5,6 +5,7 @@ import type {
   SkillMasteryResponse,
 } from '@linearbits/shared';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { FsrsParamsResponse, SceneTopicResponse } from './learningApiModels';
 import {
   getPlatformFetchAudienceKey,
@@ -22,63 +23,84 @@ type MasteryCacheEntry = {
   data?: SkillMastery[];
 };
 
-const skillMasteryCache = new Map<string, MasteryCacheEntry>();
-let skillMasteryCacheAudience = '';
+type SkillMasteryState = {
+  readonly cache: Map<string, MasteryCacheEntry>;
+  audience: string;
+  flight: {
+    audience: string;
+    isHint: boolean;
+    promise: Promise<PlatformResult<SkillMastery[]>>;
+  } | null;
+};
 
-function rememberSkillMastery(key: string, entry: MasteryCacheEntry): void {
-  skillMasteryCache.delete(key);
-  skillMasteryCache.set(key, entry);
-  while (skillMasteryCache.size > MASTERY_CACHE_MAX_ENTRIES) {
-    const oldest = skillMasteryCache.keys().next().value;
+const SKILL_MASTERY_TOKEN = createRuntimeToken<SkillMasteryState>(
+  'platform/api/learningPersonalizationApi/mastery',
+);
+
+function skillMasteryStateFor(runtime: AppRuntime): SkillMasteryState {
+  return runtime.get(SKILL_MASTERY_TOKEN, (rt) => {
+    const state: SkillMasteryState = {
+      cache: new Map(),
+      audience: '',
+      flight: null,
+    };
+    rt.onAccountReset(() => {
+      state.cache.clear();
+      state.audience = '';
+      state.flight = null;
+    });
+    return state;
+  });
+}
+
+function rememberSkillMastery(
+  state: SkillMasteryState,
+  key: string,
+  entry: MasteryCacheEntry,
+): void {
+  state.cache.delete(key);
+  state.cache.set(key, entry);
+  while (state.cache.size > MASTERY_CACHE_MAX_ENTRIES) {
+    const oldest = state.cache.keys().next().value;
     if (oldest === undefined) break;
-    skillMasteryCache.delete(oldest);
+    state.cache.delete(oldest);
   }
 }
-/**
- * Shared in-flight GET so a hint pull and the settled-owner pull are one HTTP.
- * The share stops at the audience: a sign-in must not be handed the guest's
- * in-flight mastery list.
- */
-let skillMasteryFlight: {
-  audience: string;
-  isHint: boolean;
-  promise: Promise<PlatformResult<SkillMastery[]>>;
-} | null = null;
 
 function isMasteryHintOwner(owner: string): boolean {
   return owner === 'signed-in-hint' || owner === 'hint';
 }
 
-function skillMasteryCacheKey(owner: string): string {
+function skillMasteryCacheKey(state: SkillMasteryState, owner: string): string {
   const audience = getPlatformFetchAudienceKey();
-  if (audience !== skillMasteryCacheAudience) {
-    const prevAudience = skillMasteryCacheAudience;
+  if (audience !== state.audience) {
+    const prevAudience = state.audience;
     const isColdBootHintConfirmation =
       prevAudience === 'anon\u{0}0' && audience.startsWith('user:') && audience.endsWith('\0boot');
     const migratedHints: Array<[string, MasteryCacheEntry]> = [];
     if (isColdBootHintConfirmation) {
       for (const hintOwner of ['signed-in-hint', 'hint']) {
-        const entry = skillMasteryCache.get(`${prevAudience}\0${hintOwner}`);
+        const entry = state.cache.get(`${prevAudience}\0${hintOwner}`);
         if (entry) migratedHints.push([`${audience}\0${hintOwner}`, entry]);
       }
-      if (skillMasteryFlight?.audience === prevAudience && skillMasteryFlight.isHint) {
-        skillMasteryFlight.audience = audience;
+      if (state.flight?.audience === prevAudience && state.flight.isHint) {
+        state.flight.audience = audience;
       }
     }
-    skillMasteryCache.clear();
+    state.cache.clear();
     for (const [migratedKey, entry] of migratedHints) {
-      skillMasteryCache.set(migratedKey, entry);
+      state.cache.set(migratedKey, entry);
     }
-    skillMasteryCacheAudience = audience;
+    state.audience = audience;
   }
   const key = `${audience}\0${owner}`;
-  if (!isMasteryHintOwner(owner) && !skillMasteryCache.has(key)) {
+  if (!isMasteryHintOwner(owner) && !state.cache.has(key)) {
     for (const hintOwner of ['signed-in-hint', 'hint']) {
       const hintKey = `${audience}\0${hintOwner}`;
-      const hintEntry = skillMasteryCache.get(hintKey);
+      const hintEntry = state.cache.get(hintKey);
       if (hintEntry) {
-        skillMasteryCache.delete(hintKey);
-        skillMasteryCache.set(key, hintEntry);
+        state.cache.delete(hintKey);
+        state.cache.set(key, hintEntry);
         break;
       }
     }
@@ -86,34 +108,44 @@ function skillMasteryCacheKey(owner: string): string {
   return key;
 }
 
-async function fetchSkillMastery(
-  audience: string,
-  isHint: boolean,
-): Promise<PlatformResult<SkillMastery[]>> {
-  if (skillMasteryFlight?.audience === audience) return skillMasteryFlight.promise;
-  const tracked = platformFetchResult<SkillMasteryResponse>('/api/learning/mastery').then((res) => {
+function requestSkillMasteryRaw(): Promise<PlatformResult<SkillMastery[]>> {
+  return platformFetchResult<SkillMasteryResponse>('/api/learning/mastery').then((res) => {
     if (!res.ok) return res;
     return { ok: true as const, data: res.data?.skills ?? [], status: res.status };
   });
-  skillMasteryFlight = { audience, isHint, promise: tracked };
+}
+
+async function fetchSkillMastery(
+  state: SkillMasteryState,
+  audience: string,
+  isHint: boolean,
+): Promise<PlatformResult<SkillMastery[]>> {
+  if (state.flight?.audience === audience) return state.flight.promise;
+  const tracked = requestSkillMasteryRaw();
+  state.flight = { audience, isHint, promise: tracked };
   void tracked.finally(() => {
-    if (skillMasteryFlight?.promise === tracked) skillMasteryFlight = null;
+    if (state.flight?.promise === tracked) state.flight = null;
   });
   return tracked;
 }
 
 /** Sync peek of a fresh cached mastery list (undefined when cold / expired). */
-export function peekSkillMasteryCache(ownerKey: string): SkillMastery[] | undefined {
+export function peekSkillMasteryCache(
+  ownerKey: string,
+  runtime?: AppRuntime,
+): SkillMastery[] | undefined {
+  if (!runtime) return undefined;
   const owner = ownerKey.trim();
   if (!owner) return undefined;
-  const key = skillMasteryCacheKey(owner);
-  const hit = skillMasteryCache.get(key);
+  const state = skillMasteryStateFor(runtime);
+  const key = skillMasteryCacheKey(state, owner);
+  const hit = state.cache.get(key);
   if (!hit || hit.data === undefined) return undefined;
   if (Date.now() - hit.fetchedAt >= MASTERY_CACHE_TTL_MS) {
-    skillMasteryCache.delete(key);
+    state.cache.delete(key);
     return undefined;
   }
-  rememberSkillMastery(key, hit);
+  rememberSkillMastery(state, key, hit);
   return hit.data;
 }
 
@@ -124,43 +156,48 @@ export function peekSkillMasteryCache(ownerKey: string): SkillMastery[] | undefi
  */
 export async function pullSkillMastery(
   ownerKey = 'session',
+  runtime?: AppRuntime,
 ): Promise<PlatformResult<SkillMastery[]>> {
+  if (!runtime) return requestSkillMasteryRaw();
+  const state = skillMasteryStateFor(runtime);
   const owner = ownerKey.trim() || 'session';
-  const key = skillMasteryCacheKey(owner);
+  const key = skillMasteryCacheKey(state, owner);
   const audience = getPlatformFetchAudienceKey();
   const now = Date.now();
-  const hit = skillMasteryCache.get(key);
+  const hit = state.cache.get(key);
   if (hit && now - hit.fetchedAt < MASTERY_CACHE_TTL_MS) {
-    rememberSkillMastery(key, hit);
+    rememberSkillMastery(state, key, hit);
     return hit.promise;
   }
 
   const fetchedAt = now;
   let entry!: MasteryCacheEntry;
-  const tracked = fetchSkillMastery(audience, isMasteryHintOwner(owner)).then(
+  const tracked = fetchSkillMastery(state, audience, isMasteryHintOwner(owner)).then(
     (result) => {
       if (!result.ok) {
-        if (skillMasteryCache.get(key)?.promise === tracked) skillMasteryCache.delete(key);
+        if (state.cache.get(key)?.promise === tracked) state.cache.delete(key);
         return result;
       }
       entry.data = result.data ?? [];
       return result;
     },
     (error: unknown) => {
-      if (skillMasteryCache.get(key)?.promise === tracked) skillMasteryCache.delete(key);
+      if (state.cache.get(key)?.promise === tracked) state.cache.delete(key);
       throw error;
     },
   );
   entry = { fetchedAt, promise: tracked };
-  rememberSkillMastery(key, entry);
+  rememberSkillMastery(state, key, entry);
   return tracked;
 }
 
 /** @internal test-only */
-export function resetSkillMasteryCacheForTests(): void {
-  skillMasteryCache.clear();
-  skillMasteryCacheAudience = '';
-  skillMasteryFlight = null;
+export function resetSkillMasteryCacheForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = skillMasteryStateFor(runtime);
+  state.cache.clear();
+  state.audience = '';
+  state.flight = null;
 }
 
 /**
@@ -201,18 +238,42 @@ export async function pullFsrsParamsDetail(): Promise<PlatformResult<FsrsParamsR
   };
 }
 
-const similarItemsCache = new AsyncLruCache<string, PlatformResult<SimilarItem[]>>({
-  maxResolved: 32,
-  ttlMs: 5 * 60 * 1_000,
-  keep: (result) => result.ok,
-});
-let similarItemsCacheAudience = '';
+interface SimilarItemsCacheState {
+  readonly cache: AsyncLruCache<string, PlatformResult<SimilarItem[]>>;
+  audience: string;
+}
 
-function similarItemsCacheKey(itemId: string, limit: number): string {
+const SIMILAR_ITEMS_TOKEN = createRuntimeToken<SimilarItemsCacheState>(
+  'platform/api/learningPersonalizationApi/similar',
+);
+
+function similarItemsStateFor(runtime: AppRuntime): SimilarItemsCacheState {
+  return runtime.get(SIMILAR_ITEMS_TOKEN, (rt) => {
+    const state: SimilarItemsCacheState = {
+      cache: new AsyncLruCache<string, PlatformResult<SimilarItem[]>>({
+        maxResolved: 32,
+        ttlMs: 5 * 60 * 1_000,
+        keep: (result) => result.ok,
+      }),
+      audience: '',
+    };
+    rt.onAccountReset(() => {
+      state.cache.clear();
+      state.audience = '';
+    });
+    return state;
+  });
+}
+
+function similarItemsCacheKey(
+  state: SimilarItemsCacheState,
+  itemId: string,
+  limit: number,
+): string {
   const audience = getPlatformFetchAudienceKey();
-  if (audience !== similarItemsCacheAudience) {
-    similarItemsCache.clear();
-    similarItemsCacheAudience = audience;
+  if (audience !== state.audience) {
+    state.cache.clear();
+    state.audience = audience;
   }
   return `${audience}\0${itemId}\0${limit}`;
 }
@@ -233,17 +294,22 @@ async function fetchSimilarItems(
 export async function pullSimilarItems(
   itemId: string,
   limit = 6,
+  runtime?: AppRuntime,
 ): Promise<PlatformResult<SimilarItem[]>> {
   const id = itemId.trim();
   if (!id) {
     return { ok: false, status: 400, error: 'itemId required' };
   }
-  const key = similarItemsCacheKey(id, limit);
-  return similarItemsCache.getOrLoad(key, () => fetchSimilarItems(id, limit));
+  if (!runtime) return fetchSimilarItems(id, limit);
+  const state = similarItemsStateFor(runtime);
+  const key = similarItemsCacheKey(state, id, limit);
+  return state.cache.getOrLoad(key, () => fetchSimilarItems(id, limit));
 }
 
 /** @internal test-only */
-export function resetSimilarItemsCacheForTests(): void {
-  similarItemsCache.clear();
-  similarItemsCacheAudience = '';
+export function resetSimilarItemsCacheForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = similarItemsStateFor(runtime);
+  state.cache.clear();
+  state.audience = '';
 }

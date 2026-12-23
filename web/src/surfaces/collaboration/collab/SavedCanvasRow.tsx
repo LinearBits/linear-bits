@@ -1,13 +1,13 @@
 import { useRef, type RefObject } from 'react';
 import {
-  Archive,
-  ArchiveRestore,
-  FolderOpen,
-  Loader2,
-  Save,
-  Search,
-  Trash2,
-  X,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  FolderOpenIcon,
+  Loader2Icon,
+  SaveIcon,
+  SearchIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { EmptyState } from '@linearbits/design/ui/feedback';
@@ -76,6 +76,7 @@ export function SavedCanvasSaveSection({
         />
         <Tooltip label="Save current canvas">
           <button
+            tabIndex={disabled ? -1 : 0}
             type="button"
             onClick={onSave}
             disabled={disabled}
@@ -83,10 +84,10 @@ export function SavedCanvasSaveSection({
             className="saved-canvases__save flex min-h-9 items-center gap-1 rounded-md bg-accent px-2 py-1.5 text-[var(--accent-contrast)] disabled:opacity-50 pointer-coarse:min-h-11"
           >
             {busy ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loader2Icon className="h-3 w-3 animate-spin" />
             ) : (
               <ProLockGlyph locked={saveLocked}>
-                <Save className="h-3 w-3" />
+                <SaveIcon className="h-3 w-3" />
               </ProLockGlyph>
             )}
             <span className={chromeText.sm}>Save</span>
@@ -99,6 +100,7 @@ export function SavedCanvasSaveSection({
         >
           <span className="min-w-0 flex-1 truncate">{`Save updates “${openCanvas.title}”`}</span>
           <button
+            tabIndex={busy ? -1 : 0}
             type="button"
             disabled={busy}
             onClick={onResetTarget}
@@ -125,7 +127,7 @@ export function SavedCanvasSearch({
 }) {
   return (
     <div className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-md border border-edge bg-panel px-2 text-ink2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 pointer-coarse:min-h-11">
-      <Search aria-hidden className="size-3.5 shrink-0" />
+      <SearchIcon aria-hidden className="size-3.5 shrink-0" />
       <input
         ref={inputRef}
         value={query}
@@ -143,12 +145,13 @@ export function SavedCanvasSearch({
       />
       {query ? (
         <button
+          tabIndex={0}
           type="button"
           aria-label="Clear canvas search"
           className="grid size-8 place-items-center rounded-md hover:bg-panel2 focus-visible:outline-accent pointer-coarse:size-11"
           onClick={onClear}
         >
-          <X aria-hidden className="size-4" />
+          <XIcon aria-hidden className="size-4" />
         </button>
       ) : null}
     </div>
@@ -192,6 +195,7 @@ export function SavedCanvasEmpty({
       <EmptyState illustration="empty-board" layout="inline" title={title} />
       {searching ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onClear}
           className="min-h-11 w-full px-2 text-xs font-medium text-ink2 hover:text-ink hover:underline"
@@ -253,16 +257,18 @@ export function SavedCanvasRow({
       </div>
       <div className="ms-auto flex max-w-full flex-wrap justify-end gap-1">
         <button
+          tabIndex={!canOpen || pending ? -1 : 0}
           type="button"
           onClick={onOpen}
           disabled={!canOpen || pending}
           className={cn('saved-canvases__open border-edge text-ink2 hover:bg-panel2', ROW_ACTION)}
         >
-          <FolderOpen className="size-5" aria-hidden="true" />
+          <FolderOpenIcon className="size-5" aria-hidden="true" />
           <span className={chromeText.xs}>Open</span>
         </button>
         <Tooltip label={canvas.archivedAt ? 'Restore from the archive' : 'Archive for reference'}>
           <button
+            tabIndex={pending ? -1 : 0}
             type="button"
             onClick={onToggleArchive}
             disabled={pending}
@@ -274,9 +280,9 @@ export function SavedCanvasRow({
             )}
           >
             {canvas.archivedAt ? (
-              <ArchiveRestore className="size-5" aria-hidden="true" />
+              <ArchiveRestoreIcon className="size-5" aria-hidden="true" />
             ) : (
-              <Archive className="size-5" aria-hidden="true" />
+              <ArchiveIcon className="size-5" aria-hidden="true" />
             )}
           </button>
         </Tooltip>
@@ -285,6 +291,7 @@ export function SavedCanvasRow({
           label={confirmArmed ? 'Click again to delete for good' : 'Delete canvas'}
         >
           <button
+            tabIndex={pending ? -1 : 0}
             type="button"
             onClick={(event) => {
               if (!confirmArmed) {
@@ -306,7 +313,7 @@ export function SavedCanvasRow({
                 : 'border-edge text-ink2 hover:bg-panel2',
             )}
           >
-            <Trash2 className="size-5" aria-hidden="true" />
+            <Trash2Icon className="size-5" aria-hidden="true" />
             {confirmArmed ? <span className={chromeText.xs}>Confirm</span> : null}
           </button>
         </Tooltip>

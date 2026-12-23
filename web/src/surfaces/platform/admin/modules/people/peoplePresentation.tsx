@@ -1,4 +1,4 @@
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheckIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 
@@ -18,7 +18,7 @@ export function humanWord(value: string): string {
 export function VerifiedBadge({ verified }: { verified: boolean }) {
   return verified ? (
     <span className={GOOD_BADGE} title="Email verified">
-      <BadgeCheck className="mr-1 h-3 w-3" aria-hidden="true" />
+      <BadgeCheckIcon className="mr-1 h-3 w-3" aria-hidden="true" />
       Verified
     </span>
   ) : (

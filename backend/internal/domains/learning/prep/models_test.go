@@ -3,11 +3,11 @@ package prep
 import (
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/prep/sqlcgen"
 )
 
 func TestPrepPlanFromFullRowDecodesItems(t *testing.T) {
-	plan, err := prepPlanFromFullRow(postgres.ListFullPrepPlansRow{
+	plan, err := prepPlanFromFullRow(sqlcgen.ListFullPrepPlansRow{
 		ID:             "p1",
 		OwnerProfileID: "owner",
 		Title:          "Graphs",
@@ -27,7 +27,7 @@ func TestPrepPlanFromFullRowDecodesItems(t *testing.T) {
 }
 
 func TestPrepPlanFromFullRowEmptyItems(t *testing.T) {
-	plan, err := prepPlanFromFullRow(postgres.ListFullPrepPlansRow{
+	plan, err := prepPlanFromFullRow(sqlcgen.ListFullPrepPlansRow{
 		ID: "empty", Title: "Empty", Items: []byte(`[]`),
 	})
 	if err != nil {

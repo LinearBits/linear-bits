@@ -4,7 +4,7 @@
  * peers are browsing which card in their swipe deck.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { playCue } from '../../lib/utils/audio';
+import { usePlayCue } from '../../lib/utils/audio';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
 import { getGame } from '../registry';
@@ -34,6 +34,7 @@ export function useHubSuggestions(
   ssRef: MutableRefObject<unknown>,
   isHost: boolean,
 ): HubSuggestions {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const t = useArcadeStrings();
   const { sharedState, publishState, players, spectators, self } = useGameRoom();

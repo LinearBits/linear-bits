@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
 /**
  * The library views a scratch workspace can show beside its pads: everything the
  * learner kept elsewhere (bookmarks, tags, problem notes, memory rooms, comments)
@@ -35,7 +37,23 @@ export function isScratchViewId(id: string): boolean {
   return scratchViewKey(id) !== null;
 }
 
-let requestedView: ScratchViewKey | null = null;
+interface ScratchViewRequestState {
+  requestedView: ScratchViewKey | null;
+}
+
+const SCRATCH_VIEW_REQUEST_TOKEN = createRuntimeToken<ScratchViewRequestState>(
+  'store/scratchViews/request',
+);
+
+function requestStateOf(runtime: AppRuntime): ScratchViewRequestState {
+  return runtime.get(SCRATCH_VIEW_REQUEST_TOKEN, (rt) => {
+    const state: ScratchViewRequestState = { requestedView: null };
+    rt.onAccountReset(() => {
+      state.requestedView = null;
+    });
+    return state;
+  });
+}
 
 /**
  * Asks the next Scratch page to open on a library view — the tag editor's
@@ -44,12 +62,13 @@ let requestedView: ScratchViewKey | null = null;
  * scratch store, so the problem surfaces that link to Scratch do not pull the
  * store along.
  */
-export function requestScratchView(view: ScratchViewKey): void {
-  requestedView = view;
+export function requestScratchView(view: ScratchViewKey, runtime: AppRuntime): void {
+  requestStateOf(runtime).requestedView = view;
 }
 
-export function takeScratchViewRequest(): ScratchViewKey | null {
-  const view = requestedView;
-  requestedView = null;
+export function takeScratchViewRequest(runtime: AppRuntime): ScratchViewKey | null {
+  const state = requestStateOf(runtime);
+  const view = state.requestedView;
+  state.requestedView = null;
   return view;
 }

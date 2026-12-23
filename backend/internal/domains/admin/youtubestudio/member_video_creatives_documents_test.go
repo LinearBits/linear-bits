@@ -50,9 +50,8 @@ func (s *memberCreativeFake) Delete(_ context.Context, owner, kind, id string, r
 }
 
 func creativeRequest(store memberCreativeDocumentStore, auth bookAuth, method, path, body string) *httptest.ResponseRecorder {
-	h := NewHandler(nil, nil, auth)
+	h := NewHandler(nil, nil, auth, WithEntitlementEngine(memberStudioEngine()))
 	h.memberCreativeStore = store
-	h.SetEntitlementEngine(memberStudioEngine())
 	mux := http.NewServeMux()
 	h.registerMemberCreativeDocumentRoutes(mux)
 	w := httptest.NewRecorder()

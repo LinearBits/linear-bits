@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/pgtext"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -39,11 +38,7 @@ type RevenueSource struct {
 const revenueClaimLease = "5 minutes"
 
 func (r *Repository) revenuePool(ctx context.Context) (*pgxpool.Pool, error) {
-	db, err := r.pool()
-	if err != nil {
-		return nil, err
-	}
-	pool, berr := db.BypassPool(ctx)
+	pool, berr := r.db.BypassPool(ctx)
 	if berr != nil {
 		return nil, fmt.Errorf("erpbridge: RLS bypass pool unavailable: %w", berr)
 	}
@@ -57,57 +52,90 @@ func (r *Repository) revenuePool(ctx context.Context) (*pgxpool.Pool, error) {
 // `since`. Used when RefundFeed supplies authoritative refund rows so a
 // refunded purchase is not double-booked under both cs_... and re_....
 func (r *Repository) EnqueueChargePostings(ctx context.Context, since time.Time) (int64, error) {
-	pool, err := r.revenuePool(ctx)
-	if err != nil {
-		return 0, err
-	}
-	tag, err := pool.Exec(ctx, `
-		INSERT INTO billing.erp_revenue_postings
-		  (stripe_object_id, kind, charge_object_id, amount_minor, currency, occurred_at)
-		SELECT p.stripe_session_id, 'charge', '',
-		       p.amount_cents, lower(COALESCE(NULLIF(btrim(o.currency), ''), 'usd')),
-		       p.created_at
-		  FROM billing.purchases p
-		  JOIN billing.offers o ON o.id = p.offer_id
-		 WHERE p.stripe_session_id IS NOT NULL AND btrim(p.stripe_session_id) <> ''
-		   AND p.amount_cents > 0
-		   AND p.status IN ('completed', 'refunded')
-		   AND p.created_at >= $1
-		ON CONFLICT (stripe_object_id, kind) DO NOTHING`, since)
-	if err != nil {
-		return 0, err
-	}
-	return tag.RowsAffected(), nil
+	return r.enqueuePurchasePostings(ctx, since, false)
 }
 
 // EnqueueRevenuePostings adds a ledger row for every purchase billing
 // recorded since `since` that has none: its charge, and for a purchase marked
 // refunded, its refund. It returns how many rows it added.
 func (r *Repository) EnqueueRevenuePostings(ctx context.Context, since time.Time) (int64, error) {
+	return r.enqueuePurchasePostings(ctx, since, true)
+}
+
+func (r *Repository) enqueuePurchasePostings(ctx context.Context, since time.Time, includeRefunds bool) (int64, error) {
 	pool, err := r.revenuePool(ctx)
 	if err != nil {
 		return 0, err
 	}
+	if r.ports.Purchases == nil || r.ports.Offers == nil {
+		return 0, errors.New("erpbridge: billing/entitlement ownership ports not configured")
+	}
+	purchases, err := r.ports.Purchases.ListPurchasesSince(ctx, since)
+	if err != nil {
+		return 0, err
+	}
+	if len(purchases) == 0 {
+		return 0, nil
+	}
+	offerIDs := uniqueOfferIDs(purchases)
+	offers, err := r.ports.Offers.OffersMetadataByIDs(ctx, offerIDs)
+	if err != nil {
+		return 0, err
+	}
+	now := time.Now().UTC()
+	objectIDs := make([]string, 0, len(purchases)*2)
+	kinds := make([]string, 0, len(purchases)*2)
+	chargeIDs := make([]string, 0, len(purchases)*2)
+	amounts := make([]int64, 0, len(purchases)*2)
+	currencies := make([]string, 0, len(purchases)*2)
+	occurredAts := make([]time.Time, 0, len(purchases)*2)
+	for _, p := range purchases {
+		currency := strings.ToLower(strings.TrimSpace(offers[p.OfferID].Currency))
+		if currency == "" {
+			currency = "usd"
+		}
+		objectIDs = append(objectIDs, p.StripeSessionID)
+		kinds = append(kinds, "charge")
+		chargeIDs = append(chargeIDs, "")
+		amounts = append(amounts, p.AmountCents)
+		currencies = append(currencies, currency)
+		occurredAts = append(occurredAts, p.CreatedAt)
+		if includeRefunds && p.Status == "refunded" {
+			objectIDs = append(objectIDs, p.StripeSessionID)
+			kinds = append(kinds, "refund")
+			chargeIDs = append(chargeIDs, p.StripeSessionID)
+			amounts = append(amounts, p.AmountCents)
+			currencies = append(currencies, currency)
+			occurredAts = append(occurredAts, now)
+		}
+	}
 	tag, err := pool.Exec(ctx, `
 		INSERT INTO billing.erp_revenue_postings
 		  (stripe_object_id, kind, charge_object_id, amount_minor, currency, occurred_at)
-		SELECT p.stripe_session_id, k.kind,
-		       CASE WHEN k.kind = 'refund' THEN p.stripe_session_id ELSE '' END,
-		       p.amount_cents, lower(COALESCE(NULLIF(btrim(o.currency), ''), 'usd')),
-		       CASE WHEN k.kind = 'refund' THEN now() ELSE p.created_at END
-		  FROM billing.purchases p
-		  JOIN billing.offers o ON o.id = p.offer_id
-		  CROSS JOIN (VALUES ('charge'), ('refund')) AS k(kind)
-		 WHERE p.stripe_session_id IS NOT NULL AND btrim(p.stripe_session_id) <> ''
-		   AND p.amount_cents > 0
-		   AND p.status IN ('completed', 'refunded')
-		   AND (k.kind = 'charge' OR p.status = 'refunded')
-		   AND p.created_at >= $1
-		ON CONFLICT (stripe_object_id, kind) DO NOTHING`, since)
+		SELECT obj_id, kind, charge_id, amount_minor, currency, occurred_at
+		  FROM unnest($1::text[], $2::text[], $3::text[], $4::bigint[], $5::text[], $6::timestamptz[])
+		    AS r(obj_id, kind, charge_id, amount_minor, currency, occurred_at)
+		ON CONFLICT (stripe_object_id, kind) DO NOTHING`,
+		objectIDs, kinds, chargeIDs, amounts, currencies, occurredAts)
 	if err != nil {
 		return 0, err
 	}
 	return tag.RowsAffected(), nil
+}
+
+func uniqueOfferIDs(purchases []PurchaseRevenueRow) []string {
+	seen := make(map[string]struct{}, len(purchases))
+	out := make([]string, 0, len(purchases))
+	for _, p := range purchases {
+		if p.OfferID == "" {
+			continue
+		}
+		if _, dup := seen[p.OfferID]; !dup {
+			seen[p.OfferID] = struct{}{}
+			out = append(out, p.OfferID)
+		}
+	}
+	return out
 }
 
 // EnqueueRefundPostings records partial and full refunds supplied by the
@@ -227,22 +255,11 @@ func (r *Repository) DueRevenuePostings(ctx context.Context, limit int) ([]Reven
 // RevenueSourceOf reads who made the purchase behind a ledger row; a
 // purchase whose account was closed comes back empty.
 func (r *Repository) RevenueSourceOf(ctx context.Context, p RevenuePosting) (RevenueSource, error) {
-	pool, err := r.revenuePool(ctx)
+	sources, err := r.RevenueSourcesBySessions(ctx, []string{revenueSessionID(p)})
 	if err != nil {
 		return RevenueSource{}, err
 	}
-	session := revenueSessionID(p)
-	var src RevenueSource
-	err = pool.QueryRow(ctx, `
-		SELECT pu.profile_id::text, COALESCE(pr.email, ''), COALESCE(pr.display_name, ''), COALESCE(o.title, '')
-		  FROM billing.purchases pu
-		  JOIN billing.offers o ON o.id = pu.offer_id
-		  LEFT JOIN public.profiles pr ON pr.id = pu.profile_id
-		 WHERE pu.stripe_session_id = $1`, session).Scan(&src.ProfileID, &src.Email, &src.DisplayName, &src.OfferName)
-	if err != nil && !database.IsNoRows(err) {
-		return RevenueSource{}, err
-	}
-	return src, nil
+	return sources[revenueSessionID(p)], nil
 }
 
 func revenueSessionID(p RevenuePosting) string {
@@ -253,35 +270,62 @@ func revenueSessionID(p RevenuePosting) string {
 }
 
 // RevenueSourcesBySessions preloads purchase/offer/profile metadata for a
-// batch of due revenue postings in one SQL round-trip.
+// batch of due revenue postings in one round-trip per canonical owner.
 func (r *Repository) RevenueSourcesBySessions(ctx context.Context, sessions []string) (map[string]RevenueSource, error) {
 	out := make(map[string]RevenueSource, len(sessions))
 	if len(sessions) == 0 {
 		return out, nil
 	}
-	pool, err := r.revenuePool(ctx)
+	if r.ports.Purchases == nil || r.ports.Offers == nil || r.ports.Profiles == nil {
+		return nil, errors.New("erpbridge: ownership ports not configured for revenue sources")
+	}
+	bySession, err := r.ports.Purchases.ListPurchasesBySessions(ctx, sessions)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := pool.Query(ctx, `
-		SELECT pu.stripe_session_id, pu.profile_id::text, COALESCE(pr.email, ''), COALESCE(pr.display_name, ''), COALESCE(o.title, '')
-		  FROM billing.purchases pu
-		  JOIN billing.offers o ON o.id = pu.offer_id
-		  LEFT JOIN public.profiles pr ON pr.id = pu.profile_id
-		 WHERE pu.stripe_session_id = ANY($1::text[])`, sessions)
-	if err != nil {
-		return nil, err
+	if len(bySession) == 0 {
+		return out, nil
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var sessionID string
-		var src RevenueSource
-		if err := rows.Scan(&sessionID, &src.ProfileID, &src.Email, &src.DisplayName, &src.OfferName); err != nil {
-			return nil, err
+	offerSeen := make(map[string]struct{}, len(bySession))
+	offerIDs := make([]string, 0, len(bySession))
+	profSeen := make(map[string]struct{}, len(bySession))
+	profIDs := make([]string, 0, len(bySession))
+	for _, p := range bySession {
+		if p.OfferID != "" {
+			if _, dup := offerSeen[p.OfferID]; !dup {
+				offerSeen[p.OfferID] = struct{}{}
+				offerIDs = append(offerIDs, p.OfferID)
+			}
 		}
-		out[sessionID] = src
+		if p.ProfileID != "" {
+			if _, dup := profSeen[p.ProfileID]; !dup {
+				profSeen[p.ProfileID] = struct{}{}
+				profIDs = append(profIDs, p.ProfileID)
+			}
+		}
 	}
-	return out, rows.Err()
+	offers, err := r.ports.Offers.OffersMetadataByIDs(ctx, offerIDs)
+	if err != nil {
+		return nil, err
+	}
+	profiles, err := r.ports.Profiles.ContactsByIDs(ctx, profIDs)
+	if err != nil {
+		return nil, err
+	}
+	for sessionID, pu := range bySession {
+		offer, hasOffer := offers[pu.OfferID]
+		if !hasOffer {
+			continue
+		}
+		pr := profiles[pu.ProfileID]
+		out[sessionID] = RevenueSource{
+			ProfileID:   pu.ProfileID,
+			Email:       pr.Email,
+			DisplayName: pr.DisplayName,
+			OfferName:   offer.Title,
+		}
+	}
+	return out, nil
 }
 
 // MarkRevenuePosted records the ERP document a row was booked as.

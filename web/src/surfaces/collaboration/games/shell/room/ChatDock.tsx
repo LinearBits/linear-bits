@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { MessageCircle, ChevronDown } from 'lucide-react';
+import { MessageCircleIcon, ChevronDownIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { useScreenPref } from '@linearbits/sdk/ui';
 import { ChatComposer, ChatMessageLog, ReactionPicker } from '../../components/chat';
@@ -55,6 +55,7 @@ export function ChatDock() {
   return (
     <div className="game-chat-dock overflow-hidden rounded-[1.5rem] border border-edge bg-panel/72 shadow-sm backdrop-blur">
       <button
+        tabIndex={0}
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
@@ -65,9 +66,12 @@ export function ChatDock() {
         aria-controls={open ? bodyId : undefined}
       >
         {open ? (
-          <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--eg-brand-ink)]" />
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 text-[var(--eg-brand-ink)]"
+          />
         ) : (
-          <MessageCircle
+          <MessageCircleIcon
             aria-hidden="true"
             className="h-4 w-4 shrink-0 text-[var(--eg-brand-ink)]"
           />

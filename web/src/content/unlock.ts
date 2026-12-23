@@ -1,4 +1,4 @@
-import { getCatalogGeneration, getLiveCatalog, subscribeCatalog } from './catalogStore';
+import { getLiveCatalog } from './catalogStore';
 import {
   buildProblemUnlockGraph,
   getUnmetPrerequisites,
@@ -14,23 +14,10 @@ import {
  * progress source swaps in without touching call sites.
  */
 
-let cached: Map<string, string[]> | null = null;
-let cachedGeneration = -1;
-
-/** Invalidate when the live catalog is swapped (API bootstrap / admin refresh). */
-subscribeCatalog(() => {
-  cached = null;
-  cachedGeneration = -1;
-});
-
-/** Memoized item-id → prerequisite-item-ids adjacency for the whole catalog. */
+/** Item-id → prerequisite-item-ids adjacency for the current live catalog. */
 export function getUnlockGraph(): Map<string, string[]> {
-  const gen = getCatalogGeneration();
-  if (cached && cachedGeneration === gen) return cached;
   const live = getLiveCatalog();
-  cached = buildProblemUnlockGraph(live.items, (id) => live.getItem(id)?.id);
-  cachedGeneration = gen;
-  return cached;
+  return buildProblemUnlockGraph(live.items, (id) => live.getItem(id)?.id);
 }
 
 /**

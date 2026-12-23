@@ -4,7 +4,7 @@
  * catalog id; the game id is derived from the problem's plugin. Opens in
  * place through the global Dojo dialog host, so the board stays on screen.
  */
-import { Joystick } from 'lucide-react';
+import { JoystickIcon } from 'lucide-react';
 import { getLiveCatalog } from '@/content/catalogStore';
 import {
   isProblemArcadeGameId,
@@ -51,7 +51,7 @@ function dojoLevelsCleared(gameId: string): { cleared: number; total: number } {
 export const dojoAdapter: AppEntityAdapter = {
   type: 'dojo',
   label: 'Problem game',
-  icon: Joystick,
+  icon: JoystickIcon,
   color: 'amber',
   load: async (id) => {
     const item = problemItem(id);

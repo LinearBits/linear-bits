@@ -1,5 +1,5 @@
 import { useMemo, type MouseEvent } from 'react';
-import { NotebookTabs } from 'lucide-react';
+import { NotebookTabsIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useFeaturePlanPrompt } from '@/surfaces/learning/learn/premium/featurePlanAccess';
@@ -55,12 +55,12 @@ export function OpenProblemCanvasLink({
       {variant === 'masthead' ? (
         <span className="shared-btn__icon">
           <ProLockGlyph locked={canvasPlan.locked}>
-            <NotebookTabs className="h-3.5 w-3.5" aria-hidden />
+            <NotebookTabsIcon className="h-3.5 w-3.5" aria-hidden />
           </ProLockGlyph>
         </span>
       ) : (
         <ProLockGlyph locked={canvasPlan.locked}>
-          <NotebookTabs aria-hidden />
+          <NotebookTabsIcon aria-hidden />
         </ProLockGlyph>
       )}
       {showLabel ? 'Canvas' : null}

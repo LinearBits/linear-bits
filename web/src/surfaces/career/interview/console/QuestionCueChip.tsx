@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ArrowRight, Check, Flag, X } from 'lucide-react';
+import { ArrowRightIcon, CheckIcon, FlagIcon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -7,6 +7,7 @@ import { markCueAsked, setActiveCue, useStudioField } from './studioStore';
 import { useStudioSessionActions, useStudioSessionData } from './StudioSessionProvider';
 import { useFeatureEnabled } from './consoleConfig';
 import { suggestNextQuestion } from './logic/nextQuestion';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { recordEvent } from './sessionTimeline';
 import type { InterviewQuestion } from '@/platform/api/interviewApi';
 
@@ -39,6 +40,7 @@ function matchBankQuestion(
  * knows where to go next.
  */
 export function QuestionCueChip() {
+  const runtime = useAppRuntime();
   const activeCue = useStudioField('activeCue');
   const { questions } = useStudioSessionData();
   const { patch } = useStudioSessionActions();
@@ -49,7 +51,7 @@ export function QuestionCueChip() {
     const next = suggested;
     if (!next) return;
     setActiveCue({ id: next.id, text: next.text, at: Date.now(), asked: false });
-    recordEvent('question', `Cued: ${next.text.slice(0, 60)}`);
+    recordEvent('question', `Cued: ${next.text.slice(0, 60)}`, undefined, runtime);
   };
 
   if (!activeCue) {
@@ -57,6 +59,7 @@ export function QuestionCueChip() {
     return (
       <Tooltip label="Cue the next unasked question (coverage-aware)">
         <button
+          tabIndex={0}
           type="button"
           onClick={cueNext}
           aria-label="Cue the next unasked question (coverage-aware)"
@@ -66,7 +69,7 @@ export function QuestionCueChip() {
             chromeText.xs,
           )}
         >
-          <ArrowRight className="h-3 w-3" />
+          <ArrowRightIcon className="h-3 w-3" />
           Cue next
         </button>
       </Tooltip>
@@ -91,7 +94,7 @@ export function QuestionCueChip() {
     const next = suggestNextQuestion(updated);
     if (next) {
       setActiveCue({ id: next.id, text: next.text, at: Date.now(), asked: false });
-      recordEvent('question', `Cued: ${next.text.slice(0, 60)}`);
+      recordEvent('question', `Cued: ${next.text.slice(0, 60)}`, undefined, runtime);
       return;
     }
     setActiveCue(null);
@@ -104,41 +107,44 @@ export function QuestionCueChip() {
       className="question-cue flex max-w-[240px] items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 py-0.5 pl-2.5 pr-0.5"
       data-testid="studio-question-cue"
     >
-      <Flag className="h-3 w-3 shrink-0 text-primary" />
+      <FlagIcon className="h-3 w-3 shrink-0 text-primary" />
       <span className={cn('min-w-0 truncate font-medium text-ink', chromeText.xs)}>
         {activeCue.text}
       </span>
       {!activeCue.asked ? (
         <Tooltip label="Mark asked">
           <button
+            tabIndex={0}
             type="button"
             aria-label="Mark asked"
             onClick={markAsked}
             className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-good/15 hover:text-good"
           >
-            <Check className="h-3 w-3" />
+            <CheckIcon className="h-3 w-3" />
           </button>
         </Tooltip>
       ) : suggestEnabled ? (
         <Tooltip label="Cue the next question">
           <button
+            tabIndex={0}
             type="button"
             aria-label="Cue the next question"
             onClick={cueNext}
             className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-primary/15 hover:text-primary"
           >
-            <ArrowRight className="h-3 w-3" />
+            <ArrowRightIcon className="h-3 w-3" />
           </button>
         </Tooltip>
       ) : null}
       <Tooltip label="Dismiss cue">
         <button
+          tabIndex={0}
           type="button"
           aria-label="Dismiss cue"
           onClick={() => setActiveCue(null)}
           className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-secondary hover:text-ink"
         >
-          <X className="h-3 w-3" />
+          <XIcon className="h-3 w-3" />
         </button>
       </Tooltip>
     </div>

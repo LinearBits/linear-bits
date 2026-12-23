@@ -36,7 +36,7 @@ func TestIncidentAnswersAreWithheldFromEveryPublicReadWithoutPro(t *testing.T) {
 		{"pro", viewerAuth{profile: pro}, proOnly, true},
 		{"plan check not wired", viewerAuth{profile: pro}, nil, false},
 	}
-	embedded, err := loadEmbedded()
+	embedded, err := parseEmbeddedCatalog(techSkillsJSON)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,8 +51,7 @@ func TestIncidentAnswersAreWithheldFromEveryPublicReadWithoutPro(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewHandler(nil, tc.auth, WithIncidentAccess(tc.access))
-			h.SetFeatureGate(featureflags.StaticGate{featureflags.Tech: true})
+			h := NewHandler(nil, tc.auth, WithIncidentAccess(tc.access), WithFeatureGate(featureflags.StaticGate{featureflags.Tech: true}))
 			mux := http.NewServeMux()
 			h.Register(mux)
 			read := func(method, path, body string) *httptest.ResponseRecorder {

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Crown, Eye, UsersRound } from 'lucide-react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { CrownIcon, EyeIcon, UsersRoundIcon } from 'lucide-react';
 import { pushAppToast } from '@/lib/hooks/toastBridge';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -14,7 +16,9 @@ import { BoardParticipantList, roomParticipants } from '../board/BoardParticipan
 import { ConsolePopover } from './overlays';
 
 /** Rooms whose guest has been told once that the host is recording. */
-const recordingNoticeShown = new Set<string>();
+const RECORDING_NOTICE_SHOWN_TOKEN = createRuntimeToken<Set<string>>(
+  'career/room-recording-notice-shown',
+);
 
 /**
  * Shared Studio room roster — overlapping avatars + optional connection chip.
@@ -27,6 +31,7 @@ export function RoomRoster({
   showStatus?: boolean;
   max?: number;
 }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const { players, self, status, isHost: selfHosts, session } = collab;
   const participants = roomParticipants(collab);
@@ -49,10 +54,11 @@ export function RoomRoster({
   const hostRecording = !selfHosts && session.interviewRuntime?.recording === true;
   const roomCode = collab.room;
   useEffect(() => {
-    if (!hostRecording || !roomCode || recordingNoticeShown.has(roomCode)) return;
-    recordingNoticeShown.add(roomCode);
+    const shown = runtime.get(RECORDING_NOTICE_SHOWN_TOKEN, () => new Set());
+    if (!hostRecording || !roomCode || shown.has(roomCode)) return;
+    shown.add(roomCode);
     pushAppToast('The interviewer is recording audio of this interview.', 'info');
-  }, [hostRecording, roomCode]);
+  }, [hostRecording, roomCode, runtime]);
 
   if (players.length === 0 && !self) return null;
 
@@ -105,10 +111,12 @@ export function RoomRoster({
               style={{ background: bg, ['--peer-bg' as string]: bg }}
             >
               {initialsOf(p.name)}
-              {isHost && <Crown className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 text-warn" />}
+              {isHost && (
+                <CrownIcon className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 text-warn" />
+              )}
               {isFollowing && (
                 <span className="absolute -bottom-0.5 -right-0.5 grid h-3 w-3 place-items-center rounded-full bg-accent text-[length:var(--fs-2xs)] text-accent-foreground shadow">
-                  <Eye className="h-2 w-2" />
+                  <EyeIcon className="h-2 w-2" />
                 </span>
               )}
             </span>
@@ -121,6 +129,7 @@ export function RoomRoster({
           ) : (
             <Tooltip key={p.id} label={tooltipLabel}>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={pinned ? undefined : () => setFollowId?.(isFollowing ? null : p.id)}
                 aria-label={tooltipLabel}
@@ -147,6 +156,7 @@ export function RoomRoster({
         )}
       </div>
       <button
+        tabIndex={0}
         type="button"
         aria-label={`Show all ${countLabel(participants.length, 'person', 'people')} in the room`}
         aria-haspopup="dialog"
@@ -154,7 +164,7 @@ export function RoomRoster({
         onClick={() => setListOpen((open) => !open)}
         className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <UsersRound className="h-3.5 w-3.5" aria-hidden />
+        <UsersRoundIcon className="h-3.5 w-3.5" aria-hidden />
         <span className="text-[length:var(--fs-xs)] font-semibold tabular-nums">
           {participants.length}
         </span>

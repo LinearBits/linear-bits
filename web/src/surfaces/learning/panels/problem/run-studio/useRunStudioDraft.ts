@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import {
   readDraftJson,
@@ -87,6 +88,7 @@ export function useRunStudioDraft({
   canSave = true,
   fallbackStarter = '',
 }: UseRunStudioDraftOptions) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const ownerKey = JSON.stringify(auth?.profile?.id ?? null);
   const ownerIsGuestRef = useRef(false);
@@ -176,15 +178,8 @@ export function useRunStudioDraft({
     const scope = JSON.stringify([itemId, methodKey, lang, reference]);
     const previous = loadedRef.current;
     const ownerIsGuest = ownerIsGuestRef.current;
-    const signIns = guestSignInsFromThisPage();
-    loadedRef.current = {
-      identity,
-      canSave,
-      owner: ownerKey,
-      guest: ownerIsGuest,
-      scope,
-      signIns,
-    };
+    const signIns = guestSignInsFromThisPage(runtime);
+    loadedRef.current = { identity, canSave, owner: ownerKey, guest: ownerIsGuest, scope, signIns };
     if (previous && previous.identity === identity && previous.canSave !== canSave) {
       // Only the store changed (access resolved or lapsed mid-visit): same
       // learner, same attempt. Re-reading would swap work typed into the old
@@ -331,6 +326,7 @@ export function useRunStudioDraft({
     onDraftActivity,
     onMethodKeyChange,
     reference,
+    runtime,
     sideEffectsRef,
     starter,
   ]);

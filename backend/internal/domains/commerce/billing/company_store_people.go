@@ -13,19 +13,40 @@ import (
 
 // Members lists the people in a company: managers first, then by join date.
 func (s *CompanyStore) Members(ctx context.Context, companyID string) ([]CompanyMember, error) {
+	if s.profiles == nil {
+		return nil, ErrProfileStoreUnavailable
+	}
 	rows, err := s.pool.Query(ctx, `
-select m.profile_id::text, m.company_id::text, p.display_name, coalesce(p.email, ''), m.role, m.has_seat, m.joined_at
-from billing.company_members m join public.profiles p on p.id = m.profile_id
+select m.profile_id::text, m.company_id::text, m.role, m.has_seat, m.joined_at
+from billing.company_members m
 where m.company_id = $1::uuid
 order by case m.role when 'owner' then 0 when 'admin' then 1 else 2 end, m.joined_at, m.profile_id`, companyID)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (CompanyMember, error) {
+	members, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (CompanyMember, error) {
 		var m CompanyMember
-		err := row.Scan(&m.ProfileID, &m.CompanyID, &m.Name, &m.Email, &m.Role, &m.HasSeat, &m.JoinedAt)
+		err := row.Scan(&m.ProfileID, &m.CompanyID, &m.Role, &m.HasSeat, &m.JoinedAt)
 		return m, err
 	})
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(members))
+	for _, m := range members {
+		ids = append(ids, m.ProfileID)
+	}
+	contacts, err := s.profiles.ProfileContactsByIDs(ctx, s.pool, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range members {
+		if c, ok := contacts[members[i].ProfileID]; ok {
+			members[i].Name = c.DisplayName
+			members[i].Email = c.Email
+		}
+	}
+	return members, nil
 }
 
 // SeatedProfileIDs lists who has Pro through the company.
@@ -40,13 +61,30 @@ select profile_id::text from billing.company_members where company_id = $1::uuid
 
 // ManagerEmails lists the addresses billing mail about the company goes to.
 func (s *CompanyStore) ManagerEmails(ctx context.Context, companyID string) ([]string, error) {
+	if s.profiles == nil {
+		return nil, ErrProfileStoreUnavailable
+	}
 	rows, err := s.pool.Query(ctx, `
-select p.email from billing.company_members m join public.profiles p on p.id = m.profile_id
-where m.company_id = $1::uuid and m.role in ('owner', 'admin') and coalesce(p.email, '') <> ''`, companyID)
+select profile_id::text from billing.company_members
+where company_id = $1::uuid and role in ('owner', 'admin')`, companyID)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	contacts, err := s.profiles.ProfileContactsByIDs(ctx, s.pool, ids)
+	if err != nil {
+		return nil, err
+	}
+	var emails []string
+	for _, id := range ids {
+		if email := contacts[id].Email; email != "" {
+			emails = append(emails, email)
+		}
+	}
+	return emails, nil
 }
 
 // Invitations lists the open invitations, newest first. Expired ones stay
@@ -76,6 +114,9 @@ type NewInvitation struct {
 // were invited. People already in the company are skipped; an address with an
 // open invitation gets the new token.
 func (s *CompanyStore) Invite(ctx context.Context, companyID, inviterID, role string, invites []NewInvitation) ([]string, error) {
+	if s.profiles == nil {
+		return nil, ErrProfileStoreUnavailable
+	}
 	var invited []string
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		invited = nil
@@ -86,13 +127,31 @@ func (s *CompanyStore) Invite(ctx context.Context, companyID, inviterID, role st
 		if !company.Live(time.Now()) {
 			return ErrCompanyNotActive
 		}
+		memberRows, err := tx.Query(ctx, `select profile_id::text from billing.company_members where company_id = $1::uuid`, companyID)
+		if err != nil {
+			return err
+		}
+		memberIDs, err := pgx.CollectRows(memberRows, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
+		contacts, err := s.profiles.ProfileContactsByIDs(ctx, tx, memberIDs)
+		if err != nil {
+			return err
+		}
+		existingEmails := make(map[string]bool, len(contacts))
+		for _, c := range contacts {
+			if e := strings.ToLower(strings.TrimSpace(c.Email)); e != "" {
+				existingEmails[e] = true
+			}
+		}
 		for _, invite := range invites {
+			if existingEmails[strings.ToLower(strings.TrimSpace(invite.Email))] {
+				continue
+			}
 			tag, err := tx.Exec(ctx, `
 insert into billing.company_invitations (company_id, email, role, token_hash, invited_by_profile_id, expires_at)
-select $1::uuid, $2, $3, $4, nullif($5, '')::uuid, now() + $6::interval
-where not exists (
-  select 1 from billing.company_members m join public.profiles p on p.id = m.profile_id
-  where m.company_id = $1::uuid and lower(p.email) = $2)
+values ($1::uuid, $2, $3, $4, nullif($5, '')::uuid, now() + $6::interval)
 on conflict (company_id, email) where accepted_at is null and revoked_at is null
 do update set role = excluded.role, token_hash = excluded.token_hash, expires_at = excluded.expires_at,
   invited_by_profile_id = excluded.invited_by_profile_id, updated_at = now()`,
@@ -443,7 +502,7 @@ select role from billing.company_members where company_id = $1::uuid and profile
 			if !company.Ended(time.Now()) {
 				return ErrCompanyOwnerLeaves
 			}
-			if _, err := handOver(ctx, tx, companyID, profileID); err != nil {
+			if _, err := handOver(ctx, tx, s.profiles, companyID, profileID); err != nil {
 				return err
 			}
 		}
@@ -457,110 +516,4 @@ insert into billing.company_exclusions (company_id, profile_id) values ($1::uuid
 on conflict (company_id, profile_id) do nothing`, companyID, profileID)
 		return err
 	})
-}
-
-// HandOverOwner makes the longest-standing admin the owner in place of
-// profileID, and reports whether there was one and how many other people the
-// company has.
-func (s *CompanyStore) HandOverOwner(ctx context.Context, companyID, profileID string) (handedOver bool, others int, err error) {
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := lockCompany(ctx, tx, companyID); err != nil {
-			return err
-		}
-		var err error
-		if _, others, err = otherPeople(ctx, tx, companyID, profileID); err != nil {
-			return err
-		}
-		handedOver, err = handOver(ctx, tx, companyID, profileID)
-		return err
-	})
-	return handedOver, others, err
-}
-
-// handOver makes the longest-standing admin who can sign in the owner in place
-// of profileID, and reports whether there was one.
-func handOver(ctx context.Context, tx pgx.Tx, companyID, profileID string) (bool, error) {
-	var successor string
-	err := tx.QueryRow(ctx, `
-select m.profile_id::text from billing.company_members m join public.profiles p on p.id = m.profile_id
-where m.company_id = $1::uuid and m.role = 'admin' and m.profile_id <> $2::uuid and p.suspended_at is null and p.account_status <> 'suspended'
-order by m.joined_at, m.profile_id limit 1`, companyID, profileID).Scan(&successor)
-	if database.IsNoRows(err) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	if _, err := tx.Exec(ctx, `
-update billing.company_members set role = 'admin', updated_at = now()
-where company_id = $1::uuid and role = 'owner'`, companyID); err != nil {
-		return false, err
-	}
-	_, err = tx.Exec(ctx, `
-update billing.company_members set role = 'owner', updated_at = now() where profile_id = $1::uuid`, successor)
-	return err == nil, err
-}
-
-// OtherPeople counts the company's people besides profileID, and how many of
-// them can sign in and run it.
-func (s *CompanyStore) OtherPeople(ctx context.Context, companyID, profileID string) (managers, others int, err error) {
-	return otherPeople(ctx, s.pool, companyID, profileID)
-}
-
-func otherPeople(ctx context.Context, db companyDB, companyID, profileID string) (managers, others int, err error) {
-	err = db.QueryRow(ctx, `
-select count(*) filter (where m.role in ('owner', 'admin') and p.suspended_at is null and p.account_status <> 'suspended'), count(*)
-from billing.company_members m join public.profiles p on p.id = m.profile_id
-where m.company_id = $1::uuid and m.profile_id <> $2::uuid`, companyID, profileID).Scan(&managers, &others)
-	return managers, others, err
-}
-
-// InviteOwner gives a company without an owner one: somebody already in it
-// takes over now, anyone else through the invitation, which replaces any the
-// company had for its owner. mailed reports whether there is one to send.
-func (s *CompanyStore) InviteOwner(ctx context.Context, companyID, actorID string, owner NewInvitation) (company *CompanyAccount, mailed bool, err error) {
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var err error
-		if company, err = lockCompany(ctx, tx, companyID); err != nil {
-			return err
-		}
-		if !company.Live(time.Now()) {
-			return ErrCompanyOff
-		}
-		var owned bool
-		if err := tx.QueryRow(ctx, `
-select exists (select 1 from billing.company_members where company_id = $1::uuid and role = 'owner')`, companyID).Scan(&owned); err != nil {
-			return err
-		}
-		if owned {
-			return ErrCompanyHasOwner
-		}
-		if _, err := tx.Exec(ctx, `
-update billing.company_invitations set revoked_at = now(), updated_at = now()
-where company_id = $1::uuid and (role = 'owner' or email = $2) and accepted_at is null and revoked_at is null`,
-			companyID, owner.Email); err != nil {
-			return err
-		}
-		tag, err := tx.Exec(ctx, `
-update billing.company_members m set role = 'owner', updated_at = now()
-from public.profiles p
-where p.id = m.profile_id and m.company_id = $1::uuid and lower(p.email) = $2 and p.email_verified_at is not null`,
-			companyID, owner.Email)
-		if err != nil || tag.RowsAffected() == 1 {
-			return err
-		}
-		mailed = true
-		if _, err := tx.Exec(ctx, `
-insert into billing.company_invitations (company_id, email, role, token_hash, invited_by_profile_id, expires_at)
-values ($1::uuid, $2, 'owner', $3, $4::uuid, now() + $5::interval)`,
-			companyID, owner.Email, owner.TokenHash, actorID, companyInvitationTTL); err != nil {
-			return err
-		}
-		used, err := seatsUsed(ctx, tx, companyID)
-		if err == nil && !company.Unlimited() && used > company.Seats {
-			return ErrCompanySeatsFull
-		}
-		return err
-	})
-	return company, mailed, err
 }

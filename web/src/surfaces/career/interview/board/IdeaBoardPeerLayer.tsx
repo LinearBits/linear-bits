@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { MessageSquare } from 'lucide-react';
+import { MessageSquareIcon } from 'lucide-react';
 import type * as Y from 'yjs';
 import {
   useCanvasCollabOptional,
@@ -259,6 +259,7 @@ export const IdeaBoardPeerLayer = memo(function IdeaBoardPeerLayer({
         if (!rect) return null;
         return (
           <button
+            tabIndex={0}
             key={`pin-${id}`}
             type="button"
             className="idea-collab__pin nodrag"
@@ -275,7 +276,7 @@ export const IdeaBoardPeerLayer = memo(function IdeaBoardPeerLayer({
               );
             }}
           >
-            <MessageSquare size={12} aria-hidden />
+            <MessageSquareIcon size={12} aria-hidden />
             <span>{count}</span>
           </button>
         );

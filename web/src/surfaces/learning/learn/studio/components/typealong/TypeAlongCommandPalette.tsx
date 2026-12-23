@@ -6,7 +6,7 @@
  * command on Enter. Mounted only when the commandPalette pref is on.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CornerDownLeft, Search } from 'lucide-react';
+import { CornerDownLeftIcon, SearchIcon } from 'lucide-react';
 import { listFocusables, tabWrapTarget } from '@linearbits/shared/ui/focusable';
 import { cn } from '@/lib/utils/cn';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
@@ -26,6 +26,7 @@ import {
 import { nextNewLine } from '@/store/typealong/typeAlongPractice';
 import type { TypeAlongPrefs } from '@/store/typealong/typeAlongStats';
 import { sectionize } from '@linearbits/typealong/typeAlongSections';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { scrollToSection } from './typeAlongScroll';
 import { isImeComposing, shortcutHint } from '@/lib/utils/keyboard';
 import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
@@ -74,6 +75,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
   const newLine = useTypeAlongSessionSelector(sessionId, (s) =>
     s?.practice ? nextNewLine(s.practice, s.lineTypeable) : null,
   );
+  const runtime = useAppRuntime();
   const prefs = useTypeAlongPrefs();
   const { allowed: codeInsightsAllowed, planName, requestAccess } = useProCodeInsights();
   const memoryNotes = useMemoryRoomNotes(noteItemId, source, !codeInsightsAllowed);
@@ -234,7 +236,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
           id: `jump-${si}`,
           label: `Go to: ${sec.title}`,
           hint: 'section',
-          run: () => (scrollToSection(sessionId, si), close()),
+          run: () => (scrollToSection(runtime, sessionId, si), close()),
         });
         // Section lines are the reference's only when it is typed whole.
         if (tracked) {
@@ -253,6 +255,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
 
     return list;
   }, [
+    runtime,
     tracked,
     resumeLine,
     newLine,
@@ -334,7 +337,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
     >
       <div className="tal-cmdk__panel" ref={panelRef} onKeyDown={onKeyDown}>
         <div className="tal-cmdk__search">
-          <Search className="h-4 w-4 text-ink3" aria-hidden />
+          <SearchIcon className="h-4 w-4 text-ink3" aria-hidden />
           <input
             ref={inputRef}
             className="tal-cmdk__input"
@@ -364,6 +367,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
           ) : (
             filtered.map((c, i) => (
               <button
+                tabIndex={0}
                 key={c.id}
                 id={`tal-cmdk-opt-${i}`}
                 type="button"
@@ -375,7 +379,9 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
               >
                 <span className="tal-cmdk__opt-label">{c.label}</span>
                 {c.hint && <span className="tal-cmdk__opt-hint">{c.hint}</span>}
-                {i === activeSel && <CornerDownLeft className="h-3 w-3 text-ink3" aria-hidden />}
+                {i === activeSel && (
+                  <CornerDownLeftIcon className="h-3 w-3 text-ink3" aria-hidden />
+                )}
               </button>
             ))
           )}

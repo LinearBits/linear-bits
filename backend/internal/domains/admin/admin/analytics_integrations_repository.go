@@ -158,9 +158,6 @@ func (h *Handler) invalidateIntegrationCache() {
 
 func (h *Handler) loadCachedIntegrations(ctx context.Context) map[string]analyticsIntegrationConfig {
 	defaults := defaultAnalyticsProviderMap()
-	if h == nil || h.db == nil || h.db.Pool() == nil {
-		return defaults
-	}
 	now := time.Now().UTC()
 	h.extraCaches.integrationMu.RLock()
 	if h.extraCaches.integrationRows != nil && now.Before(h.extraCaches.integrationExpires) {
@@ -237,9 +234,6 @@ func (h *Handler) cacheIntegrationFallback(now time.Time, defaults map[string]an
 
 // AnalyticsIntegrationEnabled returns whether the named analytics provider is active.
 func (h *Handler) AnalyticsIntegrationEnabled(ctx context.Context, provider string) bool {
-	if h == nil || h.db == nil || h.db.Pool() == nil {
-		return true
-	}
 	configs := h.loadCachedIntegrations(ctx)
 	if cfg, ok := configs[provider]; ok {
 		return cfg.Enabled
@@ -286,7 +280,7 @@ func clampAlertWindowHours(windowHours int) int {
 // product_engagement_events and one scan of analytics_telemetry_logs,
 // deduplicating identical (metric_key, window_hours) pairs.
 func (h *Handler) measureAlertRules(ctx context.Context, rules []analyticsAlertRule) {
-	if h.db == nil || h.db.Pool() == nil || len(rules) == 0 {
+	if len(rules) == 0 {
 		return
 	}
 	values := make(map[alertMetricKey]float64, len(rules))
@@ -352,56 +346,12 @@ func (h *Handler) queryCoalescedEngagementAlerts(
 	maxWindow int,
 	out map[alertMetricKey]float64,
 ) {
-	exprs := make([]pgkit.SafeFragment, 0, len(keys)*2)
-	args := make([]any, 1, 1+len(keys)*2)
-	args[0] = maxWindow
-	dest := make([]float64, 0, len(keys)*2)
-	type slot struct {
-		key       alertMetricKey
-		rateIdx   int
-		secondIdx int
-	}
-	slots := make([]slot, len(keys))
+	queries := make([]H1EventMetricQuery, len(keys))
 	for i, mk := range keys {
-		args = append(args, mk.windowHours)
-		winIdx := len(args)
-		switch mk.metricKey {
-		case "checkout_to_purchase_rate":
-			startIdx := len(dest)
-			dest = append(dest, 0, 0)
-			exprs = append(exprs,
-				pgkit.LiteralSQL(fmt.Sprintf("count(*) filter (where name = 'checkout_start' and created_at >= now() - ($%d::int * interval '1 hour'))::float8", winIdx)),
-				pgkit.LiteralSQL(fmt.Sprintf("count(*) filter (where name = 'purchase' and created_at >= now() - ($%d::int * interval '1 hour'))::float8", winIdx)),
-			)
-			slots[i] = slot{key: mk, rateIdx: startIdx, secondIdx: startIdx + 1}
-		case "run_quota_exhausted_count":
-			idx := len(dest)
-			dest = append(dest, 0)
-			exprs = append(exprs,
-				pgkit.LiteralSQL(fmt.Sprintf("count(*) filter (where name = 'run_quota_exhausted' and created_at >= now() - ($%d::int * interval '1 hour'))::float8", winIdx)),
-			)
-			slots[i] = slot{key: mk, rateIdx: idx, secondIdx: -1}
-		default:
-			args = append(args, mk.metricKey)
-			nameIdx := len(args)
-			idx := len(dest)
-			dest = append(dest, 0)
-			exprs = append(exprs,
-				pgkit.LiteralSQL(fmt.Sprintf("count(*) filter (where name = $%d and created_at >= now() - ($%d::int * interval '1 hour'))::float8", nameIdx, winIdx)),
-			)
-			slots[i] = slot{key: mk, rateIdx: idx, secondIdx: -1}
-		}
+		queries[i] = H1EventMetricQuery{MetricKey: mk.metricKey, WindowHours: mk.windowHours}
 	}
-	sqlText := pgkit.JoinFragments([]pgkit.SafeFragment{
-		pgkit.LiteralSQL("select "),
-		pgkit.JoinFragments(exprs, ", "),
-		pgkit.LiteralSQL(" from public.product_engagement_events where created_at >= now() - ($1::int * interval '1 hour')"),
-	}, "").SQL()
-	ptrs := make([]any, len(dest))
-	for i := range dest {
-		ptrs[i] = &dest[i]
-	}
-	if err := h.db.Pool().QueryRow(ctx, sqlText, args...).Scan(ptrs...); err != nil {
+	values, ok := h.h1.Engagement.QueryEventMetrics(ctx, queries, maxWindow)
+	if !ok {
 		for _, mk := range keys {
 			if mk.metricKey == "checkout_to_purchase_rate" {
 				out[mk] = 1
@@ -409,17 +359,8 @@ func (h *Handler) queryCoalescedEngagementAlerts(
 		}
 		return
 	}
-	for _, s := range slots {
-		if s.secondIdx >= 0 {
-			starts, purchases := dest[s.rateIdx], dest[s.secondIdx]
-			if starts == 0 {
-				out[s.key] = 1
-			} else {
-				out[s.key] = purchases / starts
-			}
-			continue
-		}
-		out[s.key] = dest[s.rateIdx]
+	for i, mk := range keys {
+		out[mk] = values[i]
 	}
 }
 
@@ -497,9 +438,6 @@ func (h *Handler) recordTelemetryLog(category, eventName, outcome, planID, featu
 }
 
 func (h *Handler) insertTelemetryLogs(ctx context.Context, rows []telemetryLogRow) error {
-	if h.db == nil || h.db.Pool() == nil {
-		return nil
-	}
 	n := len(rows)
 	category := make([]string, 0, n)
 	eventName := make([]string, 0, n)
@@ -529,9 +467,6 @@ order by n`, category, eventName, outcome, planID, featureKey, meterKey, metadat
 }
 
 func (h *Handler) pruneTelemetryLogs(ctx context.Context) error {
-	if h.db == nil || h.db.Pool() == nil {
-		return nil
-	}
 	for batches := 0; batches < maxTelemetryLogPruneBatches; batches++ {
 		tag, err := h.db.Pool().Exec(ctx, `
 delete from public.analytics_telemetry_logs

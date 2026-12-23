@@ -78,9 +78,6 @@ type Sweeper struct {
 }
 
 func NewSweeper(db *database.DB) *Sweeper {
-	if db == nil {
-		return nil
-	}
 	return &Sweeper{store: NewRepository(db), cfg: RetentionConfigFromEnv()}
 }
 

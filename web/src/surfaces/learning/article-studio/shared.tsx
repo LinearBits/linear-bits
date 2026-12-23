@@ -1,5 +1,13 @@
 import type { CSSProperties } from 'react';
-import { ArrowUpRight, BookOpen, Brain, Castle, Clock3, Cpu, Map as MapIcon } from 'lucide-react';
+import {
+  ArrowUpRightIcon,
+  BookOpenIcon,
+  BrainIcon,
+  CastleIcon,
+  Clock3Icon,
+  CpuIcon,
+  MapIcon as MapIcon,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { safeSrc } from '@linearbits/shared/blocks';
 import { pagePath } from '@/hooks/appRoute';
@@ -77,11 +85,11 @@ export function shelfHref() {
 }
 
 const SERIES_ICONS: Readonly<Record<SeriesEmblem, LucideIcon>> = {
-  brain: Brain,
-  castle: Castle,
-  cpu: Cpu,
+  brain: BrainIcon,
+  castle: CastleIcon,
+  cpu: CpuIcon,
   map: MapIcon,
-  book: BookOpen,
+  book: BookOpenIcon,
 };
 
 export function Emblem({ emblem, size = 14 }: { emblem: SeriesEmblem; size?: number }) {
@@ -144,7 +152,7 @@ export function ArticleCard({
         <span className="article-studio__card-kicker">
           <span className="article-studio__cat">{article.category}</span>
           <span className="article-studio__card-mins">
-            <Clock3 size={11} aria-hidden="true" />
+            <Clock3Icon size={11} aria-hidden="true" />
             {article.readingMinutes} min · {countOf(article.sceneCount, 'room')}
           </span>
         </span>
@@ -159,7 +167,7 @@ export function ArticleCard({
               <span key={tag}>#{tag}</span>
             ))}
           </span>
-          <ArrowUpRight size={14} aria-hidden="true" />
+          <ArrowUpRightIcon size={14} aria-hidden="true" />
         </span>
       </span>
     </a>

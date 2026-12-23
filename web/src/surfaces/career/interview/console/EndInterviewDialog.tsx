@@ -5,12 +5,13 @@
  */
 import { useMemo, useState } from 'react';
 import { recordEngagement } from '@/lib/analytics/engagement';
-import { Check, Circle, LogOut } from 'lucide-react';
+import { CheckIcon, CircleIcon, LogOutIcon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { ConsoleDialog } from './overlays';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { endInterviewToDebrief } from './endInterviewFlow';
 import { computeCoverage } from './logic/questionCoverage';
 import { useTimelineEventCount } from './sessionTimeline';
@@ -29,7 +30,7 @@ function ChecklistRow({ done, label, detail }: { done: boolean; label: string; d
           done ? 'bg-good/15 text-good' : 'bg-muted text-muted-foreground',
         )}
       >
-        {done ? <Check className="h-3 w-3" /> : <Circle className="h-2 w-2" />}
+        {done ? <CheckIcon className="h-3 w-3" /> : <CircleIcon className="h-2 w-2" />}
       </span>
       <span className="min-w-0">
         <span className={cn('block font-medium text-ink', chromeText.sm)}>{label}</span>
@@ -101,6 +102,7 @@ function EndInterviewChecklist() {
 }
 
 export function EndInterviewDialog() {
+  const runtime = useAppRuntime();
   const overlay = useStudioField('overlay');
   const collab = useCanvasCollab();
   const open = overlay === 'end';
@@ -117,7 +119,7 @@ export function EndInterviewDialog() {
     if (ending) return;
     setError(null);
     setEnding(true);
-    void endInterviewToDebrief(collab)
+    void endInterviewToDebrief(collab, runtime)
       .then((result) => {
         setEnding(false);
         if (!result.ok) {
@@ -140,13 +142,14 @@ export function EndInterviewDialog() {
     <ConsoleDialog
       open={open}
       onClose={close}
-      icon={LogOut}
+      icon={LogOutIcon}
       title="End the interview?"
       description="The room closes for the candidate and the studio switches to debrief."
       initialFocusSelector="[data-autofocus]"
       footer={
         <>
           <button
+            tabIndex={ending ? -1 : 0}
             type="button"
             onClick={close}
             disabled={ending}
@@ -159,6 +162,7 @@ export function EndInterviewDialog() {
             Keep going
           </button>
           <button
+            tabIndex={ending ? -1 : 0}
             type="button"
             onClick={confirm}
             disabled={ending}
@@ -168,7 +172,7 @@ export function EndInterviewDialog() {
               chromeText.sm,
             )}
           >
-            <LogOut className="h-3.5 w-3.5" /> {ending ? 'Ending…' : 'End & debrief'}
+            <LogOutIcon className="h-3.5 w-3.5" /> {ending ? 'Ending…' : 'End & debrief'}
           </button>
         </>
       }

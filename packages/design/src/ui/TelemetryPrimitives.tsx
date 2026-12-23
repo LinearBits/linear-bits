@@ -5,7 +5,7 @@
  * - `StatusCode`: compact monospace HTTP / check status pill
  * - `MetricCard` compound card with loading skeleton context, link chevron, and sparkline.
  */
-import { ChevronRight } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import { createContext, useContext, useEffect, useId, useState, type HTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './cn';
@@ -72,6 +72,7 @@ function CopyableTimestampRow({
 
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={onCopy}
       className={cn(
@@ -133,6 +134,7 @@ export function TimestampInfo({
   return (
     <>
       <button
+        tabIndex={0}
         ref={anchorRef}
         type="button"
         aria-expanded={open}
@@ -275,10 +277,11 @@ export function MetricCardHeader({
             'grid size-5 shrink-0 place-items-center rounded text-ink3 transition-colors group-hover:text-ink hover:bg-panel2',
           )}
         >
-          <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
+          <ChevronRightIcon className="size-3.5 rtl:rotate-180" aria-hidden="true" />
         </a>
       ) : onNavigate ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onNavigate}
           aria-label={linkLabel}
@@ -287,7 +290,7 @@ export function MetricCardHeader({
             'grid size-5 shrink-0 place-items-center rounded text-ink3 transition-colors group-hover:text-ink hover:bg-panel2',
           )}
         >
-          <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
+          <ChevronRightIcon className="size-3.5 rtl:rotate-180" aria-hidden="true" />
         </button>
       ) : null}
     </div>

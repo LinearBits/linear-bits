@@ -12,8 +12,8 @@ import (
 // Both the query source and the generated Go must filter on scope = 'arcade'.
 func TestArcadeAchievementListStaysScopedAfterTheLearnCatalogLands(t *testing.T) {
 	for _, path := range []string{
-		"../../../db/queries/achievements.sql",
-		"../database/postgres/achievements.sql.go",
+		"../../../db/queries/learning/achievements.sql",
+		"../../domains/learning/learning/sqlcgen/achievements.sql.go",
 	} {
 		body, err := os.ReadFile(path)
 		if err != nil {

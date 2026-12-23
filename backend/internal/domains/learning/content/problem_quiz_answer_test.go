@@ -54,9 +54,7 @@ func quizHandler(t *testing.T, viewer *identitykit.Profile, answers PracticeAnsw
 	if answers != nil {
 		store = storeWithPracticeAnswers{stubStore: stub, PracticeAnswerRecorder: answers}
 	}
-	h := NewHandler(store, stubAuth{profile: viewer})
-	h.SetEntitlementEngine(practiceSavingEngine(saves))
-	h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
+	h := NewHandler(store, stubAuth{profile: viewer}, WithEntitlementEngine(practiceSavingEngine(saves)), WithFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1}))
 	return h
 }
 
@@ -189,13 +187,13 @@ func TestProblemQuizAnswerHonoursTheProblemPaywall(t *testing.T) {
 		courses: courses, problem: quizProblem(),
 		itemIDsByProb: map[string][]string{"two-sum": {"in-pro"}},
 	}, stubAuth{profile: freeQuizViewer()})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(
+	h.engine = entitlement.NewMemoryEngine(
 		[]entitlement.Paywall{{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true}},
 		[]entitlement.GrantRule{{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent}},
 		map[string]entitlement.EntitlementDef{
 			entitlementkit.FlagPremiumContent: {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
 		},
-	))
+	)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()

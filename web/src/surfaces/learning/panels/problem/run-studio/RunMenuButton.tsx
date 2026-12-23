@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { cn } from '@/lib/utils/cn';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
@@ -220,7 +220,7 @@ export function RunMenuButton({
         </span>
         <span className="tal-run__menu-item-trail" aria-hidden>
           {entry.kbd ? <kbd>{entry.kbd}</kbd> : null}
-          {checked ? <Check className="tal-run__menu-check" /> : null}
+          {checked ? <CheckIcon className="tal-run__menu-check" /> : null}
         </span>
       </button>
     );
@@ -229,6 +229,7 @@ export function RunMenuButton({
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         className={cn(
@@ -242,7 +243,7 @@ export function RunMenuButton({
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((current) => !current)}
       >
-        <ChevronDown className="h-3 w-3" aria-hidden />
+        <ChevronDownIcon className="h-3 w-3" aria-hidden />
       </button>
       {open
         ? createPortal(

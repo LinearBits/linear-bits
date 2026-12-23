@@ -1,4 +1,4 @@
-import { StickyNote, Wrench } from 'lucide-react';
+import { StickyNoteIcon, WrenchIcon } from 'lucide-react';
 import { ToolsOverviewPeek } from './boardPeeks';
 import { useHoverPeek } from './useHoverPeek';
 import './board-view-switch.css';
@@ -36,23 +36,25 @@ export function BoardViewSwitch({
         <option value="tools">Tools</option>
       </select>
       <button
+        tabIndex={0}
         type="button"
         aria-pressed={value === 'ideas'}
         aria-label="Board"
         title="Board"
         onClick={() => onChange('ideas')}
       >
-        <StickyNote size={15} />
+        <StickyNoteIcon size={15} />
         <span className="board-view-switch__label">Board</span>
       </button>
       <button
         type="button"
+        tabIndex={0}
         {...toolsPeek.anchorProps}
         aria-pressed={value === 'tools'}
         aria-label="Tools"
         onClick={() => onChange('tools')}
       >
-        <Wrench size={15} />
+        <WrenchIcon size={15} />
         <span className="board-view-switch__label">Tools</span>
       </button>
       {toolsPeek.node}

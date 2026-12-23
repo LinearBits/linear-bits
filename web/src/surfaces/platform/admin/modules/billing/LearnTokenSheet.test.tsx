@@ -19,7 +19,7 @@ vi.mock('@admin/shell/overlays', () => ({
     onConfirm: () => Promise<void>;
   }) =>
     open ? (
-      <button type="button" onClick={() => void onConfirm().catch(() => undefined)}>
+      <button tabIndex={0} type="button" onClick={() => void onConfirm().catch(() => undefined)}>
         {confirmLabel}
       </button>
     ) : null,

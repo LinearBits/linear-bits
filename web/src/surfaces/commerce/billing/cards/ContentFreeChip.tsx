@@ -1,4 +1,4 @@
-import { Unlock } from 'lucide-react';
+import { UnlockIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -33,7 +33,7 @@ export function ContentFreeChip({
       )}
       {...rest}
     >
-      <Unlock className="h-3 w-3" aria-hidden />
+      <UnlockIcon className="h-3 w-3" aria-hidden />
       {label}
     </span>
   );

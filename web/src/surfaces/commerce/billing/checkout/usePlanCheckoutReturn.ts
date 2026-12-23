@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { replaceAppUrl } from '@/lib/navigation/appRoute';
@@ -62,6 +63,7 @@ function trackPlanPurchase(
 }
 
 export function usePlanCheckoutReturn(surface: PlanCheckoutReturnSurface): PlanCheckoutReturnPhase {
+  const runtime = useAppRuntime();
   const { refreshProfile, profile, loading: authLoading } = useAuth();
   const profileId = profile?.id ?? null;
   const { effectivePlanId, subscriptionStatus } = useEntitlements();
@@ -145,7 +147,7 @@ export function usePlanCheckoutReturn(surface: PlanCheckoutReturnSurface): PlanC
       return;
     }
     returnAccountKeyRef.current = accountKey;
-    invalidateBillingPlansCache();
+    invalidateBillingPlansCache(runtime);
     url.searchParams.delete('billing');
     replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
     planBeforeRef.current = planNowRef.current;
@@ -160,7 +162,7 @@ export function usePlanCheckoutReturn(surface: PlanCheckoutReturnSurface): PlanC
       ]);
       setPending(true);
     })();
-  }, [accountKey, authLoading, profileId, refreshProfile]);
+  }, [accountKey, authLoading, profileId, refreshProfile, runtime]);
 
   useEffect(() => {
     if (returnAccountKeyRef.current === null || returnAccountKeyRef.current === accountKey) return;

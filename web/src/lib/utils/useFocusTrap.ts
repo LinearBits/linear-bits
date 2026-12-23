@@ -1,1 +1,1 @@
-export * from '@linearbits/shared/ui/useFocusTrap';
+export { useFocusTrap } from '@linearbits/shared/ui/useFocusTrap';

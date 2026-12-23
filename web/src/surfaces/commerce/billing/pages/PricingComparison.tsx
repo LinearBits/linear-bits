@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Minus, SlidersHorizontal } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, MinusIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useSiteStats } from '@/shell/config/siteStats';
@@ -174,12 +174,13 @@ export function PricingComparison({
         )}
         {plans.length > 1 ? (
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={diffOnly}
             onClick={() => setDiffOnly((prev) => !prev)}
             className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-panel px-2.5 py-1 text-xs font-medium text-ink2 transition-colors hover:border-accent/50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent/60 aria-pressed:bg-accent/15 aria-pressed:text-ink pointer-coarse:min-h-11"
           >
-            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+            <SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />
             <span>Differences only</span>
           </button>
         ) : null}
@@ -264,12 +265,12 @@ export function PricingComparison({
                       <td key={plan.id} data-included={included ? 'true' : 'false'}>
                         {included ? (
                           <>
-                            <Check aria-hidden />
+                            <CheckIcon aria-hidden />
                             <span className="sr-only">Included in {plan.name}</span>
                           </>
                         ) : (
                           <>
-                            <Minus aria-hidden />
+                            <MinusIcon aria-hidden />
                             <span className="sr-only">Not included in {plan.name}</span>
                           </>
                         )}
@@ -289,6 +290,7 @@ export function PricingComparison({
                   <tr className="pcomp__group">
                     <th scope="colgroup" colSpan={plans.length + 1}>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => toggleGroup(group.id)}
                         aria-expanded={!folded}
@@ -300,7 +302,7 @@ export function PricingComparison({
                             ({group.features.length})
                           </span>
                         </span>
-                        <ChevronDown
+                        <ChevronDownIcon
                           className={`size-3.5 transition-transform motion-reduce:transition-none ${folded ? '-rotate-90' : ''}`}
                           aria-hidden="true"
                         />
@@ -323,12 +325,12 @@ export function PricingComparison({
                           <td key={plan.id} data-included={included ? 'true' : 'false'}>
                             {included ? (
                               <>
-                                <Check aria-hidden />
+                                <CheckIcon aria-hidden />
                                 <span className="sr-only">Included in {plan.name}</span>
                               </>
                             ) : (
                               <>
-                                <Minus aria-hidden />
+                                <MinusIcon aria-hidden />
                                 <span className="sr-only">Not included in {plan.name}</span>
                               </>
                             )}

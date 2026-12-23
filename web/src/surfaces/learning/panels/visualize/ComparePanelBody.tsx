@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Columns2 } from 'lucide-react';
+import { Columns2Icon } from 'lucide-react';
 import type { Frame, ProblemPlugin } from '@/core/types';
 import { usePlayer } from '@/core/usePlayer';
 import { ErrorBoundary } from '../../../../shell/ErrorBoundary';
 import { FlipFrame } from '@/components/shared/FlipFrame';
 import { recordPluginFrames } from '@/lib/canvas/pluginRecordCache';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import {
   useCanvasStatic,
@@ -14,9 +16,13 @@ import {
   nodeText,
 } from '@/surfaces/collaboration/canvas';
 /** A recorder that throws for one input shows "No frames" on that lane, not a crashed panel. */
-function recordFramesOrEmpty(plugin: ProblemPlugin<any, any>, input: unknown): Frame<any>[] {
+function recordFramesOrEmpty(
+  plugin: ProblemPlugin<any, any>,
+  input: unknown,
+  runtime: AppRuntime,
+): Frame<any>[] {
   try {
-    const frames = recordPluginFrames(plugin, input);
+    const frames = recordPluginFrames(plugin, input, runtime);
     return Array.isArray(frames) ? frames : [];
   } catch {
     return [];
@@ -29,6 +35,7 @@ function recordFramesOrEmpty(plugin: ProblemPlugin<any, any>, input: unknown): F
  * their last frame while the longer side keeps going.
  */
 export function ComparePanelBody() {
+  const runtime = useAppRuntime();
   const { plugin, selectedNode, setSelectedNode } = useCanvasStatic();
   const inputs = plugin.inputs;
 
@@ -39,12 +46,12 @@ export function ComparePanelBody() {
   const rightInput = inputs.find((i) => i.id === rightInputId) ?? inputs[1] ?? inputs[0];
 
   const leftFrames = useMemo(
-    () => (leftInput ? recordFramesOrEmpty(plugin, leftInput.value) : []),
-    [plugin, leftInput],
+    () => (leftInput ? recordFramesOrEmpty(plugin, leftInput.value, runtime) : []),
+    [plugin, leftInput, runtime],
   );
   const rightFrames = useMemo(
-    () => (rightInput ? recordFramesOrEmpty(plugin, rightInput.value) : []),
-    [plugin, rightInput],
+    () => (rightInput ? recordFramesOrEmpty(plugin, rightInput.value, runtime) : []),
+    [plugin, rightInput, runtime],
   );
 
   const total = Math.max(leftFrames.length, rightFrames.length, 1);
@@ -58,7 +65,7 @@ export function ComparePanelBody() {
   if (inputs.length < 1 || !leftInput) {
     return (
       <EmptyState
-        icon={<Columns2 className="h-5 w-5" />}
+        icon={<Columns2Icon className="h-5 w-5" />}
         title="No inputs"
         hint="This plugin has no recorded inputs to compare."
       />

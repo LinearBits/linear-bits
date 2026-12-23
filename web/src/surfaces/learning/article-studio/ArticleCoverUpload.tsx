@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Loader2 } from 'lucide-react';
+import { ImagePlusIcon, Loader2Icon } from 'lucide-react';
 import { BUTTON, PANEL, PANEL_HINT, PANEL_TITLE, PRIMARY_BUTTON } from './composerStyles';
 import { prepareSceneImageUpload } from './sceneImageUpload';
 
@@ -208,12 +208,13 @@ export function ArticleCoverUpload({
           }}
         />
         <button
+          tabIndex={uploading ? -1 : 0}
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
           className={BUTTON}
         >
-          <ImagePlus size={16} aria-hidden="true" />
+          <ImagePlusIcon size={16} aria-hidden="true" />
           Choose cover image
         </button>
         <span className="text-xs text-ink3">or drop one here</span>
@@ -238,6 +239,7 @@ export function ArticleCoverUpload({
       ) : null}
       {selection ? (
         <button
+          tabIndex={uploading ? -1 : 0}
           type="button"
           disabled={uploading}
           aria-busy={uploading}
@@ -245,7 +247,7 @@ export function ArticleCoverUpload({
           className={PRIMARY_BUTTON}
         >
           {uploading ? (
-            <Loader2
+            <Loader2Icon
               size={16}
               className="animate-spin motion-reduce:animate-none"
               aria-hidden="true"

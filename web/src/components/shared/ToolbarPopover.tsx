@@ -198,6 +198,7 @@ export function ToolbarPopover({
     <>
       <Tooltip label={title ?? label} side={side} disabled={open}>
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           className={cn(

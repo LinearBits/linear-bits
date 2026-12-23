@@ -1,13 +1,13 @@
 import { memo, useEffect, useMemo, type ReactNode } from 'react';
 import {
-  CalendarDays,
-  CalendarPlus,
-  Clock,
-  Download,
-  Globe,
-  MapPin,
-  MessagesSquare,
-  Sparkles,
+  CalendarDaysIcon,
+  CalendarPlusIcon,
+  ClockIcon,
+  DownloadIcon,
+  GlobeIcon,
+  MapPinIcon,
+  MessagesSquareIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { getAppBasePath } from '@/lib/navigation/appRoute';
@@ -72,7 +72,7 @@ export function PublicBookingFrame({
             </a>
             <span aria-hidden className="studio-path-divider" />
             <span className="inline-flex min-w-0 items-center gap-1.5 text-[length:var(--studio-nav-font)] font-medium text-ink2">
-              <CalendarDays className="size-4 shrink-0 text-accent" aria-hidden="true" />
+              <CalendarDaysIcon className="size-4 shrink-0 text-accent" aria-hidden="true" />
               {managing ? 'Manage booking' : 'Scheduling'}
             </span>
           </div>
@@ -175,25 +175,25 @@ export function BookingEventInfo({
       <h1 className="mt-0.5 text-lg font-semibold leading-snug text-ink">{title}</h1>
       {kind === 'interview' ? (
         <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accentbg px-2.5 py-0.5 text-xs font-semibold studio-accent-ink">
-          <MessagesSquare className="h-3.5 w-3.5" /> Interactive Studio
+          <MessagesSquareIcon className="h-3.5 w-3.5" /> Interactive Studio
         </div>
       ) : null}
       <ul className="mt-3 flex flex-col gap-1.5 text-sm text-ink2">
         {durationMinutes ? (
           <li className="flex items-center gap-2">
-            <Clock aria-hidden className="h-4 w-4 shrink-0 text-ink3" />
+            <ClockIcon aria-hidden className="h-4 w-4 shrink-0 text-ink3" />
             {durationLabel(durationMinutes)}
           </li>
         ) : null}
         {location ? (
           <li className="flex items-start gap-2">
-            <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-ink3" />
+            <MapPinIcon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-ink3" />
             <span className="min-w-0 break-words">{location}</span>
           </li>
         ) : null}
         {timezone ? (
           <li className="flex items-center gap-2 text-ink3">
-            <Globe aria-hidden className="h-4 w-4 shrink-0" />
+            <GlobeIcon aria-hidden className="h-4 w-4 shrink-0" />
             <span className="min-w-0 break-words">{timezone}</span>
           </li>
         ) : null}
@@ -204,7 +204,7 @@ export function BookingEventInfo({
       {kind === 'interview' ? (
         <div className="mt-4 rounded-lg border border-edge bg-panel2 p-3 text-xs text-ink2">
           <p className="flex items-center gap-1 font-semibold text-ink">
-            <Sparkles className="h-3.5 w-3.5 text-accent" /> Candidate Prep
+            <SparklesIcon className="h-3.5 w-3.5 text-accent" /> Candidate Prep
           </p>
           <p className="mt-1 text-[0.6875rem] leading-relaxed text-ink3">
             Live coding environment with multi-language execution and whiteboard canvas.
@@ -250,17 +250,17 @@ export const AddToCalendar = memo(function AddToCalendar({
       <div className={cn('flex flex-wrap items-center gap-1.5', center && 'justify-center')}>
         <Button variant="ghost" size="sm" className={BOOKING_ACTION_HEIGHT} asChild>
           <a href={gUrl} target="_blank" rel="noreferrer">
-            <CalendarPlus className="h-3.5 w-3.5" /> Google
+            <CalendarPlusIcon className="h-3.5 w-3.5" /> Google
           </a>
         </Button>
         <Button variant="ghost" size="sm" className={BOOKING_ACTION_HEIGHT} asChild>
           <a href={oUrl} target="_blank" rel="noreferrer">
-            <CalendarPlus className="h-3.5 w-3.5" /> Outlook
+            <CalendarPlusIcon className="h-3.5 w-3.5" /> Outlook
           </a>
         </Button>
         <Button variant="ghost" size="sm" className={BOOKING_ACTION_HEIGHT} asChild>
           <a href={icsUrl}>
-            <Download className="h-3.5 w-3.5" /> .ics
+            <DownloadIcon className="h-3.5 w-3.5" /> .ics
           </a>
         </Button>
       </div>

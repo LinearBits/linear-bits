@@ -6,7 +6,14 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { Archive, ArchiveRestore, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  SaveIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { consoleChrome } from '@admin/shell/console';
@@ -94,13 +101,14 @@ export function StructureHeader({
         {meta ? <span className="truncate text-[11px] text-ink3">{meta}</span> : null}
       </div>
       <button
+        tabIndex={refreshing ? -1 : 0}
         type="button"
         className={cn(btnCls, 'shrink-0')}
         disabled={refreshing}
         onClick={onRefresh}
         aria-label={`Refresh ${title.toLowerCase()}`}
       >
-        <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} />
+        <RefreshCwIcon className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} />
       </button>
     </div>
   );
@@ -166,8 +174,14 @@ export function EntityColumn({
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold">{`${heading} (${count})`}</p>
         {addLabel && onAdd ? (
-          <button type="button" className={btnCls} disabled={addDisabled} onClick={onAdd}>
-            <Plus className="h-3 w-3" /> {addLabel}
+          <button
+            tabIndex={addDisabled ? -1 : 0}
+            type="button"
+            className={btnCls}
+            disabled={addDisabled}
+            onClick={onAdd}
+          >
+            <PlusIcon className="h-3 w-3" /> {addLabel}
           </button>
         ) : null}
       </div>
@@ -197,6 +211,7 @@ export function EntityList<T extends { id: string; archived?: boolean | undefine
       {items.map((item) => (
         <li key={item.id}>
           <button
+            tabIndex={0}
             type="button"
             aria-current={selectedId === item.id ? 'true' : undefined}
             onClick={() => onSelect(item)}
@@ -267,42 +282,67 @@ export function EditorActions({
           <>
             {onSave ? (
               <button
+                tabIndex={saving || !dirty ? -1 : 0}
                 type="button"
                 className={primaryBtnCls}
                 disabled={saving || !dirty}
                 onClick={onSave}
               >
-                <Save className="h-3 w-3" /> {saveLabel}
+                <SaveIcon className="h-3 w-3" /> {saveLabel}
               </button>
             ) : null}
             {onArchive ? (
-              <button type="button" className={btnCls} disabled={saving} onClick={onArchive}>
+              <button
+                tabIndex={saving ? -1 : 0}
+                type="button"
+                className={btnCls}
+                disabled={saving}
+                onClick={onArchive}
+              >
                 {archived ? (
                   <>
-                    <ArchiveRestore className="h-3 w-3" /> Unarchive
+                    <ArchiveRestoreIcon className="h-3 w-3" /> Unarchive
                   </>
                 ) : (
                   <>
-                    <Archive className="h-3 w-3" /> Archive
+                    <ArchiveIcon className="h-3 w-3" /> Archive
                   </>
                 )}
               </button>
             ) : null}
             {onDelete ? (
-              <button type="button" className={dangerCls} disabled={saving} onClick={onDelete}>
-                <Trash2 className="h-3 w-3" /> {deleteLabel}
+              <button
+                tabIndex={saving ? -1 : 0}
+                type="button"
+                className={dangerCls}
+                disabled={saving}
+                onClick={onDelete}
+              >
+                <Trash2Icon className="h-3 w-3" /> {deleteLabel}
               </button>
             ) : null}
           </>
         ) : (
           <>
             {onCreate ? (
-              <button type="button" className={primaryBtnCls} disabled={saving} onClick={onCreate}>
-                <Plus className="h-3 w-3" /> {createLabel}
+              <button
+                tabIndex={saving ? -1 : 0}
+                type="button"
+                className={primaryBtnCls}
+                disabled={saving}
+                onClick={onCreate}
+              >
+                <PlusIcon className="h-3 w-3" /> {createLabel}
               </button>
             ) : null}
             {onCancel ? (
-              <button type="button" className={btnCls} disabled={saving} onClick={onCancel}>
+              <button
+                tabIndex={saving ? -1 : 0}
+                type="button"
+                className={btnCls}
+                disabled={saving}
+                onClick={onCancel}
+              >
                 Cancel
               </button>
             ) : null}

@@ -12,9 +12,6 @@ import (
 func (r *Repository) ListMemorySceneRetirements(
 	ctx context.Context,
 ) ([]memorySceneRetirement, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errorsSceneRetirementStoreUnavailable()
-	}
 	rows, err := r.db.Pool().Query(ctx, `
 select topic_id, problem_id, scene_id, retired_at,
        retired_by_profile_id::text, retired_by_email
@@ -57,9 +54,6 @@ func (r *Repository) RetireMemoryScene(
 	sceneID string,
 	audit memorySceneAuditContext,
 ) (bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err
@@ -113,9 +107,6 @@ func (r *Repository) RestoreMemoryScene(
 	sceneID string,
 	audit memorySceneAuditContext,
 ) (bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err
@@ -199,26 +190,11 @@ func insertMemorySceneAudit(
 	if audit.Reason != "" {
 		summary += ": " + audit.Reason
 	}
-	_, err = tx.Exec(ctx, `
-insert into kernel.audit_logs
-  (tenant_id, source_domain, actor_profile_id, actor_id, actor_email, user_email, actor_role, role_type,
-   action, resource, record_id, entity_id, summary, before_json, after_json, ip_address, user_agent, request_id)
-values
-  (kernel.system_tenant_id(), 'pad_admin', $1::uuid, $1::text, $2, $2, $3, $3,
-   $4, 'memory_scenes', $5, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11)`,
-		audit.ActorProfileID,
-		sceneNullIfEmpty(audit.ActorEmail),
-		sceneNullIfEmpty(audit.ActorRole),
-		action,
-		problemID+"/"+sceneID,
-		summary,
-		string(before),
-		string(after),
-		sceneNullIfEmpty(audit.IP),
-		sceneNullIfEmpty(audit.UserAgent),
-		sceneNullIfEmpty(audit.RequestID),
+	return insertLearningAuditTx(ctx, tx,
+		audit.ActorProfileID, audit.ActorEmail, audit.ActorRole,
+		audit.IP, audit.UserAgent, audit.RequestID,
+		action, "memory_scenes", problemID+"/"+sceneID, summary, before, after,
 	)
-	return err
 }
 
 // memorySceneAuditAction is the verb a retire/restore is logged under: the

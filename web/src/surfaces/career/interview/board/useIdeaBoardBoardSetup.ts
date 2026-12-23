@@ -8,6 +8,7 @@ import type { IdeaKind } from './ideaBoardDocument';
 import { BOARD_PRESETS, hasBoardEditAccess } from './ideaBoardPresets';
 import { computeBoardSaveState, EMPTY_BOARD_COPY } from './ideaBoardSurfaceParts';
 import { IDEA_CATALOG, addsInterviewTool, type IdeaCatalogItem } from './ideaNodeCatalog';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { preloadNodeKinds } from './ideaNodeLoader';
 import { useIdeaBoardDocument } from './useIdeaBoardDocument';
 import { useLegacyToolCardMigration } from './useIdeaBoardStageEffects';
@@ -37,6 +38,7 @@ export function useIdeaBoardBoardSetup({
   collab: ReturnType<typeof useCanvasCollab>;
   notify: (message: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const currentMode = propMode ?? getBoardMode('interview');
   const emptyBoardCopy = EMPTY_BOARD_COPY[currentMode.id];
   const viewer = useBoardViewer();
@@ -85,8 +87,8 @@ export function useIdeaBoardBoardSetup({
     [board.allNotes],
   );
   useEffect(
-    () => whenIdle(() => void preloadNodeKinds(boardKinds.split(',') as IdeaKind[])),
-    [boardKinds],
+    () => whenIdle(() => void preloadNodeKinds(boardKinds.split(',') as IdeaKind[], runtime)),
+    [boardKinds, runtime],
   );
 
   const editAccess = hasBoardEditAccess(board);

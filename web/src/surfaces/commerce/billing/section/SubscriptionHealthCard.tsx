@@ -1,4 +1,4 @@
-import { CalendarCheck2, ShieldAlert } from 'lucide-react';
+import { CalendarCheck2Icon, ShieldAlertIcon } from 'lucide-react';
 
 function daysUntil(iso: string | null | undefined): number | null {
   if (!iso) return null;
@@ -46,9 +46,9 @@ export function SubscriptionHealthCard({
     >
       <div className="flex min-w-0 items-center gap-2.5">
         {pastDue ? (
-          <ShieldAlert className="h-4 w-4 shrink-0 text-warn" aria-hidden />
+          <ShieldAlertIcon className="h-4 w-4 shrink-0 text-warn" aria-hidden />
         ) : (
-          <CalendarCheck2 className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+          <CalendarCheck2Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
         )}
         <div>
           <p className="font-semibold text-ink">
@@ -84,6 +84,7 @@ export function SubscriptionHealthCard({
       </div>
       {onOpenUsage ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onOpenUsage}
           className="rounded-md border border-border-control bg-control px-2.5 py-1.5 pointer-coarse:min-h-11 font-medium text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink"

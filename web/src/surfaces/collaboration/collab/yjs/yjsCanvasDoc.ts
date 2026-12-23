@@ -112,14 +112,21 @@ function isSharedNode(id: string, value: Record<string, unknown>): boolean {
   );
 }
 
-const quarantined = new WeakMap<object, Set<string>>();
+const QUARANTINED_IDS_KEY = Symbol('yjs.quarantinedIds');
+
+type WithQuarantinedIds = object & { [QUARANTINED_IDS_KEY]?: Set<string> };
 
 /** Report a skipped entry once per map and id. */
 function quarantine<V>(map: Y.Map<V>, layer: string, id: string): void {
-  let ids = quarantined.get(map);
+  const holder = map as WithQuarantinedIds;
+  let ids = holder[QUARANTINED_IDS_KEY];
   if (!ids) {
     ids = new Set();
-    quarantined.set(map, ids);
+    Object.defineProperty(holder, QUARANTINED_IDS_KEY, {
+      value: ids,
+      configurable: true,
+      enumerable: false,
+    });
   }
   if (ids.has(id)) return;
   ids.add(id);
@@ -136,7 +143,9 @@ type BuiltNode = { keys: string[]; values: unknown[]; node: PanelFlowNode | null
  * an entry whose fields are all still the very values it held hands back the
  * same node instead of re-rendering that panel.
  */
-const builtNodes = new WeakMap<Y.Map<unknown>, BuiltNode>();
+const BUILT_NODE_KEY = Symbol('yjs.builtNode');
+
+type WithBuiltNode = Y.Map<unknown> & { [BUILT_NODE_KEY]?: BuiltNode };
 
 function stillBuilt(entry: Y.Map<unknown>, built: BuiltNode): boolean {
   let i = 0;
@@ -150,7 +159,8 @@ function stillBuilt(entry: Y.Map<unknown>, built: BuiltNode): boolean {
 
 function readNode(nodes: Y.Map<YjsNodeEntry>, id: string, entry: unknown): PanelFlowNode | null {
   if (entry instanceof Y.Map) {
-    const built = builtNodes.get(entry);
+    const holder = entry as WithBuiltNode;
+    const built = holder[BUILT_NODE_KEY];
     if (built && stillBuilt(entry, built)) return built.node;
     const keys: string[] = [];
     const values: unknown[] = [];
@@ -167,7 +177,12 @@ function readNode(nodes: Y.Map<YjsNodeEntry>, id: string, entry: unknown): Panel
     });
     value.data = data;
     const node = isSharedNode(id, value) ? (value as unknown as PanelFlowNode) : null;
-    builtNodes.set(entry, { keys, values, node });
+    Object.defineProperty(holder, BUILT_NODE_KEY, {
+      value: { keys, values, node },
+      configurable: true,
+      writable: true,
+      enumerable: false,
+    });
     if (!node) quarantine(nodes, 'nodes', id);
     return node;
   }

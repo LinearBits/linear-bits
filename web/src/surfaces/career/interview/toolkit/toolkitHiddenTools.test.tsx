@@ -100,7 +100,7 @@ function Counter({ connectAs }: { connectAs?: 'host' | 'guest' | undefined }) {
       <span data-testid="count">{state.count}</span>
       <span data-testid="by">{state.by.join(',')}</span>
       <span data-testid="role">{room.solo ? 'solo' : room.isHost ? 'host' : 'guest'}</span>
-      <button type="button" onClick={() => dispatch({ type: 'inc' })}>
+      <button tabIndex={0} type="button" onClick={() => dispatch({ type: 'inc' })}>
         inc
       </button>
       <ConnectButton as={connectAs} />
@@ -112,7 +112,11 @@ function ConnectButton({ as }: { as?: 'host' | 'guest' | undefined }) {
   const { connect } = useGameRoom();
   if (!as) return null;
   return (
-    <button type="button" onClick={() => connect('ABCD', as === 'host' ? 'Ada' : 'guest')}>
+    <button
+      tabIndex={0}
+      type="button"
+      onClick={() => connect('ABCD', as === 'host' ? 'Ada' : 'guest')}
+    >
       connect
     </button>
   );

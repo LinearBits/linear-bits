@@ -76,7 +76,7 @@ select $1, id, 700, 'completed' from billing.offers limit 1`, paidID); err != ni
 	db := database.NewDB(pool)
 	muxFor := func(id, email string) *http.ServeMux {
 		mux := http.NewServeMux()
-		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 			billingOverrideAuth{actor: &identitykit.Profile{ID: id, Email: email}})
 		h.Register(mux)
 		return mux
@@ -91,7 +91,7 @@ select $1, id, 700, 'completed' from billing.offers limit 1`, paidID); err != ni
 	referrer := muxFor(referrerID, "referrer-291@example.com")
 	claimant := muxFor(claimantID, "claimant-291@example.com")
 	readOnlyMux := http.NewServeMux()
-	readOnlyHandler := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	readOnlyHandler := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 		readOnlyReferralAuth{billingOverrideAuth{actor: &identitykit.Profile{
 			ID: referrerID, Email: "referrer-291@example.com",
 		}}})
@@ -285,7 +285,7 @@ values
 	db := database.NewDB(pool)
 	muxFor := func(id, email string) *http.ServeMux {
 		mux := http.NewServeMux()
-		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 			billingOverrideAuth{actor: &identitykit.Profile{ID: id, Email: email}})
 		h.Register(mux)
 		return mux

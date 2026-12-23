@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react';
-import { Gamepad2, Star } from 'lucide-react';
+import { Gamepad2Icon, StarIcon } from 'lucide-react';
 import { getDojoGameDefinition } from '@/content/dojo/dojoRegistry';
 import {
   dojoCompletedCount,
@@ -93,13 +93,14 @@ export const ArcadeGameCard = memo(function ArcadeGameCard({ game }: { game: Fea
   const total = definition.levelIds.length;
   const completed = dojoCompletedCount(definition.levelIds, progress);
   const stars = dojoScopedStarTotal(definition.levelIds, progress);
-  const Icon = definition.icon ?? Gamepad2;
+  const Icon = definition.icon ?? Gamepad2Icon;
   const Stage = STAGES[game.stage];
   const started = completed > 0;
   const tone = { '--g1': definition.c1, '--g2': definition.c2 } as CSSProperties;
 
   return (
     <button
+      tabIndex={0}
       type="button"
       className="arcade-card arcade-game"
       style={tone}
@@ -140,7 +141,7 @@ export const ArcadeGameCard = memo(function ArcadeGameCard({ game }: { game: Fea
             ))}
           </span>
           <span className="arcade-game__meta" title="Up to 3 stars per level">
-            <Star aria-hidden="true" /> {stars}/{total * 3}
+            <StarIcon aria-hidden="true" /> {stars}/{total * 3}
           </span>
           <span className="arcade-game__cta" aria-hidden="true">
             {started ? 'Continue' : 'Play'}

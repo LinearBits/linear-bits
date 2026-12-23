@@ -31,11 +31,20 @@ export const OPEN_POLICY: Readonly<CandidatePolicy> = {
 };
 
 /**
- * One object per combination of settings: the board's card memo keys on the
+ * One frozen object per combination of settings: the board's card memo keys on the
  * policy's identity, and a fresh object per render re-rendered every card of a
  * guest's board on every pan and drag frame.
  */
-const POLICIES = new Map<string, Readonly<CandidatePolicy>>();
+const POLICIES: ReadonlyMap<string, Readonly<CandidatePolicy>> = new Map(
+  [false, true].flatMap((codeEditable) =>
+    [false, true].flatMap((hideHints) =>
+      [false, true].map((hideSolutions) => {
+        const key = `${+codeEditable}${+hideHints}${+hideSolutions}`;
+        return [key, Object.freeze({ codeEditable, hideHints, hideSolutions })] as const;
+      }),
+    ),
+  ),
+);
 
 export function candidatePolicyFor(session: SessionMeta | undefined): Readonly<CandidatePolicy> {
   const settings = session?.interview ?? DEFAULT_INTERVIEW_SETTINGS;
@@ -43,12 +52,7 @@ export function candidatePolicyFor(session: SessionMeta | undefined): Readonly<C
   const hideHints = settings.hideHints === true;
   const hideSolutions = settings.hideSolutions === true;
   const key = `${+codeEditable}${+hideHints}${+hideSolutions}`;
-  let policy = POLICIES.get(key);
-  if (!policy) {
-    policy = Object.freeze({ codeEditable, hideHints, hideSolutions });
-    POLICIES.set(key, policy);
-  }
-  return policy;
+  return POLICIES.get(key)!;
 }
 
 export interface BoardViewer {

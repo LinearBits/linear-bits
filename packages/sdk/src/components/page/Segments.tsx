@@ -37,6 +37,7 @@ export function Segments<T extends string>({
         const active = option.value === value;
         return (
           <button
+            tabIndex={disabled || option.disabled ? -1 : 0}
             key={option.value || 'all'}
             type="button"
             aria-pressed={active}

@@ -56,13 +56,13 @@ describe('MemorizeCardView', () => {
     const props = { problemIndex: 0, problemCount: 2, onContinue: vi.fn() };
     const view = render(<MemorizeCardView card={card('a')} block={block('a')} {...props} />);
     await act(async () => loads.get('a')?.(entry('a')));
-    expect(screen.getByText('Scene a')).toBeTruthy();
+    expect(await screen.findByText('Scene a')).toBeTruthy();
 
     view.rerender(<MemorizeCardView card={card('b')} block={block('b')} {...props} />);
     expect(screen.queryByText('Scene a')).toBeNull();
     expect(screen.getByRole('status', { name: 'Loading memory scene' })).toBeTruthy();
 
     await act(async () => loads.get('b')?.(entry('b')));
-    expect(screen.getByText('Scene b')).toBeTruthy();
+    expect(await screen.findByText('Scene b')).toBeTruthy();
   });
 });

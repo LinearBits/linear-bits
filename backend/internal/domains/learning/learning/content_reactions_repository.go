@@ -18,9 +18,6 @@ func (r *Repository) GetContentReaction(
 	ctx context.Context,
 	entityType, entityID, viewerID string,
 ) (ContentReactionSnapshot, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return ContentReactionSnapshot{}, errorsSceneRetirementStoreUnavailable()
-	}
 	var viewer pgtype.UUID
 	includeMine := false
 	if viewerID != "" {
@@ -38,9 +35,6 @@ func (r *Repository) ToggleContentReaction(
 	ctx context.Context,
 	entityType, entityID, ownerID, reaction string,
 ) (ContentReactionSnapshot, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return ContentReactionSnapshot{}, errorsSceneRetirementStoreUnavailable()
-	}
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return ContentReactionSnapshot{}, err

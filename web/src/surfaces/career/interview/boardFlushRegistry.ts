@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
 /**
  * Seam between the end-of-session flow and the board autosaves.
  *
@@ -8,13 +10,39 @@
  * writer (the whiteboard and the room board can be mounted together)
  * registers its flush here; `endInterview` awaits all of them before reading.
  */
-const flushers = new Map<() => Promise<void>, string | undefined>();
-const pendingCanvasSaves = new Map<string, Promise<unknown>>();
+interface BoardFlushRegistry {
+  flushers: Map<() => Promise<void>, string | undefined>;
+  pendingCanvasSaves: Map<string, Promise<unknown>>;
+  latestCanvas: Map<string, { seed: unknown; canvas: Record<string, unknown> }>;
+}
+
+const BOARD_FLUSH_REGISTRY_TOKEN = createRuntimeToken<BoardFlushRegistry>(
+  'career/board-flush-registry',
+);
+
+function registryOf(runtime: AppRuntime): BoardFlushRegistry {
+  return runtime.get(BOARD_FLUSH_REGISTRY_TOKEN, (rt) => {
+    const registry: BoardFlushRegistry = {
+      flushers: new Map(),
+      pendingCanvasSaves: new Map(),
+      latestCanvas: new Map(),
+    };
+    rt.onAccountReset(() => {
+      registry.flushers.clear();
+      registry.pendingCanvasSaves.clear();
+      registry.latestCanvas.clear();
+    });
+    return registry;
+  });
+}
 
 export function registerInterviewBoardFlush(
   fn: () => Promise<void>,
   sessionId?: string,
+  runtime?: AppRuntime,
 ): () => void {
+  if (!runtime) return () => {};
+  const { flushers } = registryOf(runtime);
   flushers.set(fn, sessionId);
   return () => {
     flushers.delete(fn);
@@ -22,7 +50,13 @@ export function registerInterviewBoardFlush(
 }
 
 /** Compose and save after the previous writer of this session's canvas settles. */
-export function queueInterviewCanvasSave<T>(sessionId: string, save: () => Promise<T>): Promise<T> {
+export function queueInterviewCanvasSave<T>(
+  sessionId: string,
+  save: () => Promise<T>,
+  runtime?: AppRuntime,
+): Promise<T> {
+  if (!runtime) return save();
+  const { pendingCanvasSaves } = registryOf(runtime);
   const pending = pendingCanvasSaves.get(sessionId);
   const current = pending ? pending.then(save, save) : save();
   pendingCanvasSaves.set(sessionId, current);
@@ -38,7 +72,9 @@ export function queueInterviewCanvasSave<T>(sessionId: string, save: () => Promi
  * writer after another: both write the session's one `canvas` column, so
  * their saves must land in order (see `composeSessionCanvas`).
  */
-export async function flushInterviewBoard(sessionId?: string): Promise<void> {
+export async function flushInterviewBoard(sessionId?: string, runtime?: AppRuntime): Promise<void> {
+  if (!runtime) return;
+  const { flushers, pendingCanvasSaves } = registryOf(runtime);
   for (const [fn, owner] of [...flushers]) {
     if (sessionId && owner && owner !== sessionId) continue;
     try {
@@ -57,8 +93,6 @@ export async function flushInterviewBoard(sessionId?: string): Promise<void> {
 
 /** Sessions whose canvas this tab keeps; a tab only ever hosts a few. */
 const MAX_CANVASES = 8;
-/** Per session: the stored canvas last seen (`seed`) and the canvas this tab last wrote. */
-const latestCanvas = new Map<string, { seed: unknown; canvas: Record<string, unknown> }>();
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -75,7 +109,12 @@ export function composeSessionCanvas(
   sessionId: string,
   part: Record<string, unknown>,
   seed?: unknown,
+  runtime?: AppRuntime,
 ): Record<string, unknown> {
+  if (!runtime) {
+    return { ...(isObject(seed) ? seed : {}), ...part };
+  }
+  const { latestCanvas } = registryOf(runtime);
   const held = latestCanvas.get(sessionId);
   let base: Record<string, unknown>;
   if (!held) base = isObject(seed) ? seed : {};

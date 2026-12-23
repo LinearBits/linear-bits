@@ -16,6 +16,7 @@ import {
   subscribePlatformEvent,
 } from '@/lib/extensions/events';
 import { publishExtensionNavItems } from '@/lib/extensions/navStore';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import {
   createPlatformHost,
@@ -144,6 +145,7 @@ function startExtensionShortcuts(
  * events. Mounted once lazily by the app when at least one extension pack exists.
  */
 export function ExtensionHooksHost() {
+  const runtime = useAppRuntime();
   const services = useExtensionHostServices();
   const servicesRef = useRef(services);
   servicesRef.current = services;
@@ -151,8 +153,8 @@ export function ExtensionHooksHost() {
   const context = services.context ?? DEFAULT_WORKSPACE_CONTEXT;
 
   useEffect(() => {
-    publishExtensionNavItems(getGatedExtensionNavItems());
-  }, []);
+    publishExtensionNavItems(getGatedExtensionNavItems(), runtime);
+  }, [runtime]);
 
   useEffect(() => startExtensionHooks(getExtensionHooks(), () => servicesRef.current), []);
 

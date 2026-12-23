@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Building2, ContactRound } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Building2Icon, ContactRoundIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import type { PeopleEmployer, PeopleErpRecord, PeoplePresence } from '@/platform/api/peopleApi';
 import { plural } from '@/lib/utils/plural';
 import { cn } from '@admin/lib/cn';
@@ -133,7 +134,7 @@ function ErpPresence({
               className="space-y-0.5 rounded-lg border border-edge bg-panel2/40 px-2 py-1.5"
             >
               <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink2">
-                <Building2 aria-hidden="true" className="h-3 w-3 shrink-0 text-ink3" />
+                <Building2Icon aria-hidden="true" className="h-3 w-3 shrink-0 text-ink3" />
                 <span className="font-medium text-ink">{w.tenantName}</span>
                 <span>· {humanWord(w.role)}</span>
               </p>
@@ -165,33 +166,36 @@ export function PersonSheet({
   onClose: () => void;
 }) {
   const [attempt, setAttempt] = useState(0);
-  const requestKey = `${profileId ?? ''}#${attempt}`;
-  const [loaded, setLoaded] = useState<{ key: string; state: DetailState } | null>(null);
+  const personQuery = useAccountQuery(
+    profileId
+      ? accountQuery(
+          ['admin', 'people', 'detail', profileId, attempt],
+          () => fetchPersonDetail(profileId),
+          { staleTime: 0 },
+        )
+      : null,
+  );
+  const res = personQuery.data;
   const state: DetailState =
-    loaded && loaded.key === requestKey ? loaded.state : { status: 'loading' };
-
-  useEffect(() => {
-    if (!profileId) return;
-    let live = true;
-    void fetchPersonDetail(profileId).then((res) => {
-      if (!live) return;
-      setLoaded({
-        key: requestKey,
-        state: res.ok
+    personQuery.isFetching || (personQuery.isPending && !personQuery.isError)
+      ? { status: 'loading' }
+      : personQuery.isError
+        ? {
+            status: 'error',
+            error:
+              personQuery.error instanceof Error
+                ? personQuery.error.message
+                : 'The account could not load.',
+          }
+        : res?.ok
           ? { status: 'ready', ...res.data }
           : {
               status: 'error',
               error:
-                res.status === 404
+                res?.status === 404
                   ? 'No account has this id.'
-                  : res.error || 'The account could not load.',
-            },
-      });
-    });
-    return () => {
-      live = false;
-    };
-  }, [profileId, requestKey]);
+                  : res?.error || 'The account could not load.',
+            };
 
   if (!profileId) return null;
   const person = state.status === 'ready' ? state.person : preview;
@@ -200,7 +204,7 @@ export function PersonSheet({
     <Sheet
       open
       onClose={onClose}
-      icon={ContactRound}
+      icon={ContactRoundIcon}
       title={title}
       description={person?.email || profileId}
       width="w-[min(96vw,36rem)]"

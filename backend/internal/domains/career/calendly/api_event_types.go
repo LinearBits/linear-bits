@@ -25,7 +25,7 @@ func (h *Handler) handleListEventTypes(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"eventTypes": list})
+	httputil.WriteJSON(w, http.StatusOK, eventTypesResponse{EventTypes: list})
 }
 
 func (h *Handler) handleGetEventType(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +44,7 @@ func (h *Handler) handleGetEventType(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"eventType": et})
+	httputil.WriteJSON(w, http.StatusOK, eventTypeResponse{EventType: et})
 }
 
 func (h *Handler) handleCreateEventType(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +124,7 @@ func (h *Handler) handleCreateEventType(w http.ResponseWriter, r *http.Request) 
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"eventType": et})
+	httputil.WriteJSON(w, http.StatusCreated, eventTypeResponse{EventType: et})
 }
 
 // eventTypePatchBody is the partial event-type payload shared by the owner and
@@ -245,7 +245,7 @@ func (h *Handler) handleUpdateEventType(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"eventType": et})
+	httputil.WriteJSON(w, http.StatusOK, eventTypeResponse{EventType: et})
 }
 
 func (h *Handler) handleDeleteEventType(w http.ResponseWriter, r *http.Request) {
@@ -264,7 +264,7 @@ func (h *Handler) handleDeleteEventType(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": true})
+	httputil.WriteJSON(w, http.StatusOK, deletedResponse{Deleted: true})
 }
 
 func (h *Handler) handleRotateToken(w http.ResponseWriter, r *http.Request) {
@@ -283,5 +283,5 @@ func (h *Handler) handleRotateToken(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"eventType": et})
+	httputil.WriteJSON(w, http.StatusOK, eventTypeResponse{EventType: et})
 }

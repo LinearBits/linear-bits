@@ -59,7 +59,7 @@ type Store interface {
 
 // profileRows reads and writes the profiles rows a sign-in touches.
 type profileRows interface {
-	SetAdmin(ctx context.Context, email string) (bool, error)
+	PromoteAdmin(ctx context.Context, email string) (bool, error)
 	ProfileByID(ctx context.Context, id string) (*identitykit.Profile, error)
 	SessionEpoch(ctx context.Context, id string) (int, error)
 	CreatePasswordUser(ctx context.Context, email, username, passwordHash, displayName string) (*identitykit.GuestSession, error)
@@ -117,6 +117,8 @@ type Handler struct {
 	// claimCompanySeat gives a member the seat their company pays for; nil
 	// without company plans.
 	claimCompanySeat CompanySeatClaim
+	// profileAuth routes direct public.profiles mutations/reads to identity/profile.
+	profileAuth ProfileAuthPort
 	// notifications tracks mail sent after the response.
 	notifications sync.WaitGroup
 }
@@ -282,23 +284,19 @@ func (s *Handler) SessionsEnabled() bool {
 	return s != nil && s.sessions != nil
 }
 
-func (s *Handler) SetApplyInboxProvisioner(provisioner func(context.Context, string) error) {
-	if s != nil {
-		s.applyInboxProvisioner = provisioner
-	}
+// WithApplyInboxProvisioner wires apply-inbox provisioning for signed-in profiles.
+func WithApplyInboxProvisioner(provisioner func(context.Context, string) error) Option {
+	return func(s *Handler) { s.applyInboxProvisioner = provisioner }
 }
 
-func (s *Handler) SetOnboardingDrip(start func(context.Context, string)) {
-	if s != nil {
-		s.onboardingDrip = start
-	}
+// WithOnboardingDrip wires the onboarding drip starter callback.
+func WithOnboardingDrip(start func(context.Context, string)) Option {
+	return func(s *Handler) { s.onboardingDrip = start }
 }
 
-// SetEventBus publishes domainevents.AccountCreated for new accounts.
-func (s *Handler) SetEventBus(bus *domainevents.Bus) {
-	if s != nil {
-		s.events = bus
-	}
+// WithEventBus publishes domainevents.AccountCreated for new accounts.
+func WithEventBus(bus *domainevents.Bus) Option {
+	return func(s *Handler) { s.events = bus }
 }
 
 func (s *Handler) publishAccountCreated(profileID, method string) {
@@ -411,7 +409,7 @@ func (s *Handler) maybePromotePlatformAdmin(ctx context.Context, email string) {
 	if !isPlatformAdminEmail(email) {
 		return
 	}
-	if _, err := s.profiles.SetAdmin(ctx, email); err != nil {
+	if _, err := s.profiles.PromoteAdmin(ctx, email); err != nil {
 		return
 	}
 	if p, _, err := s.profiles.ProfileByEmail(ctx, email); err == nil && p != nil {
@@ -428,7 +426,7 @@ func (s *Handler) maybePromotePlatformAdmin(ctx context.Context, email string) {
 // alone, so keying on the profile let someone who registered
 // PLATFORM_ADMIN_EMAIL link any Google or GitHub account of their own and be
 // promoted. The signed-in profile must also be the row holding the verified
-// address, because SetAdmin promotes whichever profile has that email.
+// address, because PromoteAdmin promotes whichever profile has that email.
 func (s *Handler) promotePlatformAdminAfterOAuth(ctx context.Context, p *identitykit.Profile, verifiedEmail string) {
 	verifiedEmail = strings.TrimSpace(verifiedEmail)
 	if p == nil || verifiedEmail == "" || !strings.EqualFold(verifiedEmail, strings.TrimSpace(p.Email)) {

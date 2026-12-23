@@ -29,7 +29,7 @@ func postCeilingRunToken(t *testing.T, h *Handler, auth memoryRoomBookAuth, nonc
 
 func ceilingHandler(auth memoryRoomBookAuth, store RunMintStore, perUser, global int) *Handler {
 	h := NewHandler(nil, auth)
-	h.SetEntitlementEngine(codeExecutionTestEngine(true))
+	h.applyEntitlementEngine(codeExecutionTestEngine(true))
 	h.ConfigureRunnerSessionSecret("test-secret-0123456789")
 	h.ConfigureRunCeiling(store, perUser, global)
 	return h

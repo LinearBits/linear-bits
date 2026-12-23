@@ -106,30 +106,54 @@ type Handler struct {
 	revenue *revenuePoster
 }
 
+// HandlerOption configures optional Handler collaborators at construction time.
+type HandlerOption func(*Handler)
+
+// WithRevenuePoster configures the platform revenue poster (see
+// RevenuePosterConfig); it runs only with a runtime and a repository.
+func WithRevenuePoster(cfg RevenuePosterConfig) HandlerOption {
+	return func(h *Handler) {
+		if h.runtime == nil || h.repo == nil {
+			return
+		}
+		h.revenue = newRevenuePoster(h.runtime, h.repo, cfg)
+	}
+}
+
+// WithFeatureGate wires the process feature flag gate at construction time.
+func WithFeatureGate(gate featureflags.Gate) HandlerOption {
+	return func(h *Handler) {
+		h.flags = gate
+	}
+}
+
 // NewHandler constructs a Handler around an ERP runtime (nil when ERP is not
-// mounted), Pad DB, and session resolver.
-func NewHandler(rt RuntimePort, db *database.DB, sessions SessionResolver) *Handler {
-	repo := NewRepository(db)
+// mounted), non-nil Pad DB, and session resolver.
+func NewHandler(rt RuntimePort, db *database.DB, sessions SessionResolver, opts ...HandlerOption) *Handler {
+	return NewHandlerWithRepo(rt, NewRepository(db), sessions, opts...)
+}
+
+// NewHandlerWithRepo constructs a Handler with an explicit repository (nil is
+// allowed for unit tests and routes without Pad DB lookups).
+func NewHandlerWithRepo(rt RuntimePort, repo *Repository, sessions SessionResolver, opts ...HandlerOption) *Handler {
 	h := &Handler{
-		runtime:      rt,
-		repo:         repo,
-		sessions:     sessions,
-		profileEmail: repo.ProfileEmail,
-		learnCatalog: repo.LearnCatalogCourses,
+		runtime:  rt,
+		repo:     repo,
+		sessions: sessions,
+	}
+	if repo != nil {
+		h.profileEmail = repo.ProfileEmail
+		h.learnCatalog = repo.LearnCatalogCourses
 	}
 	if rt != nil && repo != nil {
 		h.learn = newLearnSync(rt, repo)
 	}
-	return h
-}
-
-// SetRevenuePoster configures the platform revenue poster (see
-// RevenuePosterConfig); it runs only with a runtime and a database.
-func (h *Handler) SetRevenuePoster(cfg RevenuePosterConfig) {
-	if h == nil || h.runtime == nil || h.repo == nil {
-		return
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
 	}
-	h.revenue = newRevenuePoster(h.runtime, h.repo, cfg)
+	return h
 }
 
 // SubscribeLearnProgress records Learn course events on assigned ERP
@@ -158,13 +182,6 @@ func (h *Handler) StartWorkers(_ context.Context, run func(name string, fn func(
 		run("erp-platform-revenue-poster", h.revenue.run)
 	} else {
 		slog.Info("erpbridge: platform revenue poster disabled (ERP_PLATFORM_REVENUE_ENABLED=false)")
-	}
-}
-
-// SetFeatureGate wires the process feature flag gate (verified at boot by verifyFeatureGates).
-func (h *Handler) SetFeatureGate(gate featureflags.Gate) {
-	if h != nil {
-		h.flags = gate
 	}
 }
 

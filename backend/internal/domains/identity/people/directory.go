@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -111,7 +110,7 @@ type ProfileSearchMatch struct {
 // SearchProfiles returns signed-up member profiles matching query (for staff
 // global search).
 func (h *Handler) SearchProfiles(ctx context.Context, query string, limit int) ([]ProfileSearchMatch, error) {
-	if h == nil || h.db == nil || h.db.Pool() == nil {
+	if h == nil || h.store == nil {
 		return []ProfileSearchMatch{}, nil
 	}
 	q := strings.TrimSpace(query)
@@ -140,74 +139,11 @@ func (h *Handler) SearchProfiles(ctx context.Context, query string, limit int) (
 // listProfiles reads a page of signed-up accounts, newest first, matching q
 // against the email, the display name or the exact profile ID.
 func (h *Handler) listProfiles(ctx context.Context, q string, cursor *directoryCursor, limit int) ([]directoryProfile, bool, error) {
-	if h.db == nil || h.db.Pool() == nil {
-		return nil, false, errors.New("database unavailable")
-	}
-	var afterAt *time.Time
-	var afterID *string
-	if cursor != nil {
-		afterAt, afterID = &cursor.createdAt, &cursor.id
-	}
-	rows, err := h.db.Pool().Query(ctx, `
-		select id::text, coalesce(display_name, ''), coalesce(email, ''),
-		       email_verified_at is not null, coalesce(account_status, 'active'), created_at
-		  from public.profiles
-		 where not is_anonymous
-		   and ($1 = ''
-		        or id::text = $1
-		        or email ilike '%' || $1 || '%'
-		        or display_name ilike '%' || $1 || '%')
-		   and ($2::timestamptz is null or (created_at, id) < ($2::timestamptz, $3::uuid))
-		 order by created_at desc, id desc
-		 limit $4`, q, afterAt, afterID, limit+1)
-	if err != nil {
-		return nil, false, err
-	}
-	defer rows.Close()
-	out := make([]directoryProfile, 0, limit)
-	for rows.Next() {
-		var p directoryProfile
-		if err := rows.Scan(&p.ProfileID, &p.DisplayName, &p.Email, &p.EmailVerified, &p.AccountStatus, &p.CreatedAt); err != nil {
-			return nil, false, err
-		}
-		if p.EmailVerified {
-			p.verifiedEmail = p.Email
-		}
-		p.Employers = []EmployerMembership{}
-		out = append(out, p)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, false, err
-	}
-	more := len(out) > limit
-	if more {
-		out = out[:limit]
-	}
-	return out, more, nil
+	return h.store.ListProfiles(ctx, q, cursor, limit)
 }
 
 func (h *Handler) profileByID(ctx context.Context, profileID string) (directoryProfile, bool, error) {
-	var p directoryProfile
-	if h.db == nil || h.db.Pool() == nil {
-		return p, false, errors.New("database unavailable")
-	}
-	err := h.db.Pool().QueryRow(ctx, `
-		select id::text, coalesce(display_name, ''), coalesce(email, ''),
-		       email_verified_at is not null, coalesce(account_status, 'active'), created_at
-		  from public.profiles
-		 where id = $1::uuid and not is_anonymous`, profileID,
-	).Scan(&p.ProfileID, &p.DisplayName, &p.Email, &p.EmailVerified, &p.AccountStatus, &p.CreatedAt)
-	if database.IsNoRows(err) {
-		return p, false, nil
-	}
-	if err != nil {
-		return p, false, err
-	}
-	if p.EmailVerified {
-		p.verifiedEmail = p.Email
-	}
-	p.Employers = []EmployerMembership{}
-	return p, true, nil
+	return h.store.ProfileByID(ctx, profileID)
 }
 
 // escapeLike makes q match literally inside an ILIKE pattern.
@@ -284,15 +220,15 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 		last := page[len(page)-1]
 		next = encodeCursor(directoryCursor{createdAt: last.CreatedAt, id: last.ProfileID})
 	}
-	if q != "" && cursor == nil && h.db != nil {
-		audit.Record(r.Context(), h.db.Pool(), actor, r, "search", "people", "",
+	if q != "" && cursor == nil {
+		h.store.RecordAudit(r.Context(), actor, r, "search", "",
 			"Searched the People directory ("+strconv.Itoa(len(rows))+" results)")
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"rows":       rows,
-		"nextCursor": next,
-		"erpVisible": erpVisible,
+	httputil.WriteJSON(w, http.StatusOK, directoryListResponse{
+		Rows:       rows,
+		NextCursor: next,
+		ERPVisible: erpVisible,
 	})
 }
 
@@ -332,18 +268,28 @@ func (h *Handler) handleDetail(w http.ResponseWriter, r *http.Request) {
 			accounts = []ERPAccount{}
 		}
 	}
-	if h.db != nil {
-		audit.Record(r.Context(), h.db.Pool(), actor, r, "view", "people", profileID,
-			"Viewed the cross-module profile of "+profileID)
-	}
+	h.store.RecordAudit(r.Context(), actor, r, "view", profileID,
+		"Viewed the cross-module profile of "+profileID)
 	person.ERPAccounts = accounts
 	if presence.Jobs != nil {
 		person.Employers = presence.Jobs.Employers
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"person":     person.DirectoryRow,
-		"presence":   presence,
-		"erpVisible": erpVisible && presence.ERP.Available,
+	httputil.WriteJSON(w, http.StatusOK, directoryDetailResponse{
+		Person:     person.DirectoryRow,
+		Presence:   presence,
+		ERPVisible: erpVisible && presence.ERP.Available,
 	})
+}
+
+type directoryListResponse struct {
+	Rows       []DirectoryRow `json:"rows"`
+	NextCursor string         `json:"nextCursor"`
+	ERPVisible bool           `json:"erpVisible"`
+}
+
+type directoryDetailResponse struct {
+	Person     DirectoryRow `json:"person"`
+	Presence   Presence     `json:"presence"`
+	ERPVisible bool         `json:"erpVisible"`
 }

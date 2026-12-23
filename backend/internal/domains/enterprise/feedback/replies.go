@@ -233,22 +233,6 @@ type SupportReplyMail struct {
 	ThreadURL   string
 }
 
-// SetReplyStore wires thread persistence. Called once during app wiring.
-func (h *Handler) SetReplyStore(s ReplyStore) { h.replies = s }
-
-// SetReplyMailer wires outbound support mail. Optional: with no mailer the
-// reply is still stored and visible in-app, it just is not emailed.
-func (h *Handler) SetReplyMailer(m ReplyMailer) { h.replyMail = m }
-
-// SetEventBus injects the domain event bus for support ticket reply notifications.
-func (h *Handler) SetEventBus(bus *domainevents.Bus) { h.events = bus }
-
-// SetAppBaseURL sets the origin used to deep-link a reporter back to their
-// thread from an email.
-func (h *Handler) SetAppBaseURL(u string) {
-	h.appBaseURL = strings.TrimRight(strings.TrimSpace(u), "/")
-}
-
 func (h *Handler) registerReplyRoutes(mux httproute.Router) {
 	admin := httproute.With(mux, httproute.Access(httproute.Staff))
 	mux.HandleFunc("POST /api/feedback/{id}/reply", h.handleReporterReply)

@@ -1,7 +1,25 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminDetailHost } from '@admin/shell/detail/AdminDetailHost';
@@ -134,6 +152,8 @@ describe('FlagsWorkbench', () => {
 
   afterEach(() => {
     cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
@@ -635,11 +655,11 @@ describe('FlagsWorkbench', () => {
   it('arms the navigation guard at module level, not per panel', async () => {
     renderWorkbench();
     await stage('Mind maps');
-    expect(hasAdminUnsavedChanges()).toBe(true);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Discard staged changes' }));
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('stages a whole group off without touching an unavailable capability', async () => {

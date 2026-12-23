@@ -297,7 +297,7 @@ func TestLegacyStateRejectsInvalidKeysBeforePersistence(t *testing.T) {
 func TestLegacyStateTrimsDraftKeysBeforePersistence(t *testing.T) {
 	store := &legacyBoundaryStore{}
 	h := NewHandler(store, httpBoundaryAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-	h.SetMemoryRoomItemGate(openLearningItemGate{})
+	h.memoryRoomItems = openLearningItemGate{}
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPut, "/api/drafts", strings.NewReader(
 		`{"drafts":[{"itemId":" two-sum ","language":" go ","code":"package main"}]}`,
@@ -362,8 +362,8 @@ func TestLegacyStateClampsFutureMergeClocks(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &legacyBoundaryStore{}
 			h := NewHandler(store, httpBoundaryAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-			h.SetMemoryRoomItemGate(openLearningItemGate{})
-			h.SetProblemGate(openProblemGate{})
+			h.memoryRoomItems = openLearningItemGate{}
+			h.problemGate = openProblemGate{}
 			rec := httptest.NewRecorder()
 			tc.call(h, rec, httptest.NewRequest(http.MethodPut, "/api/state", strings.NewReader(tc.body)))
 			if rec.Code != http.StatusOK {
@@ -410,7 +410,7 @@ func TestCoachingRejectsBlankPathIDBeforePersistence(t *testing.T) {
 
 func TestLearningAIRejectsNULIdentifiersBeforeGrounding(t *testing.T) {
 	h := NewHandler(&legacyBoundaryStore{}, httpBoundaryAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.AICoach: true, featureflags.AICoachCustomers: true})
+	h.flags = featureflags.StaticGate{featureflags.AICoach: true, featureflags.AICoachCustomers: true}
 	req := httptest.NewRequest(http.MethodPost, "/api/learning/ai", strings.NewReader(
 		`{"requestId":"request-1","optIn":true,"mode":"review_brief","itemId":"bad\u0000id"}`,
 	))

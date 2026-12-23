@@ -19,7 +19,9 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	mediaconfig "github.com/LinearBits/linear-bits/internal/platform/media/config"
 	mediahttp "github.com/LinearBits/linear-bits/internal/platform/media/http"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/realtime/hub"
 	"github.com/LinearBits/linear-bits/shared/clientip"
@@ -35,6 +37,20 @@ func Handler(h *hub.Hub, api *app.Service, cfg config.Config) http.Handler {
 // hook (such as the embedded collab relay) wrapped INSIDE the global logging,
 // panic-recovery, observability, and security-header middlewares.
 func HandlerWithMiddleware(h *hub.Hub, api *app.Service, cfg config.Config, outerWrap func(http.Handler) http.Handler) http.Handler {
+	mediaCfg, mediaStore := mediahttp.NewStore()
+	return HandlerWithMedia(h, api, cfg, outerWrap, mediaCfg, mediaStore)
+}
+
+// HandlerWithMedia builds the HTTP handler using a media store constructed
+// before app.Open so lesson media and Jobs file storage receive it at construction.
+func HandlerWithMedia(
+	h *hub.Hub,
+	api *app.Service,
+	cfg config.Config,
+	outerWrap func(http.Handler) http.Handler,
+	mediaCfg mediaconfig.Config,
+	mediaStore storage.Storage,
+) http.Handler {
 	allowed := cfg.AllowedOrigins
 	isProd := cfg.Env.Production
 	ipResolver := clientip.ResolverFromEnv()
@@ -49,7 +65,7 @@ func HandlerWithMiddleware(h *hub.Hub, api *app.Service, cfg config.Config, oute
 	mux := http.NewServeMux()
 	// Media stays on the outer mux: public GETs and the service-token routes
 	// must not pass through the learner session wrapper.
-	mediaStore := mediahttp.Mount(mux)
+	mediahttp.MountStore(mux, mediaCfg, mediaStore)
 	var admission wsAdmission
 	if api != nil {
 		admission = api
@@ -73,8 +89,6 @@ func HandlerWithMiddleware(h *hub.Hub, api *app.Service, cfg config.Config, oute
 	mux.HandleFunc("/readyz", corsJSONWithResolver(healthRateLimit(readinessHandler(h, api), healthLimit), allowed, nil, false, isProd, ipResolver))
 	if api != nil && api.Enabled() {
 		apiMux := http.NewServeMux()
-		api.SetLessonMediaStorage(mediaStore)
-		api.SetUserFileStorage(mediaStore)
 		api.Register(apiMux)
 		policy = newRoutePolicy(api.Routes(), api.RouteBudgets()...)
 		// Share one budgeted admission pool across Pad and embedded ERP routes so

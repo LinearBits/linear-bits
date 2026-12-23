@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, type KeyboardEvent } from 'react';
 import { usePuzzleFit } from '@linearbits/code-puzzle/hooks/puzzleFitScale';
-import { Boxes, Puzzle, TextCursorInput } from 'lucide-react';
+import { BoxesIcon, PuzzleIcon, TextCursorInputIcon } from 'lucide-react';
 import { ReassemblePane } from '@linearbits/code-puzzle/ReassemblePane';
 import { setCodePuzzleHighlighter } from '@linearbits/code-puzzle/codeRenderer';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
@@ -29,10 +29,10 @@ import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/usePro
 import { PUZZLE_DRILLS, type RunPuzzleDrill } from './runPuzzleDrills';
 import { codeVariantIdentity } from '@/surfaces/learning/panels/shared/codeVariants';
 
-const DRILL_ICON: Record<RunPuzzleDrill, typeof Boxes> = {
-  blocks: Boxes,
-  blanks: TextCursorInput,
-  parsons: Puzzle,
+const DRILL_ICON: Record<RunPuzzleDrill, typeof BoxesIcon> = {
+  blocks: BoxesIcon,
+  blanks: TextCursorInputIcon,
+  parsons: PuzzleIcon,
 };
 
 function PuzzlePaneHead({
@@ -40,7 +40,7 @@ function PuzzlePaneHead({
   title,
   note,
 }: {
-  icon: typeof Boxes;
+  icon: typeof BoxesIcon;
   title: string;
   note: string;
 }) {
@@ -151,7 +151,7 @@ export function RunPuzzleStage({
     return (
       <div className="tal-run__puzzle tal-run__puzzle--empty grid min-h-0 flex-1 place-items-center p-6">
         <SourceEmptyState
-          icon={<Puzzle className="h-4 w-4" />}
+          icon={<PuzzleIcon className="h-4 w-4" />}
           title="Nothing to assemble"
           hint="This problem has no source to break into pieces."
         />
@@ -244,7 +244,7 @@ export function RunPuzzleStage({
           {drill === 'blocks' ? (
             <div className="tal-run__puzzle-split">
               <section className="tal-run__puzzle-pane" aria-label="Blocks drill">
-                <PuzzlePaneHead icon={Boxes} title="Blocks" note="Source order" />
+                <PuzzlePaneHead icon={BoxesIcon} title="Blocks" note="Source order" />
                 <BlocksMode />
               </section>
               <section className="tal-run__puzzle-pane" aria-label="Rush drill">

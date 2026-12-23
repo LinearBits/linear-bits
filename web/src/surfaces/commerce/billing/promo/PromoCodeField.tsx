@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Check, Loader2, Tag, X } from 'lucide-react';
+import { CheckIcon, Loader2Icon, TagIcon, XIcon } from 'lucide-react';
 import type { BillingInterval } from '@linearbits/shared/billing/types';
 import { cn } from '@/lib/utils/cn';
 import { formatAmount } from '../catalog/pricingCatalog';
@@ -53,11 +53,12 @@ export function PromoCodeField({
     return (
       <div className={cn('promo-field', className)} data-state="applied">
         <div className="promo-field__chip" role="status" data-testid="promo-applied">
-          <Check className="promo-field__chip-icon" aria-hidden="true" />
+          <CheckIcon className="promo-field__chip-icon" aria-hidden="true" />
           <span className="promo-field__chip-text">
             {promoSummary(state.promo, formatAmount(0, currency))}
           </span>
           <button
+            tabIndex={0}
             type="button"
             className="promo-field__remove"
             aria-label={`Remove promo code ${state.promo.code}`}
@@ -68,7 +69,7 @@ export function PromoCodeField({
               requestAnimationFrame(() => inputRef.current?.focus());
             }}
           >
-            <X aria-hidden="true" />
+            <XIcon aria-hidden="true" />
           </button>
         </div>
         {state.promo.description ? (
@@ -104,6 +105,7 @@ export function PromoCodeField({
     <div className={cn('promo-field', className)} data-state={state.status}>
       {!expanded ? (
         <button
+          tabIndex={0}
           type="button"
           ref={toggleRef}
           className="promo-field__toggle"
@@ -114,7 +116,7 @@ export function PromoCodeField({
             requestAnimationFrame(() => inputRef.current?.focus());
           }}
         >
-          <Tag aria-hidden="true" />
+          <TagIcon aria-hidden="true" />
           Have a promo code?
         </button>
       ) : (
@@ -153,12 +155,13 @@ export function PromoCodeField({
               aria-describedby={invalid ? messageId : undefined}
             />
             <button
+              tabIndex={checking ? -1 : 0}
               type="submit"
               className="promo-field__apply"
               disabled={checking}
               aria-busy={checking}
             >
-              {checking ? <Loader2 className="promo-field__spin" aria-hidden="true" /> : null}
+              {checking ? <Loader2Icon className="promo-field__spin" aria-hidden="true" /> : null}
               <span>{checking ? 'Checking…' : 'Apply'}</span>
             </button>
           </div>

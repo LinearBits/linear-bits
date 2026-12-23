@@ -1,5 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowRightIcon, CheckCircle2Icon, SparklesIcon } from 'lucide-react';
 import { isPlainLeftClick } from '@/lib/navigation/plainLeftClick';
 import { cn } from '@/lib/utils/cn';
 import { handleLandingLinkClick, landingHref, type LandingNavigate } from './landingNav';
@@ -77,7 +77,7 @@ export function LandingFeedbackBadge({
 }) {
   return (
     <div role="status" aria-live="polite" className={cn('lb-feedback', className)} data-tone={tone}>
-      <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+      <CheckCircle2Icon className="size-3.5 shrink-0" aria-hidden="true" />
       <span>{children}</span>
     </div>
   );
@@ -168,7 +168,7 @@ export function LandingActivePlanPill({
         <div className="lb-plan-pill">
           <div className="flex items-center gap-2.5">
             <span className="lb-plan-pill__icon" aria-hidden="true">
-              <Sparkles className="size-4" />
+              <SparklesIcon className="size-4" />
             </span>
             <p className="text-sm text-foreground">
               <strong className="font-semibold">
@@ -187,7 +187,7 @@ export function LandingActivePlanPill({
               className="lb-btn lb-btn--ghost lb-btn--sm shrink-0"
             >
               Manage billing
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           )}
         </div>

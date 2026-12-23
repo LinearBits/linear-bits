@@ -13,10 +13,12 @@ function Chrome() {
   return (
     <div>
       <header className="app-header">
-        <button type="button">Profile</button>
+        <button tabIndex={0} type="button">
+          Profile
+        </button>
       </header>
       <div className="interview-studio-transport">
-        <button type="button" aria-expanded="false">
+        <button tabIndex={0} type="button" aria-expanded="false">
           More
         </button>
       </div>

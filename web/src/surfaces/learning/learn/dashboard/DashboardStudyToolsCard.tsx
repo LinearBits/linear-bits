@@ -1,4 +1,12 @@
-import { AlarmClock, Award, BrainCircuit, Code2, Landmark, ListChecks, Users } from 'lucide-react';
+import {
+  AlarmClockIcon,
+  AwardIcon,
+  BrainCircuitIcon,
+  Code2Icon,
+  LandmarkIcon,
+  ListChecksIcon,
+  UsersIcon,
+} from 'lucide-react';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { useCollabBridgeStore } from '@/store/collab';
 
@@ -37,22 +45,24 @@ export function DashboardStudyToolsCard({
         {plansLinkOn ? (
           <>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onOpenTool('/learn/plans')}
               className="learn-career-tools__item"
             >
               <span className="learn-career-tools__icon" aria-hidden>
-                <ListChecks className="size-3.5" />
+                <ListChecksIcon className="size-3.5" />
               </span>
               <span>Practice Plans</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onOpenTool('/learn/plans?practiceView=sessions')}
               className="learn-career-tools__item"
             >
               <span className="learn-career-tools__icon" aria-hidden>
-                <AlarmClock className="size-3.5" />
+                <AlarmClockIcon className="size-3.5" />
               </span>
               <span>Timed Mock</span>
             </button>
@@ -62,22 +72,24 @@ export function DashboardStudyToolsCard({
         {memoryLinkOn ? (
           <>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onOpenTool('/learn/memory')}
               className="learn-career-tools__item"
             >
               <span className="learn-career-tools__icon" aria-hidden>
-                <Landmark className="size-3.5" />
+                <LandmarkIcon className="size-3.5" />
               </span>
               <span>Memory System</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onOpenTool('/learn/memory/code-to-pattern')}
               className="learn-career-tools__item"
             >
               <span className="learn-career-tools__icon" aria-hidden>
-                <Code2 className="size-3.5" />
+                <Code2Icon className="size-3.5" />
               </span>
               <span>Code to Pattern</span>
             </button>
@@ -86,12 +98,13 @@ export function DashboardStudyToolsCard({
 
         {certificationsLinkOn ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => onOpenTool('/learn/certifications')}
             className="learn-career-tools__item"
           >
             <span className="learn-career-tools__icon" aria-hidden>
-              <Award className="size-3.5" />
+              <AwardIcon className="size-3.5" />
             </span>
             <span>Certifications</span>
           </button>
@@ -99,13 +112,14 @@ export function DashboardStudyToolsCard({
 
         {collabLinkOn ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => useCollabBridgeStore.getState().openHub('overview')}
             className="learn-career-tools__item"
           >
             <span className="learn-career-tools__icon" aria-hidden>
               <ProLockGlyph locked={canvasLocked}>
-                <Users className="size-3.5" />
+                <UsersIcon className="size-3.5" />
               </ProLockGlyph>
             </span>
             <span>
@@ -117,12 +131,13 @@ export function DashboardStudyToolsCard({
 
         {analyticsLinkOn ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => onOpenTool('/learn/analytics')}
             className="learn-career-tools__item"
           >
             <span className="learn-career-tools__icon" aria-hidden>
-              <BrainCircuit className="size-3.5" />
+              <BrainCircuitIcon className="size-3.5" />
             </span>
             <span>
               Analytics

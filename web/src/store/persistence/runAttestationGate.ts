@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
 /**
  * Mirror of the `run_attestation` site-config flag for the store layer.
  * SiteConfigProvider publishes the operator-facing capability here for
@@ -8,12 +10,23 @@
  * while that capability is healthy. This flag never authorizes the browser to
  * mint evidence; the signed result must still be consumed by pad-api.
  */
-let runAttestationEnabled = false;
-
-export function setRunAttestationEnabled(enabled: boolean): void {
-  runAttestationEnabled = enabled;
+interface RunAttestationGateState {
+  enabled: boolean;
 }
 
-export function isRunAttestationEnabled(): boolean {
-  return runAttestationEnabled;
+const RUN_ATTESTATION_GATE_TOKEN = createRuntimeToken<RunAttestationGateState>(
+  'store/runAttestationGate',
+);
+
+function stateOf(runtime: AppRuntime): RunAttestationGateState {
+  return runtime.get(RUN_ATTESTATION_GATE_TOKEN, () => ({ enabled: false }));
+}
+
+export function setRunAttestationEnabled(enabled: boolean, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  stateOf(runtime).enabled = enabled;
+}
+
+export function isRunAttestationEnabled(runtime?: AppRuntime): boolean {
+  return runtime ? stateOf(runtime).enabled : false;
 }

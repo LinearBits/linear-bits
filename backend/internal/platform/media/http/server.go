@@ -45,25 +45,41 @@ func Register(mux *http.ServeMux, cfg config.Config, store storage.Storage) {
 	mux.Handle("DELETE /v1/plugins/{tenantId}/{pluginId}/{filename}", tenant(http.HandlerFunc(h.DeletePluginAsset)))
 }
 
-// Mount registers media routes when signing and the service token are configured.
-// A Pad process without those secrets keeps serving Learn and leaves media
-// unmounted.
-func Mount(mux *http.ServeMux) storage.Storage {
+// NewStore loads media configuration and creates the storage backend. When
+// media secrets or required S3 settings are missing/invalid, it logs and
+// returns a zero config with a nil store so Learn continues serving.
+func NewStore() (config.Config, storage.Storage) {
 	cfg := config.Load()
 	if !cfg.SecretsConfigured() {
 		slog.Warn("media routes disabled", "reason", "LINEAR_ASSET_SERVICE_TOKEN or SIGNING_SECRET is unset or invalid")
-		return nil
+		return config.Config{}, nil
 	}
 	if cfg.StorageProvider == "s3" && !cfg.S3Configured() {
 		slog.Error("media routes disabled", "reason", "STORAGE_PROVIDER=s3 but S3 settings are incomplete")
-		return nil
+		return config.Config{}, nil
 	}
 	store, err := storage.NewStorage(cfg.StorageProvider, cfg.StorageConfig())
 	if err != nil {
 		slog.Error("media routes disabled", "err", err)
-		return nil
+		return config.Config{}, nil
+	}
+	return cfg, store
+}
+
+// MountStore registers media routes on mux for a previously created store.
+func MountStore(mux *http.ServeMux, cfg config.Config, store storage.Storage) {
+	if store == nil {
+		return
 	}
 	Register(mux, cfg, store)
 	slog.Info("media routes mounted", "provider", cfg.StorageProvider)
+}
+
+// Mount registers media routes when signing and the service token are configured.
+// A Pad process without those secrets keeps serving Learn and leaves media
+// unmounted.
+func Mount(mux *http.ServeMux) storage.Storage {
+	cfg, store := NewStore()
+	MountStore(mux, cfg, store)
 	return store
 }

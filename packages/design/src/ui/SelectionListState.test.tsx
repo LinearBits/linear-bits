@@ -47,7 +47,11 @@ describe('SelectionListState', () => {
         ref={ref}
         state="empty"
         emptyMessage="No buckets yet"
-        emptyAction={<button type="button">Create bucket</button>}
+        emptyAction={
+          <button tabIndex={0} type="button">
+            Create bucket
+          </button>
+        }
       />,
     );
     const status = screen.getByRole('status');

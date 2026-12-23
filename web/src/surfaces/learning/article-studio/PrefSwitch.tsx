@@ -20,6 +20,7 @@ export function PrefSwitch({
   const hintId = useId();
   const control = (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       role="switch"
       aria-checked={checked}
