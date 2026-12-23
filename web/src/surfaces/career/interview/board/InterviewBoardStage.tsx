@@ -136,7 +136,8 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
   const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const openingStudyBoard = useRef(
-    peekPendingStudyBoardRequest(runtime) !== null || peekResumeRequest()?.purpose === 'study',
+    peekPendingStudyBoardRequest(runtime) !== null ||
+      peekResumeRequest(runtime)?.purpose === 'study',
   ).current;
   const studyBoard = collab.session.boardPurpose === 'study' || openingStudyBoard;
   useCollabSurfaceRegistration({

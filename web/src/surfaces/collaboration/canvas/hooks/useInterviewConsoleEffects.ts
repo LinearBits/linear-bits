@@ -270,9 +270,9 @@ export function useInterviewConsoleEffects({
       if (!kind) return;
       // Deep links (readiness gaps, JD autofill) must land on a visible card —
       // hop to the lane that contains it when a focused lane hides it.
-      if (prepModeRef.current && getStudioState().prepFocus !== 'all') {
+      if (prepModeRef.current && getStudioState(runtime).prepFocus !== 'all') {
         const lane = prepFocusLaneFor(kind);
-        if (lane && lane !== getStudioState().prepFocus) setPrepFocus(lane);
+        if (lane && lane !== getStudioState(runtime).prepFocus) setPrepFocus(lane, runtime);
       }
       // A merged section (loop, questions, room access) lives inside its host
       // card: reveal that card, then focus the section inside it.
@@ -295,7 +295,7 @@ export function useInterviewConsoleEffects({
     };
     window.addEventListener('studio-focus-prep', onFocusPrep);
     return () => window.removeEventListener('studio-focus-prep', onFocusPrep);
-  }, [consoleMode, setNodes, prepModeRef, applyConsoleLayoutRef]);
+  }, [consoleMode, setNodes, prepModeRef, applyConsoleLayoutRef, runtime]);
 
   // Reset / Tidy from the layout menu: forget every drag-reorder so the grid
   // returns to its clean template order, then re-tile (optionally to a preset).

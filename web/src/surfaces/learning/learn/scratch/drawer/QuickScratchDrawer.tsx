@@ -1,5 +1,6 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { XIcon, Maximize2Icon, NotebookPenIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   useQuickScratchState,
   closeQuickScratch,
@@ -32,6 +33,7 @@ function QuickScratchDrawerLoading() {
 }
 
 export function QuickScratchDrawer() {
+  const runtime = useAppRuntime();
   useQuickScratchUrlSync();
   const { open, problemTitle } = useQuickScratchState();
   const authOpen = useAuthDialogRequest() !== null;
@@ -49,22 +51,24 @@ export function QuickScratchDrawer() {
     else dialogRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }, [authOpen, open]);
 
+  const close = useCallback(() => closeQuickScratch(runtime), [runtime]);
+
   // Global keyboard shortcut: Cmd+Shift+S or Ctrl+Shift+S toggles scratchpad drawer
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 's' || e.key === 'S')) {
         e.preventDefault();
-        toggleQuickScratch();
+        toggleQuickScratch(runtime);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [runtime]);
 
   // A modal drawer: move focus in on open, keep Tab inside, close on Escape,
   // and hand focus back to whatever opened it — a lesson's Edit & Run included,
   // which no longer has a dialog of its own. The page behind does not scroll.
-  useFocusTrap(open, dialogRef, { onEscape: closeQuickScratch });
+  useFocusTrap(open, dialogRef, { onEscape: close });
   useBodyScrollLock(open);
 
   if (!open) return null;
@@ -82,7 +86,7 @@ export function QuickScratchDrawer() {
         if (!authOpen) lastFocusedRef.current = event.target as HTMLElement;
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) closeQuickScratch();
+        if (e.target === e.currentTarget) close();
       }}
     >
       <div
@@ -112,7 +116,7 @@ export function QuickScratchDrawer() {
               tabIndex={0}
               type="button"
               onClick={() => {
-                closeQuickScratch();
+                close();
                 enterScratch();
               }}
               title="Expand to full Scratch page"
@@ -125,7 +129,7 @@ export function QuickScratchDrawer() {
             <button
               tabIndex={0}
               type="button"
-              onClick={closeQuickScratch}
+              onClick={close}
               aria-label="Close Scratchpad drawer"
               className="rounded-md p-1.5 text-ink3 transition-colors hover:bg-edge hover:text-ink"
             >

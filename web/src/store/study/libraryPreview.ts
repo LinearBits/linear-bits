@@ -2,6 +2,7 @@ import { getProblemCompanyEvidence } from '@/content/companyInterviews';
 import { PLUGIN_META_SUMMARY } from '@/core/pluginMetaSummary';
 import type { Item } from '@/content/types';
 import { hasOwn } from '@/lib/runtime/hasOwn';
+import { memoizeByObject } from '@/lib/utils/pureMemo';
 import type { LearningItemState } from '@/store/study';
 import type { LearningStateStatus } from '@/domain/learn/completion';
 import { kindLabel } from './studioTableCells';
@@ -60,17 +61,10 @@ function libraryCompanyNames(item: Item, limit = 4): string[] {
     .slice(0, limit);
 }
 
-const companyIdsByItem = new WeakMap<Item, readonly string[]>();
-
 /** Interview companies with evidence for this item — the Company filter's key. */
-export function libraryCompanyIds(item: Item): readonly string[] {
-  let ids = companyIdsByItem.get(item);
-  if (!ids) {
-    ids = getProblemCompanyEvidence(item).map((group) => group.company.id);
-    companyIdsByItem.set(item, ids);
-  }
-  return ids;
-}
+export const libraryCompanyIds = memoizeByObject((item: Item): readonly string[] =>
+  getProblemCompanyEvidence(item).map((group) => group.company.id),
+);
 
 export function libraryPreviewMeta(
   item: Item,

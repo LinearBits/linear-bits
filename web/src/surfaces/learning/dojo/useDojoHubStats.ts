@@ -51,7 +51,10 @@ function stateOf(runtime: AppRuntime): DojoHubStoreState {
  * live for the session, so one permanent subscription each is enough to turn
  * any write into a single version bump and a single fan-out to the hub.
  */
-function getGameStores(state: DojoHubStoreState): { id: string; store: DojoProgressStore }[] {
+function getGameStores(
+  state: DojoHubStoreState,
+  runtime: AppRuntime,
+): { id: string; store: DojoProgressStore }[] {
   if (!state.gameStores) {
     const onGameStoreChange = (): void => {
       state.storesVersion += 1;
@@ -59,7 +62,7 @@ function getGameStores(state: DojoHubStoreState): { id: string; store: DojoProgr
     };
     state.gameStores = DOJO_GAMES.filter((g) => g.id !== 'vim').map((g) => ({
       id: g.id,
-      store: getDojoProgressStore(g.id),
+      store: getDojoProgressStore(g.id, runtime),
     }));
     for (const { store } of state.gameStores) store.subscribe(onGameStoreChange);
   }
@@ -68,8 +71,11 @@ function getGameStores(state: DojoHubStoreState): { id: string; store: DojoProgr
 
 // useSyncExternalStore needs a stable snapshot identity; it calls this on every
 // render, so it must not touch the ~60 stores unless one of them has written.
-function getGameProgressSnapshot(state: DojoHubStoreState): Record<string, DojoProgress> {
-  const stores = getGameStores(state);
+function getGameProgressSnapshot(
+  state: DojoHubStoreState,
+  runtime: AppRuntime,
+): Record<string, DojoProgress> {
+  const stores = getGameStores(state, runtime);
   if (state.snapshotCache?.version === state.storesVersion) return state.snapshotCache.value;
   const value: Record<string, DojoProgress> = {};
   for (const { id, store } of stores) value[id] = store.read();
@@ -83,15 +89,15 @@ export function useDojoHubStats(): DojoHubStats {
   const state = stateOf(runtime);
   const subscribe = useCallback(
     (onChange: () => void): (() => void) => {
-      getGameStores(state);
+      getGameStores(state, runtime);
       state.hubListeners.add(onChange);
       return () => {
         state.hubListeners.delete(onChange);
       };
     },
-    [state],
+    [runtime, state],
   );
-  const getSnapshot = useCallback(() => getGameProgressSnapshot(state), [state]);
+  const getSnapshot = useCallback(() => getGameProgressSnapshot(state, runtime), [runtime, state]);
   const gameProgress = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const vimProgress = useVimProgress();
 

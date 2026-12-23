@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { parseDojoHash, subscribeAppUrl, writeDojoHash } from '@/lib/navigation';
 import {
   getDojoDialogState,
@@ -28,8 +30,8 @@ function unlockCheckedLevel(opts: DojoLevelSyncOptions, id: string | undefined):
 }
 
 /** Resolve the playable level from dialog state or URL hash, then first incomplete. */
-function resolveDojoLevelFromHash(opts: DojoLevelSyncOptions): string {
-  const dialog = getDojoDialogState();
+function resolveDojoLevelFromHash(opts: DojoLevelSyncOptions, runtime: AppRuntime): string {
+  const dialog = getDojoDialogState(runtime);
   if (dialog.open && dialog.mode === 'game' && dialog.gameId === opts.gameId) {
     return unlockCheckedLevel(opts, dialog.levelId) ?? fallbackLevel(opts);
   }
@@ -47,20 +49,21 @@ export function useDojoLevelSync(opts: DojoLevelSyncOptions): {
   levelId: string;
   selectLevel: (id: string) => void;
 } {
+  const runtime = useAppRuntime();
   const optsRef = useRef(opts);
   optsRef.current = opts;
   const pendingUserLevelRef = useRef<string | null>(null);
 
-  const [levelId, setLevelId] = useState(() => resolveDojoLevelFromHash(opts));
+  const [levelId, setLevelId] = useState(() => resolveDojoLevelFromHash(opts, runtime));
 
   useEffect(() => {
     const sync = () => {
       const current = optsRef.current;
-      const next = resolveDojoLevelFromHash(current);
+      const next = resolveDojoLevelFromHash(current, runtime);
       setLevelId((prev) => (prev === next ? prev : next));
-      if (isDojoDialogGameSession(current.gameId)) {
-        const dialog = getDojoDialogState();
-        if (dialog.levelId !== next) setDojoDialogLevel(next);
+      if (isDojoDialogGameSession(current.gameId, runtime)) {
+        const dialog = getDojoDialogState(runtime);
+        if (dialog.levelId !== next) setDojoDialogLevel(next, runtime);
         if (typeof location !== 'undefined') {
           const parsed = parseDojoHash(location.hash, location.pathname);
           const userSelected = pendingUserLevelRef.current === next;
@@ -82,7 +85,7 @@ export function useDojoLevelSync(opts: DojoLevelSyncOptions): {
     window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
     const unsubscribeUrl = subscribeAppUrl(sync);
-    const unsubscribeDialog = subscribeDojoDialog(sync);
+    const unsubscribeDialog = subscribeDojoDialog(sync, runtime);
     sync();
     return () => {
       window.removeEventListener('hashchange', sync);
@@ -90,30 +93,33 @@ export function useDojoLevelSync(opts: DojoLevelSyncOptions): {
       unsubscribeUrl();
       unsubscribeDialog();
     };
-  }, [opts.gameId]);
+  }, [opts.gameId, runtime]);
 
-  const selectLevel = useCallback((id: string) => {
-    const current = optsRef.current;
-    if (!current.hasLevel(id)) return;
-    const index = current.levelIds.indexOf(id);
-    if (!isDojoLevelUnlocked(current.levelIds, index, current.readProgress())) return;
-    setLevelId(id);
-    if (isDojoDialogGameSession(current.gameId)) {
-      pendingUserLevelRef.current = id;
-      const dialog = getDojoDialogState();
-      if (dialog.levelId !== id) {
-        setDojoDialogLevel(id);
-      } else if (typeof location !== 'undefined') {
-        const parsed = parseDojoHash(location.hash, location.pathname);
-        if (parsed?.gameId === current.gameId && parsed.levelId !== id) {
-          writeDojoHash({ gameId: current.gameId, levelId: id });
+  const selectLevel = useCallback(
+    (id: string) => {
+      const current = optsRef.current;
+      if (!current.hasLevel(id)) return;
+      const index = current.levelIds.indexOf(id);
+      if (!isDojoLevelUnlocked(current.levelIds, index, current.readProgress())) return;
+      setLevelId(id);
+      if (isDojoDialogGameSession(current.gameId, runtime)) {
+        pendingUserLevelRef.current = id;
+        const dialog = getDojoDialogState(runtime);
+        if (dialog.levelId !== id) {
+          setDojoDialogLevel(id, runtime);
+        } else if (typeof location !== 'undefined') {
+          const parsed = parseDojoHash(location.hash, location.pathname);
+          if (parsed?.gameId === current.gameId && parsed.levelId !== id) {
+            writeDojoHash({ gameId: current.gameId, levelId: id });
+          }
+          pendingUserLevelRef.current = null;
         }
-        pendingUserLevelRef.current = null;
+        return;
       }
-      return;
-    }
-    writeDojoHash({ gameId: current.gameId, levelId: id });
-  }, []);
+      writeDojoHash({ gameId: current.gameId, levelId: id });
+    },
+    [runtime],
+  );
 
   return { levelId, selectLevel };
 }

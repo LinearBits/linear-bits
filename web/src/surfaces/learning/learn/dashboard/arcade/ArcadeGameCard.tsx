@@ -1,5 +1,6 @@
 import { memo, type CSSProperties } from 'react';
 import { Gamepad2Icon, StarIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getDojoGameDefinition } from '@/content/dojo/dojoRegistry';
 import {
   dojoCompletedCount,
@@ -85,8 +86,9 @@ const STAGES: Record<ArcadeStage, () => React.JSX.Element> = {
  * and catalog wall, so the card never promises access it cannot give.
  */
 export const ArcadeGameCard = memo(function ArcadeGameCard({ game }: { game: FeaturedGame }) {
+  const runtime = useAppRuntime();
   const definition = getDojoGameDefinition(game.gameId);
-  const progress = getDojoProgressStore(game.gameId).use();
+  const progress = getDojoProgressStore(game.gameId, runtime).use();
   const onPointerMove = useArcadeGlow();
   if (!definition) return null;
 
@@ -107,15 +109,18 @@ export const ArcadeGameCard = memo(function ArcadeGameCard({ game }: { game: Fea
       onPointerMove={onPointerMove}
       aria-label={`Play ${definition.title} — ${definition.concept}, ${completed} of ${total} levels cleared`}
       onClick={() =>
-        openDojo({
-          gameId: definition.id,
-          identity: {
-            title: definition.title,
-            concept: definition.concept,
-            c1: definition.c1,
-            c2: definition.c2,
+        openDojo(
+          {
+            gameId: definition.id,
+            identity: {
+              title: definition.title,
+              concept: definition.concept,
+              c1: definition.c1,
+              c2: definition.c2,
+            },
           },
-        })
+          runtime,
+        )
       }
     >
       <span className="arcade-game__stage" aria-hidden="true">

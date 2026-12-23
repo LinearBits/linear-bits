@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   DEFAULT_INTERVIEW_SETTINGS,
   collabSession,
@@ -85,6 +86,7 @@ export function useSessionState({
   anonymousHost = false,
   serverClockOffset,
 }: SessionOptions) {
+  const appRuntime = useAppRuntime();
   const [sessionMeta, setSessionMeta] = useState<SessionMeta>(() => defaultSession('solo'));
   const roomClockOffset = useGameRoomOptional()?.serverClockOffset;
   const serverClockOffsetRef = useRef(serverClockOffset ?? roomClockOffset);
@@ -185,8 +187,8 @@ export function useSessionState({
         }
       }
       const { sessionMeta: hosted, backendDegraded: degraded } = bootstrapped;
-      clearGuestInviteToken();
-      clearGuestSessionContext();
+      clearGuestInviteToken(appRuntime);
+      clearGuestSessionContext(appRuntime);
       setGuestLocalLocked(false);
       prevRemoteLockedRef.current = null;
       setBannerDismissed(false);
@@ -195,7 +197,7 @@ export function useSessionState({
       connect(code, name?.trim() || selfName, { capacity: BOARD_ROOM_CAPACITY });
       return code;
     },
-    [connect, selfName],
+    [appRuntime, connect, selfName],
   );
 
   const startSession = useCallback(
@@ -210,8 +212,8 @@ export function useSessionState({
   const resumeInterviewSession = useCallback(
     (row: InterviewSummary, name?: string) => {
       if (!row.roomCode) return;
-      clearGuestInviteToken();
-      clearGuestSessionContext();
+      clearGuestInviteToken(appRuntime);
+      clearGuestSessionContext(appRuntime);
       setGuestLocalLocked(false);
       prevRemoteLockedRef.current = null;
       setBackendDegraded(false);
@@ -221,7 +223,7 @@ export function useSessionState({
       persistInterviewHostRoom(row.roomCode);
       connect(row.roomCode, name?.trim() || selfName, { capacity: BOARD_ROOM_CAPACITY });
     },
-    [connect, selfName],
+    [appRuntime, connect, selfName],
   );
 
   const joinSession = useCallback(
@@ -295,15 +297,15 @@ export function useSessionState({
     setBackendDegraded(false);
     setBannerDismissed(false);
     autoJoinRef.current = false;
-    clearGuestSessionContext();
-    clearGuestInviteToken();
+    clearGuestSessionContext(appRuntime);
+    clearGuestInviteToken(appRuntime);
 
     const current = readShareFromUrl();
     if (current?.room || current?.guestToken || current?.variant) {
       const { room: _r, sessionKind: _s, guestToken: _g, variant: _v, ...rest } = current;
       writeShareToUrl(rest, { clearGuestTokenHash: true });
     }
-  }, [disconnect]);
+  }, [appRuntime, disconnect]);
 
   const updateInterviewSettings = useCallback(
     (patch: Partial<InterviewSettings>) => {

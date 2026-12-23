@@ -1,5 +1,6 @@
 /** Prep · Loop — duration, focus areas, and the derived scorecard preview (inside Setup). */
 import { useMemo } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CheckIcon,
   Code2Icon,
@@ -42,9 +43,10 @@ const FOCUS: Array<{ id: InterviewFocus; label: string; detail: string; icon: Lu
 
 /** The loop controls, rendered as the Loop section of the Setup card. */
 export function PrepLoopFields() {
+  const runtime = useAppRuntime();
   const draft = usePrepDraft();
   const config = usePrepConfig();
-  const agendaDetached = isAgendaDetached();
+  const agendaDetached = isAgendaDetached(runtime);
   const durations = useMemo(() => durationOptions(PREP_DURATIONS), []);
 
   return (
@@ -56,7 +58,11 @@ export function PrepLoopFields() {
           value={String(draft.durationMinutes)}
           options={durations}
           onChange={(value) =>
-            updatePrepDraft('durationMinutes', Number(value) as (typeof PREP_DURATIONS)[number])
+            updatePrepDraft(
+              'durationMinutes',
+              Number(value) as (typeof PREP_DURATIONS)[number],
+              runtime,
+            )
           }
           showHint
         />
@@ -79,7 +85,7 @@ export function PrepLoopFields() {
                   tabIndex={0}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => togglePrepFocus(option.id)}
+                  onClick={() => togglePrepFocus(option.id, runtime)}
                   className={cn(
                     'flex h-7 items-center gap-1.5 rounded-full border px-2.5 transition-colors',
                     selected

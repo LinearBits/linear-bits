@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, type CSSProperties } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { difficultyTint } from '@/content/difficultyTint';
@@ -55,6 +56,7 @@ export function ProblemContextSection({
   /** False while the rail hides this block; the scroll-into-view waits for it. */
   visible: boolean;
 }) {
+  const runtime = useAppRuntime();
   const { openProblem, backToBrowse, enterBrowse, enterPlans } = useWorkspaceNavigation();
   const learningStateFor = useLearningStateResolver();
   const lockVerdictFor = useCatalogItemVerdict();
@@ -99,8 +101,8 @@ export function ProblemContextSection({
     if (!target || target.id === itemId) return;
     // Same carry as the studio pager: the next problem opens on the stage
     // this one is showing, so stepping through a topic stays in rhythm.
-    carryCurrentStage();
-    if (stepPlanRunTo(target.id)) return;
+    carryCurrentStage(runtime);
+    if (stepPlanRunTo(target.id, runtime)) return;
     openProblem(target.id);
   };
   // The label names a place, so the click goes to that place — not to

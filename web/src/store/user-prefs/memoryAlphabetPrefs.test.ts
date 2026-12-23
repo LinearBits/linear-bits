@@ -1,5 +1,9 @@
 /** @vitest-environment happy-dom */
+import { createElement, type ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { encodeMemoryAlphabetPersonal } from '@/lib/memory/memoryAlphabetPersonal';
 import { STORY_LIMITS, type MemoryAlphabetStory } from './memoryAlphabetStories';
@@ -43,33 +47,38 @@ const storySnapshot = (id = 'story-one'): MemoryAlphabetStory => ({
   favorite: false,
 });
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(RuntimeProvider, { runtime, children });
+
 beforeEach(() => {
+  runtime = createAppRuntime();
   localStorage.clear();
   sessionStorage.clear();
   getSettings.mockReset().mockResolvedValue({ ok: true, data: {} });
   mergeSettings.mockReset().mockImplementation(async (patch) => patch);
   audience.mockReturnValue('account-a');
-  resetMemoryAlphabetPrefsForTests();
+  resetMemoryAlphabetPrefsForTests(runtime);
 });
 
 describe('memory alphabet choices', () => {
   it('starts empty — no peg is pre-answered for anybody', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     expect(result.current.choices).toEqual({});
   });
 
   it('keeps a guest pick in memory without writing choices to browser storage', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => result.current.choose('n9', 'n9-umbrella'));
 
     expect(result.current.choices.n9).toBe('n9-umbrella');
-    expect(readMemoryAlphabetChoice('n9')).toBe('n9-umbrella');
+    expect(readMemoryAlphabetChoice('n9', runtime)).toBe('n9-umbrella');
     expect(localStorage.getItem(STORAGE_KEYS.MEMORY_ALPHABET_CHOICES)).toBeNull();
     expect(mergeSettings).not.toHaveBeenCalled();
   });
 
   it('clears one peg without touching the rest', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => {
       result.current.choose('n9', 'n9-umbrella');
       result.current.choose('z', 'z-zap');
@@ -81,14 +90,14 @@ describe('memory alphabet choices', () => {
   });
 
   it('clears everything on demand', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => result.current.choose('a', 'a-anchor'));
     act(() => result.current.clearAll());
     expect(result.current.choices).toEqual({});
   });
 
   it('replaces the complete alphabet atomically and clamps invalid entries', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => result.current.choose('n1', 'n1-candle'));
     act(() =>
       result.current.replaceAll({
@@ -104,7 +113,7 @@ describe('memory alphabet choices', () => {
   });
 
   it('ignores unslugged ids rather than writing junk to storage', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => result.current.choose('__proto__', 'n9-umbrella'));
     act(() => result.current.choose('n9', 'Not A Slug'));
     expect(result.current.choices).toEqual({});
@@ -112,22 +121,22 @@ describe('memory alphabet choices', () => {
 
   it('survives a corrupt blob', () => {
     localStorage.setItem(STORAGE_KEYS.MEMORY_ALPHABET_CHOICES, '["not", "an", "object"]');
-    resetMemoryAlphabetPrefsForTests();
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    resetMemoryAlphabetPrefsForTests(runtime);
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     expect(result.current.choices).toEqual({});
   });
 });
 
 describe('display language preference', () => {
   it('defaults to English and normalizes supported language ids', () => {
-    const { result } = renderHook(() => useMemoryAlphabetLanguage());
+    const { result } = renderHook(() => useMemoryAlphabetLanguage(), { wrapper });
     expect(result.current[0]).toBe('en');
     expect(normalizeMemoryAlphabetLanguage(' FR ')).toBe('fr');
     expect(normalizeMemoryAlphabetLanguage('de')).toBeNull();
   });
 
   it('persists a supported language and ignores unsupported values', () => {
-    const { result } = renderHook(() => useMemoryAlphabetLanguage());
+    const { result } = renderHook(() => useMemoryAlphabetLanguage(), { wrapper });
     act(() => result.current[1]('es'));
     expect(result.current[0]).toBe('es');
     expect(localStorage.getItem(STORAGE_KEYS.MEMORY_ALPHABET_LANGUAGE)).toBe('"es"');
@@ -137,20 +146,20 @@ describe('display language preference', () => {
   });
 
   it('restores the display language but does not restore anonymous choices', () => {
-    const choices = renderHook(() => useMemoryAlphabetChoices());
-    const language = renderHook(() => useMemoryAlphabetLanguage());
+    const choices = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
+    const language = renderHook(() => useMemoryAlphabetLanguage(), { wrapper });
     act(() => choices.result.current.choose('n9', 'n9-umbrella'));
     act(() => language.result.current[1]('ar'));
 
-    act(() => resetMemoryAlphabetPrefsForTests());
+    act(() => resetMemoryAlphabetPrefsForTests(runtime));
     expect(language.result.current[0]).toBe('ar');
     expect(choices.result.current.choices).toEqual({});
   });
 
   it('falls back to English when storage contains an unsupported value', () => {
     localStorage.setItem(STORAGE_KEYS.MEMORY_ALPHABET_LANGUAGE, '"de"');
-    resetMemoryAlphabetPrefsForTests();
-    const { result } = renderHook(() => useMemoryAlphabetLanguage());
+    resetMemoryAlphabetPrefsForTests(runtime);
+    const { result } = renderHook(() => useMemoryAlphabetLanguage(), { wrapper });
     expect(result.current[0]).toBe('en');
   });
 });
@@ -167,7 +176,7 @@ const accountDocument = { version: 1, choices: { a: 'a-anchor' }, hooks: {} };
 
 describe('unsaved changes', () => {
   it('compares the library with the saved copy when it changes, not on every render', () => {
-    const { result, rerender } = renderHook(() => useMemoryAlphabetChoices());
+    const { result, rerender } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => result.current.choose('n9', 'n9-umbrella'));
     expect(result.current.hasUnsavedChanges).toBe(true);
 
@@ -184,14 +193,14 @@ describe('unsaved changes', () => {
 });
 
 async function signedIn() {
-  const hook = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+  const hook = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
   await waitFor(() => expect(hook.result.current.saveStatus).toBe('saved'));
   return hook;
 }
 
 describe('account persistence', () => {
   it('requires sign-in to save a guest draft', async () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => result.current.choose('a', 'a-anchor'));
     expect(await result.current.save()).toBe(false);
     expect(result.current.saveStatus).toBe('guest');
@@ -202,7 +211,7 @@ describe('account persistence', () => {
 
   it('hydrates account choices and hooks without saving or importing device choices', async () => {
     localStorage.setItem(STORAGE_KEYS.MEMORY_ALPHABET_CHOICES, '{"b":"b-ball"}');
-    resetMemoryAlphabetPrefsForTests();
+    resetMemoryAlphabetPrefsForTests(runtime);
     getSettings.mockResolvedValue({
       ok: true,
       data: {
@@ -222,7 +231,7 @@ describe('account persistence', () => {
   it('blocks edits and save during hydration', async () => {
     const load = deferred<unknown>();
     getSettings.mockReturnValue(load.promise);
-    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
     expect(result.current.canEdit).toBe(false);
     act(() => result.current.choose('b', 'b-ball'));
     expect(await result.current.save()).toBe(false);
@@ -264,7 +273,7 @@ describe('account persistence', () => {
     });
     const saved = mergeSettings.mock.calls[0]![0];
     hook.unmount();
-    resetMemoryAlphabetPrefsForTests();
+    resetMemoryAlphabetPrefsForTests(runtime);
     getSettings.mockResolvedValue({ ok: true, data: saved });
     const restored = await signedIn();
     expect(restored.result.current.choices).toEqual({ a: 'a-anchor' });
@@ -311,7 +320,7 @@ describe('account persistence', () => {
 
   it('does not turn a failed account read into an empty writable account', async () => {
     getSettings.mockResolvedValueOnce({ ok: false, status: 503 });
-    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
     await waitFor(() => expect(result.current.saveStatus).toBe('error'));
     expect(result.current.canEdit).toBe(false);
     act(() => result.current.choose('b', 'b-ball'));
@@ -329,7 +338,7 @@ describe('account persistence', () => {
       ok: true,
       data: { memoryAlphabet: { version: 99, choices: {} } },
     });
-    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
     await waitFor(() => expect(result.current.saveStatus).toBe('error'));
     expect(result.current.error).toContain('account copy has not been changed');
     expect(await result.current.save()).toBe(false);
@@ -386,7 +395,7 @@ describe('account persistence', () => {
     const { result } = await signedIn();
     act(() => result.current.choose('a', 'a-anchor'));
     audience.mockReturnValue('account-b');
-    expect(readMemoryAlphabetChoice('a')).toBeUndefined();
+    expect(readMemoryAlphabetChoice('a', runtime)).toBeUndefined();
     expect(await result.current.save()).toBe(false);
     expect(mergeSettings).not.toHaveBeenCalled();
   });
@@ -413,7 +422,7 @@ describe('account persistence', () => {
   });
 
   it('creates an expiring handoff only after the explicit sign-in action', async () => {
-    const guest = renderHook(() => useMemoryAlphabetChoices());
+    const guest = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => guest.result.current.choose('a', 'a-anchor'));
     expect(sessionStorage.length).toBe(0);
     expect(guest.result.current.prepareSignIn()).toBe(true);
@@ -421,7 +430,7 @@ describe('account persistence', () => {
       'a-anchor',
     );
     guest.unmount();
-    resetMemoryAlphabetPrefsForTests();
+    resetMemoryAlphabetPrefsForTests(runtime);
     const { result } = await signedIn();
     expect(result.current.choices).toEqual({});
     expect(result.current.hasGuestDraft).toBe(true);
@@ -441,7 +450,7 @@ describe('account persistence', () => {
         document: accountDocument,
       }),
     );
-    const guest = renderHook(() => useMemoryAlphabetChoices());
+    const guest = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     expect(guest.result.current.choices).toEqual({});
     guest.unmount();
     const { result } = await signedIn();
@@ -450,7 +459,7 @@ describe('account persistence', () => {
   });
 
   it('round trips custom pegs and hooks atomically, rejecting cross-peg custom data', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     const custom = encodeMemoryAlphabetPersonal('a', {
       name: 'أحمد',
       emoji: '🧑‍🚀',
@@ -477,7 +486,7 @@ describe('account persistence', () => {
   });
 
   it('clears the association when its peg choice is removed', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => {
       result.current.choose('a', 'a-anchor');
       result.current.setHook('a', { text: 'Apples', scene: '' });
@@ -529,7 +538,7 @@ describe('untrusted account documents and stale UI callbacks', () => {
     { ...accountDocument, hooks: { b: { text: 'Orphan', scene: '' } } },
   ])('blocks editing malformed account data without overwriting it', async (memoryAlphabet) => {
     getSettings.mockResolvedValue({ ok: true, data: { memoryAlphabet } });
-    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
     await waitFor(() => expect(result.current.saveStatus).toBe('error'));
     expect(result.current.canEdit).toBe(false);
     expect(await result.current.save()).toBe(false);
@@ -570,7 +579,7 @@ describe('private story library persistence', () => {
         memoryAlphabetStories,
       },
     });
-    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
     await waitFor(() => expect(result.current.saveStatus).toBe('error'));
     expect(result.current.canEdit).toBe(false);
     expect(result.current.error).toContain('story library');
@@ -591,7 +600,7 @@ describe('private story library persistence', () => {
   });
 
   it('keeps story-only guest work in memory and never saves it anonymously', async () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => expect(result.current.upsertStory(storySnapshot())).toBe(true));
     expect(result.current.stories).toEqual([storySnapshot()]);
     expect(result.current.choices).toEqual({});
@@ -612,7 +621,7 @@ describe('private story library persistence', () => {
     expect(saved.memoryAlphabet).toEqual({ version: 1, choices: {}, hooks: {} });
     expect(saved.memoryAlphabetStories).toEqual({ version: 1, stories: [storySnapshot()] });
     hook.unmount();
-    resetMemoryAlphabetPrefsForTests();
+    resetMemoryAlphabetPrefsForTests(runtime);
     getSettings.mockResolvedValue({ ok: true, data: saved });
     const restored = await signedIn();
     expect(restored.result.current.stories).toEqual([storySnapshot()]);
@@ -620,7 +629,7 @@ describe('private story library persistence', () => {
   });
 
   it('preserves cast snapshots when pictures, templates, or the whole alphabet are cleared', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => {
       result.current.upsertStory(storySnapshot());
       result.current.choose('n0', 'n0-bagel');
@@ -641,7 +650,7 @@ describe('private story library persistence', () => {
   });
 
   it('rejects a thirteenth story but permits editing and favoriting an existing story', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => {
       for (let index = 0; index < STORY_LIMITS.maxStories; index += 1)
         expect(result.current.upsertStory(storySnapshot(`story-${index}`))).toBe(true);
@@ -656,7 +665,7 @@ describe('private story library persistence', () => {
   });
 
   it('rejects invalid or truncated story writes without changing the current library', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => result.current.upsertStory(storySnapshot()));
     const before = result.current.document;
     act(() => {
@@ -669,7 +678,7 @@ describe('private story library persistence', () => {
   it('blocks story writes during hydration and preserves failed writes for retry', async () => {
     const load = deferred<unknown>();
     getSettings.mockReturnValueOnce(load.promise);
-    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
     act(() => expect(result.current.upsertStory(storySnapshot())).toBe(false));
     await act(async () => load.resolve({ ok: true, data: {} }));
     act(() => result.current.upsertStory(storySnapshot()));
@@ -682,14 +691,14 @@ describe('private story library persistence', () => {
   });
 
   it('hands off story-only guest work explicitly, then keeps it pending until import', async () => {
-    const guest = renderHook(() => useMemoryAlphabetChoices());
+    const guest = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => guest.result.current.upsertStory(storySnapshot()));
     expect(guest.result.current.prepareSignIn()).toBe(true);
     expect(sessionStorage.getItem(STORAGE_KEYS.MEMORY_ALPHABET_SIGN_IN_DRAFT)).toContain(
       'Moon pancakes',
     );
     guest.unmount();
-    resetMemoryAlphabetPrefsForTests();
+    resetMemoryAlphabetPrefsForTests(runtime);
     const { result } = await signedIn();
     expect(result.current.stories).toEqual([]);
     expect(result.current.hasGuestDraft).toBe(true);
@@ -703,7 +712,7 @@ describe('private story library persistence', () => {
   it('retains story-only guest work through a temporary auth verification', () => {
     const { result, rerender } = renderHook(
       ({ loading }) => useMemoryAlphabetChoices({ userId: null, loading }),
-      { initialProps: { loading: false } },
+      { initialProps: { loading: false }, wrapper },
     );
     act(() => result.current.upsertStory(storySnapshot()));
     rerender({ loading: true });
@@ -866,7 +875,7 @@ describe('private story library persistence', () => {
         memoryAlphabetStories: { version: 1, stories: [storySnapshot(), storySnapshot()] },
       },
     });
-    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
     await waitFor(() => expect(result.current.saveStatus).toBe('error'));
     expect(result.current.canEdit).toBe(false);
     act(() => expect(result.current.upsertStory(storySnapshot())).toBe(false));
@@ -875,7 +884,7 @@ describe('private story library persistence', () => {
   });
 
   it('replaces stories only through an explicit whole-document import', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => result.current.upsertStory(storySnapshot()));
     act(() => expect(result.current.replaceDocument(accountDocument)).toBe(true));
     expect(result.current.stories).toEqual([]);
@@ -901,7 +910,7 @@ const roomSnapshot = (): MemoryAlphabetRoom => ({
 
 describe('private memory room persistence', () => {
   it('keeps room-only guest work in memory and refuses anonymous saves', async () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     expect(result.current.room).toEqual(EMPTY_MEMORY_ALPHABET_ROOM);
     act(() => expect(result.current.replaceRoom(roomSnapshot())).toBe(true));
     expect(result.current.document).toEqual({
@@ -987,7 +996,7 @@ describe('private memory room persistence', () => {
       memoryAlphabetRoom: roomSnapshot(),
     });
     hook.unmount();
-    resetMemoryAlphabetPrefsForTests();
+    resetMemoryAlphabetPrefsForTests(runtime);
     getSettings.mockResolvedValue({ ok: true, data: saved });
     const restored = await signedIn();
     expect(restored.result.current.room).toEqual(roomSnapshot());
@@ -997,7 +1006,7 @@ describe('private memory room persistence', () => {
   });
 
   it('updates all six slots, rejects collisions, and removes one room item independently', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => {
       for (const locus of ROOM_LOCI)
         expect(result.current.upsertRoomItem(roomItem(locus))).toBe(true);
@@ -1028,7 +1037,7 @@ describe('private memory room persistence', () => {
   });
 
   it('preserves room and story snapshots through alphabet edits and clearAll', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => {
       result.current.replaceRoom(roomSnapshot());
       result.current.upsertStory(storySnapshot());
@@ -1049,7 +1058,7 @@ describe('private memory room persistence', () => {
   it.each([roomSnapshot(), { ...EMPTY_MEMORY_ALPHABET_ROOM, title: 'A room title draft' }])(
     'hands off a room-only or title-only guest draft only after explicit sign-in preparation',
     async (room) => {
-      const guest = renderHook(() => useMemoryAlphabetChoices());
+      const guest = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
       act(() => expect(guest.result.current.replaceRoom(room)).toBe(true));
       expect(sessionStorage.length).toBe(0);
       expect(guest.result.current.prepareSignIn()).toBe(true);
@@ -1057,7 +1066,7 @@ describe('private memory room persistence', () => {
         room.title,
       );
       guest.unmount();
-      resetMemoryAlphabetPrefsForTests();
+      resetMemoryAlphabetPrefsForTests(runtime);
       const { result } = await signedIn();
       expect(result.current.room).toEqual(EMPTY_MEMORY_ALPHABET_ROOM);
       expect(result.current.hasGuestDraft).toBe(true);
@@ -1069,7 +1078,7 @@ describe('private memory room persistence', () => {
   );
 
   it('returns to a clean guest state after removing room work', () => {
-    const { result } = renderHook(() => useMemoryAlphabetChoices());
+    const { result } = renderHook(() => useMemoryAlphabetChoices(), { wrapper });
     act(() => {
       result.current.upsertRoomItem(roomItem());
       result.current.removeRoomItem('room-entry');
@@ -1082,7 +1091,7 @@ describe('private memory room persistence', () => {
   it('retains room-only work through temporary auth verification', () => {
     const { result, rerender } = renderHook(
       ({ loading }) => useMemoryAlphabetChoices({ userId: null, loading }),
-      { initialProps: { loading: false } },
+      { initialProps: { loading: false }, wrapper },
     );
     act(() => result.current.replaceRoom(roomSnapshot()));
     rerender({ loading: true });
@@ -1096,7 +1105,7 @@ describe('private memory room persistence', () => {
     getSettings.mockResolvedValue({ ok: true, data: { memoryAlphabetRoom: accountRoom } });
     const { result, rerender } = renderHook(
       (account: AccountContext) => useMemoryAlphabetChoices(account),
-      { initialProps: { userId: null } as AccountContext },
+      { initialProps: { userId: null, wrapper } as AccountContext },
     );
     act(() => {
       result.current.upsertRoomItem(roomItem('center'));
@@ -1121,7 +1130,7 @@ describe('private memory room persistence', () => {
     });
     const { result, rerender } = renderHook(
       (account: AccountContext) => useMemoryAlphabetChoices(account),
-      { initialProps: { userId: null } as AccountContext },
+      { initialProps: { userId: null, wrapper } as AccountContext },
     );
     act(() => {
       result.current.upsertRoomItem({ ...roomItem(), memory: 'Guest wallet' });
@@ -1149,7 +1158,7 @@ describe('private memory room persistence', () => {
     getSettings.mockResolvedValue({ ok: true, data: { memoryAlphabetRoom: roomSnapshot() } });
     const { result, rerender } = renderHook(
       (account: AccountContext) => useMemoryAlphabetChoices(account),
-      { initialProps: { userId: null } as AccountContext },
+      { initialProps: { userId: null, wrapper } as AccountContext },
     );
     act(() => result.current.replaceRoom(roomSnapshot()));
     rerender({ userId: 'alice' });
@@ -1164,7 +1173,7 @@ describe('private memory room persistence', () => {
     getSettings.mockResolvedValue({ ok: true, data: { memoryAlphabetRoom: roomSnapshot() } });
     const { result, rerender } = renderHook(
       (account: AccountContext) => useMemoryAlphabetChoices(account),
-      { initialProps: { userId: null } as AccountContext },
+      { initialProps: { userId: null, wrapper } as AccountContext },
     );
     act(() => result.current.setRoomTitle('My office'));
     rerender({ userId: 'alice' });
@@ -1185,7 +1194,7 @@ describe('private memory room persistence', () => {
       ok: true,
       data: { memoryAlphabet: accountDocument, memoryAlphabetRoom },
     });
-    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
     await waitFor(() => expect(result.current.saveStatus).toBe('error'));
     expect(result.current.canEdit).toBe(false);
     expect(result.current.error).toContain('memory room');
@@ -1197,7 +1206,7 @@ describe('private memory room persistence', () => {
   it('blocks room writes during hydration and retains failed saves for retry', async () => {
     const load = deferred<unknown>();
     getSettings.mockReturnValueOnce(load.promise);
-    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }));
+    const { result } = renderHook(() => useMemoryAlphabetChoices({ userId: 'alice' }), { wrapper });
     act(() => expect(result.current.replaceRoom(roomSnapshot())).toBe(false));
     await act(async () => load.resolve({ ok: true, data: {} }));
     act(() => result.current.replaceRoom(roomSnapshot()));

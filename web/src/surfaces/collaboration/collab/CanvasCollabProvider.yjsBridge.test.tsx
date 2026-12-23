@@ -10,6 +10,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { clearGuestInviteToken, latchGuestInviteToken } from '@/store/session/guestInviteToken';
 import {
   clearGuestSessionContext,
@@ -111,8 +113,10 @@ function JoinSavedBoard() {
 }
 
 describe('YjsCollabBridge room id', () => {
+  let runtime = createTestRuntime();
   beforeEach(() => {
-    clearGuestSessionContext();
+    runtime = createTestRuntime();
+    clearGuestSessionContext(runtime);
     mocks.sharedState = null;
     mocks.role = 'host';
     mocks.status = 'connected';
@@ -150,12 +154,17 @@ describe('YjsCollabBridge room id', () => {
   it('pins an invited guest to the durable document when no host envelope is present', () => {
     mocks.role = 'guest';
     latchGuestInviteToken('study-invite');
-    setGuestSessionContext({ roomCode: 'ROOM', sessionId: 'study-1', title: 'Graph board' });
+    setGuestSessionContext(
+      { roomCode: 'ROOM', sessionId: 'study-1', title: 'Graph board' },
+      runtime,
+    );
     window.history.replaceState(null, '', '/learn/studio?room=ROOM&sessionKind=interview');
     render(
-      <CanvasCollabProvider>
-        <JoinSavedBoard />
-      </CanvasCollabProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <CanvasCollabProvider>
+          <JoinSavedBoard />
+        </CanvasCollabProvider>
+      </RuntimeProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Join saved board' }));
     expect(mocks.roomIds.at(-1)).toBe('interview:study-1');

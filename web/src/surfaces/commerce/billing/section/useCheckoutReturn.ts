@@ -110,7 +110,7 @@ export function useCheckoutReturn({
         await Promise.allSettled([
           refreshProfile(),
           refreshEntitlementsRef.current?.(),
-          refreshTokens(),
+          refreshTokens(undefined, runtime),
         ]);
         if (accountSessionRef.current.key !== returnSession) return;
         // A cold load from the portal has no billing read yet: the first one is the baseline.
@@ -138,7 +138,7 @@ export function useCheckoutReturn({
       await Promise.allSettled([
         refreshProfile(),
         refreshEntitlementsRef.current?.(),
-        refreshTokens(),
+        refreshTokens(undefined, runtime),
       ]);
       if (accountSessionRef.current.key !== returnSession) return;
       if (!baselineKnown) {
@@ -182,7 +182,7 @@ export function useCheckoutReturn({
           void Promise.allSettled([
             refreshProfile(),
             refreshEntitlementsRef.current?.(),
-            refreshTokens(),
+            refreshTokens(undefined, runtime),
           ]).then(() => setConfirmTick((tick) => tick + 1));
         }, 2000);
         return () => window.clearTimeout(timer);
@@ -210,7 +210,7 @@ export function useCheckoutReturn({
         void Promise.allSettled([
           refreshProfile(),
           refreshEntitlementsRef.current?.(),
-          refreshTokens(),
+          refreshTokens(undefined, runtime),
         ]).then(() => setConfirmTick((tick) => tick + 1));
       }, 2000);
       return () => window.clearTimeout(timer);
@@ -270,6 +270,7 @@ export function useCheckoutReturn({
     refreshProfile,
     refreshEntitlementsRef,
     catalog,
+    runtime,
   ]);
 
   return successMessage;

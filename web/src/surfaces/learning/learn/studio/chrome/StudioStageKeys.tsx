@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { SPINE_ORDER, spineNodeId } from '@/lib/canvas/studioTabs';
 import { getStudioSpineApi } from '@/store/study/studioSpineStore';
 import { isEditableTarget } from '@/lib/utils/keyboard';
@@ -38,6 +39,7 @@ function canScrollFurther(from: Element | null, step: number): boolean {
  * canvas and always sees the current stage / handler.
  */
 function useStudioStageKeys(): void {
+  const runtime = useAppRuntime();
   useEffect(() => {
     // With nothing focused, the browser scrolls the region last clicked.
     let lastPointerTarget: Element | null = null;
@@ -49,7 +51,7 @@ function useStudioStageKeys(): void {
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (isEditableTarget(e.target)) return;
       if (e.target instanceof Element && e.target.closest(COMPOSITE_SELECTOR)) return;
-      if (isDojoDialogOpen() || document.querySelector(MODAL_SELECTOR)) return;
+      if (isDojoDialogOpen(runtime) || document.querySelector(MODAL_SELECTOR)) return;
       const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
       if (step === 0) return;
       const focused =
@@ -80,7 +82,7 @@ function useStudioStageKeys(): void {
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [runtime]);
 }
 
 /** Keybind host for stage ↑ / ↓ navigation. Renders nothing. */

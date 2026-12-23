@@ -112,7 +112,7 @@ export function EndInterviewDialog() {
   const close = () => {
     if (ending) return;
     setError(null);
-    setStudioOverlay(null);
+    setStudioOverlay(null, runtime);
   };
 
   const confirm = () => {
@@ -127,7 +127,7 @@ export function EndInterviewDialog() {
           return;
         }
         recordEngagement('interview_completed', { section: 'interview', feature: 'interview' });
-        setStudioOverlay(null);
+        setStudioOverlay(null, runtime);
       })
       .catch(() => {
         // A throw after the room closed (stopping the take, the end beat) must

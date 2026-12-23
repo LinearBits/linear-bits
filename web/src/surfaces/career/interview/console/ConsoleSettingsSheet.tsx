@@ -124,6 +124,7 @@ function playTestChime(): void {
 }
 
 function AppearanceSection() {
+  const runtime = useAppRuntime();
   const {
     theme,
     setTheme,
@@ -247,7 +248,7 @@ function AppearanceSection() {
           tabIndex={0}
           type="button"
           onClick={() => {
-            setStudioOverlay(null);
+            setStudioOverlay(null, runtime);
             openSettings('appearance');
           }}
           className={cn(
@@ -364,6 +365,7 @@ function FeaturesSection() {
 
 /** The sheet itself — rendered once by the console bar, opened via studioStore. */
 export function ConsoleSettingsSheet() {
+  const runtime = useAppRuntime();
   const overlay = useStudioField('overlay');
   const [tab, setTab] = useState<SettingsTab>('features');
   const profilesEnabled = useFeatureEnabled('templates');
@@ -374,7 +376,7 @@ export function ConsoleSettingsSheet() {
   return (
     <ConsoleSheet
       open={open}
-      onClose={() => setStudioOverlay(null)}
+      onClose={() => setStudioOverlay(null, runtime)}
       icon={SlidersHorizontalIcon}
       title="Console settings"
       description="Features, engines, appearance, and saved profiles"

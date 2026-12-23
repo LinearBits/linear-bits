@@ -15,6 +15,7 @@ import {
   problemSourceLookupId,
 } from '@/lib/run/problemSourceAvailability';
 import type { ItemKind } from '@/content/types';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   prefetchStudioHoverBody,
   prefetchStudioItem as prefetchStudioBody,
@@ -161,7 +162,9 @@ function warmSurfaceForKind(kind: ItemKind | undefined, itemId?: string): void {
   }
 }
 
-registerStudioSurfaceWarmer(warmSurfaceForKind);
+export function installStudioSurfaceWarmer(runtime: AppRuntime): void {
+  registerStudioSurfaceWarmer(warmSurfaceForKind, runtime);
+}
 
 type Prefetchable = { id: string; kind: ItemKind; pluginId?: string } | null | undefined;
 
@@ -223,8 +226,8 @@ export function prefetchStudioHoverItem(item: Prefetchable): void {
 }
 
 /** Prefetch by id — store warms body + plugin + registered surface chunks. */
-export function prefetchStudioItemById(itemId: string | undefined): void {
-  prefetchStudioBodyById(itemId);
+export function prefetchStudioItemById(itemId: string | undefined, runtime?: AppRuntime): void {
+  prefetchStudioBodyById(itemId, runtime);
 }
 
 /**
@@ -233,7 +236,11 @@ export function prefetchStudioItemById(itemId: string | undefined): void {
  * page's own chunk starts beside Workspace instead of after the hub renders;
  * the catalog-aware warm still runs once the catalog lands.
  */
-export function prefetchStudioDeepLinkItem(itemId: string, knownProblem = false): void {
+export function prefetchStudioDeepLinkItem(
+  itemId: string,
+  knownProblem = false,
+  runtime?: AppRuntime,
+): void {
   warmSurfaceForKind(knownProblem ? 'problem' : itemKindHint(itemId), itemId);
-  prefetchStudioItemById(itemId);
+  prefetchStudioItemById(itemId, runtime);
 }

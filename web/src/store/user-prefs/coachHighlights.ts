@@ -7,7 +7,9 @@ import {
   markKey,
   tokenizeBriefText,
 } from '@/lib/problem/briefGuidedTerms';
-import { createKeyedStore } from '@/store/createKeyedStore';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { createKeyedStore, type KeyedStore } from '@/store/createKeyedStore';
 import { readStorageJson, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
@@ -16,6 +18,7 @@ const MAX_ANSWERS = 24;
 const MAX_TERMS = 12;
 const MAX_MARKS = 20;
 const MAX_ANSWER_CHARS = 8_000;
+const COACH_HIGHLIGHTS_EVENT = 'linear-pad:coach-highlights-changed';
 
 interface SavedHighlights {
   contentVersion: string;
@@ -30,8 +33,41 @@ interface AccountHighlights {
 
 const EMPTY_STATE: AccountHighlights = { schemaVersion: 1, items: {} };
 const EMPTY_TERMS: readonly string[] = [];
-const snapshots = createKeyedStore<AccountHighlights>({ notify: 'sync', maxEntries: 8 });
-let subscriptions = 0;
+
+interface CoachHighlightsState {
+  readonly snapshots: KeyedStore<AccountHighlights>;
+  subscriptions: number;
+  onStorage: (event: StorageEvent) => void;
+  onLocalChange: (event: Event) => void;
+}
+
+const COACH_HIGHLIGHTS_TOKEN = createRuntimeToken<CoachHighlightsState>(
+  'store/user-prefs/coachHighlights',
+);
+
+function stateOf(runtime: AppRuntime): CoachHighlightsState {
+  return runtime.get(COACH_HIGHLIGHTS_TOKEN, (rt) => {
+    const state: CoachHighlightsState = {
+      snapshots: createKeyedStore<AccountHighlights>({ notify: 'sync', maxEntries: 8 }),
+      subscriptions: 0,
+      onStorage(event: StorageEvent) {
+        if (event.key !== null && !event.key.startsWith(STORAGE_KEYS.AI_COACH_HIGHLIGHTS(''))) {
+          return;
+        }
+        state.snapshots.clear();
+      },
+      onLocalChange(event: Event) {
+        const accountId = (event as CustomEvent<string>).detail;
+        if (typeof accountId !== 'string') return;
+        state.snapshots.remove(accountId);
+      },
+    };
+    rt.onAccountReset(() => {
+      state.snapshots.clear();
+    });
+    return state;
+  });
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -66,8 +102,16 @@ function validStoredState(value: unknown): value is AccountHighlights {
   });
 }
 
-function getState(accountId: string): AccountHighlights {
+function getState(accountId: string, runtime?: AppRuntime): AccountHighlights {
   if (!accountId) return EMPTY_STATE;
+  if (!runtime) {
+    return readStorageJson(
+      STORAGE_KEYS.AI_COACH_HIGHLIGHTS(accountId),
+      EMPTY_STATE,
+      validStoredState,
+    );
+  }
+  const { snapshots } = stateOf(runtime);
   const cached = snapshots.get(accountId);
   if (cached) return cached;
   const loaded = readStorageJson(
@@ -79,27 +123,28 @@ function getState(accountId: string): AccountHighlights {
   return loaded;
 }
 
-function saveState(accountId: string, state: AccountHighlights): void {
-  writeStorageJson(STORAGE_KEYS.AI_COACH_HIGHLIGHTS(accountId), state);
-  snapshots.set(accountId, state);
-}
-
-function onStorage(event: StorageEvent): void {
-  if (event.key !== null && !event.key.startsWith(STORAGE_KEYS.AI_COACH_HIGHLIGHTS(''))) return;
-  snapshots.clear();
-}
-
-function subscribe(accountId: string, listener: () => void): () => void {
-  if (!accountId) return () => {};
-  if (subscriptions++ === 0 && typeof window !== 'undefined') {
-    window.addEventListener('storage', onStorage);
+function saveState(accountId: string, next: AccountHighlights, runtime?: AppRuntime): void {
+  writeStorageJson(STORAGE_KEYS.AI_COACH_HIGHLIGHTS(accountId), next);
+  if (runtime) stateOf(runtime).snapshots.set(accountId, next);
+  if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+    window.dispatchEvent(new CustomEvent<string>(COACH_HIGHLIGHTS_EVENT, { detail: accountId }));
   }
-  const unsubscribe = snapshots.subscribe(accountId, listener);
+}
+
+function subscribe(runtime: AppRuntime, accountId: string, listener: () => void): () => void {
+  if (!accountId) return () => {};
+  const state = stateOf(runtime);
+  if (state.subscriptions++ === 0 && typeof window !== 'undefined') {
+    window.addEventListener('storage', state.onStorage);
+    window.addEventListener(COACH_HIGHLIGHTS_EVENT, state.onLocalChange);
+  }
+  const unsubscribe = state.snapshots.subscribe(accountId, listener);
   return () => {
     unsubscribe();
-    subscriptions -= 1;
-    if (subscriptions === 0 && typeof window !== 'undefined') {
-      window.removeEventListener('storage', onStorage);
+    state.subscriptions -= 1;
+    if (state.subscriptions === 0 && typeof window !== 'undefined') {
+      window.removeEventListener('storage', state.onStorage);
+      window.removeEventListener(COACH_HIGHLIGHTS_EVENT, state.onLocalChange);
     }
   };
 }
@@ -170,11 +215,13 @@ export function registerCoachHighlights({
   item,
   historyId,
   text,
+  runtime,
 }: {
   accountId: string;
   item: Item;
   historyId: string;
   text: string;
+  runtime?: AppRuntime;
 }): boolean {
   if (
     !accountId ||
@@ -194,7 +241,7 @@ export function registerCoachHighlights({
     return false;
   }
   if (terms.length === 0) return false;
-  const state = getState(accountId);
+  const state = getState(accountId, runtime);
   const previous = state.items[item.id];
   const sameVersion = previous?.contentVersion === item.contentVersion;
   const priorTerms = sameVersion && previous ? previous.answers[historyId] : undefined;
@@ -216,7 +263,7 @@ export function registerCoachHighlights({
     answers,
   };
   while (Object.keys(items).length > MAX_ITEMS) delete items[Object.keys(items)[0]!];
-  saveState(accountId, { schemaVersion: 1, items });
+  saveState(accountId, { schemaVersion: 1, items }, runtime);
   return true;
 }
 
@@ -224,13 +271,15 @@ export function removeCoachHighlightsForAnswer({
   accountId,
   itemId,
   historyId,
+  runtime,
 }: {
   accountId: string;
   itemId: string;
   historyId: string;
+  runtime?: AppRuntime;
 }): void {
   if (!accountId || !itemId || !historyId) return;
-  const state = getState(accountId);
+  const state = getState(accountId, runtime);
   const entry = state.items[itemId];
   if (!entry || !Object.hasOwn(entry.answers, historyId)) return;
   const answers = { ...entry.answers };
@@ -238,11 +287,11 @@ export function removeCoachHighlightsForAnswer({
   const items = { ...state.items };
   if (Object.keys(answers).length > 0) items[itemId] = { ...entry, answers };
   else delete items[itemId];
-  saveState(accountId, { schemaVersion: 1, items });
+  saveState(accountId, { schemaVersion: 1, items }, runtime);
 }
 
-export function clearCoachHighlightsForAccount(accountId: string): void {
-  if (accountId) saveState(accountId, EMPTY_STATE);
+export function clearCoachHighlightsForAccount(accountId: string, runtime?: AppRuntime): void {
+  if (accountId) saveState(accountId, EMPTY_STATE, runtime);
 }
 
 function setVisible(
@@ -250,27 +299,30 @@ function setVisible(
   itemId: string,
   contentVersion: string,
   visible: boolean,
+  runtime: AppRuntime,
 ): void {
   if (!accountId || !itemId || !contentVersion) return;
-  const state = getState(accountId);
+  const state = getState(accountId, runtime);
   const entry = state.items[itemId];
   if (!entry || entry.contentVersion !== contentVersion || entry.visible === visible) return;
-  saveState(accountId, {
-    schemaVersion: 1,
-    items: { ...state.items, [itemId]: { ...entry, visible } },
-  });
+  saveState(
+    accountId,
+    {
+      schemaVersion: 1,
+      items: { ...state.items, [itemId]: { ...entry, visible } },
+    },
+    runtime,
+  );
 }
 
 export function useCoachHighlights(accountId: string, itemId: string, contentVersion: string) {
+  const runtime = useAppRuntime();
   const subscribeAccount = useCallback(
-    (listener: () => void) => subscribe(accountId, listener),
-    [accountId],
+    (listener: () => void) => subscribe(runtime, accountId, listener),
+    [accountId, runtime],
   );
-  const state = useSyncExternalStore(
-    subscribeAccount,
-    () => getState(accountId),
-    () => EMPTY_STATE,
-  );
+  const readAccount = useCallback(() => getState(accountId, runtime), [accountId, runtime]);
+  const state = useSyncExternalStore(subscribeAccount, readAccount, () => EMPTY_STATE);
   const entry = state.items[itemId];
   const active = entry?.contentVersion === contentVersion ? entry : undefined;
   const terms = useMemo(() => {
@@ -278,11 +330,11 @@ export function useCoachHighlights(accountId: string, itemId: string, contentVer
     return [...new Set(Object.values(active.answers).flat())];
   }, [active]);
   const toggleVisible = useCallback(() => {
-    const current = getState(accountId).items[itemId];
+    const current = getState(accountId, runtime).items[itemId];
     if (current?.contentVersion === contentVersion) {
-      setVisible(accountId, itemId, contentVersion, !current.visible);
+      setVisible(accountId, itemId, contentVersion, !current.visible, runtime);
     }
-  }, [accountId, contentVersion, itemId]);
+  }, [accountId, contentVersion, itemId, runtime]);
   return {
     hasHighlights: terms.length > 0,
     visible: active?.visible ?? false,
@@ -332,16 +384,14 @@ const EMPTY_ITEM_SUMMARIES: readonly CoachHighlightItemSummary[] = [];
 export function useAccountCoachHighlightItems(
   accountId: string | null | undefined,
 ): readonly CoachHighlightItemSummary[] {
+  const runtime = useAppRuntime();
   const safeId = accountId ?? '';
   const subscribeAccount = useCallback(
-    (listener: () => void) => subscribe(safeId, listener),
-    [safeId],
+    (listener: () => void) => subscribe(runtime, safeId, listener),
+    [runtime, safeId],
   );
-  const state = useSyncExternalStore(
-    subscribeAccount,
-    () => getState(safeId),
-    () => EMPTY_STATE,
-  );
+  const readAccount = useCallback(() => getState(safeId, runtime), [runtime, safeId]);
+  const state = useSyncExternalStore(subscribeAccount, readAccount, () => EMPTY_STATE);
   return useMemo(() => {
     const entries = Object.entries(state.items);
     if (entries.length === 0) return EMPTY_ITEM_SUMMARIES;
@@ -356,6 +406,7 @@ export function useAccountCoachHighlightItems(
   }, [state.items]);
 }
 
-export function resetCoachHighlightsForTests(): void {
-  snapshots.clear();
+export function resetCoachHighlightsForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  stateOf(runtime).snapshots.clear();
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { track } from '@/lib/analytics/track';
@@ -114,14 +115,16 @@ function useTokensAccountState() {
 
 /** Narrow subscription returning only whether the current wallet has unlimited tokens. */
 export function useTokensUnlimited(): boolean {
+  const runtime = useAppRuntime();
   const { accountKey } = useTokensAccountState();
   useEffect(() => {
-    ensureTokens(accountKey);
-  }, [accountKey]);
+    ensureTokens(accountKey, runtime);
+  }, [accountKey, runtime]);
   return useTokensUnlimitedStore(accountKey);
 }
 
 export function useTokens(): TokensApi {
+  const runtime = useAppRuntime();
   const {
     auth,
     entitlements,
@@ -135,8 +138,8 @@ export function useTokens(): TokensApi {
   const { status, state } = useTokensStore(accountKey);
 
   useEffect(() => {
-    ensureTokens(accountKey);
-  }, [accountKey]);
+    ensureTokens(accountKey, runtime);
+  }, [accountKey, runtime]);
 
   const entitlementsRefresh = entitlements?.refresh;
   const hasContent = entitlements?.hasContent;
@@ -160,7 +163,7 @@ export function useTokens(): TokensApi {
           error: 'Checking your plan. Nothing was spent.',
         };
       }
-      const outcome = await spendTokensFor(action, targetId, profileId);
+      const outcome = await spendTokensFor(action, targetId, profileId, runtime);
       // Neither follow-up read may turn a settled debit into a rejection: the
       // callers (auto-unlock, the locked-access prompt) would sit on "spending"
       // or never call onUnlocked for tokens that were already taken.
@@ -178,7 +181,7 @@ export function useTokens(): TokensApi {
       }
       return outcome;
     },
-    [entitlementsRefresh, planStillUnread, planUnconfirmed, profileId, refreshProfile],
+    [entitlementsRefresh, planStillUnread, planUnconfirmed, profileId, refreshProfile, runtime],
   );
 
   return useMemo(() => {
@@ -218,8 +221,8 @@ export function useTokens(): TokensApi {
         return !!hasContent?.(kind, targetId);
       },
       spend,
-      refresh: refreshTokens,
-      noteCharged: (balance?: number) => noteTokensCharged(balance, accountKey),
+      refresh: () => refreshTokens(undefined, runtime),
+      noteCharged: (balance?: number) => noteTokensCharged(balance, accountKey, runtime),
     };
-  }, [accountKey, identityResolved, signedIn, hasContent, spend, state, status]);
+  }, [accountKey, identityResolved, signedIn, hasContent, runtime, spend, state, status]);
 }

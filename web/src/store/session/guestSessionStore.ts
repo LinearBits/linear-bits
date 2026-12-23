@@ -4,7 +4,9 @@
  * (transport identity, end-of-session summary) can show real context instead of
  * host-only placeholders.
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export interface GuestSessionContext {
   /** Session title from the public invite lookup; null for room-only links. */
@@ -15,40 +17,63 @@ export interface GuestSessionContext {
 
 const EMPTY: GuestSessionContext = { title: null, roomCode: null, sessionId: null };
 
-let state: GuestSessionContext = { ...EMPTY };
-
-const listeners = new Set<() => void>();
-
-function emit() {
-  listeners.forEach((l) => l());
+interface GuestSessionStoreState {
+  state: GuestSessionContext;
+  readonly listeners: Set<() => void>;
 }
 
-export function getGuestSessionContext(): GuestSessionContext {
-  return state;
+const GUEST_SESSION_TOKEN = createRuntimeToken<GuestSessionStoreState>(
+  'store/session/guestSessionStore',
+);
+
+function emit(store: GuestSessionStoreState): void {
+  for (const listener of [...store.listeners]) listener();
 }
 
-export function setGuestSessionContext(next: Partial<GuestSessionContext>) {
-  state = { ...state, ...next };
-  emit();
+function storeOf(runtime: AppRuntime): GuestSessionStoreState {
+  return runtime.get(GUEST_SESSION_TOKEN, (rt) => {
+    const store: GuestSessionStoreState = { state: { ...EMPTY }, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.state = { ...EMPTY };
+      emit(store);
+    });
+    return store;
+  });
+}
+
+export function getGuestSessionContext(runtime: AppRuntime): GuestSessionContext {
+  return storeOf(runtime).state;
+}
+
+export function setGuestSessionContext(
+  next: Partial<GuestSessionContext>,
+  runtime: AppRuntime,
+): void {
+  const store = storeOf(runtime);
+  store.state = { ...store.state, ...next };
+  emit(store);
 }
 
 /** Reset guest chrome context when the candidate leaves or the session ends. */
-export function clearGuestSessionContext() {
-  state = { ...EMPTY };
-  emit();
+export function clearGuestSessionContext(runtime: AppRuntime): void {
+  const store = storeOf(runtime);
+  store.state = { ...EMPTY };
+  emit(store);
 }
 
-function subscribeGuestSession(l: () => void): () => void {
-  listeners.add(l);
-  return () => listeners.delete(l);
+function subscribeGuestSession(runtime: AppRuntime, l: () => void): () => void {
+  const store = storeOf(runtime);
+  store.listeners.add(l);
+  return () => {
+    store.listeners.delete(l);
+  };
 }
 
 export function useGuestSessionContext(): GuestSessionContext {
-  return useSyncExternalStore(
-    subscribeGuestSession,
-    getGuestSessionContext,
-    getGuestSessionContext,
-  );
+  const runtime = useAppRuntime();
+  const subscribe = useCallback((l: () => void) => subscribeGuestSession(runtime, l), [runtime]);
+  const read = useCallback(() => getGuestSessionContext(runtime), [runtime]);
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 const GUEST_NAME_KEY = 'linear-pad:guest-name';

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { HistoryIcon, Loader2Icon, Trash2Icon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { cn } from '@/lib/utils/cn';
@@ -10,6 +11,7 @@ import { clearCoachHighlightsForAccount } from '@/store/user-prefs/coachHighligh
 import { publishAiCoachHistoryDeletion } from '@/store/study/aiCoachHistoryEvents';
 
 export function SavedAiCoachDataSection() {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const accountId =
     auth && !auth.loading && !auth.authUnavailable && !auth.isAnonymous && !auth.impersonating
@@ -49,7 +51,7 @@ export function SavedAiCoachDataSection() {
     setError('');
     try {
       await deleteLearningAiHistory();
-      clearCoachHighlightsForAccount(accountId);
+      clearCoachHighlightsForAccount(accountId, runtime);
       publishAiCoachHistoryDeletion({ accountId });
       if (!active.current || generation !== visit.current.generation) return;
       setConfirming(false);

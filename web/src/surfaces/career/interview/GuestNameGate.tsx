@@ -14,6 +14,7 @@ import { chromeText } from '@/shell/chromeUi';
 import { RADIUS_CTRL } from '@/components/shared/nodeui';
 import { Notice } from '@linearbits/design/components';
 import { Button } from '@/components/shared/formControls';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useInterviewGuestGate } from './useInterviewGuestGate';
 import { clearGuestSessionContext, readGuestName } from '@/store/session/guestSessionStore';
@@ -26,6 +27,7 @@ import { isImeComposing } from '@/lib/utils/keyboard';
  * is closed. Renders nothing for collab room links / after joining.
  */
 export function GuestNameGate() {
+  const runtime = useAppRuntime();
   const gate = useInterviewGuestGate();
   // A guest back after a reload finds the name they joined with (not sent until they Join).
   const [name, setName] = useState(readGuestName);
@@ -37,8 +39,8 @@ export function GuestNameGate() {
   // unreachable-server card has a Retry, but no more of a way out than they did.
   const deadEnd = gate.phase === 'closed' || gate.phase === 'denied' || gate.phase === 'error';
   const clearInvite = () => {
-    clearGuestInviteToken();
-    clearGuestSessionContext();
+    clearGuestInviteToken(runtime);
+    clearGuestSessionContext(runtime);
   };
   const leave = () => {
     clearInvite();

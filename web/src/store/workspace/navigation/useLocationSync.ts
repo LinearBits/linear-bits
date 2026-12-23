@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { TrackId } from '@/content/browse';
 import { catalog } from '@/content/catalogStore';
 import type { CatalogLockViewer } from '@/content/catalogLock';
@@ -80,6 +81,7 @@ export function useLocationSync({
   setHubPage: (page: HubPage) => void;
   setRoute: (route: AppRoute) => void;
 }) {
+  const runtime = useAppRuntime();
   const deferredLocationSyncRef = useRef(false);
 
   const syncFromLocation = useCallback(() => {
@@ -151,7 +153,7 @@ export function useLocationSync({
       const item = catalog.getItem(nextItemId);
       if (verdict.read) {
         markLearnOpenStart(nextItemId, item?.kind);
-        prefetchStudioItemById(nextItemId);
+        prefetchStudioItemById(nextItemId, runtime);
       }
       setActiveItemId(nextItemId);
       setActiveTopicId(null);
@@ -203,6 +205,7 @@ export function useLocationSync({
     setProblemFocused,
     setRoute,
     viewerRef,
+    runtime,
   ]);
 
   useEffect(() => {

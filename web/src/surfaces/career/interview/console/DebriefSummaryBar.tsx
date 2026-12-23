@@ -5,6 +5,7 @@
  * obvious next step. Gated behind the 'debrief' feature (default on).
  */
 import { useMemo, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { BriefcaseBusinessIcon, ClipboardCheckIcon, FileTextIcon, HomeIcon } from 'lucide-react';
 import { QuickLogMistakeButton } from '@/components/shared/QuickLogMistakeButton';
 import { createMistakeJournalEntry } from '@/platform/api/learningMistakeApi';
@@ -33,6 +34,7 @@ const ACTION_BTN = cn(
 );
 
 export function DebriefSummaryBar() {
+  const runtime = useAppRuntime();
   const debriefMode = useStudioField('debriefMode');
   const collab = useCanvasCollab();
   const enabled = useFeatureEnabled('debrief');
@@ -64,10 +66,10 @@ export function DebriefSummaryBar() {
   const finish = () => {
     // Flush the recommendation (and any pending edits) before leaving debrief.
     patch({ recommendation }, 0);
-    clearDebriefSession();
+    clearDebriefSession(runtime);
     // exitPractice clears debrief AND any lingering practice run — leaving a
     // stale practiceMode here would re-seed the next studio visit as practice.
-    exitPractice();
+    exitPractice(runtime);
     goHome();
   };
 

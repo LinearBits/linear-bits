@@ -186,7 +186,7 @@ export function SessionActions({
 
   const onEnd = () => {
     if (confirmEnd) {
-      setStudioOverlay('end');
+      setStudioOverlay('end', runtimeCtx);
       return;
     }
     if (ending) return;
@@ -206,7 +206,7 @@ export function SessionActions({
 
   const toggleStage = () => {
     if (!host) return;
-    setStageMode(!studio.stageMode);
+    setStageMode(!studio.stageMode, runtimeCtx);
     recordEvent('layout', studio.stageMode ? 'Stage off' : 'Stage mode', undefined, runtimeCtx);
   };
 

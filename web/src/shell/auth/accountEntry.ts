@@ -84,7 +84,7 @@ export function trackAccountEntry(
   method: AccountEntryMethod | null,
   runtime?: AppRuntime,
 ): void {
-  track(created ? 'sign_up' : 'sign_in', method ? { method } : {});
+  track(created ? 'sign_up' : 'sign_in', method ? { method } : {}, runtime);
   // Same authority as the event: only the server's "created" may welcome
   // anybody, or a returning member is told they just received an allowance.
   if (created) markWalletWelcomePending();
@@ -111,7 +111,7 @@ export async function claimPendingReferral(runtime?: AppRuntime): Promise<boolea
   const result = await claimReferral(code);
   if (result.ok) {
     clearPendingReferralCode();
-    track('referral_claim', { surface: 'onboarding' });
+    track('referral_claim', { surface: 'onboarding' }, runtime);
     // The claim granted a Pro week; the plan snapshot read at sign-in is Free.
     announceAccessGranted();
     return true;

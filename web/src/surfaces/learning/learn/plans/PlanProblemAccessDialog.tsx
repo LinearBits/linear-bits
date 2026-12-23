@@ -43,6 +43,7 @@ import {
   type UnlockTarget,
 } from '@/surfaces/learning/learn/premium/unlockOutcome';
 import { TokenUnlockButton } from '@/surfaces/learning/learn/tokens/TokenUnlockButton';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { refreshTokens } from '@/store/billing/tokensStore';
 import './PlanProblemAccessDialog.css';
 
@@ -174,6 +175,7 @@ function PlanHold({ problem, titleId }: { problem: string; titleId: string }) {
 }
 
 function UnreadBalance({ problem, titleId }: { problem: string; titleId: string }) {
+  const runtime = useAppRuntime();
   return (
     <>
       <p className="plan-problem-access-dialog__eyebrow">Learn tokens</p>
@@ -185,7 +187,7 @@ function UnreadBalance({ problem, titleId }: { problem: string; titleId: string 
         tabIndex={0}
         type="button"
         className="plan-problem-access-dialog__primary"
-        onClick={() => void refreshTokens()}
+        onClick={() => void refreshTokens(undefined, runtime)}
       >
         Try again
       </button>

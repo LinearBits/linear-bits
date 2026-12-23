@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   buildMockReport,
   mockExpired,
@@ -74,23 +76,27 @@ export interface BeginMockInput extends Omit<StartMockInput, 'problems'> {
 export function beginMockAssessment(
   audience: MockAssessmentAudience | null,
   { candidates, count, ...rest }: BeginMockInput,
+  runtime?: AppRuntime,
 ): boolean {
   if (!audience) return false;
-  activateAudience(audience);
-  reconcileFromStorage();
+  activateAudience(audience, runtime);
+  reconcileFromStorage(runtime);
   const identity = identityForAudience(audience);
-  const current = getRawMockState();
+  const current = getRawMockState(runtime);
   if (!identity || (current.ownerUserId === identity.userId && current.value.session)) return false;
   const problems = selectMockProblems(candidates, count);
   const session = startMockAssessment({ ...rest, problems });
   if (!session) return false;
-  commitState({
-    ownerUserId: identity.userId,
-    revision: nextRevision(),
-    sessionKey: nextOpaqueToken('session'),
-    value: { session, problems },
-    clearedSessionKey: null,
-  });
+  commitState(
+    {
+      ownerUserId: identity.userId,
+      revision: nextRevision(runtime),
+      sessionKey: nextOpaqueToken('session', runtime),
+      value: { session, problems },
+      clearedSessionKey: null,
+    },
+    runtime,
+  );
   return true;
 }
 
@@ -98,25 +104,38 @@ export function goToMockProblem(
   audience: MockAssessmentAudience | null,
   index: number,
   now = Date.now(),
+  runtime?: AppRuntime,
 ): void {
-  const current = ownedState(audience);
+  const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
-  setOwnedState(audience, {
-    ...current,
-    session: moveToMockProblem(current.session, index, now),
-  });
+  setOwnedState(
+    audience,
+    {
+      ...current,
+      session: moveToMockProblem(current.session, index, now),
+    },
+    runtime,
+  );
 }
 
-export function nextMockProblem(audience: MockAssessmentAudience | null, now = Date.now()): void {
-  const current = ownedState(audience);
+export function nextMockProblem(
+  audience: MockAssessmentAudience | null,
+  now = Date.now(),
+  runtime?: AppRuntime,
+): void {
+  const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
-  goToMockProblem(audience, current.session.index + 1, now);
+  goToMockProblem(audience, current.session.index + 1, now, runtime);
 }
 
-export function prevMockProblem(audience: MockAssessmentAudience | null, now = Date.now()): void {
-  const current = ownedState(audience);
+export function prevMockProblem(
+  audience: MockAssessmentAudience | null,
+  now = Date.now(),
+  runtime?: AppRuntime,
+): void {
+  const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
-  goToMockProblem(audience, current.session.index - 1, now);
+  goToMockProblem(audience, current.session.index - 1, now, runtime);
 }
 
 export function recordMockAssessmentOutcome(
@@ -124,8 +143,9 @@ export function recordMockAssessmentOutcome(
   itemId: string,
   outcome: 'attempted' | 'passed',
   at = Date.now(),
+  runtime?: AppRuntime,
 ): void {
-  const current = ownedState(audience);
+  const current = ownedState(audience, runtime);
   const session = current?.session;
   const id = itemId.trim();
   if (
@@ -151,13 +171,17 @@ export function recordMockAssessmentOutcome(
     lastAttemptAt: Math.max(previous?.lastAttemptAt ?? at, at),
     ...(outcome === 'passed' ? { runPassedAt: Math.max(previous?.runPassedAt ?? at, at) } : {}),
   };
-  setOwnedState(audience, {
-    ...current,
-    session: {
-      ...session,
-      evidenceByItem: { ...session.evidenceByItem, [id]: evidence },
+  setOwnedState(
+    audience,
+    {
+      ...current,
+      session: {
+        ...session,
+        evidenceByItem: { ...session.evidenceByItem, [id]: evidence },
+      },
     },
-  });
+    runtime,
+  );
 }
 
 export function beginMockAssessmentVerification(
@@ -165,8 +189,9 @@ export function beginMockAssessmentVerification(
   itemId: string,
   at: number,
   now = Date.now(),
+  runtime?: AppRuntime,
 ): string | null {
-  const current = ownedState(audience);
+  const current = ownedState(audience, runtime);
   const session = current?.session;
   const id = itemId.trim();
   if (
@@ -182,7 +207,7 @@ export function beginMockAssessmentVerification(
   }
   const expiresAt = Math.min(now + MOCK_VERIFICATION_TTL_MS, at + MOCK_VERIFICATION_TTL_MS);
   if (expiresAt <= at) return null;
-  const token = nextOpaqueToken('verification');
+  const token = nextOpaqueToken('verification', runtime);
   const pendingVerificationByItem = prunePendingVerificationMap(
     session.pendingVerificationByItem,
     now,
@@ -193,18 +218,22 @@ export function beginMockAssessmentVerification(
     expiresAt,
     settled: false,
   };
-  setOwnedState(audience, {
-    ...current,
-    session: {
-      ...session,
-      pendingVerificationByItem: {
-        ...pendingVerificationByItem,
-        [id]: [...(pendingVerificationByItem[id] ?? []), entry].sort((left, right) =>
-          left.token.localeCompare(right.token),
-        ),
+  setOwnedState(
+    audience,
+    {
+      ...current,
+      session: {
+        ...session,
+        pendingVerificationByItem: {
+          ...pendingVerificationByItem,
+          [id]: [...(pendingVerificationByItem[id] ?? []), entry].sort((left, right) =>
+            left.token.localeCompare(right.token),
+          ),
+        },
       },
     },
-  });
+    runtime,
+  );
   return token;
 }
 
@@ -214,8 +243,9 @@ export function resolveMockAssessmentVerification(
   token: string,
   passed: boolean,
   now = Date.now(),
+  runtime?: AppRuntime,
 ): void {
-  const current = ownedState(audience);
+  const current = ownedState(audience, runtime);
   const session = current?.session;
   const id = itemId.trim();
   const verificationToken = token.trim();
@@ -248,10 +278,14 @@ export function resolveMockAssessmentVerification(
           },
         }
       : session.evidenceByItem;
-  setOwnedState(audience, {
-    ...current,
-    session: { ...session, evidenceByItem, pendingVerificationByItem },
-  });
+  setOwnedState(
+    audience,
+    {
+      ...current,
+      session: { ...session, evidenceByItem, pendingVerificationByItem },
+    },
+    runtime,
+  );
 }
 
 export function mockAssessmentHasPendingVerification(
@@ -266,8 +300,9 @@ export function mockAssessmentHasPendingVerification(
 export function expireMockAssessmentVerifications(
   audience: MockAssessmentAudience | null,
   now = Date.now(),
+  runtime?: AppRuntime,
 ): void {
-  const current = ownedState(audience);
+  const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
   // Writers keep each item's entries non-empty and token-sorted, so pruning can
   // only change the map by dropping an expired entry.
@@ -281,10 +316,14 @@ export function expireMockAssessmentVerifications(
     current.session.pendingVerificationByItem,
     now,
   );
-  setOwnedState(audience, {
-    ...current,
-    session: { ...current.session, pendingVerificationByItem },
-  });
+  setOwnedState(
+    audience,
+    {
+      ...current,
+      session: { ...current.session, pendingVerificationByItem },
+    },
+    runtime,
+  );
 }
 
 /**
@@ -297,17 +336,19 @@ export function finishMockAssessment({
   audience,
   now = Date.now(),
   auto = false,
+  runtime,
 }: {
   audience: MockAssessmentAudience | null;
   now?: number;
   auto?: boolean;
+  runtime?: AppRuntime;
 }): MockAssessmentReport | null {
-  const current = ownedState(audience);
+  const current = ownedState(audience, runtime);
   const live = current?.session;
   if (!audience || !live || live.submittedAt !== null) return null;
   const submitted = submitMockAssessment(live, { now, auto });
   const report = buildMockReport(submitted, current.problems, reportEvidence(submitted));
-  setOwnedState(audience, { ...current, session: submitted });
+  setOwnedState(audience, { ...current, session: submitted }, runtime);
   return report;
 }
 
@@ -315,25 +356,37 @@ export function finishMockAssessment({
 export function expireMockAssessment(
   audience: MockAssessmentAudience | null,
   now = Date.now(),
+  runtime?: AppRuntime,
 ): MockAssessmentReport | null {
-  const current = ownedState(audience);
+  const current = ownedState(audience, runtime);
   if (!current?.session || !mockExpired(current.session, now)) return null;
-  return finishMockAssessment({ audience, now, auto: true });
+  return finishMockAssessment({
+    audience,
+    now,
+    auto: true,
+    ...(runtime ? { runtime } : {}),
+  });
 }
 
 /** Clear the session after the learner has read the report. */
-export function dismissMockAssessment(audience: MockAssessmentAudience | null): void {
-  const current = ownedState(audience);
+export function dismissMockAssessment(
+  audience: MockAssessmentAudience | null,
+  runtime?: AppRuntime,
+): void {
+  const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
   if (mockAssessmentHasPendingVerification(current.session)) return;
-  clearOwnedSession(audience);
+  clearOwnedSession(audience, runtime);
 }
 
 /** Clear only the assessment owned by this audience. */
-export function clearMockAssessment(audience: MockAssessmentAudience | null): void {
-  const current = ownedState(audience);
+export function clearMockAssessment(
+  audience: MockAssessmentAudience | null,
+  runtime?: AppRuntime,
+): void {
+  const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
-  clearOwnedSession(audience);
+  clearOwnedSession(audience, runtime);
 }
 
 export interface MockAssessmentApi extends MockStoreState {
@@ -349,43 +402,65 @@ export interface MockAssessmentApi extends MockStoreState {
 }
 
 export function useMockAssessmentHasSession(audience: MockAssessmentAudience | null): boolean {
-  useEffect(() => activateAudience(audience), [audience]);
+  const runtime = useAppRuntime();
+  useEffect(() => activateAudience(audience, runtime), [audience, runtime]);
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeMockState(listener, runtime),
+    [runtime],
+  );
   const getSnapshot = useCallback(() => {
     const identity = audience ? identityForAudience(audience) : null;
-    const current = getRawMockState();
+    const current = getRawMockState(runtime);
     return (
       !!identity &&
-      identity.persist === !isEphemeralAudience() &&
+      identity.persist === !isEphemeralAudience(runtime) &&
       current.ownerUserId === identity.userId &&
       current.value.session !== null
     );
-  }, [audience]);
-  return useSyncExternalStore(subscribeMockState, getSnapshot, getSnapshot);
+  }, [audience, runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 export function useMockAssessment(audience: MockAssessmentAudience | null): MockAssessmentApi {
-  useEffect(() => activateAudience(audience), [audience]);
+  const runtime = useAppRuntime();
+  useEffect(() => activateAudience(audience, runtime), [audience, runtime]);
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeMockState(listener, runtime),
+    [runtime],
+  );
   const getVisibleSnapshot = useMemo(
     () => () => {
       const identity = audience ? identityForAudience(audience) : null;
-      const current = getRawMockState();
+      const current = getRawMockState(runtime);
       return identity &&
-        identity.persist === !isEphemeralAudience() &&
+        identity.persist === !isEphemeralAudience(runtime) &&
         current.ownerUserId === identity.userId
         ? current.value
         : EMPTY_MOCK_STORE_STATE;
     },
-    [audience],
+    [audience, runtime],
   );
-  const snapshot = useSyncExternalStore(subscribeMockState, getVisibleSnapshot, getVisibleSnapshot);
+  const snapshot = useSyncExternalStore(subscribe, getVisibleSnapshot, getVisibleSnapshot);
   const submitted = snapshot.session?.submittedAt != null;
 
-  const next = useCallback(() => nextMockProblem(audience), [audience]);
-  const prev = useCallback(() => prevMockProblem(audience), [audience]);
-  const goTo = useCallback((index: number) => goToMockProblem(audience, index), [audience]);
-  const submit = useCallback(() => void finishMockAssessment({ audience }), [audience]);
-  const dismiss = useCallback(() => dismissMockAssessment(audience), [audience]);
-  const abandon = useCallback(() => clearMockAssessment(audience), [audience]);
+  const next = useCallback(
+    () => nextMockProblem(audience, undefined, runtime),
+    [audience, runtime],
+  );
+  const prev = useCallback(
+    () => prevMockProblem(audience, undefined, runtime),
+    [audience, runtime],
+  );
+  const goTo = useCallback(
+    (index: number) => goToMockProblem(audience, index, undefined, runtime),
+    [audience, runtime],
+  );
+  const submit = useCallback(
+    () => void finishMockAssessment({ audience, runtime }),
+    [audience, runtime],
+  );
+  const dismiss = useCallback(() => dismissMockAssessment(audience, runtime), [audience, runtime]);
+  const abandon = useCallback(() => clearMockAssessment(audience, runtime), [audience, runtime]);
 
   const report = useMemo(
     () =>

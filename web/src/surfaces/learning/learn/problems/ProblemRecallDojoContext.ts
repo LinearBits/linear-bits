@@ -1,6 +1,7 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { CatalogLockReason } from '@/content/catalogLock';
 import type { Item } from '@/content/types';
 import { useDojoProgressSync } from '@/hooks/useDojoProgressSync';
@@ -275,6 +276,7 @@ function useDojoSessionGate(
 
 // The problem's hands-on keyboard arcade game.
 function useGameDojoFor(shared: DojoLaunchShared, knownCompleted?: number): ProblemGameDojoApi {
+  const runtime = useAppRuntime();
   const { dojoEnabled, launch, accessState } = shared;
   const handsOn = useMemo(() => problemHandsOnGame(launch), [launch]);
   const arcade = handsOn?.kind === 'arcade';
@@ -284,8 +286,10 @@ function useGameDojoFor(shared: DojoLaunchShared, knownCompleted?: number): Prob
   const tracksProgress = knownCompleted === undefined;
   const gameStore = useMemo(
     () =>
-      tracksProgress ? getDojoProgressStore(playGameId ?? 'problem-arcade:unavailable') : null,
-    [playGameId, tracksProgress],
+      tracksProgress
+        ? getDojoProgressStore(playGameId ?? 'problem-arcade:unavailable', runtime)
+        : null,
+    [playGameId, runtime, tracksProgress],
   );
   const gameProgress = useOptionalDojoProgress(gameStore);
   const gameLevelIds = arcade ? handsOn.levelIds : NO_LEVELS;
@@ -294,6 +298,10 @@ function useGameDojoFor(shared: DojoLaunchShared, knownCompleted?: number): Prob
   const hasGame = dojoEnabled && playGameId !== null;
   const canPlay = hasGame && accessState === 'open';
   const gameLocked = hasGame && accessState === 'locked';
+  const openArcadeDojo = useCallback(
+    (launchArg: ProblemDojoLaunch) => openProblemArcadeDojo(launchArg, runtime),
+    [runtime],
+  );
   const { lockedHint: gameLockedHint, open: openGame } = useDojoSessionGate(
     shared,
     playGameId,
@@ -301,7 +309,7 @@ function useGameDojoFor(shared: DojoLaunchShared, knownCompleted?: number): Prob
     'locked-game-dojo',
     gameLocked,
     canPlay,
-    openProblemArcadeDojo,
+    openArcadeDojo,
   );
   return useMemo<ProblemGameDojoApi>(
     () => ({

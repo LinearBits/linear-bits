@@ -252,7 +252,7 @@ async function runRevalidation(store: SessionIntegrityStore): Promise<void> {
     // The token wallet is a separate request and goes stale on its own: a
     // spend in another tab, or a month that rolled while this one sat idle,
     // never changes the plan key that would reload it.
-    await Promise.all([registration.refresh(), refreshTokens()]);
+    await Promise.all([registration.refresh(), refreshTokens(undefined, store.runtime)]);
   } finally {
     emit(store, { revalidating: false });
     if (store.queuedUnauthorized) {

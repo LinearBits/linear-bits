@@ -263,10 +263,13 @@ export function AppFrame() {
     markLearnRouteShellReady(route);
   }, [route]);
 
+  const runtime = useAppRuntime();
   useEffect(() => {
     if (!entry?.sync || !routeNeedsCatalog(route)) return;
-    void import('./surfaces/learning/learn/studio/prefetchStudioSurfaces');
-  }, [entry?.sync, route]);
+    void import('./surfaces/learning/learn/studio/prefetchStudioSurfaces').then((m) =>
+      m.installStudioSurfaceWarmer(runtime),
+    );
+  }, [entry?.sync, route, runtime]);
 
   return (
     <div

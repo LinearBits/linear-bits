@@ -1,3 +1,4 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformFetchResult } from '@/platform';
 import { resetAllDojoProgress } from '@/store/dojo/dojoProgressExport';
 
@@ -7,13 +8,13 @@ import { resetAllDojoProgress } from '@/store/dojo/dojoProgressExport';
  * on the next sync: the server copy goes first. False when that fails, and then
  * nothing is erased here either.
  */
-export async function eraseDojoProgress(account: boolean): Promise<boolean> {
+export async function eraseDojoProgress(account: boolean, runtime?: AppRuntime): Promise<boolean> {
   if (account) {
     const result = await platformFetchResult<unknown>('/api/dojo/progress', { method: 'DELETE' });
     if (!result.ok) return false;
     // The reload's page-hide flush would push the old levels straight back.
     const { suspendDojoProgressSync } = await import('@/store/dojo/dojoProgressSync');
-    suspendDojoProgressSync();
+    suspendDojoProgressSync(runtime);
   }
   resetAllDojoProgress();
   return true;

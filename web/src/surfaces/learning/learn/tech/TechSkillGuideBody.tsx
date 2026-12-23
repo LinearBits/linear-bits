@@ -26,6 +26,7 @@ import {
 import { InlineText } from './prep/InlineText';
 import type { PrepQuestion } from './prep/prepQuestions';
 import { RecallCard } from './prep/RecallCard';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { openTopicScratch } from './prep/topicScratch';
 import type { TopicReviewCards } from './prep/topicReviewCards';
 import { toRunnableScratchLang } from './techPrepModel';
@@ -47,6 +48,7 @@ function UsageExample({
   code?: string | undefined;
   note?: string | undefined;
 }) {
+  const runtime = useAppRuntime();
   const { copied, copy } = useTechCopy();
   const scratchLang = toRunnableScratchLang(lang);
   return (
@@ -62,7 +64,7 @@ function UsageExample({
           <button
             tabIndex={0}
             type="button"
-            onClick={() => openTopicScratch(skill, { title, lang: lang ?? '', code })}
+            onClick={() => openTopicScratch(skill, { title, lang: lang ?? '', code }, runtime)}
             className="tech-run-scratch-btn"
             aria-label={`Run ${title} in Scratch`}
           >

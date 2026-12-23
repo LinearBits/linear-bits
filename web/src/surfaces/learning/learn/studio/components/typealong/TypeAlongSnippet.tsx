@@ -8,6 +8,7 @@ import { Suspense, lazy, useEffect, useId, useMemo, useState, type ReactNode } f
 import type { LessonCodeRun } from '@/content/lessons/types';
 import { cn } from '@/lib/utils/cn';
 import { hasTypeAlongCode } from '@/domain/learn/typeAlongGate';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { ensureTypeAlongCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { ensureThemeShellCssLoaded } from '@/styles/ensureThemeCss';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
@@ -265,6 +266,7 @@ function SnippetFrame({
   onLineNumbersChange: ((enabled: boolean) => void) | undefined;
   className: string | undefined;
 }) {
+  const runtime = useAppRuntime();
   // The dialog fills its room; inline keeps the caller's sizing.
   const filled = fill || enlarged;
   const [codeShapeRequested, setCodeShapeRequested] = useState(false);
@@ -306,10 +308,10 @@ function SnippetFrame({
   // page the dialog makes inert — step aside so the drawer is reachable.
   useEffect(() => {
     if (!enlarged) return;
-    return subscribeQuickScratch(() => {
-      if (isQuickScratchOpen()) onRestore();
+    return subscribeQuickScratch(runtime, () => {
+      if (isQuickScratchOpen(runtime)) onRestore();
     });
-  }, [enlarged, onRestore]);
+  }, [enlarged, onRestore, runtime]);
 
   const openRunPage = useMemo(
     () =>

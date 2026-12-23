@@ -1,5 +1,6 @@
 import './console-chrome.css';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CheckIcon,
   GaugeIcon,
@@ -337,6 +338,7 @@ export function InterviewConsoleBar({
   boardView?: BoardView;
   onBoardViewChange?: (view: BoardView) => void;
 }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const { goHome } = useWorkspaceNavigation();
   const studio = {
@@ -354,12 +356,12 @@ export function InterviewConsoleBar({
   useScrollCue(transportRef, 'x');
   // The console overlay (sheet / dialog) is module state: left open when the
   // bar unmounts, it popped straight back up on the next board.
-  useEffect(() => () => setStudioOverlay(null), []);
+  useEffect(() => () => setStudioOverlay(null, runtime), [runtime]);
   useEffect(() => {
-    const open = () => setStudioOverlay('shortcuts');
+    const open = () => setStudioOverlay('shortcuts', runtime);
     window.addEventListener(OPEN_STUDIO_SHORTCUTS_EVENT, open);
     return () => window.removeEventListener(OPEN_STUDIO_SHORTCUTS_EVENT, open);
-  }, []);
+  }, [runtime]);
   const mode = resolveStudioMode({
     live,
     stageMode: studio.stageMode,
@@ -493,7 +495,7 @@ export function InterviewConsoleBar({
                 type="button"
                 aria-label="Keyboard shortcuts"
                 aria-haspopup="dialog"
-                onClick={() => toggleStudioOverlay('shortcuts')}
+                onClick={() => toggleStudioOverlay('shortcuts', runtime)}
                 className={ICON_BTN}
               >
                 <KeyboardIcon className="h-3.5 w-3.5" />

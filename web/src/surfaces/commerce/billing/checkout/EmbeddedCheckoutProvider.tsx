@@ -255,7 +255,7 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
         const returnPath = pending.returnPath;
         // The saved action can spend or run in this same page. A full reload
         // would re-read the wallet on boot; staying here has to do it first.
-        void refreshTokens().finally(() => {
+        void refreshTokens(undefined, runtime).finally(() => {
           queuePremiumActionIntent(intent, returnPath, runtime);
         });
         return;
@@ -277,7 +277,7 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
         void Promise.allSettled([
           auth.refreshProfile(),
           refreshEntitlementsRef.current?.(),
-          refreshTokens(),
+          refreshTokens(undefined, runtime),
         ]).then(() => setPremiumReturnAttempt((attempt) => attempt + 1));
       },
       premiumReturnAttempt === 0 ? 0 : 2000,

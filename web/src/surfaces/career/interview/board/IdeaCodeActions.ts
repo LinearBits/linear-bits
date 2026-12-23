@@ -324,13 +324,16 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         icon: NotebookPenIcon,
         group: 'app',
         run: () =>
-          openQuickScratch({
-            problemId,
-            problemTitle: title,
-            initialType: 'code',
-            // The card's own language; a legacy card without one takes the app default.
-            ...(note.language && isScratchLang(language) ? { codeLang: language } : {}),
-          }),
+          openQuickScratch(
+            {
+              problemId,
+              problemTitle: title,
+              initialType: 'code',
+              // The card's own language; a legacy card without one takes the app default.
+              ...(note.language && isScratchLang(language) ? { codeLang: language } : {}),
+            },
+            env.runtime,
+          ),
       });
     }
     actions.push({

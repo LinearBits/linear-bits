@@ -15,6 +15,7 @@ import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { TextInput } from '@/components/shared/formControls';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { InterviewAgendaItem } from '@/lib/interview/interviewLaunch';
 import { newId } from '../../interviewDomain';
 import {
@@ -32,15 +33,16 @@ const STEP_BTN =
   'grid h-5 w-5 shrink-0 place-items-center rounded-md border border-border bg-secondary text-muted-foreground transition-colors hover:text-ink disabled:opacity-30';
 
 export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
+  const runtime = useAppRuntime();
   const draft = usePrepDraft();
   const config = usePrepConfig();
-  const detached = isAgendaDetached();
+  const detached = isAgendaDetached(runtime);
   const agenda = config.brief.agenda;
   const total = agenda.reduce((sum, item) => sum + item.minutes, 0);
 
   const mutate = (updater: (items: InterviewAgendaItem[]) => InterviewAgendaItem[]) => {
     const base = detached ? (draft.agendaOverride ?? agenda) : agenda.map((item) => ({ ...item }));
-    setAgendaOverride(updater(base.map((item) => ({ ...item }))));
+    setAgendaOverride(updater(base.map((item) => ({ ...item }))), runtime);
   };
 
   const move = (index: number, delta: number) =>
@@ -77,7 +79,13 @@ export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
       title="Run of show"
       hideTitle={hideTitle}
       meta={`${countLabel(agenda.length, 'section')} · ${total}m${detached ? ' · sets room length' : ''}`}
-      actions={<DerivedBadge detached={detached} onDetach={detachAgenda} onResync={resyncAgenda} />}
+      actions={
+        <DerivedBadge
+          detached={detached}
+          onDetach={() => detachAgenda(runtime)}
+          onResync={() => resyncAgenda(runtime)}
+        />
+      }
     >
       {/* Natural height, no flex-1: inside the shell's scroller a shrunk list
           would spill its min-height rows under the caption below it. */}

@@ -183,7 +183,7 @@ export function executeStudioSessionFlush({
   const failed = (status: number) => {
     pending.current = { ...body, ...pending.current };
     setSaveStatus('error');
-    markStudioSaveError('Session save failed');
+    markStudioSaveError('Session save failed', runtime);
     if (syncFailure(status).retryable && persistTimer.current == null) {
       setPersistTimer(RETRY_SAVE_MS);
     }
@@ -209,10 +209,10 @@ export function executeStudioSessionFlush({
       conflictRebases.current = 0;
       noteInterviewVersion(sessionId, r.updatedAt, runtime);
       baseRef.current = { ...baseRef.current, ...sessionDocFields(body) };
-      markStudioSaved();
+      markStudioSaved(undefined, runtime);
       if (holdsForegroundFields(drainHeld.current)) {
         setSaveStatus('error');
-        markStudioSaveError(DRAIN_HELD_ERROR);
+        markStudioSaveError(DRAIN_HELD_ERROR, runtime);
       } else {
         setSaveStatus(background ? (s) => (s === 'error' ? 'saved' : s) : 'saved');
       }
@@ -222,7 +222,7 @@ export function executeStudioSessionFlush({
         setPersistTimer(0);
       } else {
         setSaveStatus('error');
-        markStudioSaveError(DRAIN_HELD_ERROR);
+        markStudioSaveError(DRAIN_HELD_ERROR, runtime);
       }
       return;
     } else if (isSessionVersionConflict(r) && conflictRebases.current < MAX_CONFLICT_REBASES) {

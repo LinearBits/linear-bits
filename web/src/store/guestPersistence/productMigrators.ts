@@ -10,6 +10,7 @@
  * a shared browser cannot hand one guest's work to the next member.
  */
 import type { FeatureKey } from '@/platform/api/billingApi';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { readStorageJson, removeStorageValue, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
@@ -36,37 +37,66 @@ interface GuestProductClaim {
   done: string[];
 }
 
-const migrators = new Map<string, GuestProductMigrator>();
-const listeners = new Set<() => void>();
-let version = 0;
-let inFlight: { userId: string; version: number; promise: Promise<GuestProductRun> } | null = null;
-
 export interface GuestProductRun {
   messages: string[];
   retry: boolean;
 }
 
-function notify(): void {
-  version += 1;
-  for (const listener of listeners) listener();
+interface ProductMigratorsState {
+  readonly migrators: Map<string, GuestProductMigrator>;
+  readonly listeners: Set<() => void>;
+  version: number;
+  inFlight: { userId: string; version: number; promise: Promise<GuestProductRun> } | null;
+}
+
+const PRODUCT_MIGRATORS_TOKEN = createRuntimeToken<ProductMigratorsState>(
+  'store/guestPersistence/productMigrators',
+);
+
+function stateOf(runtime: AppRuntime): ProductMigratorsState {
+  return runtime.get(PRODUCT_MIGRATORS_TOKEN, (rt) => {
+    const state: ProductMigratorsState = {
+      migrators: new Map(),
+      listeners: new Set(),
+      version: 0,
+      inFlight: null,
+    };
+    rt.onAccountReset(() => {
+      state.inFlight = null;
+    });
+    return state;
+  });
+}
+
+function notify(state: ProductMigratorsState): void {
+  state.version += 1;
+  for (const listener of [...state.listeners]) listener();
 }
 
 /** Register (or replace) a product's migrator. Idempotent per id. */
-export function registerGuestProductMigrator(migrator: GuestProductMigrator): void {
-  if (migrators.get(migrator.id) === migrator) return;
-  migrators.set(migrator.id, migrator);
-  notify();
+export function registerGuestProductMigrator(
+  migrator: GuestProductMigrator,
+  runtime: AppRuntime,
+): void {
+  const state = stateOf(runtime);
+  if (state.migrators.get(migrator.id) === migrator) return;
+  state.migrators.set(migrator.id, migrator);
+  notify(state);
 }
 
-export function subscribeGuestProductMigrators(listener: () => void): () => void {
-  listeners.add(listener);
+export function subscribeGuestProductMigrators(
+  runtime: AppRuntime,
+  listener: () => void,
+): () => void {
+  const state = stateOf(runtime);
+  state.listeners.add(listener);
   return () => {
-    listeners.delete(listener);
+    state.listeners.delete(listener);
   };
 }
 
-export function guestProductMigratorsVersion(): number {
-  return version;
+export function guestProductMigratorsVersion(runtime: AppRuntime): number {
+  return stateOf(runtime).version;
 }
 
 function isClaim(value: unknown): value is GuestProductClaim {
@@ -104,7 +134,10 @@ function markDone(userId: string, id: string): void {
   writeStorageJson(STORAGE_KEYS.GUEST_PRODUCT_CLAIM, { userId, done: [...claim.done, id] });
 }
 
-async function runPending(context: GuestProductMigrationContext): Promise<GuestProductRun> {
+async function runPending(
+  state: ProductMigratorsState,
+  context: GuestProductMigrationContext,
+): Promise<GuestProductRun> {
   const messages: string[] = [];
   const attempted = new Set<string>();
   let retry = false;
@@ -112,7 +145,7 @@ async function runPending(context: GuestProductMigrationContext): Promise<GuestP
   for (;;) {
     const claim = readClaim();
     if (!claim || claim.userId !== context.userId) break;
-    const migrator = [...migrators.values()].find(
+    const migrator = [...state.migrators.values()].find(
       (candidate) => !attempted.has(candidate.id) && !claim.done.includes(candidate.id),
     );
     if (!migrator) break;
@@ -137,28 +170,31 @@ async function runPending(context: GuestProductMigrationContext): Promise<GuestP
  */
 export function runGuestProductMigrators(
   context: GuestProductMigrationContext,
+  runtime: AppRuntime,
 ): Promise<GuestProductRun> {
   if (!isGuestProductDataClaimedBy(context.userId)) {
     return Promise.resolve({ messages: [], retry: false });
   }
-  const current = inFlight?.userId === context.userId ? inFlight : null;
-  if (current && current.version === version) return current.promise;
+  const state = stateOf(runtime);
+  const current = state.inFlight?.userId === context.userId ? state.inFlight : null;
+  if (current && current.version === state.version) return current.promise;
   // A product registered since the running pass began: queue one more pass
   // behind it rather than racing it (finished products are skipped).
   const previous = current ? current.promise.catch(() => undefined) : Promise.resolve();
   const promise: Promise<GuestProductRun> = previous
-    .then(() => runPending(context))
+    .then(() => runPending(state, context))
     .finally(() => {
-      if (inFlight?.promise === promise) inFlight = null;
+      if (state.inFlight?.promise === promise) state.inFlight = null;
     });
-  inFlight = { userId: context.userId, version, promise };
+  state.inFlight = { userId: context.userId, version: state.version, promise };
   return promise;
 }
 
-/** Test hook: the registry and in-flight pass are module state. */
-export function resetGuestProductMigratorsForTests(): void {
-  migrators.clear();
-  inFlight = null;
-  version = 0;
+/** Test hook: clears the registry and in-flight pass on the given runtime. */
+export function resetGuestProductMigratorsForTests(runtime: AppRuntime): void {
+  const state = stateOf(runtime);
+  state.migrators.clear();
+  state.inFlight = null;
+  state.version = 0;
   removeStorageValue(STORAGE_KEYS.GUEST_PRODUCT_CLAIM);
 }

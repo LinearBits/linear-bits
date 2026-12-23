@@ -1,17 +1,20 @@
 type StopListener = () => void;
-const stopListeners = new Set<StopListener>();
+const STOP_PLAN_RUN_EVENT = 'linear-pad:stop-plan-run';
 
 /**
  * Navigation cannot reach `usePlan()`. PlanProvider subscribes here so
  * leaving the studio can exit run mode without importing the shell.
  */
 export function requestStopPlanRun(): void {
-  for (const listener of [...stopListeners]) listener();
+  if (typeof window === 'undefined' || typeof Event !== 'function') return;
+  window.dispatchEvent(new Event(STOP_PLAN_RUN_EVENT));
 }
 
 export function subscribeStopPlanRun(listener: StopListener): () => void {
-  stopListeners.add(listener);
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => listener();
+  window.addEventListener(STOP_PLAN_RUN_EVENT, handler);
   return () => {
-    stopListeners.delete(listener);
+    window.removeEventListener(STOP_PLAN_RUN_EVENT, handler);
   };
 }

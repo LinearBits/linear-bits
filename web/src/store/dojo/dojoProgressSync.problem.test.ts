@@ -25,6 +25,8 @@ import {
   resetDojoProgressSync,
 } from './dojoProgressSync';
 import { clearDojoProgress, getDojoProgressStore } from './dojoProgress';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { dojoLevelIdsFor } from '@/content/dojo/dojoLevelIds';
 import { AUTHORED_PROBLEM_DOJO_PLUGIN_IDS } from '@/content/dojo/problem/_generated/problemDojoPluginIds';
@@ -38,22 +40,25 @@ function pushedRows(): { problemId: string; attempts: number; correct: number }[
   return platform.pushProgress.mock.calls.flatMap((call) => call[0] as never[]);
 }
 
+let runtime: AppRuntime;
+
 beforeEach(() => {
+  runtime = createAppRuntime();
   localStorage.clear();
-  clearDojoProgress();
+  clearDojoProgress(runtime);
   platform.pullProgress.mockReset().mockResolvedValue({ ok: true, status: 200, data: [] });
   platform.pushProgress.mockReset().mockResolvedValue({ ok: true, retryable: false, status: 200 });
 });
 
 afterEach(() => {
-  resetDojoProgressSync();
+  resetDojoProgressSync(runtime);
 });
 
 describe('problem arcade sync bridge', () => {
   it('converge-pushes locally persisted arcade progress', async () => {
-    getDojoProgressStore(GAME_ID).markLevelComplete(LEVEL_IDS[0]!, 3, 3);
+    getDojoProgressStore(GAME_ID, runtime).markLevelComplete(LEVEL_IDS[0]!, 3, 3);
 
-    await enableDojoProgressSync();
+    await enableDojoProgressSync(undefined, runtime);
 
     expect(pushedRows()).toContainEqual(
       expect.objectContaining({ problemId: `dojo:${GAME_ID}`, attempts: 1, correct: 3 }),
@@ -61,8 +66,8 @@ describe('problem arcade sync bridge', () => {
   });
 
   it('pushes an arcade completion immediately after sync is enabled', async () => {
-    await enableDojoProgressSync();
-    getDojoProgressStore(GAME_ID).markLevelComplete(LEVEL_IDS[0]!, 2, 2);
+    await enableDojoProgressSync(undefined, runtime);
+    getDojoProgressStore(GAME_ID, runtime).markLevelComplete(LEVEL_IDS[0]!, 2, 2);
 
     await vi.waitFor(() => expect(platform.pushProgress).toHaveBeenCalled());
     expect(pushedRows()).toContainEqual(
@@ -78,14 +83,14 @@ describe('problem arcade sync bridge', () => {
       STORAGE_KEYS.DOJO_PROGRESS(persistedId),
       JSON.stringify({ levels: { [levelId]: { completed: true, bestMoves: 2, stars: 3 } } }),
     );
-    await enableDojoProgressSync();
+    await enableDojoProgressSync(undefined, runtime);
     expect(pushedRows()).toContainEqual(
       expect.objectContaining({ problemId: `dojo:${persistedId}`, attempts: 1, correct: 3 }),
     );
     platform.pushProgress.mockClear();
     const key = vi.spyOn(localStorage, 'key');
 
-    flushDojoProgressSync();
+    flushDojoProgressSync(runtime);
 
     await Promise.resolve();
     expect(platform.pushProgress).not.toHaveBeenCalled();
@@ -112,22 +117,22 @@ describe('problem arcade sync bridge', () => {
       ],
     });
 
-    await pullAndMergeDojoProgress();
+    await pullAndMergeDojoProgress(undefined, runtime);
 
-    const progress = getDojoProgressStore(GAME_ID).read();
+    const progress = getDojoProgressStore(GAME_ID, runtime).read();
     expect(progress.levels[LEVEL_IDS[0]!]?.completed).toBe(true);
     expect(progress.levels[LEVEL_IDS[1]!]?.completed).toBe(true);
   });
 
   it('ignores malformed and retired per-problem ids at sync ingress', async () => {
-    await enableDojoProgressSync();
+    await enableDojoProgressSync(undefined, runtime);
     for (const gameId of [
       'problem-arcade:Binary-Search',
       'problem:binary-search',
       'problem-game:binary-search',
     ]) {
-      getDojoProgressStore(gameId).markLevelComplete(`${gameId}:recognize`, 4, 3);
-      await pushDojoModuleNow(gameId);
+      getDojoProgressStore(gameId, runtime).markLevelComplete(`${gameId}:recognize`, 4, 3);
+      await pushDojoModuleNow(gameId, runtime);
     }
 
     expect(platform.pushProgress).not.toHaveBeenCalled();
@@ -153,8 +158,8 @@ describe('problem arcade sync bridge', () => {
       ],
     });
 
-    await pullAndMergeDojoProgress();
+    await pullAndMergeDojoProgress(undefined, runtime);
 
-    expect(getDojoProgressStore(retiredId).read().levels).toEqual({});
+    expect(getDojoProgressStore(retiredId, runtime).read().levels).toEqual({});
   });
 });

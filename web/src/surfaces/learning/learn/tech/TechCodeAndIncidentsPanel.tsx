@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   BookmarkPlusIcon,
   CheckIcon,
@@ -35,6 +36,7 @@ export function TechCodeAndIncidentsPanel({
   onCopy: (text: string) => void;
   onNavigate: (href: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const incidents = skill.incidentPlaybooks ?? [];
   const examples = skill.usageExamples ?? [];
 
@@ -58,7 +60,7 @@ export function TechCodeAndIncidentsPanel({
     const tag = `tech:${skill.id}:${idx}`;
     const existing = getMultiScratches().find((s) => s.tags.includes(tag) && !s.archived);
     if (existing) {
-      openQuickScratch({ scratchId: existing.id });
+      openQuickScratch({ scratchId: existing.id }, runtime);
       return;
     }
     const created = createScratch({
@@ -68,7 +70,7 @@ export function TechCodeAndIncidentsPanel({
       content: code,
       tags: ['tech-encyclopedia', skill.id, tag],
     });
-    openQuickScratch({ scratchId: created.id });
+    openQuickScratch({ scratchId: created.id }, runtime);
   };
 
   const handleChooseIncidentCause = (

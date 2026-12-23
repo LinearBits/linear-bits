@@ -86,6 +86,7 @@ function LoadedProblemArcadeDojo({
   kind: ProblemArcadeEngineKind;
   catalogItem: Item;
 }) {
+  const runtime = useAppRuntime();
   const dialogIdentity = useDojoDialogSelector((dialog) => dialog.identity);
   const { spec: seedSpec, status, retry } = useArcadeSpec(pluginId);
   const spec = useMemo(
@@ -109,8 +110,8 @@ function LoadedProblemArcadeDojo({
     if (dialogIdentity?.title === identity.title && dialogIdentity.concept === identity.concept) {
       return;
     }
-    setDojoDialogIdentity(identity);
-  }, [dialogIdentity, spec]);
+    setDojoDialogIdentity(identity, runtime);
+  }, [dialogIdentity, runtime, spec]);
 
   if (status === 'missing') return <ArcadeNotice>This problem has no game Dojo yet.</ArcadeNotice>;
   if (status === 'failed') {
@@ -145,6 +146,7 @@ function LoadedProblemArcadeDojo({
 
 /** Host for `problem-arcade:<pluginId>` — one problem, its own keyboard game. */
 export function ProblemArcadeDojoPage() {
+  const runtime = useAppRuntime();
   const gameId = useDojoDialogSelector((dialog) => dialog.gameId);
   const { catalog, loading: catalogLoading } = useCatalog();
   const pluginId = gameId ? pluginIdFromProblemArcadeGameId(gameId) : null;
@@ -156,8 +158,8 @@ export function ProblemArcadeDojoPage() {
 
   useEffect(() => {
     if (catalogLoading || !gameId || !pluginId || !kind || catalogItem) return;
-    closeDojo();
-  }, [catalogItem, catalogLoading, gameId, kind, pluginId]);
+    closeDojo(runtime);
+  }, [catalogItem, catalogLoading, gameId, kind, pluginId, runtime]);
 
   if (catalogLoading) return <ArcadeNotice>Checking Game Dojo access…</ArcadeNotice>;
   if (!gameId || !pluginId || !kind || !catalogItem) {

@@ -1,4 +1,5 @@
 import { BookOpenIcon, ExternalLinkIcon, FlaskConicalIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ScratchItem } from '@/store/persistence/multiScratchStore';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { leaveQuickScratch } from '../drawer/leaveQuickScratch';
@@ -20,11 +21,12 @@ export function ScratchBindingChips({
   /** Offer the problem's judged Run page beside its chip (code scratches). */
   runPage?: boolean;
 }) {
+  const runtime = useAppRuntime();
   const { openProblem } = useWorkspaceNavigation();
   const { problemId, lesson } = scratch;
   if (!problemId && !lesson) return null;
   const go = (id: string, stage?: string) => {
-    const replace = leaveQuickScratch();
+    const replace = leaveQuickScratch(runtime);
     openProblem(
       id,
       stage || replace

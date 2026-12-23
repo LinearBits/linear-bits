@@ -109,9 +109,9 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
   const [notes, setNotes] = useState('');
   const [rubric, setRubric] = useState<RubricCriterion[]>([]);
   useEffect(() => {
-    publishStudioRubric(rubric);
-  }, [rubric]);
-  useEffect(() => () => publishStudioRubric(null), []);
+    publishStudioRubric(rubric, runtime);
+  }, [rubric, runtime]);
+  useEffect(() => () => publishStudioRubric(null, runtime), [runtime]);
   const [recommendation, setRecommendation] = useState<Recommendation>('');
   const [canvas, setCanvas] = useState<unknown>(null);
   const [guestLinkEnabled, setGuestLinkEnabled] = useState(true);
@@ -237,25 +237,25 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
         recommendation: '',
       };
     }
-    scopeStudioLaunchConfig(room);
-  }, [room, scopedLaunchConfig, sessionId]);
+    scopeStudioLaunchConfig(room, runtime);
+  }, [room, runtime, scopedLaunchConfig, sessionId]);
 
   useEffect(() => {
-    if (collab.isHost && liveSessionId) retainDebriefSession(liveSessionId);
-  }, [collab.isHost, liveSessionId]);
+    if (collab.isHost && liveSessionId) retainDebriefSession(liveSessionId, runtime);
+  }, [collab.isHost, liveSessionId, runtime]);
 
   const prevIdentityEpochRef = useRef(collab.identityEpoch);
   useEffect(() => {
     if (prevIdentityEpochRef.current === collab.identityEpoch) return;
     prevIdentityEpochRef.current = collab.identityEpoch;
-    clearDebriefSession();
-    setDebriefMode(false);
-  }, [collab.identityEpoch]);
+    clearDebriefSession(runtime);
+    setDebriefMode(false, runtime);
+  }, [collab.identityEpoch, runtime]);
 
   const practiceMode = useStudioField('practiceMode');
   useEffect(() => {
-    if (status === 'ended' && collab.isHost && !practiceMode) setDebriefMode(true);
-  }, [status, collab.isHost, practiceMode]);
+    if (status === 'ended' && collab.isHost && !practiceMode) setDebriefMode(true, runtime);
+  }, [status, collab.isHost, practiceMode, runtime]);
 
   const refresh = useCallback(async () => {
     if (!sessionId || !canPersist) return;
@@ -288,7 +288,7 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
       } else {
         setLoadError(true);
         setSaveStatus('error');
-        markStudioSaveError('Could not load this session');
+        markStudioSaveError('Could not load this session', runtime);
       }
     } finally {
       if (generation === readGeneration.current) setLoading(false);
@@ -320,15 +320,15 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
     inFlightRef.current = null;
     deferredFlush.current = false;
     clearDrainHeld();
-    resetStudioSaveState();
-    setActiveCue(null);
+    resetStudioSaveState(runtime);
+    setActiveCue(null, runtime);
     pending.current = {};
     burstStartedAt.current = null;
     if (persistTimer.current != null) {
       window.clearTimeout(persistTimer.current);
       persistTimer.current = null;
     }
-  }, [sessionId, clearDrainHeld]);
+  }, [sessionId, clearDrainHeld, runtime]);
 
   useEffect(() => {
     const leaving = sessionId;
@@ -418,12 +418,15 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
   const patch = useCallback(
     (partial: UpdateInterviewPatch, debounceMs = 800) => {
       if (!launchRoom || launchRoom === room) {
-        selfPatchedConfigRef.current = patchStudioLaunchConfig({
-          ...(partial.brief ? { brief: partial.brief } : {}),
-          ...(partial.questions ? { questions: partial.questions } : {}),
-          ...(partial.notes != null ? { notes: partial.notes } : {}),
-          ...(partial.rubric ? { rubric: partial.rubric } : {}),
-        });
+        selfPatchedConfigRef.current = patchStudioLaunchConfig(
+          {
+            ...(partial.brief ? { brief: partial.brief } : {}),
+            ...(partial.questions ? { questions: partial.questions } : {}),
+            ...(partial.notes != null ? { notes: partial.notes } : {}),
+            ...(partial.rubric ? { rubric: partial.rubric } : {}),
+          },
+          runtime,
+        );
       }
       applyLocal(partial);
       if (!sessionId || !canPersist) return;
@@ -438,7 +441,7 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
         Math.min(debounceMs, Math.max(0, burstStartedAt.current + PATCH_MAX_WAIT_MS - now)),
       );
     },
-    [sessionId, canPersist, launchRoom, room, applyLocal, setPersistTimer],
+    [sessionId, canPersist, launchRoom, room, applyLocal, setPersistTimer, runtime],
   );
 
   const getNotes = useCallback(() => notesRef.current, []);

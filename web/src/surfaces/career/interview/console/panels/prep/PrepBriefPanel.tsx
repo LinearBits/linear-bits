@@ -4,6 +4,7 @@
  * side once the card is wide enough.
  */
 import { useEffect, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { AlertTriangleIcon, CheckIcon, GaugeIcon, UsersRoundIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -36,6 +37,7 @@ const UNCONFIRMED_LABEL: Record<string, string> = {
 };
 
 export function PrepBriefBody() {
+  const runtime = useAppRuntime();
   const draft = usePrepDraft();
   const config = usePrepConfig();
   const unconfirmed = usePrepUnconfirmed();
@@ -87,7 +89,7 @@ export function PrepBriefBody() {
             <button
               tabIndex={0}
               type="button"
-              onClick={confirmPrepAutofill}
+              onClick={() => confirmPrepAutofill(runtime)}
               aria-label={`Review autofill — auto-filled from the job post: ${briefUnconfirmed
                 .map((field) => UNCONFIRMED_LABEL[field])
                 .join(', ')}. Click to confirm.`}
@@ -135,7 +137,9 @@ export function PrepBriefBody() {
                     <UsersRoundIcon className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
                     <TextInput
                       value={draft.candidate}
-                      onChange={(event) => updatePrepDraft('candidate', event.target.value)}
+                      onChange={(event) =>
+                        updatePrepDraft('candidate', event.target.value, runtime)
+                      }
                       placeholder="Candidate name"
                       className="pl-7"
                     />
@@ -148,7 +152,7 @@ export function PrepBriefBody() {
                     label="Role"
                     value={draft.role}
                     options={ROLE_OPTIONS}
-                    onChange={(value) => updatePrepDraft('role', value)}
+                    onChange={(value) => updatePrepDraft('role', value, runtime)}
                     placeholder="Role title"
                     fallbackArt={ROLE_FALLBACK_ART}
                   />
@@ -160,7 +164,7 @@ export function PrepBriefBody() {
                     label="Company or team"
                     value={draft.company}
                     options={COMPANY_OPTIONS}
-                    onChange={(value) => updatePrepDraft('company', value)}
+                    onChange={(value) => updatePrepDraft('company', value, runtime)}
                     placeholder="Company or hiring team"
                     fallbackArt={COMPANY_FALLBACK_ART}
                   />
@@ -170,7 +174,7 @@ export function PrepBriefBody() {
                   <PrepFieldLabel>Decision objective</PrepFieldLabel>
                   <TextArea
                     value={draft.objective}
-                    onChange={(event) => updatePrepDraft('objective', event.target.value)}
+                    onChange={(event) => updatePrepDraft('objective', event.target.value, runtime)}
                     rows={2}
                     placeholder="What must this interview help the team decide?"
                   />

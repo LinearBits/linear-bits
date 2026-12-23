@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   planItemIdFor,
   publishPlanScope,
@@ -20,8 +22,14 @@ const SCOPE: PlanScopeSignal = {
   runnerIndex: 1,
 };
 
+let runtime: AppRuntime;
+
 describe('planRunSignal', () => {
-  afterEach(() => resetPlanRunningForTests());
+  beforeEach(() => {
+    runtime = createAppRuntime();
+  });
+
+  afterEach(() => resetPlanRunningForTests(runtime));
 
   it('maps a catalog id back to the plan’s own id', () => {
     expect(planItemIdFor(SCOPE, 'b-core')).toBe('legacy-b');
@@ -33,24 +41,24 @@ describe('planRunSignal', () => {
 
   it('steps a running plan by index and declines outside it', () => {
     const step = vi.fn();
-    publishPlanScope(SCOPE);
-    registerPlanRunStepper(step);
-    expect(stepPlanRunTo('c')).toBe(true);
+    publishPlanScope(SCOPE, runtime);
+    registerPlanRunStepper(step, runtime);
+    expect(stepPlanRunTo('c', runtime)).toBe(true);
     expect(step).toHaveBeenCalledWith(2);
-    expect(stepPlanRunTo('z')).toBe(false);
-    publishPlanScope({ ...SCOPE, running: false });
-    expect(stepPlanRunTo('c')).toBe(false);
+    expect(stepPlanRunTo('z', runtime)).toBe(false);
+    publishPlanScope({ ...SCOPE, running: false }, runtime);
+    expect(stepPlanRunTo('c', runtime)).toBe(false);
   });
 
   it('keeps the set and its ticks when the provider leaves, but not the run', () => {
-    publishPlanScope(SCOPE);
-    settlePlanScope();
-    expect(readPlanScope()).toMatchObject({
+    publishPlanScope(SCOPE, runtime);
+    settlePlanScope(runtime);
+    expect(readPlanScope(runtime)).toMatchObject({
       planId: 'plan-1',
       itemIds: ['a', 'b-core', 'c'],
       running: false,
       runnerIndex: 0,
     });
-    expect(readPlanScope().completed.has('a')).toBe(true);
+    expect(readPlanScope(runtime).completed.has('a')).toBe(true);
   });
 });

@@ -3,6 +3,9 @@
  */
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createElement, type ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import {
   useInterviewGuestGate,
   WAITING_ROOM_MAX_POLL_MS,
@@ -86,6 +89,8 @@ const activeSession = {
   roomCode: 'ABCD',
 };
 
+let runtime = createTestRuntime();
+
 beforeEach(() => {
   mocks.probe.mockReset();
   mocks.joinSession.mockReset();
@@ -114,8 +119,9 @@ beforeEach(() => {
     data: { ...activeSession, guestToken: 'saved-invite' },
   });
   mocks.share = { sessionKind: 'interview', guestToken: 'tok' };
-  clearGuestSessionContext();
-  clearGuestInviteToken();
+  runtime = createTestRuntime();
+  clearGuestSessionContext(runtime);
+  clearGuestInviteToken(runtime);
 });
 
 describe('useInterviewGuestGate', () => {
@@ -222,13 +228,15 @@ describe('useInterviewGuestGate', () => {
     mocks.probe
       .mockResolvedValueOnce({ kind: 'unreachable' })
       .mockResolvedValueOnce({ kind: 'ok', session: activeSession });
-    const { result } = renderHook(() => useInterviewGuestGate());
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(RuntimeProvider, { runtime, children });
+    const { result } = renderHook(() => useInterviewGuestGate(), { wrapper });
     await waitFor(() => expect(result.current.phase).toBe('error'));
 
     act(() => result.current.retry());
     await waitFor(() => expect(result.current.phase).toBe('name'));
     expect(result.current.title).toBe('Frontend loop');
-    expect(getGuestSessionContext()).toEqual({
+    expect(getGuestSessionContext(runtime)).toEqual({
       title: 'Frontend loop',
       roomCode: 'ABCD',
       sessionId: 's1',

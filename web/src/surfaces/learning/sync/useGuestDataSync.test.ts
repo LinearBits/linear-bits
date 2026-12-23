@@ -63,7 +63,7 @@ describe('useGuestDataSync', () => {
   beforeEach(() => {
     runtime = createTestRuntime();
     resetGuestMigrationGate(runtime);
-    resetGuestProductMigratorsForTests();
+    resetGuestProductMigratorsForTests(runtime);
     mockMigrate.mockReset();
     mockPush.mockReset();
     mockCan.mockReset();
@@ -348,7 +348,7 @@ describe('useGuestDataSync', () => {
       const migrate = vi
         .fn()
         .mockResolvedValue({ message: 'Saved 2 pipeline jobs.', retry: false });
-      registerGuestProductMigrator({ id: 'jobs', migrate });
+      registerGuestProductMigrator({ id: 'jobs', migrate }, runtime);
       const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });
 
       mockAuth.mockReturnValue({ userId: 'user-1', isAnonymous: false, loading: false });
@@ -365,7 +365,7 @@ describe('useGuestDataSync', () => {
       renderHook(() => useGuestDataSync(), { wrapper });
 
       const migrate = vi.fn().mockResolvedValue({ message: null, retry: false });
-      act(() => registerGuestProductMigrator({ id: 'jobs', migrate }));
+      act(() => registerGuestProductMigrator({ id: 'jobs', migrate }, runtime));
 
       await waitFor(() => expect(migrate).toHaveBeenCalledTimes(1));
     });
@@ -373,7 +373,7 @@ describe('useGuestDataSync', () => {
     it('never migrates guest product data into an account that loaded already signed in', async () => {
       mockAuth.mockReturnValue({ userId: 'user-2', isAnonymous: false, loading: false });
       const migrate = vi.fn().mockResolvedValue({ message: null, retry: false });
-      registerGuestProductMigrator({ id: 'jobs', migrate });
+      registerGuestProductMigrator({ id: 'jobs', migrate }, runtime);
 
       renderHook(() => useGuestDataSync(), { wrapper });
       await act(async () => {
@@ -401,7 +401,7 @@ describe('useGuestDataSync', () => {
         .fn()
         .mockResolvedValueOnce({ message: null, retry: true })
         .mockResolvedValueOnce({ message: 'Saved 1 job.', retry: false });
-      registerGuestProductMigrator({ id: 'jobs', migrate: productMigrate });
+      registerGuestProductMigrator({ id: 'jobs', migrate: productMigrate }, runtime);
 
       mockAuth.mockReturnValue({ userId: 'guest-1', isAnonymous: true, loading: false });
       const { rerender } = renderHook(() => useGuestDataSync(), { wrapper });

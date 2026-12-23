@@ -7,11 +7,13 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
  * until AuthProvider publishes the profile id.
  */
 export const SIGNED_IN_HINT_AUDIENCE = 'signed-in-hint';
-const clearedListeners = new Set<() => void>();
+const SIGNED_IN_HINT_CLEARED_EVENT = 'linear-pad:signed-in-hint-cleared';
 
 export function subscribeSignedInHintCleared(listener: () => void): () => void {
-  clearedListeners.add(listener);
-  return () => clearedListeners.delete(listener);
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => listener();
+  window.addEventListener(SIGNED_IN_HINT_CLEARED_EVENT, handler);
+  return () => window.removeEventListener(SIGNED_IN_HINT_CLEARED_EVENT, handler);
 }
 
 export function readSignedInHint(): boolean {
@@ -37,6 +39,8 @@ export function writeSignedInHint(signedIn: boolean, ownerId?: string): void {
   } else {
     removeStorageValue(STORAGE_KEYS.AUTH_SIGNED_IN_HINT);
     removeStorageValue(STORAGE_KEYS.AUTH_SIGNED_IN_OWNER);
-    for (const listener of clearedListeners) listener();
+    if (typeof window !== 'undefined' && typeof Event === 'function') {
+      window.dispatchEvent(new Event(SIGNED_IN_HINT_CLEARED_EVENT));
+    }
   }
 }

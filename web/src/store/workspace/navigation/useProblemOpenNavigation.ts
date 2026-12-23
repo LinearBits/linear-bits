@@ -112,24 +112,27 @@ export function useProblemOpenNavigation({
     [],
   );
 
-  const warmOpenedItem = useCallback((itemId: string, readable: boolean) => {
-    const now = Date.now();
-    const inBurst = now - lastProblemOpenAt.current < OPEN_BURST_MS;
-    lastProblemOpenAt.current = now;
-    if (burstWarmTimer.current != null) {
-      clearTimeout(burstWarmTimer.current);
-      burstWarmTimer.current = null;
-    }
-    if (!readable) return;
-    if (!inBurst) {
-      prefetchStudioItemById(itemId);
-      return;
-    }
-    burstWarmTimer.current = setTimeout(() => {
-      burstWarmTimer.current = null;
-      prefetchStudioItemById(itemId);
-    }, OPEN_BURST_MS);
-  }, []);
+  const warmOpenedItem = useCallback(
+    (itemId: string, readable: boolean) => {
+      const now = Date.now();
+      const inBurst = now - lastProblemOpenAt.current < OPEN_BURST_MS;
+      lastProblemOpenAt.current = now;
+      if (burstWarmTimer.current != null) {
+        clearTimeout(burstWarmTimer.current);
+        burstWarmTimer.current = null;
+      }
+      if (!readable) return;
+      if (!inBurst) {
+        prefetchStudioItemById(itemId, runtime);
+        return;
+      }
+      burstWarmTimer.current = setTimeout(() => {
+        burstWarmTimer.current = null;
+        prefetchStudioItemById(itemId, runtime);
+      }, OPEN_BURST_MS);
+    },
+    [runtime],
+  );
 
   const commitProblemOpen = useCallback(
     (itemId: string, stage?: string, replace = false) => {
@@ -137,7 +140,7 @@ export function useProblemOpenNavigation({
       if (!item) return false;
       const verdict = catalogItemAccessVerdict(itemId, viewerRef.current);
       if (isHardPlanWall(verdict)) {
-        setCarriedStage(null);
+        setCarriedStage(null, runtime);
         if (
           !requestPlanUpgrade(itemId, 'locked-problem', {
             mode: 'learn',
@@ -155,8 +158,8 @@ export function useProblemOpenNavigation({
           activeItemIdRef.current === itemId,
         itemId,
       );
-      if (stage) armStageCarry(stage);
-      clearCarryUnlessArmed();
+      if (stage) armStageCarry(stage, runtime);
+      clearCarryUnlessArmed(runtime);
       if (verdict.read) markLearnOpenStart(itemId, item?.kind);
       warmOpenedItem(itemId, verdict.read);
       writeLastItemId(itemId);
@@ -186,6 +189,7 @@ export function useProblemOpenNavigation({
       simpleNav,
       viewerRef,
       warmOpenedItem,
+      runtime,
     ],
   );
 
@@ -195,7 +199,7 @@ export function useProblemOpenNavigation({
       if (!requestedId) return false;
       const item = catalog.getItem(requestedId);
       if (!item) {
-        setCarriedStage(null);
+        setCarriedStage(null, runtime);
         return false;
       }
       const itemId = item.id;
@@ -223,7 +227,7 @@ export function useProblemOpenNavigation({
           typeof location !== 'undefined' &&
           !sameWorkspaceLocation(requestedAtUrl, location.href)
         ) {
-          setCarriedStage(null);
+          setCarriedStage(null, runtime);
           return;
         }
         if (!available) {
@@ -493,7 +497,7 @@ export function useProblemOpenNavigation({
       clearCarryUnlessArmed();
       if (verdict.read) {
         markLearnOpenStart(itemId, item?.kind);
-        prefetchStudioItemById(itemId);
+        prefetchStudioItemById(itemId, runtime);
       }
       writeLastItemId(itemId);
       setActiveItemId(itemId);
@@ -517,6 +521,7 @@ export function useProblemOpenNavigation({
       setRoute,
       simpleNav,
       viewerRef,
+      runtime,
     ],
   );
 

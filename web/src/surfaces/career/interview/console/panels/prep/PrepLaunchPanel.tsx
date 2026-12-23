@@ -5,6 +5,7 @@
  * detailed view.
  */
 import { useEffect, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CheckIcon,
   ChevronRightIcon,
@@ -52,6 +53,7 @@ export function usePrepStart(): {
   signInRequired: boolean;
   start: () => Promise<void>;
 } {
+  const runtime = useAppRuntime();
   const canvasInterview = useWorkspaceCanvasInterview();
   const signInRequired = useIsAnonymousHost();
   const { promptUpgrade } = useInterviewBoardLimitPrompt('prep-launch-board-limit');
@@ -67,7 +69,7 @@ export function usePrepStart(): {
     setStarting(true);
     setError(null);
     try {
-      await canvasInterview.start(getPrepConfig());
+      await canvasInterview.start(getPrepConfig(runtime));
     } catch (err) {
       // Matched by name so this panel does not pull the session module in.
       const isLimit = err instanceof Error && err.name === 'InterviewBoardLimitError';
@@ -90,6 +92,7 @@ export function PrepLaunchBody() {
   const draft = usePrepDraft();
   const config = usePrepConfig();
   const { starting, error, signInRequired, start } = usePrepStart();
+  const runtime = useAppRuntime();
   const practiceEnabled = useFeatureEnabled('practiceMode');
   const readiness = computePrepReadiness(draft, config);
   const readyCount = readiness.filter((item) => item.done).length;
@@ -248,7 +251,7 @@ export function PrepLaunchBody() {
                 return;
               }
               setConfirmReset(false);
-              resetPrepDraft({ keepBoard: true });
+              resetPrepDraft({ keepBoard: true }, runtime);
             }}
             aria-label={
               confirmReset
@@ -271,7 +274,7 @@ export function PrepLaunchBody() {
             <button
               tabIndex={0}
               type="button"
-              onClick={() => startPractice(config)}
+              onClick={() => startPractice(config, runtime)}
               aria-label="Practice — solo run-through from the candidate’s seat, no room, no relay"
               data-testid="prep-launch-practice"
               className={cn(

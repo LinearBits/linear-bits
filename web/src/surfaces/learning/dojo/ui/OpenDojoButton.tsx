@@ -1,5 +1,6 @@
 import { Gamepad2Icon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanLock';
@@ -30,6 +31,7 @@ export function OpenDojoButton({
   iconOnly = false,
   label,
 }: OpenDojoButtonProps) {
+  const runtime = useAppRuntime();
   const dojoEnabled = useFeatureFlag('dojo');
   // Every game sits behind the `games` plan feature; the dialog shows the wall.
   const gamesLocked = useFeaturePlanAccess('games').locked;
@@ -50,7 +52,7 @@ export function OpenDojoButton({
         type="button"
         aria-label={lockedTip}
         data-plan-locked={gamesLocked ? '' : undefined}
-        onClick={() => openDojo({ gameId })}
+        onClick={() => openDojo({ gameId }, runtime)}
         className={cn(
           'nodrag inline-flex items-center gap-1.5 rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-1 focus-visible:ring-offset-bg',
           iconOnly

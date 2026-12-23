@@ -15,6 +15,7 @@ import { useLiveCatalog } from '@/content/catalogStore';
 import { useContentTracks, type BrowseTrack, type TrackId } from '@/content/taxonomy';
 import { microCodingCourseOrder } from '@/content/microCodingCourses';
 import { useAppSidebarPrefs } from '@/store/user-prefs/appSidebarPrefs';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceAppearance, useWorkspaceNavigation } from '@/store/workspace';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { readMapCourseId } from '@/lib/navigation/learnMapRoute';
@@ -135,6 +136,7 @@ function LearnSidebarSections({
     openProblem,
   } = useWorkspaceNavigation();
   const catalog = useLiveCatalog();
+  const runtime = useAppRuntime();
   const groupLabelId = useId();
   const tracksLabelId = useId();
 
@@ -149,13 +151,18 @@ function LearnSidebarSections({
   const problemContext = useMemo(
     () =>
       openItemId
-        ? resolveSidebarProblemContext(openItemId, catalog, {
-            trackId: activeTrackId,
-            categoryId: activeCategoryId,
-          })
+        ? resolveSidebarProblemContext(
+            openItemId,
+            catalog,
+            {
+              trackId: activeTrackId,
+              categoryId: activeCategoryId,
+            },
+            runtime,
+          )
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeCategoryId, activeTrackId, catalog, openItemId, ...scopeDeps],
+    [activeCategoryId, activeTrackId, catalog, openItemId, runtime, ...scopeDeps],
   );
 
   const settledBrowseKey = useMemo(() => {

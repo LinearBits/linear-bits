@@ -1,4 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { readItemEdgeCases, setItemEdgeCasesBody } from '@/store/persistence/notes';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { trimToNull } from '@/lib/utils/trimToNull';
@@ -17,6 +19,7 @@ export const EDGE_CASE_LABELS = [
 type EdgeCaseLabel = (typeof EDGE_CASE_LABELS)[number];
 
 const EDGE_CASE_SET = new Set<string>(EDGE_CASE_LABELS);
+const EDGE_CASE_CHANGED_EVENT = 'linear-pad:edge-cases-changed';
 
 function isEdgeCaseMap(value: unknown): value is Record<string, boolean> {
   return (
@@ -58,111 +61,164 @@ function sameBoolMap(a: Record<string, boolean>, b: Record<string, boolean>): bo
  * identity when the checklist did not change (useSyncExternalStore compares
  * snapshots by reference), and is dropped with the last reader of its item.
  */
-const snapshots = new Map<string, Record<string, boolean>>();
-const staleSnapshots = new Set<string>();
-const readers = new Map<string, number>();
+interface EdgeCasesState {
+  readonly snapshots: Map<string, Record<string, boolean>>;
+  readonly staleSnapshots: Set<string>;
+  readonly readers: Map<string, number>;
+  readonly itemListeners: Map<string, Set<() => void>>;
+  listening: boolean;
+  onStorage: (event: StorageEvent) => void;
+  onLocalChange: (event: Event) => void;
+}
 
-function snapshot(id: string): Record<string, boolean> {
-  const cached = snapshots.get(id);
-  if (cached && !staleSnapshots.has(id)) return cached;
-  staleSnapshots.delete(id);
+const KEY_PREFIX = STORAGE_KEYS.EDGE_CASES('');
+const EDGE_CASES_TOKEN = createRuntimeToken<EdgeCasesState>('store/practice/edgeCases');
+
+function markStale(state: EdgeCasesState, ids: Iterable<string>): void {
+  for (const id of ids) if (state.snapshots.has(id)) state.staleSnapshots.add(id);
+}
+
+function notify(state: EdgeCasesState, id?: string): void {
+  if (id !== undefined) {
+    const set = state.itemListeners.get(id);
+    if (set) for (const l of [...set]) l();
+  } else {
+    for (const set of [...state.itemListeners.values()]) {
+      for (const l of [...set]) l();
+    }
+  }
+}
+
+function stateOf(runtime: AppRuntime): EdgeCasesState {
+  return runtime.get(EDGE_CASES_TOKEN, (rt) => {
+    const state: EdgeCasesState = {
+      snapshots: new Map(),
+      staleSnapshots: new Set(),
+      readers: new Map(),
+      itemListeners: new Map(),
+      listening: false,
+      onStorage(event: StorageEvent) {
+        if (event.key === STORAGE_KEYS.LEARNER_NOTES) {
+          markStale(state, state.snapshots.keys());
+          notify(state);
+          return;
+        }
+        if (event.key !== null && !event.key.startsWith(KEY_PREFIX)) return;
+        if (event.key === null) {
+          markStale(state, state.snapshots.keys());
+          notify(state);
+        } else {
+          const changedId = event.key.slice(KEY_PREFIX.length);
+          markStale(state, [changedId]);
+          notify(state, changedId);
+        }
+      },
+      onLocalChange(event: Event) {
+        const changedId = (event as CustomEvent<string>).detail;
+        if (typeof changedId !== 'string') return;
+        markStale(state, [changedId]);
+        notify(state, changedId);
+      },
+    };
+    rt.onAccountReset(() => {
+      markStale(state, state.snapshots.keys());
+      notify(state);
+    });
+    return state;
+  });
+}
+
+function snapshot(runtime: AppRuntime, id: string): Record<string, boolean> {
+  const state = stateOf(runtime);
+  const cached = state.snapshots.get(id);
+  if (cached && !state.staleSnapshots.has(id)) return cached;
+  state.staleSnapshots.delete(id);
   const fresh = load(id);
   if (cached && sameBoolMap(cached, fresh)) return cached;
-  snapshots.set(id, fresh);
+  state.snapshots.set(id, fresh);
   return fresh;
 }
 
-function markStale(ids: Iterable<string>): void {
-  for (const id of ids) if (snapshots.has(id)) staleSnapshots.add(id);
-}
-
-const itemListeners = new Map<string, Set<() => void>>();
-
-function subscribeItem(id: string, listener: () => void): () => void {
-  let set = itemListeners.get(id);
+function subscribeItem(runtime: AppRuntime, id: string, listener: () => void): () => void {
+  const state = stateOf(runtime);
+  if (!state.listening && typeof window !== 'undefined') {
+    window.addEventListener('storage', state.onStorage);
+    window.addEventListener(EDGE_CASE_CHANGED_EVENT, state.onLocalChange);
+    state.listening = true;
+  }
+  let set = state.itemListeners.get(id);
   if (!set) {
     set = new Set();
-    itemListeners.set(id, set);
+    state.itemListeners.set(id, set);
   }
   set.add(listener);
-  readers.set(id, (readers.get(id) ?? 0) + 1);
+  state.readers.set(id, (state.readers.get(id) ?? 0) + 1);
   return () => {
     set?.delete(listener);
-    if (set && set.size === 0) itemListeners.delete(id);
-    const left = (readers.get(id) ?? 1) - 1;
+    if (set && set.size === 0) state.itemListeners.delete(id);
+    const left = (state.readers.get(id) ?? 1) - 1;
     if (left > 0) {
-      readers.set(id, left);
+      state.readers.set(id, left);
       return;
     }
-    readers.delete(id);
-    snapshots.delete(id);
-    staleSnapshots.delete(id);
+    state.readers.delete(id);
+    state.snapshots.delete(id);
+    state.staleSnapshots.delete(id);
+    if (state.readers.size === 0 && state.listening && typeof window !== 'undefined') {
+      window.removeEventListener('storage', state.onStorage);
+      window.removeEventListener(EDGE_CASE_CHANGED_EVENT, state.onLocalChange);
+      state.listening = false;
+    }
   };
-}
-
-function notify(id?: string): void {
-  if (id !== undefined) {
-    itemListeners.get(id)?.forEach((l) => l());
-  } else {
-    itemListeners.forEach((set) => set.forEach((l) => l()));
-  }
-}
-
-// Cross-tab updates: another tab toggling an edge case fires a storage event;
-// re-notify so subscribed hooks re-read (a null key means storage.clear()). A sync
-// pull announces the per-item keys it rewrites the same way. Sign-out removes
-// them without an event, but account cleanup then removes the notes blob, which
-// does announce: re-read on the next render, as before, without waking anyone.
-const KEY_PREFIX = STORAGE_KEYS.EDGE_CASES('');
-if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (event: StorageEvent) => {
-    if (event.key === STORAGE_KEYS.LEARNER_NOTES) {
-      markStale(snapshots.keys());
-      notify();
-      return;
-    }
-    if (event.key !== null && !event.key.startsWith(KEY_PREFIX)) return;
-    if (event.key === null) {
-      markStale(snapshots.keys());
-      notify();
-    } else {
-      const changedId = event.key.slice(KEY_PREFIX.length);
-      markStale([changedId]);
-      notify(changedId);
-    }
-  });
 }
 
 export function getEdgeCases(itemId: string): Record<string, boolean> {
   return load(itemId);
 }
 
-function setEdgeCases(itemId: string, next: Record<string, boolean>): void {
+function setEdgeCases(itemId: string, next: Record<string, boolean>, runtime?: AppRuntime): void {
   const id = trimToNull(itemId);
   if (!id) return;
   // The notes store owns the per-item key: one write feeds both the checklist
   // reader and the sync blob.
   setItemEdgeCasesBody(id, JSON.stringify(normalizeEdgeCases(next)));
-  markStale([id]);
-  notify(id);
+  if (runtime) {
+    const state = stateOf(runtime);
+    markStale(state, [id]);
+    notify(state, id);
+  }
+  if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+    window.dispatchEvent(new CustomEvent<string>(EDGE_CASE_CHANGED_EVENT, { detail: id }));
+  }
 }
 
-export function toggleEdgeCase(itemId: string, label: string): Record<string, boolean> {
+export function toggleEdgeCase(
+  itemId: string,
+  label: string,
+  runtime?: AppRuntime,
+): Record<string, boolean> {
   const edgeCaseLabel = normalizeEdgeCaseLabel(label);
   // Straight from storage, not the snapshot: another tab's toggle may not have
   // announced itself yet, and building on a stale list would drop its check.
   const prev = load(itemId);
   if (!edgeCaseLabel) return prev;
   const next = { ...prev, [edgeCaseLabel]: !prev[edgeCaseLabel] };
-  setEdgeCases(itemId, next);
+  setEdgeCases(itemId, next, runtime);
   return next;
 }
 
 export function useEdgeCases(itemId: string): [Record<string, boolean>, (label: string) => void] {
+  const runtime = useAppRuntime();
   const id = itemId.trim();
-  const subscribe = useCallback((listener: () => void) => subscribeItem(id, listener), [id]);
-  const getSnapshot = useCallback(() => snapshot(id), [id]);
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeItem(runtime, id, listener),
+    [runtime, id],
+  );
+  const getSnapshot = useCallback(() => snapshot(runtime, id), [runtime, id]);
   const done = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  const toggle = useCallback((label: string) => toggleEdgeCase(itemId, label), [itemId]);
+  const toggle = useCallback(
+    (label: string) => toggleEdgeCase(itemId, label, runtime),
+    [itemId, runtime],
+  );
   return [done, toggle];
 }
