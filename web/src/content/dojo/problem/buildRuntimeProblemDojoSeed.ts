@@ -68,7 +68,11 @@ function catalogItemFor(items: readonly Item[], id: string): Item | undefined {
   return items.find((item) => normalizeProblemDojoSeedPluginId(item.pluginId) === id);
 }
 
-async function rebuildSeed(id: string, meta: PluginMetaEntry): Promise<ProblemDojoSeed> {
+async function rebuildSeed(
+  id: string,
+  meta: PluginMetaEntry,
+  runtime?: AppRuntime,
+): Promise<ProblemDojoSeed> {
   const [{ buildProblemDojoTrainingModel }, { dojoBriefForPluginId }, { staticCatalog }, authored] =
     await Promise.all([
       import('./problemDojoTraining'),
@@ -82,9 +86,9 @@ async function rebuildSeed(id: string, meta: PluginMetaEntry): Promise<ProblemDo
   // Production's brief reads the public read-tier brief from loaded shards only;
   // without this the seed depended on which problem pages this session opened.
   await import('@/content/loadProblemBrief').then((module) =>
-    module.preloadPublicProblemBrief(item),
+    module.preloadPublicProblemBrief(item, runtime),
   );
-  const brief = compactBrief(dojoBriefForPluginId(id, item));
+  const brief = compactBrief(dojoBriefForPluginId(id, item, runtime));
   const training = authored ?? buildProblemDojoTrainingModel(meta, brief);
   return {
     id,
@@ -125,7 +129,7 @@ export async function buildRuntimeProblemDojoSeed(
   );
   const cached = seedCache.get(id);
   if (cached) return cached;
-  const seed = rebuildSeed(id, meta);
+  const seed = rebuildSeed(id, meta, runtime);
   seedCache.set(id, seed);
   if (seedCache.size > SEED_CACHE_LIMIT) seedCache.delete(seedCache.keys().next().value!);
   // A failed chunk load must stay retryable rather than pinned for the session.

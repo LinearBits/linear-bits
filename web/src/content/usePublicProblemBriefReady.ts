@@ -17,8 +17,8 @@ export function usePublicProblemBriefReady(target: Item | 'all' | null | undefin
       queryFn: async () => {
         if (!target) return false;
         await (target === 'all'
-          ? preloadAllPublicProblemBriefs()
-          : preloadPublicProblemBrief(target));
+          ? preloadAllPublicProblemBriefs(runtime)
+          : preloadPublicProblemBrief(target, runtime));
         return true;
       },
       enabled: target != null,

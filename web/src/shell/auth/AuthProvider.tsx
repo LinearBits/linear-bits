@@ -158,8 +158,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (audienceChanged) {
         const audience = me.is_anonymous ? `guest:${me.id}` : `user:${me.id}`;
         const confirmsSpeculation = !me.is_anonymous && opts?.sessionReplaced !== true;
-        setPlatformFetchAudience(audience, { confirmsSpeculation });
-        setProgressionRequestAudience(audience, { confirmsSpeculation });
+        setPlatformFetchAudience(audience, { confirmsSpeculation, runtime });
+        setProgressionRequestAudience(audience, { confirmsSpeculation }, runtime);
         publishAccountSession({ id: me.id, anonymous: me.is_anonymous });
         if (sameIdentityRefresh) {
           refreshAccountSession();
@@ -168,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setImpersonating(Boolean(me.impersonating));
       setImpersonatorEmail(me.impersonator_email ?? null);
     },
-    [adoptIdentity, clearPriorAccountIfChanged],
+    [adoptIdentity, clearPriorAccountIfChanged, runtime],
   );
 
   const applySession = useCallback(
@@ -188,9 +188,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       writeSignedInHint(!sess.profile.is_anonymous, sess.profile_id);
       setPlatformFetchAudience(
         sess.profile.is_anonymous ? `guest:${sess.profile_id}` : `user:${sess.profile_id}`,
+        { runtime },
       );
       setProgressionRequestAudience(
         sess.profile.is_anonymous ? `guest:${sess.profile_id}` : `user:${sess.profile_id}`,
+        undefined,
+        runtime,
       );
       publishAccountSession({ id: sess.profile_id, anonymous: sess.profile.is_anonymous });
       if (sameIdentityRefresh) {
@@ -199,7 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setImpersonating(false);
       setImpersonatorEmail(null);
     },
-    [adoptIdentity, clearPriorAccountIfChanged],
+    [adoptIdentity, clearPriorAccountIfChanged, runtime],
   );
 
   const applyVerifiedSession = useCallback(
@@ -271,15 +274,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setIsAnonymous(true);
     writeSignedInHint(false);
-    setPlatformFetchAudience('anon');
-    setProgressionRequestAudience('anon');
+    setPlatformFetchAudience('anon', { runtime });
+    setProgressionRequestAudience('anon', undefined, runtime);
     publishAccountSession({ id: null, anonymous: true });
     if (sameIdentityRefresh) {
       refreshAccountSession();
     }
     setImpersonating(false);
     setImpersonatorEmail(null);
-  }, [adoptIdentity]);
+  }, [adoptIdentity, runtime]);
 
   /**
    * Adopt a definitive session loss without leaving this account's state behind.

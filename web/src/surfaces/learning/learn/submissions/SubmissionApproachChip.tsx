@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useMlGate } from '@/hooks/useMlInsight';
 import { fetchMlTool } from '@/platform/api/mlApi';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
@@ -33,6 +34,7 @@ export function SubmissionApproachChip({
   /** The row is visible in the list or expanded. */
   active: boolean;
 }) {
+  const runtime = useAppRuntime();
   const { gate, owner } = useMlGate('tools');
   const payload = useMemo(
     () => (code ? codeInsightPayload(code, language) : null),
@@ -47,7 +49,7 @@ export function SubmissionApproachChip({
             ['learning', 'submission-approach', answerKey],
             async (signal) => {
               const outcome = await scheduleApproachRead(
-                () => fetchMlTool('approach', payload),
+                () => fetchMlTool('approach', payload, runtime),
                 signal,
               );
               if (!outcome) return null;
@@ -62,7 +64,7 @@ export function SubmissionApproachChip({
             { staleTime: Infinity },
           )
         : null,
-    [answerKey, payload],
+    [answerKey, payload, runtime],
   );
   const { data: label } = useAccountQuery(query, { enabled: active && query !== null });
   if (!label) return null;

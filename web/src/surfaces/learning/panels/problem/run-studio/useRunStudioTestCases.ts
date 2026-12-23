@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ProblemPlugin } from '@/core';
 import type { Item } from '@/content';
 import { briefFor } from '@/content/runtimeProblemBriefs';
@@ -14,14 +15,15 @@ import {
 import { runnerCaseDisplayExpected, type RunTestCase } from './runStudioShared';
 
 export function useRunStudioTestCases(item: Item, plugin: ProblemPlugin<any, any>) {
+  const runtime = useAppRuntime();
   // briefFor reads only public-brief shards that have already loaded, so the brief is
   // derived again once this item's shards arrive; a plugin without inputs gets its
   // example cases from that brief alone.
   const briefShardsLoaded = usePublicProblemBriefReady(item);
   const brief = useMemo(() => {
     void briefShardsLoaded;
-    return briefFor(item, plugin.inputs);
-  }, [item, plugin.inputs, briefShardsLoaded]);
+    return briefFor(item, plugin.inputs, {}, runtime);
+  }, [item, plugin.inputs, briefShardsLoaded, runtime]);
 
   const testCases = useMemo<RunTestCase[]>(() => {
     if (plugin.inputs.length > 0) {

@@ -44,9 +44,6 @@ const CookieConsentBanner = React.lazy(() =>
 scheduleBaseFontsLoaded();
 initErrorMonitoring(afterRoutePaint);
 captureFirstTouchCampaign();
-// Before any checkout handler strips `?billing=`: the first catalog pull after a
-// Stripe return must not reuse the pre-checkout copy from the HTTP cache.
-noteCheckoutReturn();
 // Idle-scheduled and lazy: counts a share-link landing without touching first paint.
 if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('ref')) {
   void import('@/surfaces/account/profile/referralVisit')
@@ -61,6 +58,9 @@ applyStoredAppearanceBeforePaint();
 // Start the cold Learn graph before deferred utility CSS and the provider tree.
 // The shared memoized import promises are reused by lazy() when React mounts.
 const runtime = createAppRuntime();
+// Before any checkout handler strips `?billing=`: the first catalog pull after a
+// Stripe return must not reuse the pre-checkout copy from the HTTP cache.
+noteCheckoutReturn(undefined, runtime);
 registerAccountSessionReset(() => runtime.resetAccountState());
 registerAccountSessionRefresh(() => runtime.refreshAccountState());
 

@@ -97,7 +97,7 @@ function acquireRewardRequest(
 
   let request: Promise<RewardsRemote | null>;
   try {
-    request = kind === 'write' ? recomputeRewards() : fetchRewards();
+    request = kind === 'write' ? recomputeRewards(runtime) : fetchRewards(runtime);
   } catch {
     request = Promise.resolve(null);
   }

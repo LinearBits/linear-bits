@@ -9,10 +9,7 @@ import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { CoverageBody } from './panels/CoveragePanel';
 import { seedStudioSession } from './studioSessionSeed';
 import type { InterviewSession, UpdateInterviewPatch } from '@/platform/api/interviewApi';
-import {
-  __resetInterviewVersionsForTests,
-  noteInterviewVersion,
-} from '@/platform/api/interviewVersions';
+import { noteInterviewVersion } from '@/platform/api/interviewVersions';
 import {
   StudioSessionProvider,
   useStudioSaveStatus,
@@ -128,7 +125,6 @@ beforeEach(() => {
   mocks.resetSaveState.mockClear();
   mocks.setDebriefMode.mockClear();
   mocks.toast.mockClear();
-  __resetInterviewVersionsForTests();
   vi.useFakeTimers();
 });
 
@@ -325,7 +321,7 @@ describe('StudioSessionProvider', () => {
     });
     expect(mocks.update).toHaveBeenCalledTimes(1);
     expect(mocks.update.mock.calls[0]?.[1]).toEqual({ timeline: mocks.timeline });
-    expect(mocks.saveOpts[0]).toEqual({ keepalive: true });
+    expect(mocks.saveOpts[0]).toMatchObject({ keepalive: true });
 
     // Nothing left to send: the throttle timer was consumed by the flush.
     await act(async () => {
@@ -794,15 +790,18 @@ describe('StudioSessionProvider', () => {
       server.updatedAt = '2026-11-03T10:00:09.000003Z';
       return { ok: true, status: 200, data: { updatedAt: server.updatedAt } };
     });
+    const runtime = createTestRuntime();
     render(
-      <StudioSessionProvider>
-        <Harness />
-      </StudioSessionProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <StudioSessionProvider>
+          <Harness />
+        </StudioSessionProvider>
+      </RuntimeProvider>,
     );
     await act(async () => undefined);
     // The board autosave lands (saveInterviewSessionPatch records its ack).
     server.updatedAt = '2026-11-03T10:00:05.000002Z';
-    noteInterviewVersion('sess-1', server.updatedAt);
+    noteInterviewVersion('sess-1', server.updatedAt, runtime);
 
     fireEvent.click(screen.getByRole('button', { name: 'save' }));
     await act(async () => undefined);
@@ -1061,7 +1060,7 @@ describe('StudioSessionProvider', () => {
     });
     expect(mocks.update).toHaveBeenCalledTimes(3);
     expect(mocks.update.mock.calls[2]?.[1]).toMatchObject({ canvasLocked: true });
-    expect(mocks.saveOpts[2]).toEqual({ keepalive: true });
+    expect(mocks.saveOpts[2]).toMatchObject({ keepalive: true });
 
     // Sent: nothing is left for the minute-later retry to send again.
     await act(async () => {

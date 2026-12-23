@@ -12,6 +12,7 @@ import {
   type InterviewSettings,
 } from '@/lib/session';
 import { usageLimitMessage, usageLimitUpgradeNote } from './usageLimitApi';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { noteInterviewVersion, noteUnversionedWrite } from './interviewVersions';
 
 export type { BoardPurpose } from '@/lib/session';
@@ -299,6 +300,7 @@ export async function getInterviewSession(id: string): Promise<PlatformResult<In
 export async function updateInterviewSession(
   id: string,
   patch: UpdateInterviewPatch,
+  runtime?: AppRuntime,
 ): Promise<PlatformResult<InterviewSession>> {
   // Mirror before the request so the choice sticks even when the server
   // rejects or silently drops the field.
@@ -312,6 +314,7 @@ export async function updateInterviewSession(
       }),
     ),
     patch,
+    runtime,
   );
 }
 
@@ -325,10 +328,11 @@ function noteWrittenVersion<T extends { updatedAt?: string; previousUpdatedAt?: 
   id: string,
   result: PlatformResult<T>,
   patch?: UpdateInterviewPatch,
+  runtime?: AppRuntime,
 ): PlatformResult<T> {
   if (!result.ok) return result;
-  if (patch?.expectedUpdatedAt) noteInterviewVersion(id, result.data?.updatedAt);
-  else noteUnversionedWrite(id, result.data?.updatedAt, result.data?.previousUpdatedAt);
+  if (patch?.expectedUpdatedAt) noteInterviewVersion(id, result.data?.updatedAt, runtime);
+  else noteUnversionedWrite(id, result.data?.updatedAt, result.data?.previousUpdatedAt, runtime);
   return result;
 }
 
@@ -356,7 +360,7 @@ export interface InterviewSaveAck {
 export async function saveInterviewSessionPatch(
   id: string,
   patch: UpdateInterviewPatch,
-  opts?: { keepalive?: boolean },
+  opts?: { keepalive?: boolean; runtime?: AppRuntime },
 ): Promise<PlatformResult<InterviewSaveAck>> {
   if (patch.settings) writeInterviewSettingsMirror(id, patch.settings);
   const path = `/api/interviews/${encodeURIComponent(id)}?return=minimal`;
@@ -375,7 +379,7 @@ export async function saveInterviewSessionPatch(
   if (!opts?.keepalive) {
     const result = await platformFetchResult<InterviewSaveAck>(path, init);
     if (result.ok) supersede();
-    return noteWrittenVersion(id, result, patch);
+    return noteWrittenVersion(id, result, patch, opts?.runtime);
   }
   const sent = await platformSyncRequest<InterviewSaveAck>(path, { ...init, keepalive: true });
   if (sent.ok) supersede();
@@ -389,6 +393,7 @@ export async function saveInterviewSessionPatch(
         }
       : { ok: false, status: sent.status, error: sent.code },
     patch,
+    opts?.runtime,
   );
 }
 

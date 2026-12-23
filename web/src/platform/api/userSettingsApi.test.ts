@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 
 const { mockFetchResult, mockAudience } = vi.hoisted(() => ({
   mockFetchResult: vi.fn(),
@@ -19,9 +20,11 @@ import {
 } from './userSettingsApi';
 
 describe('getUserSettings', () => {
+  let runtime = createTestRuntime();
   beforeEach(() => {
     vi.clearAllMocks();
-    invalidateUserSettingsCache();
+    runtime = createTestRuntime();
+    invalidateUserSettingsCache(runtime);
   });
 
   it('collapses concurrent and back-to-back callers within TTL, then fetches fresh after expiry or write', async () => {
@@ -31,16 +34,19 @@ describe('getUserSettings', () => {
         .mockResolvedValueOnce({ ok: true, status: 200, data: { theme: 'dark' } })
         .mockResolvedValueOnce({ ok: true, status: 200, data: { theme: 'light' } });
 
-      const [first, second] = await Promise.all([getUserSettings(), getUserSettings()]);
+      const [first, second] = await Promise.all([
+        getUserSettings(runtime),
+        getUserSettings(runtime),
+      ]);
       expect(mockFetchResult).toHaveBeenCalledTimes(1);
       expect(first).toBe(second);
 
-      const immediate = await getUserSettings();
+      const immediate = await getUserSettings(runtime);
       expect(mockFetchResult).toHaveBeenCalledTimes(1);
       expect(immediate).toEqual({ ok: true, status: 200, data: { theme: 'dark' } });
 
       vi.advanceTimersByTime(5_001);
-      const third = await getUserSettings();
+      const third = await getUserSettings(runtime);
       expect(mockFetchResult).toHaveBeenCalledTimes(2);
       expect(third).toEqual({ ok: true, status: 200, data: { theme: 'light' } });
     } finally {
@@ -50,9 +56,11 @@ describe('getUserSettings', () => {
 });
 
 describe('mergeUserSettings', () => {
+  let runtime = createTestRuntime();
   beforeEach(() => {
     vi.clearAllMocks();
-    invalidateUserSettingsCache();
+    runtime = createTestRuntime();
+    invalidateUserSettingsCache(runtime);
   });
 
   it('sends only the patch and returns the server-merged settings', async () => {
@@ -66,7 +74,12 @@ describe('mergeUserSettings', () => {
       },
     });
 
-    const settings = await mergeUserSettings({ programmingLanguage: 'python' });
+    const settings = await mergeUserSettings(
+      { programmingLanguage: 'python' },
+      () => true,
+      undefined,
+      runtime,
+    );
 
     expect(mockFetchResult).toHaveBeenCalledTimes(1);
     const [path, init] = mockFetchResult.mock.calls[0]!;
@@ -83,7 +96,9 @@ describe('mergeUserSettings', () => {
   it('rejects when the server refuses the write', async () => {
     mockFetchResult.mockResolvedValueOnce({ ok: false, status: 500, error: 'boom' });
 
-    await expect(mergeUserSettings({ theme: 'dark' })).rejects.toThrow(/boom/);
+    await expect(
+      mergeUserSettings({ theme: 'dark' }, () => true, undefined, runtime),
+    ).rejects.toThrow(/boom/);
 
     expect(mockFetchResult).toHaveBeenCalledTimes(1);
   });
@@ -91,9 +106,12 @@ describe('mergeUserSettings', () => {
   it('sends expected revisions and reports a conflict with its status', async () => {
     mockFetchResult.mockResolvedValueOnce({ ok: false, status: 409, error: 'settings changed' });
 
-    const write = mergeUserSettings({ memoryAlphabetRoom: { title: 'B' } }, () => true, {
-      memoryAlphabetRoom: 2,
-    });
+    const write = mergeUserSettings(
+      { memoryAlphabetRoom: { title: 'B' } },
+      () => true,
+      { memoryAlphabetRoom: 2 },
+      runtime,
+    );
 
     await expect(write).rejects.toMatchObject({ status: 409 });
     expect(JSON.parse(mockFetchResult.mock.calls[0]![1].body)).toEqual({
@@ -107,9 +125,13 @@ describe('mergeUserSettings', () => {
       .mockResolvedValueOnce({ ok: true, status: 200, data: {} })
       .mockResolvedValueOnce({ ok: false, status: 503 });
     // A read-modify-write is waiting its turn when the page hides.
-    const queued = mergeSettingsNamespace('roomsStudio', () => ({ version: 1 }));
+    const queued = mergeSettingsNamespace('roomsStudio', () => ({ version: 1 }), runtime);
 
-    const leaving = putUserSettingsOnPageHide({ roomsStudio: { version: 1 } }, { roomsStudio: 3 });
+    const leaving = putUserSettingsOnPageHide(
+      { roomsStudio: { version: 1 } },
+      { roomsStudio: 3 },
+      runtime,
+    );
     expect(mockFetchResult).toHaveBeenCalledTimes(1);
     const [path, init] = mockFetchResult.mock.calls[0]!;
     expect(path).toBe('/api/profiles/me/settings');
@@ -127,8 +149,8 @@ describe('mergeUserSettings', () => {
       .mockResolvedValueOnce({ ok: false, status: 500, error: 'boom' })
       .mockResolvedValueOnce({ ok: true, status: 200, data: { theme: 'light' } });
 
-    const failed = mergeUserSettings({ theme: 'dark' });
-    const next = mergeUserSettings({ theme: 'light' });
+    const failed = mergeUserSettings({ theme: 'dark' }, () => true, undefined, runtime);
+    const next = mergeUserSettings({ theme: 'light' }, () => true, undefined, runtime);
 
     await expect(failed).rejects.toThrow(/boom/);
     expect(await next).toEqual({ theme: 'light' });
@@ -137,9 +159,11 @@ describe('mergeUserSettings', () => {
 });
 
 describe('settings account boundaries', () => {
+  let runtime = createTestRuntime();
   beforeEach(() => {
     vi.clearAllMocks();
-    invalidateUserSettingsCache();
+    runtime = createTestRuntime();
+    invalidateUserSettingsCache(runtime);
     mockAudience.mockReturnValue('account-a');
   });
 
@@ -151,9 +175,9 @@ describe('settings account boundaries', () => {
     mockFetchResult
       .mockReturnValueOnce(firstRequest)
       .mockResolvedValueOnce({ ok: true, data: { theme: 'light' } });
-    const first = getUserSettings();
+    const first = getUserSettings(runtime);
     mockAudience.mockReturnValue('account-b');
-    const second = getUserSettings();
+    const second = getUserSettings(runtime);
     expect(mockFetchResult).toHaveBeenCalledTimes(2);
     expect((await second).ok).toBe(true);
     resolveFirst({ ok: true, data: { theme: 'dark' } });
@@ -161,7 +185,12 @@ describe('settings account boundaries', () => {
   });
 
   it('cancels queued patches after the authenticated account changes', async () => {
-    const pending = mergeUserSettings({ memoryAlphabet: { version: 1, choices: {} } });
+    const pending = mergeUserSettings(
+      { memoryAlphabet: { version: 1, choices: {} } },
+      () => true,
+      undefined,
+      runtime,
+    );
     mockAudience.mockReturnValue('account-b');
     expect(await pending).toBeNull();
     expect(mockFetchResult).not.toHaveBeenCalled();
@@ -175,8 +204,8 @@ describe('settings account boundaries', () => {
         release = resolve;
       }),
     );
-    const first = mergeUserSettings({ theme: 'dark' });
-    const second = mergeUserSettings({ memoryAlphabet: {} }, () => active);
+    const first = mergeUserSettings({ theme: 'dark' }, () => true, undefined, runtime);
+    const second = mergeUserSettings({ memoryAlphabet: {} }, () => active, undefined, runtime);
     active = false;
     release({ ok: true, data: { theme: 'dark' } });
     await first;
@@ -252,9 +281,11 @@ describe('settings account boundaries', () => {
 });
 
 describe('mergeSettingsNamespace', () => {
+  let runtime = createTestRuntime();
   beforeEach(() => {
     vi.clearAllMocks();
-    invalidateUserSettingsCache();
+    runtime = createTestRuntime();
+    invalidateUserSettingsCache(runtime);
     mockAudience.mockReturnValue('account-a');
   });
 
@@ -266,10 +297,14 @@ describe('mergeSettingsNamespace', () => {
         data: { theme: 'dark', ...JSON.parse(init.body) },
       }));
 
-    const saved = await mergeSettingsNamespace('jobs', (current) => ({
-      ...(current as object),
-      savedSearches: [1, 2],
-    }));
+    const saved = await mergeSettingsNamespace(
+      'jobs',
+      (current) => ({
+        ...(current as object),
+        savedSearches: [1, 2],
+      }),
+      runtime,
+    );
 
     expect(mockFetchResult).toHaveBeenCalledTimes(2);
     expect(mockFetchResult.mock.calls[0]![1]).toEqual({ cache: 'no-store' });
@@ -289,12 +324,12 @@ describe('mergeSettingsNamespace', () => {
       )
       .mockResolvedValueOnce({ ok: true, data: { theme: 'dark' } });
 
-    const staleGet = getUserSettings();
-    await mergeUserSettings({ theme: 'dark' });
+    const staleGet = getUserSettings(runtime);
+    await mergeUserSettings({ theme: 'dark' }, () => true, undefined, runtime);
     resolveStaleGet({ ok: true, data: { theme: 'light' } });
     await staleGet;
 
-    const current = await getUserSettings();
+    const current = await getUserSettings(runtime);
     expect(current).toEqual({ ok: true, data: { theme: 'dark' } });
   });
 

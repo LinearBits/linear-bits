@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { PlusIcon } from 'lucide-react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
@@ -39,6 +40,7 @@ export function MlTagSuggestions({
   disabled?: boolean;
   onAdd: (tag: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const bodyKey = body.join('\u0001');
   const doc = useMemo(() => autotagDocument(title, bodyKey.split('\u0001')), [title, bodyKey]);
   const key = doc ? JSON.stringify(doc) : '';
@@ -56,7 +58,11 @@ export function MlTagSuggestions({
               title?: string;
               body?: string;
             };
-            const res = await fetchMlTool('autotag', { ...settledDoc, top_k: AUTOTAG_TOP_K });
+            const res = await fetchMlTool(
+              'autotag',
+              { ...settledDoc, top_k: AUTOTAG_TOP_K },
+              runtime,
+            );
             return res.available ? res.result : null;
           },
           { staleTime: Infinity },

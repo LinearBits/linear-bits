@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { SampleInput } from '@/core/types';
 import { problemContentIdForItem } from '@/content/catalog';
 import { loadProblemBrief } from '@/content/loadProblemBrief';
@@ -26,6 +27,7 @@ const MISSING_BRIEF_ACCESS: CatalogItemAccessState = { state: 'locked', reason: 
 const EMPTY_BRIEF_INPUTS = [] as const;
 
 export function useProblemBrief(item: Item, inputs: readonly SampleInput[], enabled = true) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const authReady = auth?.loading !== true;
   const inheritedAccess = usePracticeAccess();
@@ -40,9 +42,9 @@ export function useProblemBrief(item: Item, inputs: readonly SampleInput[], enab
   const practiceAllowed = access.state === 'open';
   const briefInputs = practiceAllowed ? inputs : EMPTY_BRIEF_INPUTS;
   const cacheEpoch = useSyncExternalStore(
-    subscribeContentBodyCacheEpoch,
-    getContentBodyCacheEpoch,
-    getContentBodyCacheEpoch,
+    (listener) => subscribeContentBodyCacheEpoch(listener, runtime),
+    () => getContentBodyCacheEpoch(runtime),
+    () => getContentBodyCacheEpoch(runtime),
   );
   // `/api/auth/me` adopts the viewer and aborts every credentialed GET still
   // in flight. Starting the statement before that lands is a canceled read
@@ -54,13 +56,17 @@ export function useProblemBrief(item: Item, inputs: readonly SampleInput[], enab
         ? accountQuery<ProblemBrief | null>(
             ['learning', 'problem-brief', item.id, practiceAllowed, cacheEpoch, briefInputs.length],
             () =>
-              loadProblemBrief(item, pullContentProblemBrief, briefInputs, {
-                withholdExecutableInputs: !practiceAllowed,
-              }).catch(() => null),
+              loadProblemBrief(
+                item,
+                pullContentProblemBrief,
+                briefInputs,
+                { withholdExecutableInputs: !practiceAllowed },
+                runtime,
+              ).catch(() => null),
             { staleTime: Infinity },
           )
         : null,
-    [briefInputs, cacheEpoch, canQuery, item, practiceAllowed],
+    [briefInputs, cacheEpoch, canQuery, item, practiceAllowed, runtime],
   );
   const { data } = useAccountQuery(query);
   const lastLoadedRef = useRef<{
@@ -74,9 +80,9 @@ export function useProblemBrief(item: Item, inputs: readonly SampleInput[], enab
 
   const retry = useCallback(() => {
     lastLoadedRef.current = null;
-    invalidateContentProblem(problemContentIdForItem(item));
+    invalidateContentProblem(problemContentIdForItem(item), runtime);
     void invalidateAccountQueries(['learning', 'problem-brief', item.id]);
-  }, [item]);
+  }, [item, runtime]);
 
   // Sample inputs arrive after the statement (the animation plugin loads second).
   // Dropping the brief back to "loading" for that swap blanked the page the

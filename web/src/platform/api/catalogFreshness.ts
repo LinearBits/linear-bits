@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
 /**
  * A signed-in catalog is `private, max-age=60`, and a Stripe return is a full
  * page load whose first catalog pull reuses that cache. A learner who paid in
@@ -16,7 +18,17 @@ const STORAGE_KEY = 'linear-pad.catalog.checkout-return.v1';
 const NOTE_TTL_MS = 10 * 60_000;
 const STALE_RETURNS = new Set(['success', 'portal']);
 
-let notedAt: number | null = null;
+interface CatalogFreshnessState {
+  notedAt: number | null;
+}
+
+const CATALOG_FRESHNESS_TOKEN = createRuntimeToken<CatalogFreshnessState>(
+  'platform/api/catalogFreshness',
+);
+
+function freshnessStateFor(runtime: AppRuntime): CatalogFreshnessState {
+  return runtime.get(CATALOG_FRESHNESS_TOKEN, () => ({ notedAt: null }));
+}
 
 function storage(): Storage | null {
   try {
@@ -27,7 +39,7 @@ function storage(): Storage | null {
 }
 
 /** Call once at boot, before routing can rewrite the URL. */
-export function noteCheckoutReturn(search?: string): void {
+export function noteCheckoutReturn(search?: string, runtime?: AppRuntime): void {
   let query = search;
   if (query === undefined) {
     if (typeof window === 'undefined') return;
@@ -40,25 +52,27 @@ export function noteCheckoutReturn(search?: string): void {
     return;
   }
   if (!billing || !STALE_RETURNS.has(billing)) return;
-  notedAt = Date.now();
+  const now = Date.now();
+  if (runtime) freshnessStateFor(runtime).notedAt = now;
   try {
-    storage()?.setItem(STORAGE_KEY, String(notedAt));
+    storage()?.setItem(STORAGE_KEY, String(now));
   } catch {
-    // Private mode: the in-memory note still covers this page load.
+    // Private mode: the per-runtime note still covers this page load.
   }
 }
 
 /** True once after a checkout return: the caller must bypass the HTTP cache. */
-export function takeFreshCatalogAfterCheckout(): boolean {
-  let at = notedAt;
+export function takeFreshCatalogAfterCheckout(runtime?: AppRuntime): boolean {
+  const state = runtime ? freshnessStateFor(runtime) : null;
+  let at = state?.notedAt ?? null;
   const store = storage();
   try {
     const stored = Number(store?.getItem(STORAGE_KEY));
     if (Number.isFinite(stored) && stored > 0) at = Math.max(at ?? 0, stored);
     store?.removeItem(STORAGE_KEY);
   } catch {
-    // Unreadable storage leaves the in-memory note.
+    // Unreadable storage leaves the per-runtime note.
   }
-  notedAt = null;
+  if (state) state.notedAt = null;
   return at !== null && Date.now() - at < NOTE_TTL_MS;
 }

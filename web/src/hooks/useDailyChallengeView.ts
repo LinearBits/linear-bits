@@ -49,6 +49,7 @@ export function useAccountAudience(): {
   key: string;
   localFallbackAllowed: boolean;
 } {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const userId = auth?.userId ?? null;
   const isAnonymous = auth?.isAnonymous ?? true;
@@ -60,8 +61,8 @@ export function useAccountAudience(): {
     typeof entitlements?.can === 'function' ? entitlements.can('personalization') : false;
   const speculate = canSave && canSpeculateSignedInSession({ loading, authUnavailable });
   useEffect(() => {
-    if (speculate) speculateProgressionReads();
-  }, [speculate]);
+    if (speculate) speculateProgressionReads(runtime);
+  }, [runtime, speculate]);
   const kind = loading
     ? 'loading'
     : isAnonymous

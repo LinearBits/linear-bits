@@ -1,4 +1,5 @@
 import type { LearningRecommendation, SkillMastery } from '@linearbits/shared';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { syncFailure, type SyncResult } from '@/lib/network/syncResult';
 import {
   getPlatformFetchAudienceKey,
@@ -113,24 +114,56 @@ export function authorizePremiumLearningOperation(
   );
 }
 
-// In-flight dedupe only (never a resolved cache — progress genuinely changes and a
-// later call must see it).
-const pendingProgressPulls = new Map<string, Promise<PlatformResult<ProblemProgressRow[]>>>();
+// In-flight dedupe and short mistake window, scoped per AppRuntime and cleared on account reset.
+interface LearningApiFlightsState {
+  readonly pendingProgressPulls: Map<string, Promise<PlatformResult<ProblemProgressRow[]>>>;
+  readonly recentMistakePulls: Map<
+    string,
+    { at: number; request: Promise<PlatformResult<AttemptRow[]>> }
+  >;
+  readonly pendingReviewPulls: Map<string, Promise<PlatformResult<ReviewCardRow[]>>>;
+}
+
+const LEARNING_API_FLIGHTS_TOKEN = createRuntimeToken<LearningApiFlightsState>(
+  'platform/api/learningApi/flights',
+);
+
+function learningFlightsFor(runtime: AppRuntime): LearningApiFlightsState {
+  return runtime.get(LEARNING_API_FLIGHTS_TOKEN, (rt) => {
+    const state: LearningApiFlightsState = {
+      pendingProgressPulls: new Map(),
+      recentMistakePulls: new Map(),
+      pendingReviewPulls: new Map(),
+    };
+    rt.onAccountReset(() => {
+      state.pendingProgressPulls.clear();
+      state.recentMistakePulls.clear();
+      state.pendingReviewPulls.clear();
+    });
+    return state;
+  });
+}
+
+function requestProgressPages(): Promise<PlatformResult<ProblemProgressRow[]>> {
+  return pullPagedRows<ProblemProgressRow>({
+    path: '/api/progress',
+    pick: (body) => body.problems as ProblemProgressRow[] | undefined,
+    cursorOf: (row) => row.updatedAt,
+    keyOf: (row) => row.problemId,
+  });
+}
 
 /**
  * Pull progress rows (keyset-paginated). `ok: false` is a transport/HTTP failure;
  * `ok: true` with `data: []` is a successful empty account (not an error).
  */
-export function pullProgress(): Promise<PlatformResult<ProblemProgressRow[]>> {
+export function pullProgress(runtime?: AppRuntime): Promise<PlatformResult<ProblemProgressRow[]>> {
+  if (!runtime) return requestProgressPages();
+  const { pendingProgressPulls } = learningFlightsFor(runtime);
   const audience = getPlatformFetchAudienceKey();
   const pending = pendingProgressPulls.get(audience);
   if (pending) return pending;
-  const request = pullPagedRows<ProblemProgressRow>({
-    path: '/api/progress',
-    pick: (body) => body.problems as ProblemProgressRow[] | undefined,
-    cursorOf: (row) => row.updatedAt,
-    keyOf: (row) => row.problemId,
-  }).finally(() => {
+  const request = requestProgressPages().finally(() => {
     if (pendingProgressPulls.get(audience) === request) pendingProgressPulls.delete(audience);
   });
   pendingProgressPulls.set(audience, request);
@@ -149,28 +182,23 @@ export async function pushProgress(
   });
 }
 
-export async function pushAttempts(attempts: AttemptRow[]): Promise<SyncResult> {
+export async function pushAttempts(
+  attempts: AttemptRow[],
+  runtime?: AppRuntime,
+): Promise<SyncResult> {
   const result = await platformSyncRequest<PushAttemptsAck>('/api/progress/attempts', {
     method: 'POST',
     body: JSON.stringify({ attempts }),
   });
-  if (result.ok) recentMistakePulls.clear();
+  if (result.ok && runtime) learningFlightsFor(runtime).recentMistakePulls.clear();
   return result;
 }
 
 const MISTAKE_WINDOW_MAX_PAGES = 2;
 const MISTAKE_WINDOW_TTL_MS = 30_000;
-const recentMistakePulls = new Map<
-  string,
-  { at: number; request: Promise<PlatformResult<AttemptRow[]>> }
->();
 
-export function pullMistakes(limit = 50): Promise<PlatformResult<AttemptRow[]>> {
-  const key = `${getPlatformFetchAudienceKey()}\0${limit}`;
-  const now = Date.now();
-  const recent = recentMistakePulls.get(key);
-  if (recent && now - recent.at < MISTAKE_WINDOW_TTL_MS) return recent.request;
-  const request = pullPagedRows<AttemptRow>({
+function requestMistakePages(limit: number): Promise<PlatformResult<AttemptRow[]>> {
+  return pullPagedRows<AttemptRow>({
     path: '/api/progress/mistakes',
     pick: (body) => body.mistakes as AttemptRow[] | undefined,
     cursorOf: (row) => row.createdAt,
@@ -179,7 +207,20 @@ export function pullMistakes(limit = 50): Promise<PlatformResult<AttemptRow[]>> 
     maxRows: limit,
     maxPages: MISTAKE_WINDOW_MAX_PAGES,
     fallbackToItemCursor: false,
-  }).then((result) => {
+  });
+}
+
+export function pullMistakes(
+  limit = 50,
+  runtime?: AppRuntime,
+): Promise<PlatformResult<AttemptRow[]>> {
+  if (!runtime) return requestMistakePages(limit);
+  const { recentMistakePulls } = learningFlightsFor(runtime);
+  const key = `${getPlatformFetchAudienceKey()}\0${limit}`;
+  const now = Date.now();
+  const recent = recentMistakePulls.get(key);
+  if (recent && now - recent.at < MISTAKE_WINDOW_TTL_MS) return recent.request;
+  const request = requestMistakePages(limit).then((result) => {
     if (!result.ok && recentMistakePulls.get(key)?.request === request) {
       recentMistakePulls.delete(key);
     }
@@ -190,24 +231,29 @@ export function pullMistakes(limit = 50): Promise<PlatformResult<AttemptRow[]>> 
 }
 
 /** @internal Vitest helper — forget settled mistake windows between cases. */
-export function resetMistakePullsForTests(): void {
-  recentMistakePulls.clear();
+export function resetMistakePullsForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  learningFlightsFor(runtime).recentMistakePulls.clear();
 }
 
 /* ------------------------------------------------------------- reviews (FSRS) */
 
-const pendingReviewPulls = new Map<string, Promise<PlatformResult<ReviewCardRow[]>>>();
-
-export function pullReviews(): Promise<PlatformResult<ReviewCardRow[]>> {
-  const audience = getPlatformFetchAudienceKey();
-  const pending = pendingReviewPulls.get(audience);
-  if (pending) return pending;
-  const request = pullPagedRows<ReviewCardRow>({
+function requestReviewPages(): Promise<PlatformResult<ReviewCardRow[]>> {
+  return pullPagedRows<ReviewCardRow>({
     path: '/api/reviews',
     pick: (body) => body.cards as ReviewCardRow[] | undefined,
     cursorOf: (row) => row.updatedAt,
     keyOf: (row) => row.problemId,
-  }).finally(() => {
+  });
+}
+
+export function pullReviews(runtime?: AppRuntime): Promise<PlatformResult<ReviewCardRow[]>> {
+  if (!runtime) return requestReviewPages();
+  const { pendingReviewPulls } = learningFlightsFor(runtime);
+  const audience = getPlatformFetchAudienceKey();
+  const pending = pendingReviewPulls.get(audience);
+  if (pending) return pending;
+  const request = requestReviewPages().finally(() => {
     if (pendingReviewPulls.get(audience) === request) pendingReviewPulls.delete(audience);
   });
   pendingReviewPulls.set(audience, request);

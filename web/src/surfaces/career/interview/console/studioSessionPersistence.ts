@@ -1,4 +1,5 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   getInterviewSession,
   saveInterviewSessionPatch,
@@ -51,6 +52,7 @@ export async function persistLeftEdits(
   base: SessionDoc,
   needsRead: boolean,
   fromAttempt = 0,
+  runtime?: AppRuntime,
 ): Promise<void> {
   let body = edits;
   let known = base;
@@ -69,13 +71,14 @@ export async function persistLeftEdits(
         const server = sessionDocOf(current.data);
         body = rebaseSessionEdits(known, body, server);
         known = server;
-        noteInterviewVersion(sessionId, current.data.updatedAt);
+        noteInterviewVersion(sessionId, current.data.updatedAt, runtime);
         read = false;
       }
-      const expected = latestInterviewVersion(sessionId);
+      const expected = latestInterviewVersion(sessionId, runtime);
       const result = await saveInterviewSessionPatch(
         sessionId,
         expected ? { ...body, expectedUpdatedAt: expected } : body,
+        runtime ? { runtime } : undefined,
       );
       if (result.ok) {
         if (!hasPatchFields(deferred)) return;
@@ -106,6 +109,7 @@ export function executeStudioSessionFlush({
   sessionId,
   canPersist,
   opts,
+  runtime,
   persistTimer,
   burstStartedAt,
   hydratedRef,
@@ -125,6 +129,7 @@ export function executeStudioSessionFlush({
   sessionId: string | null;
   canPersist: boolean;
   opts?: { keepalive?: boolean } | undefined;
+  runtime?: AppRuntime;
   persistTimer: MutableRefObject<number | null>;
   burstStartedAt: MutableRefObject<number | null>;
   hydratedRef: MutableRefObject<boolean>;
@@ -171,7 +176,7 @@ export function executeStudioSessionFlush({
   if (!sessionId || !canPersist || Object.keys(body).length === 0) return;
   const background = Object.keys(body).every((k) => k === 'timeline');
   if (!background) setSaveStatus('saving');
-  const expected = latestInterviewVersion(sessionId);
+  const expected = latestInterviewVersion(sessionId, runtime);
   const baseAtSend = baseRef.current;
   const token = {};
   inFlightRef.current = token;
@@ -194,7 +199,7 @@ export function executeStudioSessionFlush({
       if (r.ok) return;
       const conflict = isSessionVersionConflict(r);
       if (conflict || syncFailure(r.status).retryable) {
-        void persistLeftEdits(sessionId, body, baseAtSend, conflict, 1);
+        void persistLeftEdits(sessionId, body, baseAtSend, conflict, 1, runtime);
       } else {
         pushAppToast(LEFT_SAVE_DROPPED, 'bad');
       }
@@ -202,7 +207,7 @@ export function executeStudioSessionFlush({
     }
     if (r.ok) {
       conflictRebases.current = 0;
-      noteInterviewVersion(sessionId, r.updatedAt);
+      noteInterviewVersion(sessionId, r.updatedAt, runtime);
       baseRef.current = { ...baseRef.current, ...sessionDocFields(body) };
       markStudioSaved();
       if (holdsForegroundFields(drainHeld.current)) {
@@ -242,7 +247,7 @@ export function executeStudioSessionFlush({
   void saveInterviewSessionPatch(
     sessionId,
     expected ? { ...body, expectedUpdatedAt: expected } : body,
-    opts,
+    opts || runtime ? { ...(opts ?? {}), ...(runtime ? { runtime } : {}) } : undefined,
   )
     .then((r) => settled(r.ok ? { ok: true, status: r.status, updatedAt: r.data?.updatedAt } : r))
     .catch(() => settled({ ok: false, status: 0 }));

@@ -110,6 +110,7 @@ type SharedBootstrapFlight = {
 };
 
 function startOrJoinBootstrapFlight(
+  runtime: AppRuntime,
   runtimeState: CatalogProviderRuntimeState,
   audienceKey: string,
   signal: AbortSignal,
@@ -137,7 +138,7 @@ function startOrJoinBootstrapFlight(
       flight.controller.abort();
     }
     const controller = new AbortController();
-    const promise = bootstrapFromApi(controller.signal, !reuseInFlight).finally(() => {
+    const promise = bootstrapFromApi(controller.signal, !reuseInFlight, runtime).finally(() => {
       if (runtimeState.activeBootstrapFlight === flight) {
         runtimeState.activeBootstrapFlight = null;
       }
@@ -209,7 +210,7 @@ export function CatalogProvider({
   const cacheAudienceRef = useRef<string | null>(null);
   if (authReady && cacheAudienceRef.current !== identityAudienceKey) {
     cacheAudienceRef.current = identityAudienceKey;
-    setContentBodyCacheAudience(identityAudienceKey, { clearOnInitialHydrate: false });
+    setContentBodyCacheAudience(identityAudienceKey, { clearOnInitialHydrate: false, runtime });
   }
   const problemAccessAudienceRef = useRef<string | null>(null);
   const problemAccessPartsRef = useRef<{ hardReset: string; entitlements: string } | null>(null);
@@ -230,7 +231,7 @@ export function CatalogProvider({
       entitlementsAudienceKey !== 'pending';
     setContentProblemAccessAudience(
       accessAudienceKey,
-      entitlementsJustHydrated ? { clear: false } : undefined,
+      entitlementsJustHydrated ? { clear: false, runtime } : { runtime },
     );
   }
   // Memory rooms are painted per plan and free-set. A Pro→Free downgrade must
@@ -358,6 +359,7 @@ export function CatalogProvider({
       markCatalogBootstrapStart();
       try {
         const next = await startOrJoinBootstrapFlight(
+          runtime,
           providerState,
           requestAudienceKey,
           controller.signal,
@@ -405,7 +407,7 @@ export function CatalogProvider({
         if (refreshAbortRef.current === controller) refreshAbortRef.current = null;
       }
     },
-    [providerState],
+    [providerState, runtime],
   );
 
   const refresh = useCallback(async () => {
@@ -511,7 +513,7 @@ export function CatalogProvider({
       // A grant or plan change paints a different problem/lesson body for the
       // same account. The catalog can refresh in place; the cached statement
       // and solution payloads cannot.
-      clearContentBodyCaches();
+      clearContentBodyCaches(runtime);
       if (backendHealth === 'ok') void refreshRef.current();
       return;
     }
@@ -519,7 +521,7 @@ export function CatalogProvider({
     // Bodies (problem/item/checkpoint) are painted per viewer just like the
     // catalog's locked bits — a cached payload must not cross an audience.
     cancelRefresh();
-    clearContentBodyCaches();
+    clearContentBodyCaches(runtime);
     const fallback = currentFallbackCatalog(runtime);
     const safeState = {
       catalog: fallback,

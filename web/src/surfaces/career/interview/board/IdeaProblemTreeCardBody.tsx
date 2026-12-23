@@ -269,7 +269,7 @@ function TreeBadge({ note, board }: IdeaNodeBodyProps) {
 }
 
 /** The problems the next level offers under `note`. */
-async function treePicks(note: IdeaNote): Promise<TreePick[]> {
+async function treePicks(note: IdeaNote, runtime?: AppRuntime): Promise<TreePick[]> {
   const catalog = getLiveCatalog();
   if (note.meta.treeRoot === true && isFamilyStudyCanvas(note.referenceId))
     return FAMILY_PROBLEMS.filter((entry) => entry.id !== note.referenceId).map((entry) => ({
@@ -278,10 +278,12 @@ async function treePicks(note: IdeaNote): Promise<TreePick[]> {
       why: 'Same family',
     }));
   // A failed index load is not "no similar problems": openBranch says to try again.
-  if (!(await ensureSimilarProblemsIndex())) throw new Error('Similar problems index not loaded');
+  if (!(await ensureSimilarProblemsIndex(runtime))) {
+    throw new Error('Similar problems index not loaded');
+  }
   const item = catalog.getItem(note.referenceId);
   if (!item) return [];
-  const nearby = similarProblemsFor(item, 8);
+  const nearby = similarProblemsFor(item, 8, runtime);
   const kin = similarDialogNeighbours(catalog.items, item, nearby);
   // A problem with none of the dialog's kinships still branches: to its neighbours in the path.
   return (kin.length ? kin : nearby).map((problem) => ({
@@ -302,7 +304,7 @@ async function openBranch(note: IdeaNote, env: IdeaNodeEnv): Promise<number> {
   if (opening?.has(note.id)) return 0;
   opening?.add(note.id);
   try {
-    const picks = await treePicks(note);
+    const picks = await treePicks(note, env.runtime);
     const board = env.board();
     if (!board.canEdit) return 0;
     board.checkpoint();

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { ApiContentCourse } from '@/lib/content/apiTypes';
 import { catalogFromApi } from '@/content/catalogFromApiCore';
 
@@ -156,6 +157,7 @@ describe('learner catalog index view', () => {
   });
 
   it('coalesces a concurrent standard pull onto an active fresh flight', async () => {
+    const runtime = createTestRuntime();
     let release!: (value: { ok: true; status: number; data: ApiContentCourse[] }) => void;
     platformFetchResult.mockImplementationOnce(
       () =>
@@ -164,8 +166,8 @@ describe('learner catalog index view', () => {
         }),
     );
 
-    const freshCall = pullContentCatalog(undefined, { fresh: true });
-    const concurrentCall = pullContentCatalog();
+    const freshCall = pullContentCatalog(undefined, { fresh: true, runtime });
+    const concurrentCall = pullContentCatalog(undefined, { runtime });
     expect(platformFetchResult).toHaveBeenCalledTimes(1);
 
     release({ ok: true, status: 200, data: [] });

@@ -78,12 +78,16 @@ async function addSimilarProblems(note: IdeaNote, env: IdeaNodeEnv): Promise<voi
   if (similarInFlight?.has(note.id)) return;
   similarInFlight?.add(note.id);
   try {
-    await ensureSimilarProblemsIndex();
+    await ensureSimilarProblemsIndex(env.runtime);
     const catalog = getLiveCatalog();
     const source = catalog.getItem(note.referenceId);
     const taken = problemsOnBoard(env.board().notes);
     taken.add(note.referenceId);
-    const picks = similarProblemsFor({ id: note.referenceId, pluginId: source?.pluginId }, 12)
+    const picks = similarProblemsFor(
+      { id: note.referenceId, pluginId: source?.pluginId },
+      12,
+      env.runtime,
+    )
       .filter((problem) => !taken.has(problem.itemId))
       .map((problem) => ({
         id: problem.itemId,

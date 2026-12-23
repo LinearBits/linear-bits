@@ -1,4 +1,5 @@
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { isRecord } from '@/lib/utils/isRecord';
 import { getPlatformFetchAudienceKey, platformFetchResult } from './platformClient';
 
@@ -139,12 +140,33 @@ export type MlOutcome<T> =
 const MAX_BODY_BYTES = 64 * 1024;
 const ML_CACHE_TTL_MS = 3 * 60 * 1_000;
 
-const mlCache = new AsyncLruCache<string, MlOutcome<unknown>>({
-  maxResolved: 48,
-  ttlMs: ML_CACHE_TTL_MS,
-  keep: (outcome) => outcome.available || !outcome.transient,
-});
-let mlCacheAudience = '';
+interface MlCacheState {
+  readonly cache: AsyncLruCache<string, MlOutcome<unknown>>;
+  audience: string;
+  readonly serviceRefusals: Map<MlRouteKind, { reason: string; until: number }>;
+}
+
+const ML_STATE_TOKEN = createRuntimeToken<MlCacheState>('platform/api/mlApi');
+
+function mlCacheStateFor(runtime: AppRuntime): MlCacheState {
+  return runtime.get(ML_STATE_TOKEN, (rt) => {
+    const state: MlCacheState = {
+      cache: new AsyncLruCache<string, MlOutcome<unknown>>({
+        maxResolved: 48,
+        ttlMs: ML_CACHE_TTL_MS,
+        keep: (outcome) => outcome.available || !outcome.transient,
+      }),
+      audience: '',
+      serviceRefusals: new Map(),
+    };
+    rt.onAccountReset(() => {
+      state.cache.clear();
+      state.serviceRefusals.clear();
+      state.audience = '';
+    });
+    return state;
+  });
+}
 
 /**
  * Gateway refusals that hold for every module and payload of the routes named,
@@ -157,27 +179,30 @@ const SERVICE_WIDE_REFUSALS: ReadonlyMap<string, readonly MlRouteKind[]> = new M
   ['pad ML service not configured', ['insights']],
   ['daily model budget reached', ['insights', 'tools']],
 ]);
-const serviceRefusals = new Map<MlRouteKind, { reason: string; until: number }>();
 
 /**
  * Keyed by the platform audience, so a sign-out or account switch (which bumps
  * the audience) drops every answer computed from the previous learner's data.
  */
-function mlCacheKey(kind: MlRouteKind, module: string, body: string): string {
+function mlCacheKey(state: MlCacheState, kind: MlRouteKind, module: string, body: string): string {
   const audience = getPlatformFetchAudienceKey();
-  if (audience !== mlCacheAudience) {
-    mlCache.clear();
-    serviceRefusals.clear();
-    mlCacheAudience = audience;
+  if (audience !== state.audience) {
+    state.cache.clear();
+    state.serviceRefusals.clear();
+    state.audience = audience;
   }
   return `${audience}\0${kind}\0${module}\0${body}`;
 }
 
-function noteServiceRefusal<T>(outcome: MlOutcome<T>, audience: string): MlOutcome<T> {
+function noteServiceRefusal<T>(
+  state: MlCacheState,
+  outcome: MlOutcome<T>,
+  audience: string,
+): MlOutcome<T> {
   const kinds = outcome.available ? undefined : SERVICE_WIDE_REFUSALS.get(outcome.reason);
-  if (!outcome.available && kinds && audience === mlCacheAudience) {
+  if (!outcome.available && kinds && audience === state.audience) {
     const refusal = { reason: outcome.reason, until: Date.now() + ML_CACHE_TTL_MS };
-    for (const kind of kinds) serviceRefusals.set(kind, refusal);
+    for (const kind of kinds) state.serviceRefusals.set(kind, refusal);
   }
   return outcome;
 }
@@ -226,7 +251,12 @@ async function postMl<T>(kind: MlRouteKind, module: string, body: string): Promi
   }
 }
 
-function requestMl<T>(kind: MlRouteKind, module: string, payload: unknown): Promise<MlOutcome<T>> {
+function requestMl<T>(
+  kind: MlRouteKind,
+  module: string,
+  payload: unknown,
+  runtime?: AppRuntime,
+): Promise<MlOutcome<T>> {
   const allowed: readonly string[] = kind === 'insights' ? INSIGHT_MODULES : TOOL_MODULES;
   if (!allowed.includes(module)) {
     return Promise.resolve({ available: false, reason: 'unknown_module' });
@@ -240,14 +270,18 @@ function requestMl<T>(kind: MlRouteKind, module: string, payload: unknown): Prom
   if (byteLength(body) > MAX_BODY_BYTES) {
     return Promise.resolve({ available: false, reason: 'payload_too_large' });
   }
-  const key = mlCacheKey(kind, module, body);
-  const refusal = serviceRefusals.get(kind);
+  if (!runtime) return postMl<T>(kind, module, body);
+  const state = mlCacheStateFor(runtime);
+  const key = mlCacheKey(state, kind, module, body);
+  const refusal = state.serviceRefusals.get(kind);
   if (refusal && Date.now() < refusal.until) {
     return Promise.resolve({ available: false, reason: refusal.reason });
   }
-  const audience = mlCacheAudience;
-  return mlCache.getOrLoad(key, () =>
-    postMl<unknown>(kind, module, body).then((outcome) => noteServiceRefusal(outcome, audience)),
+  const audience = state.audience;
+  return state.cache.getOrLoad(key, () =>
+    postMl<unknown>(kind, module, body).then((outcome) =>
+      noteServiceRefusal(state, outcome, audience),
+    ),
   ) as Promise<MlOutcome<T>>;
 }
 
@@ -255,21 +289,25 @@ function requestMl<T>(kind: MlRouteKind, module: string, payload: unknown): Prom
 export function fetchMlInsight<M extends MlInsightModule>(
   module: M,
   payload: MlInsightPayloads[M],
+  runtime?: AppRuntime,
 ): Promise<MlOutcome<MlInsightResults[M]>> {
-  return requestMl<MlInsightResults[M]>('insights', module, payload);
+  return requestMl<MlInsightResults[M]>('insights', module, payload, runtime);
 }
 
 /** Text/code tool for any signed-in learner (metered, not Pro-gated). */
 export function fetchMlTool<M extends MlToolModule>(
   module: M,
   payload: MlToolPayloads[M],
+  runtime?: AppRuntime,
 ): Promise<MlOutcome<MlToolResults[M]>> {
-  return requestMl<MlToolResults[M]>('tools', module, payload);
+  return requestMl<MlToolResults[M]>('tools', module, payload, runtime);
 }
 
 /** @internal test-only */
-export function resetMlCacheForTests(): void {
-  mlCache.clear();
-  mlCacheAudience = '';
-  serviceRefusals.clear();
+export function resetMlCacheForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = mlCacheStateFor(runtime);
+  state.cache.clear();
+  state.audience = '';
+  state.serviceRefusals.clear();
 }

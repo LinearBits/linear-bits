@@ -361,7 +361,9 @@ describe('CatalogProvider bootstrap', () => {
     expect(screen.getByText('api:ready:API item')).toBeTruthy();
     expect(mocks.pullContentCatalog).toHaveBeenCalledOnce();
     expect(mocks.clearContentBodyCaches).not.toHaveBeenCalled();
-    expect(vi.mocked(setContentProblemAccessAudience).mock.lastCall?.[1]).toEqual({ clear: false });
+    expect(vi.mocked(setContentProblemAccessAudience).mock.lastCall?.[1]).toEqual(
+      expect.objectContaining({ clear: false }),
+    );
   });
 
   it('does not drop lesson bodies when billing recovers for a plan the profile already held', async () => {
@@ -425,7 +427,10 @@ describe('CatalogProvider bootstrap', () => {
     );
     expect(await screen.findByText('api:ready:API item')).toBeTruthy();
     // The first pull may use the browser's short-lived cached catalog.
-    expect(mocks.pullContentCatalog).toHaveBeenLastCalledWith(expect.anything(), { fresh: false });
+    expect(mocks.pullContentCatalog).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ fresh: false }),
+    );
     mocks.clearContentBodyCaches.mockClear();
     mocks.pullContentCatalog.mockClear();
 
@@ -448,7 +453,10 @@ describe('CatalogProvider bootstrap', () => {
     expect(screen.getByText(/api:(loading|ready):API item/)).toBeTruthy();
     expect(mocks.clearContentBodyCaches).toHaveBeenCalledTimes(1);
     // The re-pull after the grant must not be answered by that cached copy.
-    expect(mocks.pullContentCatalog).toHaveBeenCalledWith(expect.anything(), { fresh: true });
+    expect(mocks.pullContentCatalog).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ fresh: true }),
+    );
     expect(await screen.findByText('api:ready:API item')).toBeTruthy();
   });
 

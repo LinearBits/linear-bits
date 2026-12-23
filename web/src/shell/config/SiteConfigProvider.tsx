@@ -21,13 +21,16 @@ function publishConfigMirrors(
   configTrusted: boolean,
   runtime: AppRuntime,
 ): void {
-  setCatalogFreeSet({
-    enabled: Boolean(config.freeAccess?.enabled),
-    itemIds: config.freeAccess?.itemIds ?? [],
-    guestTasteCount: config.freeAccess?.guestTasteCount ?? 0,
-    ...(config.freeAccess?.rules ? { rules: config.freeAccess.rules } : {}),
-    keepStarterProblems: config.freeAccess?.keepStarterProblems !== false,
-  });
+  setCatalogFreeSet(
+    {
+      enabled: Boolean(config.freeAccess?.enabled),
+      itemIds: config.freeAccess?.itemIds ?? [],
+      guestTasteCount: config.freeAccess?.guestTasteCount ?? 0,
+      ...(config.freeAccess?.rules ? { rules: config.freeAccess.rules } : {}),
+      keepStarterProblems: config.freeAccess?.keepStarterProblems !== false,
+    },
+    runtime,
+  );
   publishFlagMirrors(config, configTrusted, runtime);
 }
 

@@ -1,3 +1,4 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   pullContentBrowse,
   pullContentCatalog,
@@ -30,6 +31,7 @@ export const FALLBACK_ENRICHMENT_DELAY_MS = import.meta.env.PROD ? 30_000 : 0;
 export async function bootstrapFromApi(
   signal: AbortSignal,
   fresh: boolean,
+  runtime?: AppRuntime,
 ): Promise<BootstrapResult> {
   try {
     // Kick the enrichment-meta chunks off alongside the content pulls: a
@@ -41,9 +43,9 @@ export async function bootstrapFromApi(
     const packMetaModule = import('@/core/packProblemMeta').catch(() => null);
     // Browse and patterns do not depend on the course response; fan out.
     const [coursesRes, browseRes, patternsRes] = await Promise.all([
-      pullContentCatalog(signal, { fresh }),
-      pullContentBrowse(signal),
-      pullContentPatterns(signal),
+      pullContentCatalog(signal, { fresh, ...(runtime ? { runtime } : {}) }),
+      pullContentBrowse(signal, runtime),
+      pullContentPatterns(signal, runtime),
     ]);
     if (signal.aborted) throw new DOMException('Catalog request superseded', 'AbortError');
 
@@ -80,7 +82,7 @@ export async function bootstrapFromApi(
     const fromApi = catalogFromApi(courses, groups, { getPluginMeta });
     if (fromApi) {
       if (browse) setLiveTaxonomy(browse);
-      if (patterns != null) setLivePatterns(patterns);
+      if (patterns != null) setLivePatterns(patterns, runtime);
       return { catalog: fromApi, source: 'api', error: null };
     }
 

@@ -1,4 +1,5 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { hasStaffEntitlements } from '@linearbits/shared/permissions';
 import { effectivePlanId } from '@/platform/api/billingApi';
@@ -76,6 +77,7 @@ function useMlRequest<K extends MlRouteKind, M extends string>(
   module: M,
   payload: MlPayload<K, M> | null,
 ): MlState<MlResult<K, M>> {
+  const runtime = useAppRuntime();
   const { gate, owner } = useMlGate(kind);
   const body = serialize(payload);
   // The payload's JSON is the identity: a fresh object literal per render with
@@ -90,8 +92,8 @@ function useMlRequest<K extends MlRouteKind, M extends string>(
             const parsed: unknown = JSON.parse(body);
             return (
               kind === 'insights'
-                ? fetchMlInsight(module as MlInsightModule, parsed as never)
-                : fetchMlTool(module as MlToolModule, parsed as never)
+                ? fetchMlInsight(module as MlInsightModule, parsed as never, runtime)
+                : fetchMlTool(module as MlToolModule, parsed as never, runtime)
             ) as Promise<MlOutcome<MlResult<K, M>>>;
           },
           { staleTime: Infinity },

@@ -278,7 +278,7 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
           applyLocal(rebased);
         }
         baseRef.current = server;
-        noteInterviewVersion(sessionId, result.data.updatedAt);
+        noteInterviewVersion(sessionId, result.data.updatedAt, runtime);
         setHydratedId(sessionId);
         setLoadError(false);
         if (hasQueued) {
@@ -338,9 +338,16 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
       clearDrainHeld();
       if (Object.keys(body).length === 0) return;
       pending.current = {};
-      void persistLeftEdits(leaving, body, baseRef.current, hydratedIdRef.current !== leaving);
+      void persistLeftEdits(
+        leaving,
+        body,
+        baseRef.current,
+        hydratedIdRef.current !== leaving,
+        0,
+        runtime,
+      );
     };
-  }, [sessionId, canPersist, clearDrainHeld]);
+  }, [sessionId, canPersist, clearDrainHeld, runtime]);
 
   useEffect(() => {
     void refresh();
@@ -351,6 +358,7 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
       sessionId,
       canPersist,
       opts,
+      runtime,
       persistTimer,
       burstStartedAt,
       hydratedRef,

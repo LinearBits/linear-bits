@@ -15,6 +15,7 @@ import {
   reportBackendFailure,
   reportBackendReachable,
 } from '@/lib/network/backendStatus';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { createPlatformSync, prunePendingUnloadFlushes } from './platformSync';
 import { parseUsageLimitDenial, type UsageLimitDenial } from './usageLimitApi';
 import {
@@ -42,32 +43,62 @@ export type { PlatformFetchInit };
  * DATABASE_URL is set). Degrades gracefully when the backend has no database.
  */
 
-let platformAvailable: boolean | null = null;
-let platformCheckedAt = 0;
-
 /** Short TTL so a brief backend blip does not freeze auth/sync for half a minute. */
 const PLATFORM_FAILURE_TTL_MS = 5_000;
 const PLATFORM_SUCCESS_TTL_MS = 5 * 60_000;
-
-const inFlightGets = new Map<string, Promise<PlatformResult<unknown>>>();
 const DEADLINE_FAILURE_REPORT_COOLDOWN_MS = 30_000;
-let lastDeadlineFailureReportedAt: number | null = null;
 /**
  * A backgrounded or frozen tab stalls its fetches and timers together; on
  * resume the 15s deadline fires at once though the server never ran slow.
  */
 const RESUMED_DEADLINE_GRACE_MS = 60_000;
-let lastResumedAt: number | null = null;
-if (typeof document !== 'undefined') {
-  const markResumed = () => {
-    if (document.visibilityState === 'visible') lastResumedAt = Date.now();
-  };
-  document.addEventListener('visibilitychange', markResumed);
-  document.addEventListener('resume', markResumed);
+
+interface PlatformClientRuntimeState {
+  platformAvailable: boolean | null;
+  arcadeAvailable: boolean | null;
+  platformCheckedAt: number;
+  healthzFlight: Promise<boolean> | null;
+  readonly inFlightGets: Map<string, Promise<PlatformResult<unknown>>>;
+  lastDeadlineFailureReportedAt: number | null;
+  lastResumedAt: number | null;
+  readonly activeAudienceGets: Set<AbortController>;
 }
 
-function pageWasRecentlyAway(now: number): boolean {
+const PLATFORM_CLIENT_TOKEN = createRuntimeToken<PlatformClientRuntimeState>(
+  'platform/api/platformClient',
+);
+
+function clientStateFor(runtime: AppRuntime): PlatformClientRuntimeState {
+  return runtime.get(PLATFORM_CLIENT_TOKEN, (rt) => {
+    const state: PlatformClientRuntimeState = {
+      platformAvailable: null,
+      arcadeAvailable: null,
+      platformCheckedAt: 0,
+      healthzFlight: null,
+      inFlightGets: new Map(),
+      lastDeadlineFailureReportedAt: null,
+      lastResumedAt: null,
+      activeAudienceGets: new Set(),
+    };
+    if (typeof document !== 'undefined') {
+      const markResumed = () => {
+        if (document.visibilityState === 'visible') state.lastResumedAt = Date.now();
+      };
+      document.addEventListener('visibilitychange', markResumed);
+      document.addEventListener('resume', markResumed);
+    }
+    rt.onAccountReset(() => {
+      for (const controller of state.activeAudienceGets) controller.abort();
+      state.activeAudienceGets.clear();
+      state.inFlightGets.clear();
+    });
+    return state;
+  });
+}
+
+function pageWasRecentlyAway(now: number, state?: PlatformClientRuntimeState): boolean {
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return true;
+  const lastResumedAt = state?.lastResumedAt ?? null;
   return lastResumedAt !== null && now - lastResumedAt < RESUMED_DEADLINE_GRACE_MS;
 }
 
@@ -76,20 +107,22 @@ function reportRequestFailure(
   method: string,
   status: number,
   reason?: RequestTerminationReason | null,
+  state?: PlatformClientRuntimeState,
 ): void {
   if (status === 0 && reason !== 'deadline-exceeded') return;
   if (status < 500 && status !== 0) return;
   if (status === 0) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     const now = Date.now();
-    if (pageWasRecentlyAway(now)) return;
+    if (pageWasRecentlyAway(now, state)) return;
     if (
-      lastDeadlineFailureReportedAt !== null &&
-      now - lastDeadlineFailureReportedAt < DEADLINE_FAILURE_REPORT_COOLDOWN_MS
+      state &&
+      state.lastDeadlineFailureReportedAt !== null &&
+      now - state.lastDeadlineFailureReportedAt < DEADLINE_FAILURE_REPORT_COOLDOWN_MS
     ) {
       return;
     }
-    lastDeadlineFailureReportedAt = now;
+    if (state) state.lastDeadlineFailureReportedAt = now;
   }
   const safePath = path.split(/[?#]/)[0] ?? path;
   reportCrash(
@@ -107,11 +140,10 @@ function reportRequestFailure(
 
 /** Audience token mixed into GET dedupe; identityVersion guards writes against ABA account swaps. */
 const audienceState = { audience: 'anon', version: 0, identityVersion: 0, confirmsBoot: false };
-const activeAudienceGets = new Set<AbortController>();
 
 export function setPlatformFetchAudience(
   audience: string,
-  options?: { confirmsSpeculation?: boolean },
+  options?: { confirmsSpeculation?: boolean; runtime?: AppRuntime },
 ): void {
   const next = audience.trim() || 'anon';
   const confirmsBoot =
@@ -123,8 +155,11 @@ export function setPlatformFetchAudience(
   audienceState.audience = next;
   audienceState.version += 1;
   audienceState.confirmsBoot = confirmsBoot;
-  for (const controller of activeAudienceGets) controller.abort();
-  activeAudienceGets.clear();
+  if (options?.runtime) {
+    const state = clientStateFor(options.runtime);
+    for (const controller of state.activeAudienceGets) controller.abort();
+    state.activeAudienceGets.clear();
+  }
   prunePendingUnloadFlushes(audienceState.audience);
 }
 
@@ -142,69 +177,71 @@ function getPlatformWriteAudienceKey(): string {
 
 type HealthzBody = { status?: string; ok?: boolean; arcade?: boolean };
 
-let arcadeAvailable: boolean | null = null;
-let healthzFlight: Promise<boolean> | null = null;
-
 /** Whether the pad API process is reachable (healthz ok). Not the same as arcade/DB. */
-export function isPlatformConfigured(): Promise<boolean> {
-  if (platformAvailable !== null) {
-    const ttl = platformAvailable ? PLATFORM_SUCCESS_TTL_MS : PLATFORM_FAILURE_TTL_MS;
-    if (Date.now() - platformCheckedAt < ttl) return Promise.resolve(platformAvailable);
+export function isPlatformConfigured(runtime?: AppRuntime): Promise<boolean> {
+  if (!runtime) return probeHealthz().then((result) => result.platformAvailable);
+  const state = clientStateFor(runtime);
+  if (state.platformAvailable !== null) {
+    const ttl = state.platformAvailable ? PLATFORM_SUCCESS_TTL_MS : PLATFORM_FAILURE_TTL_MS;
+    if (Date.now() - state.platformCheckedAt < ttl) return Promise.resolve(state.platformAvailable);
   }
-  if (healthzFlight) return healthzFlight;
-  const flight = probeHealthz().finally(() => {
-    if (healthzFlight === flight) healthzFlight = null;
-  });
-  healthzFlight = flight;
+  if (state.healthzFlight) return state.healthzFlight;
+  const flight = probeHealthz(state)
+    .then((result) => {
+      state.platformAvailable = result.platformAvailable;
+      state.arcadeAvailable = result.arcadeAvailable;
+      state.platformCheckedAt = Date.now();
+      return result.platformAvailable;
+    })
+    .finally(() => {
+      if (state.healthzFlight === flight) state.healthzFlight = null;
+    });
+  state.healthzFlight = flight;
   return flight;
 }
 
-async function probeHealthz(): Promise<boolean> {
+async function probeHealthz(
+  state?: PlatformClientRuntimeState,
+): Promise<{ platformAvailable: boolean; arcadeAvailable: boolean }> {
   const path = backendHealthProbePath();
   const abortScope = requestAbortScope(undefined);
   try {
     const res = await fetch(apiUrl(path), { signal: abortScope.signal });
     if (!res.ok) {
-      reportRequestFailure(path, 'GET', res.status);
+      reportRequestFailure(path, 'GET', res.status, null, state);
       reportBackendFailure(path, res.status);
-      platformAvailable = false;
-      arcadeAvailable = false;
-      platformCheckedAt = Date.now();
-      return false;
+      return { platformAvailable: false, arcadeAvailable: false };
     }
     const body = (await res.json()) as HealthzBody;
     const healthy = body.ok === true || body.status === 'ok';
     if (healthy) reportBackendReachable();
     else reportBackendFailure(path, 503);
-    platformAvailable = healthy;
-    arcadeAvailable = healthy && Boolean(body.arcade);
-    platformCheckedAt = Date.now();
-    return platformAvailable;
+    return { platformAvailable: healthy, arcadeAvailable: healthy && Boolean(body.arcade) };
   } catch {
-    reportRequestFailure(path, 'GET', 0);
+    reportRequestFailure(path, 'GET', 0, null, state);
     reportBackendFailure(path, 0);
-    platformAvailable = false;
-    arcadeAvailable = false;
-    platformCheckedAt = Date.now();
-    return false;
+    return { platformAvailable: false, arcadeAvailable: false };
   } finally {
     abortScope.cleanup();
   }
 }
 
 /** Whether Postgres-backed learner sync (arcade) is enabled. */
-export async function isArcadeConfigured(): Promise<boolean> {
-  await isPlatformConfigured();
-  return arcadeAvailable === true;
+export async function isArcadeConfigured(runtime?: AppRuntime): Promise<boolean> {
+  if (!runtime) return (await probeHealthz()).arcadeAvailable;
+  await isPlatformConfigured(runtime);
+  return clientStateFor(runtime).arcadeAvailable === true;
 }
 
-export function resetPlatformConfiguredCache(): void {
-  healthzFlight = null;
-  platformAvailable = null;
-  arcadeAvailable = null;
-  platformCheckedAt = 0;
-  lastDeadlineFailureReportedAt = null;
-  lastResumedAt = null;
+export function resetPlatformConfiguredCache(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = clientStateFor(runtime);
+  state.healthzFlight = null;
+  state.platformAvailable = null;
+  state.arcadeAvailable = null;
+  state.platformCheckedAt = 0;
+  state.lastDeadlineFailureReportedAt = null;
+  state.lastResumedAt = null;
 }
 
 export type PlatformResult<T> =
@@ -227,22 +264,23 @@ function audienceChangedResult<T>(): PlatformResult<T> {
 async function performPlatformFetchResult<T>(
   path: string,
   init: PlatformFetchInit = {},
+  state?: PlatformClientRuntimeState,
 ): Promise<PlatformResult<T>> {
   const method = (init.method ?? 'GET').toUpperCase();
   const credentials = init.credentials ?? (init.auth === false ? 'omit' : 'include');
-  if (method !== 'GET' || credentials === 'omit') {
-    return performPlatformFetchResultInner<T>(path, init, null);
+  if (method !== 'GET' || credentials === 'omit' || !state) {
+    return performPlatformFetchResultInner<T>(path, init, null, state);
   }
   const controller = new AbortController();
   const callerSignal = init.signal;
   const onCallerAbort = () => controller.abort(callerSignal?.reason);
   if (callerSignal?.aborted) onCallerAbort();
   else callerSignal?.addEventListener('abort', onCallerAbort, { once: true });
-  activeAudienceGets.add(controller);
+  state.activeAudienceGets.add(controller);
   try {
-    return await performPlatformFetchResultInner<T>(path, init, controller.signal);
+    return await performPlatformFetchResultInner<T>(path, init, controller.signal, state);
   } finally {
-    activeAudienceGets.delete(controller);
+    state.activeAudienceGets.delete(controller);
     callerSignal?.removeEventListener('abort', onCallerAbort);
   }
 }
@@ -251,6 +289,7 @@ async function performPlatformFetchResultInner<T>(
   path: string,
   init: PlatformFetchInit,
   audienceSignal: AbortSignal | null,
+  state?: PlatformClientRuntimeState,
 ): Promise<PlatformResult<T>> {
   const { auth, timeoutMs, ...requestInit } = init;
   const deadlineMs = requestDeadlineMs(timeoutMs);
@@ -312,7 +351,7 @@ async function performPlatformFetchResultInner<T>(
         const details = refusalDetails(body);
         const usageLimit = parseUsageLimitDenial(res.status, body);
         const retryAfterMs = res.status === 429 ? retryAfterHeaderMs(res) : undefined;
-        reportRequestFailure(path, method, res.status);
+        reportRequestFailure(path, method, res.status, null, state);
         if (
           path !== '/api/auth/me' &&
           credentials !== 'omit' &&
@@ -334,7 +373,7 @@ async function performPlatformFetchResultInner<T>(
       if (audienceChanged()) return audienceChangedResult();
       const data = parseJsonText<T>(text);
       if (data === null) {
-        reportRequestFailure(path, method, res.status);
+        reportRequestFailure(path, method, res.status, null, state);
         return { ok: false, status: res.status, error: EMPTY_RESPONSE_ERROR_MESSAGE };
       }
       return { ok: true, status: res.status, data };
@@ -351,7 +390,7 @@ async function performPlatformFetchResultInner<T>(
             : 'Request aborted'
           : NETWORK_ERROR_MESSAGE;
         if (!callerCancelled) {
-          reportRequestFailure(path, method, 0, terminationReason);
+          reportRequestFailure(path, method, 0, terminationReason, state);
           reportBackendFailure(path.split(/[?#]/)[0] ?? path, 0);
         }
         return {
@@ -374,17 +413,19 @@ async function performPlatformFetchResultInner<T>(
 export function platformFetchResult<T>(
   path: string,
   init: PlatformFetchInit = {},
+  runtime?: AppRuntime,
 ): Promise<PlatformResult<T>> {
+  const state = runtime ? clientStateFor(runtime) : undefined;
   const key = buildGetDedupeKey(path, init, getPlatformFetchAudienceKey());
-  if (!key) return performPlatformFetchResult<T>(path, init);
-  const existing = inFlightGets.get(key);
+  if (!key || !state) return performPlatformFetchResult<T>(path, init, state);
+  const existing = state.inFlightGets.get(key);
   if (existing) return existing as Promise<PlatformResult<T>>;
 
-  const request = performPlatformFetchResult<T>(path, init);
-  inFlightGets.set(key, request as Promise<PlatformResult<unknown>>);
+  const request = performPlatformFetchResult<T>(path, init, state);
+  state.inFlightGets.set(key, request as Promise<PlatformResult<unknown>>);
   void request.then(
-    () => inFlightGets.delete(key),
-    () => inFlightGets.delete(key),
+    () => state.inFlightGets.delete(key),
+    () => state.inFlightGets.delete(key),
   );
   return request;
 }

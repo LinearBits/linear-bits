@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { peekSkillMasteryCache, pullSkillMastery } from '@/platform/api/learningApi';
 import { queryClient } from '@/platform/api/query/queryClient';
 import { useAuth } from '@/platform/session/authContext';
@@ -48,6 +49,7 @@ function masteryOwnerKey(auth: {
  * paint 401 noise. Lives in hooks/ (not store/) because it depends on shell auth.
  */
 export function useSkillMastery(): SkillMasteryState {
+  const runtime = useAppRuntime();
   const { userId, isAnonymous, identityEpoch, loading, authUnavailable } = useAuth();
   const ownerKey = masteryOwnerKey({
     userId,
@@ -66,7 +68,7 @@ export function useSkillMastery(): SkillMasteryState {
     {
       queryKey: ['skill-mastery', ownerKey, audienceKey],
       queryFn: () =>
-        pullSkillMastery(ownerKey!).then((result) => {
+        pullSkillMastery(ownerKey!, runtime).then((result) => {
           if (!result.ok) throw new Error('skill-mastery-failed');
           return masteryMap(result.data ?? []);
         }),
@@ -81,7 +83,7 @@ export function useSkillMastery(): SkillMasteryState {
 
   // Hand out ONE value object per (audienceKey, status) so callers memoizing on
   // `useSkillMasteryMap()` keep referential stability across unrelated renders.
-  const warm = ownerKey ? peekSkillMasteryCache(ownerKey) : undefined;
+  const warm = ownerKey ? peekSkillMasteryCache(ownerKey, runtime) : undefined;
   const retained =
     ownerKey && lastSettledRef.current?.ownerKey === ownerKey
       ? lastSettledRef.current.mastery

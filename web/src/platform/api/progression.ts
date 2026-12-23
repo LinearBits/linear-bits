@@ -1,4 +1,5 @@
 import { apiUrl, readJson, requestSignal } from '@linearbits/shared/api';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 
@@ -253,15 +254,6 @@ export interface DailyChallengeFetchOutcome {
   transportFailed: boolean;
 }
 
-let progressionAudienceGeneration = 0;
-/** False until AuthProvider publishes this page's first audience. */
-let progressionAudienceSet = false;
-let dailyChallengeFlight: {
-  audience: number;
-  promise: Promise<DailyChallengeFetchOutcome>;
-} | null = null;
-let rewardsFlight: { audience: number; promise: Promise<RewardsRemote | null> } | null = null;
-
 /**
  * Answers to the signed-in-hint reads (`speculateProgressionReads`) that settled
  * before `/api/auth/me` did. Each is handed to exactly one read, and only after
@@ -269,13 +261,53 @@ let rewardsFlight: { audience: number; promise: Promise<RewardsRemote | null> } 
  */
 const SPECULATIVE_TTL_MS = 10_000;
 type SpeculativeAnswer<T> = { audience: number; at: number; value: T };
-let speculativeDaily: SpeculativeAnswer<DailyChallengeFetchOutcome> | null = null;
-let speculativeRewards: SpeculativeAnswer<RewardsRemote> | null = null;
 
-function speculativeIsLive<T>(answer: SpeculativeAnswer<T> | null): answer is SpeculativeAnswer<T> {
+interface ProgressionRequestState {
+  audienceGeneration: number;
+  /** False until AuthProvider publishes this page's first audience. */
+  audienceSet: boolean;
+  dailyChallengeFlight: {
+    audience: number;
+    promise: Promise<DailyChallengeFetchOutcome>;
+  } | null;
+  rewardsFlight: { audience: number; promise: Promise<RewardsRemote | null> } | null;
+  speculativeDaily: SpeculativeAnswer<DailyChallengeFetchOutcome> | null;
+  speculativeRewards: SpeculativeAnswer<RewardsRemote> | null;
+}
+
+const PROGRESSION_REQUEST_TOKEN = createRuntimeToken<ProgressionRequestState>(
+  'platform/api/progression',
+);
+
+function progressionStateFor(runtime: AppRuntime): ProgressionRequestState {
+  return runtime.get(PROGRESSION_REQUEST_TOKEN, (rt) => {
+    const state: ProgressionRequestState = {
+      audienceGeneration: 0,
+      audienceSet: false,
+      dailyChallengeFlight: null,
+      rewardsFlight: null,
+      speculativeDaily: null,
+      speculativeRewards: null,
+    };
+    rt.onAccountReset(() => {
+      state.audienceGeneration += 1;
+      state.audienceSet = false;
+      state.dailyChallengeFlight = null;
+      state.rewardsFlight = null;
+      state.speculativeDaily = null;
+      state.speculativeRewards = null;
+    });
+    return state;
+  });
+}
+
+function speculativeIsLive<T>(
+  state: ProgressionRequestState,
+  answer: SpeculativeAnswer<T> | null,
+): answer is SpeculativeAnswer<T> {
   return (
     !!answer &&
-    answer.audience === progressionAudienceGeneration &&
+    answer.audience === state.audienceGeneration &&
     Date.now() - answer.at <= SPECULATIVE_TTL_MS
   );
 }
@@ -295,13 +327,16 @@ function speculativeIsLive<T>(answer: SpeculativeAnswer<T> | null): answer is Sp
 export function setProgressionRequestAudience(
   _audience: string,
   opts?: { confirmsSpeculation?: boolean },
+  runtime?: AppRuntime,
 ): void {
-  const adopt = opts?.confirmsSpeculation === true && !progressionAudienceSet;
-  progressionAudienceSet = true;
+  if (!runtime) return;
+  const state = progressionStateFor(runtime);
+  const adopt = opts?.confirmsSpeculation === true && !state.audienceSet;
+  state.audienceSet = true;
   if (adopt) return;
-  progressionAudienceGeneration += 1;
-  speculativeDaily = null;
-  speculativeRewards = null;
+  state.audienceGeneration += 1;
+  state.speculativeDaily = null;
+  state.speculativeRewards = null;
 }
 
 /**
@@ -309,31 +344,26 @@ export function setProgressionRequestAudience(
  * returning account. Answers that settle first are parked for the confirming
  * audience (see `setProgressionRequestAudience`) instead of being re-requested.
  */
-export function speculateProgressionReads(): void {
-  if (progressionAudienceSet) return;
-  const audience = progressionAudienceGeneration;
-  const park = () => !progressionAudienceSet && audience === progressionAudienceGeneration;
-  if (!speculativeIsLive(speculativeDaily)) {
-    void fetchDailyChallengeOutcome().then((value) => {
-      if (park() && value.remote) speculativeDaily = { audience, at: Date.now(), value };
+export function speculateProgressionReads(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = progressionStateFor(runtime);
+  if (state.audienceSet) return;
+  const audience = state.audienceGeneration;
+  const park = () => !state.audienceSet && audience === state.audienceGeneration;
+  if (!speculativeIsLive(state, state.speculativeDaily)) {
+    void fetchDailyChallengeOutcome(runtime).then((value) => {
+      if (park() && value.remote) state.speculativeDaily = { audience, at: Date.now(), value };
     });
   }
-  if (!speculativeIsLive(speculativeRewards)) {
-    void fetchRewards().then((value) => {
-      if (park() && value) speculativeRewards = { audience, at: Date.now(), value };
+  if (!speculativeIsLive(state, state.speculativeRewards)) {
+    void fetchRewards(runtime).then((value) => {
+      if (park() && value) state.speculativeRewards = { audience, at: Date.now(), value };
     });
   }
 }
 
-export async function fetchDailyChallengeOutcome(): Promise<DailyChallengeFetchOutcome> {
-  const audience = progressionAudienceGeneration;
-  if (dailyChallengeFlight?.audience === audience) return dailyChallengeFlight.promise;
-  if (progressionAudienceSet && speculativeIsLive(speculativeDaily)) {
-    const { value } = speculativeDaily;
-    speculativeDaily = null;
-    return value;
-  }
-  const tracked = progressionRequest(DAILY_PATH).then((res) => {
+function requestDailyChallengeOutcome(): Promise<DailyChallengeFetchOutcome> {
+  return progressionRequest(DAILY_PATH).then((res) => {
     if (!res) return { remote: null, transportFailed: true };
     if (res.status >= 500) return { remote: null, transportFailed: true };
     if (!res.ok || res.status === 204) return { remote: null, transportFailed: false };
@@ -345,9 +375,24 @@ export async function fetchDailyChallengeOutcome(): Promise<DailyChallengeFetchO
       return { remote, transportFailed: remote === null };
     });
   });
-  dailyChallengeFlight = { audience, promise: tracked };
+}
+
+export async function fetchDailyChallengeOutcome(
+  runtime?: AppRuntime,
+): Promise<DailyChallengeFetchOutcome> {
+  if (!runtime) return requestDailyChallengeOutcome();
+  const state = progressionStateFor(runtime);
+  const audience = state.audienceGeneration;
+  if (state.dailyChallengeFlight?.audience === audience) return state.dailyChallengeFlight.promise;
+  if (state.audienceSet && speculativeIsLive(state, state.speculativeDaily)) {
+    const { value } = state.speculativeDaily;
+    state.speculativeDaily = null;
+    return value;
+  }
+  const tracked = requestDailyChallengeOutcome();
+  state.dailyChallengeFlight = { audience, promise: tracked };
   void tracked.finally(() => {
-    if (dailyChallengeFlight?.promise === tracked) dailyChallengeFlight = null;
+    if (state.dailyChallengeFlight?.promise === tracked) state.dailyChallengeFlight = null;
   });
   return tracked;
 }
@@ -359,8 +404,10 @@ export async function fetchDailyChallengeOutcome(): Promise<DailyChallengeFetchO
  * apart from "no daily on this backend" (the account-hydrate gate) should use
  * `fetchDailyChallengeOutcome` instead.
  */
-export async function fetchDailyChallenge(): Promise<DailyChallengeRemote | null> {
-  return (await fetchDailyChallengeOutcome()).remote;
+export async function fetchDailyChallenge(
+  runtime?: AppRuntime,
+): Promise<DailyChallengeRemote | null> {
+  return (await fetchDailyChallengeOutcome(runtime)).remote;
 }
 
 /**
@@ -373,12 +420,13 @@ export async function fetchDailyChallenge(): Promise<DailyChallengeRemote | null
  */
 export async function pushDailyChallengeCompletion(
   itemId: string,
+  runtime?: AppRuntime,
 ): Promise<DailyCompletionOutcome> {
   const id = asString(itemId);
   // A claim that names no item is exactly the 400 the server would answer with,
   // and no retry can supply the missing id.
   if (!id) return { status: 'rejected' };
-  speculativeDaily = null;
+  if (runtime) progressionStateFor(runtime).speculativeDaily = null;
   const res = await progressionRequest(DAILY_COMPLETE_PATH, {
     method: 'POST',
     body: JSON.stringify({ itemId: id }),
@@ -426,29 +474,33 @@ function toRewards(body: unknown): RewardsRemote | null {
 }
 
 /** The account's confirmed XP, level and badge wall. Grants nothing. */
-export async function fetchRewards(): Promise<RewardsRemote | null> {
-  const audience = progressionAudienceGeneration;
-  if (rewardsFlight?.audience === audience) return rewardsFlight.promise;
-  if (progressionAudienceSet && speculativeIsLive(speculativeRewards)) {
-    const { value } = speculativeRewards;
-    speculativeRewards = null;
+export async function fetchRewards(runtime?: AppRuntime): Promise<RewardsRemote | null> {
+  if (!runtime) return progressionFetch<unknown>(REWARDS_PATH).then((body) => toRewards(body));
+  const state = progressionStateFor(runtime);
+  const audience = state.audienceGeneration;
+  if (state.rewardsFlight?.audience === audience) return state.rewardsFlight.promise;
+  if (state.audienceSet && speculativeIsLive(state, state.speculativeRewards)) {
+    const { value } = state.speculativeRewards;
+    state.speculativeRewards = null;
     return value;
   }
   const tracked = progressionFetch<unknown>(REWARDS_PATH).then((body) => toRewards(body));
-  rewardsFlight = { audience, promise: tracked };
+  state.rewardsFlight = { audience, promise: tracked };
   void tracked.finally(() => {
-    if (rewardsFlight?.promise === tracked) rewardsFlight = null;
+    if (state.rewardsFlight?.promise === tracked) state.rewardsFlight = null;
   });
   return tracked;
 }
 
 /** @internal test-only */
-export function resetProgressionRequestFlightsForTests(): void {
-  dailyChallengeFlight = null;
-  rewardsFlight = null;
-  progressionAudienceSet = false;
-  speculativeDaily = null;
-  speculativeRewards = null;
+export function resetProgressionRequestFlightsForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = progressionStateFor(runtime);
+  state.dailyChallengeFlight = null;
+  state.rewardsFlight = null;
+  state.audienceSet = false;
+  state.speculativeDaily = null;
+  state.speculativeRewards = null;
 }
 
 /**
@@ -457,7 +509,7 @@ export function resetProgressionRequestFlightsForTests(): void {
  * call after a solve; the request carries no body because nothing a client sends
  * can reach a grant.
  */
-export async function recomputeRewards(): Promise<RewardsRemote | null> {
-  speculativeRewards = null;
+export async function recomputeRewards(runtime?: AppRuntime): Promise<RewardsRemote | null> {
+  if (runtime) progressionStateFor(runtime).speculativeRewards = null;
   return toRewards(await progressionFetch<unknown>(REWARDS_RECOMPUTE_PATH, { method: 'POST' }));
 }

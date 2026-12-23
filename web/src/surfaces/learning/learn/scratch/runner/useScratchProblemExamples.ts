@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { SampleInput } from '@/core/types';
 import { loadPlugin } from '@/core/registry';
 import { problemContentIdForItem } from '@/content/catalog';
@@ -31,6 +32,7 @@ function caseDetail(label: string | undefined): string | undefined {
 export function useScratchProblemExamples(
   problemId: string | undefined,
 ): readonly ScratchProblemExample[] {
+  const runtime = useAppRuntime();
   const item = useCatalogItem(problemId ?? '');
   const briefReady = usePublicProblemBriefReady(item ?? null);
   const pluginQuery = useMemo(
@@ -57,7 +59,7 @@ export function useScratchProblemExamples(
   return useMemo(() => {
     if (!item || inputs === null) return NO_EXAMPLES;
     void briefReady;
-    const brief = briefFor(item, inputs);
+    const brief = briefFor(item, inputs, {}, runtime);
     if (inputs.length > 0) {
       const withheld = withheldSampleIds(item.id);
       const runnerCases = new Map(brief.runnerCases.map((entry) => [entry.inputId, entry]));
@@ -99,5 +101,5 @@ export function useScratchProblemExamples(
           : {}),
       };
     });
-  }, [briefReady, inputs, item]);
+  }, [briefReady, inputs, item, runtime]);
 }

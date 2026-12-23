@@ -76,7 +76,7 @@ function useSimilarRows(item: Item): SimilarRow[] | null {
       staleTime: Infinity,
       queryFn: async () => {
         try {
-          await ensureSimilarProblemsIndex();
+          await ensureSimilarProblemsIndex(runtime);
         } catch {
           // Index may fall back to path neighbours.
         }

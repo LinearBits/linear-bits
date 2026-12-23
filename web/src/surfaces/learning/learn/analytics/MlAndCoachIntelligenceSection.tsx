@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ArrowRightIcon,
   BrainCircuitIcon,
@@ -67,6 +68,7 @@ function MlAndCoachIntelligenceBody({
   onOpenProblem,
   canUsePersonalization = true,
 }: MlAndCoachIntelligenceSectionProps) {
+  const runtime = useAppRuntime();
   // A lapsed entitlement withholds what was read while it held.
   const mlVisible = Boolean(ownerId) && canUsePersonalization;
   const telemetryQuery = useMemo(
@@ -80,7 +82,7 @@ function MlAndCoachIntelligenceBody({
             ['learning', 'ml-coach-telemetry', ownerId],
             async () => {
               const [masteryRes, fsrsRes, recsRes] = await Promise.allSettled([
-                pullSkillMastery(ownerId),
+                pullSkillMastery(ownerId, runtime),
                 pullFsrsParamsDetail(),
                 pullRecommendations(),
               ]);
@@ -102,7 +104,7 @@ function MlAndCoachIntelligenceBody({
             { staleTime: 0 },
           )
         : null,
-    [mlVisible, ownerId],
+    [mlVisible, ownerId, runtime],
   );
   const telemetryResult = useAccountQuery(telemetryQuery);
   const ml = mlVisible ? (telemetryResult.data ?? null) : null;
