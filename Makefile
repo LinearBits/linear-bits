@@ -501,6 +501,7 @@ erp-build-tools: _require-go backend-native ## Compile embedded ERP companion CL
 	GOWORK=off $(GO) -C $(BACKEND_DIR) build -o bin/erp-create-admin $(ERP_GO_PACKAGE)/cmd/create-admin
 	GOWORK=off $(GO) -C $(BACKEND_DIR) build -o bin/erp-script-runner $(ERP_GO_PACKAGE)/cmd/script-runner
 	GOWORK=off $(GO) -C $(BACKEND_DIR) build -o bin/erp-outbox-dlq $(ERP_GO_PACKAGE)/cmd/outbox-dlq
+	GOWORK=off $(GO) -C $(BACKEND_DIR) build -o bin/erp-rekey-secrets $(ERP_GO_PACKAGE)/cmd/rekey-secrets
 
 pad-api-check: _require-go _require-node backend-native ## Format, vet, build, and test the Pad API on disposable Postgres 18
 	./scripts/qa/pad-api-check.sh

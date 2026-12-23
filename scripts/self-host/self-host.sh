@@ -8,6 +8,7 @@
 #   self-host.sh verify <backup>      restore a backup into a scratch database and count its rows
 #   self-host.sh restore <backup>     replace the live data with a backup
 #   self-host.sh reset-password <email>   one-hour link to choose a new password, without email
+#   self-host.sh rekey [--apply]      seal stored secrets again after APP_ENCRYPTION_KEY was replaced
 #
 # SELF_HOST_DIR holds the settings and backups (default: ~/linearbits).
 # LINEARBITS_IMAGE runs a published image instead of building this checkout.
@@ -361,10 +362,16 @@ SQL
   say "http://localhost:$(setting APP_PORT)/reset-password?token=$token"
 }
 
+# docs/SECRETS_ENCRYPTION_KEY_ROTATION.md. Without --apply it only counts.
+cmd_rekey() {
+  require_settings
+  compose exec -T app /app/bin/erp-rekey-secrets "$@"
+}
+
 command="${1:-}"
 [ $# -eq 0 ] || shift
 case "$command" in
-  init | up | status | backup | verify | restore) "cmd_$command" "$@" ;;
+  init | up | status | backup | verify | restore | rekey) "cmd_$command" "$@" ;;
   reset-password) cmd_reset_password "$@" ;;
-  *) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

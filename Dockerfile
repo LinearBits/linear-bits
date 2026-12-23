@@ -46,11 +46,13 @@ RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/go/pkg/mod,tar
       github.com/LinearBits/linear-erp/cmd/create-admin \
       github.com/LinearBits/linear-erp/cmd/script-runner \
       github.com/LinearBits/linear-erp/cmd/outbox-dlq \
+      github.com/LinearBits/linear-erp/cmd/rekey-secrets \
  && mv /tmp/erp-bin/migrate /out/bin/erp-migrate \
  && mv /tmp/erp-bin/seed /out/bin/erp-seed \
  && mv /tmp/erp-bin/create-admin /out/bin/erp-create-admin \
  && mv /tmp/erp-bin/script-runner /out/bin/erp-script-runner \
  && mv /tmp/erp-bin/outbox-dlq /out/bin/erp-outbox-dlq \
+ && mv /tmp/erp-bin/rekey-secrets /out/bin/erp-rekey-secrets \
  && rmdir /tmp/erp-bin \
  && sh scripts/stage-runtime-private.sh private /out/private
 
