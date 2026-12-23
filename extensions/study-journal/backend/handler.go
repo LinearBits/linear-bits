@@ -154,7 +154,8 @@ func (h *Handler) CheckHealth(ctx context.Context) error {
 	return h.store.Ping(ctx)
 }
 
-// StartWorkers satisfies app.WorkerSource.
+// StartWorkers satisfies app.WorkerSource. The tick-only housekeeping loop is a
+// contract reference demonstration (incrementing workerTicks for diagnostics).
 func (h *Handler) StartWorkers(ctx context.Context, run func(name string, fn func(ctx context.Context))) {
 	run("housekeeping", func(workerCtx context.Context) {
 		ticker := time.NewTicker(5 * time.Minute)

@@ -122,7 +122,6 @@ describe('interviewPanelVisibility', () => {
       'build',
       'run',
       'overview',
-      'design-mermaid',
       'diff',
       'bruteforce-compare',
     ]);
@@ -155,7 +154,6 @@ describe('interviewPanelVisibility', () => {
       'edgecases',
       'problem',
       'viz',
-      'jigsaw',
       'static-illustration',
       'design-board',
       'problem-card',

@@ -4,8 +4,8 @@ import { DEFERRED_LEARN_PANEL_BODIES } from './learnPanelBodies';
 import { getPanelConfig } from '@/core/panelRegistry';
 
 /** Routed in Learn Studio but not addable from panelsConfig:
- *  problem/viz + studio side-slot bodies (jigsaw). */
-const UNLISTED_BODY_IDS = new Set(['problem', 'viz', 'jigsaw']);
+ *  problem/viz. */
+const UNLISTED_BODY_IDS = new Set(['problem', 'viz']);
 
 describe('PANEL_BODIES registry', () => {
   it('every registered body maps to a known panel id in panelsConfig', () => {

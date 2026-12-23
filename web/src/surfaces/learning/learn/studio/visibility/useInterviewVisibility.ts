@@ -42,7 +42,6 @@ const SOLUTION_STUDIO_PANELS = new Set([
   'build',
   'run',
   'overview',
-  'design-mermaid',
   'diff',
   'bruteforce-compare',
 ]);
