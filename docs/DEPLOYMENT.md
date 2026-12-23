@@ -509,6 +509,8 @@ The unified app sets `COLLAB_RELAY_EMBEDDED=true` and `VITE_HOCUSPOCUS_URL=/coll
 The Go API supervises Hocuspocus on loopback, and the web ingress exposes it at
 `wss://<app-origin>/collab`. Keep one app replica because the relay owns one in-memory copy
 of each document. Drain and stop the old standalone relay before enabling this writer.
+The ERP itself can run in several processes on one database: see "Several servers on one
+database" in the ERP's `docs/CONFIGURATION.md`. A second replica needs the relay moved out first.
 
 Set `HOCUSPOCUS_DATABASE_URL` to a dedicated role with DML only on `public.yjs_documents`;
 `DATABASE_URL` remains the API role and `OWNER_DATABASE_URL` never reaches the relay child.
@@ -905,7 +907,8 @@ drop below 600 and 6,000: one memory-room load is about 50 reads. CORS preflight
 `/healthz` and `/readyz` share 120 probes a minute per address (loopback is
 exempt), and `/readyz` resolves an admin session cookie for its detail at most
 20 times a minute per address, past which it answers the public body. The
-limiters live in each process: a second replica multiplies every budget.
+limiters live in each process: a second replica multiplies every budget. The
+ERP's own limits (`/api/v1`) are shared between processes.
 
 When the hub returns `The API origin is unreachable.`, its `[pad-api] upstream request failed`
 log records the network error code, whether the request was a health/readiness probe, and elapsed

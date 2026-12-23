@@ -348,3 +348,4 @@ owners:
     - public.withholding_types
     - public.workspace_deletions
     - public.workspace_exports
+    - public.ws_tickets
